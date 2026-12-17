@@ -45,7 +45,7 @@ public enum MercenaryRuleLevel
 /// <remarks>
 /// <para>Purpose: Keeps the combat paragraph from teaching air, naval or missile rules that the seat cannot use.</para>
 /// <para>When to use: Built by <see cref="SituationGates"/> for a briefing, or forced open by the rules tool.</para>
-/// <para>Expected outcome: An immutable value. Clauses appear only when their gate is true. Rules for tactical battles are left out until those are ported.</para>
+/// <para>Expected outcome: An immutable value. Clauses appear only when their gate is true. The battle rules read the same gates, with the battle gates below.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Rules">The rules of the loaded map, which give costs and urban minimums.</param>
@@ -177,6 +177,42 @@ public sealed record RuleTextGates(MapRules Rules, MatchBonuses Bonuses)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MercenaryRuleLevel MercenaryRule { get; init; }
+
+    /// <summary>Whether a battle holds a fortified cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle prompt names fortifications only when a cell is fortified.</para>
+    /// <para>When to use: Set for a battle prompt.</para>
+    /// <para>Expected outcome: False leaves out the fortification rule of a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasFortifiedCells { get; init; }
+
+    /// <summary>Whether the battle rules name armor's terrain bonus entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: The entry matters only when armor may use it.</para>
+    /// <para>When to use: Set for a battle prompt.</para>
+    /// <para>Expected outcome: True adds the terrain bonus movement sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IncludeArmorTerrainEntry { get; init; } = true;
+
+    /// <summary>Whether the battle range rule names the mountain line of sight.</summary>
+    /// <remarks>
+    /// <para>Purpose: The sentence matters only when a mountain can block a shot.</para>
+    /// <para>When to use: Set for a battle prompt.</para>
+    /// <para>Expected outcome: True adds the mountain sentences.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IncludeMountainLineOfSight { get; init; } = true;
+
+    /// <summary>The unit types that stand in the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle combat line lists only these types.</para>
+    /// <para>When to use: Set for a battle prompt.</para>
+    /// <para>Expected outcome: Empty lists every type.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<AgentWars.Core.Units.UnitType> TacticalTypesPresent { get; init; } = [];
 
     /// <summary>The line that points to the rules tool.</summary>
     /// <remarks>

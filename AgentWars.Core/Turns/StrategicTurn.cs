@@ -60,14 +60,123 @@ public static class StrategicTurn
         ArgumentNullException.ThrowIfNull(orders);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Resolving turn {0}", state.TurnNumber);
+        (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = MergeOrders(state, map, orders, ledSeats);
+        return ResolveMerged(followed, map, merged, new HashSet<HexCell>(), random, new TurnExtras(null, ledSeats));
+    }
+
+    /// <summary>Resolves the turn up to the moment before melee and stops there.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first half of a turn that may pause for a tactical battle, as the reference's ready step does: standing orders, boardings, missiles, strikes, drops, ranged fire and the moves, with the melee candidates listed and nothing after them done.</para>
+    /// <para>When to use: By the host, when battles are on, in place of <see cref="Resolve(MatchState, GameMap, IReadOnlyDictionary{SeatId, OrderSet}, IRandomSources, IReadOnlySet{SeatId})"/>.</para>
+    /// <para>Expected outcome: A paused turn that <see cref="Finish"/> ends. With no hex left to a battle the result equals that of the unpaused turn, except that melee and what follows draw from the stream opened again.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is not planning, as <see cref="TurnLifecycle.BeginResolution"/> says.</para>
+    /// </remarks>
+    /// <param name="state">The match, in planning.</param>
+    /// <param name="map">The map being played.</param>
+    /// <param name="orders">The explicit orders of each seat.</param>
+    /// <param name="random">The random sources.</param>
+    /// <param name="ledSeats">The seats that a model leads.</param>
+    public static PausedTurn ResolveToMelee(MatchState state, GameMap map, IReadOnlyDictionary<SeatId, OrderSet> orders, IRandomSources random, IReadOnlySet<SeatId> ledSeats)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(orders);
+        ArgumentNullException.ThrowIfNull(random);
+        ArgumentNullException.ThrowIfNull(ledSeats);
+        GameLog.Debug("Resolving turn {0} up to melee", state.TurnNumber);
+        (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = MergeOrders(state, map, orders, ledSeats);
+        return ResolveMergedToMelee(followed, map, merged, random, new TurnExtras(null, ledSeats));
+    }
+
+    /// <summary>Pauses a turn whose orders are already merged, before melee.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first half of <see cref="ResolveMerged(MatchState, GameMap, IReadOnlyList{ValueTuple{Owner, OrderSet}}, IReadOnlySet{HexCell}, IRandomSources, TurnExtras)"/> for the replay tests, which give the recorded orders in their recorded order and the recorded hires.</para>
+    /// <para>When to use: By <see cref="ResolveToMelee"/> and by the tests that play recorded turns through <see cref="Finish"/>.</para>
+    /// <para>Expected outcome: A paused turn that <see cref="Finish"/> ends.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is not planning, as <see cref="TurnLifecycle.BeginResolution"/> says.</para>
+    /// </remarks>
+    /// <param name="state">The match, in planning, after the standing orders were followed.</param>
+    /// <param name="map">The map being played.</param>
+    /// <param name="merged">The merged orders in resolution order.</param>
+    /// <param name="random">The random sources.</param>
+    /// <param name="extras">The hires in order and the led seats.</param>
+    internal static PausedTurn ResolveMergedToMelee(MatchState state, GameMap map, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, IRandomSources random, TurnExtras extras)
+    {
+        MatchState resolving = TurnLifecycle.BeginResolution(state);
+        CombatLedger ledger = TurnCombat.ResolveToMelee(map, resolving, merged, random);
+        return new PausedTurn(resolving, ledger, merged, extras);
+    }
+
+    /// <summary>Ends a paused turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens the combat stream again with the same seed and as many draws skipped as were made, as the reference's resolve step does, then runs melee, sieges and everything after them. The hexes left to a battle are not fought over in melee.</para>
+    /// <para>When to use: Once for each paused turn, after the offers were answered.</para>
+    /// <para>Expected outcome: The turn's result. The set of humans who fought and the battle count are cleared for the next turn.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the turn was already finished.</para>
+    /// </remarks>
+    /// <param name="paused">The paused turn.</param>
+    /// <param name="battleHexes">The hexes whose melee and siege are left to a battle.</param>
+    /// <param name="random">The random sources.</param>
+    public static TurnResult Finish(PausedTurn paused, IReadOnlySet<HexCell> battleHexes, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(paused);
+        ArgumentNullException.ThrowIfNull(battleHexes);
+        ArgumentNullException.ThrowIfNull(random);
+        if (paused.Finished)
+        {
+            throw new InvalidOperationException("The paused turn was already finished.");
+        }
+
+        paused.Finished = true;
+        GameLog.Debug("Finishing the paused turn {0} after {1} draws", paused.TurnNumber, paused.DrawsBeforeMelee);
+        TurnCombat.ResumeMelee(paused.Ledger, paused.CombatSeed, paused.DrawsBeforeMelee, battleHexes, random);
+        return Complete(paused.Resolving, paused.Ledger.Map, paused.Merged, paused.Ledger, paused.Extras, random);
+    }
+
+    /// <summary>Ends a turn that ran up to melee and offered no battle, on its first combat stream.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference opens the combat stream again only for a turn that paused. A turn with no offer goes on drawing from the stream it opened, so its draw log holds one combat stream, as with battles off.</para>
+    /// <para>When to use: Once, when <see cref="ResolveToMelee"/> gave a turn that has nothing to offer.</para>
+    /// <para>Expected outcome: The same result and draw log as <see cref="Resolve(MatchState, GameMap, IReadOnlyDictionary{SeatId, OrderSet}, IRandomSources, IReadOnlySet{SeatId})"/>.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the turn was already finished.</para>
+    /// </remarks>
+    /// <param name="paused">The turn, run up to its melee.</param>
+    /// <param name="random">The random sources.</param>
+    public static TurnResult Continue(PausedTurn paused, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(paused);
+        ArgumentNullException.ThrowIfNull(random);
+        if (paused.Finished)
+        {
+            throw new InvalidOperationException("The paused turn was already finished.");
+        }
+
+        paused.Finished = true;
+        GameLog.Debug("Continuing turn {0} without a pause", paused.TurnNumber);
+        TurnCombat.ResolveMelee(paused.Ledger, new HashSet<HexCell>());
+        return Complete(paused.Resolving, paused.Ledger.Map, paused.Merged, paused.Ledger, paused.Extras, random);
+    }
+
+    /// <summary>Follows the standing orders and merges them with the explicit orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first steps of a turn, shared by the turn that never pauses and the one that may.</para>
+    /// <para>When to use: By <see cref="Resolve(MatchState, GameMap, IReadOnlyDictionary{SeatId, OrderSet}, IRandomSources, IReadOnlySet{SeatId})"/> and <see cref="ResolveToMelee"/>.</para>
+    /// <para>Expected outcome: The state after the standing orders were followed, and the merged orders in resolution order.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is not planning and cannot begin resolution.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="map">The map being played.</param>
+    /// <param name="orders">The explicit orders of each seat.</param>
+    /// <param name="ledSeats">The seats that a model leads.</param>
+    private static (MatchState Followed, List<(Owner Owner, OrderSet Orders)> Merged) MergeOrders(MatchState state, GameMap map, IReadOnlyDictionary<SeatId, OrderSet> orders, IReadOnlySet<SeatId> ledSeats)
+    {
         if (state.Phase != MatchPhase.Planning)
         {
             _ = TurnLifecycle.BeginResolution(state);
         }
 
         MatchState prepared = NeutralTransports.Prepare(map, state);
-        (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = OrderMerge.Merge(map, prepared, orders, ledSeats);
-        return ResolveMerged(followed, map, merged, new HashSet<HexCell>(), random, new TurnExtras(null, ledSeats));
+        return OrderMerge.Merge(map, prepared, orders, ledSeats);
     }
 
     /// <summary>Resolves a turn whose orders are already merged.</summary>
@@ -101,9 +210,27 @@ public static class StrategicTurn
     /// <param name="extras">The hires in order and the led seats.</param>
     internal static TurnResult ResolveMerged(MatchState state, GameMap map, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, IReadOnlySet<HexCell> hexesLeftToBattle, IRandomSources random, TurnExtras extras)
     {
-        IReadOnlyList<SeatHireOrder>? hiresInOrder = extras.HiresInOrder;
         MatchState resolving = TurnLifecycle.BeginResolution(state);
         CombatLedger ledger = TurnCombat.Resolve(map, resolving, merged, random, hexesLeftToBattle);
+        return Complete(resolving, map, merged, ledger, extras, random);
+    }
+
+    /// <summary>Runs everything after melee and builds the result.</summary>
+    /// <remarks>
+    /// <para>Purpose: The steps shared by the turn that never paused and the one that did: control, air bases, production, payroll, hires, the outcome, the intel, the reports and the commanders' memories.</para>
+    /// <para>When to use: By <see cref="ResolveMerged(MatchState, GameMap, IReadOnlyList{ValueTuple{Owner, OrderSet}}, IReadOnlySet{HexCell}, IRandomSources, TurnExtras)"/> and <see cref="Finish"/>.</para>
+    /// <para>Expected outcome: The new state and the turn's reports.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="resolving">The state when the resolution began.</param>
+    /// <param name="map">The map being played.</param>
+    /// <param name="merged">The merged orders in resolution order.</param>
+    /// <param name="ledger">The ledger after melee.</param>
+    /// <param name="extras">The hires in order and the led seats.</param>
+    /// <param name="random">The random sources.</param>
+    private static TurnResult Complete(MatchState resolving, GameMap map, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, CombatLedger ledger, TurnExtras extras, IRandomSources random)
+    {
+        IReadOnlyList<SeatHireOrder>? hiresInOrder = extras.HiresInOrder;
         ImmutableArray<FortificationReport> fortifications = FortificationCombat.Reports(ledger);
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(ledger.State, ledger.Traversed);
         ledger.State = controlled;
@@ -111,7 +238,7 @@ public static class StrategicTurn
         (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, ledger.State, random);
         (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(map, produced, random);
         HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);
-        MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
+        MatchState finished = TurnLifecycle.FinishTurn(hires.State, map) with { FoughtThisTurn = [], BattlesThisTurn = 0 };
         ImmutableArray<SeatId> active = [.. finished.Seats.Where(seat => seat.IsActive && extras.LedSeats.Contains(seat.Id)).Select(seat => seat.Id)];
         Dictionary<SeatId, ImmutableArray<UnitId>> contacts = active.ToDictionary(seat => seat, seat => IntelRefresh.NewContacts(map, finished, seat));
         MatchState known = OperationTurnFlow.AdvanceAfterTurn(map, IntelRefresh.Apply(map, finished, ledger.Traversed), extras.LedSeats);

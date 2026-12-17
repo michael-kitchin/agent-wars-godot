@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Offers;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
@@ -28,13 +29,15 @@ public static class MatchViewProjection
     /// <param name="map">The map being played.</param>
     /// <param name="state">The match.</param>
     /// <param name="seat">The seat to project for.</param>
-    public static MatchView For(GameMap map, MatchState state, SeatId seat)
+    /// <param name="offered">The hexes the seat is offered battles on while the offers are open, which it sees as visible and explored, as in the reference. Empty or null outside an offer.</param>
+    public static MatchView For(GameMap map, MatchState state, SeatId seat, IReadOnlyCollection<HexCell>? offered = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
         GameLog.Debug("Projecting the view of {0} for turn {1}", seat, state.TurnNumber);
         MatchSeat own = state.Seats.FirstOrDefault(candidate => candidate.Id == seat) ?? throw new InvalidOperationException($"The match has no {seat}.");
-        SeatPerspective perspective = SeatPerspective.For(map, state, seat);
+        offered ??= [];
+        SeatPerspective perspective = BattleOffers.Widen(SeatPerspective.For(map, state, seat), offered);
         Owner viewer = Owner.Of(seat);
         bool fog = state.Settings.FogOfWar;
         return new MatchView(
@@ -50,11 +53,12 @@ public static class MatchViewProjection
             [.. state.Control.Where(pair => perspective.KnowsController(pair.Key)).Select(pair => new HexControl(pair.Key, pair.Value))],
             [.. state.FortifiedCells.Where(pair => pair.Value.Count > 0 && perspective.KnowsFortifications(pair.Key)).Select(pair => new HexFortification(pair.Key, pair.Value.Count))],
             [.. perspective.Units.Where(unit => unit.Owner != viewer).Select(unit => new SeenUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode })],
-            fog ? [.. own.Intel.Hexes.Select(pair => new HexSighting(pair.Key, pair.Value.IsVisible, pair.Value.LastSeenTurn))] : [],
+            fog ? Sightings(state, own, offered) : [],
             fog ? [.. own.Intel.Units.Values] : [])
         {
             Damage = [.. state.Infrastructure.Where(pair => perspective.KnowsFortifications(pair.Key) && map.Hexes.TryGetValue(pair.Key, out StrategicHex? hex) && hex.Infrastructure != pair.Value).Select(pair => new HexDamage(pair.Key, pair.Value))],
             Diplomacy = own.Kind == SeatKind.Human ? SeatDiplomacyProjection.For(state, seat) : SeatDiplomacy.None,
+            ActiveBattle = BattleViews.Summary(map, state, seat),
         };
     }
 
@@ -95,4 +99,24 @@ public static class MatchViewProjection
             own.Credits,
             own.HireOrders,
             own.LastTurn);
+
+    /// <summary>Lists the hexes a seat has seen, with its offered hexes seen now.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>mergeMeleeCandidateHexesIntoHumanFogSnapshot</c> adds the offered hexes to the visible and explored hexes of the offered seat's view, so that it can see what it is asked about.</para>
+    /// <para>When to use: By <see cref="For"/> with fog on.</para>
+    /// <para>Expected outcome: The seat's sightings in their order, with each offered hex visible this turn, and offered hexes it had never seen added at the end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat.</param>
+    /// <param name="offered">The offered hexes.</param>
+    private static ImmutableArray<HexSighting> Sightings(MatchState state, MatchSeat own, IReadOnlyCollection<HexCell> offered)
+    {
+        HashSet<HexCell> widened = [.. offered];
+        return
+        [
+            .. own.Intel.Hexes.Select(pair => widened.Contains(pair.Key) ? new HexSighting(pair.Key, true, state.TurnNumber) : new HexSighting(pair.Key, pair.Value.IsVisible, pair.Value.LastSeenTurn)),
+            .. widened.Where(cell => !own.Intel.Hexes.ContainsKey(cell)).Select(cell => new HexSighting(cell, true, state.TurnNumber)),
+        ];
+    }
 }

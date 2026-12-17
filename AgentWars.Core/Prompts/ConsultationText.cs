@@ -68,7 +68,8 @@ public static class ConsultationText
         GameLog.Debug("Writing the opening message, briefing {0}", gates.HasBriefing);
         string fields = string.Join(", ", EnvelopeContract.Fields(gates.Envelope).Select(field => $"\"{field}\""));
         string situation = gates.HasBriefing ? "Use the Commander's Briefing above." : "Use the tools listed above.";
-        return $"{situation} {ActionClause(gates)}{ProductionClause(gates)} Then submit JSON with {fields}.";
+        string ban = gates.Envelope.Battle ? $" {AnswerFormatText.BattleStandingOrderBan}" : string.Empty;
+        return $"{situation} {ActionClause(gates)}{ProductionClause(gates)} Then submit JSON with {fields}.{ban}";
     }
 
     /// <summary>Writes the action clause.</summary>
@@ -83,6 +84,13 @@ public static class ConsultationText
     {
         ToolFlags tools = gates.Tools;
         bool orders = tools.OrdersEnabled;
+        if (tools.PlanningEnabled && gates.HasBriefing && gates.Envelope.Battle)
+        {
+            return gates.HasBestOptionsTable
+                ? "Copy one move or approach row per sub-unit, and one ranged row only when the table lists one for that sub-unit; use the routing tool only for an unlisted destination."
+                : "No options are listed this period; use the routing tool for destinations.";
+        }
+
         if (tools.PlanningEnabled && gates.HasBriefing)
         {
             string options = gates.HasBestOptionsTable

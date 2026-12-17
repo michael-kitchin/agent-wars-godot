@@ -18,7 +18,14 @@ public static class TerrainCoverRules
     /// <para>Expected outcome: 2 against ground and naval fire, 1 against air.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly TerrainCoverPair UrbanOrRubble = new(2, 1);
+    /// <summary>The cover that an urban or a rubble cell gives.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle rules name urban and rubble cells next to the terrain kinds.</para>
+    /// <para>When to use: When the cover rule is written for a battle.</para>
+    /// <para>Expected outcome: 2 against surface fire and 1 against an air strike.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static readonly TerrainCoverPair UrbanOrRubble = new(2, 1);
 
     /// <summary>The cover that a city hex gives.</summary>
     /// <remarks>

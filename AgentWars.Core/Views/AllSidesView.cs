@@ -50,6 +50,7 @@ public static class AllSidesView
             [])
         {
             Damage = [.. state.Infrastructure.Where(pair => map.Hexes.TryGetValue(pair.Key, out StrategicHex? hex) && hex.Infrastructure != pair.Value).Select(pair => new HexDamage(pair.Key, pair.Value))],
+            ActiveBattle = state.Battle is { } battle ? new ActiveBattle(battle.Parties.Lead, battle.Parties.Opposing, battle.Hex) : null,
         };
     }
 }

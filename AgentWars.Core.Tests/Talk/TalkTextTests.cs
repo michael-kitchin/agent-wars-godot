@@ -15,7 +15,7 @@ namespace AgentWars.Core.Tests.Talk;
 /// <remarks>
 /// <para>Purpose: Pins the words and the layout of the parts of the diplomacy prompts that other tests only see inside a whole prompt.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: Every case passes. The shot counts of a battle's last beat are not ported, because the port has no tactical battles.</para>
+/// <para>Expected outcome: Every case passes. The shot counts of a battle's last beat are held by <c>BattleTalkTests</c>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class TalkTextTests

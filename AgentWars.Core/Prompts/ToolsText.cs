@@ -31,10 +31,11 @@ public static class ToolsText
     /// <param name="flags">The tool flags</param>
     /// <param name="hasBriefing">Whether the host wrote a briefing</param>
     /// <param name="hasAirUnits">Whether the seat has an air unit</param>
-    public static string Intro(ToolFlags flags, bool hasBriefing, bool hasAirUnits)
+    /// <param name="battle">Whether the prompt is a battle's, which names sub-units and drops the strategic tails</param>
+    public static string Intro(ToolFlags flags, bool hasBriefing, bool hasAirUnits, bool battle = false)
     {
         ArgumentNullException.ThrowIfNull(flags);
-        GameLog.Debug("Writing the tools introduction, briefing {0}", hasBriefing);
+        GameLog.Debug("Writing the tools introduction, briefing {0}, battle {1}", hasBriefing, battle);
         string? purpose = flags.PlanningEnabled ? "plan movement and assess the battlefield" : flags.AssessmentEnabled ? "assess the tactical situation" : null;
         if (purpose is null)
         {
@@ -45,6 +46,11 @@ public static class ToolsText
         {
             return $"Use these tools to {purpose} before submitting orders. You may use multiple rounds of tool calls and mix tool types if that helps."
                 + (flags.MemoryEnabled ? " Memory: use memory_read as needed; persist notes via memoryUpdates in your final JSON." : string.Empty) + "\n";
+        }
+
+        if (battle)
+        {
+            return BattleIntro(flags, hasAirUnits);
         }
 
         var selective = new List<string>();
@@ -89,14 +95,21 @@ public static class ToolsText
     /// </remarks>
     /// <param name="flags">The tool flags</param>
     /// <param name="hasBriefing">Whether the host wrote a briefing</param>
-    public static string UsageGuidance(ToolFlags flags, bool hasBriefing)
+    /// <param name="battle">Whether the prompt is a battle's, which has no memory or production lines</param>
+    public static string UsageGuidance(ToolFlags flags, bool hasBriefing, bool battle = false)
     {
         ArgumentNullException.ThrowIfNull(flags);
-        GameLog.Debug("Writing the tool usage guidance, briefing {0}", hasBriefing);
+        GameLog.Debug("Writing the tool usage guidance, briefing {0}, battle {1}", hasBriefing, battle);
         var lines = new List<string>();
         if (hasBriefing)
         {
-            lines.Add("- The Commander's Briefing in the situation message already contains unit status, attention flags, possible unit actions, and supplemental hex intelligence for this turn. Use the briefing to decide targets and priorities.");
+            lines.Add(battle
+                ? "- The Commander's Briefing in the situation message already contains unit status, attention flags, and possible unit actions for this tactical beat. Use the briefing to decide targets and priorities."
+                : "- The Commander's Briefing in the situation message already contains unit status, attention flags, possible unit actions, and supplemental hex intelligence for this turn. Use the briefing to decide targets and priorities.");
+            if (battle && flags.AssessmentEnabled)
+            {
+                lines.Add("- assess_unit is optional. Call it only when the briefing does not show what that sub-unit can reach or shoot. On a shared cell, assess one sub-unit per parent.");
+            }
         }
         else
         {
@@ -117,17 +130,43 @@ public static class ToolsText
         }
 
         lines.Add("- Batch independent tool calls: when you need the same tool for several units or hexes, request all of those calls together in one reply as parallel tool calls instead of one call per reply. Wait for a result only when the next call's arguments depend on it.");
-        if (flags.MemoryEnabled)
+        if (flags.MemoryEnabled && !battle)
         {
             lines.Add("- memoryUpdates / tiers: \"persistent\" entries appear in every briefing (limit 5); \"stored\" are retrieved via memory_read (limit 15).");
         }
 
-        if (flags.ProductionEnabled)
+        if (flags.ProductionEnabled && !battle)
         {
             lines.Add("- Production: use query_production to inspect controlled-hex queues and constraints; use set_build_queue to set one unit type/count for a queue (this replaces existing queue entries). If skipping tools, you may include productionOrders in final JSON.");
         }
 
         return $"\n\n{HeadingText.Sub(SectionHeadings.ToolUsageGuidance)}\n\n{string.Join('\n', lines)}";
+    }
+
+    /// <summary>Writes the introduction of the tools of a battle that has a briefing.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's introduction names plan_route only when planning is on, and has no tails for orders, memory or production.</para>
+    /// <para>When to use: By <see cref="Intro"/> for a battle with a briefing.</para>
+    /// <para>Expected outcome: The briefing lead and the copy sentences, with a blank line between paragraphs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="flags">The tool flags</param>
+    /// <param name="hasAirUnits">Whether the seat has an air unit</param>
+    private static string BattleIntro(ToolFlags flags, bool hasAirUnits)
+    {
+        const string briefingLead = "Use the Commander's Briefing in the situation message for assessments and possible unit actions.";
+        string copy = OptionCopyText.ToolsIntroCopySentence(hasAirUnits, true);
+        const string marker = " Never copy a Target Hex";
+        int at = copy.IndexOf(marker, StringComparison.Ordinal);
+        string lead = at < 0 ? copy : copy[..at];
+        string neverCopy = at < 0 ? string.Empty : copy[(at + 1)..];
+        if (!flags.PlanningEnabled)
+        {
+            return $"{briefingLead} {lead}\n\n{neverCopy}\n";
+        }
+
+        string[] paragraphs = [$"{briefingLead} When Best Options This Turn lists a target for a sub-unit, copy it and do not call plan_route for it. When it lists none, call plan_route or leave the sub-unit idle. {lead}", neverCopy];
+        return string.Join("\n\n", paragraphs.Where(paragraph => paragraph.Length > 0)) + "\n";
     }
 
     /// <summary>Writes the movement instruction of the answer format.</summary>
@@ -139,16 +178,21 @@ public static class ToolsText
     /// </remarks>
     /// <param name="flags">The tool flags</param>
     /// <param name="hasBriefing">Whether the host wrote a briefing</param>
-    public static string MovementInstruction(ToolFlags flags, bool hasBriefing)
+    /// <param name="battle">True for a battle, which has no advance row and asks for a reachable code.</param>
+    public static string MovementInstruction(ToolFlags flags, bool hasBriefing, bool battle = false)
     {
         ArgumentNullException.ThrowIfNull(flags);
         GameLog.Debug("Writing the movement instruction, planning {0}, orders {1}", flags.PlanningEnabled, flags.OrdersEnabled);
         string memorySuffix = flags.MemoryEnabled ? MovementMemorySuffix : string.Empty;
         if (flags.PlanningEnabled)
         {
-            return hasBriefing
-                ? " For each explicit_move entry: set \"destination\" to a Target Hex from that unit's Best Options This Turn approach, advance, or move/melee row (copy the two-character code exactly), or to the exact orderToHexCode from that unit's plan_route result when the dest is not listed there."
-                : " For each explicit_move entry: set \"destination\" to the exact orderToHexCode from that unit's plan_route result (copy the two-character code exactly).";
+            string reachable = !battle ? string.Empty : hasBriefing
+                ? " Copy a Best Options This Turn approach or move/melee Target Hex for that unit, or plan_route's orderToHexCode, not a guessed adjacent code."
+                : " Copy plan_route's orderToHexCode exactly, not a guessed adjacent code.";
+            string moveKinds = battle ? "approach or move/melee" : "approach, advance, or move/melee";
+            return (hasBriefing
+                ? $" For each explicit_move entry: set \"destination\" to a Target Hex from that unit's Best Options This Turn {moveKinds} row (copy the two-character code exactly), or to the exact orderToHexCode from that unit's plan_route result when the dest is not listed there."
+                : " For each explicit_move entry: set \"destination\" to the exact orderToHexCode from that unit's plan_route result (copy the two-character code exactly).") + reachable;
         }
 
         if (flags.OrdersEnabled)
@@ -164,6 +208,16 @@ public static class ToolsText
 
         return " You have no movement planning tools: submit orders[] without explicit_move unless coordinates are trivially valid from the briefing." + memorySuffix;
     }
+
+    /// <summary>The coordinates paragraphs of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>buildTacticalLatLngPreamble</c>: tells the commander that a battle's cells are two-character tactical codes.</para>
+    /// <para>When to use: Under the Coordinates heading of a battle's system prompt.</para>
+    /// <para>Expected outcome: Two paragraphs, in the reference's words.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string BattleCoordinatesPreamble =
+        "Tactical battle map: the enclosing strategic hex's tactical cells plus up to three neighboring rings (cells beyond a regional map's edge are not part of the battle). Positions are two-character tactical briefing hex codes (A\u2013Z and 0\u20139) from the operational map and Unit Status table \u2014 copy exactly; never invent codes. Distances are tactical hex steps where shown.\n\nFinal JSON: use tactical briefing hex codes for cells and enemy sub-unit ids for targetUnitId. Never emit raw H3 strings or latitude/longitude pairs.";
 
     /// <summary>Writes the line that tells the commander which map it plays on.</summary>
     /// <remarks>

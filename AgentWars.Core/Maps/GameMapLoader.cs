@@ -162,6 +162,7 @@ public static class GameMapLoader
             OriginUnits = originUnits,
             OriginCatalog = originCatalog,
             Weather = PackReader.Read<WeatherPackJson>(PackPaths.StrategicWeather(packFolder, mapId)),
+            RoadRail = RoadRailSidesReader.Read(packFolder, mapId, resolutions.Tactical),
         };
         return Build(sources, homes);
     }
@@ -233,6 +234,8 @@ public static class GameMapLoader
             MajorityAreas = MajorityAreas.Build(profile, countries, areas),
             MajorityCountries = MajorityAreas.BuildCountries(profile, countries),
             FeatureCells = FeatureCellIndex.Build(tactical, profile.Resolutions),
+            RoadSides = sources.RoadRail.Road,
+            RailSides = sources.RoadRail.Rail,
             CityNames = sources.TacticalNaming is { } namedCells ? Maps.CityNames.Build(namedCells, profile.Scaleranks.CityLabel) : FrozenDictionary<HexCell, string>.Empty,
         };
     }

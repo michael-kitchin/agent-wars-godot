@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
@@ -19,6 +21,7 @@ using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Host.Runner;
+using AgentWars.Host.Sessions.Battles;
 
 namespace AgentWars.Host.Sessions;
 
@@ -136,7 +139,17 @@ internal sealed class HostedMatch
         _map = map;
         _random = random;
         State = _records.Opened(map, state);
+        Battles = new BattleRunner(this, map, random);
     }
+
+    /// <summary>The battles of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds a turn that waits for battle offers, the battles that are queued and the one that is fought.</para>
+    /// <para>When to use: By the session and its requests, to ask whether a battle is in the way.</para>
+    /// <para>Expected outcome: Idle in a match with the battles off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal BattleRunner Battles { get; }
 
     /// <summary>The orders of this turn's consultations.</summary>
     /// <remarks>
@@ -202,6 +215,16 @@ internal sealed class HostedMatch
     /// <param name="seats">The led seats.</param>
     public void SetLedSeats(IEnumerable<SeatId> seats) => _ledSeats = [.. seats];
 
+    /// <summary>Tells whether a model leads a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle waits for the plan of a led seat, and a scripted seat plans at once.</para>
+    /// <para>When to use: When a beat is planned.</para>
+    /// <para>Expected outcome: True for a seat in the set given to <see cref="SetLedSeats"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    internal bool IsLed(SeatId seat) => _ledSeats.Contains(seat);
+
     /// <summary>Changes who leads one seat, and drops its plan of this turn.</summary>
     /// <remarks>
     /// <para>Purpose: A seat's lead and its plan change together, because the turn gathers a led seat's orders from its model plan and a built-in seat's from its commitment.</para>
@@ -264,27 +287,6 @@ internal sealed class HostedMatch
         return ConsultOpening.Begin(_map, State, seat, decision, led.Commander.Settings);
     }
 
-    /// <summary>Writes a draft for a human seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: Runs the message rules and keeps the draft. Human messages do not depend on the option for AI messages.</para>
-    /// <para>When to use: On a stage request that passed the session's checks.</para>
-    /// <para>Expected outcome: Null when the draft was kept, or the refusal's text.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat that writes.</param>
-    /// <param name="to">The recipient, or null for Public.</param>
-    /// <param name="text">The text as typed.</param>
-    internal string? StageMessage(SeatId seat, SeatId? to, string? text)
-    {
-        DraftResult result = HumanDrafts.Stage(State, true, seat, to, text);
-        if (result.Refusal is null)
-        {
-            State = result.State;
-        }
-
-        return result.Refusal;
-    }
-
     /// <summary>Changes the match's options.</summary>
     /// <remarks>
     /// <para>Purpose: Applies a change that the host seat made to the live match: the options for messages and agreements, or the rules. Results that are stored later follow the options in force then.</para>
@@ -295,17 +297,6 @@ internal sealed class HostedMatch
     /// <param name="change">The change.</param>
     internal void ChangeOptions(Func<MatchState, MatchState> change) => State = (change ?? throw new ArgumentNullException(nameof(change)))(State);
 
-    /// <summary>Takes back a human seat's draft.</summary>
-    /// <remarks>
-    /// <para>Purpose: Deletes the draft from the seat to the recipient, if there is one.</para>
-    /// <para>When to use: On a cancel request that passed the session's checks.</para>
-    /// <para>Expected outcome: The draft is gone. Nothing changes when there was none.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat that wrote it.</param>
-    /// <param name="to">The recipient, or null for Public.</param>
-    internal void CancelMessage(SeatId seat, SeatId? to) => State = HumanDrafts.Cancel(State, seat, to);
-
     /// <summary>Stores the results of a round of talks.</summary>
     /// <remarks>
     /// <para>Purpose: Only this class changes the state, so the loop hands the results here. The options in force now decide what is stored.</para>
@@ -315,9 +306,10 @@ internal sealed class HostedMatch
     /// </remarks>
     /// <param name="turn">The turn of the talks.</param>
     /// <param name="results">The results by seat number.</param>
-    internal TalkStored StoreTalkRound(int turn, ImmutableSortedDictionary<int, TalkResult> results)
+    /// <param name="battle">The battle and beat the talks were made in, or null for the strategic turn.</param>
+    internal TalkStored StoreTalkRound(int turn, ImmutableSortedDictionary<int, TalkResult> results, (BattleId Id, int Beat)? battle = null)
     {
-        TalkStored stored = TalkResults.Store(_map, State, turn, results, _random);
+        TalkStored stored = TalkResults.Store(_map, State, turn, results, _random, battle);
         State = stored.State;
         return stored;
     }
@@ -379,7 +371,7 @@ internal sealed class HostedMatch
     /// <para>Expected outcome: The seat's view.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
-    public MatchView ViewFor(SeatId seat) => MatchViewProjection.For(_map, State, seat);
+    public MatchView ViewFor(SeatId seat) => MatchViewProjection.For(_map, State, seat, Battles.OffersOpen ? Battles.OfferedTo(seat) : []);
 
     /// <summary>Applies one edit for a seat.</summary>
     /// <remarks>
@@ -486,46 +478,45 @@ internal sealed class HostedMatch
         return OrderSet.Empty;
     }
 
-    /// <summary>Sends the drafts of the seats that are Ready.</summary>
-    /// <remarks>
-    /// <para>Purpose: A player's messages go out with their orders, before anything else reads the state. This differs from the reference, which sends them after the resolution. Nothing in the resolution reads messages, so only a message to a side that falls in the same turn differs: here it is delivered.</para>
-    /// <para>When to use: At the start of <see cref="Resolve"/>, with the seats that committed orders.</para>
-    /// <para>Expected outcome: Each Ready human's drafts, and those of every knocked-out human, are messages of this turn, in seat order and then in the order of writing. A knocked-out human has nothing to confirm, so its drafts go whether or not its client sent ready, and also when it has dropped. The drafts of an active seat that is not Ready stay.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="ready">The seats whose orders are committed.</param>
-    private void DeliverDrafts(IEnumerable<SeatId> ready)
-    {
-        IEnumerable<SeatId> fallen = State.Seats.Where(candidate => candidate.Kind == SeatKind.Human && !candidate.IsActive).Select(candidate => candidate.Id);
-        foreach (SeatId seat in ready.Union(fallen).OrderBy(candidate => candidate.Number))
-        {
-            (State, ImmutableArray<SideMessage> sent) = HumanDrafts.Send(State, true, seat);
-            if (!sent.IsEmpty)
-            {
-                GameLog.Debug("Delivered {0} messages of {1}", sent.Length, seat);
-            }
-        }
-    }
-
     /// <summary>Resolves the turn with the committed orders.</summary>
     /// <remarks>
-    /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules.</para>
+    /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules. It stops before the melee when a seat is offered a battle, and <see cref="BattleRunner"/> holds the turn until the offers are answered.</para>
     /// <para>When to use: When every seat that counts has committed.</para>
-    /// <para>Expected outcome: The state of the next turn, or an ended match.</para>
+    /// <para>Expected outcome: True with the state of the next turn, or an ended match. False when the turn waits for the answers to its battle offers.</para>
     /// </remarks>
     /// <param name="orders">The orders of each seat that committed.</param>
-    public void Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
+    public bool Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
         Dictionary<SeatId, OrderSet> complete = new(orders);
-        DeliverDrafts(orders.Keys);
+        State = TurnDelivery.DeliverDrafts(State, orders.Keys);
         MatchState gathered = State;
         foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))
         {
             (gathered, complete[seat]) = OrderGathering.Gather(_map, gathered, seat, _modelPlans.GetValueOrDefault(seat));
         }
 
-        TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
+        PausedTurn paused = StrategicTurn.ResolveToMelee(gathered, _map, complete, _random, _ledSeats);
+        if (Battles.Hold(gathered, paused))
+        {
+            return false;
+        }
+
+        Conclude(gathered, StrategicTurn.Continue(paused, _random));
+        return true;
+    }
+
+    /// <summary>Takes the result of a resolved turn into the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end of the resolution, whether the turn ran at once or waited for battle offers.</para>
+    /// <para>When to use: By <see cref="Resolve"/> and by <see cref="BattleRunner"/> when the last offer is answered.</para>
+    /// <para>Expected outcome: The state of the next turn, with the playbacks and facts of the turn kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="gathered">The state the resolution started from.</param>
+    /// <param name="result">The result of the turn.</param>
+    internal void Conclude(MatchState gathered, TurnResult result)
+    {
         LastResult = result;
         Births.Note(gathered, result.State);
         MatchState resolved = HumanDrafts.Prune(result.State);
@@ -533,6 +524,16 @@ internal sealed class HostedMatch
         LastFacts = result.Facts;
         _modelPlans.Clear();
     }
+
+    /// <summary>Puts a state in the place of the match's own.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets <see cref="BattleRunner"/> start and end a battle, which change the state outside a resolution.</para>
+    /// <para>When to use: Only by the runner.</para>
+    /// <para>Expected outcome: The state is the one given, with changes of agreements recorded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The new state.</param>
+    internal void Adopt(MatchState state) => State = state;
 
     /// <summary>Ends the match at the host's turn limit.</summary>
     /// <remarks>

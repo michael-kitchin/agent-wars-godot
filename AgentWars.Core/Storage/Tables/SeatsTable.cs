@@ -49,7 +49,8 @@ internal sealed class SeatsTable : IMatchTable
           place INTEGER,
           consultation_count INTEGER NOT NULL DEFAULT 0,
           cost_usd REAL NOT NULL DEFAULT 0,
-          think_time_ms INTEGER NOT NULL DEFAULT 0
+          think_time_ms INTEGER NOT NULL DEFAULT 0,
+          offers_battles INTEGER NOT NULL DEFAULT 1
         )
         """;
 
@@ -68,7 +69,7 @@ internal sealed class SeatsTable : IMatchTable
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(state);
         using RowInsert insert = writer.Insert(
-            "INSERT INTO seats (seat_id, seat_order, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)", 11);
+            "INSERT INTO seats (seat_id, seat_order, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, offers_battles) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)", 12);
         for (int index = 0; index < state.Seats.Length; index++)
         {
             MatchSeat seat = state.Seats[index];
@@ -77,7 +78,7 @@ internal sealed class SeatsTable : IMatchTable
                 seat.Doctrine is { } doctrine ? StoredText.Of(doctrine.Choice) : null,
                 seat.Doctrine is { } chosen ? StoredText.Of(chosen.Doctrine) : null,
                 seat.Knockout?.Turn, seat.Knockout?.By is { } by ? StoredText.Of(by) : null,
-                StoredJson.Write(seat.Knockout?.Reasons ?? []), seat.Place);
+                StoredJson.Write(seat.Knockout?.Reasons ?? []), seat.Place, seat.OffersBattles ? 1 : 0);
         }
     }
 
@@ -96,12 +97,12 @@ internal sealed class SeatsTable : IMatchTable
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(map);
         List<SeatRow> rows = reader.Query(
-            "SELECT seat_id, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place FROM seats ORDER BY seat_order",
+            "SELECT seat_id, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, offers_battles FROM seats ORDER BY seat_order",
             row => new SeatRow(
                 StoredText.ParseSeat(RowReader.Text(row, 0)), StoredText.ParseSeatKind(RowReader.Text(row, 1)), RowReader.Text(row, 2), RowReader.OptionalText(row, 3),
                 RowReader.OptionalText(row, 4) is { } choice && RowReader.OptionalText(row, 5) is { } doctrine
                     ? new SeatDoctrine(StoredText.ParseDoctrineChoice(choice), StoredText.ParseDoctrine(doctrine)) : null,
-                RowReader.OptionalInt(row, 6), RowReader.OptionalText(row, 7), RowReader.Text(row, 8), RowReader.OptionalInt(row, 9)));
+                RowReader.OptionalInt(row, 6), RowReader.OptionalText(row, 7), RowReader.Text(row, 8), RowReader.OptionalInt(row, 9), row.GetInt32(10) != 0));
         ImmutableArray<SideCode> codes = SideCode.ForSeats([.. rows.Select(row => row.Kind)]);
         ImmutableArray<MatchSeat>.Builder seats = ImmutableArray.CreateBuilder<MatchSeat>(rows.Count);
         for (int index = 0; index < rows.Count; index++)
@@ -112,7 +113,7 @@ internal sealed class SeatsTable : IMatchTable
             SeatKnockout? knockout = row.OutTurn is { } turn
                 ? new SeatKnockout(turn, row.OutBy is { } by ? StoredText.ParseSeat(by) : null, StoredJson.Read<ImmutableArray<SeatOutReason>>(row.OutReasons))
                 : null;
-            seats.Add(new MatchSeat(row.Id, row.Kind, codes[index], home, row.Doctrine) { Nickname = row.Nickname, Knockout = knockout, Place = row.Place });
+            seats.Add(new MatchSeat(row.Id, row.Kind, codes[index], home, row.Doctrine) { Nickname = row.Nickname, Knockout = knockout, Place = row.Place, OffersBattles = row.OffersBattles });
         }
 
         return state with { Seats = seats.MoveToImmutable() };
@@ -134,5 +135,5 @@ internal sealed class SeatsTable : IMatchTable
     /// <param name="OutBy">The seat credited with the knockout.</param>
     /// <param name="OutReasons">The reasons as JSON.</param>
     /// <param name="Place">The final place.</param>
-    private sealed record SeatRow(SeatId Id, SeatKind Kind, string Home, string? Nickname, SeatDoctrine? Doctrine, int? OutTurn, string? OutBy, string OutReasons, int? Place);
+    private sealed record SeatRow(SeatId Id, SeatKind Kind, string Home, string? Nickname, SeatDoctrine? Doctrine, int? OutTurn, string? OutBy, string OutReasons, int? Place, bool OffersBattles);
 }

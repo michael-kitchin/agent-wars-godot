@@ -20,14 +20,15 @@ public static class HoldAutomaticFireAgainstRuleText
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="wording">What the paragraph may say, or null for the wording of a match without messages.</param>
-    public static string Paragraph(HoldFireWording? wording = null)
+    /// <param name="period">The word for one round of play, turn or beat.</param>
+    public static string Paragraph(HoldFireWording? wording = null, string period = "turn")
     {
         GameLog.Trace("Writing the hold automatic fire against paragraph");
         bool promises = wording?.PromisesAllowed ?? false;
         string listWhen = promises ? "List a side only to keep an agreement or a promise to hold fire toward it." : "List a side only when you choose to leave its units alone.";
         string removeWhen = promises ? "Take a side off the list when that agreement ends or the side attacks you." : "Take a side off the list when the side attacks you.";
         string listSection = wording?.MessagesSectionShown ?? false ? SideSectionHeadings.Messages : SideSectionHeadings.SideRecords;
-        return "Optional \"holdAutomaticFireAgainst\": a list of side codes from the Sides table. Your units hold automatic fire against every side in this list. Automatic fire is this: a unit of yours that has a legal shot and no attack order from you fires on its own at the nearest enemy, also on a turn you are not consulted for. Against a listed side it does not. The one exception is a world-map hex that also holds a unit of a side you have not listed: automatic fire can pick that hex, and its hits can fall on units of a listed side there. Only automatic fire stops: your units still return fire, they still fight units in the same hex or cell, and an attack you order against a listed side still fires. "
+        return "Optional \"holdAutomaticFireAgainst\": a list of side codes from the Sides table. Your units hold automatic fire against every side in this list. Automatic fire is this: a unit of yours that has a legal shot and no attack order from you fires on its own at the nearest enemy, also on a " + period + " you are not consulted for. Against a listed side it does not. The one exception is a world-map hex that also holds a unit of a side you have not listed: automatic fire can pick that hex, and its hits can fall on units of a listed side there. Only automatic fire stops: your units still return fire, they still fight units in the same hex or cell, and an attack you order against a listed side still fires. "
             + listWhen
             + " A listed side can still fire at your units on its own, so listing a side you are fighting, or every side, gives up shots and protects nothing. "
             + removeWhen

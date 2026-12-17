@@ -1,0 +1,395 @@
+using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Storage;
+using AgentWars.Host.Commanders;
+using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions.Battles;
+
+namespace AgentWars.Host.Sessions;
+
+/// <summary>What <see cref="TurnCycle"/> works with.</summary>
+/// <remarks>
+/// <para>Purpose: Groups the parts of a session that the turn cycle reads, so that its constructor takes one argument.</para>
+/// <para>When to use: By <see cref="HostSession"/> when it makes its turn cycle.</para>
+/// <para>Expected outcome: Every member is set.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class TurnCycleParts
+{
+    /// <summary>The seats of the match.</summary>
+    public required SeatList Seats { get; init; }
+
+    /// <summary>The match.</summary>
+    public required HostedMatch Match { get; init; }
+
+    /// <summary>The seat claims.</summary>
+    public required SeatClaims Claims { get; init; }
+
+    /// <summary>The observers.</summary>
+    public required Observers Observers { get; init; }
+
+    /// <summary>Sends views and playbacks.</summary>
+    public required SessionBroadcast Broadcast { get; init; }
+
+    /// <summary>The message feed that is flushed with each view.</summary>
+    public required MessageFeed Feed { get; init; }
+
+    /// <summary>The AI consultations.</summary>
+    public required AiConsultations Consultations { get; init; }
+
+    /// <summary>Keeps the state after each resolved turn.</summary>
+    public required IMatchStore Store { get; init; }
+
+    /// <summary>The last turn of the match.</summary>
+    public required int TurnLimit { get; init; }
+
+    /// <summary>Consults the model-led parties of a battle.</summary>
+    public required BattleConsultations Battling { get; init; }
+
+    /// <summary>Checks battle requests and sends battle offers.</summary>
+    public required BattleRequests Offers { get; init; }
+
+    /// <summary>Whether an all-AI match with no observer waits for one.</summary>
+    public required bool WaitsForObserver { get; init; }
+
+    /// <summary>The commanders, whose planning switch a battle started in planning keeps.</summary>
+    public required CommanderRoster Roster { get; init; }
+}
+
+/// <summary>The turn's readiness rules and its resolution.</summary>
+/// <remarks>
+/// <para>Purpose: Decides when the turn can resolve, resolves it, and sends the views of the next one. It holds the turn's commitments.</para>
+/// <para>When to use: By <see cref="HostSession"/>, on its one thread.</para>
+/// <para>Expected outcome: One resolution at a time, each followed by empty commitments.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="parts">What the cycle works with.</param>
+internal sealed class TurnCycle(TurnCycleParts parts)
+{
+    /// <summary>Who is done planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: Records who is done planning, which decides when the turn can resolve.</para>
+    /// <para>When to use: From the loop only.</para>
+    /// <para>Expected outcome: Replaced by an empty one after each resolution.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnCommitments Commitments { get; private set; } = new();
+
+    /// <summary>Checks battle requests and sends battle offers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the request checks reach the one place that knows the offers.</para>
+    /// <para>When to use: By the request switch.</para>
+    /// <para>Expected outcome: The session's battle requests.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleRequests Offers => parts.Offers;
+
+    /// <summary>Tells whether the current turn can resolve.</summary>
+    /// <remarks>
+    /// <para>Purpose: Waits for any battle to end, for every human seat to have joined once, then for each seat to commit, be a vacant human seat or be knocked out.</para>
+    /// <para>When to use: Before the loop reads each event.</para>
+    /// <para>Expected outcome: True when the turn may resolve.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanResolve() =>
+        !parts.Match.Battles.Busy
+        && parts.Claims.EveryHumanSeatWasClaimed
+        && parts.Seats.Seats.All(seat => Commitments.HasCommitted(seat.Id) || parts.Claims.IsVacant(seat) || !parts.Match.IsActive(seat.Id))
+        && ObserversAllow();
+
+    /// <summary>Tells whether the observers let the turn resolve.</summary>
+    /// <remarks>
+    /// <para>Purpose: While a human seat is playing, observers do not matter. With none playing and an observer watching, the turn waits until every observer has asked for it. With none playing and no observer, a match that waits for an observer waits, and any other runs on.</para>
+    /// <para>When to use: By <see cref="CanResolve"/>.</para>
+    /// <para>Expected outcome: True when the turn may resolve.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool ObserversAllow() =>
+        AnyHumanPlays() || (parts.Observers.Count == 0 ? !parts.WaitsForObserver : parts.Observers.AllAskedFor(parts.Match.State.TurnNumber));
+
+    /// <summary>Tells whether any human seat is still in the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Observing is allowed only when none is, and a vacant human seat counts as playing.</para>
+    /// <para>When to use: By <see cref="ObserversAllow"/> and the observe request.</para>
+    /// <para>Expected outcome: True when some human seat has not been knocked out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AnyHumanPlays() => parts.Seats.Seats.Any(seat => seat.Kind == SeatKind.Human && parts.Match.IsActive(seat.Id));
+
+    /// <summary>Resolves the turn and starts the next one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Resolves the turn with all committed moves, ends the match at the turn limit, then consults AI seats and sends new views. A turn with battle offers waits for their answers, and <see cref="Resume"/> finishes it.</para>
+    /// <para>When to use: When <see cref="CanResolve"/> is true.</para>
+    /// <para>Expected outcome: The state moves to the next turn. After the last turn no consultation starts and no view is sent, because the match-end message replaces it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Ends the new consultations when the match ends.</param>
+    public void ResolveTurn(CancellationToken stop)
+    {
+        if (!parts.Match.Resolve(Commitments.Orders))
+        {
+            // The turn finishes when its battle offers are answered, and its commitments stay until then.
+            _held = true;
+            SendViews();
+            return;
+        }
+
+        Complete(stop);
+    }
+
+    /// <summary>Finishes what a battle held back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Completes a held turn once its offers are answered, and starts the consultations of the new turn once the last battle has ended.</para>
+    /// <para>When to use: By the loop after every event.</para>
+    /// <para>Expected outcome: True when it did something, so that the loop checks again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Ends the new consultations when the match ends.</param>
+    public bool Resume(CancellationToken stop)
+    {
+        if (parts.Offers.Announce())
+        {
+            return true;
+        }
+
+        if (_held && !parts.Match.Battles.OffersOpen)
+        {
+            _held = false;
+            Complete(stop);
+            return true;
+        }
+
+        if (PlayBattle(stop))
+        {
+            return true;
+        }
+
+        if (_consultationsWait && !parts.Match.Battles.Busy)
+        {
+            _consultationsWait = false;
+            parts.Consultations.Start(parts.Seats, stop);
+            SendViews();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Starts a battle that a human chose during planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: The planning entry. Every AI seat's commitment is withdrawn and its consultations are cancelled, because the battle changes the state its plan was made on. The seats plan again when the last battle has ended.</para>
+    /// <para>When to use: When a seated human sends <see cref="StartBattleRequest"/>.</para>
+    /// <para>Expected outcome: Null when the battle runs, with the match file written. Otherwise the rejection, and nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat of the human.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="ready">Whether the seat is Ready.</param>
+    public RequestRejected? StartBattle(SeatId seat, StartBattleRequest request, bool ready)
+    {
+        if (parts.Offers.Start(seat, request, ready) is { } rejection)
+        {
+            return rejection;
+        }
+
+        foreach (SeatId ai in parts.Seats.Seats.Where(candidate => candidate.Kind == SeatKind.Ai).Select(candidate => candidate.Id))
+        {
+            Commitments.Withdraw(ai);
+        }
+
+        // Stop turns the planning switch off, which is the player's setting and not the battle's, so it is put back.
+        bool planning = parts.Roster.PlanningOn;
+        parts.Consultations.Stop(out _);
+        parts.Roster.SetPlanning(planning);
+        _consultationsWait = true;
+        GameLog.Info("{0} started a battle during planning", seat);
+        parts.Store.Store(parts.Match.State);
+        return null;
+    }
+
+    /// <summary>Plays the parts of a battle that need no player.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no observer attached and none awaited, as in the console, the offer of an all-AI turn is fought and each beat between scripted seats is played at once. A model-led seat, a human and an observer decide for themselves, through their own calls. A vacant human party misses its beats while another human party holds its seat, and the battle pauses while none does.</para>
+    /// <para>When to use: By <see cref="Resume"/>, after every event.</para>
+    /// <para>Expected outcome: True when it answered an offer or played a beat, so that the loop checks again. The match file holds the state after each.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool PlayBattle(CancellationToken stop)
+    {
+        BattleRunner battles = parts.Match.Battles;
+        bool console = parts.Observers.Count == 0 && !parts.WaitsForObserver;
+        if (console && battles.AwaitsAiOnlyChoice)
+        {
+            battles.AnswerAiOnly(true);
+            parts.Store.Store(parts.Match.State);
+            return true;
+        }
+
+        if (parts.Match.State.Battle is null)
+        {
+            return false;
+        }
+
+        bool moved = false;
+        foreach (SeatId seat in battles.Parties.Where(IsAi))
+        {
+            if (parts.Battling.Wants(seat))
+            {
+                moved |= parts.Battling.Start(seat, stop);
+            }
+            else if (!battles.HasPlan(seat))
+            {
+                battles.CommitBeat(seat, BeatOrders.None);
+                moved = true;
+            }
+        }
+
+        if (Paused())
+        {
+            // No beat is played until a human party reclaims its seat, and the loop reads its queue meanwhile.
+            return moved;
+        }
+
+        foreach (SeatId seat in battles.Parties.Where(seat => parts.Claims.EveryHumanSeatWasClaimed && !IsAi(seat) && !battles.HasPlan(seat) && parts.Claims.IsVacant(parts.Seats.Seats.First(row => row.Id == seat))))
+        {
+            // A vacant human beside a seated human party misses its beats with empty orders, and the battle does not wait for it.
+            battles.CommitBeat(seat, BeatOrders.None);
+            moved = true;
+        }
+
+        bool allAi = battles.Parties.All(IsAi);
+        if (!battles.BeatIsReady || (allAi && !console && !battles.ObserverReady))
+        {
+            return moved;
+        }
+
+        int beat = parts.Match.State.Battle?.Beat ?? 0;
+        BeatStep step = battles.ResolveBeat();
+        parts.Battling.Resolved(beat, step);
+        GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
+        parts.Store.Store(parts.Match.State);
+        SendViews();
+        return true;
+    }
+
+    /// <summary>Tells whether the battle waits for a human party to come back, and logs each change.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle whose human parties have all dropped pauses until one of them reclaims its seat, so the player can carry on, and the session reads its queue meanwhile instead of playing empty beats.</para>
+    /// <para>When to use: By <see cref="PlayBattle"/>, before the vacant parties' beats are committed.</para>
+    /// <para>Expected outcome: True while it waits. The pause and the return are each logged once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool Paused()
+    {
+        bool paused = parts.Claims.BattleWaitsForReturn(parts.Match.State.Battle);
+        if (paused != _paused)
+        {
+            _paused = paused;
+            GameLog.Info(paused ? "The battle on turn {0} waits for a human party to return" : "The battle on turn {0} no longer waits for a human party", parts.Match.State.TurnNumber);
+        }
+
+        return paused;
+    }
+
+    /// <summary>Tells whether the battle was waiting for a human party when last checked.</summary>
+    private bool _paused;
+
+    /// <summary>Takes the orders of a model-led party into the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Commits what a consultation gave, unless it is for a beat that has passed, and sends the views.</para>
+    /// <para>When to use: By the loop, when a battle consultation settles.</para>
+    /// <para>Expected outcome: The seat has orders for the beat, which are empty after a failed consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settled">The event.</param>
+    public void BattleConsulted(BattleConsultationSettled settled)
+    {
+        if (parts.Battling.Take(settled) is { } orders)
+        {
+            parts.Match.Battles.CommitBeat(settled.Seat, orders);
+            SendViews();
+        }
+    }
+
+    /// <summary>Tells whether a seat is an AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle waits for a human to commit, and an AI seat commits by itself.</para>
+    /// <para>When to use: When a beat is planned.</para>
+    /// <para>Expected outcome: True for a seat of the AI kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    private bool IsAi(SeatId seat) => parts.Seats.Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Ai);
+
+    /// <summary>Tells whether the turn is held for its battle offers.</summary>
+    private bool _held;
+
+    /// <summary>Tells whether the consultations of the new turn wait for the last battle to end.</summary>
+    private bool _consultationsWait;
+
+    /// <summary>Takes the resolved turn into the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end of a resolution, whether the turn ran at once or waited for its offers.</para>
+    /// <para>When to use: By <see cref="ResolveTurn"/> and <see cref="Resume"/>.</para>
+    /// <para>Expected outcome: Stored, with the playbacks sent, and the consultations started unless a battle is queued, in which case they start when it has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Ends the new consultations when the match ends.</param>
+    private void Complete(CancellationToken stop)
+    {
+        Commitments = new TurnCommitments();
+        parts.Observers.DropOutSeats(parts.Match.IsActive);
+        parts.Broadcast.SendPlaybacks();
+        if (!parts.Match.IsEnded && parts.Match.State.TurnNumber > parts.TurnLimit)
+        {
+            parts.Match.EndByHost();
+            parts.Match.Battles.Abandon();
+        }
+
+        parts.Store.Store(parts.Match.State);
+        DiplomacyLog.Counts(parts.Match.State);
+        GameLog.Debug("Resolved to turn {0}", parts.Match.State.TurnNumber);
+        if (parts.Match.IsEnded)
+        {
+            return;
+        }
+
+        StartConsultations(stop);
+        SendViews();
+    }
+
+    /// <summary>Starts the consultations of the turn, or keeps them until the battles have ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation made while a battle is in progress would brief the seat with the battle and race the battle's own talks and consultations, so the turn's consultations wait for the last battle to end.</para>
+    /// <para>When to use: When the session starts and after each resolved turn.</para>
+    /// <para>Expected outcome: The consultations run, or <see cref="Resume"/> starts them once no battle is in the way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Ends the consultations when the match ends.</param>
+    public void StartConsultations(CancellationToken stop)
+    {
+        if (parts.Match.Battles.Busy)
+        {
+            GameLog.Debug("The consultations of turn {0} wait for the battles", parts.Match.State.TurnNumber);
+            _consultationsWait = true;
+            return;
+        }
+
+        parts.Consultations.Start(parts.Seats, stop);
+    }
+
+    /// <summary>Sends each client its own view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seated clients get a seat view and observers an observer view, each built for one seat or for every side only, which is how fog is enforced.</para>
+    /// <para>When to use: After every change that other players can see: a claim, a drop, a commitment, a withdrawal, a dismissal or a resolution.</para>
+    /// <para>Expected outcome: Every client with a role gets its own view and the public status of all seats. A client that reads slowly may get only the newest of several seat views. Clients with no role get nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void SendViews()
+    {
+        parts.Broadcast.SendViews(parts.Claims.Statuses(Commitments, parts.Match.State.Battle));
+        parts.Broadcast.SendBattle();
+        parts.Feed.Flush();
+    }
+}

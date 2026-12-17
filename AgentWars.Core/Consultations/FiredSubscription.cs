@@ -13,4 +13,9 @@ namespace AgentWars.Core.Consultations;
 /// <param name="Event">The event name.</param>
 /// <param name="Parameters">The parameters.</param>
 /// <param name="Unit">The unit the event names, if any.</param>
-public sealed record FiredSubscription(string Event, JsonObject Parameters, UnitId? Unit = null);
+public sealed record FiredSubscription(string Event, JsonObject Parameters, UnitId? Unit = null)
+{
+    /// <summary>Gets the sub-unit the event names, in a battle.</summary>
+    /// <remarks>Null outside a battle, and when the event names no sub-unit.</remarks>
+    public Battles.SubUnitId? SubUnit { get; init; }
+}

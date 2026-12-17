@@ -44,11 +44,26 @@ public static class ActiveCallbacksSection
     /// <param name="codes">The hex codes of the map.</param>
     public static string Build(IReadOnlyList<CallbackSubscription> subscriptions, MapCodes codes)
     {
-        ArgumentNullException.ThrowIfNull(subscriptions);
         ArgumentNullException.ThrowIfNull(codes);
+        return Build(subscriptions, cell => CodeOf(codes, cell));
+    }
+
+    /// <summary>Writes the table with any source of hex codes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A tactical battle names its cells with the codes of its own area, so the table takes the lookup instead of the strategic map's codes.</para>
+    /// <para>When to use: By the battle briefing, and by the map form of <see cref="Build(IReadOnlyList{CallbackSubscription}, MapCodes)"/>.</para>
+    /// <para>Expected outcome: The table text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="subscriptions">The seat's subscriptions.</param>
+    /// <param name="codeOf">Gives the code of a cell, or null when the cell has none.</param>
+    public static string Build(IReadOnlyList<CallbackSubscription> subscriptions, Func<HexCell, string?> codeOf)
+    {
+        ArgumentNullException.ThrowIfNull(subscriptions);
+        ArgumentNullException.ThrowIfNull(codeOf);
         return subscriptions.Count == 0
             ? $"{Header}\n{Separator}\n| — | None. |"
-            : string.Join('\n', [Header, Separator, .. subscriptions.Select(sub => $"| {sub.EventType} | {Line(sub, codes)} |")]);
+            : string.Join('\n', [Header, Separator, .. subscriptions.Select(sub => $"| {sub.EventType} | {Line(sub, codeOf)} |")]);
     }
 
     /// <summary>Writes the details of one subscription.</summary>
@@ -61,6 +76,21 @@ public static class ActiveCallbacksSection
     /// <param name="sub">The subscription.</param>
     /// <param name="codes">The hex codes of the map.</param>
     public static string Line(CallbackSubscription sub, MapCodes codes)
+    {
+        ArgumentNullException.ThrowIfNull(codes);
+        return Line(sub, cell => CodeOf(codes, cell));
+    }
+
+    /// <summary>Writes the details of one subscription with any source of hex codes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The core of <see cref="Line(CallbackSubscription, MapCodes)"/>, so a battle can name cells in its own codes.</para>
+    /// <para>When to use: By <see cref="Build(IReadOnlyList{CallbackSubscription}, Func{HexCell, string?})"/>.</para>
+    /// <para>Expected outcome: The details text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sub">The subscription.</param>
+    /// <param name="codeOf">Gives the code of a cell, or null when the cell has none.</param>
+    public static string Line(CallbackSubscription sub, Func<HexCell, string?> codeOf)
     {
         ArgumentNullException.ThrowIfNull(sub);
         JsonObject parameters = ParseParameters(sub.Parameters);
@@ -76,11 +106,11 @@ public static class ActiveCallbacksSection
                 return $"threat_escalation({Param("unitId") ?? "?"}, {Param("severity") ?? string.Empty})";
             case "territory_changed":
                 string hexId = Any("hexId");
-                return hexId.Length > 0 ? $"territory_changed({Territory(hexId, codes)})" : "territory_changed";
+                return hexId.Length > 0 ? $"territory_changed({Territory(hexId, codeOf)})" : "territory_changed";
             case "infrastructure_destroyed":
                 string targetType = Any("targetType");
                 string h3 = Any("h3Index");
-                string cell = h3.Length > 0 ? Territory(h3, codes) : string.Empty;
+                string cell = h3.Length > 0 ? Territory(h3, codeOf) : string.Empty;
                 if (targetType.Length > 0 && cell.Length > 0)
                 {
                     return $"infrastructure_destroyed({targetType}, {cell})";
@@ -90,7 +120,7 @@ public static class ActiveCallbacksSection
                     : cell.Length > 0 ? $"infrastructure_destroyed({cell})"
                     : "unfiltered (any targetType, any hex) — re-subscribe with event infrastructure_destroyed and no params";
             default:
-                return $"{sub.EventType}({ReferenceJson.Write(Sanitize(parameters, codes))})";
+                return $"{sub.EventType}({ReferenceJson.Write(Sanitize(parameters, codeOf))})";
         }
     }
 
@@ -142,8 +172,8 @@ public static class ActiveCallbacksSection
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="hexId">The stored hex or code.</param>
-    /// <param name="codes">The hex codes of the map.</param>
-    private static string Territory(string hexId, MapCodes codes) => hexId.Length == 2 && hexId.All(character => character is >= 'A' and <= 'Z' or >= '0' and <= '9') ? hexId : CodeOf(hexId, codes) ?? "specified territory";
+    /// <param name="codeOf">Gives the code of a cell, or null when the cell has none.</param>
+    private static string Territory(string hexId, Func<HexCell, string?> codeOf) => hexId.Length == 2 && hexId.All(character => character is >= 'A' and <= 'Z' or >= '0' and <= '9') ? hexId : CodeOf(hexId, codeOf) ?? "specified territory";
 
     /// <summary>Finds the code of a stored hex.</summary>
     /// <remarks>
@@ -153,14 +183,21 @@ public static class ActiveCallbacksSection
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">The stored text.</param>
-    /// <param name="codes">The hex codes of the map.</param>
-    private static string? CodeOf(string text, MapCodes? codes)
-    {
-        if (codes is null || HexCell.TryParse(text) is not { } cell)
-        {
-            return null;
-        }
+    /// <param name="codeOf">Gives the code of a cell, or null when the cell has none.</param>
+    private static string? CodeOf(string text, Func<HexCell, string?> codeOf) =>
+        HexCell.TryParse(text) is { } cell ? codeOf(cell) : null;
 
+    /// <summary>Finds the code of a cell on the strategic map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Wraps the map's codes, which throw for a cell the map does not have.</para>
+    /// <para>When to use: By the map forms of <see cref="Build(IReadOnlyList{CallbackSubscription}, MapCodes)"/> and <see cref="Line(CallbackSubscription, MapCodes)"/>.</para>
+    /// <para>Expected outcome: The code, or null when the map has no such cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="codes">The hex codes of the map.</param>
+    /// <param name="cell">The cell.</param>
+    private static string? CodeOf(MapCodes codes, HexCell cell)
+    {
         try
         {
             return codes.Code(cell);
@@ -179,8 +216,8 @@ public static class ActiveCallbacksSection
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="node">The parameter.</param>
-    /// <param name="codes">The hex codes of the map, or null to keep every text.</param>
-    private static JsonNode? Sanitize(JsonNode? node, MapCodes? codes)
+    /// <param name="codeOf">Gives the code of a cell, or null when the cell has none.</param>
+    private static JsonNode? Sanitize(JsonNode? node, Func<HexCell, string?> codeOf)
     {
         switch (node)
         {
@@ -188,14 +225,14 @@ public static class ActiveCallbacksSection
                 var copy = new JsonObject();
                 foreach (KeyValuePair<string, JsonNode?> pair in obj)
                 {
-                    copy[pair.Key] = Sanitize(pair.Value, codes);
+                    copy[pair.Key] = Sanitize(pair.Value, codeOf);
                 }
 
                 return copy;
             case JsonArray array:
-                return new JsonArray([.. array.Select(item => Sanitize(item, codes))]);
+                return new JsonArray([.. array.Select(item => Sanitize(item, codeOf))]);
             case JsonValue value when value.GetValueKind() == JsonValueKind.String:
-                return JsonValue.Create(CodeOf(value.GetValue<string>(), codes) ?? value.GetValue<string>());
+                return JsonValue.Create(CodeOf(value.GetValue<string>(), codeOf) ?? value.GetValue<string>());
             default:
                 return node?.DeepClone();
         }

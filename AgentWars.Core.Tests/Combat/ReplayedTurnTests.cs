@@ -41,7 +41,7 @@ public sealed class ReplayedTurnTests
 
     /// <summary>Resolves the combat of one case with the seeded sources behind a source that remembers.</summary>
     /// <remarks>
-    /// <para>Purpose: The combat runs on the state and orders of the turn.</para>
+    /// <para>Purpose: The combat runs on the state and orders of the turn, up to melee and then on the stream opened again, as a turn that paused for a battle does.</para>
     /// <para>When to use: By <see cref="Played"/>.</para>
     /// <para>Expected outcome: The ledger and the sources.</para>
     /// <para>Exceptions: None.</para>
@@ -50,7 +50,9 @@ public sealed class ReplayedTurnTests
     private static PlayedCase Play(ReplayCase replay)
     {
         var sources = new RememberingRandomSources(new SeededRandomSources());
-        return new PlayedCase(replay, TurnCombat.Resolve(replay.Map, replay.State, replay.Orders, sources, BattleHexes(replay)), sources);
+        CombatLedger ledger = TurnCombat.ResolveToMelee(replay.Map, replay.State, replay.Orders, sources);
+        TurnCombat.ResumeMelee(ledger, TurnCombat.CombatSeed(replay.State), ledger.Dice.Drawn, BattleHexes(replay), sources);
+        return new PlayedCase(replay, ledger, sources);
     }
 
     /// <summary>Reads the hex that a recorded turn left to a tactical battle.</summary>

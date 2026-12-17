@@ -6,7 +6,7 @@ namespace AgentWars.Core.Prompts;
 
 /// <summary>The rule text about messages from other sides.</summary>
 /// <remarks>
-/// <para>Purpose: Ports <c>sideMessageRuleText.ts</c> of the reference, without its texts about battles. The bullets say who writes the messages and why a message is a claim and no fact.</para>
+/// <para>Purpose: Ports <c>sideMessageRuleText.ts</c> of the reference, with its texts about battles. The bullets say who writes the messages and why a message is a claim and no fact.</para>
 /// <para>When to use: By the system prompt of the orders step and of the diplomacy step.</para>
 /// <para>Expected outcome: The bullets, and the block of the orders prompt that holds them.</para>
 /// <para>Exceptions: None.</para>
@@ -58,13 +58,14 @@ public static class SideMessageRuleText
 
     /// <summary>Writes the block of the orders prompt about messages from other sides.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>sideMessageRuleBlock</c>, for the strategic prompt.</para>
+    /// <para>Purpose: Ports <c>sideMessageRuleBlock</c>, for the strategic prompt and, with a battle wording, for a battle.</para>
     /// <para>When to use: By the strategic coaching text, once for each prompt.</para>
     /// <para>Expected outcome: The block, with the bullets about agreements while agreements are in play, or an empty text when the talk stage is off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="gates">The gates of the seat.</param>
-    public static string Block(TalkGates gates)
+    /// <param name="battle">What a battle adds to the block, or null outside a battle.</param>
+    public static string Block(TalkGates gates, BattleTalkWording? battle = null)
     {
         ArgumentNullException.ThrowIfNull(gates);
         GameLog.Trace("Writing the rule block of messages, talk {0}", gates.TalkEnabled);
@@ -73,7 +74,12 @@ public static class SideMessageRuleText
             return string.Empty;
         }
 
-        string agreementLines = gates.AgreementsEnabled ? string.Concat(DiplomacyRuleText.OrdersBullets.Select(line => $"\n    - {line}")) : string.Empty;
+        string agreementLines = gates.AgreementsEnabled && battle is null ? string.Concat(DiplomacyRuleText.OrdersBullets.Select(line => $"\n    - {line}")) : string.Empty;
+        if (battle is { Truce: true })
+        {
+            agreementLines = string.Concat((battle.Agreements ? DiplomacyRuleText.BattleTruceOrdersBullets : DiplomacyRuleText.BattleLastBeatOrdersBullets).Select(line => $"\n    - {line}"));
+        }
+
         const string closing = "You answer messages in the diplomacy step, not in your orders. Apart from your propaganda, which every AI commander can read, nothing in your orders reply is sent to another side.";
         return $"- Messages from other sides:\n    {MessagesLine(gates)}\n{string.Join('\n', SourceBullets.Concat(TrustBullets).Select(line => $"    - {line}"))}{agreementLines}\n    {closing}";
     }

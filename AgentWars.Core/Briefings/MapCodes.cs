@@ -8,7 +8,7 @@ namespace AgentWars.Core.Briefings;
 
 /// <summary>The two-character hex codes of one map, in both directions.</summary>
 /// <remarks>
-/// <para>Purpose: Ported from the reference's <c>briefing/map/hexCoordinates.ts</c> and <c>hexCodeTranslator.ts</c>, strategic mode only. Prompts name a hex by its code, and a model's tool arguments and replies name it the same way. Battle codes wait until battles are ported.</para>
+/// <para>Purpose: Ported from the reference's <c>briefing/map/hexCoordinates.ts</c> and <c>hexCodeTranslator.ts</c>, strategic mode only. Prompts name a hex by its code, and a model's tool arguments and replies name it the same way. The codes of a battle's cells are in <see cref="AgentWars.Core.Battles.BattleArea"/>.</para>
 /// <para>When to use: Through <see cref="For"/>, which builds the table once for each loaded map.</para>
 /// <para>Expected outcome: Every hex of the map has one code, and every code finds its hex.</para>
 /// <para>Exceptions: <see cref="InvalidOperationException"/> from <see cref="Cell"/> and <see cref="Code"/> with the reference's sentences, so a tool can turn a wrong code into a message.</para>

@@ -37,7 +37,8 @@ public static class UnitStatusTable
     /// <param name="bonuses">The match's bonus levels.</param>
     /// <param name="orderless">The orderless units that can take a mission, or null.</param>
     /// <param name="airStrikeRowUnitIds">The units with an air-strike row.</param>
-    public static string Build(IReadOnlyList<UnitAssessment> assessments, bool standingOrdersActive, MatchBonuses bonuses, OrderlessAction? orderless, IReadOnlySet<string> airStrikeRowUnitIds)
+    /// <param name="battle">Whether the table is for a tactical battle, where a unit never reads the one-turn grid budget and is never quiet.</param>
+    public static string Build(IReadOnlyList<UnitAssessment> assessments, bool standingOrdersActive, MatchBonuses bonuses, OrderlessAction? orderless, IReadOnlySet<string> airStrikeRowUnitIds, bool battle = false)
     {
         ArgumentNullException.ThrowIfNull(assessments);
         ArgumentNullException.ThrowIfNull(bonuses);
@@ -55,9 +56,9 @@ public static class UnitStatusTable
         {
             string position = UnitAssessment.Text(a.Unit, "position") ?? Dash;
             string type = UnitAssessment.Text(a.Unit, "type") ?? Dash;
-            bool needed = UnitRules.NeedsAction(a, standingOrdersActive, true, airStrikeRowUnitIds) || (orderless?.MissionNeeded(a) ?? false);
+            bool needed = UnitRules.NeedsAction(a, standingOrdersActive, !battle, airStrikeRowUnitIds) || (orderless?.MissionNeeded(a) ?? false);
             string action = needed ? "yes" : "no";
-            string actionCell = IsQuiet(a, standingOrdersActive, airStrikeRowUnitIds) ? $"{action} (quiet)" : action;
+            string actionCell = !battle && IsQuiet(a, standingOrdersActive, airStrikeRowUnitIds) ? $"{action} (quiet)" : action;
             string bonusCell = showBonus ? $" {BonusCell(a, bonuses)} |" : string.Empty;
             string weatherCell = showWeather ? $" {WeatherCell(a)} |" : string.Empty;
             lines.Add($"| {a.UnitId} | {type} | {position} |{bonusCell}{weatherCell} {Nearest(a)} | {Severity(a)} | {actionCell} |");

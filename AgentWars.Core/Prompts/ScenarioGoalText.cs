@@ -15,6 +15,15 @@ namespace AgentWars.Core.Prompts;
 /// </remarks>
 public static class ScenarioGoalText
 {
+    /// <summary>The goal a battle's prompt states.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>buildTacticalBattleGoalClause</c>.</para>
+    /// <para>When to use: In place of the win condition reminder in the system prompt of a battle.</para>
+    /// <para>Expected outcome: One sentence, in the reference's words.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string BattleGoal = "Your goal is to engage and defeat enemy forces in this battle. Review the rules, below, for how to order this.";
+
     /// <summary>The first sentences of the win condition.</summary>
     /// <remarks>
     /// <para>Purpose: Teaches the knockout rule.</para>

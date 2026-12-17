@@ -28,7 +28,8 @@ public sealed record MapGridCell(HexCell Cell, string Code, int Row, int Column,
 /// <param name="Cells">The occupied slots.</param>
 /// <param name="Rows">The number of rows.</param>
 /// <param name="Columns">One more than the highest column index.</param>
-public sealed record MapGrid(ImmutableArray<MapGridCell> Cells, int Rows, int Columns);
+/// <param name="IndentFirstRow">True when the first row is the indented one, as in a window cut from a larger map.</param>
+public sealed record MapGrid(ImmutableArray<MapGridCell> Cells, int Rows, int Columns, bool IndentFirstRow = false);
 
 /// <summary>What the map shows about one hex.</summary>
 /// <remarks>
@@ -45,4 +46,5 @@ public sealed record MapGrid(ImmutableArray<MapGridCell> Cells, int Rows, int Co
 /// <param name="ControlledByOwn">True when the seat controls the hex.</param>
 /// <param name="OwnUnits">The number of the seat's own units on the hex.</param>
 /// <param name="EnemyUnits">The number of other units the seat sees on the hex.</param>
-public sealed record MapCellState(bool IsWater, bool IsDiscovered, bool HasAirport, bool HasSeaport, int UrbanCount, bool ControlledByOwn, int OwnUnits, int EnemyUnits);
+/// <param name="FortifiedByOwn">Null when the cell holds no fortification, otherwise whether it belongs to the seat. Only battle maps set it.</param>
+public sealed record MapCellState(bool IsWater, bool IsDiscovered, bool HasAirport, bool HasSeaport, int UrbanCount, bool ControlledByOwn, int OwnUnits, int EnemyUnits, bool? FortifiedByOwn = null);

@@ -138,4 +138,15 @@ internal static class PackPaths
     /// <param name="packFolder">The pack folder.</param>
     /// <param name="mapId">A regional map ID that the catalog knows.</param>
     public static string OriginUnits(string packFolder, string mapId) => Path.Combine(Folder(packFolder, mapId), TacticalPrefix(mapId) + "origin_units.json.zip");
+
+    /// <summary>Gives the path of the pack that lists the road and railway sides of each tactical cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the optional pack that battle marches read for roads and railways.</para>
+    /// <para>When to use: By <see cref="RoadRailSidesReader"/>.</para>
+    /// <para>Expected outcome: <c>terrain_res4_road_rail_sides.json.zip</c> on the global map and <c>terrain_res_t_road_rail_sides.json.zip</c> in a region's folder. The file need not exist.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="packFolder">The folder of the map packs.</param>
+    /// <param name="mapId">The map's catalog ID.</param>
+    public static string TacticalRoadRailSides(string packFolder, string mapId) => Path.Combine(Folder(packFolder, mapId), TacticalPrefix(mapId) + "road_rail_sides.json.zip");
 }

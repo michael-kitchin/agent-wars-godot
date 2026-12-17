@@ -63,7 +63,7 @@ public static class BriefingFormatter
             sections.Add($"\n\n{supplemental}");
         }
 
-        Add(sections, RecentTurnNotesSection.Build(view, []));
+        Add(sections, RecentTurnNotesSection.Build(view, view.BattleRows));
         if (injection.Production.Text.Trim().Length > 0)
         {
             Add(sections, Shift(injection.Production.Text));

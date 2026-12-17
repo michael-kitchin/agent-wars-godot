@@ -59,7 +59,7 @@ Closed, the start state, and open. Choosing an entry closes the menu.
 
 ## Strategic and Tactical Differences
 
-Strategic only. Tactical battles are not ported.
+Strategic only. The client has no battle screen before G5.
 
 ## Several Humans
 

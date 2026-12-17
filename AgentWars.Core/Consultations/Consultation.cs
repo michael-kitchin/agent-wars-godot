@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Briefing;
 using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
@@ -143,7 +144,8 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
             figures.Telemetry.LineWritten(NoToolsText, false);
         }
 
-        ConsultMessages prompt = ConsultPrompt.Build(workspace, used);
+        bool inBattle = workspace.Battle is not null;
+        ConsultMessages prompt = inBattle ? BattleConsultPrompt.Build(workspace, used) : ConsultPrompt.Build(workspace, used);
         EnvelopeGates gates = GatesOf(workspace, prompt.Flags, prompt.AgreementDecisions);
         var setup = new ConsultSetup
         {
@@ -172,7 +174,12 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
             return ended(ConsultOutcomeKind.BudgetExceeded, null, null, run.Counts);
         }
 
-        var context = new ReplyContext(workspace.View.Codes, workspace.View.Units, false, prompt.Flags.ProductionEnabled) { AgreementDecisions = prompt.AgreementDecisions };
+        var context = new ReplyContext(workspace.View.Codes, workspace.View.Units, inBattle, prompt.Flags.ProductionEnabled && !inBattle) { AgreementDecisions = prompt.AgreementDecisions };
+        if (workspace.Battle is { } battleView)
+        {
+            context = context with { Area = battleView.Area, SubUnits = battleView.Battle.SubUnits };
+        }
+
         workspace.BeginReply();
         (ParsedReply, ReplyRowEffects)? parsed = Read(workspace, context, rounds.Content!);
         if (parsed is null)
@@ -206,10 +213,14 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
             return ended(ConsultOutcomeKind.Failed, "Invalid response: could not parse orders", null, run.Counts);
         }
 
-        var replyGates = new ReplyGates(prompt.Flags.OrdersEnabled, prompt.Flags.MemoryEnabled, false) { SeenMessageIds = prompt.ShownMessageIds };
+        var replyGates = new ReplyGates(prompt.Flags.OrdersEnabled, prompt.Flags.MemoryEnabled, inBattle) { SeenMessageIds = prompt.ShownMessageIds };
         ReplyChoices choices = ReplyApplication.ApplyChoices(workspace, parsed.Value.Item1, parsed.Value.Item2, replyGates);
         ReplyOutcome outcome = ReplyOrders.Build(workspace, parsed.Value.Item1, parsed.Value.Item2, choices, replyGates);
-        ReplyOrders.StoreConsultedPlan(workspace, outcome);
+        if (!inBattle)
+        {
+            ReplyOrders.StoreConsultedPlan(workspace, outcome);
+        }
+
         workspace.KeepReply();
         LogApplied(workspace, parsed.Value.Item2, outcome);
         return ended(ConsultOutcomeKind.Finished, null, outcome, run.Counts);
@@ -300,6 +311,18 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// <param name="agreementDecisions">Whether the answer may carry decisions about agreements.</param>
     private static EnvelopeGates GatesOf(ConsultWorkspace workspace, ToolFlags flags, bool agreementDecisions)
     {
+        if (workspace.Battle is { } battle)
+        {
+            ImmutableArray<Battles.SubUnit> mine = [.. battle.Battle.SubUnits.Where(unit => unit.Owner == battle.Own)];
+            return new EnvelopeGates(mine.Any(unit => unit.Type == UnitType.Air), flags.MemoryEnabled, flags.ProductionEnabled)
+            {
+                Battle = true,
+                IncludeStandingOrderActions = false,
+                IncludeNavalActions = mine.Any(unit => unit.Type == UnitType.Naval),
+                IncludeExitBattle = battle.Battle.Parties.Shape == Battles.BattleShape.TwoParty,
+            };
+        }
+
         ImmutableArray<MatchUnit> own = [.. workspace.View.Units.Where(unit => unit.Owner.Seat == workspace.Seat)];
         return EnvelopeContract.GatesFor(flags, own.Any(unit => unit.Type == UnitType.Air), own.Any(unit => unit.Type == UnitType.Naval), own.Any(unit => unit.Type == UnitType.Missile), agreementDecisions);
     }

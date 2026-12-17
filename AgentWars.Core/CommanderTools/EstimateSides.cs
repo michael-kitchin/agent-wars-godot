@@ -257,7 +257,7 @@ internal static class EstimateSides
     /// </remarks>
     /// <param name="row">The row.</param>
     /// <param name="unit">The unit.</param>
-    private static void AddBonuses(JsonObject row, EstimateUnit unit)
+    internal static void AddBonuses(JsonObject row, EstimateUnit unit)
     {
         if (unit.OriginBonus > 0)
         {
@@ -306,7 +306,7 @@ internal static class EstimateSides
     /// </remarks>
     /// <param name="combat">The defenders.</param>
     /// <param name="automatic">True when the hex's own units defend.</param>
-    private static EstimateSide DefenderSide(ImmutableArray<EstimateUnit> combat, bool automatic)
+    internal static EstimateSide DefenderSide(ImmutableArray<EstimateUnit> combat, bool automatic)
     {
         JsonArray summary = new([.. combat.Select(unit =>
         {

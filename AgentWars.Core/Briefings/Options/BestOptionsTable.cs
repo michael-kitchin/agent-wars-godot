@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Campaigns;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Prompts;
@@ -65,6 +66,23 @@ public static class BestOptionsTable
     public static string Table(CommanderView view, ImmutableArray<OptionTableRow> rows, Func<string, IEnumerable<string>, HexCell, string> odds)
     {
         ArgumentNullException.ThrowIfNull(view);
+        return Table(view.Codes.Code, rows, odds, false);
+    }
+
+    /// <summary>Writes the table with any source of hex codes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A tactical battle writes the same table with the codes of its own area and its sub-unit IDs.</para>
+    /// <para>When to use: By the strategic <see cref="Table(CommanderView, ImmutableArray{OptionTableRow}, Func{string, IEnumerable{string}, HexCell, string})"/> and the battle briefing.</para>
+    /// <para>Expected outcome: The table text, or an empty text when no unit has an option.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="codeOf">Gives the code of a cell.</param>
+    /// <param name="rows">The merged rows.</param>
+    /// <param name="odds">Writes the Odds cell.</param>
+    /// <param name="battle">True when the unit IDs are sub-unit IDs.</param>
+    public static string Table(Func<HexCell, string> codeOf, ImmutableArray<OptionTableRow> rows, Func<string, IEnumerable<string>, HexCell, string> odds, bool battle)
+    {
+        ArgumentNullException.ThrowIfNull(codeOf);
         ArgumentNullException.ThrowIfNull(odds);
         if (rows.IsDefaultOrEmpty)
         {
@@ -73,9 +91,9 @@ public static class BestOptionsTable
 
         List<(List<string> Units, string Action, HexCell Target, string Code, string Enemy, string Infra)> groups = [];
         Dictionary<(string, string, string, string), int> seen = [];
-        foreach (OptionTableRow row in TopRows(rows))
+        foreach (OptionTableRow row in TopRows(rows, battle))
         {
-            string code = view.Codes.Code(row.Target);
+            string code = codeOf(row.Target);
             string enemy = row.EnemySummary.Replace('|', ' ');
             foreach (string action in Labels(row.Actions))
             {
@@ -101,10 +119,15 @@ public static class BestOptionsTable
 
     /// <summary>Keeps the five best rows of each unit, the units in the order of their IDs.</summary>
     /// <param name="rows">The merged rows.</param>
-    public static IEnumerable<OptionTableRow> TopRows(IEnumerable<OptionTableRow> rows) => rows
-        .GroupBy(row => row.UnitId)
-        .OrderBy(group => UnitId.TryParse(group.Key), Comparer<UnitId?>.Default)
-        .SelectMany(group => group.OrderBy(row => row, Comparer<OptionTableRow>.Create(Compare)).Take(RowsPerUnit));
+    /// <param name="battle">True when the unit IDs are sub-unit IDs.</param>
+    public static IEnumerable<OptionTableRow> TopRows(IEnumerable<OptionTableRow> rows, bool battle = false)
+    {
+        IEnumerable<IGrouping<string, OptionTableRow>> groups = rows.GroupBy(row => row.UnitId);
+        IEnumerable<IGrouping<string, OptionTableRow>> ordered = battle
+            ? groups.OrderBy(group => SubUnitId.TryParse(group.Key), Comparer<SubUnitId?>.Default)
+            : groups.OrderBy(group => UnitId.TryParse(group.Key), Comparer<UnitId?>.Default);
+        return ordered.SelectMany(group => group.OrderBy(row => row, Comparer<OptionTableRow>.Create(Compare)).Take(RowsPerUnit));
+    }
 
     /// <summary>Splits an action list into the labels the table shows.</summary>
     /// <param name="actions">The merged row's actions.</param>

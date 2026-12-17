@@ -14,7 +14,7 @@ Typical inputs of a match:
 
 - Strategic and tactical base terrain, as a kind for each hex plus exceptions (`terrain_res1_metadata`, `terrain_res4_metadata`)
 - Per-hex feature metadata: urban, airport and seaport counts and flags
-- Road and rail side masks (`terrain_res4_road_rail_sides`) and display vectors (`terrain_res4_road_rail_vectors`)
+- Road and rail side masks (`terrain_res4_road_rail_sides`) and display vectors (`terrain_res4_road_rail_vectors`). The core loader reads the side masks into `GameMap.RoadSides` and `GameMap.RailSides` for battle marches. The pack is optional, as in the reference: a map without it loads with no sides and logs one line
 - Landmass connectivity for strategic land pathfinding (`terrain_res1_landmass`)
 - Hex naming data (`terrain_res1_naming`, `terrain_res4_naming`)
 - Monthly weather (`terrain_res1_weather`)

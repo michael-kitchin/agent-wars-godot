@@ -242,7 +242,8 @@ public static class AnswerSchema
     /// </remarks>
     /// <param name="field">The field's name</param>
     /// <param name="actions">The legal order actions</param>
-    private static JsonObject Field(string field, ImmutableArray<string> actions)
+    /// <param name="battle">Whether the answer is a battle's</param>
+    private static JsonObject Field(string field, ImmutableArray<string> actions, bool battle)
     {
         switch (field)
         {
@@ -252,6 +253,8 @@ public static class AnswerSchema
                 return Str();
             case "orders":
                 return Arr(OrderRows(actions));
+            case "exitBattle":
+                return new JsonObject { ["type"] = "boolean" };
             case "airStrikes":
                 {
                     JsonObject Actors() => Props(("unitId", Str()), ("unitIds", Strs()), ("targetType", Enum(AirStrikeTargets)));
@@ -270,7 +273,7 @@ public static class AnswerSchema
             case "callbacks":
                 {
                     JsonObject parameters = Closed(Props(("n", new JsonObject { ["type"] = "integer" }), ("unitId", Str()), ("side", Str()), ("severity", Str()), ("targetType", Enum(["urban", "airport", "seaport"])), ("hex", Str())));
-                    return Arr(Closed(Props(("event", Enum(CallbackVocabularyText.Taught.Select(row => row.Event))), ("params", parameters)), "event"));
+                    return Arr(Closed(Props(("event", Enum(CallbackVocabularyText.Taught.Where(row => !battle || row.Event != "unit_arrived").Select(row => row.Event))), ("params", parameters)), "event"));
                 }
 
             case "memoryUpdates":
@@ -322,10 +325,15 @@ public static class AnswerSchema
         var properties = new JsonObject();
         foreach (string field in fields)
         {
-            properties[field] = Field(field, actions);
+            properties[field] = Field(field, actions, gates.Battle);
         }
 
         List<string> required = ["strategy", "propaganda", "orders"];
+        if (fields.Contains("exitBattle"))
+        {
+            required.Add("exitBattle");
+        }
+
         if (fields.Contains("posture"))
         {
             required.Add("posture");

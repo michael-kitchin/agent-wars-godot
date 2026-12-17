@@ -120,7 +120,7 @@ public static class ConsultPrompt
     /// </remarks>
     /// <param name="workspace">The consultation's workspace.</param>
     /// <param name="flags">The tool groups of the consultation.</param>
-    private static string TakeToolLimitWarning(ConsultWorkspace workspace, ToolFlags flags)
+    internal static string TakeToolLimitWarning(ConsultWorkspace workspace, ToolFlags flags)
     {
         bool exceeded = workspace.State.Seats.First(seat => seat.Id == workspace.Seat).Memory.ToolLimitExceeded;
         if (exceeded)

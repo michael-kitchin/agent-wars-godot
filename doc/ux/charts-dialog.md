@@ -56,7 +56,7 @@ Closed, open with the blocks, open with the empty sentence. The dialog redraws a
 
 ## Strategic and Tactical Differences
 
-The charts show the strategic match. Tactical battles are not ported, so they have no chart.
+The charts show the strategic match. The host plays tactical battles, but the client has no battle screen before G5, so the charts never open in a battle. A battle's losses and captures show in the record of the turn after it ([match-statistics.md](../match-statistics.md), Differences From the Reference).
 
 ## Several Humans
 

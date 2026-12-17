@@ -14,6 +14,10 @@ namespace AgentWars.Core.Consultations;
 /// <param name="TurnsSince">For <c>deadman</c>, the turns since the last consultation.</param>
 public sealed record ConsultOverride(string Type, UnitId? Unit = null, int? TurnsSince = null)
 {
+    /// <summary>Gets the sub-unit the reason is about, in a battle.</summary>
+    /// <remarks>Null outside a battle.</remarks>
+    public Battles.SubUnitId? SubUnit { get; init; }
+
     /// <summary>Gets the sides that could attack before the change, for an attack mix that changed.</summary>
     /// <remarks>The count of the last turn's attackers.</remarks>
     public int? AttackersBefore { get; init; }

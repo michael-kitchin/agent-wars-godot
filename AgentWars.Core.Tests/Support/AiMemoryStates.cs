@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Memories;
 using AgentWars.Core.Seats;
@@ -171,7 +172,8 @@ internal static class AiMemoryStates
         CombatSinceConsultation = [.. tables.Of("ai_combat_since_consultation").Where(row => AiStates.Text(row, "player_id") == name).Select(row => AiStates.Unit(row, "unit_id"))],
         LossEvents = [.. tables.Of("ai_loss_events_since_consultation").Where(row => AiStates.Text(row, "player_id") == name).Select(row => LossOf(state, names, row))],
         TurnNotes = [.. tables.Of("turn_notes_history").Where(row => AiStates.Text(row, "seat_id") == name && AiStates.Text(row, "scope") == "strategic").Select(row => NoteOf(state, names, row))],
-        Broadcasts = [.. tables.Of("commander_propaganda").Where(row => AiStates.Text(row, "seat_id") == name).Select(row => new Broadcast(AiStates.Number(row, "turn_number"), AiStates.Text(row, "body")))],
+        Broadcasts = [.. tables.Of("commander_propaganda").Where(row => AiStates.Text(row, "seat_id") == name && string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => new Broadcast(AiStates.Number(row, "turn_number"), AiStates.Text(row, "body")))],
+        BattleBeats = [.. tables.Of("commander_propaganda").Where(row => AiStates.Text(row, "seat_id") == name && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).GroupBy(row => AiStates.Text(row, "battle_id")).SelectMany(group => group.Select((row, index) => new BattleBeatEntry(new BattleId(group.Key), index + 1, null, AiStates.Text(row, "body")) { StrategicTurn = AiStates.Number(row, "turn_number") }))],
     };
 
     /// <summary>Builds one note from its row.</summary>

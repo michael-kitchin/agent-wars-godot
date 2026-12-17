@@ -35,4 +35,22 @@ public enum SeatPhase
     /// <para>Exceptions: None.</para>
     /// </remarks>
     Ready,
+
+    /// <summary>A seat whose side is a party to the battle in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: The sides of a battle are public, so every client shows who fights.</para>
+    /// <para>When to use: While a battle is in progress, for each party seat that is not vacant.</para>
+    /// <para>Expected outcome: Never sent when no battle is fought, so a client that knows only the older phases sees none of it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    InBattle,
+
+    /// <summary>A seat that waits for the battle in progress to end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows who is held up by the battle without saying where it is.</para>
+    /// <para>When to use: While a battle is in progress, for each seat that is not vacant and not a party.</para>
+    /// <para>Expected outcome: Its orders are kept, and it may plan again when the battle ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    Waiting,
 }

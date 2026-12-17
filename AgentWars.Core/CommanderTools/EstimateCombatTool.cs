@@ -101,22 +101,7 @@ public static class EstimateCombatTool
         };
         if (defenders.Combat.IsEmpty && defenders.Automatic && soak == 0)
         {
-            answer["defenderSummary"] = new JsonObject { ["units"] = new JsonArray(), ["totalUnits"] = 0, ["canReturnFire"] = false, ["returnFireDetails"] = null };
-            answer["prediction"] = new JsonObject
-            {
-                ["trials"] = 0,
-                ["attackerHitsExpected"] = 0,
-                ["defenderHitsExpected"] = 0,
-                ["attackerLossesExpected"] = 0,
-                ["defenderLossesExpected"] = 0,
-                ["probabilityDefenderEliminated"] = 0,
-                ["probabilityAttackerLosesUnit"] = 0,
-                ["probabilityAtLeastOneHit"] = 0,
-                ["assessment"] = "uncontested",
-                ["reasoning"] = "No defenders at target hex",
-            };
-            AddWarnings(answer, field);
-            return answer;
+            return Uncontested(answer, field.Warnings);
         }
 
         return ranged ? Ranged(answer, field, (attackers, defenders), (!args.Units.IsEmpty, soak)) : Melee(answer, field, attackers, defenders, soak);
@@ -161,7 +146,7 @@ public static class EstimateCombatTool
         double percent = ReferenceNumbers.Round(EngagementOdds.HitChance(leadAttack) * 100);
         string fragment = details is not null ? $" {details}." : string.Empty;
         string reasoning = $"{lead} attacks at value {leadAttack} ({ReferenceNumbers.ToText(percent)}% hit chance).{fragment} {Expected(prediction)}";
-        return Finish(answer, field, defenders, details, prediction, reasoning, null);
+        return Finish(answer, field.Warnings, defenders, details, prediction, reasoning, null);
     }
 
     /// <summary>Predicts a melee engagement.</summary>
@@ -190,7 +175,36 @@ public static class EstimateCombatTool
         var roles = new JsonObject { ["attackersRollAttack"] = Case(first), ["attackersRollDefense"] = Case(second) };
         string reasoning = "Melee roles are random: half the time the attackers roll attack values and the defenders roll defense values, "
             + $"otherwise the roles swap; this prediction averages both cases. {Expected(prediction)}";
-        return Finish(answer, field, defenders, null, prediction, reasoning, roles);
+        return Finish(answer, field.Warnings, defenders, null, prediction, reasoning, roles);
+    }
+
+    /// <summary>Finishes the answer for a target with no defenders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes the empty defender summary and the uncontested prediction.</para>
+    /// <para>When to use: When no defender stands at the target and nothing soaks hits.</para>
+    /// <para>Expected outcome: The finished answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="answer">The answer so far.</param>
+    /// <param name="warnings">The warnings so far.</param>
+    internal static JsonObject Uncontested(JsonObject answer, List<string> warnings)
+    {
+        answer["defenderSummary"] = new JsonObject { ["units"] = new JsonArray(), ["totalUnits"] = 0, ["canReturnFire"] = false, ["returnFireDetails"] = null };
+        answer["prediction"] = new JsonObject
+        {
+            ["trials"] = 0,
+            ["attackerHitsExpected"] = 0,
+            ["defenderHitsExpected"] = 0,
+            ["attackerLossesExpected"] = 0,
+            ["defenderLossesExpected"] = 0,
+            ["probabilityDefenderEliminated"] = 0,
+            ["probabilityAttackerLosesUnit"] = 0,
+            ["probabilityAtLeastOneHit"] = 0,
+            ["assessment"] = "uncontested",
+            ["reasoning"] = "No defenders at target hex",
+        };
+        AddWarnings(answer, warnings);
+        return answer;
     }
 
     /// <summary>Completes the answer with the defender summary and the prediction.</summary>
@@ -201,13 +215,13 @@ public static class EstimateCombatTool
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="answer">The answer so far.</param>
-    /// <param name="field">The field of the call.</param>
+    /// <param name="warnings">The warnings so far.</param>
     /// <param name="defenders">The defenders.</param>
     /// <param name="details">The return fire text, or null.</param>
     /// <param name="prediction">The prediction.</param>
     /// <param name="reasoning">The reasoning text.</param>
     /// <param name="roles">The role cases of a melee, or null.</param>
-    private static JsonObject Finish(JsonObject answer, EstimateField field, EstimateSide defenders, string? details, EngagementPrediction prediction, string reasoning, JsonObject? roles)
+    internal static JsonObject Finish(JsonObject answer, List<string> warnings, EstimateSide defenders, string? details, EngagementPrediction prediction, string reasoning, JsonObject? roles)
     {
         answer["defenderSummary"] = new JsonObject
         {
@@ -233,7 +247,7 @@ public static class EstimateCombatTool
             answer["meleeRoleOutcomes"] = roles;
         }
 
-        AddWarnings(answer, field);
+        AddWarnings(answer, warnings);
         return answer;
     }
 
@@ -245,7 +259,7 @@ public static class EstimateCombatTool
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="prediction">The case.</param>
-    private static JsonObject Case(EngagementPrediction prediction) => new()
+    internal static JsonObject Case(EngagementPrediction prediction) => new()
     {
         ["probabilityDefenderEliminated"] = prediction.ProbabilityDefenderEliminated,
         ["probabilityAttackerLosesUnit"] = prediction.ProbabilityAttackerLosesUnit,
@@ -262,7 +276,7 @@ public static class EstimateCombatTool
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="prediction">The prediction.</param>
-    private static string Expected(EngagementPrediction prediction) =>
+    internal static string Expected(EngagementPrediction prediction) =>
         $"Expected outcome: {ReferenceNumbers.Fixed(prediction.AttackerLossesExpected, 2)} attacker losses, {ReferenceNumbers.Fixed(prediction.DefenderLossesExpected, 2)} defender losses.";
 
     /// <summary>Adds the warnings, when there are any.</summary>
@@ -273,12 +287,12 @@ public static class EstimateCombatTool
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="answer">The answer.</param>
-    /// <param name="field">The field of the call.</param>
-    private static void AddWarnings(JsonObject answer, EstimateField field)
+    /// <param name="warnings">The warnings.</param>
+    internal static void AddWarnings(JsonObject answer, List<string> warnings)
     {
-        if (field.Warnings.Count > 0)
+        if (warnings.Count > 0)
         {
-            answer["warnings"] = new JsonArray([.. field.Warnings.Select(text => (JsonNode)text)]);
+            answer["warnings"] = new JsonArray([.. warnings.Select(text => (JsonNode)text)]);
         }
     }
 

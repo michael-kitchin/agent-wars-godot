@@ -222,6 +222,27 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Messages between humans, and what each client receives | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Knocked-out players, the host seat's options and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |
 
+## G3.7 Tactical Battle Rules
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Battles exported from the reference, and the shared reader of their files | 0 | 0 | 0 | 0 | |
+| The battle area, its codes, the ranges and the cell terrain | 1 | 0 | 0 | 0 | |
+| The battle options, and the battle in the state and match file | 0 | 0 | 0 | 0 | |
+| Enter costs, budgets, and road and railway links of battle marches | 3 | 0 | 0 | 0 | |
+| March planner, beat search, plan cache, and legal destinations of a battle | 2 | 0 | 0 | 0 | |
+| Order checks of a battle beat: march outcomes, strikes, embarks, ferries | 3 | 0 | 0 | 0 | |
+| Marches of a battle beat carried out: stops, projections, cargo sync and head-on contact | 3 | 0 | 0 | 0 | |
+| Parties, previous hexes and the placement of a battle | 3 | 0 | 0 | 0 | |
+| Starting a battle: the session start, the cargo baseline, the callback stash and the restore checks | 3 | 0 | 0 | 0 | |
+| Ranged targets, line of sight, cover and the sweep of a battle | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Air strikes, drops, rubble and fortification soak of a battle, and the strikeable infrastructure test | 3 | 0 | 0 | 0 | |
+| Air and ranged phase, boarding, slot edits, ferries and composite orders of a battle | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Melee, quiet beats and the phase order of a beat, and the origin of a sub-unit | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The commander's view of a battle and the battle tools | 4 | 0 | 0 | 0 | |
+| The battle briefing: assessments, Best Options, Recent Beat Notes and Active Callbacks | 6 | 0 | 0 | 0 | |
+| The battle system prompt and answer format | 5 | 0 | 0 | 0 | |
+
 ## G4.1 Playable Map
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |

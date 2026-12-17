@@ -11,7 +11,7 @@ namespace AgentWars.Core.Tests.Talk;
 
 /// <summary>Tests the two texts of a talk prompt and the reader that fills them.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the turn-form cases of the reference's tests of the talk prompt, its input, its standings and its system text. The cases about a battle are not ported, because the tactical battle is not.</para>
+/// <para>Purpose: Ports the turn-form cases of the reference's tests of the talk prompt, its input, its standings and its system text. The cases about a battle are held by <c>BattleTalkTests</c> and <c>ExportedBattleTalkPromptTests</c>.</para>
 /// <para>When to use: Run with the Talk tests.</para>
 /// <para>Expected outcome: Every case passes.</para>
 /// <para>Exceptions: None.</para>

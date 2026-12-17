@@ -115,8 +115,8 @@ public sealed class DiplomacyConfigTests
 
         MatchStorageException refused = Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(path, map));
         Assert.Contains("format version 4", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("version 6", refused.Message, StringComparison.Ordinal);
-        Assert.Equal(6, MatchFileSettings.FormatVersion);
+        Assert.Contains("version 7", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(7, MatchFileSettings.FormatVersion);
     }
 
 }

@@ -16,7 +16,7 @@ namespace AgentWars.Core.Prompts;
 /// <remarks>
 /// <para>Purpose: Gives one wording for each rule, with every number read from the engine's own constants, so a rules change fails a test instead of drifting from the prompt.</para>
 /// <para>When to use: Called by the system prompt builder and the rules tool.</para>
-/// <para>Expected outcome: Static text that equals the reference's byte for byte. Tactical wording is left out until battles are ported.</para>
+/// <para>Expected outcome: Static text that equals the reference's byte for byte. The tactical wording is in <see cref="BattleRuleText"/>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class GameRuleText
@@ -290,7 +290,7 @@ public static class GameRuleText
     /// </remarks>
     /// <param name="title">The subsection title.</param>
     /// <param name="paragraphs">The paragraphs in order.</param>
-    private static string Subsection(string title, IEnumerable<string> paragraphs)
+    internal static string Subsection(string title, IEnumerable<string> paragraphs)
     {
         List<string> body = [.. paragraphs.Select(paragraph => paragraph.Trim()).Where(paragraph => paragraph.Length > 0)];
         return body.Count == 0 ? string.Empty : $"{HeadingText.Sub(title)}\n\n{string.Join("\n\n", body)}";

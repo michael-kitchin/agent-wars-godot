@@ -1,4 +1,8 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Battles.Briefing;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Units;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.ModelCalls;
@@ -21,7 +25,7 @@ namespace AgentWars.Core.Commanders;
 /// <param name="settings">Which tool groups are on.</param>
 /// <param name="time">The clock of the consultation's budget.</param>
 /// <param name="watcher">Sees the costs, tool uses and lines of the consultations and talks, or null.</param>
-public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSettings settings, TimeProvider? time = null, IConsultWatcher? watcher = null) : IModelCommander
+public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSettings settings, TimeProvider? time = null, IConsultWatcher? watcher = null) : IModelCommander, IBattleCommander
 {
     /// <summary>The settings behind <see cref="Settings"/>, which <see cref="Use"/> can replace from another thread between consultations.</summary>
     private volatile ConsultSettings _settings = settings;
@@ -120,6 +124,93 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
 #pragma warning restore CA1031
         {
             GameLog.Error(exception, "The talk prompt of {0} could not be built", seat);
+            return TalkResult.Silent(TalkSilence.Failed);
+        }
+
+        TalkResult result = await TalkRequest.RunAsync(prompt, model, _talkCalls, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        if (watcher is not null && SilenceLine(result) is { } line)
+        {
+            watcher.LineWritten(line, true);
+        }
+
+        return result;
+    }
+
+    /// <summary>Plans one beat of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs one battle consultation for the seat. A seat with no unit that can act, which is a seat with nothing but missiles or nothing at all, gives no orders and is not asked, as in the reference.</para>
+    /// <para>When to use: Once for each consulted seat and beat, after the beat's talk has settled.</para>
+    /// <para>Expected outcome: A finished consultation gives its beat orders. One that ran out of rounds or time gives empty orders, as the reference counts it a success. A failed or canceled one gives none.</para>
+    /// <para>Exceptions: An invalid operation exception when the state holds no battle, and an operation canceled exception when the token is canceled.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
+    /// <param name="state">The state, with the battle in it.</param>
+    /// <param name="seat">The seat that is consulted.</param>
+    /// <param name="input">The seat's notes of the earlier beats.</param>
+    /// <param name="cancellationToken">Cancels the consultation.</param>
+    public async Task<BattleModelPlan> PlanBeatAsync(GameMap map, MatchState state, SeatId seat, BattleConsultInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(input);
+        Battle battle = state.Battle ?? throw new InvalidOperationException("The state holds no battle.");
+        GameLog.Debug("Planning beat {0} of battle {1} for {2}", battle.Beat, battle.Id, seat);
+        if (!battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat) && unit.Type != UnitType.Missile))
+        {
+            bool onlyMissiles = battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat));
+            watcher?.LineWritten(onlyMissiles ? BattleModelPlan.OnlyMissilesText : BattleModelPlan.NoUnitsText, false);
+            return new BattleModelPlan(BeatOrders.None, null) { AbsenceReason = BattleModelPlan.NoUnitsInBattle, OnlyMissilesRemain = onlyMissiles };
+        }
+
+        var workspace = new ConsultWorkspace(map, state, seat);
+        ConsultResult result = await new Consultation(calls, time, null, watcher).RunAsync(workspace, model, _settings with { UsePrecomputation = false, Battle = input }, cancellationToken).ConfigureAwait(false);
+        if (result.Kind == ConsultOutcomeKind.Cancelled)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        BeatOrders? orders = result.Kind switch
+        {
+            ConsultOutcomeKind.Finished => result.Outcome?.BattleOrders,
+            ConsultOutcomeKind.BudgetExceeded => BeatOrders.None,
+            _ => null,
+        };
+        workspace.Close();
+        return new BattleModelPlan(orders, SeatPlanning.Take(workspace)) { Outcome = result.Kind, Strategy = result.Outcome?.Strategy, ToolCounts = result.ToolCounts };
+    }
+
+    /// <summary>Lets the commander talk to the other commander of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes the battle's talk prompt for this seat and sends one talk request. The prompt is built here, so a fault in it costs only this seat its talk.</para>
+    /// <para>When to use: By the host, once for each talking seat in a beat's talk round.</para>
+    /// <para>Expected outcome: What the talk gave. With messages off, abstained and nothing is sent. A battle with no one to talk to gives silence without a call.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
+    /// <param name="state">The state, with the battle in it.</param>
+    /// <param name="seat">The seat that talks.</param>
+    /// <param name="input">The seat's notes of the earlier beats.</param>
+    /// <param name="cancellationToken">Stops the talk.</param>
+    public async Task<TalkResult> TalkInBattleAsync(GameMap map, MatchState state, SeatId seat, BattleConsultInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(input);
+        if (!_settings.Messages)
+        {
+            return TalkResult.Silent(TalkSilence.Abstained);
+        }
+
+        TalkPromptRead prompt;
+        try
+        {
+            prompt = BattleTalkPromptReader.Read(map, state, seat, input.Notes);
+        }
+#pragma warning disable CA1031 // A fault while the prompt is built costs only this seat its talk.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The battle talk prompt of {0} could not be built", seat);
             return TalkResult.Silent(TalkSilence.Failed);
         }
 

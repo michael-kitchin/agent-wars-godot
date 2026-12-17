@@ -65,7 +65,7 @@ public static class ConsultEvents
         ImmutableArray<UnitId> removedOwn = known.RemovedBySeat.GetValueOrDefault(seat, []);
         List<ConsultOverride> overrides = [.. Mandatory(map, state, own, combatants, removedOwn, ordersEnabled)];
         MatchState next = Consumed(state, seat, combatants);
-        ImmutableArray<FiredSubscription> fired = Subscriptions(state, own, known, combatants, removedOwn);
+        ImmutableArray<FiredSubscription> fired = Subscriptions(state, own, new SubscriptionFacts([.. combatants.Select(id => id.ToString())], [.. known.Removed.Select(id => id.ToString())], [.. removedOwn.Select(id => id.ToString())], known.Destroyed));
         bool idle = !SeatActed(known, seat);
         bool observable = known.Observed.GetValueOrDefault(seat);
         bool consult = overrides.Count > 0 || !fired.IsEmpty || idle || observable;
@@ -280,21 +280,19 @@ public static class ConsultEvents
 
     /// <summary>Finds the subscriptions that fired.</summary>
     /// <remarks>
-    /// <para>Purpose: The commander chose these events itself, so their parameters are untrusted text.</para>
-    /// <para>When to use: By <see cref="Evaluate"/>.</para>
+    /// <para>Purpose: The commander chose these events itself, so their parameters are untrusted text. A battle reads the same rules with sub-unit IDs in the sets.</para>
+    /// <para>When to use: By <see cref="Evaluate"/> and by the battle's after-beat evaluation.</para>
     /// <para>Expected outcome: The fired ones in the order they were stored. An event that the reference never raises does not fire.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The match.</param>
     /// <param name="own">The seat, whose memory holds the subscriptions.</param>
-    /// <param name="facts">What the last turn left behind.</param>
-    /// <param name="combatants">The seat's units that fought last turn.</param>
-    /// <param name="removedOwn">The seat's units that were lost last turn.</param>
-    private static ImmutableArray<FiredSubscription> Subscriptions(MatchState state, MatchSeat own, TurnFacts facts, ImmutableArray<UnitId> combatants, ImmutableArray<UnitId> removedOwn)
+    /// <param name="facts">What the last turn or beat left behind.</param>
+    internal static ImmutableArray<FiredSubscription> Subscriptions(MatchState state, MatchSeat own, SubscriptionFacts facts)
     {
-        HashSet<string> combat = [.. combatants.Select(id => id.ToString())];
-        HashSet<string> removed = [.. facts.Removed.Select(id => id.ToString())];
-        HashSet<string> removedMine = [.. removedOwn.Select(id => id.ToString())];
+        HashSet<string> combat = [.. facts.Combatants];
+        HashSet<string> removed = [.. facts.Removed];
+        HashSet<string> removedMine = [.. facts.RemovedOwn];
         List<FiredSubscription> fired = [];
         foreach (CallbackSubscription subscription in own.Memory.Callbacks)
         {
@@ -312,7 +310,7 @@ public static class ConsultEvents
 
                     break;
                 case "unit_engaged" when !string.IsNullOrEmpty(unit) && combat.Contains(unit):
-                    fired.Add(new FiredSubscription("unit_engaged", parameters, UnitId.TryParse(unit)));
+                    fired.Add(Named("unit_engaged", parameters, unit));
                     break;
                 case "unit_destroyed":
                     DestroyedEvent(fired, parameters, removed, removedMine);
@@ -328,6 +326,19 @@ public static class ConsultEvents
 
         return [.. fired];
     }
+
+    /// <summary>Makes a fired subscription that names a unit or a sub-unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A strategic ID and a battle's sub-unit ID never read as each other, so one of the two fields is set.</para>
+    /// <para>When to use: By the unit events.</para>
+    /// <para>Expected outcome: The fired subscription.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The event name.</param>
+    /// <param name="parameters">The subscription's parameters.</param>
+    /// <param name="text">The ID the model wrote.</param>
+    private static FiredSubscription Named(string name, JsonObject parameters, string text) =>
+        new(name, parameters, UnitId.TryParse(text)) { SubUnit = Battles.SubUnitId.TryParse(text) };
 
     /// <summary>Checks a subscription to destroyed units.</summary>
     /// <remarks>
@@ -353,7 +364,7 @@ public static class ConsultEvents
         }
         else if (side is not null && side != "own" && side != "enemy" && removed.Contains(side))
         {
-            fired.Add(new FiredSubscription("unit_destroyed", parameters, UnitId.TryParse(side)));
+            fired.Add(Named("unit_destroyed", parameters, side));
         }
     }
 

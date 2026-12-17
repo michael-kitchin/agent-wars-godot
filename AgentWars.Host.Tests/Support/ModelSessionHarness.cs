@@ -72,7 +72,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && (chosen.LedSeats is null || chosen.LedSeats.Contains(seat.Id.Number)))
             .ToDictionary(seat => seat.Id, seat => new ModelSeat(new ModelCommander(calls, model, settings, null, board is null ? null : new AgentWars.Host.Commanders.SeatWatcher(seat.Id, board)), chosen.Mode));
         var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
-        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Calls = calls, PlanningOn = chosen.PlanningOn, Board = board } }, pool, Match, Store);
+        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, chosen.WaitsForObserver ?? Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Calls = calls, PlanningOn = chosen.PlanningOn, Board = board } }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));
@@ -182,20 +182,25 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         }
     }
 
-    /// <summary>Stops the session, waits up to 10 seconds for it, and frees what the harness holds.</summary>
+    /// <summary>Stops the session, waits up to a minute for it, and frees what the harness holds.</summary>
     /// <remarks>
-    /// <para>Purpose: Cleans up after each test, so no task outlives it.</para>
+    /// <para>Purpose: Cleans up after each test, so no task outlives it. A session that runs on after the stop would write to the shared log during later tests, so it fails the test that started it.</para>
     /// <para>When to use: At the end of the test, through <c>await using</c>.</para>
     /// <para>Expected outcome: The session is stopped and the topology and the sources are disposed. A failure of the session task is ignored.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Exceptions: <see cref="TimeoutException"/> when the session is still running a minute after the stop.</para>
     /// </remarks>
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
         await ((Task)Running).WaitAsync(TimeSpan.FromMinutes(1)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        bool stopped = Running.IsCompleted;
         await _topology.DisposeAsync();
         await _cancellation.CancelAsync();
         _stop.Dispose();
         _cancellation.Dispose();
+        if (!stopped)
+        {
+            throw new TimeoutException("The session was still running a minute after it was cancelled.");
+        }
     }
 }

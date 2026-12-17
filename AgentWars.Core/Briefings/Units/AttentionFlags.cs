@@ -59,14 +59,15 @@ public static class AttentionFlags
     /// <param name="orderless">The orderless units that can take a mission, or null.</param>
     /// <param name="airStrikeRowUnitIds">The units with an air-strike row.</param>
     /// <param name="held">The units held by an operation.</param>
-    public static string Build(IReadOnlyList<UnitAssessment> assessments, bool standingOrdersActive, OrderlessAction? orderless, IReadOnlySet<string> airStrikeRowUnitIds, IReadOnlySet<string> held)
+    /// <param name="battle">Whether the flags are for a tactical battle, where only a ranged or air-strike shot counts as an orderable one.</param>
+    public static string Build(IReadOnlyList<UnitAssessment> assessments, bool standingOrdersActive, OrderlessAction? orderless, IReadOnlySet<string> airStrikeRowUnitIds, IReadOnlySet<string> held, bool battle = false)
     {
         ArgumentNullException.ThrowIfNull(assessments);
         List<Candidate> candidates = [];
         List<string> armed = [];
-        foreach (UnitAssessment a in assessments.Where(a => UnitRules.NeedsAction(a, standingOrdersActive, true, airStrikeRowUnitIds)))
+        foreach (UnitAssessment a in assessments.Where(a => UnitRules.NeedsAction(a, standingOrdersActive, !battle, airStrikeRowUnitIds)))
         {
-            if (HasOrderableShot(a) || UnitRules.HasListedAirStrike(a, airStrikeRowUnitIds))
+            if (HasOrderableShot(a, battle) || UnitRules.HasListedAirStrike(a, airStrikeRowUnitIds))
             {
                 armed.Add(a.UnitId);
             }
@@ -82,7 +83,7 @@ public static class AttentionFlags
             Dictionary<string, UnitAssessment> byId = assessments.ToDictionary(a => a.UnitId, StringComparer.Ordinal);
             string[] listed = [.. armed.Take(ArmedUnitsListed)];
             bool air = armed.Any(id => byId.GetValueOrDefault(id)?.Type == "air");
-            candidates.Add(new Candidate(ArmedUnitsText.Bullet(listed, armed.Count - listed.Length, byId, air), ArmedRank));
+            candidates.Add(new Candidate(ArmedUnitsText.Bullet(listed, armed.Count - listed.Length, byId, air, battle), ArmedRank));
         }
 
         int missions = orderless?.MissionCount(assessments, held) ?? 0;
@@ -113,7 +114,9 @@ public static class AttentionFlags
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="a">The unit's assessment.</param>
-    private static bool HasOrderableShot(UnitAssessment a) => a.AttackTypes.Count > 0 && a.Type != "infantry";
+    /// <param name="battle">Whether the shot is for a tactical battle, where only a ranged or air strike can be ordered.</param>
+    private static bool HasOrderableShot(UnitAssessment a, bool battle = false) =>
+        battle ? a.AttackTypes.Any(type => type is "ranged" or "air_strike") : a.AttackTypes.Count > 0 && a.Type != "infantry";
 
     /// <summary>Picks the threat or warning candidate of one unit.</summary>
     /// <remarks>

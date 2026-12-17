@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Scenarios;
@@ -47,6 +48,13 @@ public sealed class LobbyOptionsTests
     /// <para>Expected outcome: On by default, off after the choice, and not part of the match settings.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    [Fact]
+    public void TheSettingsTheLobbyBuildsHaveTheBattlesOff()
+    {
+        Assert.Equal(BattleSettings.Off, LobbyOptions.Default.ToMatchSettings().Battles);
+        Assert.Equal(BattleSettings.Off, (LobbyOptions.Default with { AiMessages = false }).ToMatchSettings().Battles);
+    }
+
     [Fact]
     public void AutoStartAiIsOnAtFirstAndIsNotAMatchSetting()
     {

@@ -4,7 +4,7 @@ namespace AgentWars.Core.Talk;
 
 /// <summary>One side that a seat holds automatic fire against, with what the game knows about it.</summary>
 /// <remarks>
-/// <para>Purpose: Ports <c>HoldAutomaticFireAgainstSide</c> of the reference, without the shots of a battle's last beat.</para>
+/// <para>Purpose: Ports <c>HoldAutomaticFireAgainstSide</c> of the reference, with the shots of a battle's last beat.</para>
 /// <para>When to use: By <see cref="HoldFireText.Build"/>.</para>
 /// <para>Expected outcome: A label, a code and the turn on which that side last destroyed units of the seat since it was listed, if it did.</para>
 /// <para>Exceptions: None.</para>
@@ -12,7 +12,8 @@ namespace AgentWars.Core.Talk;
 /// <param name="Label">The side's name.</param>
 /// <param name="Code">The side's code.</param>
 /// <param name="StruckSinceListedTurn">The turn of its latest ranged, air or missile attack on the seat since the listing, or null.</param>
-public sealed record HoldFireSide(string Label, string Code, int? StruckSinceListedTurn);
+/// <param name="ShotsLastBeat">The attack shots the game counted from it last beat in a battle, or null elsewhere.</param>
+public sealed record HoldFireSide(string Label, string Code, int? StruckSinceListedTurn, int? ShotsLastBeat = null);
 
 /// <summary>The text of the list of sides that a seat holds automatic fire against.</summary>
 /// <remarks>
@@ -44,6 +45,7 @@ public static class HoldFireText
         return string.Join('\n',
         [
             $"Holding automatic fire: your units do not fire on their own at {string.Join(", ", spared.Select(Name))}. They still return fire, and an attack you order against a listed side still fires. Change the list with \"holdAutomaticFireAgainst\" in your orders reply.",
+            .. spared.Where(side => side.ShotsLastBeat is > 0).Select(side => $"{Name(side)} is on this list. Attack shots the game counted from it last beat: {side.ShotsLastBeat}."),
             .. spared.Where(side => side.StruckSinceListedTurn is not null).Select(side => $"{Name(side)} is on this list, and the game's record shows its ranged, air, or missile attacks destroyed units of yours since you listed it, last on turn {side.StruckSinceListedTurn}."),
         ]);
     }

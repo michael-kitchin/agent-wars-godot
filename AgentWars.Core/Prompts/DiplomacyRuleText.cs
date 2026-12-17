@@ -72,6 +72,102 @@ public static class DiplomacyRuleText
         "Units of two sides that end a turn in the same hex fight there, in melee or in a battle, whatever the two sides have agreed, and they fight again every turn until one side leaves or is destroyed. To keep an agreement, do not order units into a hex that side's units hold, and move your units out of a hex you share with them.",
     ];
 
+    /// <summary>The count rules that both battle bullet lists quote.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what an attack shot is and that the count is a fact, in one place for both battle bullet lists.</para>
+    /// <para>When to use: By <see cref="BattleTruceOrdersBullets"/> and <see cref="BattleLastBeatOrdersBullets"/>.</para>
+    /// <para>Expected outcome: Five sentences, in the reference's words.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string BattleCountOrdersRules =
+        "Attack shots are the ranged shots and air strikes a side's units fired, whether its commander ordered them or the units fired on their own. Return fire and anti-air are not attack shots and are not counted, so a side can destroy your units in a beat its count shows as zero. The loss lines show those losses. That count is a fact. Check it against what the other side told you: holding fire while the other side keeps shooting loses your units. To hold fire yourself, give no attack order against that side and list it in \"holdAutomaticFireAgainst\".";
+
+    /// <summary>The bullets about a battle with agreements in the orders prompt.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a battle commander what the Messages section holds and what a shot count means.</para>
+    /// <para>When to use: By the rule block of messages, in a battle between two commanders that may talk and make agreements.</para>
+    /// <para>Expected outcome: Three bullets, in the reference's words.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> BattleTruceOrdersBullets { get; } =
+    [
+        "In a battle between two commanders, the Messages section lists your own agreements with the side you are fighting. They are your private record, the game does not enforce them, and you cannot make or change one during a battle. Hex codes inside an agreement are world-map codes.",
+        $"The Messages section also gives the game's count of the attack shots each side fired last beat and whether there was melee. {BattleCountOrdersRules}",
+        "What you told the other side this beat is in the Messages section. Orders that go against it are your choice, and the other side will see what your units did in its own loss lines and shot count.",
+    ];
+
+    /// <summary>The bullets about a battle without agreements in the orders prompt.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a battle commander what the Messages section holds when agreements are not shown in battle.</para>
+    /// <para>When to use: By the rule block of messages, in a battle between two commanders that may talk but not make agreements.</para>
+    /// <para>Expected outcome: Three bullets, in the reference's words; the last bullet is listed twice, as the reference lists it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> BattleLastBeatOrdersBullets { get; } =
+    [
+        $"In a battle between two commanders, from the second beat the Messages section gives the game's count of the attack shots each side fired last beat and whether there was melee. {BattleCountOrdersRules}",
+        BattleTruceOrdersBullets[2],
+    ];
+
+    /// <summary>The count rules that both battle talk bullet lists quote.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what an attack shot is and how a promise to hold fire is checked, in one place for both talk bullet lists.</para>
+    /// <para>When to use: By <see cref="BattleTruceTalkBullets"/> and <see cref="BattleLastBeatTalkBullets"/>.</para>
+    /// <para>Expected outcome: Five sentences, in the reference's words. The last one speaks of a promise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string BattleCountTalkRules =
+        "Attack shots are the ranged shots and air strikes a side's units fired, whether its commander ordered them or the units fired on their own. Return fire and anti-air are not attack shots and are not counted, so a side can destroy your units in a beat its count shows as zero. The loss lines show those losses. That count is a fact, and the other side sees its own copy. " + BattlePromiseCheckSentence;
+
+    /// <summary>The sentence that tells how a promise to hold fire is checked.</summary>
+    /// <remarks>
+    /// <para>Purpose: It speaks of a promise, so <see cref="BattleTalkBullets"/> drops it when the match allows no such promise.</para>
+    /// <para>When to use: By <see cref="BattleCountTalkRules"/> and <see cref="BattleTalkBullets"/>.</para>
+    /// <para>Expected outcome: One sentence, the tail of the count rules.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string BattlePromiseCheckSentence = "A promise to hold fire is checked against that count on the next beat.";
+
+    /// <summary>The bullets of the "Agreements and last beat" block of a battle's talk system text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the talk stage what the agreements and the attack-shot count are.</para>
+    /// <para>When to use: By <see cref="BattleTalkBullets"/>, when the match offers an agreement kind.</para>
+    /// <para>Expected outcome: Two bullets, in the reference's words.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> BattleTruceTalkBullets { get; } =
+    [
+        "The Agreements and last beat section lists your own agreements with the side you are fighting. They are your private record, the game does not enforce them, and you cannot make or change one during a battle. Hex codes inside an agreement are world-map codes.",
+        $"The same section gives the game's count of the attack shots each side fired last beat and whether there was melee. {BattleCountTalkRules}",
+    ];
+
+    /// <summary>The bullet of the "Last beat" block of a battle's talk system text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the talk stage what the attack-shot count is, and nothing about agreements.</para>
+    /// <para>When to use: By <see cref="BattleTalkBullets"/>, when the match offers no agreement kind.</para>
+    /// <para>Expected outcome: One bullet, in the reference's words.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> BattleLastBeatTalkBullets { get; } =
+    [
+        $"From the second beat, the Last beat section gives the game's count of the attack shots each side fired last beat and whether there was melee. {BattleCountTalkRules}",
+    ];
+
+    /// <summary>Gives the bullets of the battle talk block.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>battleTalkBullets</c>. The count bullet ends with how a promise to hold fire is checked, which must not appear when the match allows no such promise.</para>
+    /// <para>When to use: By the battle's talk system text.</para>
+    /// <para>Expected outcome: The truce bullets when the battle has agreements, otherwise the last-beat bullet. Without promises each bullet loses its promise sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battleAgreements">Whether the match offers an agreement kind.</param>
+    /// <param name="promisesAllowed">Whether a promise to hold fire is allowed.</param>
+    public static ImmutableArray<string> BattleTalkBullets(bool battleAgreements, bool promisesAllowed)
+    {
+        ImmutableArray<string> lines = battleAgreements ? BattleTruceTalkBullets : BattleLastBeatTalkBullets;
+        return promisesAllowed ? lines : [.. lines.Select(line => line.Replace(" " + BattlePromiseCheckSentence, string.Empty, StringComparison.Ordinal))];
+    }
+
     /// <summary>The paragraph that describes the optional agreement decisions of an orders reply.</summary>
     /// <remarks>
     /// <para>Purpose: The paragraph that describes the optional agreement decisions of an orders reply.</para>

@@ -51,4 +51,4 @@ The match options and the humans still playing decide whom a commander may excha
 - **AI messages off, with an active human.** The section holds only the threads with the humans, offers no agreement, and its intro names them: "the only side you exchange messages with" for exactly one, "the only sides" for several. [talk-prompt.md](talk-prompt.md) has the same difference in the talk call. The wording for several is the port's own, and no exported prompt covers it.
 - **AI messages off, with no active human.** There is no `## Messages` section and no rule about messages. `## Side Records` takes its place, with the held-fire paragraph when the seat holds fire against a side. `ConsultSettings.Messages` set to false gives the same prompt, and only tests set it.
 
-Battle prompts come with G3.7. Until then the prompt of a commander in a battle is not written.
+The prompt of a commander in a battle differs in its own ways, which [tactical-prompt.md](tactical-prompt.md) lists. It omits Production, Mercenaries, Holding Fire, the strategic missile rules, the standing orders and the memory sections, and shows both sides' sub-units in full.

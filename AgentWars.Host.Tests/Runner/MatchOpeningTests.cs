@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Outcomes;
@@ -83,6 +84,7 @@ public sealed class MatchOpeningTests
         var settings = new MatchSettings(GameSize.Small, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false)
         {
             Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.High, 7),
+            Battles = new BattleSettings(AiOnlyBattles.Unbalanced, 40, HumanBattles.Every),
         };
         MatchState state = Open(settings);
         Assert.Equal(settings, state.Settings with { Diplomacy = settings.Diplomacy });
@@ -126,6 +128,9 @@ public sealed class MatchOpeningTests
             (good with { Bonuses = good.Bonuses with { StartMonth = 13 } }, "starting month", "13"),
             (good with { Bonuses = good.Bonuses with { StartMonth = 0 } }, "starting month", "0"),
             (good with { Bonuses = good.Bonuses with { Weather = (BonusLevel)58 } }, "weather bonus", "58"),
+            (good with { Battles = good.Battles with { AiOnly = (AiOnlyBattles)44 } }, "AI-only battles", "44"),
+            (good with { Battles = good.Battles with { BeatLimit = 35 } }, "AI-only beat limit", "35"),
+            (good with { Battles = good.Battles with { WithHumans = (HumanBattles)62 } }, "human battles", "62"),
         ];
         foreach ((MatchSettings bad, string option, string value) in cases)
         {

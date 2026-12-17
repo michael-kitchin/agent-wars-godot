@@ -107,10 +107,10 @@ public static class Cargo
     {
         ArgumentNullException.ThrowIfNull(state);
         Dictionary<UnitId, MatchUnit> byId = state.Units.ToDictionary(unit => unit.Id);
-        return state with
+        return PreviousHexMemory.Record(state, state with
         {
             Units = [.. state.Units.Select(unit => unit.Carrier is { } carrier && byId.TryGetValue(carrier, out MatchUnit? ship) && ship.Cell != unit.Cell ? unit with { Cell = ship.Cell } : unit)],
-        };
+        });
     }
 
     /// <summary>Finds a unit's carrier if it is still in the state.</summary>

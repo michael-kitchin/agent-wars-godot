@@ -1,0 +1,25 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "duel": {
+      "cases": 18,
+      "sha256": "3594262e7fd88c6240fb5adbc3e6f62d18148305faff1cf2420195a665662f30"
+    },
+    "truce": {
+      "cases": 13,
+      "sha256": "95c0ff81d05df238af2e48d6f398d382d033c0a83e45f4708869c38fa57ddffe"
+    },
+    "player": {
+      "cases": 28,
+      "sha256": "b4f8b61bf5d0e17452928415ebee912b34395cac207834e377fe5a7431ad2167"
+    },
+    "neutral": {
+      "cases": 10,
+      "sha256": "83a7fbc0fb786c60af3f2045239a6367612527c292cc05af4a8ade0239372cfd"
+    },
+    "lines": {
+      "cases": 2114,
+      "sha256": "91dcf32260e7ae8b629d610776579dfc460902df3d4e1bf22be10521df31206d"
+    }
+  }
+}

@@ -41,6 +41,7 @@ GLOBAL_MAP_FILES: Final[tuple[str, ...]] = (
     "terrain_res4_naming.json.zip",
     "terrain_res1_landmass.json.zip",
     "terrain_res1_weather.json.zip",
+    "terrain_res4_road_rail_sides.json.zip",
 )
 # Packs that GameMapLoader reads for a region, relative to data/generated/regions/<id>.
 REGION_MAP_FILES: Final[tuple[str, ...]] = (
@@ -52,6 +53,7 @@ REGION_MAP_FILES: Final[tuple[str, ...]] = (
     "terrain_res_s_landmass.json.zip",
     "terrain_res_s_weather.json.zip",
     "terrain_res_t_origin_units.json.zip",
+    "terrain_res_t_road_rail_sides.json.zip",
 )
 # Packs of the lines over the ground and the names on it, which the client reads next to the map's own packs.
 # The borders and the place names are shared by every map, the roads and railways belong to one.

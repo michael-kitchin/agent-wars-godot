@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Memories;
 using AgentWars.Core.State;
 
@@ -42,6 +43,70 @@ public static class ReplyStorage
         workspace.TryApply(state => state.WithSeat(workspace.Seat, seat => seat with { Memory = seat.Memory with { Callbacks = stored } }));
         return stored.Length;
     }
+
+    /// <summary>Stores the subscriptions of a battle reply that name a unit of the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>filterCallbackSubscriptionsForTacticalBattleRoster</c> with <c>applyParsedCallbackSubscriptions</c>: a subscription about one unit is kept only when that unit fights in the battle, and the rest replace the seat's subscriptions.</para>
+    /// <para>When to use: Once for each final reply of a battle consultation.</para>
+    /// <para>Expected outcome: The number of subscriptions stored. An empty list, or a list with none kept, clears the seat's subscriptions.</para>
+    /// <para>Exceptions: An argument null exception when the workspace is missing.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="callbacks">The subscriptions the reply asked for.</param>
+    /// <param name="roster">The IDs of the sub-units of the battle.</param>
+    public static int ApplyBattleCallbacks(ConsultWorkspace workspace, ImmutableArray<ParsedCallback> callbacks, IReadOnlySet<string> roster)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(roster);
+        ImmutableArray<ParsedCallback> kept = callbacks.IsDefaultOrEmpty ? [] : [.. callbacks.Where(callback => InRoster(callback, roster))];
+        if (kept.Length != callbacks.Length)
+        {
+            GameLog.Debug("Dropped {0} battle callbacks of {1} that name no unit of the battle", callbacks.Length - kept.Length, workspace.Seat);
+        }
+
+        return ApplyCallbacks(workspace, kept);
+    }
+
+    /// <summary>Says whether a subscription may be kept in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the roster filter: a subscription about one unit is kept only when that unit fights in the battle.</para>
+    /// <para>When to use: By <see cref="ApplyBattleCallbacks"/> for each subscription.</para>
+    /// <para>Expected outcome: True for a subscription that names no unit or a unit of the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="callback">The subscription.</param>
+    /// <param name="roster">The IDs of the sub-units of the battle.</param>
+    private static bool InRoster(ParsedCallback callback, IReadOnlySet<string> roster)
+    {
+        string unit = Param(callback, "unitId");
+        string side = Param(callback, "side");
+        switch (callback.Event)
+        {
+            case "unit_engaged" or "unit_arrived" or "threat_escalation":
+                return unit.Length > 0 && roster.Contains(unit);
+            case "unit_destroyed":
+                if (unit.Length > 0)
+                {
+                    return roster.Contains(unit);
+                }
+
+                return side.Length == 0 || side is "own" or "enemy" || roster.Contains(side);
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>Reads a text parameter of a subscription.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference reads <c>unitId</c> and <c>side</c> as trimmed text and treats anything else as empty.</para>
+    /// <para>When to use: By <see cref="InRoster"/>.</para>
+    /// <para>Expected outcome: The trimmed text, or an empty text when the parameter is missing or not text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="callback">The subscription.</param>
+    /// <param name="name">The parameter name.</param>
+    private static string Param(ParsedCallback callback, string name) =>
+        callback.Params[name] is System.Text.Json.Nodes.JsonValue value && value.TryGetValue(out string? text) ? ReplyJsonText.JsTrim(text) : string.Empty;
 
     /// <summary>Applies the memory writes and deletes of a reply, in order.</summary>
     /// <remarks>

@@ -32,13 +32,15 @@ public static class CallbackVocabularyText
     /// <remarks>
     /// <para>Purpose: Teaches the events and what each takes.</para>
     /// <para>When to use: Called when the callback contract is written.</para>
-    /// <para>Expected outcome: A sentence run that begins with a space.</para>
+    /// <para>Expected outcome: A sentence run that begins with a space. A battle leaves out the standing march event and says that its events name sub-units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static string Clause()
+    /// <param name="battle">True for the clause of a battle.</param>
+    public static string Clause(bool battle = false)
     {
-        GameLog.Debug("Writing the callback vocabulary clause");
-        string items = string.Join("; ", Taught.Select(row => $"{row.Event} ({row.Parameters}: {row.Meaning})"));
-        return $" Legal events and their parameters: {items}.";
+        GameLog.Debug("Writing the callback vocabulary clause, battle {0}", battle);
+        string items = string.Join("; ", Taught.Where(row => !battle || row.Event != "unit_arrived").Select(row => $"{row.Event} ({row.Parameters}: {row.Meaning})"));
+        string address = battle ? " In battle, unit-scoped events use sub-unit ids, not strategic parent ids." : string.Empty;
+        return $" Legal events and their parameters: {items}.{address}";
     }
 }

@@ -4,7 +4,7 @@ The diplomacy call one commander receives before its orders consult. If this fil
 
 The call is one chat completion with a system message and one user message. It has no tools and no repair. `TalkRequest` makes it. The orders conversation in [consultation-flow.md](consultation-flow.md) starts after the wave's talk calls have finished. [../commander-messages.md](../commander-messages.md) says who may write to whom and when the talk runs.
 
-The reference copy at tag `v3.10.3` also describes the battle form of this prompt. Battles are not ported (G3.7), so nothing below has one.
+The reference copy at tag `v3.10.3` also describes the battle form of this prompt. The battle form is described in [tactical-prompt.md](tactical-prompt.md) and in [../commander-messages.md](../commander-messages.md), and the sections below are the turn form.
 
 ## What the Builders Are
 
@@ -62,5 +62,5 @@ A stance with an empty reason is kept, and a trust or threat that is missing or 
 ## Differences From the Reference
 
 - **Several humans.** The partner wording is the reference's for one active human and a plural form for several.
-- **No battle form.** The battle sections, the battle truce text and the battle reply wait for G3.7.
+- **The battle form** writes to the opposing side only, shows the seat's agreements with it for reference, and the game's count of the last beat's attack shots (`BattleTalk`). It has no agreement part of its own.
 - **No step events.** The reference's talk steps evaluate events. No talk prompt reads what they change, and the 98 prompts are equal without them.

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Briefings.Map;
 
@@ -76,6 +77,90 @@ public static class MapProjection
         int minColumn = raw.Min(item => item.Column);
         ImmutableArray<MapGridCell> cells = [.. raw.Select(item => new MapGridCell(item.Cell, codes.Code(item.Cell), item.Row - minRow, item.Column - minColumn, item.Center.Latitude, item.Center.Longitude))];
         return new MapGrid(cells, raw.Max(item => item.Row) - minRow + 1, raw.Max(item => item.Column) - minColumn + 1);
+    }
+
+    /// <summary>Projects a whole battle footprint onto a local lattice.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>projectTacticalFootprintToAsciiGrid</c>: rows and columns are shifted so the footprint's lowest row and column are 0.</para>
+    /// <para>When to use: When a battle briefing shows every cell of the footprint.</para>
+    /// <para>Expected outcome: The grid. A cell that has no local lattice position takes its place from its latitude and longitude, as in the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="footprint">Every cell of the battle map</param>
+    /// <param name="code">Gives the code of a cell</param>
+    public static MapGrid Footprint(IReadOnlyList<HexCell> footprint, Func<HexCell, string> code)
+    {
+        ArgumentNullException.ThrowIfNull(footprint);
+        ArgumentNullException.ThrowIfNull(code);
+        GameLog.Debug("Projecting a battle footprint of {0} cells", footprint.Count);
+        if (footprint.Count == 0)
+        {
+            return new MapGrid([], 0, 0);
+        }
+
+        List<(HexCell Cell, int Row, int Column, LatLng Center)> raw = Raw(footprint, PickOrigin(footprint));
+        int minRow = raw.Min(item => item.Row);
+        int minColumn = raw.Min(item => item.Column);
+        return new MapGrid([.. raw.Select(item => new MapGridCell(item.Cell, code(item.Cell), item.Row - minRow, item.Column - minColumn, item.Center.Latitude, item.Center.Longitude))], raw.Max(item => item.Row) - minRow + 1, raw.Max(item => item.Column) - minColumn + 1);
+    }
+
+    /// <summary>Projects a window of a battle footprint.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>projectTacticalMapWindow</c>. The window keeps its place on the footprint's lattice, so a first row that falls on an odd row of the footprint is drawn indented.</para>
+    /// <para>When to use: When a battle briefing or get_map shows part of the footprint.</para>
+    /// <para>Expected outcome: The grid. An empty window gives the whole footprint.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="footprint">Every cell of the battle map</param>
+    /// <param name="window">The cells to draw</param>
+    /// <param name="code">Gives the code of a cell</param>
+    public static MapGrid Window(IReadOnlyList<HexCell> footprint, IReadOnlyList<HexCell> window, Func<HexCell, string> code)
+    {
+        ArgumentNullException.ThrowIfNull(footprint);
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(code);
+        GameLog.Debug("Projecting a window of {0} of {1} battle cells", window.Count, footprint.Count);
+        if (window.Count == 0)
+        {
+            return Footprint(footprint, code);
+        }
+
+        HexCell origin = PickOrigin(footprint);
+        int fullMinRow = Raw(footprint, origin).Min(item => item.Row);
+        List<(HexCell Cell, int Row, int Column, LatLng Center)> cropped = Raw(window, origin);
+        int windowMinRow = cropped.Min(item => item.Row);
+        int windowMinColumn = cropped.Min(item => item.Column);
+        bool indentFirstRow = (((windowMinRow - fullMinRow) % 2) + 2) % 2 == 1;
+        ImmutableArray<MapGridCell> cells = [.. cropped.Select(item => new MapGridCell(item.Cell, code(item.Cell), item.Row - windowMinRow, item.Column - windowMinColumn, item.Center.Latitude, item.Center.Longitude))];
+        return new MapGrid(cells, cropped.Max(item => item.Row) - windowMinRow + 1, cropped.Max(item => item.Column) - windowMinColumn + 1, indentFirstRow);
+    }
+
+    /// <summary>Places cells on the odd-row lattice of an origin.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>rawOddRPositions</c>.</para>
+    /// <para>When to use: By the battle projections.</para>
+    /// <para>Expected outcome: One entry for each cell. A cell with no lattice position is placed by its latitude and longitude in millionths of a degree, as in the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The cells</param>
+    /// <param name="origin">The origin of the lattice</param>
+    private static List<(HexCell Cell, int Row, int Column, LatLng Center)> Raw(IReadOnlyList<HexCell> cells, HexCell origin)
+    {
+        List<(HexCell Cell, int Row, int Column, LatLng Center)> raw = [];
+        foreach (HexCell cell in cells)
+        {
+            LatLng center = HexGrid.Center(cell);
+            if (HexLines.ToLocalIj(origin, cell) is { } local)
+            {
+                raw.Add((cell, local.J, local.I + ((local.J - (local.J & 1)) / 2), center));
+            }
+            else
+            {
+                raw.Add((cell, (int)ReferenceNumbers.Round(center.Latitude * 1e6), (int)ReferenceNumbers.Round(center.Longitude * 1e6), center));
+            }
+        }
+
+        return raw;
     }
 
     /// <summary>Picks the origin whose local coordinates reach every hex.</summary>

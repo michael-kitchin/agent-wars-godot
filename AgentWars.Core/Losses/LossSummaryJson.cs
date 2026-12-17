@@ -25,10 +25,22 @@ public static class LossSummaryJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="summary">The summary.</param>
-    public static string Write(PlayerLossSummary summary)
+    public static string Write(PlayerLossSummary summary) => Write(summary, id => id.ToString());
+
+    /// <summary>Writes a summary with its own spelling of unit IDs.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's losses name sub-units, which the strategic spelling cannot write.</para>
+    /// <para>When to use: When a battle loss note is stored, with <see cref="TacticalLossIds.TextOf"/>.</para>
+    /// <para>Expected outcome: The same JSON as the other overload, with each unit and killer ID spelled by the function.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="summary">The summary.</param>
+    /// <param name="idText">Spells a unit ID.</param>
+    public static string Write(PlayerLossSummary summary, Func<UnitId, string> idText)
     {
         ArgumentNullException.ThrowIfNull(summary);
-        return ReferenceJson.Write(LossBuckets.All.Select(bucket => KeyValuePair.Create(LossBuckets.Key(bucket), (object?)summary.Of(bucket).Select(Unit).ToList())).ToList());
+        ArgumentNullException.ThrowIfNull(idText);
+        return ReferenceJson.Write(LossBuckets.All.Select(bucket => KeyValuePair.Create(LossBuckets.Key(bucket), (object?)summary.Of(bucket).Select(unit => Unit(unit, idText)).ToList())).ToList());
     }
 
     /// <summary>Turns a lost unit into the fields of its JSON object.</summary>
@@ -39,17 +51,18 @@ public static class LossSummaryJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="unit">The lost unit.</param>
-    private static List<KeyValuePair<string, object?>> Unit(LostUnit unit)
+    /// <param name="idText">Spells a unit ID.</param>
+    private static List<KeyValuePair<string, object?>> Unit(LostUnit unit, Func<UnitId, string> idText)
     {
         List<KeyValuePair<string, object?>> fields = [KeyValuePair.Create("unitType", (object?)StoredText.Of(unit.Type)), KeyValuePair.Create("displayName", (object?)unit.DisplayName)];
         if (unit.Unit is { } id)
         {
-            fields.Add(KeyValuePair.Create("unitId", (object?)id.ToString()));
+            fields.Add(KeyValuePair.Create("unitId", (object?)idText(id)));
         }
 
         if (unit.Attribution is { } attribution)
         {
-            fields.Add(KeyValuePair.Create("attribution", (object?)Attribution(attribution)));
+            fields.Add(KeyValuePair.Create("attribution", (object?)Attribution(attribution, idText)));
         }
 
         return fields;
@@ -63,12 +76,13 @@ public static class LossSummaryJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="attribution">The attribution.</param>
-    private static List<KeyValuePair<string, object?>> Attribution(LossAttribution attribution) =>
+    /// <param name="idText">Spells a unit ID.</param>
+    private static List<KeyValuePair<string, object?>> Attribution(LossAttribution attribution, Func<UnitId, string> idText) =>
     [
         KeyValuePair.Create("ownerId", (object?)StoredText.Of(attribution.Owner)),
         KeyValuePair.Create("lossH3Index", (object?)attribution.LossHex?.ToString()),
         KeyValuePair.Create("responsibleOwnerIds", (object?)attribution.Responsible?.Select(StoredText.Of).ToList()),
-        KeyValuePair.Create("killerUnits", (object?)attribution.Killers.Select(killer => (List<KeyValuePair<string, object?>>)[KeyValuePair.Create("unitId", (object?)killer.Unit.ToString()), KeyValuePair.Create("unitType", (object?)StoredText.Of(killer.Type))]).ToList()),
+        KeyValuePair.Create("killerUnits", (object?)attribution.Killers.Select(killer => (List<KeyValuePair<string, object?>>)[KeyValuePair.Create("unitId", (object?)idText(killer.Unit)), KeyValuePair.Create("unitType", (object?)StoredText.Of(killer.Type))]).ToList()),
     ];
 
     /// <summary>Reads a summary.</summary>
@@ -79,8 +93,20 @@ public static class LossSummaryJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">The stored JSON.</param>
-    public static PlayerLossSummary Read(string? text)
+    public static PlayerLossSummary Read(string? text) => Read(text, UnitId.TryParse);
+
+    /// <summary>Reads a summary with its own reading of unit IDs.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reverse of the writer that takes an ID spelling.</para>
+    /// <para>When to use: When a stored battle loss note is shown, with <see cref="TacticalLossIds.ParseText"/>.</para>
+    /// <para>Expected outcome: The summary, or an empty one for null, empty or malformed text. An ID the function cannot read is left out of its row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The stored JSON.</param>
+    /// <param name="parseId">Reads a unit ID from its text.</param>
+    public static PlayerLossSummary Read(string? text, Func<string?, UnitId?> parseId)
     {
+        ArgumentNullException.ThrowIfNull(parseId);
         if (string.IsNullOrEmpty(text))
         {
             return PlayerLossSummary.Empty;
@@ -99,7 +125,7 @@ public static class LossSummaryJson
             {
                 if (document.RootElement.TryGetProperty(LossBuckets.Key(bucket), out JsonElement rows) && rows.ValueKind == JsonValueKind.Array)
                 {
-                    summary = summary.With(bucket, [.. rows.EnumerateArray().Select(ReadUnit).OfType<LostUnit>()]);
+                    summary = summary.With(bucket, [.. rows.EnumerateArray().Select(row => ReadUnit(row, parseId)).OfType<LostUnit>()]);
                 }
             }
 
@@ -119,15 +145,16 @@ public static class LossSummaryJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The JSON row.</param>
-    private static LostUnit? ReadUnit(JsonElement row)
+    /// <param name="parseId">Reads a unit ID from its text.</param>
+    private static LostUnit? ReadUnit(JsonElement row, Func<string?, UnitId?> parseId)
     {
         if (row.ValueKind != JsonValueKind.Object || !Text(row, "displayName", out string name) || !Text(row, "unitType", out string typeText) || !TryType(typeText, out UnitType type))
         {
             return null;
         }
 
-        UnitId? id = Text(row, "unitId", out string idText) ? UnitId.TryParse(idText) : null;
-        return new LostUnit(type, name, id, row.TryGetProperty("attribution", out JsonElement attribution) ? ReadAttribution(attribution) : null);
+        UnitId? id = Text(row, "unitId", out string idText) ? parseId(idText) : null;
+        return new LostUnit(type, name, id, row.TryGetProperty("attribution", out JsonElement attribution) ? ReadAttribution(attribution, parseId) : null);
     }
 
     /// <summary>Reads an attribution.</summary>
@@ -138,7 +165,8 @@ public static class LossSummaryJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The JSON row.</param>
-    private static LossAttribution? ReadAttribution(JsonElement row)
+    /// <param name="parseId">Reads a unit ID from its text.</param>
+    private static LossAttribution? ReadAttribution(JsonElement row, Func<string?, UnitId?> parseId)
     {
         if (row.ValueKind != JsonValueKind.Object || !Text(row, "ownerId", out string ownerText) || ownerText.Length == 0 || !TryOwner(ownerText, out Owner owner))
         {
@@ -150,7 +178,7 @@ public static class LossSummaryJson
             ? [.. owners.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString() ?? string.Empty).Where(item => TryOwner(item, out _)).Select(StoredText.ParseOwner)]
             : null;
         ImmutableArray<LossKiller> killers = row.TryGetProperty("killerUnits", out JsonElement list) && list.ValueKind == JsonValueKind.Array
-            ? [.. list.EnumerateArray().Select(ReadKiller).OfType<LossKiller>()]
+            ? [.. list.EnumerateArray().Select(item => ReadKiller(item, parseId)).OfType<LossKiller>()]
             : [];
         return new LossAttribution(owner, hex, responsible, killers);
     }
@@ -163,8 +191,9 @@ public static class LossSummaryJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The JSON row.</param>
-    private static LossKiller? ReadKiller(JsonElement row) =>
-        row.ValueKind == JsonValueKind.Object && Text(row, "unitId", out string idText) && UnitId.TryParse(idText) is { } id && Text(row, "unitType", out string typeText) && TryType(typeText, out UnitType type)
+    /// <param name="parseId">Reads a unit ID from its text.</param>
+    private static LossKiller? ReadKiller(JsonElement row, Func<string?, UnitId?> parseId) =>
+        row.ValueKind == JsonValueKind.Object && Text(row, "unitId", out string idText) && parseId(idText) is { } id && Text(row, "unitType", out string typeText) && TryType(typeText, out UnitType type)
             ? new LossKiller(id, type)
             : null;
 

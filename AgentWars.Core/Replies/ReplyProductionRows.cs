@@ -103,7 +103,7 @@ internal static class ReplyProductionRows
             return false;
         }
 
-        if (context.Codes.TryCell(hexText) is not { } hex)
+        if (context.Cell(hexText) is not { } hex)
         {
             reason = $"{prefix}: unknown hex code for active context.";
             return false;

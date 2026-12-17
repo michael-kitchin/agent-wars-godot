@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Scenarios;
@@ -51,6 +52,10 @@ public sealed record MatchOpening(ImmutableArray<SeatRequest> Seats, MatchSettin
         Require(Enum.IsDefined(bonuses.Weather), "weather bonus");
         Require(Enum.IsDefined(bonuses.Tech), "tech bonus");
         Require(bonuses.StartMonth is >= 1 and <= 12, "starting month");
+        BattleSettings battles = settings.Battles ?? throw new ArgumentException("The battles option is missing.", nameof(Settings));
+        Require(Enum.IsDefined(battles.AiOnly), "AI-only battles");
+        Require(battles.BeatLimit is null || VictorySettings.IsOffered(battles.BeatLimit.Value), "AI-only beat limit");
+        Require(Enum.IsDefined(battles.WithHumans), "human battles");
         return this;
     }
 

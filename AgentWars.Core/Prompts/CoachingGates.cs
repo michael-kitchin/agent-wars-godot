@@ -145,4 +145,31 @@ public sealed record CoachingGates(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public TalkGates? Talk { get; init; }
+
+    /// <summary>Whether the guidance is a battle's.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle has its own context and guidance sections.</para>
+    /// <para>When to use: Set for a consultation in a tactical battle.</para>
+    /// <para>Expected outcome: False for the strategic guidance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Battle { get; init; }
+
+    /// <summary>Whether the commander may set <c>exitBattle</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a battle between AI commanders that may end early teaches the exit.</para>
+    /// <para>When to use: Set for a battle in which the answer has the field.</para>
+    /// <para>Expected outcome: False leaves the exit bullet out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IncludeExitBattle { get; init; }
+
+    /// <summary>What the rule block of messages says about the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the battle's agreement record and shot count in the block.</para>
+    /// <para>When to use: Set for a battle in which the commander may talk.</para>
+    /// <para>Expected outcome: Null outside a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleTalkWording? BattleTalk { get; init; }
 }

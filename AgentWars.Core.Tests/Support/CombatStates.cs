@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.Json;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
@@ -55,6 +57,32 @@ internal static class CombatStates
     /// <param name="size">The size of the match.</param>
     /// <param name="fog">Whether fog of war is on.</param>
     public static (GameMap Map, MatchState Start) Start(JsonElement match, uint seed, GameSize size, bool fog)
+    {
+        string key = string.Create(CultureInfo.InvariantCulture, $"{seed}|{size}|{fog}|{match.GetRawText()}");
+        return Starts.GetOrAdd(key, _ => new Lazy<(GameMap, MatchState)>(() => Create(match.Clone(), seed, size, fog))).Value;
+    }
+
+    /// <summary>The openings made so far, by seed, size, fog and match argument.</summary>
+    /// <remarks>
+    /// <para>Purpose: Many cases share a match and seed, and making its opening again gives the same immutable state, so each is made once.</para>
+    /// <para>When to use: By <see cref="Start(JsonElement, uint, GameSize, bool)"/> only.</para>
+    /// <para>Expected outcome: One opening for each distinct key, made once even when tests ask at the same time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly ConcurrentDictionary<string, Lazy<(GameMap, MatchState)>> Starts = new(StringComparer.Ordinal);
+
+    /// <summary>Makes the opening of a case.</summary>
+    /// <remarks>
+    /// <para>Purpose: The work behind <see cref="Start(JsonElement, uint, GameSize, bool)"/>.</para>
+    /// <para>When to use: Once for each key.</para>
+    /// <para>Expected outcome: The map and the opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="match">The case's <c>match</c> argument.</param>
+    /// <param name="seed">The game seed.</param>
+    /// <param name="size">The size of the match.</param>
+    /// <param name="fog">Whether fog of war is on.</param>
+    private static (GameMap Map, MatchState Start) Create(JsonElement match, uint seed, GameSize size, bool fog)
     {
         GameMap map = RecordedStates.MapOf(match.GetProperty("mapId").GetString() ?? string.Empty);
         string[] homes = [.. match.GetProperty("homes").EnumerateArray().Select(home => home.GetString() ?? string.Empty)];

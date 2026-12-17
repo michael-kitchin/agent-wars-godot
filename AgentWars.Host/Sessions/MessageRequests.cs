@@ -1,5 +1,6 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Host.Protocol;
 
 namespace AgentWars.Host.Sessions;
@@ -43,7 +44,14 @@ internal sealed class MessageRequests(HostedMatch match)
         }
 
         GameLog.Debug("{0} writes a message", seat);
-        return match.StageMessage(seat, request.To, request.Text) is { } refusal ? new RequestRejected(RejectionReason.MessageRefused, refusal) : null;
+        DraftResult staged = HumanDrafts.Stage(match.State, true, seat, request.To, request.Text);
+        if (staged.Refusal is not { } refusal)
+        {
+            match.Adopt(staged.State);
+            return null;
+        }
+
+        return new RequestRejected(RejectionReason.MessageRefused, refusal);
     }
 
     /// <summary>Takes back a draft for a seat.</summary>
@@ -65,7 +73,7 @@ internal sealed class MessageRequests(HostedMatch match)
         }
 
         GameLog.Debug("{0} takes back a message", seat);
-        match.CancelMessage(seat, request.To);
+        match.Adopt(HumanDrafts.Cancel(match.State, seat, request.To));
         return null;
     }
 

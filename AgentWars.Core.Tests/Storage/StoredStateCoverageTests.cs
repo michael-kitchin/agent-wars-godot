@@ -26,10 +26,17 @@ public sealed class StoredStateCoverageTests
     /// <remarks>
     /// <para>Purpose: Lets a member be left out on purpose and never by accident.</para>
     /// <para>When to use: Add a line only with a reason that a reviewer can check.</para>
-    /// <para>Expected outcome: Empty.</para>
+    /// <para>Expected outcome: Only the members that the match file does not store yet.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly Dictionary<string, string> CannotVary = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> CannotVary = new(StringComparer.Ordinal)
+    {
+        ["Battle.DestroyedParents#count"] = "Kept in memory only until the match file stores battle notes, by the user's decision, so a stored sample cannot hold a value.",
+        ["CommanderMemory.BattleBeats#count"] = "Kept in memory only until the match file stores battle notes, by the user's decision, so a stored sample cannot hold a value.",
+        ["CommanderMemory.BattleLosses#count"] = "Kept in memory only until the match file stores battle notes, by the user's decision, so a stored sample cannot hold a value.",
+        ["SideMessage.Battle"] = "Kept in memory only until the match file stores battle notes, by the user's decision, so a stored sample cannot hold a value.",
+        ["SideMessage.Beat"] = "Kept in memory only until the match file stores battle notes, by the user's decision, so a stored sample cannot hold a value.",
+    };
 
     /// <summary>Every member varies across the samples.</summary>
     /// <remarks>
