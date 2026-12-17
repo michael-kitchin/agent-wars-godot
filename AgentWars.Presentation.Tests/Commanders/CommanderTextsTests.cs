@@ -46,6 +46,20 @@ public sealed class CommanderTextsTests
         Assert.Equal("Model Y \u00b7 Aggressive", CommanderTexts.Summary("Model Y", null, DoctrineChoice.Aggressive, Doctrine.Cautious));
     }
 
+    /// <summary>A null doctrine choice leaves the doctrine part out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The standings never guess a doctrine that the view does not hold.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The model and the effort only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ANullDoctrineLeavesTheDoctrineOut()
+    {
+        Assert.Equal("Model Y \u00b7 High", CommanderTexts.Summary("Model Y", "high", null));
+        Assert.Equal("Model Y", CommanderTexts.Summary("Model Y", null, null, Doctrine.Cautious));
+    }
+
     /// <summary>A commander with no model is the built-in one.</summary>
     /// <remarks>
     /// <para>Purpose: The button says Select Model and the summary says what plays.</para>

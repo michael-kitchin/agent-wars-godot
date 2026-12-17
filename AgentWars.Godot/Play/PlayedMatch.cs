@@ -523,7 +523,7 @@ internal sealed partial class PlayedMatch : Node
         {
             if (view.View.Result is not null)
             {
-                ResultReady?.Invoke(MatchResults.Build(Start.Loaded.Map, view.View, player));
+                ResultReady?.Invoke(MatchResults.Build(Start.Loaded.Map, view.View, player, []));
             }
 
             if (EndDialogs.ShowsEverySide(view.View, player))
