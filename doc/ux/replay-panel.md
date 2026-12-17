@@ -21,7 +21,10 @@ The panel is not part of a live match. The replay of the port's own matches uses
 - **The expanded row** has a field for a turn number and a slider with one stop for each recorded turn. The expand button slides it open over 150 ms.
 - **A grip,** a block of dots in the panel's top right corner, moves the panel and Close recording together.
 - **The sight lines** are the first stage of an animation into a turn. One line goes from each seat's unit to a unit of another seat that it could see, in the seat's color with a white casing under it. It is drawn in from the spotter in 0.3 s, holds for 0.9 s and fades in 0.3 s. A new contact also has a ring that grows around the spotted hex. The lines follow the relief.
-- **The result** shows on the last turn of a match that ended. It is a small panel under the top bar, 12 px from the left edge, with "Match over", the winner's numbered flag and the heading of the live match's result screen: "N. America wins.", "No side won.", or "You placed 2nd of 4." when a person played the match. It has no button and no backdrop, so the map still pans and zooms. The minimap is hidden while it shows.
+- **The result** shows on the last turn of a match that ended. It is a panel under the top bar, 12 px from the left edge and 408 px wide, with "Match over", the winner's numbered flag and the heading of the live match's result screen: "N. America wins.", "No side won.", or "You placed 2nd of 4." when a person played the match. The panel has no button and no backdrop, so the map still pans and zooms. The minimap is hidden while it shows.
+  - **Below the heading** come the muted date line, the result line and the standings of the live match's result screen ([new-game-dialog.md](new-game-dialog.md), Result state): one row for each side and "Model cost this match".
+  - **Each AI side's commander line** is read from the recording's own seats: the model's ID as recorded, the effort, the consultations, the thinking time and the cost, and what a Random doctrine drew, with no doctrine part when the recording holds none. A side with no model reads "No model · standing orders only", as in the reference, because the Electron game ran standing orders for it; a side with no commander record has no commander line.
+  - **A field that is missing,** negative, of the wrong kind or out of range counts as 0 or as missing, and never refuses the recording.
 - **A toast** over the map, "That turn could not be loaded.", shows when a turn cannot be read. The replay stays on the turn that it showed.
 
 A side's nickname, cleaned by the game's own rule, is the only text of a recording that reaches the screen.
@@ -105,7 +108,7 @@ None. Nobody plays in a replay, so it has no seat of its own. It shows the view 
 
 ### Adapted for the Port
 
-- **A smaller result.** The reference shows its results screen with the standings. The port shows one small panel, because the live match's result screen is the whole new-game panel. The standings come with G4.3.
+- **A smaller result.** The reference shows its whole results screen. The port shows one panel over the map with the same standings, because the live match's result screen is the whole new-game panel. A tall result of six sides may reach below a small window, and the panel does not scroll.
 - **A shorter wait between turns.** The reference reads the next turn only after the 500 ms hold and then prepares its map, which adds 0.3 to 0.5 s to each turn on the development machine. The port reads the next turn during the hold.
 - **The digits-only field.** It drops any other character as it is typed, so the letter keys never reach the map or the recording. The reference accepts any text and marks it invalid.
 - **No drag cancel.** Godot has no pointer cancel, so a drag of the slider's thumb cannot be given up.

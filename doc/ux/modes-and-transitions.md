@@ -63,7 +63,7 @@ The replay is not part of a match, so it has no Playback, Waiting or Match over 
 
 ### Match Over
 
-The new-game screen opens over the finished match in its result state ([new-game-dialog.md](new-game-dialog.md)): the heading "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." when it only watched, or "No side won.", then the Result section with the date and the result line. It opens after the last turn's playback, with a chime, and has no close button. New game starts a match with the screen's choices. A match that ends while the screen is open over it switches that screen to the result.
+The new-game screen opens over the finished match in its result state ([new-game-dialog.md](new-game-dialog.md)): the heading "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." when it only watched, or "No side won.", then the Result section with the date, the result line, a row for every side and the model cost of the match. It opens after the last turn's playback, with a chime, and has no close button. New game starts a match with the screen's choices. A match that ends while the screen is open over it switches that screen to the result.
 
 ## Inputs and Responses
 

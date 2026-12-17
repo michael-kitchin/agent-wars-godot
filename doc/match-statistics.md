@@ -68,6 +68,8 @@ The charts dialog on the C key draws these records ([ux/charts-dialog.md](ux/cha
 
 An Electron recording holds `side_statistics`, `agreement_recorded`, `agreement_decision` and `losses_attributed` events. The reader takes them in the same pass as the turns, from the strategic scope only, and unpacks them into the histories above when the recording opens (`RecordingCharts`). The last statistics event of a turn wins. Stances and postures are keyed one turn lower than the statistic, as in a live match. A recording with no valid list of postures for a turn marks the turn "not recorded". Attacks are the units of the ranged, air strike and missile strike losses that name the attacker as responsible. An owner that is not a seat, such as Neutral, is passed over. A row that cannot be read is skipped, counted in the log by type, and never refuses the recording. The terms and reasons of agreements, and every message, prompt and reply, are not read.
 
+The replay's end-of-match standings read, from the seats of the last snapshot, each AI seat's cost, consultation count, thinking time, model ID, reasoning effort and doctrine (`RecordedCommanders`), one member at a time, so a value of the wrong kind counts as 0 or as missing and never refuses the recording. Never a key flag, provider sort, prompt, reply, message or path is read, and nothing of these fields is logged.
+
 ## Differences From the Reference
 
 - **Losses and captures** compare with the state of the last record, kept in memory, as the reference does. They are null on the opening turn and on the first turn of a match that was made from a state that already has statistics.

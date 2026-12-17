@@ -317,7 +317,7 @@ Whether they can still write is a separate match option, Knocked-out players can
 
 ### Match Over
 
-The reference's results screen, for every seat: its setup panel with a Result section, its heading and its result line. Board 6 decides only what is new for several humans. It shows the winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private unless the match option to reveal them is on. The host also gets New match, which reopens the lobby with the same people.
+The reference's results screen, for every seat: its setup panel with a Result section, its heading, its result line, and the standings of every side with the model cost of the match ([new-game-dialog.md](ux/new-game-dialog.md), Result state). Board 6 decides only what is new for several humans. It shows the winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private unless the match option to reveal them is on. The host also gets New match, which reopens the lobby with the same people.
 
 ---
 

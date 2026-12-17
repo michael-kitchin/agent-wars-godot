@@ -57,4 +57,22 @@ public sealed record CommanderReport(SeatId Seat, CommanderPhase Phase)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public double CostUsd { get; init; }
+
+    /// <summary>How many consultations of the seat finished this match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shown in the end-of-match standings.</para>
+    /// <para>When to use: Read it with the card.</para>
+    /// <para>Expected outcome: Zero before the first consultation finishes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Consultations { get; init; }
+
+    /// <summary>How long the seat's model has spent thinking this match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shown in the end-of-match standings.</para>
+    /// <para>When to use: Read it with the card.</para>
+    /// <para>Expected outcome: Zero before the first consultation finishes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TimeSpan ThinkTime { get; init; }
 }

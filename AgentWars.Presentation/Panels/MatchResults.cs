@@ -11,7 +11,7 @@ namespace AgentWars.Presentation.Panels;
 
 /// <summary>Writes the Result section of a finished match.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the heading, the date line and the result line of <c>standings.ts</c>. The seat rows and the model cost wait for the full results screen.</para>
+/// <para>Purpose: Ports <c>standings.ts</c>: the heading, the date line, the result line, one row for each seat and the model cost.</para>
 /// <para>When to use: When a finished match's last view has been shown.</para>
 /// <para>Expected outcome: A <see cref="MatchResultText"/>.</para>
 /// <para>Exceptions: None.</para>
@@ -22,19 +22,25 @@ public static class MatchResults
     /// <remarks>
     /// <para>Purpose: One call gives everything the section shows. First place is the seats with place 1, in seat order, and city hexes come from the view's counts.</para>
     /// <para>When to use: When a view with a result is shown.</para>
-    /// <para>Expected outcome: The heading and date line always, and the result line when the match has a result that gives one.</para>
+    /// <para>Expected outcome: The heading and date line always, the result line when the match has a result that gives one, and the rows and the total only when the match has a result.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null map or view.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The finished match's view.</param>
     /// <param name="viewer">The seat that this client played, or null when it only watched.</param>
-    public static MatchResultText Build(GameMap map, MatchView view, SeatId? viewer)
+    /// <param name="commanders">What the client knows about each AI seat's commander.</param>
+    public static MatchResultText Build(GameMap map, MatchView view, SeatId? viewer, ImmutableArray<StandingCommander> commanders)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
         string date = GameDateLabel.ForTurn(map.Profile.Id, view.TurnNumber, view.Settings.Bonuses.StartMonth).Trim();
         string dateLine = date.Length > 0 ? string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {date}") : string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber}");
-        return new MatchResultText(EndDialogs.MatchOver(map, view, viewer).Heading, dateLine, LineOf(map, view));
+        double total = commanders.IsDefault || view.Result is null ? 0 : commanders.Where(commander => double.IsFinite(commander.CostUsd)).Sum(commander => commander.CostUsd);
+        return new MatchResultText(EndDialogs.MatchOver(map, view, viewer).Heading, dateLine, LineOf(map, view))
+        {
+            Rows = StandingRows.Build(map, view, viewer, commanders.IsDefault ? [] : commanders),
+            TotalCost = StandingTexts.Dollars(total),
+        };
     }
 
     /// <summary>Writes the result line.</summary>
@@ -125,7 +131,7 @@ public static class MatchResults
         }
 
         int hexes = view.CityCounts?.FirstOrDefault(count => count.Seat == first[0].Id)?.CityHexes ?? 0;
-        runs.Add(new(" share first place with " + (hexes == 1 ? "1 city hex" : string.Create(CultureInfo.InvariantCulture, $"{hexes} city hexes")) + " each."));
+        runs.Add(new(" share first place with " + StandingTexts.CityHexes(hexes) + " each."));
         return [.. runs];
     }
 

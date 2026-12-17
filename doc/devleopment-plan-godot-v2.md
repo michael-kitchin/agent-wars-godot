@@ -670,7 +670,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 |---|---|
 | G4.1 Map, units, orders and turn flow | **Built.** The map scene driven by seat views, with the relief of every map, territory, unit coins, marks, the minimap and the relief setting. Every order mode but loading and boarding, Ready, and resolution playback. Solo matches and Observe, where every seat is AI. The top bar, the console with its Orders tab, the selection panel, the stack callout, Settings, the map toast for errors, origin flags, the new-game and loading screens, and the knocked-out and match-over dialogs. What was checked and what is left over is below |
 | G4.2 Console, panels and dialogs | **Built** on December 14, 2026. What G4.1 leaves of each: the other console tabs, build popups, the Transport tab of the stack callout, the title screen, the new-game screen's commander settings, the history of the AI sides' agreements, stances and postures that the host sends every human and the client keeps for the charts milestone, keys and map preview, the full Settings (its Match tab with the match's options, and the rest of its This computer tab), the game menu, tooltips, the rest of the notifications, turn summaries, production labels, weather and tech icons on the map, the minimap's tabs, the legend, and the two chimes. It also built the host's side of the console: starting a match with chosen options, names, models and keys, starting and stopping AI planning, cancelling a commander, changing commanders, tool groups, match options and rules during a match, and each commander's status, cost and activity ([hybrid-ai.md](hybrid-ai.md), Start, Stop and Changing a Commander). Knocked-out players can message and Reveal direct messages after the match are read-only on the Match tab until the lobby (G6.1) lets the host set them |
-| G4.3 Charts, replay and results | After the preview: the charts dialog and relationship graph and the per-turn side statistics they read (**built** December 16, 2026, and the charts open over an Electron recording in its replay), replay of the port's own matches, the full end-of-match screen, save and load screens |
+| G4.3 Charts, replay and results | After the preview: the charts dialog and relationship graph and the per-turn side statistics they read (**built** December 16, 2026, and the charts open over an Electron recording in its replay), the full end-of-match screen (**built** December 16, 2026: the standings of every side and the model cost), and the replay of the port's own matches and the save and load screens |
 | G4.4 Build and Forces tabs | **Built** on December 16, 2026. New work, not reference parity: the side-wide Build tab ([ux/build-tab.md](ux/build-tab.md)) and the Forces order of battle with Next idle unit on the N key ([ux/forces-tab.md](ux/forces-tab.md)) |
 | G4.5 Electron match replay | **Built,** right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map. What was checked and what is left over is below |
 | G4.6 Chat panel and simple results | **Built** on December 15, 2026, before the preview: the chat panel where a player writes messages, and a plain end-of-match screen that G4.3 later replaces with the full one. Its section is below |
@@ -750,7 +750,7 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 **What it leaves over, and where it goes:**
 
 - **To G4.2, done:** the "Watch a recording…" button is on the title screen, and an observer's Forces number no longer counts other sides' mercenaries ([ux/top-bar.md](ux/top-bar.md)). No test drives the system's file dialog, so a person tries it there.
-- **To G4.3:** the standings under the result.
+- **To G4.3, done:** the standings under the result.
 - **To G7.1 and G7.2:** the slow frames where a turn changes. G7.1 made the infrastructure glyphs and the marks change only where a hex changed, and left the target unreached: the replay's restart and each view's first frame (about 100 ms at the closest view) remain. G7.2 warms the coin pool up behind the loading screen, which changed no measured slow frame or start time beyond the noise, and left the per-turn board changes as they are (see [architecture-v1.md](architecture-v1.md), A recording that plays).
 - **When one is available:** a real recording of a regional match or of one with six sides. Only built files were tried.
 
@@ -769,9 +769,9 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 **What it covers:**
 
 - **The chat panel,** bottom right, where a player writes messages ([ux-specification.md](ux-specification.md), Chrome). Public is the first tab while another human is in the match, then one direct-message tab for each other seat, human or AI, each with an unread count. A staged line reads "sent when the turn resolves", can be changed or cancelled until then after taking Ready back, and is refused with the texts of [commander-messages.md](commander-messages.md), Who May Write. The panel shows the lines the host sends and filters nothing, and it is read-only for an observer and for a knocked-out player unless Knocked-out players can message is on. Its document is [ux/chat-panel.md](ux/chat-panel.md).
-- **A simple end-of-match screen,** in place of the match-over dialog of G4.1: the reference's new-game panel with its Result section, heading and result line ([ux-specification.md](ux-specification.md), Match Over). The standings, charts and replay come with the full screen of G4.3.
+- **A simple end-of-match screen,** in place of the match-over dialog of G4.1: the reference's new-game panel with its Result section, heading and result line ([ux-specification.md](ux-specification.md), Match Over). The full screen of G4.3 added the standings.
 
-**What it leaves out:** the lobby's chat and the knocked-out options in the lobby (G6.1), and the standings, charts and replay (G4.3). The message window and the Message entries of the Reports tab are already built (G4.2).
+**What it leaves out:** the lobby's chat and the knocked-out options in the lobby (G6.1), and the replay of the port's own matches (G4.3). The message window and the Message entries of the Reports tab are already built (G4.2).
 
 **Done when** a player writes to an AI commander in a played match and the line arrives when the turn resolves, the Public and human tabs pass their tests (the client cannot join another's match before G6.1), and a finished match shows the simple results screen.
 
@@ -785,7 +785,6 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 
 **What it leaves over:**
 
-- **The seat rows and "Model cost this match"** of the result screen come with G4.3.
 - **The lobby's chat** comes with G6.1, and the panel cannot be tried with two humans before it.
 - **The ` (battle)` marker** on a message sent in a battle comes with G5.
 - **Known differences** from the reference's panel are listed in [ux/chat-panel.md](ux/chat-panel.md).

@@ -77,6 +77,22 @@ public sealed class CommandersModelTests
         Assert.Equal("$1.50", new CommanderCard(new SeatId(1), "A", CommanderPhase.Ready) { Model = "m", CostUsd = 1.5 }.CostText);
     }
 
+    /// <summary>The consultation count and thinking time reach the card.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end-of-match standings read them from the cards.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The card holds the reported values.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ConsultationsAndThinkTimeReachTheCard()
+    {
+        CommandersModel model = Seated(2, 3).Report(Led(2, CommanderPhase.Ready) with { Consultations = 3, ThinkTime = TimeSpan.FromSeconds(125) });
+
+        CommanderCard card = model.Cards.Single(candidate => candidate.Seat == new SeatId(2));
+        Assert.Equal((3, TimeSpan.FromSeconds(125)), (card.Consultations, card.ThinkTime));
+    }
+
     /// <summary>A timed-out card says how long it waited.</summary>
     /// <remarks>
     /// <para>Purpose: The reference prints the whole limit when the wait is unknown.</para>

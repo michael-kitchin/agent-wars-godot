@@ -42,11 +42,14 @@ public sealed class MatchRecording
     /// <param name="rows">The packed rows.</param>
     /// <param name="lastSnapshot">The newest snapshot of the last turn.</param>
     /// <param name="mapId">The ID of the map, which the catalog knows.</param>
-    private MatchRecording(PackedRecording rows, SnapshotJson lastSnapshot, string mapId, RecordingCharts charts)
+    /// <param name="charts">The statistics and relations of the recording.</param>
+    /// <param name="commanders">The commanders of the AI seats.</param>
+    private MatchRecording(PackedRecording rows, SnapshotJson lastSnapshot, string mapId, RecordingCharts charts, ImmutableArray<RecordedCommander> commanders)
     {
         _rows = rows;
         _lastSnapshot = lastSnapshot;
         Charts = charts;
+        Commanders = commanders;
         MapId = mapId;
         Turns = [.. rows.Turns.Select(turn => turn.TurnNumber)];
     }
@@ -68,6 +71,15 @@ public sealed class MatchRecording
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public RecordingCharts Charts { get; }
+
+    /// <summary>Gets the commanders of the AI seats of the last turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay's standings print each AI seat's model, effort, consultations, thinking time and cost. Only these facts are read, never a key flag, prompt, reply, message or path.</para>
+    /// <para>When to use: After <see cref="Open"/>, when the replay shows the result of a finished match.</para>
+    /// <para>Expected outcome: One entry for each AI seat that has a commander object, and none for a recording that holds no such fields. A bad number counts as 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<RecordedCommander> Commanders { get; }
 
     /// <summary>Gets the turn numbers of the recorded steps, oldest first.</summary>
     /// <remarks>
@@ -106,8 +118,9 @@ public sealed class MatchRecording
         }
 
         GameLog.Info("Opened a recording of {0} turns on the map {1}", rows.Turns.Length, mapId);
-        RecordingCharts charts = RecordingCharts.Read(rows.ChartRows, RecordingNames.From(snapshot.Seats));
-        return new MatchRecording(rows with { ChartRows = [] }, snapshot, mapId, charts);
+        RecordingNames names = RecordingNames.From(snapshot.Seats);
+        RecordingCharts charts = RecordingCharts.Read(rows.ChartRows, names);
+        return new MatchRecording(rows with { ChartRows = [] }, snapshot, mapId, charts, RecordedCommanders.Read(names));
     }
 
     /// <summary>Checks that the loaded map fits the recording.</summary>

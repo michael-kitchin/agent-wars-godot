@@ -26,23 +26,17 @@ internal static class LobbyResult
         ArgumentNullException.ThrowIfNull(result);
         VBoxContainer section = Section("RESULT", 4);
         section.Name = "Result";
-        section.AddChild(Muted(result.DateLine));
+        section.AddChild(MutedBody(result.DateLine));
         if (!result.Line.IsDefaultOrEmpty)
         {
             HFlowContainer line = FlagWords.Flow();
-            foreach (ResultRun run in result.Line)
-            {
-                if (run.Seat is { } seat)
-                {
-                    FlagWords.AddSide(line, seat.Number, run.Text, false);
-                }
-                else
-                {
-                    FlagWords.AddWords(line, run.Text, false, false);
-                }
-            }
+            FlagWords.AddRuns(line, result.Line, false);
+            section.AddChild(Spaced(line, 8, result.Rows.IsDefaultOrEmpty ? 0 : 12));
+        }
 
-            section.AddChild(line);
+        if (!result.Rows.IsDefaultOrEmpty)
+        {
+            section.AddChild(StandingsList.Build(result));
         }
 
         var box = new VBoxContainer();
@@ -50,5 +44,24 @@ internal static class LobbyResult
         box.AddChild(Padded(section));
         box.AddChild(Rule());
         return box;
+    }
+
+    /// <summary>Puts space above and below a control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference gives the result line 8 px above and 12 px below when the rows follow.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The control inside a margin.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="inner">The control.</param>
+    /// <param name="above">The space above, in pixels.</param>
+    /// <param name="below">The space below, in pixels.</param>
+    private static MarginContainer Spaced(Control inner, int above, int below)
+    {
+        var margin = new MarginContainer();
+        margin.AddThemeConstantOverride("margin_top", above);
+        margin.AddThemeConstantOverride("margin_bottom", below);
+        margin.AddChild(inner);
+        return margin;
     }
 }
