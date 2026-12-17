@@ -247,7 +247,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// <para>Expected outcome: Null until a beat has resolved.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public (BattleId Battle, BeatPlayback Playback)? LastBeat { get; private set; }
+    internal ResolvedBeat? LastBeat { get; private set; }
 
     /// <summary>The seats whose parties fight the active battle.</summary>
     /// <remarks>
@@ -434,7 +434,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         }
 
         BeatPlayback playback = BeatPlayback.Build(BattleContext.Of(map, match.State, battle), attempt);
-        LastBeat = (battle.Id, playback);
+        LastBeat = ResolvedBeat.Of(battle, result.Battle, playback);
         match.Adopt(result.State with { Battle = result.Battle });
         bool ended = result.Battle.EndReason is not null || _exiting.Count > 0 || WipedOut(result.Battle);
         _plans.Clear();

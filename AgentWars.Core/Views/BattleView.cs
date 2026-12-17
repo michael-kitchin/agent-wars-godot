@@ -94,7 +94,26 @@ public sealed record BattleView(string Id, HexCell Hex, int StrategicTurn, int B
 /// <param name="Opposing">The opposing party.</param>
 /// <param name="Continents">The continent names of the hex, in the order that a turn's unseen battles give them.</param>
 /// <param name="Ended">Whether the battle has ended.</param>
-public sealed record BattleNotice(Owner Lead, Owner Opposing, ImmutableArray<string> Continents, bool Ended);
+public sealed record BattleNotice(Owner Lead, Owner Opposing, ImmutableArray<string> Continents, bool Ended)
+{
+    /// <summary>Why the battle ended, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a watcher who saw the battle say how it ended.</para>
+    /// <para>When to use: Read on a notice with <see cref="Ended"/> set.</para>
+    /// <para>Expected outcome: Null while the battle runs, null when it ended without a beat, null for a viewer who does not see the hex, and null for a battle with a human party unless the engine gave a reason.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleEndReason? EndReason { get; init; }
+
+    /// <summary>The side that holds the hex after an elimination, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watcher with fog may see none of the winner's units, so it must not work the winner out from what is on screen.</para>
+    /// <para>When to use: Read together with <see cref="EndReason"/>.</para>
+    /// <para>Expected outcome: Set only with <see cref="BattleEndReason.Elimination"/>, so that a watcher reads the right winner without learning of hidden units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Owner? Winner { get; init; }
+}
 
 /// <summary>What the match view says of the battle in progress.</summary>
 /// <remarks>
