@@ -833,7 +833,7 @@ The terrain hints and the coin tokens are new art inside the same limit. The hin
 
 | Milestone | Scope |
 |---|---|
-| G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send |
+| G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send. The client's parts are built (December 16, 2026): a quiet first start, the key checks (tests and the release checklist's checks by hand), failure sentences that point to the log, the one-time notice, the About tab, and a log with times, a header and no home folder. The host's error paths wait for save and load (G3.8) |
 | G8.2 Reference bug fixes | Fix the bugs that the port copied from the reference, below |
 | G8.3 Export and release | The first full release. Export presets for Windows, Linux and macOS, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, and the port's own README and play documents |
 | G8.4 Signed builds | Before the preview: the release package and workflow, built. Certificates and signing for the port and the Electron build wait for the owner's account, below |
@@ -968,7 +968,7 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 | Stabilization reserve size | Decided December 11, 2026 | About 20% on top of any forecast |
 | When to fix the bugs copied from the reference | Decided December 13, 2026 | At the end of the port, in G8.2, before the first release. The preview still has them and lists them. Until then each one found is copied and listed |
 | How the interface relates to the Electron build's | Decided December 13, 2026 | It looks and works the same, adapted for the 3D map and Godot. The user's own decisions come first, then the reference, then the mockups for what the reference lacks ([ux-specification.md](ux-specification.md)) |
-| Where a match's options open from | Decided December 13, 2026 | The Settings button opens one dialog with two tabs: Match for the match's options, and This computer for the player's own settings ([ux-specification.md](ux-specification.md), Settings) |
+| Where a match's options open from | Decided December 13, 2026 | The Settings button opens one dialog with Match for the match's options and This computer for the player's own settings, and later an About tab with the version and the log folder ([ux-specification.md](ux-specification.md), Settings) |
 | How the map shows territory | Decided December 13, 2026 | The reference's thick borders, with a dashed inner line for home hexes, and no tint ([ux/map-surface.md](ux/map-surface.md)) |
 | G7 fallback if the visual pass is cut short | Decided December 11, 2026, changed December 13, 2026 | All of the short visual pass (G7.4) is required before the preview. Only the later polish (G7.1 and G7.2) may be cut short, and it then stops at a plainer 3D look, not 2D |
 

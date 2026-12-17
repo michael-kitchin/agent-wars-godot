@@ -63,7 +63,7 @@ Automated tests cannot make these checks, so a person makes them on the exported
 >
 > **Your key.** A model key that you type is saved encrypted for your Windows account.
 >
-> **The log** is at `%APPDATA%\Godot\app_userdata\Agent Wars\logs\godot.log`.
+> **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no key or message, and shows your home folder as `~`.
 >
 > **A match can't be reopened.** One that you leave, or that is open when the client closes, can't be opened again yet.
 >
