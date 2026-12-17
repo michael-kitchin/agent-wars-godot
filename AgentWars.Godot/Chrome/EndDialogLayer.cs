@@ -24,6 +24,15 @@ internal sealed partial class EndDialogLayer : Control
     /// <summary>The dialog that was opened last.</summary>
     private EndDialog _shown;
 
+    /// <summary>Gives the window that says how a battle ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the battle's result with the other end dialogs, so every host that waits for a dialog to close waits for it too.</para>
+    /// <para>When to use: By the battle host.</para>
+    /// <para>Expected outcome: A hidden window until the host asks it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Battles.BattleResultDialog BattleResult { get; } = new();
+
     /// <summary>Whether any end dialog is open.</summary>
     /// <remarks>
     /// <para>Purpose: The chat panel hides while the knocked-out or stopped dialog shows.</para>
@@ -31,7 +40,7 @@ internal sealed partial class EndDialogLayer : Control
     /// <para>Expected outcome: True while one of them is visible.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsOpen => _knockedOut.Visible || _stopped.Visible;
+    public bool IsOpen => _knockedOut.Visible || _stopped.Visible || BattleResult.Visible;
 
     /// <summary>Raised by Watch the rest.</summary>
     /// <remarks>
@@ -77,6 +86,7 @@ internal sealed partial class EndDialogLayer : Control
         MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_knockedOut);
         AddChild(_stopped);
+        AddChild(BattleResult);
         _knockedOut.WatchRequested += () => WatchRequested?.Invoke();
         _knockedOut.LeaveRequested += () => LeaveRequested?.Invoke();
         _stopped.LeaveRequested += () => LeaveRequested?.Invoke();

@@ -87,7 +87,7 @@ Escape never closes the new-game screen unless it floats over a match, and never
 
 ## Strategic and Tactical Differences
 
-None until tactical battles exist.
+Escape does not press Exit Battle and does not close the battle's result window ([tactical-battle-controls.md](tactical-battle-controls.md)). The camera keys act on the battle's own camera while a battle is on screen, and the world map's camera keeps its place.
 
 ## Several Humans
 

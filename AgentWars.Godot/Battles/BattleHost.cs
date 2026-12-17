@@ -59,11 +59,11 @@ internal sealed class BattleHost : IDisposable
     /// <summary>The units on screen.</summary>
     private BattleUnitBoard? _board;
 
-    /// <summary>The beat that plays, or null.</summary>
-    private TurnAnimation? _animation;
+    /// <summary>The beat that plays.</summary>
+    private readonly BattlePlayer _player;
 
-    /// <summary>What follows the beat that plays.</summary>
-    private Action? _afterAnimation;
+    /// <summary>The result of a battle that has ended.</summary>
+    private readonly BattleEnding _ending;
 
     /// <summary>Whether the scene could not be shown, so the battle is only waited out.</summary>
     private bool _failed;
@@ -98,7 +98,9 @@ internal sealed class BattleHost : IDisposable
         _world = new BattleWorld(parts.Options.Observe);
         _picture = new BattlePicture(parts.Options);
         _loading = new BattleLoading(parts);
-        _wiring = new BattleWiring(parts, PressBeat);
+        _player = new BattlePlayer(parts);
+        _ending = new BattleEnding(parts, Close);
+        _wiring = new BattleWiring(parts, PressBeat, Exit);
         _wiring.Listen();
         _wiring.SetReady(ReadyNow);
     }
@@ -119,7 +121,7 @@ internal sealed class BattleHost : IDisposable
     /// <para>Expected outcome: True while the scene loads or a beat plays.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool Busy => _loading.Running || _animation is not null;
+    public bool Busy => _loading.Running || _player.Playing;
 
     /// <summary>Whether a screenshot may be taken, which a launch option may hold back for the first battle.</summary>
     /// <remarks>
@@ -128,7 +130,7 @@ internal sealed class BattleHost : IDisposable
     /// <para>Expected outcome: True when no battle is wanted, and otherwise once the first battle shows beat 2 or later.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool PictureReady => _picture.IsReady(_shown, _map is not null && _animation is null);
+    public bool PictureReady => _picture.IsReady(_shown, _map is not null && !_player.Playing);
 
     /// <summary>Whether the wait for a battle's picture has run out.</summary>
     /// <remarks>
@@ -266,9 +268,9 @@ internal sealed class BattleHost : IDisposable
     /// <param name="delta">The seconds since the last frame.</param>
     public void Process(double delta)
     {
-        if (_animation is not null)
+        if (_player.Playing)
         {
-            Animate(delta);
+            _player.Advance(delta);
         }
         else if (_map is null)
         {
@@ -286,6 +288,10 @@ internal sealed class BattleHost : IDisposable
         }
 
         _lastReady = now;
+        if (_map is not null && _shown is { } view && _world.View is { } world)
+        {
+            _wiring.ShowHeader(BattleHeaderFacts.Of(_parts.Map, world, view, new BattleMoment(_player.Playing, view.Beat, _world.AiSeats())), Stage);
+        }
     }
 
     /// <summary>Frees the scene and cancels the loads.</summary>
@@ -298,7 +304,7 @@ internal sealed class BattleHost : IDisposable
     public void Dispose() => _loading.Dispose();
 
     /// <summary>Gives the stage that the battle is in.</summary>
-    private BattleStage Stage => _map is null ? BattleStage.Opening : _animation is not null ? BattleStage.Playing : BattleStage.Planning;
+    private BattleStage Stage => _map is null ? BattleStage.Opening : _ending.Showing ? BattleStage.Result : _player.Playing ? BattleStage.Playing : BattleStage.Planning;
 
     /// <summary>Gives the Ready state while a battle is active.</summary>
     private ReadyState? ReadyNow()
@@ -433,6 +439,12 @@ internal sealed class BattleHost : IDisposable
     private void PlanStep(double delta)
     {
         _planning += delta;
+        if (_ending.Showing)
+        {
+            _ending.Tick();
+            return;
+        }
+
         if (_items.Count > 0)
         {
             BattleArrived item = _items[0];
@@ -469,7 +481,7 @@ internal sealed class BattleHost : IDisposable
             bool newBeat = _shown is null || view.Beat != _shown.Beat;
             if (item.Playback is { } playback && _shown is { } before && view.Beat > before.Beat)
             {
-                Play(playback, view.Beat - 1, view, () => Present(view));
+                _player.Start(_map!, _board!, BoardOf(view), playback, view.Beat - 1, () => Present(view));
             }
             else
             {
@@ -489,56 +501,25 @@ internal sealed class BattleHost : IDisposable
         {
             if (item.Playback is { } last && _shown is { } onScreen)
             {
-                Play(last, onScreen.Beat, BattleOutcome.After(onScreen, last, notice.EndReason), Close);
+                BattleView over = BattleOutcome.After(onScreen, last, notice.EndReason);
+                _player.Start(_map!, _board!, BoardOf(over), last, onScreen.Beat, () => Conclude(notice, over));
             }
             else
             {
-                Close();
+                Conclude(notice, _shown);
             }
         }
     }
 
-    /// <summary>Plays a beat from the board on screen to the board of a view.</summary>
-    /// <param name="playback">The beat's facts.</param>
-    /// <param name="beat">The beat that resolved.</param>
-    /// <param name="target">The view that follows it.</param>
-    /// <param name="then">What follows when the playback ends.</param>
-    private void Play(BeatPlayback playback, int beat, BattleView target, Action then)
+    /// <summary>Shows how the battle ended, or closes it at once.</summary>
+    /// <param name="notice">The ending notice.</param>
+    /// <param name="last">The battle's last view, or null when none was shown.</param>
+    private void Conclude(BattleNotice notice, BattleView? last)
     {
-        try
+        if (last is null || !_ending.Begin(notice, last, _world.View, _exitSent))
         {
-            BattleUnitBoard after = BoardOf(target);
-            TurnPlayback turn = BeatScript.ToTurn(playback, beat, _board!);
-            PlaybackScript script = PlaybackScript.Create(_board!, after, turn);
-            if (script.HasContent)
-            {
-                _animation = new TurnAnimation(_map!, _parts.Chrome.Chips, script, _board!);
-                _afterAnimation = then;
-                return;
-            }
+            Close();
         }
-        catch (Exception exception) when (exception is FormatException or ArgumentException or InvalidOperationException)
-        {
-            GameLog.Error(exception, "A beat could not be played");
-        }
-
-        then();
-    }
-
-    /// <summary>Advances the beat that plays.</summary>
-    /// <param name="delta">The seconds since the last frame.</param>
-    private void Animate(double delta)
-    {
-        if (!_animation!.Advance(delta))
-        {
-            return;
-        }
-
-        _animation.Stop();
-        _animation = null;
-        Action? then = _afterAnimation;
-        _afterAnimation = null;
-        then?.Invoke();
     }
 
     /// <summary>Shows a battle view without a playback.</summary>
@@ -562,9 +543,8 @@ internal sealed class BattleHost : IDisposable
     /// <summary>Closes the battle, gives the world map back and releases what was held.</summary>
     private void Close()
     {
-        _animation?.Stop();
-        _animation = null;
-        _afterAnimation = null;
+        _player.Stop();
+        _ending.Reset();
         if (_map is not null)
         {
             _wiring.Leave(_map);

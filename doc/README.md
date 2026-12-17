@@ -53,7 +53,8 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/forces-tab.md](ux/forces-tab.md) | The seat's order of battle, with statuses and Next idle unit | **Current.** Built, except what its Known Deviations list |
 | [ux/build-tab.md](ux/build-tab.md) | Every build queue of the seat, with summary, filters and cards | **Current.** Built, except what its Known Deviations list |
 | [ux/orders-tab.md](ux/orders-tab.md) | The four groups of queued orders | **Current.** Built, except what its Known Deviations list |
-| [ux/top-bar.md](ux/top-bar.md) | Seat chips, View as, the date and Settings | **Current.** Built, except what its Known Deviations list |
+| [ux/top-bar.md](ux/top-bar.md) | Seat chips, View as, the date and Settings, and the battle header | **Current.** Built, except what its Known Deviations list |
+| [ux/tactical-battle-controls.md](ux/tactical-battle-controls.md) | Exit Battle and the battle's result window | **Current.** Built for battles that an observer watches |
 | [ux/hex-tooltips.md](ux/hex-tooltips.md) | The tooltip that follows a hovered hex | **Current.** The hex tooltip is built, and the order-feedback tips are not. See its Known Deviations |
 | [ux/control-tooltips.md](ux/control-tooltips.md) | The tip on every control: timing, placement and sentences | **Current.** Built for the controls that exist, except what its Known Deviations list |
 | [ux/settings.md](ux/settings.md) | Settings: the options of the match on its Match tab, and the camera, sound and display choices of This computer | **Current.** Built, except what its Known Deviations list |

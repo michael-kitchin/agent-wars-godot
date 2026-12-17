@@ -41,7 +41,7 @@ Folded and open. The state lasts until the client closes and is not saved. A mat
 
 ## Strategic and Tactical Differences
 
-Strategic only. The Orders tab follows the battle's theater with the battle milestone.
+While a battle is on screen, the Ready button presses the battle's beat, and shows what the commanders of the two parties do. The other tabs keep the world match. The Orders tab follows the battle's theater with the battles that humans fight.
 
 ## Several Humans
 

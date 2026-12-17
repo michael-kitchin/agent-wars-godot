@@ -1,4 +1,5 @@
 using AgentWars.Godot.Play;
+using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Surface;
@@ -15,13 +16,19 @@ namespace AgentWars.Godot.Battles;
 /// </remarks>
 /// <param name="parts">What the match offers.</param>
 /// <param name="pressed">Called when the Ready button asks for the next beat.</param>
-internal sealed class BattleWiring(BattleHostParts parts, Action pressed)
+internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action exit)
 {
     /// <summary>Applies a changed choice to the battle camera.</summary>
     private Action<ClientPreferences>? _applyPreferences;
 
     /// <summary>Applies a changed relief to the battle scene.</summary>
     private Action<ReliefExaggeration>? _applyRelief;
+
+    /// <summary>The top bar's contents while a battle is on screen.</summary>
+    private readonly BattleHeader _header = MakeHeader(exit);
+
+    /// <summary>The model that the header shows now.</summary>
+    private BattleHeaderModel? _shown;
 
     /// <summary>Listens to the Ready button once.</summary>
     /// <remarks>
@@ -76,6 +83,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed)
         _applyRelief = map.SetRelief;
         parts.Chrome.Options.Dialog.ReliefChosen += _applyRelief;
         parts.World.SetCovered(true);
+        _shown = null;
+        parts.Chrome.Bar.SetBattle(_header);
         map.MakeCurrent();
         parts.Chrome.Markers.Visible = false;
         parts.Chrome.ScaleBar.Attach(() => map.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
@@ -104,8 +113,39 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed)
         }
 
         parts.World.SetCovered(false);
+        parts.Chrome.Bar.SetBattle(null);
         parts.Chrome.Markers.Visible = true;
         parts.Chrome.ScaleBar.Attach(() => parts.World.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
         map.QueueFree();
+    }
+
+    /// <summary>Shows the facts of the battle in the header.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the title, the status, the force bar and Exit Battle in step with the battle. It redraws only when the words or numbers change.</para>
+    /// <para>When to use: Each frame while a battle is on screen.</para>
+    /// <para>Expected outcome: The header follows the input, and Exit Battle shows and enables as the stage allows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The facts.</param>
+    /// <param name="stage">The battle's stage.</param>
+    public void ShowHeader(BattleHeaderInput input, BattleStage stage)
+    {
+        BattleHeaderModel model = BattleHeaderModel.Create(input);
+        if (model != _shown)
+        {
+            _shown = model;
+            _header.Show(model);
+        }
+
+        _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage));
+    }
+
+    /// <summary>Makes the header and joins its button to the exit.</summary>
+    /// <param name="exit">What a press of Exit Battle does.</param>
+    private static BattleHeader MakeHeader(Action exit)
+    {
+        var header = new BattleHeader();
+        header.ExitPressed += exit;
+        return header;
     }
 }

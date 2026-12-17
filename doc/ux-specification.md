@@ -155,7 +155,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). Built first for Electron recordings, with a Close recording button. G4.3 uses the same controls for the port's own matches | Each seat replays its own view until the match ends, then every view |
 | Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
-| Tactical battle controls (`tactical-battle-controls.md`) | Battle header and annihilation dialog | Watchers get a "Watching" tag and "World map (view only)" instead of Exit Battle |
+| Tactical battle controls ([tactical-battle-controls.md](ux/tactical-battle-controls.md)) | Battle header's Exit Battle and a result window | Built for observers. Watchers who are seats get a "Watching" tag and "World map (view only)" instead of Exit Battle, with the battles that humans fight |
 
 ### Cross-Cutting
 

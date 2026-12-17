@@ -189,6 +189,15 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture Settings => Of("settings", "<path d=\"M2 4h6.5M12.5 4H14M2 8h1.5M7.5 8H14M2 12h8.5\"/><circle cx=\"10.5\" cy=\"4\" r=\"1.8\"/><circle cx=\"5.5\" cy=\"8\" r=\"1.8\"/><circle cx=\"12.3\" cy=\"12\" r=\"1.8\"/>");
 
+    /// <summary>The icon of the Exit Battle button.</summary>
+    /// <remarks>
+    /// <para>Purpose: A door with an arrow, the reference's own path.</para>
+    /// <para>When to use: On the battle header.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Exit => Of("exit", "<path d=\"M6 3H3v10h3M10 5l3 3-3 3M13 8H6\"/>");
+
     /// <summary>The icon of the Help button.</summary>
     /// <remarks>
     /// <para>Purpose: A question mark in a ring, the reference's own path.</para>

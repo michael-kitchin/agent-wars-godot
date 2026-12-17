@@ -50,6 +50,7 @@ The client reads as a professional operations view, not a toy.
 | Top bar and console footer | `#121b27` | Deeper than a panel, so the bar reads as a frame |
 | Rail background | `#141f2d` | The console's tab rail |
 | Divider | `#243246` | Inside the bar and the rail |
+| Battle header | `#17141F`, border `#4A3247` | The top bar while a battle is on screen. The force bar uses each seat's Bar color, and the beats left turn crimson (`#B91C1C`) from five on |
 | Raised face | `#243044` | Chips, and a map-mode tab that is on |
 | Border | `#5a7090` | The edge of a panel, popup, dialog, dice chip and the minimap's camera outline |
 | Text | `#f4f6f8` | Off-white body |
@@ -179,7 +180,7 @@ Differences from the reference that stay, with their reasons:
 
 Not built yet:
 
-- The map themes other than Standard, the battle header, the chat, charts and stance colors come with their screens, and take the reference's values.
+- The map themes other than Standard, the chat, charts and stance colors come with their screens, and take the reference's values.
 
 ---
 
