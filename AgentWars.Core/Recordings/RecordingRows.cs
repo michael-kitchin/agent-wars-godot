@@ -53,6 +53,21 @@ internal static class RecordingRows
     /// </remarks>
     private const int RowFormatVersion = 1;
 
+    /// <summary>The record type of a side statistics event.</summary>
+    internal const string StatisticsType = "side_statistics";
+
+    /// <summary>The record type of a recorded agreement.</summary>
+    internal const string AgreementType = "agreement_recorded";
+
+    /// <summary>The record type of a keep-or-break decision.</summary>
+    internal const string DecisionType = "agreement_decision";
+
+    /// <summary>The record type of attributed losses.</summary>
+    internal const string LossesType = "losses_attributed";
+
+    /// <summary>The loss causes that a responsible side started: ranged, air and missile strikes.</summary>
+    internal static readonly ImmutableArray<string> AttackedCauses = ["ranged", "airStrike", "missileStrike"];
+
     /// <summary>The JSON options for every payload.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the Electron game's camel case names, and never throws for an unwanted member.</para>
@@ -183,7 +198,76 @@ internal static class RecordingRows
             turns.Add(new PackedTurn(plan.TurnNumber, first, newest, results));
         }
 
-        return new PackedRecording(turns.MoveToImmutable());
+        long budget = MaxPackedBytes - plans.Sum(plan => plan.First.Length + (plan.Newest.RecordId == plan.First.RecordId ? 0 : plan.Newest.Length) + plan.Results.Sum(header => header.Length));
+        return new PackedRecording(turns.MoveToImmutable()) { ChartRows = ReadChartRows(connection, budget, token) };
+    }
+
+    /// <summary>Reads the packed chart rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the payload of each statistics, agreement, decision and losses row of the strategic scope, never the display text. A row that is not a packed blob, or does not fit the byte budget, is left out and counted, and a failing query empties the charts. No chart row ever refuses the recording.</para>
+    /// <para>When to use: At the end of <see cref="ReadDatabase"/>.</para>
+    /// <para>Expected outcome: The rows in file order.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the token is cancelled.</para>
+    /// </remarks>
+    private static ImmutableArray<PackedChartRow> ReadChartRows(SqliteConnection connection, long budget, CancellationToken token)
+    {
+        var rows = ImmutableArray.CreateBuilder<PackedChartRow>();
+        int skipped = 0;
+        try
+        {
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                "SELECT record_id, record_type, ifnull(turn_number, -1), typeof(payload), ifnull(length(payload), 0) FROM match_records " +
+                "WHERE kind = 'event' AND scope = 'strategic' AND format_version = $version " +
+                "AND record_type IN ('side_statistics', 'agreement_recorded', 'agreement_decision', 'losses_attributed') ORDER BY record_id";
+            command.Parameters.AddWithValue("$version", RowFormatVersion);
+            var headers = new List<(long Id, string Type, long Turn, string Kind, long Length)>();
+            using (SqliteDataReader reader = command.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    headers.Add((reader.GetInt64(0), reader.GetString(1), reader.GetInt64(2), reader.GetString(3), reader.GetInt64(4)));
+                }
+            }
+
+            foreach ((long id, string type, long turn, string kind, long length) in headers)
+            {
+                token.ThrowIfCancellationRequested();
+                if (kind != "blob" || turn is < 0 or > int.MaxValue || length > budget)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                budget -= length;
+                using SqliteCommand payload = connection.CreateCommand();
+                payload.CommandText = "SELECT payload FROM match_records WHERE record_id = $id";
+                payload.Parameters.AddWithValue("$id", id);
+                using SqliteDataReader read = payload.ExecuteReader();
+                if (read.Read() && !read.IsDBNull(0))
+                {
+                    rows.Add(new PackedChartRow(id, type, (int)turn, read.GetFieldValue<byte[]>(0)));
+                }
+            }
+        }
+        catch (SqliteException exception)
+        {
+            token.ThrowIfCancellationRequested();
+            GameLog.Info("The chart rows of a recording could not be read: {0}", ProblemOf(exception.SqliteErrorCode));
+            return [];
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or InvalidCastException or FormatException)
+        {
+            GameLog.Info("The chart rows of a recording could not be read: {0}", exception.GetType().Name);
+            return [];
+        }
+
+        if (skipped > 0)
+        {
+            GameLog.Info("A recording has {0} chart rows that were left out", skipped);
+        }
+
+        return rows.ToImmutable();
     }
 
     /// <summary>Runs a statement with no result.</summary>

@@ -35,17 +35,17 @@ public static class OrderLines
             lines.AddRange(March(cells[order.Unit], order, preview: false));
         }
 
-        void Add(OrderLineStyle style, UnitId unit, HexCell target)
+        void Add(OrderLineStyle style, UnitId unit, HexCell target, bool flows = false, bool arcs = false)
         {
             if (cells.TryGetValue(unit, out HexCell from) && from != target)
             {
-                lines.Add(new OrderLineSpec(style, [from, target], true));
+                lines.Add(new OrderLineSpec(style, [from, target], true, Flows: flows, Arcs: arcs));
             }
         }
 
         foreach (FerryOrder order in drafts.Ferries)
         {
-            Add(OrderLineStyle.MovementSolid, order.Unit, order.Destination);
+            Add(OrderLineStyle.MovementSolid, order.Unit, order.Destination, flows: true, arcs: true);
         }
 
         foreach (RangedAttack order in drafts.RangedAttacks)
@@ -55,17 +55,17 @@ public static class OrderLines
 
         foreach (AirStrike order in drafts.AirStrikes)
         {
-            Add(OrderLineStyle.AttackDashed, order.Unit, order.Target);
+            Add(OrderLineStyle.AttackDashed, order.Unit, order.Target, arcs: true);
         }
 
         foreach (AirDropOrder order in drafts.AirDrops)
         {
-            Add(OrderLineStyle.AttackDashed, order.Unit, order.Target);
+            Add(OrderLineStyle.AttackDashed, order.Unit, order.Target, arcs: true);
         }
 
         foreach (MissileLaunch order in drafts.MissileLaunches)
         {
-            Add(OrderLineStyle.AttackDotted, order.Unit, order.Target);
+            Add(OrderLineStyle.AttackDotted, order.Unit, order.Target, arcs: true);
         }
 
         return lines.ToImmutable();
@@ -107,13 +107,13 @@ public static class OrderLines
         int solid = order.TurnEnds.IsDefaultOrEmpty ? path.Count - 1 : Math.Max(path.IndexOf(order.TurnEnds[0]), 1);
         if (solid >= path.Count - 1)
         {
-            return [new OrderLineSpec(OrderLineStyle.MovementSolid, [.. path], true, preview)];
+            return [new OrderLineSpec(OrderLineStyle.MovementSolid, [.. path], true, preview, Flows: !preview)];
         }
 
         return
         [
-            new OrderLineSpec(OrderLineStyle.MovementSolid, [.. path.Take(solid + 1)], false, preview),
-            new OrderLineSpec(OrderLineStyle.MovementDashed, [.. path.Skip(solid)], true, preview),
+            new OrderLineSpec(OrderLineStyle.MovementSolid, [.. path.Take(solid + 1)], false, preview, Flows: !preview),
+            new OrderLineSpec(OrderLineStyle.MovementDashed, [.. path.Skip(solid)], true, preview, Flows: !preview),
         ];
     }
 }

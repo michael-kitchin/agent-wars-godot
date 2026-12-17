@@ -61,6 +61,15 @@ internal sealed class HostedMatch
     /// </remarks>
     private readonly IRandomSources _random;
 
+    /// <summary>Records the relations and the statistics of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Remembers the state of the last statistics record, so losses and captures compare with it.</para>
+    /// <para>When to use: At the start and after each resolved turn.</para>
+    /// <para>Expected outcome: One instance for the life of the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TurnRecords _records = new();
+
     /// <summary>Makes the opening state of a match.</summary>
     /// <remarks>
     /// <para>Purpose: Gives each seat a home in the map's order and its opening units.</para>
@@ -75,21 +84,9 @@ internal sealed class HostedMatch
     /// <param name="diplomacy">The options for messages and agreements, or null for the defaults.</param>
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
     public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines = default, DiplomacySettings? diplomacy = null)
-        : this(map, WithDiplomacy(OpeningState(map, seats, seed, random, doctrines), diplomacy), random)
+        : this(map, OpeningStates.WithDiplomacy(OpeningStates.OpeningState(map, seats, seed, random, doctrines), diplomacy), random)
     {
     }
-
-    /// <summary>Puts the options for messages and agreements into an opening state.</summary>
-    /// <remarks>
-    /// <para>Purpose: Every match used the default options until the console could name others.</para>
-    /// <para>When to use: By the constructor above.</para>
-    /// <para>Expected outcome: The same state when no options are given, and otherwise the state with them in its settings.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The opening state.</param>
-    /// <param name="diplomacy">The options, or null for the defaults.</param>
-    private static MatchState WithDiplomacy(MatchState state, DiplomacySettings? diplomacy) =>
-        diplomacy is null ? state : state with { Settings = state.Settings with { Diplomacy = diplomacy } };
 
     /// <summary>Creates a match whose seats ask for homes, doctrines and nicknames.</summary>
     /// <remarks>
@@ -103,7 +100,7 @@ internal sealed class HostedMatch
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources of the match.</param>
     internal HostedMatch(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
-        : this(map, OpeningState(map, new MatchOpening(requests, Settings, seed), random), random)
+        : this(map, OpeningStates.OpeningState(map, new MatchOpening(requests, Settings, seed), random), random)
     {
     }
 
@@ -121,7 +118,7 @@ internal sealed class HostedMatch
     internal static HostedMatch Create(GameMap map, MatchOpening opening, IRandomSources random)
     {
         ArgumentNullException.ThrowIfNull(opening);
-        return new HostedMatch(map, OpeningState(map, opening.Checked(), random), random);
+        return new HostedMatch(map, OpeningStates.OpeningState(map, opening.Checked(), random), random);
     }
 
     /// <summary>Continues a match from a state that is already set up.</summary>
@@ -141,7 +138,7 @@ internal sealed class HostedMatch
         ArgumentNullException.ThrowIfNull(random);
         _map = map;
         _random = random;
-        State = state;
+        State = _records.Opened(map, state);
         Battles = new BattleRunner(this, map, random);
     }
 
@@ -153,55 +150,6 @@ internal sealed class HostedMatch
     /// <para>Exceptions: None.</para>
     /// </remarks>
     internal BattleRunner Battles { get; }
-
-    /// <summary>Makes the opening state of a match.</summary>
-    /// <remarks>
-    /// <para>Purpose: Gives each seat a home in the map's order and its opening units.</para>
-    /// <para>When to use: By the public constructor.</para>
-    /// <para>Expected outcome: A match on turn 1 in the planning phase.</para>
-    /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="seats">The seats, whose kinds and nicknames the match takes.</param>
-    /// <param name="seed">The seed of the match.</param>
-    /// <param name="random">The random sources.</param>
-    /// <param name="doctrines">The doctrine choice of each seat in seat order, or empty for balanced seats.</param>
-    /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
-    private static MatchState OpeningState(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines)
-    {
-        ArgumentNullException.ThrowIfNull(seats);
-        return OpeningState(map, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Doctrine: doctrines.IsDefaultOrEmpty ? DoctrineChoice.Balanced : doctrines[seat.Id.Number - 1], Nickname: seat.Nickname))], seed, random);
-    }
-
-    /// <summary>Makes the opening state of a match from what each seat asks for.</summary>
-    /// <remarks>
-    /// <para>Purpose: The one place that builds the request for the fixed settings.</para>
-    /// <para>When to use: By the constructors.</para>
-    /// <para>Expected outcome: The opening state.</para>
-    /// <para>Exceptions: Whatever <see cref="MatchSetup.Create"/> raises for a request it refuses.</para>
-    /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="requests">What each seat asks for.</param>
-    /// <param name="seed">The seed of the match.</param>
-    /// <param name="random">The random sources of the match.</param>
-    private static MatchState OpeningState(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random) =>
-        OpeningState(map, new MatchOpening(requests, Settings, seed), random);
-
-    /// <summary>Makes the opening state of a match from an opening.</summary>
-    /// <remarks>
-    /// <para>Purpose: The one place that builds the request, whatever the settings.</para>
-    /// <para>When to use: By the constructors and by <see cref="Create"/>.</para>
-    /// <para>Expected outcome: The opening state, with the random numbers drawn in the reference's order.</para>
-    /// <para>Exceptions: Whatever <see cref="MatchSetup.Create"/> raises for a request it refuses.</para>
-    /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="opening">The seats, settings and seed.</param>
-    /// <param name="random">The random sources of the match.</param>
-    private static MatchState OpeningState(GameMap map, MatchOpening opening, IRandomSources random)
-    {
-        ArgumentNullException.ThrowIfNull(map);
-        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, opening.Seats.Length);
-        return MatchSetup.Create(map, new NewMatchRequest(opening.Settings, opening.Seats, opening.Seed), random);
-    }
 
     /// <summary>The orders of this turn's consultations.</summary>
     /// <remarks>
@@ -238,6 +186,15 @@ internal sealed class HostedMatch
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public GameMap Map => _map;
+
+    /// <summary>Sets how a seat's model cost is read for the statistics.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's board of commanders sums the costs, and the statistics record them after each turn.</para>
+    /// <para>When to use: Once, when a session is made with a board.</para>
+    /// <para>Expected outcome: Later records read the cost from it. Until set, every cost is 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal Func<SeatId, double> CostOf { set => _records.CostOf = value; }
 
     /// <summary>What the last turn left behind for the commanders, or null before the first turn is resolved.</summary>
     /// <remarks>
@@ -563,7 +520,7 @@ internal sealed class HostedMatch
         LastResult = result;
         Births.Note(gathered, result.State);
         MatchState resolved = HumanDrafts.Prune(result.State);
-        State = resolved with { Relations = RelationsRecorder.Resolved(resolved.Relations, State, resolved, result.FullPlayback) };
+        State = _records.Resolved(_map, new TurnRecordStep(State, resolved, result.FullPlayback, result.SpentMissiles));
         LastFacts = result.Facts;
         _modelPlans.Clear();
     }

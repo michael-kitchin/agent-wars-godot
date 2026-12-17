@@ -8,6 +8,7 @@ using AgentWars.Godot.Terrain;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Charts;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
@@ -131,6 +132,24 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     private MatchChat? _chat;
 
+    /// <summary>The Build tab's host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the seat's build queues and carries out presses on them.</para>
+    /// <para>When to use: Read by <see cref="ShowView"/> and each frame.</para>
+    /// <para>Expected outcome: Null until the match screen is built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private BuildTabHost? _buildTab;
+
+    /// <summary>The Forces tab's host, which also takes the N key.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the seat's units and picks the next idle unit.</para>
+    /// <para>When to use: Read by <see cref="ShowView"/>.</para>
+    /// <para>Expected outcome: Null until the match screen is built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ForcesTabHost? _forcesTab;
+
     /// <summary>The agreements, stances and postures of the AI commanders that the host has sent.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the records for the charts, which draw them turn by turn. No screen shows them yet.</para>
@@ -148,6 +167,27 @@ internal sealed partial class PlayedMatch : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public RelationsRecord Relations => _relations;
+
+    /// <summary>The side statistics that the host has sent.</summary>
+    /// <remarks>
+    /// <para>Purpose: The charts dialog reads them. The record keeps only what the seat may see.</para>
+    /// <para>When to use: Read when a snapshot of the charts is built. Changed only when a statistics update arrives.</para>
+    /// <para>Expected outcome: Empty until the host sends the first part.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private StatisticsRecord _statistics = StatisticsRecord.Empty;
+
+    /// <summary>The seats of the latest view shown, as the charts name them.</summary>
+    private ImmutableArray<ChartSeat> _chartSeats = [];
+
+    /// <summary>The seat that looks at the latest view, or null for an observer.</summary>
+    private SeatId? _chartViewer;
+
+    /// <summary>The turn of the latest view shown.</summary>
+    private int _shownTurn = 1;
+
+    /// <summary>Opens the charts and keeps them current.</summary>
+    private ChartsHost? _charts;
 
     /// <summary>The input that turns double-clicks and buttons into orders.</summary>
     private OrderInput? _orders;
@@ -210,6 +250,7 @@ internal sealed partial class PlayedMatch : Node
         _map = new MatchMap { Name = "Match" };
         AddChild(_map);
         _map.Build(Start.Loaded.Content, Options.View, Options.Turn);
+        _map.WarmUp(Start.Loaded.Map.Profile.MaxSides);
         _chrome = new MatchChrome { Name = "MatchChrome", Preferences = Settings };
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
@@ -227,9 +268,15 @@ internal sealed partial class PlayedMatch : Node
         _reports.Toasted += _commanders.NoteToast;
         _messages = new MatchMessages(_chrome, _commanders, _reports);
         _chat = new MatchChat(_chrome, _session, () => _chrome.Ends.IsOpen || _resultShown);
-        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen())));
+        _charts = new ChartsHost(InterfaceRoot, ChartsNow, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartViewer);
+        _chrome.AddChild(_charts);
+        _map.Rig.KeysBlocked = () => _charts.IsOpen;
+        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts));
+        _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
+        _chrome.AddChild(_forcesTab);
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
+        _buildTab = new BuildTabHost(_chrome, _map, (edit, turn) => _session?.Edit(turn, edit));
         _tips = new HexTips(() => _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
         if (Tips is not null)
         {
@@ -302,6 +349,7 @@ internal sealed partial class PlayedMatch : Node
         _commanders?.Process(delta);
         _messages?.Process(delta, _runner?.Busy == true);
         _chat?.Process(_runner?.Busy == true);
+        _buildTab?.Process();
         if (_chrome is not null)
         {
             _chrome.Markers.Lowered = _map!.Inspection.Layers.Held;
@@ -350,6 +398,9 @@ internal sealed partial class PlayedMatch : Node
         _messages = null;
         _chat?.Dispose();
         _chat = null;
+        _buildTab = null;
+        _forcesTab = null;
+        _charts = null;
         _session?.Close();
         _session = null;
         Start.Loaded.Pack.Dispose();
@@ -378,6 +429,11 @@ internal sealed partial class PlayedMatch : Node
                     break;
                 case RelationsArrived relations:
                     _relations = _relations.Apply(relations.IsRestart, relations.Records);
+                    _charts?.MarkChanged();
+                    break;
+                case StatisticsArrived statistics:
+                    _statistics = _statistics.Apply(statistics.IsRestart, statistics.Records);
+                    _charts?.MarkChanged();
                     break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
@@ -402,6 +458,15 @@ internal sealed partial class PlayedMatch : Node
             }
         }
     }
+
+    /// <summary>Builds the snapshot that the charts dialog shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins the statistics, the relations and the seats of the latest view.</para>
+    /// <para>When to use: When the dialog opens or refreshes.</para>
+    /// <para>Expected outcome: An empty snapshot until the first statistics arrive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ChartsSnapshot ChartsNow() => ChartsSnapshotBuilder.Build(_chartSeats, _statistics, _relations, _shownTurn);
 
     /// <summary>Names the units that the host says are hired.</summary>
     /// <remarks>
@@ -439,7 +504,13 @@ internal sealed partial class PlayedMatch : Node
         _commanders?.OnView(Start.Loaded.Map, view.View, view.Board.IsObserving);
         _messages?.OnView(Start.Loaded.Map, view.View, player);
         _chat?.OnView(Start.Loaded.Map, view.View, player, view.Seats);
+        _buildTab?.OnView(Start.Loaded.Map, view.View, player);
+        _forcesTab?.OnView(Start.Loaded.Map, view.View, player);
         _chrome?.ViewShown(view.View.Result is not null);
+        _chartSeats = [.. view.View.Seats.Select(seat => ChartSeat.From(Start.Loaded.Map, seat))];
+        _shownTurn = view.View.TurnNumber;
+        _chartViewer = player;
+        _charts?.MarkChanged();
         _resultShown = view.View.Result is not null;
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);
         if (MapFraming.ShouldAutoFrame(gate))

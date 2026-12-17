@@ -62,4 +62,22 @@ internal sealed class HirePopups
     /// <param name="naming">The line that names the place, or null.</param>
     public HirePanelModel? Panel(HexCell cell, string? code, string? naming) =>
         _map is null || _state is null || _perspective is null ? null : HirePanelModel.Create(_map, _state, _perspective, cell, code, naming);
+
+    /// <summary>Makes the popup of a hex that only hires.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hex that the seat cannot build on opens the hire panel alone, with no tabs.</para>
+    /// <para>When to use: When a Hire marker is pressed, when a list opens a hire-only hex, and when a view arrives while its popup is open.</para>
+    /// <para>Expected outcome: A popup that shows the panel, or the failure note when there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hire">The panel's model, or null.</param>
+    /// <param name="close">What to do when the popup asks to close.</param>
+    /// <param name="edit">What to do with each hire edit.</param>
+    public static Chrome.HirePopup Alone(HirePanelModel? hire, Action close, Action<AgentWars.Core.Edits.SeatEdit?> edit)
+    {
+        var popup = new Chrome.HirePopup(hire);
+        popup.CloseRequested += close;
+        popup.EditMade += edit;
+        return popup;
+    }
 }

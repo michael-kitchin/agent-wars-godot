@@ -1,7 +1,9 @@
+using AgentWars.Core.Logging;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
+using AgentWars.Presentation.Symbols;
 using Godot;
 
 namespace AgentWars.Godot.Terrain;
@@ -48,6 +50,15 @@ internal sealed class UnitCoinKit
     /// <summary>The raised rim.</summary>
     public TorusMesh Rim { get; } = new() { InnerRadius = Radius * 0.86f, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
 
+    /// <summary>The rounded rim of a coin: a lathe with a half-round profile and smooth normals.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lit by the map's sun, so it shows a bright and a darker side. It is built at half the coin's thickness and sits at the body's position, as the edge does, so it turns with the body and lies on the face.</para>
+    /// <para>When to use: One instance for each coin of a stack, unless <see cref="LookEffect.Rims"/> is off.</para>
+    /// <para>Expected outcome: A mesh in the coin's own space.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ArrayMesh BeveledRim { get; } = BuildBeveledRim();
+
     /// <summary>The ring that lies on the ground under a selected stack.</summary>
     /// <remarks>
     /// <para>Purpose: One shared mesh for every gold selection ring, wider than the coin so it shows around it.</para>
@@ -68,18 +79,62 @@ internal sealed class UnitCoinKit
     {
         AlbedoColor = TokenLayer.ToColor(ChromeColors.Selection),
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
         NoDepthTest = true,
         RenderPriority = MapDrawOrder.SelectionRings,
     };
 
+    /// <summary>The thin outline around the player's coin under the pointer: a dark hairline inside a light band.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two flat rings in one mesh, with the colors as vertex colors, in the coin's own space and lying in its face plane. The radii come from <see cref="HoverOutline"/>.</para>
+    /// <para>When to use: One instance for each coin of a stack, shown for the coin under the pointer.</para>
+    /// <para>Expected outcome: A mesh of 192 vertices.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ArrayMesh HoverRing { get; } = BuildHoverRing();
+
+    /// <summary>The unshaded material of the hover outline.</summary>
+    /// <remarks>
+    /// <para>Purpose: Uses the vertex colors with their opacity, so the hairline is 70 percent dark. It has no culling and sits at the coins' priority.</para>
+    /// <para>When to use: With <see cref="HoverRing"/>.</para>
+    /// <para>Expected outcome: A material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public StandardMaterial3D HoverMaterial { get; } = new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        VertexColorUseAsAlbedo = true,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        RenderPriority = MapDrawOrder.CoinBodies,
+    };
+
     /// <summary>The flat quad that carries a symbol.</summary>
     public QuadMesh Symbol { get; } = new() { Size = new Vector2(Radius * 1.8f, Radius * 1.8f), Orientation = PlaneMesh.OrientationEnum.Y };
+
+    /// <summary>The worker that builds the symbols' mesh data.</summary>
+    /// <remarks>
+    /// <para>Purpose: The union, polygonizer and triangulator take time, and the first close view must not stop for them. Until the worker has finished, <see cref="ReliefReady"/> is false and the flat pictures show.</para>
+    /// <para>When to use: Started when the kit is made.</para>
+    /// <para>Expected outcome: Completes on the thread pool. A failure is logged and keeps the flat pictures.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Task _symbolData = StartSymbolDataAsync();
+
+    /// <summary>The engine meshes of the raised symbols by name and direction, made on the main thread.</summary>
+    private readonly Dictionary<(string, bool), ArrayMesh> _reliefs = [];
+
+    /// <summary>The raised symbols' materials by glyph color and see-through flag.</summary>
+    private readonly Dictionary<(Color, float), StandardMaterial3D> _reliefMaterials = [];
 
     /// <summary>The body materials by color and see-through flag.</summary>
     private readonly Dictionary<(Color, float), StandardMaterial3D> _bodies = [];
 
     /// <summary>The rim materials by color and see-through flag.</summary>
     private readonly Dictionary<(Color, float), StandardMaterial3D> _rims = [];
+
+    /// <summary>The lit rim materials by color and see-through flag.</summary>
+    private readonly Dictionary<(Color, float), StandardMaterial3D> _litRims = [];
 
     /// <summary>The symbol materials by type, glyph color and see-through flag.</summary>
     private readonly Dictionary<(string, Color, float), StandardMaterial3D> _symbols = [];
@@ -123,6 +178,26 @@ internal sealed class UnitCoinKit
     public StandardMaterial3D RimOf(RgbColor color, float alpha) =>
         Cached(_rims, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2 < 1f ? Math.Min(1f, key.Item2 + 0.4f) : 1f));
 
+    /// <summary>Gives the lit material of a rounded rim.</summary>
+    /// <remarks>
+    /// <para>Purpose: Unlike the coin's face, the rim takes the sun, so it reads as rounded. It keeps the rim's opacity rule and its draw order, so the names still lie under it.</para>
+    /// <para>When to use: When a coin gets its color.</para>
+    /// <para>Expected outcome: The same material for the same color and opacity.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The rim color.</param>
+    /// <param name="alpha">How solid the coin is.</param>
+    public StandardMaterial3D RimLitOf(RgbColor color, float alpha) =>
+        Cached(_litRims, (TokenLayer.ToColor(color), alpha), key =>
+        {
+            StandardMaterial3D material = Make(key.Item1, key.Item2 < 1f ? Math.Min(1f, key.Item2 + 0.4f) : 1f);
+            material.ShadingMode = BaseMaterial3D.ShadingModeEnum.PerPixel;
+            material.Roughness = 0.45f;
+            material.Metallic = 0f;
+            material.DisableReceiveShadows = true;
+            return material;
+        });
+
     /// <summary>Gives the material of a type's symbol.</summary>
     /// <remarks>
     /// <para>Purpose: The picture comes from <c>Assets/Units</c>. A mixed pile uses the gray coin and a dark glyph.</para>
@@ -148,6 +223,90 @@ internal sealed class UnitCoinKit
             };
             return material;
         });
+
+    /// <summary>Tells whether the raised symbols' mesh data is built.</summary>
+    /// <remarks>
+    /// <para>Purpose: The band stays off until the worker is done.</para>
+    /// <para>When to use: Each frame, by <see cref="SymbolBand"/>.</para>
+    /// <para>Expected outcome: True once all twelve meshes' data is ready, and false when the build failed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ReliefReady => _symbolData.IsCompletedSuccessfully;
+
+    /// <summary>Gives the engine mesh of a raised symbol.</summary>
+    /// <remarks>
+    /// <para>Purpose: One mesh for each name and direction, shared by every coin and made on first use.</para>
+    /// <para>When to use: When a coin shows a raised symbol, after <see cref="ReliefReady"/> is true.</para>
+    /// <para>Expected outcome: The mesh, with its shades as vertex colors.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The symbol's name.</param>
+    /// <param name="mirrored">Whether the symbol faces the other way.</param>
+    public ArrayMesh ReliefMeshOf(string name, bool mirrored)
+    {
+        if (!_reliefs.TryGetValue((name, mirrored), out ArrayMesh? mesh))
+        {
+            SymbolMeshData data = UnitSymbols.Mesh(name, mirrored);
+            var arrays = new global::Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = data.Positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
+            arrays[(int)Mesh.ArrayType.Color] = data.Shades.Select(shade => new Color((float)shade, (float)shade, (float)shade)).ToArray();
+            arrays[(int)Mesh.ArrayType.Index] = data.Indices.ToArray();
+            mesh = new ArrayMesh();
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            _reliefs[(name, mirrored)] = mesh;
+        }
+
+        return mesh;
+    }
+
+    /// <summary>Gives the material of a raised symbol.</summary>
+    /// <remarks>
+    /// <para>Purpose: Unshaded with the glyph's color times the vertex shades, so the top face shows the glyph exactly and the sides are darker. It has no culling, and it goes through the transparent pass by the coin's own rule: a depth pre-pass when solid and plain alpha when see-through.</para>
+    /// <para>When to use: When a coin gets its look.</para>
+    /// <para>Expected outcome: The same material for the same glyph color and opacity.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="glyph">The glyph color.</param>
+    /// <param name="alpha">How solid the coin is. The symbol is drawn twice as solid, as the flat picture is.</param>
+    public StandardMaterial3D ReliefOf(RgbColor glyph, float alpha) =>
+        Cached(_reliefMaterials, (TokenLayer.ToColor(glyph), alpha), key =>
+        {
+            StandardMaterial3D material = Make(key.Item1, key.Item2);
+            material.AlbedoColor = new Color(key.Item1, key.Item2 < 1f ? Math.Min(1f, key.Item2 * 2f) : 1f);
+            material.VertexColorUseAsAlbedo = true;
+            material.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+            material.RenderPriority = MapDrawOrder.CoinSymbols;
+            return material;
+        });
+
+    /// <summary>Starts building the raised symbols' mesh data on the thread pool.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the six symbols in both directions, which <see cref="UnitSymbols"/> caches safely across threads.</para>
+    /// <para>When to use: Once, when the kit is made. Nothing is built when <see cref="LookEffect.Symbols"/> is off.</para>
+    /// <para>Expected outcome: A task that ends when all twelve are built. A failure is logged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static Task StartSymbolDataAsync()
+    {
+        if (!LookSwitches.IsOn(LookEffect.Symbols))
+        {
+            return Task.FromException(new InvalidOperationException("The raised symbols are switched off."));
+        }
+
+        Task task = Task.Run(() =>
+        {
+            foreach (string name in UnitSymbols.Names)
+            {
+                _ = UnitSymbols.Mesh(name, false);
+                _ = UnitSymbols.Mesh(name, true);
+            }
+        });
+        _ = task.ContinueWith(
+            done => GameLog.Error(done.Exception?.GetBaseException() ?? new InvalidOperationException("The symbol meshes failed"), "The raised symbols could not be built, so the flat pictures stay"),
+            TaskContinuationOptions.OnlyOnFaulted);
+        return task;
+    }
 
     /// <summary>Gives the symbol's picture name of a unit type.</summary>
     /// <remarks>
@@ -212,6 +371,78 @@ internal sealed class UnitCoinKit
         arrays[(int)Mesh.ArrayType.Vertex] = positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
         arrays[(int)Mesh.ArrayType.Color] = shades.Select(shade => new Color((float)shade, (float)shade, (float)shade)).ToArray();
         arrays[(int)Mesh.ArrayType.Index] = CoinEdge.Indices().ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    /// <summary>Builds the mesh of the hover outline.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dark ring and a light ring of 48 segments each, as quads with a flat color each.</para>
+    /// <para>When to use: Once, by the kit.</para>
+    /// <para>Expected outcome: A mesh with one surface.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static ArrayMesh BuildHoverRing()
+    {
+        const int segments = 48;
+        var vertices = new List<Vector3>();
+        var colors = new List<Color>();
+        var indices = new List<int>();
+        (double Inner, double Outer, Color Color)[] bands =
+        [
+            (HoverOutline.DarkInner, HoverOutline.DarkOuter, new Color(TokenLayer.ToColor(HoverOutline.Dark), (float)HoverOutline.DarkAlpha)),
+            (HoverOutline.DarkOuter, HoverOutline.LightOuter, TokenLayer.ToColor(HoverOutline.Light)),
+        ];
+        foreach ((double inner, double outer, Color color) in bands)
+        {
+            int first = vertices.Count;
+            for (int index = 0; index < segments; index++)
+            {
+                double angle = index * 2.0 * Math.PI / segments;
+                vertices.Add(new Vector3((float)(inner * Radius * Math.Cos(angle)), 0f, (float)(inner * Radius * Math.Sin(angle))));
+                vertices.Add(new Vector3((float)(outer * Radius * Math.Cos(angle)), 0f, (float)(outer * Radius * Math.Sin(angle))));
+                colors.Add(color);
+                colors.Add(color);
+            }
+
+            for (int index = 0; index < segments; index++)
+            {
+                int next = (index + 1) % segments;
+                int a = first + (index * 2);
+                int b = a + 1;
+                int c = first + (next * 2);
+                int d = c + 1;
+                indices.AddRange([a, b, c, b, d, c]);
+            }
+        }
+
+        var arrays = new global::Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = colors.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = indices.ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    /// <summary>Builds the mesh of a coin's rounded rim.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns the lathe from <see cref="CoinRim"/> into an engine mesh with its normals.</para>
+    /// <para>When to use: Once, by the kit.</para>
+    /// <para>Expected outcome: A mesh with one surface.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static ArrayMesh BuildBeveledRim()
+    {
+        var positions = CoinRim.Positions(TokenPlacement.Radius, TokenPlacement.Thickness / 2.0);
+        var normals = CoinRim.Normals(TokenPlacement.Radius);
+        var arrays = new global::Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normals.Select(normal => new Vector3((float)normal.X, (float)normal.Y, (float)normal.Z)).ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = CoinRim.Indices().ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;

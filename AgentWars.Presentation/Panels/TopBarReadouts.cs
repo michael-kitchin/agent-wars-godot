@@ -46,12 +46,7 @@ public static class TopBarReadouts
         ImmutableArray<SeatSummary> sides = viewer is { } own ? [.. view.Seats.Where(seat => seat.Id == own)] : [.. view.Seats.Where(seat => seat.Knockout is null)];
         FrozenSet<SeatId> sideIds = sides.Select(seat => seat.Id).ToFrozenSet();
         Dictionary<HexCell, Owner> controllers = view.Controllers.ToDictionary(control => control.Cell, control => control.Owner);
-        Dictionary<HexCell, HexInfrastructure> damaged = view.Damage.ToDictionary(row => row.Cell, row => row.Infrastructure);
-        int production = controllers
-            .Where(pair => pair.Value.Seat is { } holder && sideIds.Contains(holder))
-            .Select(pair => pair.Key)
-            .Where(cell => map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Role != HexRole.NeutralBorder)
-            .Sum(cell => Math.Max(0, damaged.TryGetValue(cell, out HexInfrastructure infra) ? infra.UrbanCells : map.Hexes[cell].Infrastructure.UrbanCells));
+        int production = SideTotals.Production(map, view, sideIds);
         UnitCaps caps = UnitCaps.ForSize(view.Settings.Size);
         int cap = (caps.Infantry + caps.Armor + caps.Naval + caps.Air + caps.Missile) * (viewer is null ? Math.Max(1, sideIds.Count) : 1);
         int fielded = FieldedBy(view, sideIds, mercenaries);
@@ -158,12 +153,9 @@ public static class TopBarReadouts
     /// <param name="view">The seat's view.</param>
     private static TopBarReadout Credits(GameMap map, MatchView view)
     {
-        bool tech = view.Settings.Bonuses.Tech != BonusLevel.Off;
         OwnUnit[] mercenaries = [.. view.Own.Units.Where(unit => unit.IsMercenary)];
-        int upkeep = mercenaries
-            .Where(unit => MercenaryPrices.IsHireable(unit.Id.Type))
-            .Sum(unit => MercenaryPrices.Upkeep(unit.Id.Type, tech && unit.BirthCell is { } cell && TechRules.IsAdvanced(map, cell)));
-        int pending = view.Own.HireOrders.Sum(order => order.ReservedCredits);
+        int upkeep = SideTotals.Upkeep(map, view);
+        int pending = SideTotals.Reserved(view);
         return new TopBarReadout("Credits", CreditsSign + Count(view.Own.Credits), upkeep == 0 ? string.Empty : $" + {ReadoutTips.Amount(upkeep)}/turn", ReadoutTips.Credits(view.Own.Credits, upkeep, pending, mercenaries.Length));
     }
 

@@ -132,9 +132,11 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | Top bar ([top-bar.md](ux/top-bar.md)) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status. Planning, Ready and Knocked out look as in the reference. Away on standing orders, Stand-in playing and Vacant are new, and are written out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
 | Game menu ([game-menu.md](ux/game-menu.md)) | The reference's menu, opened from the menu button. Board 13 decides only what is new: Leave match, End match for everyone, and the player's own settings. Settings has two tabs, Match and This computer (see Settings below) | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
-| Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
+| Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are built to the design below, not placeholders |
 | Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. While the turn resolves and plays back it reads "Ready" and is disabled, as in the reference |
 | Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
+| Build tab ([build-tab.md](ux/build-tab.md)) | Console tab (board 8) | Only this seat's hexes; the host checks every edit |
+| Forces tab ([forces-tab.md](ux/forces-tab.md)) | Console tab (board 9) | Only this seat's units |
 | Reports tab ([reports-tab.md](ux/reports-tab.md)) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
 | Commanders tab ([opponent-tab-commander.md](ux/opponent-tab-commander.md), [opponent-tab-tool-groups.md](ux/opponent-tab-tool-groups.md)) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
 | AI activity log ([ai-activity-log.md](ux/ai-activity-log.md)) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
@@ -149,7 +151,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | New game dialog ([new-game-dialog.md](ux/new-game-dialog.md)) | The reference's setup panel over the map preview. Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
 | Save and load (`save-and-load.md`) | Native file dialogs | Load opens the lobby with each human seat vacant; the host maps old seats to people or AI |
-| Charts dialog (`charts-dialog.md`) | Modal overlay, 90% of the window (board 11) | Shows all the AI sides' numbers and relations during the match, and another human's units, production and credits only once it ends (G4.3 builds it) |
+| Charts dialog ([charts-dialog.md](ux/charts-dialog.md)) | Modal overlay, 90% of the window (board 11) | Shows all the AI sides' numbers and relations during the match, and another human's units, production and credits only once it ends |
 | Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). Built first for Electron recordings, with a Close recording button. G4.3 uses the same controls for the port's own matches | Each seat replays its own view until the match ends, then every view |
 | Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
@@ -165,7 +167,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders and territory borders lie on the raised ground.
 
-**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. Each terrain class has a ground material, a pattern around its palette color, and the classes stay easy to tell apart. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
 
 **Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a dark blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
 
@@ -181,7 +183,9 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Default | About what boards 3 and 4 show |
 | High | Twice the Default |
 
-**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on.
+**Haze.** A faint haze, `#B9C8D6` at 5 to 16 percent, grows toward the far edge of the view on the ground, the sea, the lines and the hints, and never on coins, names, marks or seat colors (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration). It is not the fog of war, which keeps the reference's look.
+
+**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built, and blocks on a match's urban cells (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
 
 | Terrain | Hint |
 |---|---|
@@ -194,7 +198,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Coast | None |
 | Mountain | None: the relief shows it |
 
-**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The face is flat and clean: no texture, shine or engraving competes with the symbol.
+**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The coin's rim is rounded and lit and its count badge stays 13 to 20 px on the screen. The face is clean, with no texture or shine, and the white symbol stands raised on it at the nearer views and lies flat at the far ones, so nothing competes with it.
 
 Two or more units in a hex show as two overlapping coins with the top unit's symbol and a count. A gold ring marks a selected stack on the ground below it. The details are in [ux/map-surface.md](ux/map-surface.md), Units.
 
@@ -204,7 +208,7 @@ Nothing on the map relies on relief or hints alone. The terrain legend and the h
 
 ### Camera
 
-The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home returns to the view that the match opened with. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
+The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home returns to the view that the match opened with. The wheel, Home, the box zoom and an observer's fit glide, and a drag does not (the user's decision of December 15, 2026). The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 
@@ -227,6 +231,8 @@ The key and model of an AI commander are in that commander's own settings, as in
 
 ### Build Tab
 
+**Built:** see [build-tab.md](ux/build-tab.md).
+
 A side-wide list of every build queue (board 8). The reference has only per-hex build popups and a placeholder tab.
 
 - A summary: production, credits, upkeep, reserved credits, and fielded units against their caps.
@@ -236,6 +242,8 @@ A side-wide list of every build queue (board 8). The reference has only per-hex 
 - Shift-click selects several rows. The footer's one action, Edit selected together, opens the reference's multi-hex build popup for them.
 
 ### Forces Tab
+
+**Built:** see [forces-tab.md](ux/forces-tab.md).
 
 The order of battle (board 9). Also a placeholder in the reference.
 
@@ -319,6 +327,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 
 - **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
 - **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). Added December 13, 2026: the coins face the camera with no further lean, a hex with two or more units shows two of them, and the short visual pass gives them a solid edge and a stem down to their hex.
+- **Raised symbols and a rounded rim.** Added December 15, 2026: the unit symbols are raised 3D shapes, extruded from the reference's SVG paths, on coins that are big enough on the screen, and flat pictures on smaller ones. The coin's rim is rounded and lit while its face stays unlit, and the count badge is held to 13 to 20 px.
 - **Unit symbols.** Added December 13, 2026: human seats' symbols are unmirrored, and those of AI seats and Neutral are mirrored.
 - **Exploration and water.** Added December 13, 2026: only explored hexes have terrain colors, there is no gray fog, and the sea is darker than the reference's.
 - **New-game screen.** Added December 13, 2026: no key starts a match.
@@ -341,10 +350,10 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **City, airport and seaport marks.** Added December 13, 2026: they match the reference's symbols and behavior.
 - **Territory.** Added December 13, 2026: the reference's thick borders, with a dashed inner line for home hexes, and no tint.
 - **Reserve size.** The plan's stabilization reserve is a true 20% of the phase total.
-- **Build and Forces tabs.** Designed now (boards 8 and 9), built in G4 after reference parity.
+- **Build and Forces tabs.** Designed now (boards 8 and 9), built on December 16, 2026 ([ux/build-tab.md](ux/build-tab.md), [ux/forces-tab.md](ux/forces-tab.md)).
 - **Camera rotation.** Allowed, with Q and E.
 - **Camera tilt.** Added December 14, 2026: fixed at 55 degrees, with no setting.
-- **What is not built yet.** Added December 14, 2026: the title screen hides Continue, Load game, Host and Join, and in a match Save, Load, Charts, Playback, Help and the tactical battle options show disabled, with the tip that they are not available in this version.
+- **What is not built yet.** Added December 14, 2026: the title screen hides Continue, Load game, Host and Join, and in a match Save, Load, Playback, Help and the tactical battle options show disabled, with the tip that they are not available in this version.
 - **What a human sees.** Added December 14, 2026: what Electron shows its one human. Where several humans make it unclear, the point goes under Open Questions and to the user instead of a guess ([multiplayer-v1.md](multiplayer-v1.md)).
 - **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
 - **Next idle unit key.** N.

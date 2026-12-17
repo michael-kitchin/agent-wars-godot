@@ -1,3 +1,4 @@
+using AgentWars.Core.Logging;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -103,7 +104,70 @@ public sealed partial class TerrainView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="material">The line's material.</param>
-    public void RegisterLineMaterial(ShaderMaterial material) => _lineMaterials.Add(material);
+    public void RegisterLineMaterial(ShaderMaterial material)
+    {
+        _lineMaterials.Add(material);
+        ApplyHaze(material);
+    }
+
+    /// <summary>The materials of the hints, which take the haze but no other shared number.</summary>
+    private readonly List<ShaderMaterial> _hazeMaterials = [];
+
+    /// <summary>The haze's strength and the camera's pose distance, as last set.</summary>
+    private (float Strength, float PoseDistance) _haze = (0f, 1f);
+
+    /// <summary>Adds a material that takes the haze.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hints' material is lit and draws the haze, but follows none of the terrain's other numbers.</para>
+    /// <para>When to use: Once for each such material.</para>
+    /// <para>Expected outcome: <see cref="SetHaze"/> reaches the material from now on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="material">The material.</param>
+    public void RegisterHazeMaterial(ShaderMaterial material)
+    {
+        _hazeMaterials.Add(material);
+        ApplyHaze(material);
+    }
+
+    /// <summary>Sets the haze on the terrain, the lines and the hints.</summary>
+    /// <remarks>
+    /// <para>Purpose: The haze is drawn by the map's own shaders and not by the engine's fog, which would also tint the coins and the seat colors.</para>
+    /// <para>When to use: Each frame that the camera moved, only when a value changed.</para>
+    /// <para>Expected outcome: Every material holds the strength and the pose distance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">The strength from <see cref="MapHaze.Strength"/>, or 0 for none.</param>
+    /// <param name="poseDistance">The camera's distance from its target.</param>
+    public void SetHaze(double strength, double poseDistance)
+    {
+        _haze = ((float)strength, (float)poseDistance);
+        ApplyHaze(_material);
+        foreach (ShaderMaterial line in _lineMaterials)
+        {
+            ApplyHaze(line);
+        }
+
+        foreach (ShaderMaterial hint in _hazeMaterials)
+        {
+            ApplyHaze(hint);
+        }
+    }
+
+    /// <summary>Gives one material the haze's color, strength and pose distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by <see cref="SetHaze"/> and the registration of a new material.</para>
+    /// <para>When to use: By them.</para>
+    /// <para>Expected outcome: The material holds the haze numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="material">The material, or null before the build.</param>
+    private void ApplyHaze(ShaderMaterial? material)
+    {
+        material?.SetShaderParameter("haze_color", SourceColorOf(MapHaze.Color));
+        material?.SetShaderParameter("haze_strength", _haze.Strength);
+        material?.SetShaderParameter("haze_pose_distance", _haze.PoseDistance);
+    }
 
     /// <summary>Sets a shader number on the terrain and on every registered line material.</summary>
     /// <remarks>
@@ -132,6 +196,87 @@ public sealed partial class TerrainView : Node3D
     /// </remarks>
     /// <param name="unitsPerPixel">World units per pixel at the camera's target.</param>
     public void SetPixelWorld(double unitsPerPixel) => SetShared("pixel_world", (float)unitsPerPixel);
+
+    /// <summary>Whether <c>effects-off=materials</c> leaves the materials on.</summary>
+    private bool _materialsAllowed = true;
+
+    /// <summary>Switches the ground's materials on or off for the camera's distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: At the widest views the pattern averages to its mean anyway, so it is left out and its noise reads are saved. <c>effects-off=materials</c> keeps it off everywhere.</para>
+    /// <para>When to use: When the answer of <see cref="MapLookBands.MaterialsOn"/> changes.</para>
+    /// <para>Expected outcome: The shader draws the patterns or the flat colors.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="on">Whether the band allows the materials.</param>
+    public void SetMaterialsOn(bool on) => _material?.SetShaderParameter("materials_on", on && _materialsAllowed ? 1f : 0f);
+
+    /// <summary>Gives the shader the ground's noise and the materials' numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cell texture's alpha holds a material code, and the shader reads the pattern, strength and tile lengths for it from arrays. On a map that wraps each tile length is rounded so that the world's width holds a whole number of them. <c>effects-off=materials</c> sets <c>materials_on</c> to 0.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The material uniforms are set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface's frame.</param>
+    private void SetMaterials(SurfaceFrame frame)
+    {
+        var image = Image.CreateFromData(GroundDetail.Size, GroundDetail.Size, false, Image.Format.L8, GroundDetail.NoiseTexture());
+        image.GenerateMipmaps();
+        _material!.SetShaderParameter("ground_detail", ImageTexture.CreateFromImage(image));
+        _materialsAllowed = LookSwitches.IsOn(LookEffect.Materials);
+        SetMaterialsOn(_materialsAllowed);
+        var parameters = new Vector4[9];
+        var strengths = new float[9];
+        for (int index = 0; index < TerrainMaterials.All.Length; index++)
+        {
+            TerrainMaterial material = TerrainMaterials.All[index];
+            parameters[index + 1] = new Vector4((float)TerrainMaterials.PeriodOf(material, frame.WorldWidth, frame.Wraps), (float)material.Pattern, (float)TerrainMaterials.XPeriodOf(material, frame.WorldWidth, frame.Wraps), 0f);
+            strengths[index + 1] = (float)material.Strength;
+        }
+
+        _material.SetShaderParameter("material_params", parameters);
+        _material.SetShaderParameter("material_strength", strengths);
+    }
+
+    /// <summary>Sets how strong the sun's glint on the sea is, and where the sun is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The glint is a narrow highlight that fades out between 35 and 50 percent of the largest camera distance.</para>
+    /// <para>When to use: Each frame that the camera moved, and once with the sun's direction.</para>
+    /// <para>Expected outcome: The shader adds the highlight with this strength, or none at 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">The strength, from 0 to 1.</param>
+    public void SetGlintStrength(double strength) => _material?.SetShaderParameter("glint_strength", (float)strength);
+
+    /// <summary>Sets how strong the waves on the sea are.</summary>
+    /// <remarks>
+    /// <para>Purpose: Waves show at the closest view only, between 26 and 36 units of camera distance.</para>
+    /// <para>When to use: Each frame that the camera moved.</para>
+    /// <para>Expected outcome: The shader draws waves of this strength, or none at 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">The strength, from 0 to 1.</param>
+    public void SetWaveStrength(double strength) => _material?.SetShaderParameter("wave_strength", (float)strength);
+
+    /// <summary>Tells the shader where the sun is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The glint is the sun's highlight, so the shader needs the direction toward the sun in world space.</para>
+    /// <para>When to use: Once, after the build.</para>
+    /// <para>Expected outcome: The shader reads the direction.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="towardSun">The unit direction from the ground toward the sun.</param>
+    public void SetSunDirection(Vector3 towardSun) => _material?.SetShaderParameter("sun_direction", towardSun);
+
+    /// <summary>Gives an sRGB color as an engine color for a source color uniform.</summary>
+    /// <remarks>
+    /// <para>Purpose: A color uniform marked as a source color is converted by the engine, so the value is given in sRGB.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The same color as an engine color, still in sRGB.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The sRGB color.</param>
+    private static Color SourceColorOf(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
 
     /// <summary>Sets how strong the ripples on the sea are.</summary>
     /// <remarks>
@@ -207,6 +352,22 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("heights", ImageTexture.CreateFromImage(images.Heights));
         _material.SetShaderParameter("cover", ImageTexture.CreateFromImage(images.Cover));
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
+        _material.SetShaderParameter("shore", ImageTexture.CreateFromImage(images.Shore));
+        _material.SetShaderParameter("shore_width", LookSwitches.IsOn(LookEffect.Shallow) ? (float)SeaLook.ShallowWidth : 0f);
+        _material.SetShaderParameter("shallow_tint", SourceColorOf(SeaLook.ShallowTint));
+        _material.SetShaderParameter("shallow_strength", (float)SeaLook.ShallowStrength);
+        SetMaterials(frame);
+        IReadOnlyList<SeaLook.Wave> waves = SeaLook.Waves(frame.WorldWidth, frame.Wraps);
+        string[] waveNames = ["wave_a", "wave_b", "wave_c"];
+        for (int index = 0; index < waveNames.Length; index++)
+        {
+            _material.SetShaderParameter(waveNames[index], new Vector4((float)waves[index].Kx, (float)waves[index].Kz, (float)waves[index].Omega, (float)waves[index].Amplitude));
+        }
+
+        SurfaceMesh waveMesh = ground.Mesh;
+        double spacing = Math.Max(waveMesh.WorldWidth / waveMesh.Columns, waveMesh.WorldDepth / waveMesh.Rows);
+        _material.SetShaderParameter("wave_height_on", SeaLook.WaveHeightOn(spacing) ? 1f : 0f);
+        GameLog.Info("Mesh spacing {0:0.000} world units, waves {1}", spacing, SeaLook.WaveHeightOn(spacing) ? "move the vertices" : "tilt the normal only");
         images.Release();
         _material.SetShaderParameter("world_size", new Vector2((float)frame.WorldWidth, (float)frame.WorldDepth));
         _material.SetShaderParameter("wraps", frame.Wraps);

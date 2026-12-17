@@ -32,4 +32,13 @@ public sealed record PlaybackMoment(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public double? SightMs { get; init; }
+
+    /// <summary>The lost coins that flash, shrink and sink in this moment.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost unit leaves the piles at the end of its stage's loss time and plays on as a wreck for <see cref="WreckMotion.Seconds"/>.</para>
+    /// <para>When to use: Read for each frame.</para>
+    /// <para>Expected outcome: Empty for most frames, and always for a finished moment.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PlaybackWreck> Wrecks { get; init; } = [];
 }

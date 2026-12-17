@@ -1,3 +1,4 @@
+using AgentWars.Core.Terrain;
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -51,12 +52,13 @@ public static class PreviewBoard
         return [.. cells.Select(cell =>
         {
             RgbColor ground = map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap;
+            TerrainKind? terrain = hex?.Terrain;
             if (!held.TryGetValue(cell, out RgbColor color))
             {
-                return new CellLook(ground, default, false, true, false);
+                return new CellLook(ground, default, false, true, false, Terrain: terrain);
             }
 
-            return new CellLook(Mix(ground, color), color, true, true, false);
+            return new CellLook(Mix(ground, color), color, true, true, false, Terrain: terrain);
         })];
     }
 

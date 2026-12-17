@@ -38,7 +38,7 @@ public sealed class HostSession
     /// <summary>The one queue of session events.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the loop the only code that touches the state, so nothing needs a lock.</para>
-    /// <para>When to use: Clients, consultations and the controls write to it. Only the loop and <see cref="CloseAsync"/> read it.</para>
+    /// <para>When to use: Clients, consultations and the controls write to it. Only the loop and <see cref="SessionClosing.CloseAsync"/> read it.</para>
     /// <para>Expected outcome: Bounded, and closed when the match ends.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -212,6 +212,11 @@ public sealed class HostSession
         _match = match;
         var roster = new CommanderRoster(options.ModelSeats, options.Commanders.Setups, options.Commanders.Calls, options.Commanders.Mode, options.Commanders.PlanningOn, options.Commanders.Board);
         match.SetLedSeats(roster.LedSeats);
+        if (options.Commanders.Board is { } board)
+        {
+            match.CostOf = board.CostOf;
+        }
+
         _consultations = new AiConsultations(commanders, match, _queue.PostAsync, roster, options.Time);
         var optionRequests = new OptionRequests(match, options.HostSeat);
         _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
@@ -278,7 +283,7 @@ public sealed class HostSession
             _store.Store(_match.State);
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
-            _consultations.Start(_seats, stop.Token);
+            _cycle.StartConsultations(stop.Token);
             while (!_match.IsEnded)
             {
                 if (_cycle.Resume(stop.Token))
@@ -310,7 +315,7 @@ public sealed class HostSession
         finally
         {
             await stop.CancelAsync().ConfigureAwait(false);
-            await CloseAsync(endedNormally).ConfigureAwait(false);
+            await SessionClosing.CloseAsync(_queue, _clients, _time, _consultations, _battling, endedNormally).ConfigureAwait(false);
         }
     }
 
@@ -421,36 +426,5 @@ public sealed class HostSession
         }
 
         await client.DisposeAsync().ConfigureAwait(false);
-    }
-
-    /// <summary>Ends the session.</summary>
-    /// <remarks>
-    /// <para>Purpose: Closes the queue, adopts clients that attached too late to be started, then flushes every client after a normal end, disposes them all and waits for the consultations.</para>
-    /// <para>When to use: Once, when the loop ends for any reason.</para>
-    /// <para>Expected outcome: No client task or consultation of this session is left running.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="endedNormally">Whether the match ended. A cancelled or failed one does not wait for its clients.</param>
-    private async Task CloseAsync(bool endedNormally)
-    {
-        foreach (SessionEvent pending in _queue.CompleteAndDrain())
-        {
-            if (pending is ClientAttached attached)
-            {
-                _clients.Add(attached.Client);
-            }
-        }
-
-        await Task.WhenAll(_clients.Select(async client =>
-        {
-            if (endedNormally)
-            {
-                await client.FlushAsync(_time).ConfigureAwait(false);
-            }
-
-            await client.DisposeAsync().ConfigureAwait(false);
-        })).ConfigureAwait(false);
-        await _consultations.WhenAllAsync().ConfigureAwait(false);
-        await _battling.WhenAllAsync().ConfigureAwait(false);
     }
 }

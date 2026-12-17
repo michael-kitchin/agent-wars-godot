@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>The environment and sun of the map.</summary>
 /// <remarks>
-/// <para>Purpose: A background in the color of the lit unexplored sea that shows beyond the edges of the map, an ambient light and a low, warm sun with orthogonal shadows. The numbers come from <see cref="MapLight"/>, which keeps the light of flat ground as it was, so the palette's colors do not change.</para>
+/// <para>Purpose: A background in the color of the lit unexplored sea that shows beyond the edges of the map, an ambient light and a low, warm sun. Its shadows are orthogonal with a blur, and the occlusion's settings are set here and switched by <see cref="LookBands"/>. The switches of <see cref="LookSwitches"/> leave the blur and the occlusion out. The numbers come from <see cref="MapLight"/>, which keeps the light of flat ground as it was, so the palette's colors do not change.</para>
 /// <para>When to use: Call <see cref="AddTo"/> once when the map view starts.</para>
 /// <para>Expected outcome: A world environment and a sun under the node.</para>
 /// <para>Exceptions: None.</para>
@@ -17,24 +17,36 @@ internal static class MapLighting
     /// <remarks>
     /// <para>Purpose: Sets the light of every scene in one place.</para>
     /// <para>When to use: Once, in <c>_Ready</c> of the map view.</para>
-    /// <para>Expected outcome: The sun, which the caller moves its shadow distance with.</para>
+    /// <para>Expected outcome: The sun and the environment. Where the renderer is not Forward+, the occlusion is left off and one line says so.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="parent">The node that receives them.</param>
-    public static DirectionalLight3D AddTo(Node parent)
+    public static MapLights AddTo(Node parent)
     {
-        parent.AddChild(new WorldEnvironment
+        bool occlusion = LookSwitches.IsOn(LookEffect.Ssao) && RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
+        if (LookSwitches.IsOn(LookEffect.Ssao) && !occlusion)
         {
-            Environment = new Environment
-            {
-                BackgroundMode = Environment.BGMode.Color,
-                // The unexplored sea as it looks under this light, so that the sea goes on beyond the edge of the map.
-                BackgroundColor = ToColor(MapLight.LitOnFlatGround(TerrainPalette.UnexploredSea)),
-                AmbientLightSource = Environment.AmbientSource.Color,
-                AmbientLightColor = ToColor(LinearToSrgb(MapLight.Ambient)),
-                AmbientLightEnergy = (float)MapLight.AmbientEnergy,
-            },
-        });
+            GD.Print("Ambient occlusion is off: it needs the Forward+ renderer.");
+        }
+
+        var environment = new Environment
+        {
+            BackgroundMode = Environment.BGMode.Color,
+            // The unexplored sea as it looks under this light, so that the sea goes on beyond the edge of the map.
+            BackgroundColor = ToColor(MapLight.LitOnFlatGround(TerrainPalette.UnexploredSea)),
+            AmbientLightSource = Environment.AmbientSource.Color,
+            AmbientLightColor = ToColor(LinearToSrgb(MapLight.Ambient)),
+            AmbientLightEnergy = (float)MapLight.AmbientEnergy,
+            SsaoRadius = (float)MapLookBands.AmbientOcclusionRadius,
+            SsaoIntensity = (float)MapLookBands.AmbientOcclusionIntensity,
+            SsaoPower = (float)MapLookBands.AmbientOcclusionPower,
+            SsaoDetail = (float)MapLookBands.AmbientOcclusionDetail,
+            SsaoHorizon = (float)MapLookBands.AmbientOcclusionHorizon,
+            SsaoSharpness = (float)MapLookBands.AmbientOcclusionSharpness,
+            SsaoLightAffect = 0f,
+            SsaoAOChannelAffect = 0f,
+        };
+        parent.AddChild(new WorldEnvironment { Environment = environment });
         var sun = new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-(float)MapLight.SunElevationDegrees, (float)MapLight.SunAzimuthDegrees, 0f),
@@ -43,8 +55,13 @@ internal static class MapLighting
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
             LightEnergy = (float)MapLight.SunEnergy,
         };
+        if (LookSwitches.IsOn(LookEffect.Shadows))
+        {
+            sun.ShadowBlur = (float)MapLight.ShadowBlur;
+        }
+
         parent.AddChild(sun);
-        return sun;
+        return new MapLights(sun, environment, occlusion);
     }
 
     /// <summary>Converts linear channels to sRGB channels.</summary>

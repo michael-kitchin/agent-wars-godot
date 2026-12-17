@@ -135,6 +135,42 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture Plus => Of("plus", "<path d=\"M8 3v10M3 8h10\"/>");
 
+    /// <summary>A floppy disk.</summary>
+    /// <remarks>
+    /// <para>Purpose: A game menu entry's icon, with the path of the reference's menu.</para>
+    /// <para>When to use: On a game menu entry.</para>
+    /// <para>Expected outcome: A white drawing in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Save => Of("save", "<path d=\"M2.5 2.5h8l3 3v8h-11zM5 2.5v3.5h5V2.5M5 13.5V9.5h6v4\"/>");
+
+    /// <summary>An open folder.</summary>
+    /// <remarks>
+    /// <para>Purpose: A game menu entry's icon, with the path of the reference's menu.</para>
+    /// <para>When to use: On a game menu entry.</para>
+    /// <para>Expected outcome: A white drawing in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Load => Of("load", "<path d=\"M1.5 4.5h4.5l1.5 1.5h7v7.5h-13z\"/>");
+
+    /// <summary>An open book.</summary>
+    /// <remarks>
+    /// <para>Purpose: A game menu entry's icon, with the path of the reference's menu.</para>
+    /// <para>When to use: On a game menu entry.</para>
+    /// <para>Expected outcome: A white drawing in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Guide => Of("guide", "<path d=\"M2.5 3h4.5a1.5 1.5 0 0 1 1.5 1.5V14a1.5 1.5 0 0 0-1.5-1.5H2.5zM13.5 3H9a1.5 1.5 0 0 0-1.5 1.5M13.5 3v9.5H9a1.5 1.5 0 0 0-1.5 1.5\"/>");
+
+    /// <summary>A power symbol.</summary>
+    /// <remarks>
+    /// <para>Purpose: A game menu entry's icon, with the path of the reference's menu.</para>
+    /// <para>When to use: On a game menu entry.</para>
+    /// <para>Expected outcome: A white drawing in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Power => Of("power", "<path d=\"M8 1.8v6M4.4 4.3a5 5 0 1 0 7.2 0\"/>");
+
     /// <summary>The icon of the top bar's menu button.</summary>
     /// <remarks>
     /// <para>Purpose: Three bars, the reference's own path.</para>

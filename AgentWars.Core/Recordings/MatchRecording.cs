@@ -42,10 +42,11 @@ public sealed class MatchRecording
     /// <param name="rows">The packed rows.</param>
     /// <param name="lastSnapshot">The newest snapshot of the last turn.</param>
     /// <param name="mapId">The ID of the map, which the catalog knows.</param>
-    private MatchRecording(PackedRecording rows, SnapshotJson lastSnapshot, string mapId)
+    private MatchRecording(PackedRecording rows, SnapshotJson lastSnapshot, string mapId, RecordingCharts charts)
     {
         _rows = rows;
         _lastSnapshot = lastSnapshot;
+        Charts = charts;
         MapId = mapId;
         Turns = [.. rows.Turns.Select(turn => turn.TurnNumber)];
     }
@@ -58,6 +59,15 @@ public sealed class MatchRecording
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string MapId { get; }
+
+    /// <summary>Gets the statistics and relations that the recording holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The charts dialog draws a recording from them. They are facts only: no agreement term, reason, message, prompt or reply is read.</para>
+    /// <para>When to use: After <see cref="Open"/>, when the replay builds a charts snapshot.</para>
+    /// <para>Expected outcome: Empty histories when the recording has no chart rows or all of them are damaged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public RecordingCharts Charts { get; }
 
     /// <summary>Gets the turn numbers of the recorded steps, oldest first.</summary>
     /// <remarks>
@@ -96,7 +106,8 @@ public sealed class MatchRecording
         }
 
         GameLog.Info("Opened a recording of {0} turns on the map {1}", rows.Turns.Length, mapId);
-        return new MatchRecording(rows, snapshot, mapId);
+        RecordingCharts charts = RecordingCharts.Read(rows.ChartRows, RecordingNames.From(snapshot.Seats));
+        return new MatchRecording(rows with { ChartRows = [] }, snapshot, mapId, charts);
     }
 
     /// <summary>Checks that the loaded map fits the recording.</summary>

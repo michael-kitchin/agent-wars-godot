@@ -19,8 +19,8 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed partial class MatchMap : Node3D
 {
-    /// <summary>The sun.</summary>
-    private DirectionalLight3D _sun = null!;
+    /// <summary>The look bands of the lights.</summary>
+    private LookBands _bands = null!;
 
     /// <summary>The camera rig.</summary>
     private CameraRig _rig = null!;
@@ -63,6 +63,9 @@ internal sealed partial class MatchMap : Node3D
 
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
+
+    /// <summary>The coins lost in a playback.</summary>
+    private WreckLayer _wrecks = null!;
 
     /// <summary>The sight lines of a recorded turn.</summary>
     private SightLayer _sights = null!;
@@ -119,7 +122,7 @@ internal sealed partial class MatchMap : Node3D
     public void Build(SceneContent content, string view, double turn)
     {
         _turn = turn;
-        _sun = MapLighting.AddTo(this);
+        _bands = new LookBands(MapLighting.AddTo(this));
         _rig = new CameraRig { Name = "CameraRig" };
         AddChild(_rig);
         _scene = new MapScene { Name = "Strategic" };
@@ -137,6 +140,7 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
@@ -191,13 +195,36 @@ internal sealed partial class MatchMap : Node3D
 
         _sights.Poll();
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
-        _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
+        _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
+        _scene.ShowHintsFor(_rig.Pose.Distance);
         _scene.Terrain.SetPixelWorld(UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
+        _units.Tick(delta);
+        _units.SetScreenScale(_rig.Pose.Distance, Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
         _detail.Update(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetRippleStrength(_detail.RippleStrength);
         _infra.SetClose(_detail.Level.IsDetail);
         _details.Update(_detail.Level, _rig.Pose, _rig.Aspect);
+    }
+
+    /// <summary>Makes the coins' nodes and materials before the first view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first view's nodes and materials cost about 200 ms, which the loading screen can hide.</para>
+    /// <para>When to use: Once, after the map is built, by the screen that the loading screen still covers (a played match or a recording).</para>
+    /// <para>Expected outcome: The unit and wreck layers hold hidden nodes and cached materials for Neutral and every seat up to <paramref name="sides"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sides">The most sides the match may have, such as the map's maximum.</param>
+    public void WarmUp(int sides)
+    {
+        List<RgbColor> colors = [SeatPalettes.Of(AgentWars.Core.State.Owner.Neutral).Map];
+        for (int seat = 1; seat <= sides; seat++)
+        {
+            colors.Add(SeatPalettes.Of(AgentWars.Core.State.Owner.Of(new AgentWars.Core.Seats.SeatId(seat))).Map);
+        }
+
+        _units.WarmUp(colors, WarmPool.Stacks(null));
+        _wrecks.WarmUp();
     }
 
     /// <summary>Draws a board.</summary>
@@ -218,6 +245,7 @@ internal sealed partial class MatchMap : Node3D
         ApplyLooks();
         _marks.Show(board);
         _infra.Show(board);
+        _scene.ShowBlocks(board);
         _details.SetExplored(board.IsExplored);
         if (first)
         {
@@ -238,6 +266,7 @@ internal sealed partial class MatchMap : Node3D
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);
+        _wrecks.Show(before, moment.Wrecks, _rig.Pose.RotationDegrees);
         _sights.Show(moment.SightMs);
     }
 
@@ -350,6 +379,7 @@ internal sealed partial class MatchMap : Node3D
     public void EndPlayback()
     {
         _playback.Clear();
+        _wrecks.Clear();
         _sights.Clear();
     }
 
@@ -451,6 +481,26 @@ internal sealed partial class MatchMap : Node3D
         }
 
         _rig.FitTo(fit);
+        _shiftedPixels = 0f;
+    }
+
+    /// <summary>Glides the camera to one hex, keeping its zoom.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row of the Build or Forces tab brings its hex into view. The glide takes the shortest way around a map that wraps, and the console's shift is reset so the hex ends in the middle of the part of the map that the console does not cover.</para>
+    /// <para>When to use: When a tab row is pressed.</para>
+    /// <para>Expected outcome: The camera targets the hex at its present distance. Nothing happens when the hex is not on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    public void FocusOn(HexCell cell)
+    {
+        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
+        if (UnitFits.Of(_scene.Ground.Surface.Frame, [cell], window.X, window.Y) is not { } fit)
+        {
+            return;
+        }
+
+        _rig.FitTo(fit, keepZoom: true);
         _shiftedPixels = 0f;
     }
 

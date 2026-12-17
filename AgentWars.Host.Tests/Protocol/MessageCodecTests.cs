@@ -294,6 +294,31 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
     public void BadLineThrowsFormatException(string json) =>
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(json)));
 
+    /// <summary>A statistics update round trips.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the new message kind and its two lists survive the codec.</para>
+    /// <para>When to use: Run it after a change to the message.</para>
+    /// <para>Expected outcome: The decoded update equals the original and the text names the kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStatisticsUpdateRoundTrips()
+    {
+        var update = new StatisticsUpdate(true)
+        {
+            Sides = [new AgentWars.Core.Statistics.SideStatistics { Seat = new SeatId(2), TurnNumber = 3, BuiltUnits = new(1, 2, 3, 4, 5), MercenaryUnits = new(0, 1, 0, 0, 0), Hexes = 9, ProductionPerTurn = 4, StoredPoints = 2, Treasury = 50, UpkeepPerTurn = 1, UnitsLost = 2, CostUsd = 0.125, IsOut = false }],
+            Taken = [new AgentWars.Core.Statistics.HexesTaken(3, new SeatId(2), new SeatId(1), 4)],
+        };
+
+        byte[] bytes = MessageCodec.Encode<HostMessage>(update);
+        var back = (StatisticsUpdate)MessageCodec.Decode<HostMessage>(bytes);
+
+        Assert.Contains("\"kind\":\"statistics\"", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+        Assert.True(back.IsRestart);
+        Assert.Equal(update.Sides, back.Sides);
+        Assert.Equal(update.Taken, back.Taken);
+    }
+
     /// <summary>A line that is not valid UTF-8 is refused.</summary>
     /// <remarks>
     /// <para>Purpose: Proves broken bytes cannot reach the host as text.</para>

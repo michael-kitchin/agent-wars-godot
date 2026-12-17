@@ -45,8 +45,8 @@ internal static class BattleLoader
         }
 
         var board = new BattleBoard(map, hex);
-        ImmutableArray<HexCell> forests = [.. surface.Cells.Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && tactical.Terrain == TerrainKind.Forest)];
+        ImmutableArray<(HexCell Cell, TerrainKind Terrain)> hinted = [.. surface.Cells.Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && !HintKinds.For(tactical.Terrain).IsEmpty).Select(cell => (cell, map.TacticalCells[cell].Terrain))];
         GameLog.Info("Battle {0} loaded in {1} ms: {2} cells, {3} by {4} texels", hex, clock.ElapsedMilliseconds, surface.Cells.Length, surface.Frame.Columns, surface.Frame.Rows);
-        return new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, BattleBoard.SideColors, []), forests, [.. board.Coins.Select(coin => coin.Cell)], cell => CellDescription.Describe(map, surface, cell), strategic, true);
+        return new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, BattleBoard.SideColors, []), new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)]), cell => CellDescription.Describe(map, surface, cell), strategic, true);
     }
 }

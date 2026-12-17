@@ -1,97 +1,121 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>Draws the sample coins above the ground.</summary>
+/// <summary>Draws the sample coins above the ground, as the match draws its coins.</summary>
 /// <remarks>
-/// <para>Purpose: Plain cylinders with a lighter rim in the side's color and no token art. A stack is three slightly offset coins with a <c>Label3D</c> count. Coins cast shadows. Each coin is a child of the terrain column it stands on, so it moves with the ground when the world scrolls, and its height follows <see cref="TokenPlacement"/> and so changes with the relief.</para>
-/// <para>When to use: Make one after the terrain is built, call <see cref="Build"/> once and <see cref="Refresh"/> after the relief changes.</para>
-/// <para>Expected outcome: Each coin hovers above the highest ground within its radius.</para>
+/// <para>Purpose: Each sample coin is a <see cref="CoinStack"/> of the match's own coin kit: the lit rim, the shaded edge, the symbol of its type (raised at the nearer views) and the count badge. A stack of more than one is two coins. A sample coin has no stem and its symbol is not mirrored. Each coin is a child of the terrain column it stands on, and its height follows <see cref="TokenPlacement"/> and so changes with the relief.</para>
+/// <para>When to use: Make one after the terrain is built, call <see cref="Build"/> once, <see cref="Refresh"/> after the relief changes, and <see cref="Update"/> each frame with the camera.</para>
+/// <para>Expected outcome: Each coin hovers above the highest ground within its radius and faces the camera.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class TokenLayer
 {
-    /// <summary>The vertical step between coins in a stack.</summary>
-    /// <remarks>
-    /// <para>Purpose: A coin is 0.35 thick, so a step of 0.4 leaves a gap.</para>
-    /// <para>When to use: By <see cref="Build"/>.</para>
-    /// <para>Expected outcome: 0.4.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const float StackStep = 0.4f;
+    /// <summary>The shared meshes and materials.</summary>
+    private readonly UnitCoinKit _kit = new();
 
-    /// <summary>The coin nodes and their home world positions.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets <see cref="Refresh"/> set each coin's height again.</para>
-    /// <para>When to use: By <see cref="Refresh"/>.</para>
-    /// <para>Expected outcome: One entry for each sample coin.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private readonly List<(Node3D Node, double X, double Z)> _coins = [];
+    /// <summary>The coin stacks and their home world positions.</summary>
+    private readonly List<(CoinStack Stack, double X, double Z)> _coins = [];
 
-    /// <summary>Makes the coins and adds each to its column.</summary>
+    /// <summary>Keeps the count badges between 13 and 20 pixels.</summary>
+    private readonly BadgeSizer _badge = new();
+
+    /// <summary>Decides whether the symbols are raised.</summary>
+    private readonly SymbolBand _band = new();
+
+    /// <summary>The camera's turn that the coins face.</summary>
+    private double _yaw;
+
+    /// <summary>The seat color of a coin's rim and symbol.</summary>
+    private static readonly RgbColor White = new(255, 255, 255);
+
+    /// <summary>Makes the coins of a proof or a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: Builds the meshes and places them.</para>
-    /// <para>When to use: Once, on the main thread.</para>
-    /// <para>Expected outcome: Coin nodes under the terrain columns.</para>
+    /// <para>Purpose: One stack for each sample coin, with its type's symbol and its count.</para>
+    /// <para>When to use: Once, after the terrain is built.</para>
+    /// <para>Expected outcome: The stacks are children of the terrain columns, set to the relief.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="terrain">The terrain view.</param>
+    /// <param name="terrain">The built terrain.</param>
     /// <param name="coins">The sample coins.</param>
-    /// <param name="colors">The side colors.</param>
+    /// <param name="colors">The color of each side.</param>
     public void Build(TerrainView terrain, ImmutableArray<SampleCoin> coins, ImmutableArray<RgbColor> colors)
     {
         SurfaceFrame frame = terrain.Ground!.Surface.Frame;
         foreach (SampleCoin coin in coins)
         {
-            WorldPoint at = frame.WorldAt(AgentWars.Core.Geometry.HexGrid.Center(coin.Cell));
-            Color color = ToColor(colors[Math.Min(coin.Side, colors.Length - 1)]);
-            var node = new Node3D { Name = $"Coin{coin.Cell}" };
-            for (int index = 0; index < coin.Count; index++)
-            {
-                node.AddChild(MakeCoin(color, new Vector3(index * 0.25f, index * StackStep, index * 0.12f)));
-            }
-
-            if (coin.Count > 1)
-            {
-                node.AddChild(new Label3D
-                {
-                    Text = coin.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                    FontSize = 96,
-                    PixelSize = 0.012f,
-                    Position = new Vector3(0f, ((coin.Count - 1) * StackStep) + 1.4f, 0f),
-                    NoDepthTest = true,
-                });
-            }
-
-            terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X)).AddChild(node);
-            _coins.Add((node, at.X, at.Z));
+            WorldPoint at = frame.WorldAt(HexGrid.Center(coin.Cell));
+            RgbColor body = colors[Math.Min(coin.Side, colors.Length - 1)];
+            var stack = new CoinStack(_kit, stem: false);
+            stack.Set(_kit, new CoinLook(body, White, UnitCoinKit.NameOf(coin.Type), White, false, 1f, Math.Min(coin.Count, CoinStack.MaxCoins), coin.Count, false), false);
+            stack.SetLabelPixelSize(_badge.PixelSize);
+            stack.SetRaised(_kit, _band.Raised);
+            stack.Face(CoinStack.FacingFor(_yaw));
+            stack.Root.Visible = true;
+            terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X)).AddChild(stack.Root);
+            _coins.Add((stack, at.X, at.Z));
         }
 
         Refresh(terrain.Ground!);
     }
 
-    /// <summary>Sets each coin's height from the ground.</summary>
+    /// <summary>Sets every coin's height again.</summary>
     /// <remarks>
-    /// <para>Purpose: The underside hovers 1.7 units above the highest ground within the radius, which changes with the relief.</para>
-    /// <para>When to use: After the build and after the relief changes.</para>
-    /// <para>Expected outcome: Each coin's node is at its X, height and Z in its column's home coordinates.</para>
+    /// <para>Purpose: A change of relief moves the ground under the coins.</para>
+    /// <para>When to use: When the relief changes.</para>
+    /// <para>Expected outcome: Each coin hovers by <see cref="TokenPlacement.SampleHover"/> over its ground.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="ground">The drawn ground.</param>
+    /// <param name="ground">The new ground.</param>
     public void Refresh(DrawnGround ground)
     {
-        foreach ((Node3D node, double x, double z) in _coins)
+        foreach ((CoinStack stack, double x, double z) in _coins)
         {
-            node.Position = new Vector3((float)x, (float)TokenPlacement.UndersideHeight(ground, x, z, TokenPlacement.SampleHover), (float)z);
+            stack.Root.Position = new Vector3((float)x, (float)TokenPlacement.UndersideHeight(ground, x, z, TokenPlacement.SampleHover), (float)z);
         }
     }
 
-    /// <summary>Turns a neutral color into an engine color.</summary>
+    /// <summary>Turns the coins to the camera and sizes their badges and symbols for it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same rules as the match's unit layer, so a proof shows what a match would.</para>
+    /// <para>When to use: Each frame, with the camera's pose.</para>
+    /// <para>Expected outcome: Nothing is written when nothing changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="yawDegrees">The camera's turn.</param>
+    /// <param name="distance">The camera's distance from its target.</param>
+    /// <param name="viewportHeight">The viewport's height in pixels.</param>
+    public void Update(double yawDegrees, double distance, double viewportHeight)
+    {
+        bool raised = _band.Update(_kit, CoinBadgeSize.CoinPixels(distance, viewportHeight));
+        bool sized = _badge.Update(distance, viewportHeight);
+        if (yawDegrees == _yaw && !raised && !sized)
+        {
+            return;
+        }
+
+        _yaw = yawDegrees;
+        Vector3 facing = CoinStack.FacingFor(yawDegrees);
+        foreach ((CoinStack stack, _, _) in _coins)
+        {
+            stack.Face(facing);
+            if (raised)
+            {
+                stack.SetRaised(_kit, _band.Raised);
+            }
+
+            if (sized)
+            {
+                stack.SetLabelPixelSize(_badge.PixelSize);
+            }
+        }
+    }
+
+    /// <summary>Converts a color of the presentation project to the engine's.</summary>
     /// <remarks>
     /// <para>Purpose: The presentation project has no engine types.</para>
     /// <para>When to use: By the layers.</para>
@@ -100,35 +124,4 @@ internal sealed class TokenLayer
     /// </remarks>
     /// <param name="color">The color.</param>
     public static Color ToColor(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
-
-    /// <summary>Makes one coin: a cylinder and a lighter rim.</summary>
-    /// <remarks>
-    /// <para>Purpose: The coin's shape, with its underside at the node's origin.</para>
-    /// <para>When to use: By <see cref="Build"/>.</para>
-    /// <para>Expected outcome: A node with two meshes.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="color">The side color.</param>
-    /// <param name="offset">The offset in the stack.</param>
-    private static Node3D MakeCoin(Color color, Vector3 offset)
-    {
-        float thickness = (float)TokenPlacement.Thickness;
-        float radius = (float)TokenPlacement.Radius;
-        var coin = new Node3D { Position = offset };
-        coin.AddChild(new MeshInstance3D
-        {
-            Mesh = new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = thickness, RadialSegments = 32, Rings = 1 },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color.Darkened(0.15f), Roughness = 0.7f },
-            Position = new Vector3(0f, thickness / 2f, 0f),
-        });
-        coin.AddChild(new MeshInstance3D
-        {
-            Mesh = new TorusMesh { InnerRadius = radius * 0.86f, OuterRadius = radius, Rings = 32, RingSegments = 6 },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color.Lightened(0.45f), Roughness = 0.5f },
-            Scale = new Vector3(1f, 0.45f, 1f),
-            Position = new Vector3(0f, thickness, 0f),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        });
-        return coin;
-    }
 }

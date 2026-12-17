@@ -68,9 +68,12 @@ internal sealed class InfraLayer : IGroundLayer
     /// <param name="terrain">The built terrain.</param>
     public InfraLayer(TerrainView terrain) => _terrain = terrain;
 
+    /// <summary>The nodes of the normal view's glyphs, by hex.</summary>
+    private readonly Dictionary<HexCell, List<MeshInstance3D>> _byCell = [];
+
     /// <summary>Takes the marks of a board.</summary>
     /// <remarks>
-    /// <para>Purpose: Replaces the nodes of the last view.</para>
+    /// <para>Purpose: Replaces only the nodes that changed since the last view. A turn that damages a few airports or seaports used to make every node again, which took 80 to 200 ms on the global map. The close view's nodes are dropped and built again when the marks changed, and only while that view is on.</para>
     /// <para>When to use: When a view is shown.</para>
     /// <para>Expected outcome: The nodes of both views are built, and the right set shows.</para>
     /// <para>Exceptions: None.</para>
@@ -79,15 +82,72 @@ internal sealed class InfraLayer : IGroundLayer
     public void Show(MapBoard board)
     {
         ImmutableArray<StrategicInfra> glyphs = InfraMarks.Strategic(board);
-        if (_strategic.Count > 0 && glyphs.SequenceEqual(_glyphs) && board.Marks.SequenceEqual(_board!.Marks))
+        bool marksSame = _board is not null && board.Marks.SequenceEqual(_board.Marks);
+        if (_board is not null && glyphs.SequenceEqual(_glyphs) && marksSame)
         {
             _board = board;
             return;
         }
 
+        DrawnGround ground = _terrain.Ground!;
+        SurfaceFrame frame = ground.Surface.Frame;
+        Dictionary<HexCell, StrategicInfra> before = _glyphs.ToDictionary(glyph => glyph.Cell);
+        Dictionary<HexCell, StrategicInfra> now = glyphs.ToDictionary(glyph => glyph.Cell);
+        foreach (HexCell cell in before.Keys.Where(cell => !now.TryGetValue(cell, out StrategicInfra same) || !same.Equals(before[cell])).ToList())
+        {
+            foreach (MeshInstance3D node in _byCell[cell])
+            {
+                node.QueueFree();
+                _strategic.Remove(node);
+            }
+
+            _byCell.Remove(cell);
+        }
+
+        foreach (StrategicInfra glyph in glyphs.Where(glyph => !_byCell.ContainsKey(glyph.Cell)))
+        {
+            AddStrategic(ground, frame, glyph);
+        }
+
+        if (!marksSame)
+        {
+            foreach (MeshInstance3D node in _close)
+            {
+                node.QueueFree();
+            }
+
+            _close.Clear();
+            _closeBuilt = false;
+        }
+
         _glyphs = glyphs;
         _board = board;
-        Refresh(_terrain.Ground!);
+        Apply();
+    }
+
+    /// <summary>Makes the nodes of one hex's glyphs in the normal view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by <see cref="Show"/> and <see cref="Refresh"/>.</para>
+    /// <para>When to use: For each hex that has an airport or a seaport glyph.</para>
+    /// <para>Expected outcome: The nodes are children of their column and are kept by hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The drawn ground.</param>
+    /// <param name="frame">The surface's frame.</param>
+    /// <param name="glyph">The hex's glyph.</param>
+    private void AddStrategic(DrawnGround ground, SurfaceFrame frame, StrategicInfra glyph)
+    {
+        (WorldPoint center, double span) = HexSpan.Of(frame, glyph.Cell);
+        List<MeshInstance3D> nodes = [];
+        foreach (GlyphPlace place in InfraGlyphs.Layout(span, glyph.Airport, glyph.Seaport, close: false))
+        {
+            MeshInstance3D node = Glyph(ground, frame, center, place);
+            node.Visible = !_closeOn;
+            nodes.Add(node);
+            _strategic.Add(node);
+        }
+
+        _byCell[glyph.Cell] = nodes;
     }
 
     /// <summary>Switches between the normal and the close view.</summary>
@@ -125,16 +185,13 @@ internal sealed class InfraLayer : IGroundLayer
         }
 
         _strategic.Clear();
+        _byCell.Clear();
         _close.Clear();
         _closeBuilt = false;
         SurfaceFrame frame = ground.Surface.Frame;
         foreach (StrategicInfra glyph in _glyphs)
         {
-            (WorldPoint center, double span) = HexSpan.Of(frame, glyph.Cell);
-            foreach (GlyphPlace place in InfraGlyphs.Layout(span, glyph.Airport, glyph.Seaport, close: false))
-            {
-                _strategic.Add(Glyph(ground, frame, center, place));
-            }
+            AddStrategic(ground, frame, glyph);
         }
 
         Apply();

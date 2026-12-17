@@ -41,6 +41,12 @@ internal sealed partial class LobbyPreview : Node3D
     /// <summary>The scene of the previewed map.</summary>
     private MapScene? _scene;
 
+    /// <summary>The camera of the previewed map, which dragging and the wheel move.</summary>
+    private CameraRig? _rig;
+
+    /// <summary>The look bands of the preview's lights, so the preview shows the effects of its camera distance as a match does.</summary>
+    private LookBands? _bands;
+
     /// <summary>The lobby model that the preview last followed.</summary>
     private LobbyModel? _model;
 
@@ -172,7 +178,7 @@ internal sealed partial class LobbyPreview : Node3D
 
     /// <summary>Starts a load after the choice has settled, and shows a load that finished.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs the settle rule against the clock and moves a finished map into a scene.</para>
+    /// <para>Purpose: Runs the settle rule against the clock, moves a finished map into a scene, and gives the shown scene the effects and hints of its camera distance.</para>
     /// <para>When to use: Each frame, by the engine.</para>
     /// <para>Expected outcome: At most one load runs.</para>
     /// <para>Exceptions: None.</para>
@@ -188,6 +194,12 @@ internal sealed partial class LobbyPreview : Node3D
         if (_active && _load is null && _choice.Tick(_clock()).Load is string mapId)
         {
             BeginLoad(mapId);
+        }
+
+        if (_scene is not null && _rig is not null && _bands is not null)
+        {
+            _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
+            _scene.ShowHintsFor(_rig.Pose.Distance);
         }
     }
 
@@ -271,14 +283,14 @@ internal sealed partial class LobbyPreview : Node3D
     {
         _root = new Node3D { Name = "PreviewScene" };
         AddChild(_root);
-        MapLighting.AddTo(_root);
-        var rig = new CameraRig { Name = "CameraRig" };
-        _root.AddChild(rig);
+        _bands = new LookBands(MapLighting.AddTo(_root));
+        _rig = new CameraRig { Name = "CameraRig" };
+        _root.AddChild(_rig);
         _scene = new MapScene { Name = "Preview" };
         _root.AddChild(_scene);
         _scene.Build(loaded.Content);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, "wide", (0.0, 0.0), 0.0);
+        _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, "wide", (0.0, 0.0), 0.0);
     }
 
     /// <summary>Gives the cells the looks of the chosen homes.</summary>
@@ -357,6 +369,8 @@ internal sealed partial class LobbyPreview : Node3D
             _root.Free();
             _root = null;
             _scene = null;
+            _rig = null;
+            _bands = null;
         }
 
         _loaded?.Pack.Dispose();

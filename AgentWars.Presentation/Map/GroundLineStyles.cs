@@ -41,7 +41,7 @@ public static class GroundLineStyles
         CoreOpacity = 0.95,
         CoreWidth = 1.1,
         Outline = RgbColor.FromHex("FFF6DC"),
-        OutlineOpacity = 0.45,
+        OutlineOpacity = 0.6,
         FullWidth = 2.6,
         DashOn = 4.0,
         DashOff = 3.0,

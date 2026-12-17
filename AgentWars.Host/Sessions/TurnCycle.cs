@@ -327,16 +327,28 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return;
         }
 
+        StartConsultations(stop);
+        SendViews();
+    }
+
+    /// <summary>Starts the consultations of the turn, or keeps them until the battles have ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation made while a battle is in progress would brief the seat with the battle and race the battle's own talks and consultations, so the turn's consultations wait for the last battle to end.</para>
+    /// <para>When to use: When the session starts and after each resolved turn.</para>
+    /// <para>Expected outcome: The consultations run, or <see cref="Resume"/> starts them once no battle is in the way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Ends the consultations when the match ends.</param>
+    public void StartConsultations(CancellationToken stop)
+    {
         if (parts.Match.Battles.Busy)
         {
+            GameLog.Debug("The consultations of turn {0} wait for the battles", parts.Match.State.TurnNumber);
             _consultationsWait = true;
-        }
-        else
-        {
-            parts.Consultations.Start(parts.Seats, stop);
+            return;
         }
 
-        SendViews();
+        parts.Consultations.Start(parts.Seats, stop);
     }
 
     /// <summary>Sends each client its own view.</summary>

@@ -14,19 +14,42 @@ The map shows from the moment the first view of a match arrives until the match 
 
 ### Terrain and Exploration
 
-The ground is raised from the elevation packs, with the terrain colors, dark hex edges and trees that [../ux-specification.md](../ux-specification.md) describes under Map Look.
+The ground is raised from the elevation packs, with the terrain colors, dark hex edges and terrain hints that [../ux-specification.md](../ux-specification.md) describes under Map Look.
+
+| Terrain | Hint | In a hex | Shows up to camera distance |
+|---|---|---|---|
+| Forest | Trees: a short trunk and two stacked cones, 0.45 to 0.65 units high | 40 | Every distance |
+| Desert | Dunes: a low ridge 1.4 to 1.8 units long, all of a hex facing one wind direction within 15 degrees | 6 | Every distance |
+| Desert | Rocks: a squashed, uneven double pyramid 0.2 to 0.3 units across | 5 | 140 |
+| Plains | Grass tufts: three thin, leaning blades 0.15 to 0.2 units high | 30 | 90 |
+| Arctic | Ice floes: a flat six-sided slab 0.5 to 0.9 units across | 10 | Every distance |
+| Wetlands | Reeds: five thin blades 0.25 to 0.35 units high | 24 | 90 |
+| Urban cells of a match | Blocks: a plain box 0.28 units across and 0.25 to 0.5 units high, on each standing urban cell of an explored hex | At most 24 | Every distance |
+| Coastal, Mountain, land in a Water hex | None | 0 | |
+
+Blocks stand only on a match's map, never in the map proof or a battle, and never on a cell with a city name, an airport or a seaport, on rubble, or inside a coin's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
 
 As in the reference, only an explored hex has its terrain color. A hex is unexplored when fog is on and this seat has never seen it.
 
 | Hex | What shows |
 |---|---|
 | Explored | Its full terrain color, whether or not this seat sees it now. There is no gray fog |
-| Unexplored | A neutral pale land and a dark blue sea, lighter than the explored one, with the relief on both, and nothing else that tells its terrain: no trees, no airport, seaport, city or rubble marks, no fortification ticks, and no terrain chip in the selection panel |
-| Both | Light from a low, warm sun, with the palette's colors unchanged on flat ground. The thin hex edge, the territory borders and home lines that this seat may know, and the selection outline |
+| Unexplored | A neutral pale land and a dark blue sea, lighter than the explored one, with the relief on both, and nothing else that tells its terrain: no hints, no airport, seaport, city or rubble marks, no fortification ticks, and no terrain chip in the selection panel |
+| Both | Light from a low, warm sun with softly blurred shadows, and at the close and closest views a faint contact shading where ground meets ground (valleys and the feet of trees), with the palette's colors unchanged on flat ground. The thin hex edge, the territory borders and home lines that this seat may know, and the selection outline |
 
 With fog off, and while observing every side, every hex is explored. The shape of the water comes from the elevation data's water mask and not from the terrain classes, so it shows on unexplored hexes as a base map's does.
 
 Faint ripples move over the sea at the nearer views (`SeaRipples`): the shader reads one gray noise texture twice, at two scales that drift in opposite directions, and varies the sea's brightness by up to 14% with it. They run at full strength up to 60% of the map's largest camera distance and fade to nothing at 75%, so the global map's wide view has none, because it has no drawing time to spare, and every region opens with them. The minimap has none. The reference has no ripples. They are the user's decision (see Known Deviations).
+
+Each terrain class has a ground material, a pattern that varies the cell's own color around the class's palette color (see Known Deviations). It shows at every distance, fades into its mean at the far views by the texture's mipmaps, and is left out of an unexplored hex, the ground off the map and a hex while T hides the fill. The pattern repeats a whole number of times across a wrapping map's width, so it shows no seam at 180 degrees.
+
+Sea within a quarter of a hex (2.5 world units) of land is lighter: it mixes toward `#3C7BA0` by 0.45 times the square of how close it is to land (`SeaLook`), on explored and unexplored sea alike, so the open sea keeps its colors. A battle gets the band too.
+
+A faint glint of the sun, a narrow highlight on the ripples' slope, shows at the nearer views: full up to 35% of the map's largest camera distance and gone at 50%. The highlight is added as emission and the water's roughness and specular stay as they are, so the sea's colors away from the highlight do not move.
+
+Gentle waves move the sea at the closest view: three sines of 2.3, 3.1 and 4.7 units, at most 0.12 units high in all, raise and lower the water's vertices and tilt its shading, full at camera distance 26 or nearer and gone at 36. They fade out where the water share falls from 0.6 to 0.5, so the coastline stays on flat water, picking ignores them, and coins and lines keep their places. On a world that wraps each wave repeats a whole number of times across its width, so the mesh does not crack at 180 degrees. A mesh coarser than 0.29 units gets the waves in its shading only. The reference has none of the shallow band, the glint or the waves.
+
+A faint haze grows from the middle of the view to its top, where the ground is about 1.5 times as far from the camera as in the middle (`MapHaze`): the ground, the sea, the lines and the hints move toward `#B9C8D6` by 0 at a distance equal to the camera's distance from its target, rising by a smoothstep to the haze's strength at 1.6 times that, and the strength goes from 0.05 at the nearest view to 0.16 at the widest. The coins, stems, names, hex labels and icons, the airport, seaport and city marks, order and sight lines and the playback keep their exact colors, and so do the territory borders, home dashes and the selection, which the terrain shader draws by emission. There is no gray fog (see the table above): this is a distance haze and not fog of war. The map's own shaders draw it and not the engine's fog, because the engine's fog would tint the seat colors too. It is the user's decision (see Known Deviations).
 
 ### Territory
 
@@ -41,7 +64,7 @@ The middle of the dashed line lies 1.5 border widths inside the edge of the hex.
 
 ### Units
 
-Each unit is a coin in its seat's map color, with a white rim and a white type symbol. Neutral's coins are `#141414` with a `#D9D9D9` rim and symbol. Coins face the camera, hover above the ground and cast a shadow on it. Each coin has a shaded edge that shows as a crescent below it, and a pile has one stem from the coin's lower rim down to the ground at that point, with a small disk at its foot, so that a hovering coin is not taken for one on the hex behind it. The stem is the coin's color darkened by 45%, and it fades with the coin and with a last-seen marker.
+Each unit is a coin in its seat's map color, with a white rim and a white type symbol. The symbol stands raised on the face, extruded from the reference's SVG path with a lit band under it, where the coin is at least 44 px across on the screen, and lies flat as the reference's picture below 36 px. Neutral's coins are `#141414` with a `#D9D9D9` rim and symbol. Coins face the camera, hover above the ground and cast a shadow on it. Each coin has a rounded, lit rim, and a shaded edge that shows as a crescent below it. The count badge is 13/36 of the coin's width on the screen, held between 13 and 20 px. A pile has one stem from the coin's lower rim down to the ground at that point, with a small disk at its foot, so that a hovering coin is not taken for one on the hex behind it. The stem is the coin's color darkened by 45%, and it fades with the coin and with a last-seen marker.
 
 - **A pile.** A hex with two or more units shows two overlapping coins, however many units there are. The second coin is a third of a coin's radius to the right of the first and a sixth above it, the reference's 6 and 3 px on the screen, and the second coin and the count keep those places when the camera turns. A bold black number with a white halo at the upper right counts the units that this seat can see in the hex.
 - **The symbol.** A pile shows the symbol of its top unit. A pile of two or more unit types shows the reference's mixed symbol at half size. A pile of two or more owners is gray (`#b0b0b0`) with a `#222222` symbol.
@@ -76,7 +99,7 @@ A fortified hex shows inward ticks on every edge, in the controller's map color,
 ### Selection, Scale, Names and Lines
 
 - **Hex edges.** A thin line of about 1.6 px, equally wide everywhere on the screen and at every zoom but the closest, where it grows with the hexes.
-- **Selection.** A gold ring lies on the ground under every selected stack. The selected hex has an outline in this seat's map color, 2 px wide on each side of the border, and wider close to the ground.
+- **Selection.** A gold ring lies on the ground under every selected stack and pulses slowly, and the stack lifts a little. The player's own coin under the pointer has a thin light outline. The selected hex has an outline in this seat's map color, 2 px wide on each side of the border, and wider close to the ground.
 - **Scale.** A scale in metric and imperial units sits at the middle of the map's bottom edge, 12 px in.
 - **Names and lines.** Place and city names, the coastline, national and state borders, roads and railways, as in the reference's `map-surface.md`. What shows at each zoom, the lines and the names are described below.
 - **Orders and playback.** Lines, reach outlines, flights, shots, marks and dice chips are described in [map-overlays.md](map-overlays.md) and [resolution-playback.md](resolution-playback.md).
@@ -101,7 +124,7 @@ Each kind of line has a narrow core over a wider outline of a contrasting color,
 |---|---|---|---|
 | Coastline | Pale blue `#A8D4EA`, 1.5 px | Dark blue `#0C2740`, 3.4 px | None |
 | National border | Dark plum `#2A2140`, 2.2 px | Cream `#FFF6DC` at 80%, 4.8 px | None. A disputed one has dashes of 2 and gaps of 4 |
-| State border | Dark plum at 95%, 1.1 px | Cream at 45%, 2.6 px | Dashes of 4 and gaps of 3, disputed or not |
+| State border | Dark plum at 95%, 1.1 px | Cream at 60%, 2.6 px | Dashes of 4 and gaps of 3, disputed or not |
 | Road | Cream `#FFF3C8`, 2 px | Dark brown `#3A2410` at 90%, 3.6 px | None |
 | Railway | White, 1.3 px | Near-black `#15171A`, 3 px | Dashes of 5 and gaps of 6 |
 
@@ -128,9 +151,11 @@ The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zo
 
 **Opening view.** A match opens centered on this seat's infantry and armor, or on any of its units when it has neither, as the reference does: the whole map is fitted into the window and the view then zooms in one level. The fit ignores the tilt, with a fifth more room, so that a hex is about 60 px wide on a window of 1,280 by 720, and it stays inside the zoom limits, so the global map opens at its widest zoom. A match that observes every side opens on the middle of the map at the same distance. When an observer's next turn starts by itself, the camera fits the box around the visible units, padded by three hexes, within the same limits. `view=`, `look=` and `turn=` change this ([launch options](../../AGENTS.md#running-the-map)).
 
-**Home** returns to the opening view.
+**Home** glides back to the opening view.
 
-**While the next turn starts by itself.** Once each turn, the camera moves to the middle of the visible units and keeps the player's zoom.
+**The camera glides.** A wheel step, and the plus and minus keys, ease the zoom over 0.18 seconds, and the ground under the pointer, or under the middle of the view for the keys, stays where it is all the while. A step during a glide adds to where that glide was going, so quick steps add up. Home, the end of a Shift-drag, the fit to units, and a press on a Build or Forces row or Next idle unit glide for 0.45 seconds, easing in and out, by the shortest way across the date line and the shorter arc of a turn. A drag, the arrow keys and the start of a Shift-drag stop a glide where the camera is, and Q and E turn it. The opening view, the return from a battle and the console's move stay instant, and a drag stays locked to the pointer with no inertia.
+
+**While the next turn starts by itself.** Once each turn, the camera glides to the box around the visible units, as in the opening view's fit, within the same limits.
 
 **The console.** When it opens or folds, the middle of the view moves to the middle of the map area that is left, at the same zoom.
 
@@ -179,11 +204,25 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 ### The User's Decisions
 
 - **The 3D map itself.** The tilted relief, the terrain colors and dark edges, the terrain hints, the coins and the camera replace the reference's flat map, its paler fills and its flat markers.
+- **The camera glides.** The wheel zoom, Home, the box zoom, the observer's fit and the glide to a Build or Forces row ease over 0.18 to 0.45 seconds. The reference's map sets `zoomAnimation: false` and `inertia: false`, so it moves at once.
+- **A rebalanced palette with ground materials.** Each terrain class has a material: a pattern between a dark and a light color whose mean, in linear light, is the class's palette color (`TerrainMaterials`). The dark color is the mean times one minus the strength and the light one the mean times one plus it, so flat ground, the legend's chips and the minimap keep the palette color. The patterns are straight functions of one tileable noise, so they average to the mean at far views and do not shimmer. The user chose stronger materials that visibly change the ground, which rebalances the palette that the short visual pass left as it was. The reference paints each class in one flat color. The classes stay at least 10 CIE76 units apart from each other and from the unexplored land, and a test holds that. The state border's cream outline went from 45% to 60% so that it still reads on the darker forest, mountain and wetland patterns.
+
+  | Class | Before | Mean now | Pattern, strength, feature size |
+  |---|---|---|---|
+  | Arctic | `#D4E3F0` | `#D4E3F0` | Soft patches, 0.08, 6 |
+  | Coastal | `#A3BB86` | `#B9C49A` | Mottle, 0.12, 2 |
+  | Desert | `#DBAE5E` | `#D9B77A` | Streaks east to west, 0.16, 3 |
+  | Forest | `#4C8A43` | `#3E6B3A` | Mottle, 0.30, 1.2 |
+  | Mountain | `#8A7B6A` | `#8E8376` | Mottle, up to 10% darker on steep slopes, 0.20, 1.5 |
+  | Plains | `#86B05A` | `#A4B46C` | Low fields, 0.18, 4 |
+  | Water (land in a Water hex) | `#A9BCCD` | `#A9BCCD` | Mottle, 0.08, 3 |
+  | Wetlands | `#62A383` | `#5E8F7A` | Low fields, 0.28, 2.5 |
+
 - **Camera keys.** Q, E and Home are new. The zoom keys zoom on the middle of the view, and the wheel toward the pointer.
 - **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#234870`, explored sea is `#15335A`, and unexplored land is `#E8E4D8`. On the screen, lit pale land against unexplored sea measures about 7.6 to 1. The explored sea is dark enough that the darkest seat colors show on it. `TerrainPaletteTests` checks the contrast of the colors.
 - **The direction of symbols.** With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner.
-- **Coins are solid and have a stem.** The reference's marker is a flat circle. Here the coin has a shaded edge and a stem from its lower rim to the ground of its own hex, because a coin that hovers over a tilted map would otherwise look like it stands on the hex behind it.
-- **Light and water.** The sun is a little lower and warmer than before, and faint ripples move over the sea at the nearer views. The reference has neither.
+- **Coins are solid and have a stem.** The reference's marker is a flat circle. Here the coin has a shaded edge, a raised symbol at the nearer views and a stem from its lower rim to the ground of its own hex, because a coin that hovers over a tilted map would otherwise look like it stands on the hex behind it.
+- **Light and water.** The sun is a little lower and warmer than before, faint ripples move over the sea at the nearer views, the sea along coasts is lighter, a faint sun glint shows at the nearer views, gentle waves move the sea at the closest view, and a faint haze lies toward the far edge of the view. The reference has none of these.
 - **Lines under the hex marks, names over the lines.** Coastlines, state borders, roads and railways lie under the hex edges and territory borders. National borders lie over the territory border where the two meet and under the hex edge, because on the Rhine the national border was hard to see under a crimson territory border. Every name lies over every line. Each kind of line has a light and a dark part of its own, with the reference's styles only as a guide (see Readability below).
 - **A thin anchor outline, and an airplane of the same size.** The anchor's pale outline lies outside its blue fill and is thin, because a thick one made the anchor look white. Its picture has a smaller margin, so that the anchor shows at about the airplane's apparent size. The airplane keeps its own thin dark outline.
 - **What shows depends on the size of a hex, not on the window.** The reference's zoom table is used for a map 1,000 px high (`MapZoom.ReferenceHeightPixels`), and the close view switches by the size of the hex in the middle of the view (see Airports, Seaports and Cities), so the same camera distance shows the same lines and names in any window.
@@ -196,11 +235,14 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Home dashes are wider.** They are 0.6 of the border's width with dashes of 3.8 and gaps of 1.7 times their own width, where the reference has 0.5, 2.6 and 1.8. They have no casing, as in the reference: a white one broke up into specks on the sea.
 - **Anchors have a thin pale outline inside a thin dark rim.** The reference's dark outline alone vanished on the dark sea. Its thickness is the user's decision, listed above.
 - **Unexplored hexes have a light gray edge.** A dark edge vanished on pale land under the lighting.
-- **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#A3BB86`), and poleward of it a pale gray-blue (`#A9BCCD`).
-- **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, count and `¤`, where the reference's marker is 36 px at every zoom.
+- **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#B9C49A`), and poleward of it a pale gray-blue (`#A9BCCD`).
+- **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, where the reference's marker is 36 px at every zoom. The count and the `¤` do not grow with it: see the next entry.
+- **Raised symbols.** The reference draws each type's symbol as a flat SVG picture. Here, on a coin 44 px or more across (a camera distance of about 180 or nearer at 1,080 px of height), the symbol is a mesh extruded from the same SVG path, 0.10 of the coin's thickness high, with its sides swept toward the bottom of the picture and shaded from a light at the upper left. Its top is the glyph's color exactly. A coin below 36 px keeps the flat picture, because the details break up. The meshes are built on a worker, and the flat pictures show until they are ready. The user's decision (December 15, 2026). `effects-off=symbols` keeps the flat pictures.
+- **A rounded, lit rim and a badge of 13 to 20 px.** The reference's rim is a flat white stroke and its badge is `bold 13px` on a 36 px marker at every zoom. Here the rim is a rounded ring that takes the sun, so it shows a lit and a darker side, while the coin's face stays unlit so a seat's color shows exactly. The badge keeps Electron's ratio of 13 to 36 of the coin's screen width, held between 13 and 20 px, so it neither swells with the coin nor hides it. Both are the user's decisions (December 15, 2026). `effects-off=rims` brings back the flat rim.
 - **The coastline has its own colors and a dark outline.** The reference draws `6D8EA6` at 1.5 px, which has a contrast of 1.17 with the sea and the pale land here. The line follows the sea as the map draws it, so it can't disagree with it, where the reference draws its own coast data. Its colors and widths are tested to read on all eleven ground colors (`GroundLineStylesTests`).
 - **National borders have their own colors and are wider.** The reference draws `4E6273` at 80% and 1.25 px, which has a contrast of 1.37 with the land here. The border is a dark plum core over a cream outline, so that it reads on every ground, and a ribbon on the relief keeps its width at any slope (`GroundLineStyles`). The global map uses the coarse border level and a region the fine one, as the reference's zoom bands do.
 - **State borders, roads and railways have their own colors.** The reference draws roads as white on black at 75% and railways as black on white, which pass for the grid and the territory borders on this map. Each kind has a light and a dark part and a width of its own, and every two kinds differ in color, dash or width (`GroundLineStylesTests`).
+- **The gold ring pulses, and a selected stack lifts.** See [selection-model.md](selection-model.md), Known Deviations. A lift is a plain height above the resting place (`CoinStack.Lift`) that the stem's top follows (`TokenStem.Of` with a lift), so the same height carries a flying coin.
 - **The gold ring lies on the ground,** because a coin hovers above it and has a rim of its own. It lies over every line and under the airport, seaport and city marks, the names, the labels and the coins, as the hex marks do, so a selected coin covers the ring's near side (`MapDrawOrder.SelectionRings`).
 - **The selected hex's outline** follows the border on both sides of it and is wider than the reference's.
 - **The scale** measures the ground at the middle of the view, because the map is tilted.
@@ -227,7 +269,6 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - The map preview behind the new-game panel is built ([new-game-dialog.md](new-game-dialog.md)). The legend and the build markers are built ([terrain-legend.md](terrain-legend.md), [build-popup.md](build-popup.md)). The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - Place names keep clear of the hex codes, production labels and status icons, but not yet of the build markers, which can cover part of a name.
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
-- The terrain hints other than trees.
 
 ## Open Questions
 
@@ -236,5 +277,5 @@ None.
 ## Code Entry Points
 
 - `AgentWars.Godot/Play`: `MatchMap` and `MapInput`.
-- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader` (which draws the coastline) and the shared `hex_marks.gdshaderinc`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer`, `InfraLayer` and `InspectionLayer`, and `MapDetails` with `GroundLineLayer` (`ground_line.gdshader`) and `PlaceNameLayer` for the lines and names.
-- `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `InfraMarks`, `InfraGlyphs`, `InspectionLayers`, `HexOverlays`, `HexIconLines` and `ProductionLabels` in `Board`, `TerrainPalette`, `MapZoom`, `MapDetailLevel`, `MapDrawOrder` and `GroundLineStyles` in `Map`, `DetailView`, `CloseViewGate`, `CameraPose`, `CoinEdge`, `TokenStem` and `SeaRipples` in `Surface`, the line tiles in `Lines` and the names in `Names`.
+- `AgentWars.Godot/Terrain`: `CameraRig` with `CameraGlider`, `TerrainView` with `terrain.gdshader` (which draws the coastline) and the shared `hex_marks.gdshaderinc`, `sea_look.gdshaderinc`, `ground_materials.gdshaderinc` and `haze.gdshaderinc`, `HintLayer` with `HintMeshes` and `hint.gdshader`, `LookBands`, `LookSwitches`, `MapLighting`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer`, `InfraLayer` and `InspectionLayer`, and `MapDetails` with `GroundLineLayer` (`ground_line.gdshader`) and `PlaceNameLayer` for the lines and names.
+- `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `UrbanSpots`, `UrbanBlockChanges`, `InfraMarks`, `InfraGlyphs`, `InspectionLayers`, `HexOverlays`, `HexIconLines` and `ProductionLabels` in `Board`, `TerrainPalette`, `TerrainMaterials`, `MapHaze`, `MapLookBands`, `MapZoom`, `MapDetailLevel`, `MapDrawOrder` and `GroundLineStyles` in `Map`, `DetailView`, `CloseViewGate`, `CameraPose`, `CoinEdge`, `TokenStem`, `SeaRipples`, `SeaLook`, `ShoreDistanceGrid`, `HintKinds`, `HintPlacement`, `GroundDetail`, `TileableNoise` and `CameraGlide` in `Surface`, the line tiles in `Lines` and the names in `Names`.

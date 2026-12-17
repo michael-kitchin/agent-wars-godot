@@ -11,6 +11,7 @@ using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Build;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Selection;
+using AgentWars.Presentation.Surface;
 using AgentWars.Presentation.Tooltips;
 using Godot;
 
@@ -73,6 +74,15 @@ internal sealed class BuildHost
     /// <summary>Whether this host is replacing its own popup, so a close it causes is not a close by the player.</summary>
     private bool _replacing;
 
+    /// <summary>Holds the step whose popup opens once the camera glide ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: A popup opened from the Build tab must open where its hex ends, after the camera glide.</para>
+    /// <para>When to use: Begun by a listed open, followed on each view, polled each frame and dropped by any other press or close.</para>
+    /// <para>Expected outcome: A wait whose least time is the glide's length.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ListedPopupWait _wait = new(CameraGlide.FitSeconds);
+
     /// <summary>The last state of the markers' visibility.</summary>
     private bool _hidden = true;
 
@@ -124,7 +134,7 @@ internal sealed class BuildHost
 
     /// <summary>Takes a new view.</summary>
     /// <remarks>
-    /// <para>Purpose: Rebuilds the seat's context, drops hexes the seat lost, and draws an open popup again.</para>
+    /// <para>Purpose: Rebuilds the seat's context, drops hexes the seat lost, keeps a listed popup waiting for the hexes left, and draws an open popup again.</para>
     /// <para>When to use: Each time a view is shown.</para>
     /// <para>Expected outcome: The markers and the popup match the view.</para>
     /// <para>Exceptions: None.</para>
@@ -144,6 +154,11 @@ internal sealed class BuildHost
         if (pruned is { Kind: BuildStepKind.OneHex or BuildStepKind.Close })
         {
             _template = [];
+        }
+
+        if (_wait.Follow(pruned, view.Phase == MatchPhase.Planning, _selection.Choose))
+        {
+            pruned = null;
         }
 
         if (pruned is { Kind: BuildStepKind.Close } || (view.Phase != MatchPhase.Planning && _shown is not null && !_playing()))
@@ -171,12 +186,78 @@ internal sealed class BuildHost
 
     /// <summary>Follows the camera.</summary>
     /// <remarks>
-    /// <para>Purpose: Shows or hides the markers as the zoom changes and as dice chips come and go.</para>
+    /// <para>Purpose: Shows or hides the markers as the zoom changes and as dice chips come and go, and opens a listed popup once the camera has glided to its hex.</para>
     /// <para>When to use: Each frame.</para>
     /// <para>Expected outcome: The markers are current.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Tick() => Refresh(false);
+    /// <param name="delta">The frame's time in seconds.</param>
+    public void Tick(double delta)
+    {
+        OpenWhenSettled(delta);
+        Refresh(false);
+    }
+
+    /// <summary>The hexes where the seat can hire.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Build tab lists them under its Hire filter.</para>
+    /// <para>When to use: When the tab's model is made.</para>
+    /// <para>Expected outcome: The set that the Hire markers use.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<HexCell> HireHexes => _hires.Hexes;
+
+    /// <summary>Opens the popup of some hexes once the camera has glided there.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Build tab sends the camera to a hex and wants its popup there. One hex opens the build popup or, for a hire-only hex, the hire popup, and several open the multi-hex popup seeded from the first.</para>
+    /// <para>When to use: After the tab starts the camera glide.</para>
+    /// <para>Expected outcome: The hexes are selected at once, and the popup opens when the hex's screen point is still. Nothing happens without a view or during playback.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hexes">The hexes, in the order to keep.</param>
+    public void OpenListed(ImmutableArray<HexCell> hexes)
+    {
+        if (_view is null || _playing())
+        {
+            return;
+        }
+
+        CloseOwn();
+        BuildStep step = _selection.Choose(hexes);
+        Refresh(true);
+        if (step.Kind != BuildStepKind.Close)
+        {
+            _wait.Begin(step);
+        }
+    }
+
+    /// <summary>Opens the waiting popup when the glide is over.</summary>
+    /// <remarks>
+    /// <para>Purpose: The popup layer places a popup at a fixed point, so the popup waits for the glide's length and for the hex to stand still.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The popup opens at the hex's point and the wait ends. Playback, no waiting step or a missing anchor drops the wait.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The frame's time in seconds.</param>
+    private void OpenWhenSettled(double delta)
+    {
+        if (_wait.Waiting is not { Anchor: { } anchor } || _playing())
+        {
+            _wait.Drop();
+            return;
+        }
+
+        Vector2? at = _markers.ScreenOf?.Invoke(anchor);
+        if (_wait.Poll(at is { } point ? (point.X, point.Y) : null, delta) is not { } step || at is not { } where)
+        {
+            return;
+        }
+
+        _at = where;
+        SeedTemplate(step);
+        Show(step, _at);
+        Refresh(true);
+    }
 
     /// <summary>Closes the popup when it is the build popup.</summary>
     /// <remarks>
@@ -203,6 +284,7 @@ internal sealed class BuildHost
             return;
         }
 
+        _wait.Drop();
         BuildStep step = _selection.Click(cell, shift, _shown is not null, hex => BuildMarkers.IsBuildHex(_context, hex));
         if (step.Kind == BuildStepKind.Close)
         {
@@ -374,13 +456,17 @@ internal sealed class BuildHost
             return;
         }
 
-        string? naming = SelectionPlaceName(cell);
+        string? naming = AgentWars.Presentation.Panels.SelectionPlace.Name(_context, cell);
         string? code = _context.Codes.GetValueOrDefault(cell);
         int turn = _view.TurnNumber;
         HirePanelModel? hire = _hires.Panel(cell, code, naming);
         if (!BuildMarkers.IsBuildHex(_context, cell))
         {
-            ShowHireOnly(cell, hire, at, turn);
+            _replacing = true;
+            _popups.Open(HirePopups.Alone(hire, CloseOwn, edit => Send(edit, turn)), at, false);
+            _replacing = false;
+            _shown = cell;
+            _many = false;
             return;
         }
 
@@ -405,40 +491,6 @@ internal sealed class BuildHost
         popup.CountEntered += (row, text) => Send(BuildQueueChange.SetCount(model, row, text), turn);
         popup.RemovePressed += row => Send(BuildQueueChange.Remove(model, row), turn);
         popup.KeepChanged += on => Send(BuildQueueChange.Keep(model, on), turn);
-        _replacing = true;
-        _popups.Open(popup, at, false);
-        _replacing = false;
-        _shown = cell;
-        _many = false;
-    }
-
-    /// <summary>Names a hex for the popup's first line.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference shows the hex's name under its code.</para>
-    /// <para>When to use: By <see cref="ShowOne"/>.</para>
-    /// <para>Expected outcome: The place line, or null when the hex has no name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="cell">The hex.</param>
-    private string? SelectionPlaceName(HexCell cell) =>
-        _context is null ? null : string.Concat(AgentWars.Presentation.Panels.SelectionPlace.Caption(_context, cell).Select(run => run.Text)) is { Length: > 0 } text ? text : null;
-
-    /// <summary>Opens the popup of a hex that only hires.</summary>
-    /// <remarks>
-    /// <para>Purpose: A hex that the seat cannot build on opens the hire panel alone, with no tabs.</para>
-    /// <para>When to use: When a Hire marker is pressed, and when a view arrives while its popup is open.</para>
-    /// <para>Expected outcome: The popup is open for the hex, or shows the failure note when there is no panel.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="cell">The hex.</param>
-    /// <param name="hire">The panel's model, or null.</param>
-    /// <param name="at">Where to open it.</param>
-    /// <param name="turn">The turn of the view.</param>
-    private void ShowHireOnly(HexCell cell, HirePanelModel? hire, Vector2 at, int turn)
-    {
-        var popup = new HirePopup(hire);
-        popup.CloseRequested += CloseOwn;
-        popup.EditMade += edit => Send(edit, turn);
         _replacing = true;
         _popups.Open(popup, at, false);
         _replacing = false;
@@ -474,6 +526,7 @@ internal sealed class BuildHost
     /// </remarks>
     private void CloseOwn()
     {
+        _wait.Drop();
         _selection.Clear();
         _template = [];
         _many = false;
@@ -503,6 +556,7 @@ internal sealed class BuildHost
         _shown = null;
         _many = false;
         _template = [];
+        _wait.Drop();
         _selection.Clear();
         Refresh(true);
     }

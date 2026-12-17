@@ -1,0 +1,56 @@
+namespace AgentWars.Presentation.Map;
+
+/// <summary>One of the map's visual effects that can be switched off for measuring.</summary>
+/// <remarks>
+/// <para>Purpose: Each effect of the map's look (terrain, lighting, camera and units) costs frame time, and a run of two builds differs by more than one effect costs. Naming the effects lets <c>effects-off=</c> leave one out of the same build.</para>
+/// <para>When to use: Parsed from the launch option, and asked through the client's switches wherever an effect is made.</para>
+/// <para>Expected outcome: The lower-case name of each member is the name in the option.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public enum LookEffect
+{
+    /// <summary>The terrain hints other than trees.</summary>
+    Hints,
+
+    /// <summary>The small blocks on standing urban cells.</summary>
+    Blocks,
+
+    /// <summary>The lighter band of shallow water along coasts.</summary>
+    Shallow,
+
+    /// <summary>The sun's glint on the water.</summary>
+    Glint,
+
+    /// <summary>The waves at the closest view.</summary>
+    Waves,
+
+    /// <summary>The better shadows.</summary>
+    Shadows,
+
+    /// <summary>Screen-space ambient occlusion.</summary>
+    Ssao,
+
+    /// <summary>The ground materials.</summary>
+    Materials,
+
+    /// <summary>The haze toward the far edge of the view.</summary>
+    Haze,
+
+    /// <summary>The coins' rounded, lit rim.</summary>
+    Rims,
+
+    /// <summary>The raised symbols of the coins, which are flat pictures when it is off.</summary>
+    Symbols,
+
+    /// <summary>The motion of the combat and loss marks.</summary>
+    MarkMotion,
+
+    /// <summary>The lost coins' flash, shrink, sink and burst.</summary>
+    LostCoins,
+
+    /// <summary>The slow flow of march and ferry lines.</summary>
+    RouteFlow,
+
+    /// <summary>The warm-up of the coins behind the loading screen.</summary>
+    Warmup,
+}
