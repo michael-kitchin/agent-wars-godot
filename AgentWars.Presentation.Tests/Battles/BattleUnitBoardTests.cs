@@ -88,4 +88,23 @@ public sealed class BattleUnitBoardTests
             Assert.Equal(type, TacticalLossIds.Encode(id).Type);
         }
     }
+
+    /// <summary>A battle whose first view is at a late beat with another shape and a Neutral side builds a board at once.</summary>
+    [Fact]
+    public void ALateFirstViewWithANeutralSideBuildsABoard()
+    {
+        SubUnitId garrison = BattleSamples.Sub(1, UnitType.Infantry, 9, 2);
+        BattleView view = BattleSamples.View(9, BattleSamples.Row(garrison, BattleSamples.Cells[2])) with
+        {
+            Opposing = AgentWars.Core.State.Owner.Neutral,
+            Shape = BattleShape.WithHuman,
+            QuietBeatStreak = 2,
+        };
+
+        BattleUnitBoard board = BattleUnitBoard.Create(view, null, NoAi);
+
+        Assert.Single(board.Piles);
+        Assert.True(board.IsMirrored(AgentWars.Core.State.Owner.Neutral));
+        Assert.Equal(10, BattleOutcome.After(view, new AgentWars.Core.Battles.Beats.BeatPlayback()).Beat);
+    }
 }

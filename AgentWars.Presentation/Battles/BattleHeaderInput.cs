@@ -1,0 +1,48 @@
+using AgentWars.Core.State;
+
+namespace AgentWars.Presentation.Battles;
+
+/// <summary>What the battle header is told.</summary>
+/// <remarks>
+/// <para>Purpose: Holds the facts of the header, taken from the newest battle view and from the newest world view, so that the model has no source of its own and keeps no state from the opening.</para>
+/// <para>When to use: Built by the screen each time a beat, the stage or the world view changes.</para>
+/// <para>Expected outcome: Plain values. The counts are what the viewer sees, and during a playback they are those from before the beat.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Code">The world hex's code, or null when unknown.</param>
+/// <param name="Caption">The hex's name as the world map's texts build it, or empty.</param>
+/// <param name="Beat">The beat number. During a playback it is the next beat's.</param>
+/// <param name="BeatLimit">The beat limit of the match, or null for unlimited.</param>
+/// <param name="AiOnly">Whether the battle is between AI seats only.</param>
+/// <param name="Playing">Whether a beat plays back.</param>
+/// <param name="QuietStreak">The quiet beats in a row.</param>
+/// <param name="Ended">Whether the battle has ended.</param>
+/// <param name="DateText">The date of the match, or empty.</param>
+/// <param name="GarrisonDefends">Whether the opposing side is Neutral.</param>
+/// <param name="WeatherWord">The weather word, or null when the weather bonus is off or the weather is unknown.</param>
+/// <param name="WeatherIcon">The weather icon's name, or null.</param>
+/// <param name="Lead">The lead party.</param>
+/// <param name="Opposing">The opposing party.</param>
+/// <param name="LeadName">The display name of the lead party.</param>
+/// <param name="OpposingName">The display name of the opposing party.</param>
+/// <param name="LeadCount">The lead party's sub-units, carried ones included.</param>
+/// <param name="OpposingCount">The opposing party's sub-units, carried ones included.</param>
+public sealed record BattleHeaderInput(
+    string? Code,
+    string Caption,
+    int Beat,
+    int? BeatLimit,
+    bool AiOnly,
+    bool Playing,
+    int QuietStreak,
+    bool Ended,
+    string DateText,
+    bool GarrisonDefends,
+    string? WeatherWord,
+    string? WeatherIcon,
+    Owner Lead,
+    Owner Opposing,
+    string LeadName,
+    string OpposingName,
+    int LeadCount,
+    int OpposingCount);
