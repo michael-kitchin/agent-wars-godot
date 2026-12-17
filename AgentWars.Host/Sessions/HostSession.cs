@@ -286,7 +286,7 @@ public sealed class HostSession
             _cycle.StartConsultations(stop.Token);
             while (!_match.IsEnded)
             {
-                // A battle whose parties all commit at once plays beat after beat without reading an event, so the loop checks for the stop itself.
+                // A battle whose parties all commit at once, as between scripted seats in the console, plays beat after beat without reading an event, so the loop checks for the stop itself.
                 stop.Token.ThrowIfCancellationRequested();
                 if (_cycle.Resume(stop.Token))
                 {

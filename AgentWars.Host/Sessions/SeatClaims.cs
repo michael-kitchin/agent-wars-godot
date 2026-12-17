@@ -143,6 +143,26 @@ internal sealed class SeatClaims(SeatList seats)
         return seat.Kind == SeatKind.Human && !_holders.ContainsKey(seat.Id);
     }
 
+    /// <summary>Tells whether a battle waits for one of its human parties to come back.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle with a human party pauses while every human party's seat is vacant, so that a player who dropped can reclaim the seat and carry on. A vacant party beside a seated human party misses its beats instead.</para>
+    /// <para>When to use: Before a beat is played, and when a view is sent.</para>
+    /// <para>Expected outcome: True when the battle has at least one human party and none of them is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle in progress, or null.</param>
+    public bool BattleWaitsForReturn(Battle? battle)
+    {
+        GameLog.Trace("Checking whether battle {0} waits for a human party", battle?.Id);
+        if (battle is null)
+        {
+            return false;
+        }
+
+        Seat[] humans = [.. seats.Seats.Where(seat => seat.Kind == SeatKind.Human && battle.IsParty(Owner.Of(seat.Id)))];
+        return humans.Length > 0 && humans.All(IsVacant);
+    }
+
     /// <summary>Lists the public status of every seat.</summary>
     /// <remarks>
     /// <para>Purpose: Tells every client who is vacant, planning, Ready, in the battle or waiting for it. A seat's kind comes from the seat list and never from the state.</para>

@@ -176,7 +176,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 | §10 | A human battle has no model bail-out; the exit control is the player's | Kept. Any human party may exit, and a model-led party in a battle with a human has no `exitBattle` |
 | §12.1 | A battle is offered to the human when their hex holds exactly one other owner; AI-only battles run only while no human is playing | Each human who plays is offered the contested hexes it sees where it meets exactly one other owner that the option allows and a battle can be placed. Humans answer one at a time, in seat order, and a hex that a battle has claimed drops out. AI-only battles run only while no human plays |
 | §12.3 | Placement when "the controller is the human or the opposing party" | Any party of the battle. Two human seats are lead and opposing by seat order, as two AI seats are |
-| §12.6 | The lead seat acts "in the human seat's place" in an AI-only beat | Unchanged for AI-only beats. Otherwise every human party commits its own orders, a model-led party is consulted, and a vacant seat commits none, so the battle does not wait for it |
+| §12.6 | The lead seat acts "in the human seat's place" in an AI-only beat | Unchanged for AI-only beats. Otherwise every human party commits its own orders, a model-led party is consulted, and a vacant seat commits none, so the battle does not wait for it. A battle whose human parties have all dropped waits until one reclaims its seat (port rule for several humans, [multiplayer-v1.md](multiplayer-v1.md)) |
 | §12.8, §12.9 | "Human voluntary exit" | Exit by any human party. It ends the battle at once unless some human party has already committed the beat |
 | §14 | The player picks the win rule | The host seat picks |
 

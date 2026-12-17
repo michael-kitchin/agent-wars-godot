@@ -23,6 +23,15 @@ public sealed record SeatViewUpdate(MatchView View, ImmutableArray<SeatStatus> S
     /// </remarks>
     public bool CanChangeOptions { get; init; }
 
+    /// <summary>Whether the battle in progress waits for a human party to come back.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle whose human parties have all dropped plays no beat until one of them reclaims its seat, and every client shows it as waiting.</para>
+    /// <para>When to use: Read it with each view.</para>
+    /// <para>Expected outcome: True only while a battle is in progress and every human party's seat is vacant.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool BattlePaused { get; init; }
+
     /// <summary>The birth records of the units and casualties that the view names.</summary>
     /// <remarks>
     /// <para>Purpose: A human player reads the Bonuses tooltip of every unit it sees, and of a casualty in the turn summary.</para>

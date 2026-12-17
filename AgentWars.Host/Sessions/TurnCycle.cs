@@ -210,7 +210,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
     /// <summary>Plays the parts of a battle that need no player.</summary>
     /// <remarks>
-    /// <para>Purpose: With no observer attached and none awaited, as in the console, the offer of an all-AI turn is fought and each beat between scripted seats is played at once. A model-led seat, a human and an observer decide for themselves, through their own calls.</para>
+    /// <para>Purpose: With no observer attached and none awaited, as in the console, the offer of an all-AI turn is fought and each beat between scripted seats is played at once. A model-led seat, a human and an observer decide for themselves, through their own calls. A vacant human party misses its beats while another human party holds its seat, and the battle pauses while none does.</para>
     /// <para>When to use: By <see cref="Resume"/>, after every event.</para>
     /// <para>Expected outcome: True when it answered an offer or played a beat, so that the loop checks again. The match file holds the state after each.</para>
     /// <para>Exceptions: None.</para>
@@ -245,9 +245,15 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             }
         }
 
+        if (Paused())
+        {
+            // No beat is played until a human party reclaims its seat, and the loop reads its queue meanwhile.
+            return moved;
+        }
+
         foreach (SeatId seat in battles.Parties.Where(seat => parts.Claims.EveryHumanSeatWasClaimed && !IsAi(seat) && !battles.HasPlan(seat) && parts.Claims.IsVacant(parts.Seats.Seats.First(row => row.Id == seat))))
         {
-            // A vacant human misses its beats with empty orders, and the battle does not wait for it.
+            // A vacant human beside a seated human party misses its beats with empty orders, and the battle does not wait for it.
             battles.CommitBeat(seat, BeatOrders.None);
             moved = true;
         }
@@ -266,6 +272,28 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         SendViews();
         return true;
     }
+
+    /// <summary>Tells whether the battle waits for a human party to come back, and logs each change.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle whose human parties have all dropped pauses until one of them reclaims its seat, so the player can carry on, and the session reads its queue meanwhile instead of playing empty beats.</para>
+    /// <para>When to use: By <see cref="PlayBattle"/>, before the vacant parties' beats are committed.</para>
+    /// <para>Expected outcome: True while it waits. The pause and the return are each logged once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool Paused()
+    {
+        bool paused = parts.Claims.BattleWaitsForReturn(parts.Match.State.Battle);
+        if (paused != _paused)
+        {
+            _paused = paused;
+            GameLog.Info(paused ? "The battle on turn {0} waits for a human party to return" : "The battle on turn {0} no longer waits for a human party", parts.Match.State.TurnNumber);
+        }
+
+        return paused;
+    }
+
+    /// <summary>Tells whether the battle was waiting for a human party when last checked.</summary>
+    private bool _paused;
 
     /// <summary>Takes the orders of a model-led party into the beat.</summary>
     /// <remarks>

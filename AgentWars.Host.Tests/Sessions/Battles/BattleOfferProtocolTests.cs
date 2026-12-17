@@ -135,7 +135,7 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
     /// <remarks>
     /// <para>Purpose: A vacant seat must not hold the turn.</para>
     /// <para>When to use: Run by the test runner.</para>
-    /// <para>Expected outcome: The match reaches turn 2 with no battle.</para>
+    /// <para>Expected outcome: The match passes turn 1 with no battle.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="name">The transport.</param>
@@ -150,7 +150,8 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
 
         await client.DisposeAsync();
 
-        await harness.WaitUntilAsync(() => harness.Match.State.TurnNumber == 2);
+        // The vacant seat holds no later turn either, so the match may already have run past turn 2.
+        await harness.WaitUntilAsync(() => harness.Match.State.TurnNumber >= 2);
         Assert.Null(harness.Match.State.Battle);
     }
 
@@ -167,7 +168,7 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
     [InlineData(false)]
     public async Task ALocalObserverFightsOrIgnoresTheOfferBetweenAiSeats(bool fight)
     {
-        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, prepare: opening => BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.Balanced, 30, HumanBattles.Off), 1, 2));
+        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, waitsForObserver: true, prepare: opening => BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.Balanced, 30, HumanBattles.Off), 1, 2));
         TestClient observer = await harness.ConnectLocalClientAsync();
         await observer.SendAsync(new ObserveRequest(null));
         await observer.SendAsync(new ReadyRequest(1, OrderSet.Empty));

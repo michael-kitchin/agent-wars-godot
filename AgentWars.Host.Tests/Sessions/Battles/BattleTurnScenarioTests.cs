@@ -111,7 +111,7 @@ public sealed class BattleTurnScenarioTests(MapFixture maps) : IClassFixture<Map
     [Fact]
     public async Task AnObserverWhoIgnoresTheOfferStillResolvesTheTurn()
     {
-        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, prepare: opening =>
+        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, waitsForObserver: true, prepare: opening =>
             BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.Balanced, 30, HumanBattles.Off), 1, 2));
         TestClient observer = await harness.ConnectLocalClientAsync();
         await observer.SendAsync(new ObserveRequest(null));

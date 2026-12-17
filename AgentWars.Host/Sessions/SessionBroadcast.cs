@@ -45,11 +45,17 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         }
     }
 
-    /// <summary>The battle and beat that clients were last told of.</summary>
-    private (BattleId Id, int Beat, string Cargo)? _told;
-
     /// <summary>The battle clients were last told of, kept for its end.</summary>
     private Battle? _toldBattle;
+
+    /// <summary>The battle, beat, cargo and viewer that each client that sees the hex was last sent.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client gets the battle when it changes, and also when it first holds a seat or observes during a battle, as a player who reclaims a party's seat does.</para>
+    /// <para>When to use: By <see cref="SendBattle"/>.</para>
+    /// <para>Expected outcome: Cleared when the battle ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<ClientConnection, (BattleId Id, int Beat, string Cargo, SeatId? Viewer)> _told = [];
 
     /// <summary>The battle each client that does not see its hex was last told of.</summary>
     /// <remarks>
@@ -63,8 +69,8 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// <summary>Sends the battle in progress, and the end of one that has passed, by what each viewer may see.</summary>
     /// <remarks>
     /// <para>Purpose: A party and a watcher who sees the hex get the view and the beat's playback. Any other client gets only the notice of the sides and continents, and the end. Fog stays out of a battle, and a hidden hex stays hidden.</para>
-    /// <para>When to use: After every change that clients can see. It sends nothing when no battle has changed.</para>
-    /// <para>Expected outcome: One update to each client that sees the hex for each new beat, battle start, battle end and slot edit, and to any other client with a role one update at the start, or when it stops seeing the hex, and one at the end. The update of a slot edit carries no playback.</para>
+    /// <para>When to use: After every change that clients can see. It sends nothing to a client that already has the battle as it is.</para>
+    /// <para>Expected outcome: One update to each client that sees the hex for each new beat, battle start, battle end and slot edit, and when it first holds a seat or observes during the battle, and to any other client with a role one update at the start, or when it stops seeing the hex, and one at the end. The update of a slot edit carries no playback.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void SendBattle()
@@ -73,24 +79,27 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         if (_toldBattle is { } passed && (now is null || now.Id != passed.Id))
         {
             SendEnd(passed);
-            _told = null;
             _toldBattle = null;
+            _told.Clear();
             _noticed.Clear();
         }
 
-        string cargo = now is null ? string.Empty : string.Join(',', now.SubUnits.Where(unit => unit.EmbarkedOn is not null).Select(unit => $"{unit.Id}>{unit.EmbarkedOn}"));
-        if (now is null || _told == (now.Id, now.Beat, cargo))
+        if (now is null)
         {
             return;
         }
 
-        // A slot edit changes who rides on what within a beat, and every party must see it before it commits. The beat's playback is not sent again.
-        bool sameBeat = _told is { } before && before.Id == now.Id && before.Beat == now.Beat;
-        _told = (now.Id, now.Beat, cargo);
         _toldBattle = now;
-        BeatPlayback? playback = !sameBeat && match.Battles.LastBeat is { } last && last.Battle == now.Id ? last.Playback : null;
+        string cargo = string.Join(',', now.SubUnits.Where(unit => unit.EmbarkedOn is not null).Select(unit => $"{unit.Id}>{unit.EmbarkedOn}"));
+        BeatPlayback? last = match.Battles.LastBeat is { } beat && beat.Battle == now.Id ? beat.Playback : null;
         foreach ((SeatId? viewer, ClientConnection client) in Audience())
         {
+            var key = (now.Id, now.Beat, cargo, viewer);
+            if (_told.TryGetValue(client, out var before) && before == key)
+            {
+                continue;
+            }
+
             if (BattleViews.For(match.Map, match.State, viewer) is not { } sight)
             {
                 continue;
@@ -102,6 +111,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
             }
             else if (_noticed.TryGetValue(client, out BattleId noticed) && noticed == now.Id)
             {
+                _told[client] = key;
                 continue;
             }
             else
@@ -109,6 +119,10 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
                 _noticed[client] = now.Id;
             }
 
+            // A slot edit changes who rides on what within a beat, and every party must see it before it commits. The beat's playback is not sent again.
+            bool sameBeat = _told.TryGetValue(client, out var told) && told.Id == now.Id && told.Beat == now.Beat;
+            _told[client] = key;
+            BeatPlayback? playback = sameBeat ? null : last;
             client.Send(new BattleUpdate(sight.View, sight.Notice, BattleViews.PlaybackFor(match.Map, match.State, now, viewer, playback)));
         }
     }
@@ -198,7 +212,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     public SeatViewUpdate SeatView(SeatId seat, ImmutableArray<SeatStatus> statuses)
     {
         MatchView view = match.ViewFor(seat);
-        return new(view, statuses) { CanChangeOptions = options.MayChange(seat), Births = match.Births.For(match.Map, match.State, view, seat) };
+        return new(view, statuses) { CanChangeOptions = options.MayChange(seat), BattlePaused = claims.BattleWaitsForReturn(match.State.Battle), Births = match.Births.For(match.Map, match.State, view, seat) };
     }
 
     /// <summary>Makes the view update for an observer.</summary>
@@ -214,7 +228,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     public ObserverViewUpdate ObserverViewFor(ClientConnection client, SeatId? viewAs, ImmutableArray<SeatStatus> statuses)
     {
         MatchView view = ObserverView(viewAs);
-        return new(view, viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client), client.IsLocal), Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, view, viewAs) };
+        return new(view, viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client), client.IsLocal), BattlePaused = claims.BattleWaitsForReturn(match.State.Battle), Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, view, viewAs) };
     }
 
     /// <summary>Lists each seat's last report for an observer of every side.</summary>
