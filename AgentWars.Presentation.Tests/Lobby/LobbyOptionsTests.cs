@@ -68,6 +68,37 @@ public sealed class LobbyOptionsTests
         Assert.Equal(BattleSettings.Off, (LobbyOptions.Default with { BeatLimit = 50 }).ToMatchSettings().Battles);
     }
 
+    /// <summary>A match with a human seat gets no AI-only battles, and the choice stays.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only an observer answers a battle between AI seats, so a human seat's match would wait for ever.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Off with a human seat, and the chosen mode with none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMatchWithAHumanSeatHasNoAiOnlyBattles()
+    {
+        LobbyOptions chosen = LobbyOptions.Default with { AiOnlyBattles = AiOnlyBattles.Random, BeatLimit = 40 };
+
+        Assert.Equal(BattleSettings.Off, chosen.ToMatchSettings(false).Battles);
+        Assert.Equal(new BattleSettings(AiOnlyBattles.Random, 40, HumanBattles.Off), chosen.ToMatchSettings(true).Battles);
+    }
+
+    /// <summary>The choices of AI-only battles and the beat limit read as the reference reads them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order and the words of the two lists, and Unlimited last.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Default first and None last, and the limits with no limit last.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBattleChoicesReadAsTheReferenceReadsThem()
+    {
+        Assert.Equal(["Default", "Unbalanced", "Random", "None"], LobbyOptionTexts.AiOnlyModes.Select(AiOnlyBattleModes.Label));
+        Assert.Equal(["20 beats", "30 beats", "40 beats", "50 beats", "100 beats", "Unlimited"], LobbyOptionTexts.BeatLimits.Select(LobbyOptionTexts.BeatLimitLabel));
+        Assert.Equal(BattleSettings.Off, LobbyOptions.Default.ToMatchSettings().Battles);
+    }
+
     /// <summary>A chosen mode and limit reach the match settings with no battle for a human.</summary>
     /// <remarks>
     /// <para>Purpose: AI-only battles are the only battles that the client can show.</para>

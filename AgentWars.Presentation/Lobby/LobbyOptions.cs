@@ -169,12 +169,23 @@ public sealed record LobbyOptions
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <returns>The settings.</returns>
-    public MatchSettings ToMatchSettings() =>
+    public MatchSettings ToMatchSettings() => ToMatchSettings(true);
+
+    /// <summary>Makes the match settings for a match with or without a human seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only an observer answers a battle between AI seats, so a match with a human seat gets no AI-only battles, whatever the choice.</para>
+    /// <para>When to use: When Start is pressed.</para>
+    /// <para>Expected outcome: As <see cref="ToMatchSettings()"/>, with battles off when nobody observes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="observing">Whether every seat is AI, so that the player observes.</param>
+    /// <returns>The settings.</returns>
+    public MatchSettings ToMatchSettings(bool observing) =>
         new(Size, VictorySettings.ForRequest(Rule, TurnLimit), FogOfWar)
         {
             Bonuses = new MatchBonuses(Origin, Terrain, Weather, Tech, StartMonth),
             Diplomacy = DiplomacySettings.Default with { AiMessages = AiMessages, Agreements = Agreements },
-            Battles = AiOnlyBattles == AiOnlyBattles.None ? BattleSettings.Off : new BattleSettings(AiOnlyBattles, BeatLimit, HumanBattles.Off),
+            Battles = !observing || AiOnlyBattles == AiOnlyBattles.None ? BattleSettings.Off : new BattleSettings(AiOnlyBattles, BeatLimit, HumanBattles.Off),
         };
 
     /// <summary>Gives the nickname for the human seat.</summary>

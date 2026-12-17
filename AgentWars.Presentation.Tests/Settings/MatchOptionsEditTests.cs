@@ -155,8 +155,9 @@ public sealed class MatchOptionsEditTests
         Assert.Equal("These are the settings in force. Only the host seat can change them.", other.Note);
         Assert.DoesNotContain(other.Sections.SelectMany(section => section.Rows), row => row.IsOpen);
         Assert.DoesNotContain(host.Sections.SelectMany(section => section.Rows), row => row.IsOpen && row.Field is null);
-        Assert.Equal("AI-only battles is not available in this version.", Row(host, "AiOnlyBattles").Tip);
-        Assert.Equal("Beat limit is not available in this version.", Row(host, "BeatLimit").Tip);
+        Assert.Equal(AgentWars.Presentation.Lobby.LobbyOptionTexts.AiOnlyBattlesTip, Row(host, "AiOnlyBattles").Tip);
+        Assert.Equal(("None", "Unlimited"), (Row(host, "AiOnlyBattles").Value, Row(host, "BeatLimit").Value));
+        Assert.Equal(AgentWars.Presentation.Lobby.LobbyOptionTexts.BeatLimitTip, Row(host, "BeatLimit").Tip);
         Assert.Equal("Sight cues is not available in this version.", Row(host, "SightCues").Tip);
     }
 

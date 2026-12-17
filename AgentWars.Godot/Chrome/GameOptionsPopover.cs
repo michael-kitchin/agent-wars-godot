@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
@@ -51,6 +52,12 @@ internal sealed partial class GameOptionsPopover : PanelContainer
 
     /// <summary>The fog of war box.</summary>
     private CheckBox _fog = null!;
+
+    /// <summary>The AI-only battles picker.</summary>
+    private OptionPick<AiOnlyBattles>? _modePick;
+
+    /// <summary>The beat limit list.</summary>
+    private OptionButton _beatLimit = null!;
 
     /// <summary>The victory rule's picker.</summary>
     private OptionPick<VictoryRule>? _rulePick;
@@ -181,6 +188,38 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         }
 
         _limit.Disabled = !limited;
+        _modePick!.Set(options.AiOnlyBattles);
+        SyncBeatLimit(options);
+    }
+
+    /// <summary>Fills the beat limit list for the mode.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no AI-only battles the list shows Unlimited and is off, and the limit chosen before is kept in the options for when a mode is chosen again.</para>
+    /// <para>When to use: When the options change.</para>
+    /// <para>Expected outcome: The list shows the limits with the chosen one, or Unlimited alone and disabled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="options">The options.</param>
+    private void SyncBeatLimit(LobbyOptions options)
+    {
+        bool on = options.AiOnlyBattles != AiOnlyBattles.None;
+        _beatLimit.Clear();
+        if (on)
+        {
+            foreach (int? beats in LobbyOptionTexts.BeatLimits)
+            {
+                _beatLimit.AddItem(LobbyOptionTexts.BeatLimitLabel(beats));
+            }
+
+            _beatLimit.Selected = Math.Max(LobbyOptionTexts.BeatLimits.IndexOf(options.BeatLimit), 0);
+        }
+        else
+        {
+            _beatLimit.AddItem(LobbyOptionTexts.Unlimited);
+            _beatLimit.Selected = 0;
+        }
+
+        _beatLimit.Disabled = !on;
     }
 
     /// <summary>Builds the popover.</summary>
@@ -348,25 +387,16 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _limit.SetTip(LobbyOptionTexts.TurnLimitTip);
         grid.AddChild(_limit);
         grid.AddChild(new Label { Text = "AI-only battles" });
-        grid.AddChild(Unavailable("AI-only battles", "Default"));
+        _modePick = new OptionPick<AiOnlyBattles>(LobbyOptionTexts.AiOnlyModes, _options.AiOnlyBattles, AiOnlyBattleModes.Label, mode => _change(_options with { AiOnlyBattles = mode }));
+        _modePick.Button.Name = "AiOnlyBattles";
+        _modePick.Button.SetTip(LobbyOptionTexts.AiOnlyBattlesTip);
+        grid.AddChild(_modePick.Button);
         grid.AddChild(new Label { Text = "Beat limit" });
-        grid.AddChild(Unavailable("Beat limit", "30 beats"));
+        _beatLimit = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, Name = "BeatLimit" };
+        _beatLimit.ItemSelected += index => _change(_options with { BeatLimit = LobbyOptionTexts.BeatLimits[(int)index] });
+        _beatLimit.SetTip(LobbyOptionTexts.BeatLimitTip);
+        grid.AddChild(_beatLimit);
         return grid;
-    }
-
-    /// <summary>Builds a disabled list with the reason as its tip.</summary>
-    /// <remarks>
-    /// <para>Purpose: Builds a disabled list with the reason as its tip.</para>
-    /// <para>When to use: Inside this popover only.</para>
-    /// <para>Expected outcome: As the summary says.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static OptionButton Unavailable(string name, string shown)
-    {
-        var button = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, Disabled = true };
-        button.AddItem(shown);
-        button.SetTip(ControlTips.Unavailable(name));
-        return button;
     }
 
     /// <summary>Builds the four bonus lists.</summary>
