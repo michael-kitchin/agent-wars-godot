@@ -2,6 +2,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Saving;
 
 namespace AgentWars.Host.Sessions;
 
@@ -13,7 +14,8 @@ namespace AgentWars.Host.Sessions;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="match">The match that keeps the drafts.</param>
-internal sealed class MessageRequests(HostedMatch match)
+/// <param name="keeper">The keeper that is told of each draft that was staged or taken back.</param>
+internal sealed class MessageRequests(HostedMatch match, SessionKeeper keeper)
 {
     /// <summary>Tells whether a request writes or cancels a message.</summary>
     /// <remarks>
@@ -48,6 +50,7 @@ internal sealed class MessageRequests(HostedMatch match)
         if (staged.Refusal is not { } refusal)
         {
             match.Adopt(staged.State);
+            keeper.Changed("message", state => HumanDrafts.Stage(state, true, seat, request.To, request.Text) is { Refusal: null } again ? again.State : null);
             return null;
         }
 
@@ -74,6 +77,7 @@ internal sealed class MessageRequests(HostedMatch match)
 
         GameLog.Debug("{0} takes back a message", seat);
         match.Adopt(HumanDrafts.Cancel(match.State, seat, request.To));
+        keeper.Changed("message", state => HumanDrafts.Cancel(state, seat, request.To));
         return null;
     }
 

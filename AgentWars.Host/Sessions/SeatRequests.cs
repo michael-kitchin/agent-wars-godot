@@ -1,7 +1,9 @@
+using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Saving;
 
 namespace AgentWars.Host.Sessions;
 
@@ -13,7 +15,8 @@ namespace AgentWars.Host.Sessions;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="match">The match that checks and applies.</param>
-internal sealed class SeatRequests(HostedMatch match)
+/// <param name="keeper">The keeper that is told of each edit that the match accepted.</param>
+internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
 {
     /// <summary>Tells whether a seat that is in the match is Ready.</summary>
     /// <remarks>
@@ -89,6 +92,9 @@ internal sealed class SeatRequests(HostedMatch match)
         }
 
         string? refusal = match.ApplyEdit(seat, edit.Edit);
+
+        // A queue edit keeps the entries that fit and refuses the rest, so the planning copy takes the same partial result.
+        keeper.Changed("edit", state => SeatEdits.Apply(match.Map, state, seat, edit.Edit!) is { } result && (result.Refusal is null || refusal is not null) ? result.State : null);
         return refusal is null ? null : new RequestRejected(RejectionReason.InvalidEdit, refusal);
     }
 

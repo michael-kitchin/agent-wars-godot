@@ -5,6 +5,7 @@ using AgentWars.Core.Battles.Offers;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Saving;
 
 namespace AgentWars.Host.Sessions.Battles;
 
@@ -18,7 +19,8 @@ namespace AgentWars.Host.Sessions.Battles;
 /// <param name="match">The match.</param>
 /// <param name="claims">The seat claims.</param>
 /// <param name="observers">The observers.</param>
-internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Observers observers)
+/// <param name="keeper">The keeper that is told of a change of a seat's offer setting.</param>
+internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Observers observers, SessionKeeper keeper)
 {
     /// <summary>The offer that was last sent, so that each is sent once.</summary>
     private (int Turn, SeatId? Seat, int Hexes)? _announced;
@@ -233,6 +235,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     {
         ArgumentNullException.ThrowIfNull(request);
         match.Battles.SetOffering(seat, request.Offer);
+        keeper.Changed("offering", state => state with { Seats = [.. state.Seats.Select(row => row.Id == seat ? row with { OffersBattles = request.Offer } : row)] });
     }
 
     /// <summary>Sends the offer that waits, and lets a dropped human ignore it.</summary>

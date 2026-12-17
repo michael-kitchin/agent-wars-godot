@@ -218,16 +218,16 @@ public sealed class HostSession
         }
 
         _consultations = new AiConsultations(commanders, match, _queue.PostAsync, roster, options.Time);
-        var optionRequests = new OptionRequests(match, options.HostSeat);
-        _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
-        _seatRequests = new SeatRequests(match);
         _battling = new BattleConsultations(match, roster, _queue.PostAsync, CommanderPool.ModelDeadline, options.Time);
         _keeper = new SessionKeeper(match, roster, _battling, store);
         SessionRestore.Apply(match, roster, _battling);
-        _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests);
+        var optionRequests = new OptionRequests(match, options.HostSeat, _keeper);
+        _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
+        _seatRequests = new SeatRequests(match, _keeper);
+        _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests, _keeper);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
+        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle);
     }
 
@@ -362,10 +362,14 @@ public sealed class HostSession
                 MatchState before = _match.State;
                 _requests.Handle(received.Client, received.Request);
 
-                // A battle's start, its slot edits and its end come from requests and are written as they happen.
+                // A battle's start, its slot edits and its end come from requests and are written as they happen, and so is every change that a person or the host made.
                 if (!ReferenceEquals(before, _match.State) && (before.Battle is not null || _match.State.Battle is not null))
                 {
                     _keeper.Keep();
+                }
+                else
+                {
+                    _keeper.KeepIfChanged();
                 }
 
                 break;
@@ -398,9 +402,13 @@ public sealed class HostSession
                 }
 
                 // A change of a commander's model, effort or provider is part of what a load brings back.
-                if (command is CommanderChanged or CommanderDescribed)
+                if (command is CommanderChanged)
                 {
                     _keeper.Keep();
+                }
+                else
+                {
+                    _keeper.KeepIfChanged();
                 }
 
                 break;

@@ -31,22 +31,113 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// </remarks>
     public bool Held { get; set; }
 
+    /// <summary>The state from just before this turn's consultations started, or null while none is kept.</summary>
+    /// <remarks>
+    /// <para>Purpose: The live state holds half of the AI sides' planning, which would change their fresh turn after a load. While the AI sides plan, the file holds this copy instead, with every change of a person applied to it too.</para>
+    /// <para>When to use: Set by <see cref="BeginPlanning"/>, changed by <see cref="Changed"/> and dropped by <see cref="DropBase"/>.</para>
+    /// <para>Expected outcome: Null while a battle is open, and from the resolution of a turn until its consultations start again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MatchState? _base;
+
+    /// <summary>Whether an accepted change has not been written yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session write after exactly the requests that changed something.</para>
+    /// <para>When to use: Set by <see cref="Changed"/> and cleared by <see cref="Keep"/>.</para>
+    /// <para>Expected outcome: False after every write.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _dirty;
+
+    /// <summary>Takes the planning base from the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks the state that the AI sides' fresh turn starts from.</para>
+    /// <para>When to use: Just before every start of a whole turn's consultations.</para>
+    /// <para>Expected outcome: The base is the live state. While a battle is open there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void BeginPlanning() => _base = match.State.Battle is null ? match.State : null;
+
+    /// <summary>Drops the planning base.</summary>
+    /// <remarks>
+    /// <para>Purpose: A resolved turn and the start of a battle write the live state, and the base of an old turn is never written.</para>
+    /// <para>When to use: Before the next write after a turn resolves or a battle starts.</para>
+    /// <para>Expected outcome: The next write holds the live state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void DropBase() => _base = null;
+
+    /// <summary>Applies a change that the live match accepted to the planning base.</summary>
+    /// <remarks>
+    /// <para>Purpose: A person's or the host's accepted change reaches the file, though the base is the state from before the AI sides planned.</para>
+    /// <para>When to use: After the live match accepted a change of a human seat or of the host. An AI plan's edits never come this way.</para>
+    /// <para>Expected outcome: True when the base took the change or there is no base. False when the base refused it and stays as it was, with one Debug line that names the kind. Either way a write is due.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of change, for the log.</param>
+    /// <param name="change">The pure function that applies the change, giving null for a refusal.</param>
+    public bool Changed(string kind, Func<MatchState, MatchState?> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        _dirty = true;
+        if (_base is not { } planning)
+        {
+            return true;
+        }
+
+        MatchState? next;
+        try
+        {
+            next = change(planning);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or KeyNotFoundException or NullReferenceException)
+        {
+            // The live match already survived the same change, so a failure here only means that the planning copy cannot take it.
+            next = null;
+        }
+
+        if (next is null)
+        {
+            GameLog.Debug("The planning copy of the match refused a change of kind {0}", kind);
+            return false;
+        }
+
+        _base = next;
+        return true;
+    }
+
+    /// <summary>Writes the match when an accepted change has not been written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session write after each request that changed something and after no other.</para>
+    /// <para>When to use: After a request or a command was handled.</para>
+    /// <para>Expected outcome: Writes once when a change is waiting, and nothing otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void KeepIfChanged()
+    {
+        if (_dirty)
+        {
+            Keep();
+        }
+    }
+
     /// <summary>Writes the match as it is now.</summary>
     /// <remarks>
-    /// <para>Purpose: Hands the store the live state with the session's own facts copied in.</para>
+    /// <para>Purpose: Hands the store the planning base while there is one, and the live state otherwise, with the session's own facts copied in.</para>
     /// <para>When to use: After a change that a load should find, and never while a turn is held.</para>
     /// <para>Expected outcome: The store holds the newest state. A held turn writes nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Keep()
     {
+        _dirty = false;
         if (Held)
         {
             GameLog.Debug("The match is not written while its turn is held");
             return;
         }
 
-        store.Store(Build(match.State));
+        store.Store(Build(_base ?? match.State));
     }
 
     /// <summary>Copies the session's own facts into a state.</summary>

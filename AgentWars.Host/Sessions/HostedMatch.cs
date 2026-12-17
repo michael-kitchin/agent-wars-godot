@@ -250,8 +250,21 @@ internal sealed class HostedMatch
     /// <param name="seat">The seat.</param>
     /// <param name="doctrine">The doctrine, or null to keep it.</param>
     /// <param name="nickname">The nickname as typed, or null for none.</param>
-    internal void Describe(SeatId seat, SeatDoctrine? doctrine, string? nickname) =>
-        State = State.WithSeat(seat, current => current with { Doctrine = doctrine ?? current.Doctrine, Nickname = Nicknames.ForAiSeat(nickname, current.Home.DisplayName) });
+    internal void Describe(SeatId seat, SeatDoctrine? doctrine, string? nickname) => State = DescribeIn(State, seat, doctrine, nickname);
+
+    /// <summary>Gives a state in which an AI seat has a new doctrine or nickname.</summary>
+    /// <remarks>
+    /// <para>Purpose: The live state and the planning copy of the file take the same change.</para>
+    /// <para>When to use: By <see cref="Describe"/> and by the keeper.</para>
+    /// <para>Expected outcome: The changed state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="seat">The seat.</param>
+    /// <param name="doctrine">The new doctrine, or null to keep it.</param>
+    /// <param name="nickname">The new nickname.</param>
+    internal static MatchState DescribeIn(MatchState state, SeatId seat, SeatDoctrine? doctrine, string? nickname) =>
+        state.WithSeat(seat, current => current with { Doctrine = doctrine ?? current.Doctrine, Nickname = Nicknames.ForAiSeat(nickname, current.Home.DisplayName) });
 
     /// <summary>Decides by policy whether a led seat is consulted, and stores what the decision changed.</summary>
     /// <remarks>

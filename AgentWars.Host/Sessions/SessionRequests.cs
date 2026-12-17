@@ -26,10 +26,10 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
     /// <summary>Answers requests to change the rules.</summary>
-    private readonly RuleRequests _ruleRequests = new(match, options);
+    private readonly RuleRequests _ruleRequests = new(match, options, cycle.Keeper);
 
     /// <summary>Answers requests to stage and cancel messages.</summary>
-    private readonly MessageRequests _messageRequests = new(match);
+    private readonly MessageRequests _messageRequests = new(match, cycle.Keeper);
 
     /// <summary>Handles one request from a client.</summary>
     /// <remarks>

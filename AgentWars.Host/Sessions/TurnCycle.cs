@@ -85,6 +85,15 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// </remarks>
     public BattleRequests Offers => parts.Offers;
 
+    /// <summary>Gets the keeper that writes the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the request classes tell it about the changes that the live match accepted.</para>
+    /// <para>When to use: When the requests are made.</para>
+    /// <para>Expected outcome: The session's keeper.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SessionKeeper Keeper => parts.Keeper;
+
     /// <summary>Tells whether the current turn can resolve.</summary>
     /// <remarks>
     /// <para>Purpose: Waits for any battle to end, for every human seat to have joined once, then for each seat to commit, be a vacant human seat or be knocked out.</para>
@@ -127,6 +136,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     public void ResolveTurn(CancellationToken stop)
     {
+        parts.Keeper.DropBase();
         if (!parts.Match.Resolve(Commitments.Orders))
         {
             // The turn finishes when its battle offers are answered, and its commitments stay until then.
@@ -168,7 +178,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         if (_consultationsWait && !parts.Match.Battles.Busy)
         {
             _consultationsWait = false;
-            parts.Consultations.Start(parts.Seats, stop);
+            BeginConsultations(stop);
             SendViews();
             return true;
         }
@@ -204,6 +214,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         parts.Roster.SetPlanning(planning);
         _consultationsWait = true;
         GameLog.Info("{0} started a battle during planning", seat);
+        parts.Keeper.DropBase();
         parts.Keeper.Keep();
         return null;
     }
@@ -394,6 +405,20 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return;
         }
 
+        BeginConsultations(stop);
+    }
+
+    /// <summary>Starts a whole turn's consultations from a fresh planning base.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every start of a turn's consultations takes the base first, so that no path misses it.</para>
+    /// <para>When to use: By <see cref="StartConsultations"/> and after a battle.</para>
+    /// <para>Expected outcome: The keeper holds the state from just before the consultations, and they run.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Stops the consultations.</param>
+    private void BeginConsultations(CancellationToken stop)
+    {
+        parts.Keeper.BeginPlanning();
         parts.Consultations.Start(parts.Seats, stop);
     }
 
