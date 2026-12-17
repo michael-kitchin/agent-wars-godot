@@ -82,6 +82,10 @@ public static class ControlTips
         ControlTipKind.ChatEdit => "Put this message back in the text field to change it.",
         ControlTipKind.ChatCancel => "Discard this message. It has not been sent.",
         ControlTipKind.ChatGrip => "Drag to resize this panel. The size lasts until the app closes.",
+        ControlTipKind.ExitBattle => "Leave the battle and return to the world map. The button does nothing while a battle turn is resolving or playing back.",
+        ControlTipKind.BattleResultOk => "Close this result and return to the world map. The next turn does not start until you press Ready.",
+        ControlTipKind.BattleResultTimedOk => "Close this result now and return to the world map. The next turn starts then if \"Start the next turn when every commander is ready\" is checked.",
+        ControlTipKind.BattleForceBar => "Sub-units each side has in this battle, counting any carried by a ship. A side that does not see every sub-unit counts only those it sees.",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
