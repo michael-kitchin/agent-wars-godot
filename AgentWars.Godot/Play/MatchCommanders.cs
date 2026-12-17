@@ -266,5 +266,7 @@ internal sealed class MatchCommanders
         TimedOutTurn = status.TimedOutTurn,
         Waited = status.Waited,
         CostUsd = status.CostUsd,
+        Consultations = status.Consultations,
+        ThinkTime = status.ThinkTime,
     };
 }
