@@ -132,6 +132,28 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <param name="covered">Whether a battle covers the map.</param>
     public void SetCovered(bool covered) => _cover?.Set(covered);
 
+    /// <summary>Saves the camera and the console shift that it holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle glides this camera toward its hex, and closing brings the world map back as it was.</para>
+    /// <para>When to use: Before the glide.</para>
+    /// <para>Expected outcome: The state that <see cref="RestoreView"/> takes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal (CameraState Camera, float Shifted) CaptureView() => (_rig.Capture(), _shiftedPixels);
+
+    /// <summary>Brings back the camera that <see cref="CaptureView"/> saved.</summary>
+    /// <remarks>
+    /// <para>Purpose: The console's shift is part of the pose, so it is kept with it and not applied twice.</para>
+    /// <para>When to use: When a battle closes.</para>
+    /// <para>Expected outcome: The camera stands as it did.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal void RestoreView((CameraState Camera, float Shifted) saved)
+    {
+        _rig.Restore(saved.Camera);
+        _shiftedPixels = saved.Shifted;
+    }
+
     /// <summary>Builds the scene from loaded content.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the light, the camera, the terrain, and the layers, and points the camera.</para>

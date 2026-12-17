@@ -442,6 +442,15 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public bool Playing => _playing;
 
+    /// <summary>The Ready button's state and clock.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle gives it the state to show.</para>
+    /// <para>When to use: When a battle opens and closes.</para>
+    /// <para>Expected outcome: The chrome's one control.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal ReadyControl ReadyDriver => _ready;
+
     /// <summary>The build markers and the build popup.</summary>
     /// <remarks>
     /// <para>Purpose: The game client connects them to the map's camera.</para>

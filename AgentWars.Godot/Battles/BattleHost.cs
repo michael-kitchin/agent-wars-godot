@@ -1,0 +1,588 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Turns;
+using AgentWars.Core.Views;
+using AgentWars.Godot.Play;
+using AgentWars.Godot.Terrain;
+using AgentWars.Host.Clients;
+using AgentWars.Host.Protocol;
+using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Commanders;
+using AgentWars.Presentation.Lines;
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Playback;
+
+namespace AgentWars.Godot.Battles;
+
+/// <summary>Opens, plays and closes the tactical battles that the match tells this client about.</summary>
+/// <remarks>
+/// <para>Purpose: The one owner of the battle sequence. It answers offers, takes the battle updates in order, glides the world map toward the hex while the scene loads, plays each beat with its dice, and gives the world map back when the battle ends. Views that arrive meanwhile are held, so a turn's report or a match result never opens over a battle.</para>
+/// <para>When to use: One for each match. The match screen forwards battle updates and views to it and calls <see cref="Process"/> each frame.</para>
+/// <para>Expected outcome: An observer watches a whole battle. A battle that cannot be drawn is left at once, so the host never waits for a client that shows nothing.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class BattleHost : IDisposable
+{
+    /// <summary>What the match offers.</summary>
+    private readonly BattleHostParts _parts;
+
+    /// <summary>The hand-overs to the rest of the screen.</summary>
+    private readonly BattleWiring _wiring;
+
+    /// <summary>The battle updates that wait, in the order that they arrived.</summary>
+    private readonly List<BattleArrived> _items = [];
+
+    /// <summary>The views and the report that wait until the battle has closed.</summary>
+    private readonly BattleHolds _holds;
+
+    /// <summary>What the newest world view says.</summary>
+    private readonly BattleWorld _world;
+
+    /// <summary>Remembers the viewer to bring back.</summary>
+    private readonly ViewAsDuringBattle _viewAs = new();
+
+    /// <summary>Decides when a launch match's picture may be taken.</summary>
+    private readonly BattlePicture _picture;
+
+    /// <summary>The glide and the load of the scene.</summary>
+    private readonly BattleLoading _loading;
+
+    /// <summary>The scene on screen, or null.</summary>
+    private BattleMap? _map;
+
+    /// <summary>The battle view on screen.</summary>
+    private BattleView? _shown;
+
+    /// <summary>The units on screen.</summary>
+    private BattleUnitBoard? _board;
+
+    /// <summary>The beat that plays, or null.</summary>
+    private TurnAnimation? _animation;
+
+    /// <summary>What follows the beat that plays.</summary>
+    private Action? _afterAnimation;
+
+    /// <summary>Whether the scene could not be shown, so the battle is only waited out.</summary>
+    private bool _failed;
+
+    /// <summary>Whether this client sent Exit Battle.</summary>
+    private bool _exitSent;
+
+    /// <summary>Whether Ready was pressed for the beat on screen.</summary>
+    private bool _pressed;
+
+    /// <summary>The beat that the automatic press asked for last.</summary>
+    private (string BattleId, int Beat)? _asked;
+
+    /// <summary>The seconds that this beat has been planned.</summary>
+    private double _planning;
+
+    /// <summary>The state that the Ready button shows.</summary>
+    private ReadyState? _lastReady;
+
+    /// <summary>Makes the host for a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Connects the host to the Ready button.</para>
+    /// <para>When to use: Once, when the match's interface is built.</para>
+    /// <para>Expected outcome: The Ready button asks the host while a battle is active.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="parts">What the match offers.</param>
+    public BattleHost(BattleHostParts parts)
+    {
+        _parts = parts;
+        _holds = new BattleHolds(parts.Map, parts.Release, parts.Reports);
+        _world = new BattleWorld(parts.Options.Observe);
+        _picture = new BattlePicture(parts.Options);
+        _loading = new BattleLoading(parts);
+        _wiring = new BattleWiring(parts, PressBeat);
+        _wiring.Listen();
+        _wiring.SetReady(ReadyNow);
+    }
+
+    /// <summary>Whether a battle is waiting, opening, on screen or closing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Views are held, and the world map's Ready and tips stand aside, while this is true.</para>
+    /// <para>When to use: By the match screen.</para>
+    /// <para>Expected outcome: True from the first battle update until the battle has closed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Active => _items.Count > 0 || _map is not null || _loading.Running || _failed;
+
+    /// <summary>Whether the screen is busy with a battle that opens or plays a beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Messages and chat wait for the beat to finish.</para>
+    /// <para>When to use: By the match screen each frame.</para>
+    /// <para>Expected outcome: True while the scene loads or a beat plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Busy => _loading.Running || _animation is not null;
+
+    /// <summary>Whether a screenshot may be taken, which a launch option may hold back for the first battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A picture of the match waits for a battle that has played a beat and waits for the next.</para>
+    /// <para>When to use: By <see cref="PlayedMatch.IsDrawn"/>.</para>
+    /// <para>Expected outcome: True when no battle is wanted, and otherwise once the first battle shows beat 2 or later.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PictureReady => _picture.IsReady(_shown, _map is not null && _animation is null);
+
+    /// <summary>Whether the wait for a battle's picture has run out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The screenshot fails when turn 40 comes without a battle that played a beat.</para>
+    /// <para>When to use: By <see cref="PlayedMatch.HasFailed"/>.</para>
+    /// <para>Expected outcome: True once, for good.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PictureFailed => _picture.HasFailed(_world.View, PictureReady);
+
+    /// <summary>The loads that may still read the elevation pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pack is disposed only after every worker is idle.</para>
+    /// <para>When to use: When the match is left.</para>
+    /// <para>Expected outcome: A task that completes when they have all ended, or null when none runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task? Workers => _loading.Workers;
+
+    /// <summary>Notes the newest view that the host sent, shown or not.</summary>
+    /// <remarks>
+    /// <para>Purpose: The header's date and names, the seat to bring back and the answer to an offer all come from the newest view.</para>
+    /// <para>When to use: When a view or a match result arrives.</para>
+    /// <para>Expected outcome: The facts are kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view.</param>
+    /// <param name="seats">The seats' statuses, or default for a result.</param>
+    /// <param name="viewer">The seat that looks, or null.</param>
+    /// <param name="observing">Whether the client only watches.</param>
+    public void Note(MatchView view, ImmutableArray<SeatStatus> seats, SeatId? viewer, bool observing) => _world.Note(view, seats, viewer, observing);
+
+    /// <summary>Takes an offer or a battle update.</summary>
+    /// <remarks>
+    /// <para>Purpose: Answers an offer at once, because the host waits for the answer, and queues a battle update behind the ones before it.</para>
+    /// <para>When to use: When one arrives.</para>
+    /// <para>Expected outcome: The offer is answered. A notice without a view for a battle that goes on turns the view to every side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">The update.</param>
+    public void Take(ClientUpdate update)
+    {
+        switch (update)
+        {
+            case BattleOffered offer:
+                _parts.Session.ChooseBattle(offer.TurnNumber, BattleOfferAnswer.For([.. offer.Offered.Select(row => row.Hex)], _world.Observing));
+                break;
+            case BattleArrived arrived:
+                if (arrived.View is null && arrived.Notice is { Ended: false } && _viewAs.OnNoticeOnly(_world.Viewer))
+                {
+                    _parts.Session.Observe(null);
+                }
+
+                _items.Add(arrived);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Queues a world view for playback, or keeps it while a battle is active.</summary>
+    /// <remarks>
+    /// <para>Purpose: A world view must not reach the world map while a battle covers it.</para>
+    /// <para>When to use: For every view and every match result that arrives.</para>
+    /// <para>Expected outcome: The view is kept until the battle has closed, or queued behind the views before it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view.</param>
+    public void Queue(PlaybackRunner.PendingView view)
+    {
+        if (Active)
+        {
+            _holds.Add(view);
+        }
+        else
+        {
+            _parts.Release(view);
+        }
+    }
+
+    /// <summary>Keeps a turn's report for later when a seat is in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron holds the whole update of the turn, its Reports entry and its toast included, until the battle has closed.</para>
+    /// <para>When to use: Before a shown view's report is made.</para>
+    /// <para>Expected outcome: True when the report is kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view that is shown.</param>
+    public bool HoldReport(PlaybackRunner.PendingView view) => _holds.HoldReport(view);
+
+    /// <summary>Tells whether a refusal belongs to a battle that this client has already left.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat or an exit can cross the end of the battle, and the refusal is not worth a toast. A refused Ready also returns the button to its state before the press.</para>
+    /// <para>When to use: When the host refuses a request.</para>
+    /// <para>Expected outcome: True when the toast is not wanted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="refused">The refusal.</param>
+    public bool Refused(RequestRefused refused)
+    {
+        if (!Active)
+        {
+            return false;
+        }
+
+        _pressed = false;
+        return refused.Reason == RejectionReason.NotInBattle && (_exitSent || _items.Any(item => item.Notice is { Ended: true }));
+    }
+
+    /// <summary>Leaves the battle on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Exit Battle, and the way out of a scene that could not be shown.</para>
+    /// <para>When to use: When the button is pressed or the load failed.</para>
+    /// <para>Expected outcome: One request is sent. The battle closes when its ending notice arrives.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Exit()
+    {
+        if (_exitSent)
+        {
+            return;
+        }
+
+        _exitSent = true;
+        _parts.Session.ExitBattle();
+    }
+
+    /// <summary>Advances the sequence by one frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens a battle when its turn has played, plays beats, presses Ready by itself when asked, and closes at the end.</para>
+    /// <para>When to use: From the match screen's frame.</para>
+    /// <para>Expected outcome: The battle follows the host's updates.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public void Process(double delta)
+    {
+        if (_animation is not null)
+        {
+            Animate(delta);
+        }
+        else if (_map is null)
+        {
+            OpenStep(delta);
+        }
+        else
+        {
+            PlanStep(delta);
+        }
+
+        ReadyState? now = ReadyNow();
+        if (now is not null && now != _lastReady)
+        {
+            _wiring.ShowReady(now);
+        }
+
+        _lastReady = now;
+    }
+
+    /// <summary>Frees the scene and cancels the loads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaving the match must not leave a worker reading a pack that is gone.</para>
+    /// <para>When to use: When the match screen leaves the tree.</para>
+    /// <para>Expected outcome: No more work starts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Dispose() => _loading.Dispose();
+
+    /// <summary>Gives the stage that the battle is in.</summary>
+    private BattleStage Stage => _map is null ? BattleStage.Opening : _animation is not null ? BattleStage.Playing : BattleStage.Planning;
+
+    /// <summary>Gives the Ready state while a battle is active.</summary>
+    private ReadyState? ReadyNow()
+    {
+        if (!Active)
+        {
+            return null;
+        }
+
+        int planning = 0;
+        if (_shown is { } view)
+        {
+            planning = _parts.Cards().Count(card => card.Phase == CommanderPhase.Planning && (card.Seat == view.Lead.Seat || card.Seat == view.Opposing.Seat));
+        }
+
+        return BattleReady.Of(new BattleReadyInput(Stage, planning, _pressed, (int)_planning));
+    }
+
+    /// <summary>Presses Ready for the beat on screen.</summary>
+    private void PressBeat()
+    {
+        if (_shown is not { } view || Stage != BattleStage.Planning || _pressed)
+        {
+            return;
+        }
+
+        _asked = (view.Id, view.Beat);
+        _pressed = true;
+        _parts.Session.ReadyBeat(view.Beat);
+    }
+
+    /// <summary>Waits for the world map and the load, and opens the scene.</summary>
+    /// <param name="delta">The seconds since the last frame.</param>
+    private void OpenStep(double delta)
+    {
+        if (_failed)
+        {
+            // A scene that could not be shown only waits for the battle to end.
+            bool ended = _items.Any(item => item.Notice is { Ended: true });
+            _items.Clear();
+            if (ended)
+            {
+                Close();
+            }
+
+            return;
+        }
+
+        if (!_loading.Running)
+        {
+            if (_items.Count == 0)
+            {
+                return;
+            }
+
+            BattleArrived head = _items[0];
+            if (head.View is not { } view)
+            {
+                _items.RemoveAt(0);
+                if (head.Notice is { Ended: true })
+                {
+                    Close();
+                }
+
+                return;
+            }
+
+            if (!_parts.WorldBusy())
+            {
+                _loading.Begin(view);
+            }
+
+            return;
+        }
+
+        if (_items.Any(item => item.Notice is { Ended: true } || (item.View is { } other && other.Id != _loading.BattleId)))
+        {
+            AbandonLoad();
+            return;
+        }
+
+        if (_loading.Done(delta))
+        {
+            FinishOpen();
+        }
+    }
+
+    /// <summary>Builds the scene from the finished load and shows the first view.</summary>
+    private void FinishOpen()
+    {
+        SceneContent? content = _loading.Finish();
+        BattleView first = _items[0].View!;
+        BattleMap? map = null;
+        try
+        {
+            if (content is null)
+            {
+                throw new InvalidOperationException("The battle scene was not made.");
+            }
+
+            map = new BattleMap { Name = "Battle" };
+            _parts.Parent.AddChild(map);
+            map.Build(content, _parts.World.Bands, 0.0);
+            _items.RemoveAt(0);
+            _map = map;
+            _wiring.Enter(map);
+            Present(first);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            GameLog.Error(exception, "The battle {0} could not be shown", first.Id);
+            map?.QueueFree();
+            _map = null;
+            _parts.Chrome.Toast("The battle could not be shown.");
+            _loading.RestoreCamera();
+            _failed = true;
+            Exit();
+        }
+    }
+
+    /// <summary>Stops a load whose battle ended or was replaced before the scene opened.</summary>
+    private void AbandonLoad()
+    {
+        _loading.Abandon();
+        int ending = _items.FindIndex(item => item.Notice is { Ended: true });
+        _items.RemoveRange(0, ending < 0 ? _items.Count : ending + 1);
+        Close();
+    }
+
+    /// <summary>Takes the update that waits, while a battle is on screen, and plays the autoplay press.</summary>
+    /// <param name="delta">The seconds since the last frame.</param>
+    private void PlanStep(double delta)
+    {
+        _planning += delta;
+        if (_items.Count > 0)
+        {
+            BattleArrived item = _items[0];
+            _items.RemoveAt(0);
+            Apply(item);
+            return;
+        }
+
+        if (_shown is not { } view || ReadyNow() is not { } ready)
+        {
+            return;
+        }
+
+        bool hold = _picture.HoldsPresses(view);
+        if (!hold && BattleAutoAdvance.ShouldPress(ready, _parts.Chrome.AutoAdvanceTicked, _parts.Chrome.Console.AutoAdvanceHeld, view.Id, view.Beat, _asked))
+        {
+            PressBeat();
+        }
+    }
+
+    /// <summary>Shows or plays one update on the open battle.</summary>
+    /// <param name="item">The update.</param>
+    private void Apply(BattleArrived item)
+    {
+        if (item.View is { } view)
+        {
+            if (_shown is { } shown && view.Id != shown.Id)
+            {
+                _items.Insert(0, item);
+                Close();
+                return;
+            }
+
+            bool newBeat = _shown is null || view.Beat != _shown.Beat;
+            if (item.Playback is { } playback && _shown is { } before && view.Beat > before.Beat)
+            {
+                Play(playback, view.Beat - 1, view, () => Present(view));
+            }
+            else
+            {
+                Present(view);
+            }
+
+            if (newBeat)
+            {
+                _pressed = false;
+                _planning = 0.0;
+            }
+
+            return;
+        }
+
+        if (item.Notice is { Ended: true } notice)
+        {
+            if (item.Playback is { } last && _shown is { } onScreen)
+            {
+                Play(last, onScreen.Beat, BattleOutcome.After(onScreen, last, notice.EndReason), Close);
+            }
+            else
+            {
+                Close();
+            }
+        }
+    }
+
+    /// <summary>Plays a beat from the board on screen to the board of a view.</summary>
+    /// <param name="playback">The beat's facts.</param>
+    /// <param name="beat">The beat that resolved.</param>
+    /// <param name="target">The view that follows it.</param>
+    /// <param name="then">What follows when the playback ends.</param>
+    private void Play(BeatPlayback playback, int beat, BattleView target, Action then)
+    {
+        try
+        {
+            BattleUnitBoard after = BoardOf(target);
+            TurnPlayback turn = BeatScript.ToTurn(playback, beat, _board!);
+            PlaybackScript script = PlaybackScript.Create(_board!, after, turn);
+            if (script.HasContent)
+            {
+                _animation = new TurnAnimation(_map!, _parts.Chrome.Chips, script, _board!);
+                _afterAnimation = then;
+                return;
+            }
+        }
+        catch (Exception exception) when (exception is FormatException or ArgumentException or InvalidOperationException)
+        {
+            GameLog.Error(exception, "A beat could not be played");
+        }
+
+        then();
+    }
+
+    /// <summary>Advances the beat that plays.</summary>
+    /// <param name="delta">The seconds since the last frame.</param>
+    private void Animate(double delta)
+    {
+        if (!_animation!.Advance(delta))
+        {
+            return;
+        }
+
+        _animation.Stop();
+        _animation = null;
+        Action? then = _afterAnimation;
+        _afterAnimation = null;
+        then?.Invoke();
+    }
+
+    /// <summary>Shows a battle view without a playback.</summary>
+    /// <param name="view">The view.</param>
+    private void Present(BattleView view)
+    {
+        _shown = view;
+        _board = BoardOf(view);
+        _map!.Show(_board, view);
+        if (_parts.Chrome.AutoAdvanceTicked)
+        {
+            _map.FitUnits(_board);
+        }
+    }
+
+    /// <summary>Makes the units of a battle view, as the newest world view's seats see them.</summary>
+    /// <param name="view">The view.</param>
+    private BattleUnitBoard BoardOf(BattleView view) =>
+        BattleUnitBoard.Create(view, _world.Viewer, _world.AiSeats(), _world.Observing);
+
+    /// <summary>Closes the battle, gives the world map back and releases what was held.</summary>
+    private void Close()
+    {
+        _animation?.Stop();
+        _animation = null;
+        _afterAnimation = null;
+        if (_map is not null)
+        {
+            _wiring.Leave(_map);
+            _map = null;
+        }
+
+        _loading.RestoreCamera();
+        _shown = null;
+        _board = null;
+        _failed = false;
+        _exitSent = false;
+        _pressed = false;
+        _asked = null;
+        if (_viewAs.OnClosed() is { } seat)
+        {
+            _parts.Session.Observe(seat);
+        }
+
+        _holds.Release(_world.InBattle);
+    }
+}

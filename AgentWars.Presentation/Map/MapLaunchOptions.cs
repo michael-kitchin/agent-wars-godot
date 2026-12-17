@@ -174,6 +174,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public string? Recording { get; init; }
 
+    /// <summary>The AI-only battle options, which only <c>match=</c> uses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds <c>ai-only-battles</c> and <c>beat-limit</c>.</para>
+    /// <para>When to use: By the client when it starts the match of <c>match=</c>.</para>
+    /// <para>Expected outcome: Battles are off unless the options turned them on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleLaunchOptions Battles { get; init; } = new();
+
     /// <summary>The turn that a recording opens on.</summary>
     /// <remarks>
     /// <para>Purpose: <c>recording-turn=</c> names a recorded turn. One that the recording lacks is reported when the file is open, and the last turn is used.</para>
@@ -241,7 +250,7 @@ public sealed record MapLaunchOptions
         var options = new MapLaunchOptions();
         ImmutableArray<string>.Builder problems = ImmutableArray.CreateBuilder<string>();
         HashSet<string> given = [];
-        List<string> list = [.. arguments];
+        (options, List<string> list) = BattleLaunchOptions.Take(options, arguments, problems);
         bool hasRecording = list.Any(argument => argument.StartsWith("recording=", StringComparison.OrdinalIgnoreCase));
         foreach (string argument in list)
         {

@@ -159,6 +159,7 @@ With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot
 - `sides=<2 to 6>`, which is 2 when left out. A number that the map does not take is a problem.
 - `observe=on|off` and `seed=<number>`.
 - `matches=<folder>`, where the match file goes.
+- `ai-only-battles=none|balanced|unbalanced|random` and `beat-limit=20|30|40|50|100|unlimited`, the console's values, which turn on the tactical battles between AI seats that an observer watches in the client. They apply to this match only and need `match=` and `observe=on`, and `beat-limit` needs a mode other than `none`. A bad value is a problem and is ignored. Both clash with `recording=`, and the mode with `measure=`. With `screenshot=` the client starts turns by itself and takes the picture when the first battle has played one beat and waits for the next, and it exits with 1 when turn 40 comes without one.
 - `models=<address>`, a loopback `http` address of a model server on this machine. The model list and every side that a model leads call it in place of OpenRouter, so a test can play a model-led match with a made-up key. It works on the new-game screen too. Any other address, a sign-in in it, or another scheme is a problem and is ignored.
 
 `match` also works with `screenshot`, `measure`, `view`, `look`, `turn` and `relief` from the table below, and is a problem together with `map`, `select`, `battle` or `busy`. `screenshot` then waits for the first view.

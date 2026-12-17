@@ -1,0 +1,65 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Maps;
+using AgentWars.Godot.Play;
+using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Commanders;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Battles;
+
+/// <summary>What a <see cref="BattleHost"/> works with.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the host's constructor within the limit on arguments, and tells the host nothing about the match screen's own fields.</para>
+/// <para>When to use: Made once by <see cref="PlayedMatch"/> when the interface is built.</para>
+/// <para>Expected outcome: An immutable bundle of the match's parts and the few questions the host asks the screen.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed record BattleHostParts
+{
+    /// <summary>The node that the battle scene is added to.</summary>
+    public required Node Parent { get; init; }
+
+    /// <summary>The world map, which a battle covers.</summary>
+    public required MatchMap World { get; init; }
+
+    /// <summary>The interface over the match.</summary>
+    public required MatchChrome Chrome { get; init; }
+
+    /// <summary>The match's session.</summary>
+    public required MatchSession Session { get; init; }
+
+    /// <summary>The map, its elevation pack and its content.</summary>
+    public required LoadedMap Loaded { get; init; }
+
+    /// <summary>The gate for engine calls from a worker.</summary>
+    public required EngineGate Gate { get; init; }
+
+    /// <summary>The player's saved choices.</summary>
+    public required ClientSettings Settings { get; init; }
+
+    /// <summary>The launch options.</summary>
+    public required MapLaunchOptions Options { get; init; }
+
+    /// <summary>Tells whether the world map still plays a turn.</summary>
+    public required Func<bool> WorldBusy { get; init; }
+
+    /// <summary>Gives the commanders' cards.</summary>
+    public required Func<ImmutableArray<CommanderCard>> Cards { get; init; }
+
+    /// <summary>Gives the reports of the match.</summary>
+    public required Func<MatchReports?> Reports { get; init; }
+
+    /// <summary>Gives a held view back to the playback queue.</summary>
+    public required Action<PlaybackRunner.PendingView> Release { get; init; }
+
+    /// <summary>Gives the relief that applies now.</summary>
+    public ReliefExaggeration Relief => Options.ReliefGiven ? MapLoader.ParseRelief(Options.Relief) : Settings.Relief;
+
+    /// <summary>The map's details folder, or null.</summary>
+    public string? PackFolder => Loaded.Content.Details?.PackFolder;
+
+    /// <summary>The map.</summary>
+    public GameMap Map => Loaded.Map;
+}

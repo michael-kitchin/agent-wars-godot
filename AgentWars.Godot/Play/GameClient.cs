@@ -112,7 +112,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: False until a start fails.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool HasFailed => _failed || _recordings?.HasFailed == true;
+    public bool HasFailed => _failed || _recordings?.HasFailed == true || _match?.HasFailed == true;
 
     /// <summary>Builds the screens and starts reading the installed maps.</summary>
     /// <remarks>
@@ -304,7 +304,7 @@ public sealed partial class GameClient : Node
             model = model.AddSide();
         }
 
-        BeginStart(_options.Observe ? model.WithObserveOnly(true) : model);
+        BeginStart(_options.Battles.Applied(_options.Observe ? model.WithObserveOnly(true) : model));
     }
 
     /// <summary>Reports a launch option that cannot be carried out.</summary>
@@ -533,6 +533,11 @@ public sealed partial class GameClient : Node
         played.ResultReady += result => _overMatch.ShowResult(_match is not null, result);
         _match = played;
         AddChild(played);
+        if (_options.Battles.Mode != AgentWars.Core.Battles.AiOnlyBattles.None && _options.Screenshot is not null)
+        {
+            played.AutoAdvance();
+        }
+
         if (_options.Measure is string file)
         {
             played.AutoAdvance();
