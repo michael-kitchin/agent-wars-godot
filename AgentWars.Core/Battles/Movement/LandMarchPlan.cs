@@ -42,6 +42,8 @@ public static class LandMarchPlan
         var distance = new OrderedDictionary<LandState, double>();
         var parent = new Dictionary<LandState, LandState?>();
         var heap = new NumericMinHeap<LandState>();
+        var neighbors = new Dictionary<HexCell, ImmutableArray<HexCell>>();
+        var prices = new Dictionary<HexCell, double>();
         var first = new LandState(from, null);
         distance[first] = 0;
         parent[first] = null;
@@ -54,14 +56,34 @@ public static class LandMarchPlan
                 continue;
             }
 
-            foreach (HexCell near in context.NeighborsOf(state.Cell))
+            // The first goal state to leave the heap has the lowest cost, and every goal state of that cost already
+            // has it with its final parent, because only cheaper states can lower a cost. Searching on could only add
+            // dearer states, so stopping here picks the same goal state as the reference's full search below.
+            if (state.Cell == to)
+            {
+                break;
+            }
+
+            if (!neighbors.TryGetValue(state.Cell, out ImmutableArray<HexCell> around))
+            {
+                around = context.NeighborsOf(state.Cell);
+                neighbors[state.Cell] = around;
+            }
+
+            foreach (HexCell near in around)
             {
                 if (!LandMarchCosts.Relaxes(context.MoveType, context.Terrain, state, near, context.Ends))
                 {
                     continue;
                 }
 
-                double step = LandMarchCosts.Cost(context.MoveType, state.Cell, near, context.Terrain, context.Weather);
+                // The price of a land step depends only on the cell it enters, so each cell is priced once a search.
+                if (!prices.TryGetValue(near, out double step))
+                {
+                    step = LandMarchCosts.Cost(context.MoveType, state.Cell, near, context.Terrain, context.Weather);
+                    prices[near] = step;
+                }
+
                 if (!double.IsFinite(step) || step <= 0)
                 {
                     continue;
