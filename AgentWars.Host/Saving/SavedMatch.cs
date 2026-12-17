@@ -37,7 +37,7 @@ public static class SavedMatch
             (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(prepared, map, cancellationToken).ConfigureAwait(false);
             try
             {
-                return new OpenedMatch(map, database, LoadedStates.Prepare(map, state, request.AiSeats, request.HumanSeats), header);
+                return new OpenedMatch(map, database, LoadedStates.Prepare(map, state, request.AiSeats, request.HumanSeats), header) { Handed = [.. request.AiSeats, .. request.HumanSeats] };
             }
             catch
             {

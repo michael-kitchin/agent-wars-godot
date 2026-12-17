@@ -3,6 +3,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Recording;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Sessions.Battles;
@@ -29,6 +30,15 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// <para>Expected outcome: False until a turn is held.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>The events that wait for the next step.</summary>
+    /// <remarks>
+    /// <para>Purpose: The session's parts add what they see happen, and the keeper writes it with the state.</para>
+    /// <para>When to use: By the turn cycle, the handover and the start of the session.</para>
+    /// <para>Expected outcome: Emptied by each step that is written.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchRecorder Recorder { get; } = new(match.State);
+
     public bool Held { get; set; }
 
     /// <summary>The state from just before this turn's consultations started, or null while none is kept.</summary>
@@ -128,7 +138,18 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// <para>Expected outcome: The store holds the newest state. A held turn writes nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Keep()
+    public void Keep() => Write(false);
+
+    /// <summary>Writes the state as a whole step, with its events and a frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: A resolved turn, a battle's start and the start of the session must reach the file even when the writer is behind.</para>
+    /// <para>When to use: Where a step of the match ends.</para>
+    /// <para>Expected outcome: The recorder's events and a frame are appended with the state, unless the turn is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void KeepStep() => Write(true);
+
+    private void Write(bool step)
     {
         _dirty = false;
         if (Held)
@@ -137,7 +158,16 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
             return;
         }
 
-        store.Store(Build(_base ?? match.State));
+        Recorder.Observe(match.State);
+        MatchState built = Build(_base ?? match.State);
+        if (step || Recorder.Pending)
+        {
+            store.Append(Recorder.Take(built, step));
+        }
+        else
+        {
+            store.Store(built);
+        }
     }
 
     /// <summary>Copies the session's own facts into a state.</summary>

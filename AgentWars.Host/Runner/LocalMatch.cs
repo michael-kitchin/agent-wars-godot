@@ -180,7 +180,7 @@ public sealed class LocalMatch : IAsyncDisposable
         SeatList seats = SeatList.Create(request.Seats.Select(seat => seat.Kind));
         HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), new SeededRandomSources());
         MatchDatabase database = await MatchDatabase.CreateAsync(request.MatchesFolder ?? MatchesFolder.Default(), map, cancellationToken).ConfigureAwait(false);
-        return await LaunchAsync(request, seats, match, database, false, MatchRunner.FirstHuman(seats)).ConfigureAwait(false);
+        return await LaunchAsync(request, seats, match, database, null, MatchRunner.FirstHuman(seats)).ConfigureAwait(false);
     }
 
     /// <summary>Goes on with a saved match.</summary>
@@ -216,7 +216,7 @@ public sealed class LocalMatch : IAsyncDisposable
             var request = new LocalMatchRequest([], state.Seed, null) { Commanders = setups, Models = load.Models, AutoStartAi = load.AutoStartAi };
             HostedMatch match = new(opened.Map, state, new SeededRandomSources());
             SeatId? human = (state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive) ?? state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human))?.Id;
-            return await LaunchAsync(request, seats, match, opened.Database, true, human).ConfigureAwait(false);
+            return await LaunchAsync(request, seats, match, opened.Database, opened.Handed, human).ConfigureAwait(false);
         }
         catch
         {
@@ -236,9 +236,9 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <param name="seats">The seats.</param>
     /// <param name="match">The match.</param>
     /// <param name="database">The match file.</param>
-    /// <param name="isLoaded">Whether the match was loaded.</param>
+    /// <param name="loadedHanded">The seats that a load handed over, or null when the match is new.</param>
     /// <param name="humanSeat">The seat the person plays, or null.</param>
-    private static async Task<LocalMatch> LaunchAsync(LocalMatchRequest request, SeatList seats, HostedMatch match, MatchDatabase database, bool isLoaded, SeatId? humanSeat)
+    private static async Task<LocalMatch> LaunchAsync(LocalMatchRequest request, SeatList seats, HostedMatch match, MatchDatabase database, ImmutableArray<SeatId>? loadedHanded, SeatId? humanSeat)
     {
         var stop = new CancellationTokenSource();
         var news = new CommanderNews();
@@ -246,7 +246,7 @@ public sealed class LocalMatch : IAsyncDisposable
         try
         {
             GameLog.Info("Match database: {0}", database.FilePath);
-            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats, board), WaitsForObserver: true) { HostSeat = humanSeat, Commanders = CommanderOptionsOf(request, seats, board), IsLoaded = isLoaded }, MatchRunner.CreateCommanderPool(), match, database);
+            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats, board), WaitsForObserver: true) { HostSeat = humanSeat, Commanders = CommanderOptionsOf(request, seats, board), IsLoaded = loadedHanded is not null, HandedSeats = loadedHanded ?? [] }, MatchRunner.CreateCommanderPool(), match, database);
             InProcessConnection connection = InProcessConnection.Create();
             await session.AttachAsync(connection.HostEnd, stop.Token, true).ConfigureAwait(false);
             return new LocalMatch(session, connection.ClientEnd, database, stop, news, humanSeat);

@@ -1,7 +1,11 @@
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Orders;
+using AgentWars.Core.Storage.Records;
+using AgentWars.Core.Turns;
 using AgentWars.Host.Commanders;
+using AgentWars.Host.Recording;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Saving;
 using AgentWars.Host.Sessions.Battles;
@@ -138,6 +142,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     public void ResolveTurn(CancellationToken stop)
     {
+        _resolvedTurn = parts.Match.State.TurnNumber;
         parts.Keeper.DropBase();
         if (!parts.Match.Resolve(Commitments.Orders))
         {
@@ -387,14 +392,53 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="stop">Ends the new consultations when the match ends.</param>
+    private int _resolvedTurn;
+
+    /// <summary>Records the resolved turn: what each seat ordered, the resolution with its dice and what each seat was shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the events of the turn at the head of the step that is about to be written, before any battle that the turn started.</para>
+    /// <para>When to use: In <see cref="Complete"/>, before the commitments are replaced.</para>
+    /// <para>Expected outcome: Events keyed to the turn that resolved. A match that its victory rule ended also gets <c>match_ended</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void RecordTurn()
+    {
+        var step = new StepKey(_resolvedTurn, null, 0);
+        List<MatchRecord> events = [];
+        foreach ((SeatId seat, OrderSet orders) in Commitments.Orders.OrderBy(pair => pair.Key.Number))
+        {
+            events.Add(new MatchRecord(step, RecordTypes.OrdersCommitted, seat, orders));
+        }
+
+        if (parts.Match.LastResult is { } result)
+        {
+            events.Add(new MatchRecord(step, RecordTypes.StrategicResolution, null, new StrategicResolutionFacts(result.FullPlayback, result.Reports, result.SpentMissiles)));
+            foreach (SeatPlayback own in result.Playbacks)
+            {
+                events.Add(new MatchRecord(step, RecordTypes.SeatPlayback, own.Seat, new SeatPlaybackFacts(own.Playback, result.Reports.FirstOrDefault(report => report.Seat == own.Seat))));
+            }
+        }
+
+        for (int index = events.Count - 1; index >= 0; index--)
+        {
+            parts.Keeper.Recorder.Add(events[index].Step, events[index].Type, events[index].Seat, events[index].Payload, first: true);
+        }
+
+        if (parts.Match.IsEnded && parts.Match.State.Result is { } ended)
+        {
+            parts.Keeper.Recorder.Add(StepKey.Of(parts.Match.State), RecordTypes.MatchEnded, null, new MatchEndedFacts(ended, [.. parts.Match.State.Seats.Select(seat => new EndedSeat(seat.Id, seat.Place, seat.Tally))]));
+        }
+    }
+
     private void Complete(CancellationToken stop)
     {
+        RecordTurn();
         Commitments = new TurnCommitments();
         parts.Observers.DropOutSeats(parts.Match.IsActive);
         parts.Broadcast.SendPlaybacks();
 
         // The resolved turn is written first and the run is ended after it, so that the file keeps the open state of the next turn and can be played on.
-        parts.Keeper.Keep();
+        parts.Keeper.KeepStep();
         if (!parts.Match.IsEnded && parts.Match.State.TurnNumber > parts.TurnLimit)
         {
             parts.Match.EndByHost();

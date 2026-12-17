@@ -12,6 +12,7 @@ using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Recording;
 using AgentWars.Host.Saving;
 using AgentWars.Host.Sessions.Battles;
 using AgentWars.Host.Transports;
@@ -129,6 +130,10 @@ public sealed class HostSession
     /// </remarks>
     private readonly bool _finished;
 
+    private readonly bool _isLoaded;
+
+    private readonly System.Collections.Immutable.ImmutableArray<SeatId> _handed;
+
     /// <summary>Sends views, playbacks and the end of the match to the clients.</summary>
     /// <remarks>
     /// <para>Purpose: Sends the end of the match.</para>
@@ -217,6 +222,8 @@ public sealed class HostSession
         _seating = new SessionSeats(seats);
         _turnLimit = options.TurnLimit;
         _finished = options.IsLoaded && match.IsEnded;
+        _isLoaded = options.IsLoaded;
+        _handed = options.HandedSeats;
         _time = options.Time;
         _claims = new SeatClaims(_seating, seat => match.State.Seats.Any(row => row.Id == seat && row.IsActive));
         _match = match;
@@ -299,7 +306,7 @@ public sealed class HostSession
                 return shown;
             }
 
-            _keeper.Keep();
+            RecordStart();
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
             _cycle.StartConsultations(stop.Token);
@@ -393,6 +400,27 @@ public sealed class HostSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat whose commander stops.</param>
+    /// <summary>Writes the first step of the file: the start of a new match, or the load of a saved one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says which build and map wrote the file. A new match gets its first frame. A load gets a frame only when the load handed seats over, because only then did it change the state.</para>
+    /// <para>When to use: Once, before the first consultation.</para>
+    /// <para>Expected outcome: One <c>match_started</c> or <c>match_loaded</c> event in the first step.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void RecordStart()
+    {
+        var facts = new MatchStartedFacts(typeof(HostSession).Assembly.GetName().Version?.ToString() ?? "unknown", _match.Map.Profile.Id, false, [.. _handed.Select(seat => seat.Number)]);
+        var step = AgentWars.Core.Storage.Records.StepKey.Of(_match.State);
+        _keeper.Recorder.Add(step, _isLoaded ? RecordTypes.MatchLoaded : RecordTypes.MatchStarted, null, facts);
+        if (!_isLoaded || !_handed.IsEmpty)
+        {
+            _keeper.KeepStep();
+            return;
+        }
+
+        _keeper.Keep();
+    }
+
     internal Task CancelCommanderAsync(SeatId seat) => _consultations.CancelAsync(seat);
 
     /// <summary>Handles one event.</summary>

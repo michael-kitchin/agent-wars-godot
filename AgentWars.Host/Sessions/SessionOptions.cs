@@ -51,4 +51,13 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsLoaded { get; init; }
+
+    /// <summary>The seats that the load itself handed over.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the recorder say in <c>match_loaded</c> which seats changed hands, and write a frame when any did.</para>
+    /// <para>When to use: Set only for a loaded match.</para>
+    /// <para>Expected outcome: Empty for a new match and for a load that changed no seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public System.Collections.Immutable.ImmutableArray<AgentWars.Core.Seats.SeatId> HandedSeats { get; init; } = [];
 }

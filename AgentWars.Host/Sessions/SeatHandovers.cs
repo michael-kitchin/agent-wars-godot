@@ -1,6 +1,8 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
+using AgentWars.Core.Storage.Records;
+using AgentWars.Host.Recording;
 using AgentWars.Host.Saving;
 
 namespace AgentWars.Host.Sessions;
@@ -69,6 +71,8 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
         match.Adopt(SeatHandover.ToAi(match.State, request.Seat));
         keeper.Changed("handover", state => SeatHandover.ToAi(state, request.Seat));
         seating.HandOver(request.Seat);
+        keeper.Recorder.Add(StepKey.Of(match.State), RecordTypes.SeatHandedOver, null, new SeatHandedOverFacts(request.Seat.Number, match.State.Battle?.Id, match.State.Battle?.Parties));
+        keeper.Recorder.WantFrame();
         match.Battles.Reshaped();
         started(request.Seat);
         keeper.Keep();
