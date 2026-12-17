@@ -71,7 +71,7 @@ public sealed class PlaybackScript
     /// <param name="after">The board after it.</param>
     /// <param name="playback">The playback message.</param>
     /// <param name="extras">The sight lines and lost hexes.</param>
-    private PlaybackScript(MapBoard before, MapBoard after, TurnPlayback playback, PlaybackExtras extras)
+    private PlaybackScript(IUnitBoard before, IUnitBoard after, TurnPlayback playback, PlaybackExtras extras)
     {
         _playback = playback;
         _extras = extras;
@@ -143,7 +143,7 @@ public sealed class PlaybackScript
     /// <param name="after">The board after it.</param>
     /// <param name="playback">The playback message.</param>
     /// <param name="extras">The sight lines and lost hexes of a recorded turn, or null for none.</param>
-    public static PlaybackScript Create(MapBoard before, MapBoard after, TurnPlayback playback, PlaybackExtras? extras = null)
+    public static PlaybackScript Create(IUnitBoard before, IUnitBoard after, TurnPlayback playback, PlaybackExtras? extras = null)
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
@@ -240,7 +240,7 @@ public sealed class PlaybackScript
     /// <param name="after">The board after.</param>
     /// <param name="playback">The playback.</param>
     /// <param name="phase">The timing.</param>
-    private static ImmutableArray<UnitTrack> TracksOf(MapBoard before, MapBoard after, TurnPlayback playback, PlaybackPhase phase)
+    private static ImmutableArray<UnitTrack> TracksOf(IUnitBoard before, IUnitBoard after, TurnPlayback playback, PlaybackPhase phase)
     {
         FrozenDictionary<UnitId, BoardUnit> was = before.Piles.SelectMany(pile => pile.Units).ToFrozenDictionary(unit => unit.Id);
         FrozenDictionary<UnitId, BoardUnit> now = after.Piles.SelectMany(pile => pile.Units).ToFrozenDictionary(unit => unit.Id);

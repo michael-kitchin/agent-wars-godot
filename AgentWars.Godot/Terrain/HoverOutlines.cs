@@ -36,7 +36,7 @@ internal sealed class HoverOutlines
     /// <param name="pool">Every stack.</param>
     /// <param name="used">How many of them, from the first, are in use.</param>
     /// <param name="board">The board that the coins show.</param>
-    public void Apply(IReadOnlyList<CoinStack> pool, int used, MapBoard? board)
+    public void Apply(IReadOnlyList<CoinStack> pool, int used, IUnitBoard? board)
     {
         bool allowed = _cell is { } hovered && board is not null && HoverOutline.Shows(board, board.PileAt(hovered), board.Viewer);
         for (int index = 0; index < pool.Count; index++)

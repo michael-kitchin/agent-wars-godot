@@ -71,7 +71,7 @@ internal sealed class UnitLayer : IGroundLayer
     private readonly Action<CoinStack> _placeLifted;
 
     /// <summary>The board that the coins show, which says whose coins are the player's.</summary>
-    private MapBoard? _board;
+    private IUnitBoard? _board;
 
     /// <summary>Chooses which stacks show the hover outline.</summary>
     private readonly HoverOutlines _hover = new();
@@ -247,7 +247,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="board">The board.</param>
-    public void Show(MapBoard board)
+    public void Show(IUnitBoard board)
     {
         _restingPiles = default;
         _board = board;
@@ -271,7 +271,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// </remarks>
     /// <param name="before">The board that the playback starts from.</param>
     /// <param name="moment">The moment to draw.</param>
-    public void ShowMoment(MapBoard before, PlaybackMoment moment)
+    public void ShowMoment(IUnitBoard before, PlaybackMoment moment)
     {
         bool keeps = !_restingPiles.IsDefault && moment.Piles == _restingPiles;
         if (keeps && _isStill && moment.Movers.IsEmpty)
@@ -314,7 +314,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="next">The index of the next free node.</param>
     /// <param name="pile">The pile.</param>
     /// <param name="frame">The surface frame.</param>
-    private void PlacePile(ref int next, MapBoard board, UnitPile pile, SurfaceFrame frame)
+    private void PlacePile(ref int next, IUnitBoard board, UnitPile pile, SurfaceFrame frame)
     {
         WorldPoint at = frame.WorldAt(HexGrid.Center(pile.Cell));
         CoinStack stack = Take(ref next, pile.Cell, at.X, at.Z, frame);
@@ -331,7 +331,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="next">The index of the next free node.</param>
     /// <param name="group">The group.</param>
     /// <param name="frame">The surface frame.</param>
-    private void PlaceMover(ref int next, MapBoard board, MoverGroup group, SurfaceFrame frame)
+    private void PlaceMover(ref int next, IUnitBoard board, MoverGroup group, SurfaceFrame frame)
     {
         (HexCell from, HexCell to, double fraction) = group.Leg;
         WorldPoint at = RouteLine.PointBetween(frame, from, to, fraction);
@@ -358,7 +358,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="next">The index of the next free node.</param>
     /// <param name="board">The board.</param>
     /// <param name="frame">The surface frame.</param>
-    private void PlaceLastSeen(ref int next, MapBoard board, SurfaceFrame frame)
+    private void PlaceLastSeen(ref int next, IUnitBoard board, SurfaceFrame frame)
     {
         foreach (LastSeenGroup group in board.LastSeen)
         {

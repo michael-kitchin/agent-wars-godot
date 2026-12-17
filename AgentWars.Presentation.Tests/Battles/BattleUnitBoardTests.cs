@@ -1,0 +1,91 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.Losses;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Units;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Battles;
+
+namespace AgentWars.Presentation.Tests.Battles;
+
+/// <summary>Tests the board that a battle view gives.</summary>
+/// <remarks>
+/// <para>Purpose: Sub-units of one parent must stay apart, ordered as on the world map, with their carriers named.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: All tests pass.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class BattleUnitBoardTests
+{
+    private static readonly HashSet<SeatId> NoAi = [];
+
+    /// <summary>Two sub-units of one parent get different IDs and stay in their own cells.</summary>
+    [Fact]
+    public void TwoSubUnitsOfOneParentStayApart()
+    {
+        SubUnitId one = BattleSamples.Sub(1, UnitType.Infantry, 2, 1);
+        SubUnitId two = BattleSamples.Sub(1, UnitType.Infantry, 2, 2);
+        BattleView view = BattleSamples.View(1, BattleSamples.Row(one, BattleSamples.Cells[0]), BattleSamples.Row(two, BattleSamples.Cells[1]));
+
+        BattleUnitBoard board = BattleUnitBoard.Create(view, null, NoAi);
+
+        Assert.Equal(2, board.Piles.Length);
+        Assert.NotEqual(board.PileAt(BattleSamples.Cells[0])!.Units[0].Id, board.PileAt(BattleSamples.Cells[1])!.Units[0].Id);
+        Assert.Equal(TacticalLossIds.Encode(one), board.PileAt(BattleSamples.Cells[0])!.Units[0].Id);
+        Assert.True(board.IsObserving);
+    }
+
+    /// <summary>A pile puts the viewer's own units first, then by type and view order, as on the world map.</summary>
+    [Fact]
+    public void PilesAreOrderedAsOnTheWorldMap()
+    {
+        AgentWars.Core.Geometry.HexCell cell = BattleSamples.Cells[0];
+        BattleView view = BattleSamples.View(
+            1,
+            BattleSamples.Row(BattleSamples.Sub(2, UnitType.Infantry, 1, 1), cell),
+            BattleSamples.Row(BattleSamples.Sub(1, UnitType.Infantry, 1, 1), cell),
+            BattleSamples.Row(BattleSamples.Sub(1, UnitType.Armor, 1, 1), cell));
+
+        BattleUnitBoard board = BattleUnitBoard.Create(view, new SeatId(1), NoAi, observing: true);
+
+        UnitType[] order = [.. board.PileAt(cell)!.Units.Select(unit => unit.Type)];
+        Assert.Equal([UnitType.Armor, UnitType.Infantry, UnitType.Infantry], order);
+        Assert.Equal(1, board.PileAt(cell)!.Units[0].Owner.Seat!.Value.Number);
+    }
+
+    /// <summary>A carried sub-unit names its carrier, and a mirrored side follows the AI seats.</summary>
+    [Fact]
+    public void ACarriedSubUnitNamesItsCarrier()
+    {
+        SubUnitId ship = BattleSamples.Sub(2, UnitType.Naval, 1, 1);
+        SubUnitId rider = BattleSamples.Sub(2, UnitType.Infantry, 3, 1);
+        BattleView view = BattleSamples.View(1, BattleSamples.Row(ship, BattleSamples.Cells[0]), BattleSamples.Row(rider, BattleSamples.Cells[0], ship.ToString()));
+
+        BattleUnitBoard board = BattleUnitBoard.Create(view, null, new HashSet<SeatId> { new(2) });
+
+        Assert.Equal(TacticalLossIds.Encode(ship), board.Piles[0].Units.Single(unit => unit.Type == UnitType.Infantry).Carrier);
+        Assert.True(board.IsMirrored(BattleSamples.Opposing));
+        Assert.False(board.IsMirrored(BattleSamples.Lead));
+        Assert.Empty(board.LastSeen);
+    }
+
+    /// <summary>An ID that cannot be read throws.</summary>
+    [Fact]
+    public void ABadIdThrows()
+    {
+        BattleView view = BattleSamples.View(1, new BattleUnitView("nonsense", BattleSamples.Lead, UnitType.Infantry, BattleSamples.Cells[0]));
+
+        Assert.Throws<FormatException>(() => BattleUnitBoard.Create(view, null, NoAi));
+    }
+
+    /// <summary>The stand-in of every sub-unit keeps its parent's type.</summary>
+    [Fact]
+    public void AStandInKeepsTheTypeOfItsParent()
+    {
+        foreach (UnitType type in Enum.GetValues<UnitType>())
+        {
+            SubUnitId id = BattleSamples.Sub(1, type, 4, 3);
+
+            Assert.Equal(type, TacticalLossIds.Encode(id).Type);
+        }
+    }
+}
