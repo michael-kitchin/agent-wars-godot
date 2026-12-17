@@ -31,7 +31,7 @@ A side's nickname, cleaned by the game's own rule, is the only text of a recordi
 
 ### Files That Are Refused
 
-A file that cannot be watched shows one sentence on the loading screen, with Back. The sentences are in `RecordingMessages`, and none of them names the file:
+A file that cannot be watched shows one sentence on the loading screen, with Open log folder and Back. The sentences are in `RecordingMessages`, and none of them names the file:
 
 | Sentence | When |
 |---|---|
@@ -108,6 +108,7 @@ None. Nobody plays in a replay, so it has no seat of its own. It shows the view 
 
 ### Adapted for the Port
 
+- **Open log folder.** The loading screen's failure also offers it, because a refusal is logged too. The reference has no log button.
 - **A smaller result.** The reference shows its whole results screen. The port shows one panel over the map with the same standings, because the live match's result screen is the whole new-game panel. A tall result of six sides may reach below a small window, and the panel does not scroll.
 - **A shorter wait between turns.** The reference reads the next turn only after the 500 ms hold and then prepares its map, which adds 0.3 to 0.5 s to each turn on the development machine. The port reads the next turn during the hold.
 - **The digits-only field.** It drops any other character as it is typed, so the letter keys never reach the map or the recording. The reference accepts any text and marks it invalid.

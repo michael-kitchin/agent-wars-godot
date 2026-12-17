@@ -34,7 +34,9 @@ The first download is the preview, `0.1.0-preview.1`, for Windows. It is playabl
 2. The download is not signed yet. Windows shows "Unknown publisher", and SmartScreen may say it protected your PC. Choose More info, then Run anyway.
 3. To check the download, run `Get-FileHash -Algorithm SHA256 <the zip>` in PowerShell and compare the result with `SHA256SUMS.txt` on the release page.
 
-A model key that you type is saved encrypted for your Windows account. The client's log is at `%APPDATA%\Godot\app_userdata\Agent Wars\logs\godot.log`.
+A model key that you type is saved encrypted for your Windows account.
+
+**Reporting a problem.** Open Settings, choose About and press Open log folder, or go to `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. The log never holds a key or a message, and the game's own lines show your home folder as `~`. The game sends nothing anywhere.
 
 **Building from source.** [AGENTS.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/AGENTS.md) lists the commands, from `dotnet build` to the checks, and the setup of Godot 4.7.2 (mono). The owner's steps for publishing are in [doc/release-checklist.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/release-checklist.md).
 

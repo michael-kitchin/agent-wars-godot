@@ -131,7 +131,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
 | Top bar ([top-bar.md](ux/top-bar.md)) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status. Planning, Ready and Knocked out look as in the reference. Away on standing orders, Stand-in playing and Vacant are new, and are written out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
-| Game menu ([game-menu.md](ux/game-menu.md)) | The reference's menu, opened from the menu button. Board 13 decides only what is new: Leave match, End match for everyone, and the player's own settings. Settings has two tabs, Match and This computer (see Settings below) | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
+| Game menu ([game-menu.md](ux/game-menu.md)) | The reference's menu, opened from the menu button. Board 13 decides only what is new: Leave match, End match for everyone, and the player's own settings. Settings has three tabs, Match, This computer and About (see Settings below) | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
 | Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are built to the design below, not placeholders |
 | Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. While the turn resolves and plays back it reads "Ready" and is disabled, as in the reference |
 | Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
@@ -218,16 +218,17 @@ The user accepted this camera on December 12, 2026, in the map proof ([devleopme
 
 ### Settings
 
-The top bar's Settings button opens one dialog, centered over a dimmed map, with two tabs:
+The top bar's Settings button opens one dialog, centered over a dimmed map, with three tabs:
 
 - **Match** holds the options of the match in play. They are the reference's Game Options, with the same controls, wording and limits on what can change and when (`new-game-dialog.md`, During a Match). In a match with several humans only the host changes them, and the others can read them. The dialog opens on this tab in a match, because the button leads there in the reference.
 - **This computer** holds the player's own settings: relief exaggeration, the camera's rotation and its speed, the two chimes and their volume, and the window. They are kept on this computer, never change the match, and apply to every match.
+- **About** shows the version, Godot's version and a button that opens the folder of the log, with a sentence on what to send when reporting a problem ([ux/settings.md](ux/settings.md)). The Electron game has no such tab.
 
-With no match in play, only This computer can be used. The options of a match that is being set up are behind the Game Options button of the new-game panel.
+With no match in play, only This computer and About can be used. The options of a match that is being set up are behind the Game Options button of the new-game panel.
 
-The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four other tabs, and this section wins over it.
+The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four tabs: General, Keys, "AI and keys" and About. The rows of General are on This computer, About is kept, and the two key tabs are left out. This section wins over the board.
 
-**Built so far:** the dialog with both tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war and AI-to-AI messages, with AI-only battles, Beat limit and Sight cues as unavailable, and Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances and AI-to-AI messages while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The dialog opens on Match in a match, and on This computer without one.
+**Built so far:** the dialog with its three tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war and AI-to-AI messages, with AI-only battles, Beat limit and Sight cues as unavailable, and Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances and AI-to-AI messages while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The About tab shows the version, Godot's version and Open log folder. The dialog opens on Match in a match, and on This computer without one.
 
 ### Build Tab
 
@@ -345,7 +346,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Beat timer.** Live battles get a beat timer whenever the turn timer is on. When it runs out, unready beat orders commit. There's no separate option.
 - **The visual pass.** Decided December 13, 2026: the short visual pass (G7.4) is required before the preview and can't be dropped. It covers a first version of the light, water and unit tokens, and place and city names, coastlines, national and state borders, roads and railways. If the polish after the preview (G7.1 and G7.2) is cut short, it stops at a plainer 3D look, not 2D.
 - **Loading screen.** Added December 13, 2026: loading a map shows its name, the current step, a progress indicator and Cancel.
-- **Settings.** Added December 13, 2026: one dialog with two tabs, Match for the match's options and This computer for the player's own settings.
+- **Settings.** Added December 13, 2026: one dialog with three tabs, Match for the match's options, This computer for the player's own settings and About for the version and the log folder.
 - **The interface.** Added December 13, 2026: it matches the reference's (see The Interface Matches the Reference above).
 - **City, airport and seaport marks.** Added December 13, 2026: they match the reference's symbols and behavior.
 - **Territory.** Added December 13, 2026: the reference's thick borders, with a dashed inner line for home hexes, and no tint.

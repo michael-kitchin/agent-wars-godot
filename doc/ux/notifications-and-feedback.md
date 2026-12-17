@@ -50,6 +50,10 @@ The text of a refused order is the reason that the core's rules or the host gave
 
 The knocked-out dialog ([modes-and-transitions.md](modes-and-transitions.md)) has the reference's modal measures, which [../ui-style-guide.md](../ui-style-guide.md) lists under Dialogs.
 
+### The Problem Notice
+
+The first time something unexpected goes wrong in a run, a small panel shows at the top center, below the top bar. It says "Something went wrong. The log has the details." and has two buttons, "Open log folder" and "Close". What counts is an error that the engine or a script raised and that nothing handled, which includes an exception that a callback threw. A background task that failed with nothing looking at it is logged but does not count, because it can surface long after its cause. A failure that the code caught and handled has its own screen where one is needed, and does not count. The notice shows once per run, however many errors follow, and does not block the map or take focus, so keys still reach it. It is left out when a picture or a measurement is made, so those stay comparable. The error is logged either way.
+
 ## Inputs and Responses
 
 ### Mouse
@@ -96,7 +100,8 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
-- **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on." and one button, "New game", which returns to the new-game screen. The reference has no such dialog, and the game menu that would offer the way back is not built.
+- **The problem notice has no counterpart in the reference.** The reference shows no notice of its own for an error, and a player of the port is sent to a log file instead.
+- **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on. The log has the details." and two buttons. "Open log folder" shows the folder of the log in the system's file manager and leaves the dialog open, and "New game" returns to the new-game screen. The reference has no such dialog and no log button, and the game menu that would offer the way back is not built.
 - **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
 - **How these were checked.** The toast and the knocked-out dialog were compared with the reference's style sheets, and not side by side with the running Electron game.
 - **Chimes.** `ReadyChime` in `AgentWars.Presentation` decides, `ChimePlayer` plays at the saved volume. A player who takes Ready back hears nothing when Ready is usable again. An agent cannot hear them, so the sound itself was never judged by ear.
@@ -116,4 +121,4 @@ None.
 
 ## Code Entry Points
 
-`MapToast`, `ReportBody` and `MessageWindow` in `AgentWars.Godot/Chrome`, `MatchReports` and `MatchMessages` in `AgentWars.Godot/Play`, and `MessageWindowModel`, `MessageTabs`, `CommanderSpeech`, `MessageSections`, `AbsenceText` and `SideCodeText` in `AgentWars.Presentation/Messages`.
+`MapToast`, `ReportBody`, `MessageWindow` and `ProblemNotice` in `AgentWars.Godot/Chrome`, `FailureTexts` and `UnexpectedErrors` in `AgentWars.Presentation/Diagnostics`, `MatchReports` and `MatchMessages` in `AgentWars.Godot/Play`, and `MessageWindowModel`, `MessageTabs`, `CommanderSpeech`, `MessageSections`, `AbsenceText` and `SideCodeText` in `AgentWars.Presentation/Messages`.

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Presentation.Diagnostics;
 
 namespace AgentWars.Presentation.Panels;
 
@@ -20,9 +21,6 @@ public static class TitleModel
     /// <summary>What the footer says when the build has no version.</summary>
     public const string DevelopmentBuild = "Development build";
 
-    /// <summary>The version that the build tools give a project that sets none.</summary>
-    private const string DefaultVersion = "1.0.0";
-
     /// <summary>The buttons, top to bottom.</summary>
     public static ImmutableArray<TitleEntry> Entries { get; } =
     [
@@ -42,8 +40,7 @@ public static class TitleModel
     /// <param name="informationalVersion">The assembly's informational version, or null.</param>
     public static string Footer(string? informationalVersion)
     {
-        string version = (informationalVersion ?? string.Empty).Split('+')[0].Trim();
-        bool none = version.Length == 0 || string.Equals(version, DefaultVersion, StringComparison.Ordinal);
-        return (none ? DevelopmentBuild : "Version " + version) + " · Godot .NET";
+        string? version = BuildVersion.Of(informationalVersion);
+        return (version is null ? DevelopmentBuild : "Version " + version) + " · Godot .NET";
     }
 }

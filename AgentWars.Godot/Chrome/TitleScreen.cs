@@ -1,4 +1,3 @@
-using System.Reflection;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
@@ -61,7 +60,7 @@ internal sealed partial class TitleScreen : Control
         }
 
         AddChild(column);
-        var footer = new Label { Text = TitleModel.Footer(Version()), Position = new Vector2(96f, 0f) };
+        var footer = new Label { Text = TitleModel.Footer(ClientVersion.Informational), Position = new Vector2(96f, 0f) };
         footer.AddThemeFontSizeOverride("font_size", 12);
         footer.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         footer.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
@@ -87,15 +86,6 @@ internal sealed partial class TitleScreen : Control
             _first.GrabFocus();
         }
     }
-
-    /// <summary>Reads the assembly's informational version.</summary>
-    /// <remarks>
-    /// <para>Purpose: Gives the footer its version.</para>
-    /// <para>When to use: When the screen is built.</para>
-    /// <para>Expected outcome: The attribute's text, or null.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static string? Version() => typeof(TitleScreen).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 
     /// <summary>Builds one button with its caption at the right.</summary>
     /// <remarks>

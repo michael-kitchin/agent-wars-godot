@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Diagnostics;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -31,7 +32,7 @@ internal sealed partial class MatchStoppedDialog : ModalDialog
     {
         Body.AddChild(Heading("The match stopped"));
         Label copy = Copy();
-        copy.Text = "An error ended this match, and it cannot go on.";
+        copy.Text = FailureTexts.MatchStopped;
         Body.AddChild(copy);
         var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         Button leave = DialogButton("New game", "Leave");
@@ -40,6 +41,9 @@ internal sealed partial class MatchStoppedDialog : ModalDialog
             Close();
             LeaveRequested?.Invoke();
         };
+        Button openLog = DialogButton(FailureTexts.OpenLogFolder, "OpenLog");
+        openLog.Pressed += LogFolder.Open;
+        buttons.AddChild(openLog);
         buttons.AddChild(leave);
         Body.AddChild(buttons);
     }

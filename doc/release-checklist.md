@@ -40,6 +40,17 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 7. Test on a clean Windows machine, with a person who has not built the project. They unzip the download, start `AgentWars.exe`, type a key and finish a match. The workflow skips the picture check because its runner has no GPU, so this test is the only one that draws the map from the download.
 8. Create a GitHub pre-release from the tag, with the zip and `SHA256SUMS.txt` attached, and paste the release notes below.
 
+### Checks by Hand Before a Release
+
+Automated tests cannot make these checks, so a person makes them on the exported program.
+
+1. **A fresh profile.** Start the exported program as a Windows user who has never run it, or with `APPDATA` set to a new empty folder for that one process. Godot takes its user folder from `APPDATA`, but .NET finds the local data folder, where the default matches folder is, through Windows and not through the variable. So this check covers the start only, and a match started in it writes to the real matches folder. The title screen shows, the new `godot.log` has the header line, it has no line that starts with `ERROR:` or `WARNING:`, and no line shows the user's name.
+2. **Switching Windows users.**
+   - Type a key and start a match, so that `commander-key.bin` is written.
+   - Copy that file into the same folder of another Windows user, or reset the first user's password as an administrator.
+   - Start the program as that user. The key field is empty, the log has one line, "The key file could not be read (CryptographicException)", and nothing else fails.
+3. **Linux and macOS,** once their downloads exist. Type a key and start a match. The key popover says "Kept in memory only.", no `commander-key.bin` appears in the program's user folder, and after a restart no key is filled in.
+
 ### Release Notes to Paste
 
 > **Agent Wars (Godot port), preview 0.1.0-preview.1, Windows**
@@ -52,7 +63,7 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 >
 > **Your key.** A model key that you type is saved encrypted for your Windows account.
 >
-> **The log** is at `%APPDATA%\Godot\app_userdata\Agent Wars\logs\godot.log`.
+> **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no key or message, and shows your home folder as `~`.
 >
 > **A match can't be reopened.** One that you leave, or that is open when the client closes, can't be opened again yet.
 >

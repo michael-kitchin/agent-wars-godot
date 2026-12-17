@@ -33,6 +33,25 @@ internal sealed partial class SettingsDialog : Control
     /// <summary>The button of the This computer tab.</summary>
     private Button _computerTab = null!;
 
+    /// <summary>The About tab's page.</summary>
+    private VBoxContainer _aboutPage = null!;
+
+    /// <summary>The button of the About tab.</summary>
+    private Button _aboutTab = null!;
+
+    /// <summary>The tabs of the dialog.</summary>
+    private enum Page
+    {
+        /// <summary>The match's options.</summary>
+        Match,
+
+        /// <summary>The choices of this computer.</summary>
+        ThisComputer,
+
+        /// <summary>The version and the log folder.</summary>
+        About,
+    }
+
     /// <summary>Whether a match is shown, which makes the dialog open on the Match tab.</summary>
     private bool _hasMatch;
 
@@ -135,14 +154,20 @@ internal sealed partial class SettingsDialog : Control
         _computerPage = new VBoxContainer();
         _matchTab = TabButton("Match");
         _computerTab = TabButton("This computer");
-        _matchTab.Pressed += () => Choose(true);
-        _computerTab.Pressed += () => Choose(false);
+        _aboutTab = TabButton(AboutTexts.Tab);
+        _aboutPage = new VBoxContainer { Visible = false };
+        _aboutPage.AddChild(new AboutPage());
+        _matchTab.Pressed += () => Choose(Page.Match);
+        _computerTab.Pressed += () => Choose(Page.ThisComputer);
+        _aboutTab.Pressed += () => Choose(Page.About);
         tabs.AddChild(_matchTab);
         tabs.AddChild(_computerTab);
+        tabs.AddChild(_aboutTab);
         content.AddChild(tabs);
         content.AddChild(_matchPage);
         content.AddChild(_computerPage);
-        Choose(false);
+        content.AddChild(_aboutPage);
+        Choose(Page.ThisComputer);
         _page = new ThisComputerPage(Preferences);
         _page.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
         _computerPage.AddChild(_page);
@@ -185,7 +210,7 @@ internal sealed partial class SettingsDialog : Control
         {
             Opened?.Invoke();
             _matchOptions.ScrollToTop();
-            Choose(_hasMatch);
+            Choose(_hasMatch ? Page.Match : Page.ThisComputer);
         }
 
         Visible = !Visible;
@@ -221,13 +246,15 @@ internal sealed partial class SettingsDialog : Control
     /// <para>Expected outcome: One page shows and its tab is marked.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="match">True for the Match tab.</param>
-    private void Choose(bool match)
+    /// <param name="page">The tab to show.</param>
+    private void Choose(Page page)
     {
-        _matchPage.Visible = match;
-        _computerPage.Visible = !match;
-        StyleTab(_matchTab, match);
-        StyleTab(_computerTab, !match);
+        _matchPage.Visible = page == Page.Match;
+        _computerPage.Visible = page == Page.ThisComputer;
+        _aboutPage.Visible = page == Page.About;
+        StyleTab(_matchTab, page == Page.Match);
+        StyleTab(_computerTab, page == Page.ThisComputer);
+        StyleTab(_aboutTab, page == Page.About);
     }
 
     /// <summary>Closes the dialog on Escape.</summary>

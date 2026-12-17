@@ -2,6 +2,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Host.Runner;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
+using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Play;
 using Godot;
 
@@ -16,10 +17,13 @@ namespace AgentWars.Godot;
 /// </remarks>
 public sealed partial class Main : Node3D
 {
-    /// <summary>Sets the logger's sink and logs the ready line.</summary>
+    /// <summary>The log's setup, kept to stop it when the client closes.</summary>
+    private ClientDiagnostics? _diagnostics;
+
+    /// <summary>Sets up the log, logs the ready line and adds the screens and the notice.</summary>
     public override void _Ready()
     {
-        GameLog.Configure(LogLevel.Info, new GodotLogSink());
+        _diagnostics = ClientDiagnostics.Start();
         GameLog.Info("Agent Wars client ready with {0}", typeof(ConsoleLogSink).Assembly.GetName().Name);
         MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         PlaceWindow(options);
@@ -30,6 +34,13 @@ public sealed partial class Main : Node3D
         else
         {
             AddChild(new GameClient { Name = "GameClient" });
+        }
+
+        if (options.Screenshot is null && options.Measure is null)
+        {
+            var problems = new CanvasLayer { Name = "Problems", Layer = 90 };
+            problems.AddChild(new ProblemNotice { Name = "ProblemNotice", Errors = _diagnostics.Errors });
+            AddChild(problems);
         }
     }
 
@@ -69,5 +80,5 @@ public sealed partial class Main : Node3D
     /// <para>Expected outcome: Later log lines go nowhere.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _ExitTree() => GameLog.Configure(LogLevel.Info, null);
+    public override void _ExitTree() => _diagnostics?.Dispose();
 }

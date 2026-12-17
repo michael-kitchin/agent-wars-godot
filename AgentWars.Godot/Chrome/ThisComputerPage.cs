@@ -40,15 +40,15 @@ internal sealed partial class ThisComputerPage : VBoxContainer
         _settings = settings;
         AddThemeConstantOverride("separation", 2);
         ClientPreferences now = settings.Current;
-        AddChild(Heading("CAMERA"));
-        AddRow("Rotation (Q / E)", Toggle(now.RotationOn, on => Change(p => p with { RotationOn = on })));
-        AddRow("Rotation speed", Choice(["Slow", "Normal", "Fast"], (int)now.RotationSpeed, index => Change(p => p with { RotationSpeed = (RotationSpeed)index })));
-        AddChild(Heading("SOUND"));
-        AddRow("Chime when Ready is available", Toggle(now.ReadyChime, on => Change(p => p with { ReadyChime = on })));
-        AddRow("Double chime when the match ends", Toggle(now.EndChime, on => Change(p => p with { EndChime = on })));
-        AddRow("Volume", VolumeControl(now.ClampedVolume));
-        AddChild(Heading("DISPLAY"));
-        AddRow("Window", Choice(["Windowed", "Borderless", "Full screen"], (int)now.Window, index => Change(p => p with { Window = (WindowChoice)index })));
+        AddChild(SettingsRows.Heading("CAMERA"));
+        SettingsRows.AddRow(this, "Rotation (Q / E)", Toggle(now.RotationOn, on => Change(p => p with { RotationOn = on })));
+        SettingsRows.AddRow(this, "Rotation speed", Choice(["Slow", "Normal", "Fast"], (int)now.RotationSpeed, index => Change(p => p with { RotationSpeed = (RotationSpeed)index })));
+        AddChild(SettingsRows.Heading("SOUND"));
+        SettingsRows.AddRow(this, "Chime when Ready is available", Toggle(now.ReadyChime, on => Change(p => p with { ReadyChime = on })));
+        SettingsRows.AddRow(this, "Double chime when the match ends", Toggle(now.EndChime, on => Change(p => p with { EndChime = on })));
+        SettingsRows.AddRow(this, "Volume", VolumeControl(now.ClampedVolume));
+        AddChild(SettingsRows.Heading("DISPLAY"));
+        SettingsRows.AddRow(this, "Window", Choice(["Windowed", "Borderless", "Full screen"], (int)now.Window, index => Change(p => p with { Window = (WindowChoice)index })));
         foreach (string name in new[] { "Off", "Default", "High" })
         {
             _relief.AddItem(name);
@@ -56,7 +56,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
 
         _relief.Select((int)now.Relief);
         _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
-        AddRow("Relief exaggeration", _relief);
+        SettingsRows.AddRow(this, "Relief exaggeration", _relief);
     }
 
     /// <summary>Raised when the player picks a relief value.</summary>
@@ -89,42 +89,6 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     private void Change(Func<ClientPreferences, ClientPreferences> change)
     {
         _settings.Save(change(_settings.Current));
-    }
-
-    /// <summary>Makes a group heading.</summary>
-    /// <remarks>
-    /// <para>Purpose: The muted small caps of board 13.</para>
-    /// <para>When to use: Once for each group.</para>
-    /// <para>Expected outcome: A label.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The heading.</param>
-    private static Label Heading(string text)
-    {
-        var label = new Label { Text = text };
-        label.AddThemeFontSizeOverride("font_size", 11);
-        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        return label;
-    }
-
-    /// <summary>Adds a row with its label at the left, its control at the right and a rule under it.</summary>
-    /// <remarks>
-    /// <para>Purpose: The rows of board 13.</para>
-    /// <para>When to use: Once for each setting.</para>
-    /// <para>Expected outcome: A row 34 px high.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The label.</param>
-    /// <param name="control">The control.</param>
-    private void AddRow(string text, Control control)
-    {
-        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 34f) };
-        row.AddChild(new Label { Text = text, SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center });
-        control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        row.AddChild(control);
-        AddChild(row);
-        AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider) });
     }
 
     /// <summary>Makes an On or Off box.</summary>

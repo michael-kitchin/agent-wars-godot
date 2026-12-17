@@ -1,6 +1,6 @@
 # Settings
 
-The dialog with two tabs: Match, with the options of the match in play, and This computer, with the player's own display, camera and sound choices, kept on this computer.
+The dialog with three tabs: Match, with the options of the match in play, This computer, with the player's own display, camera and sound choices, kept on this computer, and About, with the version and the folder of the log.
 
 ## Purpose
 
@@ -8,7 +8,7 @@ Let each player set how the client looks, turns the camera and sounds. Nothing o
 
 ## Availability
 
-The Settings button of the top bar opens the dialog, in a match and in a replay. This computer is the second of the two tabs. The dialog opens on the Match tab in a match and on this tab without one ([The Match Tab](#the-match-tab)).
+The Settings button of the top bar opens the dialog, in a match and in a replay. This computer is the second of the three tabs, and About the third. The dialog opens on the Match tab in a match and on this tab without one ([The Match Tab](#the-match-tab)).
 
 ## Information Displayed
 
@@ -42,6 +42,17 @@ The first tab shows the options of the match in play, in the words and with the 
 
 The values come from the match's settings in the latest view, so an observer sees the same as a player. In a replay they are the recording's own: the recording holds the size, the rule, the turn limit, the fog, the bonuses and the starting month. The page is made again only when something shown changes, so an open list is not closed by a view. Its rows scroll when the dialog would be taller than the window. With no match it says that no match is in play. While the dialog is open the hex tips stay hidden.
 
+## The About Tab
+
+The third tab holds one group, ABOUT, in the style of the groups of This computer:
+
+- **Version** shows the build's version, such as "0.1.0-preview.1", or "Development build" for a build with none. It is the rule of the title screen's footer.
+- **Godot** shows the engine's version, such as "4.7.2-stable (official)".
+- **Log files** has the button "Open log folder", which shows the folder of the engine's log in the system's file manager. The folder is made first if it is missing. When the folder cannot be made or shown, the log holds one line with the error code and nothing else happens.
+- A muted sentence under the rows says what to send: "When you report a problem, attach godot.log from the log folder to an issue or an email. Keys and messages are never written to it."
+
+The tab shows no path, because the folder's path holds the player's user name, and nothing on it changes a match.
+
 ## Inputs and Responses
 
 - Each control saves when it changes. The volume slider saves when it is let go.
@@ -58,6 +69,7 @@ Closed and open. The values last in `user://settings.cfg`: `[display] relief, wi
 
 - The settings of This computer never reach a host, a match file or another player.
 - An unknown word in the file gives that choice's default and one log line.
+- A missing file, as on a first start, gives the defaults and one plain log line, not an error. A file that cannot be read gives the defaults and one line with the error, and a file that cannot be saved logs one line. The client goes on in each case.
 
 ## Strategic and Tactical Differences
 
@@ -73,7 +85,8 @@ Every player has their own file. Nothing is shared.
 
 ## Known Deviations
 
-- **The Electron game has no such tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
+- **The Electron game has no About tab.** Board 13 shows one, and its rows are the user's choice.
+- **The Electron game has no This computer tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
 - **Only the host seat changes options.** The reference has one human, who does. With several humans the options hold for everyone, so every other player sees them locked, with a note that names the host seat ([../multiplayer-v1.md](../multiplayer-v1.md)). The observer of a match with no human counts as the host.
 - **Knocked-out players can message and Reveal direct messages are read-only.** The reference has neither. Nothing changes them during a match, and the new-game screen does not offer them yet.
 - **No nickname row.** The nickname is the seat's own, kept by the new-game screen and shown in the seat's name. Auto-start AI is a locked row, as in the reference.
@@ -86,4 +99,4 @@ None.
 
 ## Code Entry Points
 
-`ClientPreferences`, `PreferenceTexts` and `RotationSteps`, and `MatchOptionsEdit`, `MatchOptionsDraft`, `MatchField`, `MatchChoice`, `MatchTabInput`, `MatchTabModel`, `MatchTabSection` and `MatchTabRow` for the Match tab, in `AgentWars.Presentation/Settings`, and `AgreementTexts` in `AgentWars.Presentation/Lobby`; `ClientSettings`, `WindowModes` and `PreferenceEffects` in `AgentWars.Godot/Play`; `MatchOptionsEditor` in `AgentWars.Godot/Play`; `ThisComputerPage`, `MatchOptionsPage` and `SettingsDialog` in `AgentWars.Godot/Chrome`.
+`ClientPreferences`, `PreferenceTexts` and `RotationSteps`, and `MatchOptionsEdit`, `MatchOptionsDraft`, `MatchField`, `MatchChoice`, `MatchTabInput`, `MatchTabModel`, `MatchTabSection` and `MatchTabRow` for the Match tab, in `AgentWars.Presentation/Settings`, and `AgreementTexts` in `AgentWars.Presentation/Lobby`; `ClientSettings`, `WindowModes` and `PreferenceEffects` in `AgentWars.Godot/Play`; `MatchOptionsEditor` in `AgentWars.Godot/Play`; `AboutTexts` in `AgentWars.Presentation/Settings`; `ThisComputerPage`, `AboutPage`, `SettingsRows`, `MatchOptionsPage` and `SettingsDialog` in `AgentWars.Godot/Chrome`.
