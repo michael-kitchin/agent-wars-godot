@@ -100,11 +100,8 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The seat that an observer looks as, or null for every side or when playing.</summary>
     private SeatId? _viewAs;
 
-    /// <summary>The state of the Ready button, as last drawn.</summary>
-    private ReadyState? _ready;
-
-    /// <summary>The turn that the automatic advance last asked for.</summary>
-    private int _askedTurn;
+    /// <summary>The Ready button's state, clock and automatic press.</summary>
+    private readonly ReadyControl _ready = new();
 
     /// <summary>The knocked-out and stopped dialogs.</summary>
     /// <remarks>
@@ -141,12 +138,6 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlySet<UnitId>? Mercenaries { get; set; }
-
-    /// <summary>Seconds since the last view.</summary>
-    private double _waited;
-
-    /// <summary>The whole second that the panels last showed.</summary>
-    private int _shown = -1;
 
     /// <summary>Raised when the player picks a side in View as. The seat is null for All sides.</summary>
     /// <remarks>
@@ -281,7 +272,7 @@ internal sealed partial class MatchChrome : Control
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
-        _waited += delta;
+        _ready.Advance(delta);
         _builds.Tick(delta);
         if (_toast.Visible)
         {
@@ -292,14 +283,13 @@ internal sealed partial class MatchChrome : Control
         {
             Redraw();
         }
-        else if ((int)_waited != _shown)
+        else if (_ready.SecondChanged)
         {
             TickReady();
         }
 
-        if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _console.AutoAdvance.ButtonPressed && !_console.AutoAdvanceHeld, _view.TurnNumber, _askedTurn))
+        if (_viewer is null && _view is not null && _ready.ShouldPressTurn(_console.AutoAdvance.ButtonPressed && !_console.AutoAdvanceHeld, _view.TurnNumber))
         {
-            _askedTurn = _view.TurnNumber;
             ReadyChosen?.Invoke(ReadyPress.NextTurn, _view.TurnNumber);
         }
     }
@@ -354,7 +344,7 @@ internal sealed partial class MatchChrome : Control
             _playingTurn = view.TurnNumber;
         }
 
-        _waited = 0.0;
+        _ready.Restart();
         _panels.RowsDirty = true;
         _panels.ResetDismiss();
         Redraw();
@@ -512,24 +502,22 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     private void Redraw()
     {
-        _shown = (int)_waited;
+        _ready.Touch();
         if (_map is null || _view is null)
         {
             return;
         }
 
         ImmutableArray<SeatReadiness> readiness = MatchReadiness.Of(_seats, _view);
-        int wait = _shown;
-        ReadyState ready = MatchReadiness.StateOf(readiness, _viewer, wait, _playing, _playingTurn);
-        _ready = ready;
+        ReadyState ready = _ready.Resolve(readiness, _viewer, _playing, _playingTurn);
         _chimes.Feed(ready);
-        TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs);
+        TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, _ready.Shown, _viewAs);
         _bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, Mercenaries));
         Options.Show(_view, _playing);
         _console.ReadyControl.Show(ready);
         if (_input is not null)
         {
-            _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking or ReadyMode.NextTurn;
+            _input.Enabled = !_ready.InBattle && ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking or ReadyMode.NextTurn;
         }
 
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
@@ -551,15 +539,15 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     private void TickReady()
     {
-        _shown = (int)_waited;
+        _ready.Touch();
         if (_view is null)
         {
             return;
         }
 
-        _ready = MatchReadiness.StateOf(MatchReadiness.Of(_seats, _view), _viewer, _shown, _playing, _playingTurn);
-        _console.ReadyControl.Show(_ready);
-        _chimes.Feed(_ready);
+        ReadyState ready = _ready.Resolve(MatchReadiness.Of(_seats, _view), _viewer, _playing, _playingTurn);
+        _console.ReadyControl.Show(ready);
+        _chimes.Feed(ready);
     }
 
     /// <summary>Tells the chimes that a view is shown for good.</summary>

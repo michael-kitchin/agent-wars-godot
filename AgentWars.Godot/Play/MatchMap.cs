@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Presentation.Board;
@@ -73,6 +74,12 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <summary>The input that turns clicks into a selection.</summary>
     private MapInput _input = null!;
 
+    /// <summary>The inspection layer, which a battle hides with the scene.</summary>
+    private InspectionLayer _inspectionLayer = null!;
+
+    /// <summary>Whether a battle covers the map.</summary>
+    private bool _covered;
+
     /// <summary>Tells whether a board has been drawn.</summary>
     /// <remarks>
     /// <para>Purpose: A screenshot waits for the first view to be drawn.</para>
@@ -108,6 +115,48 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public OrderLayer Orders => _orders;
+
+    /// <summary>The look bands of the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle scene shares them, so that its glint, haze and waves follow the same lights.</para>
+    /// <para>When to use: When a battle scene is built.</para>
+    /// <para>Expected outcome: The bands, after <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LookBands Bands => _bands;
+
+    /// <summary>Covers the map with a battle, or uncovers it.</summary>
+    /// <remarks>
+    /// <para>Purpose: While a battle shows, the map keeps its state and its camera but draws nothing and takes no input. The node itself stays visible, because the lights are its children. A disabled node gets no input either. Its details leave the loading group, so that a screenshot of a battle does not wait for them. Uncovering makes the map's camera the current one again.</para>
+    /// <para>When to use: When a battle opens and when it closes.</para>
+    /// <para>Expected outcome: Covered: nothing of the map shows or runs. Uncovered: as before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="covered">Whether a battle covers the map.</param>
+    public void SetCovered(bool covered)
+    {
+        if (_scene is null || covered == _covered)
+        {
+            return;
+        }
+
+        _covered = covered;
+        _scene.Visible = !covered;
+        _inspectionLayer.Visible = !covered;
+        ProcessModeEnum mode = covered ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+        _scene.ProcessMode = mode;
+        _rig.ProcessMode = mode;
+        _input.ProcessMode = mode;
+        _details.ProcessMode = mode;
+        if (covered)
+        {
+            _details.Release();
+        }
+        else
+        {
+            _rig.GetNode<Camera3D>("Camera").MakeCurrent();
+        }
+    }
 
     /// <summary>Builds the scene from loaded content.</summary>
     /// <remarks>
@@ -145,6 +194,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
         AddChild(inspection);
+        _inspectionLayer = inspection;
         _scene.AddLayer(inspection);
         Inspection = new MapInspection(inspection, _details.SetCityNamesShown);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
@@ -182,7 +232,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
-        if (_scene is null)
+        if (_scene is null || _covered)
         {
             return;
         }
@@ -472,17 +522,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="board">The board.</param>
-    public void FrameUnits(MapBoard board)
-    {
-        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
-        if (UnitFits.Of(_scene.Ground.Surface.Frame, [.. board.Piles.Select(pile => pile.Cell)], window.X, window.Y) is not { } fit)
-        {
-            return;
-        }
-
-        _rig.FitTo(fit);
-        _shiftedPixels = 0f;
-    }
+    public void FrameUnits(MapBoard board) => Fit([.. board.Piles.Select(pile => pile.Cell)], false);
 
     /// <summary>Glides the camera to one hex, keeping its zoom.</summary>
     /// <remarks>
@@ -492,16 +532,33 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public void FocusOn(HexCell cell)
-    {
-        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
-        if (UnitFits.Of(_scene.Ground.Surface.Frame, [cell], window.X, window.Y) is not { } fit)
-        {
-            return;
-        }
+    public void FocusOn(HexCell cell) => Fit([cell], true);
 
-        _rig.FitTo(fit, keepZoom: true);
-        _shiftedPixels = 0f;
+    /// <summary>Glides the camera toward one hex and zooms to fit it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The zoom of a battle's opening: the camera goes to the hex while the battle scene loads.</para>
+    /// <para>When to use: When a battle is about to open.</para>
+    /// <para>Expected outcome: The camera targets the hex and stands as near as the hex's fit allows. Nothing happens when the hex is not on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    public void GlideToward(HexCell cell) => Fit([cell], false);
+
+    /// <summary>Fits the camera to some hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that frames hexes for the three methods above.</para>
+    /// <para>When to use: By those methods.</para>
+    /// <para>Expected outcome: The camera glides, and the console's shift starts again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes.</param>
+    /// <param name="keepZoom">Whether the camera keeps its distance.</param>
+    private void Fit(ImmutableArray<HexCell> cells, bool keepZoom)
+    {
+        if (MatchMapFraming.Fit(_rig, _scene.Ground.Surface.Frame, cells, keepZoom))
+        {
+            _shiftedPixels = 0f;
+        }
     }
 
     /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>

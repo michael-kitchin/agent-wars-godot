@@ -29,6 +29,24 @@ public static class ChromeColors
     /// </remarks>
     public static RgbColor Bar { get; } = RgbColor.FromHex("121B27");
 
+    /// <summary>The top bar while a battle shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle header replaces the top bar's contents and gives it a plum fill, as the reference's does.</para>
+    /// <para>When to use: As the bar's fill during a battle.</para>
+    /// <para>Expected outcome: Dark plum.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor BattleBar { get; } = RgbColor.FromHex("17141F");
+
+    /// <summary>The top bar's bottom edge while a battle shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The line under the battle header.</para>
+    /// <para>When to use: As the bar's border during a battle.</para>
+    /// <para>Expected outcome: Muted plum.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor BattleBorder { get; } = RgbColor.FromHex("4A3247");
+
     /// <summary>The console's tab rail.</summary>
     /// <remarks>
     /// <para>Purpose: A step between the panel and the bar.</para>
