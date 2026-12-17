@@ -1,0 +1,134 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Orders;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.State;
+using AgentWars.Core.Storage.Records;
+using AgentWars.Core.Units;
+using AgentWars.Host.Protocol;
+using AgentWars.Host.Recording;
+using AgentWars.Host.Tests.Sessions.Battles;
+using AgentWars.Host.Tests.Support;
+
+namespace AgentWars.Host.Tests.Recording;
+
+/// <summary>Plays battles in a session and reads what the recorder kept.</summary>
+/// <remarks>
+/// <para>Purpose: Proves that each beat, each end of a battle and the frame after the battle are recorded once, and that a battle loaded from the last stored state goes on with the next beat.</para>
+/// <para>When to use: Run it after a change to the recorder, the keeper or the beat loop.</para>
+/// <para>Expected outcome: Each test passes.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="maps">The shared map.</param>
+public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFixture>
+{
+    private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
+
+    private MatchState Fighting(MatchState opening, bool against)
+    {
+        HexCell hex = BattleScenes.Hex(maps.Map);
+        MatchState contested = against
+            ? BattleScenes.With(BattleScenes.ContestedOn(opening, hex, 1), hex, 0, UnitType.Infantry) with { Settings = opening.Settings with { Battles = Every } }
+            : BattleScenes.Contested(maps.Map, opening, Every, 1, 2);
+        return BattleSession.Start(maps.Map, contested, hex, new SeededRandomSources()).State ?? throw new InvalidOperationException("The battle did not start.");
+    }
+
+    private static IEnumerable<(StepKey Key, string Type)> Events(RecordingMatchStore store) =>
+        store.Steps.SelectMany(step => step.Records.Select(record => (record.Step, record.Type)));
+
+    /// <summary>A battle left by a party has one end without a reason, and one frame after it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the beat events, the end of an exit and the frame of the turn that follows the battle.</para>
+    /// <para>When to use: Run it after a change to the recorder.</para>
+    /// <para>Expected outcome: One <c>tactical_resolution</c>, one <c>battle_ended</c> with no reason, and the frame of the turn once, last.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AnExitIsOneEndWithNoReasonAndOneFrameAfterIt()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 2, prepare: opening => Fighting(opening, false));
+        TestClient host = await harness.ConnectSeatedClientAsync(1);
+        BattleUpdate first = await host.WaitForAsync<BattleUpdate>(update => update.View is not null);
+
+        await host.SendAsync(new BeatReadyRequest(first.View!.Beat, BeatOrders.None));
+        await host.WaitForAsync<BattleUpdate>(update => update.View?.Beat == first.View.Beat + 1);
+        await host.SendAsync(new ExitBattleRequest());
+        await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
+
+        var events = Events(harness.Store).ToArray();
+        Assert.Single(events, row => row.Type == RecordTypes.TacticalResolution);
+        Assert.Single(events, row => row.Type == RecordTypes.BattleEnded);
+        BattleEndedFacts ended = (BattleEndedFacts)harness.Store.Steps.SelectMany(step => step.Records).Single(record => record.Type == RecordTypes.BattleEnded).Payload;
+        Assert.Null(ended.Reason);
+        MatchStep last = harness.Store.Steps[^1];
+        Assert.True(last.WithFrame);
+        Assert.Null(StepKey.Of(last.State).Battle);
+        Assert.Single(harness.Store.Steps, step => step.WithFrame && StepKey.Of(step.State) == StepKey.Of(last.State));
+    }
+
+    /// <summary>A battle that a beat ends has exactly one end, with its reason.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a beat's end is not written a second time when the battle is seen to be gone.</para>
+    /// <para>When to use: Run it after a change to the recorder.</para>
+    /// <para>Expected outcome: One <c>battle_ended</c> with a reason, and a <c>tactical_resolution</c> for each beat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ABeatThatEndsTheBattleRecordsOneEndWithItsReason()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 2, waitsForObserver: true, prepare: opening => Fighting(opening, false));
+        TestClient observer = await harness.ConnectLocalClientAsync();
+        await observer.SendAsync(new ObserveRequest(null));
+        while (harness.Match.State.Battle is not null)
+        {
+            BattleUpdate update = await observer.WaitForAsync<BattleUpdate>(candidate => candidate.View is not null || candidate.Notice?.Ended == true);
+            if (update.View is { } view)
+            {
+                await observer.SendAsync(new BeatReadyRequest(view.Beat, BeatOrders.None));
+            }
+        }
+
+        MatchRecord[] records = [.. harness.Store.Steps.SelectMany(step => step.Records)];
+        MatchRecord ended = Assert.Single(records, record => record.Type == RecordTypes.BattleEnded);
+        Assert.NotNull(((BattleEndedFacts)ended.Payload).Reason);
+        Assert.Contains(records, record => record.Type == RecordTypes.TacticalResolution);
+        Assert.Equal(records.Count(record => record.Type == RecordTypes.TacticalResolution), records.Select(record => record.Step).Where(key => key.Battle is not null).Distinct().Count());
+    }
+
+    /// <summary>A battle loaded from the last stored state goes on with the next beat and resolves no beat twice.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the step keys of beats before and after a load do not overlap.</para>
+    /// <para>When to use: Run it after a change to the recorder or the load.</para>
+    /// <para>Expected outcome: The beat keys of the second session start after the first session's last.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ALoadedBattleGoesOnWithTheNextBeat()
+    {
+        MatchState stored;
+        int[] before;
+        await using (var first = new SessionTestHarness(maps.Map, "HA", turnLimit: 2, prepare: opening => Fighting(opening, false)))
+        {
+            TestClient host = await first.ConnectSeatedClientAsync(1);
+            BattleUpdate view = await host.WaitForAsync<BattleUpdate>(update => update.View is not null);
+            await host.SendAsync(new BeatReadyRequest(view.View!.Beat, BeatOrders.None));
+            await host.WaitForAsync<BattleUpdate>(update => update.View?.Beat == view.View.Beat + 1);
+            await first.WaitUntilAsync(() => first.Store.Steps.Any(step => step.Records.Any(record => record.Type == RecordTypes.TacticalResolution)));
+            stored = first.Store.Steps[^1].State;
+            before = [.. first.Store.Steps.SelectMany(step => step.Records).Where(record => record.Type == RecordTypes.TacticalResolution).Select(record => record.Step.Beat)];
+        }
+
+        Assert.NotNull(stored.Battle);
+        await using var second = new SessionTestHarness(maps.Map, "HA", turnLimit: 2, isLoaded: true, prepare: _ => stored);
+        TestClient again = await second.ConnectSeatedClientAsync(1);
+        BattleUpdate resumed = await again.WaitForAsync<BattleUpdate>(update => update.View is not null);
+        await again.SendAsync(new BeatReadyRequest(resumed.View!.Beat, BeatOrders.None));
+        await again.WaitForAsync<BattleUpdate>(update => update.View?.Beat == resumed.View.Beat + 1);
+        await second.WaitUntilAsync(() => second.Store.Steps.Any(step => step.Records.Any(record => record.Type == RecordTypes.TacticalResolution)));
+
+        int[] after = [.. second.Store.Steps.SelectMany(step => step.Records).Where(record => record.Type == RecordTypes.TacticalResolution).Select(record => record.Step.Beat)];
+        Assert.Equal(before.Max() + 1, after.Min());
+        Assert.Equal(stored.Battle!.Beat, resumed.View.Beat);
+    }
+}

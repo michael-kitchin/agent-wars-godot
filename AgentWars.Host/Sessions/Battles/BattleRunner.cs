@@ -624,4 +624,13 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         _plans.Clear();
         ObserverReady = false;
     }
+
+    /// <summary>Gives the beat orders that the parties committed, in seat order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recorder keeps what each party ordered, and <see cref="ResolveBeat"/> clears the plans.</para>
+    /// <para>When to use: Just before <see cref="ResolveBeat"/>.</para>
+    /// <para>Expected outcome: A copy of the plans, so a later change does not alter it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<(SeatId Seat, BeatOrders Orders)> Plans => [.. _plans.OrderBy(pair => pair.Key.Number).Select(pair => (pair.Key, pair.Value))];
 }

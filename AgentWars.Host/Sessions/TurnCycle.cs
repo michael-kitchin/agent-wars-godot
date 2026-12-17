@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
@@ -285,10 +286,20 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
 
         int beat = parts.Match.State.Battle?.Beat ?? 0;
+        StepKey beatKey = StepKey.Of(parts.Match.State);
+        var plans = battles.Plans;
         BeatStep step = battles.ResolveBeat();
         parts.Battling.Resolved(beat, step);
         GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
-        parts.Keeper.Keep();
+        RecordBeat(beatKey, plans, step);
+        if (step.Result is null)
+        {
+            parts.Keeper.Keep();
+        }
+        else
+        {
+            parts.Keeper.KeepStep();
+        }
         SendViews();
         return true;
     }
@@ -393,6 +404,37 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// </remarks>
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     private int _resolvedTurn;
+
+    /// <summary>Records a beat that was resolved: what each party ordered, the resolution with its dice and, when the beat ended the battle, the end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the events of a beat under the beat's own step key. A refused beat records nothing.</para>
+    /// <para>When to use: Right after <see cref="BattleRunner.ResolveBeat"/>.</para>
+    /// <para>Expected outcome: One <c>tactical_orders_committed</c> for each party, one <c>tactical_resolution</c>, and one <c>battle_ended</c> when the beat ended the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="key">The beat's step key, read before the beat was resolved.</param>
+    /// <param name="plans">What each party committed, read before the beat was resolved.</param>
+    /// <param name="step">The beat's result.</param>
+    private void RecordBeat(StepKey key, ImmutableArray<(SeatId Seat, BeatOrders Orders)> plans, BeatStep step)
+    {
+        if (step.Result is not { } result)
+        {
+            return;
+        }
+
+        MatchRecorder recorder = parts.Keeper.Recorder;
+        foreach ((SeatId seat, BeatOrders orders) in plans)
+        {
+            recorder.Add(key, RecordTypes.TacticalOrdersCommitted, seat, orders);
+        }
+
+        recorder.Add(key, RecordTypes.TacticalResolution, null, step.Playback ?? throw new InvalidOperationException("A resolved beat has a playback."));
+        if (step.End is { } end && key.Battle is { } battle)
+        {
+            recorder.Add(key, RecordTypes.BattleEnded, null, new BattleEndedFacts(battle, result.Battle.EndReason, end.Destroyed));
+            recorder.MarkEnded(battle);
+        }
+    }
 
     /// <summary>Records the resolved turn: what each seat ordered, the resolution with its dice and what each seat was shown.</summary>
     /// <remarks>

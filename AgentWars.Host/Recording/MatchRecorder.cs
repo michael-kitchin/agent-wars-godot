@@ -21,6 +21,10 @@ internal sealed class MatchRecorder
 
     private AgentWars.Core.Battles.BattleId? _open;
 
+    private AgentWars.Core.Battles.Battle? _last;
+
+    private readonly HashSet<AgentWars.Core.Battles.BattleId> _ended = [];
+
     /// <summary>Starts with the battle that is open in the first state.</summary>
     /// <remarks>
     /// <para>Purpose: A battle that was open when the match was loaded is not a new battle.</para>
@@ -33,6 +37,7 @@ internal sealed class MatchRecorder
     {
         ArgumentNullException.ThrowIfNull(state);
         _open = state.Battle?.Id;
+        _last = state.Battle;
     }
 
     /// <summary>Tells whether anything waits for the next write.</summary>
@@ -90,6 +95,17 @@ internal sealed class MatchRecorder
     public void Observe(MatchState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (_open is { } was && state.Battle?.Id != was)
+        {
+            // A beat that ended the battle recorded its end already. Any other end is a party leaving, so it has no reason.
+            if (_last is { } left && !_ended.Contains(was))
+            {
+                Add(new StepKey(state.TurnNumber, left.Id, left.Beat), RecordTypes.BattleEnded, null, new BattleEndedFacts(left.Id, null, left.DestroyedParents));
+            }
+
+            _frame = true;
+        }
+
         if (state.Battle is { } battle && battle.Id != _open)
         {
             Add(StepKey.Of(state), RecordTypes.BattleStarted, null, new BattleStartedFacts(battle.Id, battle.Hex, battle.Parties));
@@ -97,7 +113,18 @@ internal sealed class MatchRecorder
         }
 
         _open = state.Battle?.Id;
+        _last = state.Battle;
     }
+
+    /// <summary>Notes that the end of a battle is recorded already.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat that ends a battle knows the reason and the destroyed parents, so the observation must not write a second end.</para>
+    /// <para>When to use: When a beat's events are recorded and the beat ended the battle.</para>
+    /// <para>Expected outcome: <see cref="Observe"/> writes no <c>battle_ended</c> for that battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle that ended.</param>
+    public void MarkEnded(AgentWars.Core.Battles.BattleId battle) => _ended.Add(battle);
 
     /// <summary>Empties the list into a step.</summary>
     /// <remarks>
