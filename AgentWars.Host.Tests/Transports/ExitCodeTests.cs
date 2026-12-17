@@ -52,7 +52,16 @@ public sealed class ExitCodeTests
         using var folder = new TemporaryFolder();
         await using ChildProcess process = ChildProcess.Start("local", "--seats", "human,ai,human", "--map", "western_europe", "--turns", "3", "--matches", folder.Path);
 
-        int code = await process.WaitForExitAsync(limit.Token);
+        int code;
+        try
+        {
+            code = await process.WaitForExitAsync(limit.Token);
+        }
+        catch (OperationCanceledException) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
+        {
+            // A time-out must show where the program stopped, so its lines are the failure's text.
+            throw new Xunit.Sdk.XunitException("The program did not exit in time. Its output so far:\n" + string.Join('\n', process.Output));
+        }
 
         Assert.Equal(0, code);
         Assert.Contains(process.Output, line => line.Contains("seat1 finished 3 turns", StringComparison.Ordinal));

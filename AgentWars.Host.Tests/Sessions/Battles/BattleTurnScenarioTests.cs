@@ -96,8 +96,13 @@ public sealed class BattleTurnScenarioTests(MapFixture maps) : IClassFixture<Map
         await harness.WaitUntilAsync(() => harness.Match.State.Battle is not null);
 
         // The battle's losses leave the match as it ends, so the unit is taken out here.
+        await fighter.WaitForViewAsync(view => SessionTestHarness.PhaseOf(view, 1) == SeatPhase.InBattle);
         await fighter.SendAsync(new ExitBattleRequest());
         await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
+
+        // The session loop adopts the AI seat's plan after the battle, and a write from this thread during that would be lost. Adopt only once the AI seat is ready again.
+        await fighter.WaitForViewAsync(view => SessionTestHarness.PhaseOf(view, 1) != SeatPhase.InBattle);
+        await fighter.WaitForViewAsync(view => SessionTestHarness.PhaseOf(view, 2) == SeatPhase.Ready);
         harness.Match.Adopt(harness.Match.State with { Units = [.. harness.Match.State.Units.Where(unit => unit.Id != move.Unit)] });
         await fighter.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await fighter.WaitForAsync<BattleOfferUpdate>(_ => true);
