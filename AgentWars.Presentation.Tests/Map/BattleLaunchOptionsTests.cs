@@ -177,7 +177,7 @@ public sealed class BattleLaunchOptionsTests
     {
         var model = AgentWars.Presentation.Lobby.LobbyModel.Create([], "x");
         MapLaunchOptions on = Parse("ai-only-battles=unbalanced", "beat-limit=unlimited");
-        BattleSettings settings = on.Battles.Applied(model).Options.ToMatchSettings().Battles;
+        BattleSettings settings = on.Battles.Applied(model).Options.ToMatchSettings(true).Battles;
         Assert.Equal(new BattleSettings(AiOnlyBattles.Unbalanced, null, HumanBattles.Off), settings);
         Assert.Same(model, Parse().Battles.Applied(model));
     }

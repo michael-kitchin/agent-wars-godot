@@ -23,7 +23,7 @@ public static class BattleResultTexts
     /// </remarks>
     /// <param name="reason">The reason of the notice, or null.</param>
     /// <param name="winnerName">The display name of the notice's winner, or null.</param>
-    /// <param name="beats">The beats completed, which is the beat number of the last view.</param>
+    /// <param name="beats">The beats completed, which is one fewer than the beat that the last view names to be played next.</param>
     /// <param name="leftByThisClient">Whether this client sent Exit Battle.</param>
     public static string? Of(BattleEndReason? reason, string? winnerName, int beats, bool leftByThisClient) => reason switch
     {

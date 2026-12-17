@@ -42,7 +42,8 @@ internal sealed class BattleEnding(BattleHostParts parts, Action finish)
         bool auto = parts.Chrome.AutoAdvanceTicked;
         BattleEndStep step = BattleEndRules.For(notice.EndReason, auto, left);
         string? winner = notice.Winner is { } owner && world is not null ? SideNames.Of(parts.Map, world, owner) : null;
-        string? sentence = BattleResultTexts.Of(notice.EndReason, winner, last.Beat, left);
+        // The last view names the beat to be played next, so the beats completed are one fewer, as the reference's turn number minus one.
+        string? sentence = BattleResultTexts.Of(notice.EndReason, winner, Math.Max(0, last.Beat - 1), left);
         if (step == BattleEndStep.LeaveNow || sentence is null)
         {
             return false;

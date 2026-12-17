@@ -65,7 +65,7 @@ public sealed class LobbyOptionsTests
     [Fact]
     public void AModeOfNoneGivesTheBattlesOffWhateverTheLimit()
     {
-        Assert.Equal(BattleSettings.Off, (LobbyOptions.Default with { BeatLimit = 50 }).ToMatchSettings().Battles);
+        Assert.Equal(BattleSettings.Off, (LobbyOptions.Default with { BeatLimit = 50 }).ToMatchSettings(true).Battles);
     }
 
     /// <summary>A match with a human seat gets no AI-only battles, and the choice stays.</summary>
@@ -81,6 +81,7 @@ public sealed class LobbyOptionsTests
         LobbyOptions chosen = LobbyOptions.Default with { AiOnlyBattles = AiOnlyBattles.Random, BeatLimit = 40 };
 
         Assert.Equal(BattleSettings.Off, chosen.ToMatchSettings(false).Battles);
+        Assert.Equal(BattleSettings.Off, chosen.ToMatchSettings().Battles);
         Assert.Equal(new BattleSettings(AiOnlyBattles.Random, 40, HumanBattles.Off), chosen.ToMatchSettings(true).Battles);
     }
 
@@ -114,7 +115,7 @@ public sealed class LobbyOptionsTests
     [InlineData(AiOnlyBattles.Random, null)]
     public void AChosenModeReachesTheMatchSettings(AiOnlyBattles mode, int? limit)
     {
-        BattleSettings battles = (LobbyOptions.Default with { AiOnlyBattles = mode, BeatLimit = limit }).ToMatchSettings().Battles;
+        BattleSettings battles = (LobbyOptions.Default with { AiOnlyBattles = mode, BeatLimit = limit }).ToMatchSettings(true).Battles;
         Assert.Equal(new BattleSettings(mode, limit, HumanBattles.Off), battles);
     }
 

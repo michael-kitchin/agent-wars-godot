@@ -165,17 +165,17 @@ public sealed record LobbyOptions
     /// <remarks>
     /// <para>Purpose: The choices as the host takes them. A turn limit goes with the second rule only, and Deathmatch has none.</para>
     /// <para>When to use: When Start is pressed.</para>
-    /// <para>Expected outcome: Settings that <c>MatchOpening</c> accepts.</para>
+    /// <para>Expected outcome: Settings that <c>MatchOpening</c> accepts, with battles off, because only <see cref="ToMatchSettings(bool)"/> knows that nobody has a human seat, and a match with one that is offered a battle between AI seats would wait for ever.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <returns>The settings.</returns>
-    public MatchSettings ToMatchSettings() => ToMatchSettings(true);
+    public MatchSettings ToMatchSettings() => ToMatchSettings(false);
 
     /// <summary>Makes the match settings for a match with or without a human seat.</summary>
     /// <remarks>
     /// <para>Purpose: Only an observer answers a battle between AI seats, so a match with a human seat gets no AI-only battles, whatever the choice.</para>
     /// <para>When to use: When Start is pressed.</para>
-    /// <para>Expected outcome: As <see cref="ToMatchSettings()"/>, with battles off when nobody observes.</para>
+    /// <para>Expected outcome: As <see cref="ToMatchSettings()"/>, with the chosen AI-only battles when the player observes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="observing">Whether every seat is AI, so that the player observes.</param>

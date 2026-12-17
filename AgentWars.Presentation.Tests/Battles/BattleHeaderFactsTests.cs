@@ -23,9 +23,6 @@ namespace AgentWars.Presentation.Tests.Battles;
 [Collection(LoadedMapsGroup.Name)]
 public sealed class BattleHeaderFactsTests
 {
-    /// <summary>Both seats are AI seats.</summary>
-    private static readonly HashSet<SeatId> BothAi = [new SeatId(1), new SeatId(2)];
-
     /// <summary>The loaded maps.</summary>
     private readonly MapFixture _maps;
 
@@ -62,7 +59,7 @@ public sealed class BattleHeaderFactsTests
         MatchView world = World(map);
         BattleView view = Battle(BattleSamples.Hex, 3, 1);
 
-        BattleHeaderInput input = BattleHeaderFacts.Of(map, world, view, new BattleMoment(true, 4, BothAi));
+        BattleHeaderInput input = BattleHeaderFacts.Of(map, world, view, new BattleMoment(true, 4));
 
         Assert.Equal((4, true, true, 2, 3, 1), (input.Beat, input.Playing, input.AiOnly, input.QuietStreak, input.LeadCount, input.OpposingCount));
         Assert.Equal(world.Settings.Battles.BeatLimit, input.BeatLimit);
@@ -70,11 +67,11 @@ public sealed class BattleHeaderFactsTests
         Assert.Null(input.Code);
     }
 
-    /// <summary>A Neutral garrison and a human party change the facts.</summary>
+    /// <summary>A Neutral garrison and a battle with a human change the facts.</summary>
     /// <remarks>
-    /// <para>Purpose: The garrison note shows for a Neutral opposing party, and a battle with a seat that no AI leads is not AI-only.</para>
+    /// <para>Purpose: The garrison note shows for a Neutral opposing party, which still counts its beats as the reference's battle with a lead party does, and a battle with a human counts neither beats nor quiet beats.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The note is on and the battle is not AI-only.</para>
+    /// <para>Expected outcome: The garrison battle is AI-only with its note, and the battle with a human is neither.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -84,12 +81,13 @@ public sealed class BattleHeaderFactsTests
         MatchView world = World(map);
         BattleView garrison = Battle(BattleSamples.Hex, 2, 2) with { Opposing = Owner.Neutral };
 
-        BattleHeaderInput neutral = BattleHeaderFacts.Of(map, world, garrison, new BattleMoment(false, 3, BothAi));
-        BattleHeaderInput human = BattleHeaderFacts.Of(map, world, Battle(BattleSamples.Hex, 2, 2), new BattleMoment(false, 3, new HashSet<SeatId> { new(2) }));
+        BattleHeaderInput neutral = BattleHeaderFacts.Of(map, world, garrison, new BattleMoment(false, 3));
+        BattleHeaderInput human = BattleHeaderFacts.Of(map, world, Battle(BattleSamples.Hex, 2, 2) with { Shape = BattleShape.WithHuman }, new BattleMoment(false, 3));
 
         Assert.True(neutral.GarrisonDefends);
-        Assert.False(neutral.AiOnly);
+        Assert.True(neutral.AiOnly);
         Assert.False(human.AiOnly);
+        Assert.Equal(0, human.QuietStreak);
         Assert.False(human.GarrisonDefends);
     }
 
@@ -108,7 +106,7 @@ public sealed class BattleHeaderFactsTests
         world = world with { Settings = world.Settings with { Bonuses = world.Settings.Bonuses with { Weather = BonusLevel.Low } } };
         MatchView off = world with { Settings = world.Settings with { Bonuses = world.Settings.Bonuses with { Weather = BonusLevel.Off } } };
         BattleView view = Battle(BattleSamples.Hex, 1, 1);
-        BattleMoment moment = new(false, 3, BothAi);
+        BattleMoment moment = new(false, 3);
 
         BattleHeaderInput with = BattleHeaderFacts.Of(map, world, view, moment);
         BattleHeaderInput without = BattleHeaderFacts.Of(map, off, view, moment);
@@ -133,7 +131,7 @@ public sealed class BattleHeaderFactsTests
         MatchView world = World(map);
         BattleView view = Battle(BattleSamples.Hex, 1, 1);
 
-        Assert.False(BattleHeaderFacts.Of(map, world, view, new BattleMoment(false, 3, BothAi)).Ended);
-        Assert.True(BattleHeaderFacts.Of(map, world, view with { EndReason = BattleEndReason.Quiet }, new BattleMoment(false, 3, BothAi)).Ended);
+        Assert.False(BattleHeaderFacts.Of(map, world, view, new BattleMoment(false, 3)).Ended);
+        Assert.True(BattleHeaderFacts.Of(map, world, view with { EndReason = BattleEndReason.Quiet }, new BattleMoment(false, 3)).Ended);
     }
 }

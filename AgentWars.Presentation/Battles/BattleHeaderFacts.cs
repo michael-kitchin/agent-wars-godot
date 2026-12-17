@@ -1,8 +1,6 @@
 using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
-using AgentWars.Core.Seats;
-using AgentWars.Core.State;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Panels;
@@ -19,8 +17,7 @@ namespace AgentWars.Presentation.Battles;
 /// </remarks>
 /// <param name="Playing">Whether a beat plays back.</param>
 /// <param name="Beat">The beat that the header names.</param>
-/// <param name="AiSeats">The seats that AI commanders lead.</param>
-public sealed record BattleMoment(bool Playing, int Beat, IReadOnlySet<SeatId> AiSeats);
+public sealed record BattleMoment(bool Playing, int Beat);
 
 /// <summary>Gathers the facts of the battle header from the newest world view and the battle view on screen.</summary>
 /// <remarks>
@@ -33,7 +30,7 @@ public static class BattleHeaderFacts
 {
     /// <summary>Builds the input of the header.</summary>
     /// <remarks>
-    /// <para>Purpose: One place for the rules that the facts follow. A battle is AI-only when both parties are AI seats. The weather is left out when its bonus is off. The place has no hex code, because this port gives hexes none, and the caption is the hex's place name without its flags.</para>
+    /// <para>Purpose: One place for the rules that the facts follow. A battle between two parties counts its beats and quiet beats as an AI-only battle, also against a Neutral garrison, because the reference reads its lead party and the engine applies the beat limit by the shape. The weather is left out when its bonus is off. The place has no hex code, because this port gives hexes none, and the caption is the hex's place name without its flags.</para>
     /// <para>When to use: Whenever the header is drawn.</para>
     /// <para>Expected outcome: The header's facts.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
@@ -58,7 +55,7 @@ public static class BattleHeaderFacts
             icon = HexTooltipTerrain.WeatherIcon(weather).ToString();
         }
 
-        bool aiOnly = IsAi(view.Lead, moment.AiSeats) && IsAi(view.Opposing, moment.AiSeats);
+        bool aiOnly = view.Shape == BattleShape.TwoParty;
         return new BattleHeaderInput(
             null,
             map.Places.TryGetValue(view.Hex, out HexPlace? place) ? place.CaptionText : string.Empty,
@@ -66,7 +63,7 @@ public static class BattleHeaderFacts
             world.Settings.Battles.BeatLimit,
             aiOnly,
             moment.Playing,
-            view.QuietBeatStreak ?? 0,
+            aiOnly ? view.QuietBeatStreak ?? 0 : 0,
             view.EndReason is not null,
             TopBarModel.DateText(map, world),
             view.Opposing.Seat is null,
@@ -79,9 +76,4 @@ public static class BattleHeaderFacts
             view.Units.Count(unit => unit.Owner == view.Lead),
             view.Units.Count(unit => unit.Owner == view.Opposing));
     }
-
-    /// <summary>Tells whether an AI commander leads an owner.</summary>
-    /// <param name="owner">The owner.</param>
-    /// <param name="aiSeats">The AI seats.</param>
-    private static bool IsAi(Owner owner, IReadOnlySet<SeatId> aiSeats) => owner.Seat is { } seat && aiSeats.Contains(seat);
 }

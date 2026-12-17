@@ -290,7 +290,7 @@ internal sealed class BattleHost : IDisposable
         _lastReady = now;
         if (_map is not null && _shown is { } view && _world.View is { } world)
         {
-            _wiring.ShowHeader(BattleHeaderFacts.Of(_parts.Map, world, view, new BattleMoment(_player.Playing, view.Beat, _world.AiSeats())), Stage);
+            _wiring.ShowHeader(BattleHeaderFacts.Of(_parts.Map, world, view, new BattleMoment(_player.Playing, view.Beat)), Stage);
         }
     }
 
