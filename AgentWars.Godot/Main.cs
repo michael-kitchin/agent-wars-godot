@@ -19,7 +19,7 @@ public sealed partial class Main : Node3D
     /// <summary>Sets the logger's sink and logs the ready line.</summary>
     public override void _Ready()
     {
-        GameLog.Configure(LogLevel.Info, new GodotLogSink());
+        GameLog.Configure(LogLevel.Info, new GodotLogSink(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), OperatingSystem.IsWindows()));
         GameLog.Info("Agent Wars client ready with {0}", typeof(ConsoleLogSink).Assembly.GetName().Name);
         MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         PlaceWindow(options);
