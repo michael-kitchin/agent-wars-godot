@@ -38,7 +38,7 @@ public sealed class GodotLogSink : ILogSink
     /// <remarks>
     /// <para>Purpose: Implements the sink for the engine.</para>
     /// <para>When to use: Only <see cref="GameLog"/> calls it.</para>
-    /// <para>Expected outcome: The line reaches the engine's output.</para>
+    /// <para>Expected outcome: The line reaches the engine's output. An error write is marked, so that the engine logger does not count the sink's own error as an unexpected one.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="level">The severity of the line.</param>
@@ -48,7 +48,15 @@ public sealed class GodotLogSink : ILogSink
         string text = LogLines.Stamp(DateTimeOffset.Now, LogLines.Redact(line, _home, _ignoreCase));
         if (level == LogLevel.Error)
         {
-            GD.PushError(text);
+            OwnLogWrites.Begin();
+            try
+            {
+                GD.PushError(text);
+            }
+            finally
+            {
+                OwnLogWrites.End();
+            }
         }
         else
         {

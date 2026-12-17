@@ -16,10 +16,13 @@ namespace AgentWars.Godot;
 /// </remarks>
 public sealed partial class Main : Node3D
 {
+    /// <summary>The log's setup, kept to stop it when the client closes.</summary>
+    private ClientDiagnostics? _diagnostics;
+
     /// <summary>Sets up the log and logs the ready line.</summary>
     public override void _Ready()
     {
-        _ = ClientDiagnostics.Start();
+        _diagnostics = ClientDiagnostics.Start();
         GameLog.Info("Agent Wars client ready with {0}", typeof(ConsoleLogSink).Assembly.GetName().Name);
         MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         PlaceWindow(options);
@@ -69,5 +72,5 @@ public sealed partial class Main : Node3D
     /// <para>Expected outcome: Later log lines go nowhere.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _ExitTree() => ClientDiagnostics.Stop();
+    public override void _ExitTree() => _diagnostics?.Dispose();
 }
