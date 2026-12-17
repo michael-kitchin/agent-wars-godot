@@ -62,6 +62,7 @@ Battles of AI commanders are seen only by an observer, and the host answers ever
 
 - [modes-and-transitions.md](modes-and-transitions.md)
 - [top-bar.md](top-bar.md)
+- [console-command-bar.md](console-command-bar.md), for Ready in a battle
 - [map-surface.md](map-surface.md)
 - [control-tooltips.md](control-tooltips.md)
 - [resolution-playback.md](resolution-playback.md)

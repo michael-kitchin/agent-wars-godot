@@ -146,6 +146,14 @@ Seat 1 is the human unless `observe=on` makes every seat AI and the client only 
 
 A match started with `match=` plays Deathmatch with no turn limit, so it runs until one side is left or the window is closed. On the new-game screen, Game Options can choose most city hexes at a turn limit instead. On the development machine Western Europe takes about 8 seconds from start to the first picture, and the global map with six sides about 15 seconds. The match file goes to the folder of `matches=`, or to the default folder described below.
 
+To watch a tactical battle, observe a match between AI sides with AI-only battles on. On the new-game screen, tick Observe only and choose a mode other than None under AI-only battles in Game Options. From the command line, add the launch options described under Running the Map:
+
+```powershell
+& $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=4 observe=on ai-only-battles=balanced matches=$SCRATCH/matches
+```
+
+The host offers a battle only on a hex that holds the units of exactly two AI sides and no other owner, so a hex where Neutral or a third side also stands resolves on the world map. The scripted commanders bring two sides onto one hex rarely, so a match can play many turns before its first battle, or have none. Tick "Start the next turn when every commander is ready" to let the turns pass by themselves. With `screenshot=` the client gives up at turn 40 and exits with 1, so a picture of a battle may need another `seed=`.
+
 ### Running the Map
 
 With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot client opens on the title screen, whose New game button leads to the new-game screen. `screenshot=` with `sides=` or `observe=` and no map option saves the new-game screen at once. The new-game screen lists the maps whose packs and elevation packs are installed. Start loads the map, starts a match in the same process with the first human seat and, for the rest, the models the player chose or scripted commanders, and shows the map when the first view arrives. Cancel on the loading screen goes back to the new-game screen with its choices kept.
