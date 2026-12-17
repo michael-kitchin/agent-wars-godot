@@ -110,4 +110,13 @@ internal sealed record MapSources
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public WeatherPackJson? Weather { get; init; }
+
+    /// <summary>The road and railway sides of the tactical cells, empty when the optional pack is missing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the optional pack into the map builder.</para>
+    /// <para>When to use: Set by the loader.</para>
+    /// <para>Expected outcome: Empty for a source set that was built by hand.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public RoadRailSidesReader.Sides RoadRail { get; init; } = RoadRailSidesReader.Sides.Empty;
 }

@@ -52,6 +52,44 @@ internal static class ConsultationMarks
     /// </remarks>
     /// <param name="state">The state.</param>
     /// <param name="seen">The numbers of the messages, or the default value for none.</param>
+    /// <summary>Marks one consultation in a battle as done for the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>markSuccessfulConsultation</c> for a battle: the same turn stamp and loss clear, with the strategy and broadcast filed under the battle and its beat instead of the turn.</para>
+    /// <para>When to use: Once for each final reply of a battle consultation.</para>
+    /// <para>Expected outcome: The seat's last consultation turn is this turn, its losses since the last consultation are cleared, and the beat's entry holds the strategy and the cleaned broadcast. The seen messages are marked.</para>
+    /// <para>Exceptions: An argument null exception when the workspace is missing, and an invalid operation exception when it holds no battle.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="strategy">The strategy of the reply, or null.</param>
+    /// <param name="propaganda">The broadcast of the reply, not yet cleaned.</param>
+    /// <param name="seen">The message IDs the briefing showed as new.</param>
+    public static bool MarkBattle(ConsultWorkspace workspace, string? strategy, string propaganda, ImmutableArray<int> seen = default)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        Battles.Battle battle = workspace.Battle?.Battle ?? throw new InvalidOperationException("The workspace holds no battle.");
+        int turn = workspace.View.State.TurnNumber;
+        var entry = new BattleBeatEntry(battle.Id, battle.Beat, strategy, ReplyReader.CleanPropaganda(propaganda)) { StrategicTurn = battle.StrategicTurn };
+        return workspace.TryApply(state => WithSeen(state.WithSeat(workspace.Seat, seat => seat with
+        {
+            Memory = seat.Memory with
+            {
+                LastConsultationTurn = turn,
+                LossEvents = [],
+                CombatSinceConsultation = [],
+                BattleBeats = [.. seat.Memory.BattleBeats.Where(row => row.Battle != entry.Battle || row.Beat != entry.Beat), entry],
+            },
+        }), seen));
+    }
+
+    /// <summary>Marks the messages a briefing showed as seen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both marks of a consultation share this step.</para>
+    /// <para>When to use: By <see cref="Mark"/> and <see cref="MarkBattle"/>.</para>
+    /// <para>Expected outcome: The state with the messages marked, or the same state when none were shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="seen">The message IDs.</param>
     private static MatchState WithSeen(MatchState state, ImmutableArray<int> seen) =>
         seen.IsDefaultOrEmpty ? state : state with { Diplomacy = MessageRules.MarkSeen(state.Diplomacy, seen) };
 

@@ -12,6 +12,15 @@ namespace AgentWars.Core.Combat;
 /// <param name="source">The turn's combat stream.</param>
 internal sealed class CombatDice(IRandomSource source)
 {
+    /// <summary>The number of values drawn so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn that pauses before melee resumes its stream after this many draws.</para>
+    /// <para>When to use: When the turn pauses.</para>
+    /// <para>Expected outcome: The count of <see cref="Next"/> and <see cref="Roll"/> calls.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Drawn { get; private set; }
+
     /// <summary>Draws the next raw value in the range 0 up to 1.</summary>
     /// <remarks>
     /// <para>Purpose: Used for picks, such as which fortified cell is lost.</para>
@@ -19,7 +28,11 @@ internal sealed class CombatDice(IRandomSource source)
     /// <para>Expected outcome: The next value of the stream.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public double Next() => source.NextDouble();
+    public double Next()
+    {
+        Drawn++;
+        return source.NextDouble();
+    }
 
     /// <summary>Rolls one die.</summary>
     /// <remarks>
@@ -30,6 +43,7 @@ internal sealed class CombatDice(IRandomSource source)
     /// </remarks>
     public (int Face, double Value) Roll()
     {
+        Drawn++;
         double value = source.NextDouble();
         return ((int)Math.Floor(value * CombatValues.DieSides) + 1, value);
     }

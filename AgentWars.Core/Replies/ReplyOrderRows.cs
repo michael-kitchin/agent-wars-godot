@@ -199,7 +199,7 @@ internal static class ReplyOrderRows
     /// <param name="context">The match facts, which resolve the code.</param>
     private static void AddCell(ImmutableDictionary<string, HexCell>.Builder cells, string? code, ReplyContext context)
     {
-        if (code is not null && context.Codes.TryCell(code) is { } cell)
+        if (code is not null && context.Cell(code) is { } cell)
         {
             cells[code] = cell;
         }
@@ -222,7 +222,7 @@ internal static class ReplyOrderRows
             return new OrderEntry.Dropped($"explicit_move {unit}: requires a destination hex code", "explicit_move", unit);
         }
 
-        return context.Codes.TryCell(code) is { } cell
+        return context.Cell(code) is { } cell
             ? new OrderEntry.ExplicitMove(unit, cell)
             : new OrderEntry.Dropped($"explicit_move {unit}: destination {code} is not on this map", "explicit_move", unit);
     }
@@ -249,7 +249,7 @@ internal static class ReplyOrderRows
         }
 
         string text = hasHex ? hexCode! : ReplyJsonText.JsTrim(target!);
-        HexCell? cell = Briefings.MapCodes.HasCodeShape(text) ? context.Codes.TryCell(text) : context.Find(text)?.Cell;
+        HexCell? cell = Briefings.MapCodes.HasCodeShape(text) ? context.Cell(text) : context.CellOfUnit(text);
         return cell is { } found
             ? new OrderEntry.RangedAttack(unit, found)
             : new OrderEntry.Dropped($"ranged_attack {unit}: target {text} could not be resolved", "ranged_attack", unit);
@@ -285,7 +285,7 @@ internal static class ReplyOrderRows
             return new OrderEntry.Dropped($"transport_move {unit}: {ship} is not a naval unit", "transport_move", unit);
         }
 
-        return new OrderEntry.TransportMove(unit, ship, code, context.Codes.TryCell(code));
+        return new OrderEntry.TransportMove(unit, ship, code, context.Cell(code));
     }
 
     /// <summary>Reads a <c>disembark</c> row.</summary>
@@ -300,7 +300,7 @@ internal static class ReplyOrderRows
     /// <param name="context">The match facts, which resolve the hex code.</param>
     private static OrderEntry Disembark(JsonObject row, string unit, ReplyContext context) =>
         DestinationCode(row) is { } code
-            ? new OrderEntry.Disembark(unit, code, context.Codes.TryCell(code))
+            ? new OrderEntry.Disembark(unit, code, context.Cell(code))
             : new OrderEntry.Dropped($"disembark {unit}: requires a destination hex code", "disembark", unit);
 
     /// <summary>Reads an <c>embark</c> row.</summary>

@@ -91,6 +91,9 @@ public static class StoredStates
         ("ended match", Map("global"), Ended()),
         ("ended with no winner", Map("caribbean"), EndedWithoutWinner()),
         ("two seats on another map", Map("caribbean"), TwoSeats()),
+        ("a battle with a human", Map("global"), StoredBattleStates.HumanBattle()),
+        ("a battle between two parties", Map("caribbean"), StoredBattleStates.TwoPartyBattle()),
+        ("a battle that went quiet", Map("caribbean"), StoredBattleStates.QuietBattle()),
     ];
 
     /// <summary>The opening of a match with six seats, fog of war and every doctrine choice.</summary>

@@ -125,4 +125,24 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     InvalidOptions,
+    /// <summary>A battle is in the way of a strategic change.</summary>
+    /// <remarks>
+    /// <para>Purpose: While battle offers are open or a battle runs, the strategic turn does not change.</para>
+    /// <para>When to use: On an edit, Ready or Unready of a seat while offers are open or a battle is queued or active.</para>
+    /// <para>Expected outcome: Nothing changes. A seat that was Ready stays Ready with the same orders, and may take Ready back once no battle runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    BattleInProgress,
+
+    /// <summary>The request answers a battle offer that is not open for this client, or names a hex that is not in it.</summary>
+    NoBattleOffer,
+
+    /// <summary>The request is about a battle, and no battle is in progress or the seat is no party to it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the client that its battle request has no battle to apply to.</para>
+    /// <para>When to use: For a beat request, a slot edit or an exit outside a battle.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NotInBattle,
 }

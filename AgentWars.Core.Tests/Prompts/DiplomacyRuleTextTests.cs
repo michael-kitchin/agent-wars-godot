@@ -8,7 +8,7 @@ namespace AgentWars.Core.Tests.Prompts;
 /// <remarks>
 /// <para>Purpose: Pins the helper functions of the rule text: which kinds a bullet names, how the limits and the shape follow the offered kinds, and what the message block holds.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: Every case passes. The cases about battles are not ported, because the port has no tactical battles.</para>
+/// <para>Expected outcome: Every case passes. The battle forms of these texts are compared with the recorded battle prompts by <c>ExportedBattlePromptTests</c>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class DiplomacyRuleTextTests

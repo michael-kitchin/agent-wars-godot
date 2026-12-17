@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
@@ -24,7 +25,7 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
 
     /// <summary>The environment variable that holds the key of the model service.</summary>
     /// <remarks>
@@ -170,6 +171,15 @@ public sealed record RunnerOptions
     /// </remarks>
     public DiplomacySettings Diplomacy { get; init; } = DiplomacySettings.Default;
 
+    /// <summary>The options for tactical battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applied to the match's state when the session is made.</para>
+    /// <para>When to use: Read by <see cref="MatchRunner"/>.</para>
+    /// <para>Expected outcome: Battles off unless an option says otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleSettings Battles { get; init; } = BattleSettings.Off;
+
     /// <summary>Points the model client at another address.</summary>
     /// <remarks>
     /// <para>Purpose: Lets tests play a model that a server on this machine answers. There is no option for it.</para>
@@ -218,6 +228,7 @@ public sealed record RunnerOptions
         {
             Ai = ai,
             Diplomacy = mode == RunnerMode.Join ? DiplomacySettings.Default : DiplomacyOptions.Parse(values),
+            Battles = mode == RunnerMode.Join ? BattleSettings.Off : BattleOptions.Parse(values),
             AiKey = ai.UsesModel ? ReadKey(environment) : null,
             Mode = mode,
             Seats = seatKinds,
@@ -245,8 +256,8 @@ public sealed record RunnerOptions
     {
         string[] allowed = mode switch
         {
-            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames],
-            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames],
+            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames],
             _ => ["--seat", "--port", "--data", "--log-level"],
         };
         Dictionary<string, string> values = new(StringComparer.Ordinal);

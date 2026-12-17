@@ -38,7 +38,7 @@ public static class TalkSides
         ArgumentNullException.ThrowIfNull(view);
         GameLog.Trace("Reading the sides of {0}", view.Seat);
         MatchState state = view.State;
-        SideCombatRecordSet? set = SideRecordsSection.Records(view, []);
+        SideCombatRecordSet? set = SideRecordsSection.Records(view, view.BattleRows);
         ImmutableArray<SideStance> stances = CommanderDiplomacy.For(state, view.Seat).Stances;
         List<TalkSide> sides = [];
         foreach (MatchSeat seat in state.Seats)

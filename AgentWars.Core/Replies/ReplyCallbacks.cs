@@ -279,5 +279,5 @@ internal static partial class ReplyCallbacks
     /// </remarks>
     /// <param name="raw">The code or cell text as written.</param>
     /// <param name="context">The match facts.</param>
-    private static string HexText(string raw, ReplyContext context) => context.Codes.TryCell(raw) is { } cell ? cell.ToString() : raw;
+    private static string HexText(string raw, ReplyContext context) => context.Cell(raw) is { } cell ? cell.ToString() : raw;
 }

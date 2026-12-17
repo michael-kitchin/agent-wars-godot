@@ -39,8 +39,9 @@ public static class MessageRules
     /// <param name="to">The recipient, or null for Public.</param>
     /// <param name="text">The cleaned text.</param>
     /// <param name="turn">The turn of the delivery.</param>
+    /// <param name="battle">The battle and beat that the message is written in, or null for a message of a turn.</param>
     /// <exception cref="ArgumentException">The message is to its own sender.</exception>
-    public static (MatchDiplomacy Diplomacy, SideMessage Message) AddSent(MatchDiplomacy diplomacy, SeatId from, SeatId? to, string text, int turn)
+    public static (MatchDiplomacy Diplomacy, SideMessage Message) AddSent(MatchDiplomacy diplomacy, SeatId from, SeatId? to, string text, int turn, (Battles.BattleId Id, int Beat)? battle = null)
     {
         ArgumentNullException.ThrowIfNull(diplomacy);
         ArgumentNullException.ThrowIfNull(text);
@@ -49,7 +50,7 @@ public static class MessageRules
             throw new ArgumentException("A side cannot write to itself.", nameof(to));
         }
 
-        var message = new SideMessage(NextId(diplomacy), from, to, text, turn, false);
+        var message = new SideMessage(NextId(diplomacy), from, to, text, turn, false) { Battle = battle?.Id, Beat = battle?.Beat ?? 0 };
         return (diplomacy with { Messages = diplomacy.Messages.Add(message) }, message);
     }
 

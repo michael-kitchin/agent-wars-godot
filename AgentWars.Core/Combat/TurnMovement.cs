@@ -41,7 +41,7 @@ internal static class TurnMovement
         ledger.HeadOnContacts = contacts;
         List<UnitMove> kept = [.. moves.Where(move => !cancelled.Contains(move.Unit))];
         ledger.Traversed = Traversal.Collect(ledger.Map.Hexes.Keys.ToFrozenSet(), ledger.State.Units, kept);
-        ledger.State = Cargo.Follow(ledger.State with { Units = Moved(ledger.State.Units, kept) });
+        ledger.State = Cargo.Follow(PreviousHexMemory.Record(ledger.State, ledger.State with { Units = Moved(ledger.State.Units, kept) }));
         foreach (FerryOrder ferry in ferries)
         {
             Fly(ledger, ferry);
@@ -165,7 +165,7 @@ internal static class TurnMovement
         FerryRoute route = FerryRoutes.Find(ledger.Map, ledger.State, unit, ferry.Destination);
         if (route.Reachable)
         {
-            ledger.State = ledger.State with { Units = [.. ledger.State.Units.Select(candidate => candidate.Id == unit.Id ? candidate with { Cell = ferry.Destination } : candidate)] };
+            ledger.State = PreviousHexMemory.Record(ledger.State, ledger.State with { Units = [.. ledger.State.Units.Select(candidate => candidate.Id == unit.Id ? candidate with { Cell = ferry.Destination } : candidate)] });
             ledger.Ferries.Add(new FerryMove(unit.Id, unit.Owner, unit.Cell, ferry.Destination, route.Path));
             return;
         }

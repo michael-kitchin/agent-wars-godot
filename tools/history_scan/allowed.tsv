@@ -10,3 +10,4 @@ home-folder-path	.spec/2026-12-12-feature-vg3-3-combat-and-air-execution-plan.md
 home-folder-path	agent-wars-godot.code-workspace	Windows home-folder path accepted as public by the owner with the history; today's file no longer carries it.	42c62b379fdb
 home-folder-path	.spec/completed/2026-12/2026-12-14-feature-vg3-6-commander-messages-execution-plan.md	Windows home-folder path accepted as public by the owner with the history; today's file no longer carries it.	ad24dd6f0469
 home-folder-path	.spec/completed/2026-12/2026-12-13-feature-vg3-5-hybrid-ai-execution-plan.md	Windows home-folder path accepted as public by the owner with the history; today's file no longer carries it.	b9eddb4a4327
+home-folder-path	AgentWars.Core.Tests/Support/ExportedBattleAiFileTests.cs	A test's detector pattern, not a path; rewritten so it no longer matches	f1d2493

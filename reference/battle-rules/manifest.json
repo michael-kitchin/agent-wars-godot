@@ -1,0 +1,25 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "starts": {
+      "cases": 72,
+      "sha256": "324c546eef5596010fe652d3df705c6f6b93c4231b908644d7c051ed79705d6e"
+    },
+    "moves": {
+      "cases": 408,
+      "sha256": "fb054913964afab5a514c2fa1e083e2cd47cd1690146420fd308c8c3fd09d99e"
+    },
+    "beats": {
+      "cases": 177,
+      "sha256": "9c50ac5a306a614ea10431f3cd95981d9a20250864f1d62c6b08da2045691b8c"
+    },
+    "exits": {
+      "cases": 24,
+      "sha256": "c00cc8011e43ab31df2f68330e21898c0c322dd803c92ff259346c3e4c3140a5"
+    },
+    "offers": {
+      "cases": 48,
+      "sha256": "1cc2a653151ea97a2f17e6f2f6dc1110966138d6bb6af4f49f82edc89437c746"
+    }
+  }
+}

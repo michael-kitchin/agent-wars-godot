@@ -1,0 +1,109 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Core.Views;
+
+/// <summary>One cell of a battle's area, as a client draws it.</summary>
+/// <remarks>
+/// <para>Purpose: Carries what the picture of a battle needs for a cell, in plain values that a message holds.</para>
+/// <para>When to use: Inside a <see cref="BattleView"/>.</para>
+/// <para>Expected outcome: The cell's code, terrain and features. Road and rail sides are empty for a cell with no line.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Cell">The cell.</param>
+/// <param name="Code">The cell's code in the battle, which orders and models name it by.</param>
+/// <param name="Terrain">The cell's terrain.</param>
+/// <param name="IsCore">Whether the cell is in the core of the area and not its margin.</param>
+/// <param name="Road">The sides that a road leaves by, or empty.</param>
+/// <param name="Rail">The sides that a railway leaves by, or empty.</param>
+public sealed record BattleCellView(HexCell Cell, string Code, TerrainKind Terrain, bool IsCore, ImmutableArray<bool> Road, ImmutableArray<bool> Rail)
+{
+    /// <summary>Tells whether the cell is a seaport.</summary>
+    public bool Seaport { get; init; }
+
+    /// <summary>Tells whether the cell is an airport.</summary>
+    public bool Airport { get; init; }
+
+    /// <summary>Tells whether the cell is urban.</summary>
+    public bool Urban { get; init; }
+
+    /// <summary>Tells whether the cell is rubble.</summary>
+    public bool Rubble { get; init; }
+
+    /// <summary>The side that fortified the cell, or null.</summary>
+    public Owner? Fortified { get; init; }
+}
+
+/// <summary>One sub-unit of a battle, as a client draws it.</summary>
+/// <remarks>
+/// <para>Purpose: A battle shows every sub-unit of both sides.</para>
+/// <para>When to use: Inside a <see cref="BattleView"/>.</para>
+/// <para>Expected outcome: The sub-unit's identity, side, kind and place.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The sub-unit's ID in text.</param>
+/// <param name="Owner">The side that owns it.</param>
+/// <param name="Type">Its kind.</param>
+/// <param name="Cell">The cell it stands on.</param>
+public sealed record BattleUnitView(string Id, Owner Owner, UnitType Type, HexCell Cell)
+{
+    /// <summary>The ID of the sub-unit that carries it, or null.</summary>
+    public string? EmbarkedOn { get; init; }
+
+    /// <summary>Tells whether it is a mercenary.</summary>
+    public bool IsMercenary { get; init; }
+}
+
+/// <summary>A battle as a party, or a watcher who sees its hex, sees it.</summary>
+/// <remarks>
+/// <para>Purpose: Inside a battle there is no fog, so the view holds every cell and every sub-unit. The commander's own view in <c>AgentWars.Core.Battles.Tools</c> reads the state and cannot be sent, and this record can.</para>
+/// <para>When to use: Built by <see cref="BattleViews"/> and sent by the host with each beat.</para>
+/// <para>Expected outcome: The same value for every viewer who may see the battle.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The battle's ID in text.</param>
+/// <param name="Hex">The strategic hex that the battle is fought on.</param>
+/// <param name="StrategicTurn">The strategic turn it began in.</param>
+/// <param name="Beat">The beat to be played next.</param>
+/// <param name="Lead">The lead party.</param>
+/// <param name="Opposing">The opposing party.</param>
+/// <param name="Shape">Whether the battle is between two sides or has a human.</param>
+/// <param name="Cells">Every cell of the area, in the area's order.</param>
+/// <param name="Units">Every sub-unit.</param>
+public sealed record BattleView(string Id, HexCell Hex, int StrategicTurn, int Beat, Owner Lead, Owner Opposing, BattleShape Shape, ImmutableArray<BattleCellView> Cells, ImmutableArray<BattleUnitView> Units)
+{
+    /// <summary>How many quiet beats have passed in a row, or null when the battle does not count them.</summary>
+    public int? QuietBeatStreak { get; init; }
+
+    /// <summary>Why the battle ended, or null while it goes on.</summary>
+    public BattleEndReason? EndReason { get; init; }
+}
+
+/// <summary>What a watcher who cannot see a battle's hex learns of it.</summary>
+/// <remarks>
+/// <para>Purpose: That a battle is fought, between which sides and on which continents, and that it ended. The sides are public. Nothing else is.</para>
+/// <para>When to use: Built by <see cref="BattleViews"/> for a viewer who is no party and does not see the hex.</para>
+/// <para>Expected outcome: No hex, unit, beat or result.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Lead">The lead party.</param>
+/// <param name="Opposing">The opposing party.</param>
+/// <param name="Continents">The continent names of the hex, in the order that a turn's unseen battles give them.</param>
+/// <param name="Ended">Whether the battle has ended.</param>
+public sealed record BattleNotice(Owner Lead, Owner Opposing, ImmutableArray<string> Continents, bool Ended);
+
+/// <summary>What the match view says of the battle in progress.</summary>
+/// <remarks>
+/// <para>Purpose: Every seat's strategic view names the sides of a battle, which are public, and the hex only for a seat that sees it.</para>
+/// <para>When to use: In <see cref="MatchView.ActiveBattle"/>.</para>
+/// <para>Expected outcome: The parties for everyone and the hex for a seat that sees it or fights in it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Lead">The lead party.</param>
+/// <param name="Opposing">The opposing party.</param>
+/// <param name="Hex">The hex, or null for a seat that does not see it.</param>
+public sealed record ActiveBattle(Owner Lead, Owner Opposing, HexCell? Hex);

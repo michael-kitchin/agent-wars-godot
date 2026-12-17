@@ -9,7 +9,7 @@ namespace AgentWars.Core.Tests.Prompts;
 /// <remarks>
 /// <para>Purpose: Ports the reference's tests of the combat, bonus, weather, cover, movement and production rule texts, with their exact wording.</para>
 /// <para>When to use: Runs in every run of the core tests.</para>
-/// <para>Expected outcome: Every wording equals the reference's. Tests of tactical battle wording are left out until battles are ported.</para>
+/// <para>Expected outcome: Every wording equals the reference's. The tactical battle wording is compared with the recorded battle prompts by <c>ExportedBattleSystemPromptTests</c>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class GameRuleTextTests

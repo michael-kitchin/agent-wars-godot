@@ -140,7 +140,31 @@ public sealed record TalkPromptInput
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string? Broadcasts { get; init; }
+
+    /// <summary>The battle the talk is inside, or null on the world map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the <c>battle</c> field of the reference's input: the beat, the opponent and the truce text.</para>
+    /// <para>When to use: By both texts, which write their battle forms when it is set.</para>
+    /// <para>Expected outcome: Null on the world map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TalkBattleInput? Battle { get; init; }
 }
+
+/// <summary>What a talk prompt knows of the battle it is inside.</summary>
+/// <remarks>
+/// <para>Purpose: The battle heading, the fighting line, the line that limits messages to the opponent, and the truce section are written from it.</para>
+/// <para>When to use: In <see cref="TalkPromptInput.Battle"/>.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="BeatNumber">The beat that is planned.</param>
+/// <param name="OpponentLabel">The opponent's home region name, or null against the neutral garrison and a party that left.</param>
+/// <param name="OpponentCode">The opponent's code while it may be written to, or null.</param>
+/// <param name="TruceText">The agreements and last-beat text, or null.</param>
+/// <param name="AgreementsShown">Whether the battle shows the commander's agreements.</param>
+/// <param name="PromisesAllowed">Whether the match lets a commander promise to hold fire, which the talk rules of the battle say.</param>
+public sealed record TalkBattleInput(int BeatNumber, string? OpponentLabel, string? OpponentCode, string? TruceText, bool AgreementsShown, bool PromisesAllowed);
 
 /// <summary>What the talk prompt reader returns for one seat.</summary>
 /// <remarks>

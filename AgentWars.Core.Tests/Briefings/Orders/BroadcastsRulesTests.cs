@@ -10,7 +10,7 @@ namespace AgentWars.Core.Tests.Briefings.Orders;
 /// <remarks>
 /// <para>Purpose: Pins the heading levels, the order of the lines, the quotes, the three-line window, the empty cases and which seats show.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: Every case passes. The case about a battle's beats is not ported, because the port has no tactical battles.</para>
+/// <para>Expected outcome: Every case passes. The case about a battle's beats is held by <c>BattleOrdersMessagesTests</c>, which builds the section inside a battle.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class BroadcastsRulesTests

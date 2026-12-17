@@ -13,7 +13,7 @@ The code is the authority for the port. The symbols named below are the ones to 
 
 Both go into the match state (`MatchState.Statistics`, `MatchState.Relations`) and into the match file (`statistics_history`, `relations_history`). Recording the same step twice changes nothing, because a record with the same key replaces the old one (`StatisticsHistory`).
 
-Only strategic turns are recorded. Tactical battles are not ported yet, so no tactical step writes anything.
+Only strategic turns are recorded, once for each turn, whether it resolved at once or waited for its battle offers (`HostedMatch.Conclude`). A tactical beat writes nothing.
 
 ## What Each Number Is
 
@@ -75,5 +75,5 @@ The replay's end-of-match standings read, from the seats of the last snapshot, e
 - **Losses and captures** compare with the state of the last record, kept in memory, as the reference does. They are null on the opening turn and on the first turn of a match that was made from a state that already has statistics.
 - **A console match has no model cost.** Only the client's own match has the commanders' board that sums the costs, so `local` and `host` matches record 0.
 - **No end-of-match refresh.** The reference rewrites the last statistics event when it writes a finished recording, so that late model costs and stances are included. In the port no consultation starts after the last resolution, so the last record already holds the costs.
-- **No tactical steps yet.** A battle that is fought during planning will be counted by the same comparison, once battles are ported.
+- **No second record after a battle.** The reference writes a second strategic frame, and so a second statistics event for the turn, when a battle ends. The port records each turn once, and the battles it starts are fought while the next turn is planned, so what a battle destroyed or took is counted in the next record by the same comparison with the last one.
 - **Stances and postures live in the relations history.** The reference copies them into each statistics event.

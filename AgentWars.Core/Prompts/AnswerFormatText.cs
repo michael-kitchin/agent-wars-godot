@@ -29,6 +29,15 @@ public sealed record AnswerFormatClauses(string MovementOrderInstruction, string
 /// </remarks>
 public static class AnswerFormatText
 {
+    /// <summary>The sentence that forbids standing orders in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's tactical standing order prohibition, which the actions list and the opening message both end with.</para>
+    /// <para>When to use: In the prompt of a battle consultation.</para>
+    /// <para>Expected outcome: A fixed sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string BattleStandingOrderBan = "Do not emit assign_order or cancel_order for tactical sub-unit ids.";
+
     /// <summary>The slot of each field in the header line.</summary>
     /// <remarks>
     /// <para>Purpose: Shows each field with a placeholder.</para>
@@ -66,7 +75,9 @@ public static class AnswerFormatText
     /// <param name="gates">The gates of the answer</param>
     private static string OrderActionList(EnvelopeGates gates)
     {
-        bool standing = gates.IncludeStandingOrderActions;
+        bool standing = gates.IncludeStandingOrderActions && !gates.Battle;
+        string moveNoun = gates.Battle ? "beat's march" : "turn's move";
+        string rangedReach = gates.Battle ? "every type with a tactical reach, infantry included" : "units with a strategic ranged reach of at least one, never infantry";
         var bullets = new List<string>();
         if (standing)
         {
@@ -77,8 +88,8 @@ public static class AnswerFormatText
             bullets.Add("- cancel_order");
         }
 
-        bullets.Add("- explicit_move: include \"destination\": briefing hex code for this turn's move; auto-debarks embarked cargo before marching.");
-        bullets.Add("- ranged_attack: include exactly one of targetHexCode or targetUnitId; units with a strategic ranged reach of at least one, never infantry.");
+        bullets.Add($"- explicit_move: include \"destination\": briefing hex code for this {moveNoun}; auto-debarks embarked cargo before marching.");
+        bullets.Add($"- ranged_attack: include exactly one of targetHexCode or targetUnitId; {rangedReach}.");
         if (gates.IncludeNavalActions)
         {
             bullets.Add("- transport_move: include \"navalUnitId\" and \"destination\" hex code.");
@@ -90,7 +101,9 @@ public static class AnswerFormatText
             bullets.Add("- embark: include \"unitId\" and \"navalUnitId\".");
         }
 
-        string tail = standing
+        string tail = gates.Battle
+            ? BattleStandingOrderBan
+            : standing
             ? "assign_order place fields are operational-map briefing hex codes, not plan_route orderToHexCode; they may be multi-turn goals. Best Options Target Hexes are this-turn dests only."
             : "Best Options Target Hexes are this-turn dests only.";
         return $"Actions:\n\n{string.Join('\n', bullets)}\n\n{tail}";
@@ -112,12 +125,13 @@ public static class AnswerFormatText
         ArgumentNullException.ThrowIfNull(clauses);
         GameLog.Debug("Writing the answer contract, structured {0}", structuredOutputs);
         ImmutableArray<string> fields = EnvelopeContract.Fields(gates);
+        string period = gates.Battle ? "beat" : "turn";
         string header = $"Submit your final JSON only (one compact JSON object, no markdown fence, no extra whitespace, no comments): {{ {string.Join(", ", fields.Select(field => HeaderSlots[field]))} }}.";
         string[] strict =
         [
             "Strict schema: top-level must be a JSON object with \"strategy\" (string), \"propaganda\" (string), and \"orders\" (array); do not return a top-level array.",
-            "The \"strategy\" field is a one-line summary of your plan for this turn.",
-            PropagandaRuleText.FieldParagraph(),
+            $"The \"strategy\" field is a one-line summary of your plan for this {period}.",
+            PropagandaRuleText.FieldParagraph(period),
         ];
         string air = gates.IncludeAirActions
             ? "Optional top-level air actions: airStrikes[] entries use { \"unitId\" or \"unitIds\", exactly one of \"targetHexCode\" or \"targetUnitId\", \"targetType\": \"units\"|\"urban\"|\"airport\"|\"seaport\" }, ferryOrders[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }, airDrops[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }. "
@@ -149,12 +163,12 @@ public static class AnswerFormatText
         paragraphs.Add(missile.Trim());
         paragraphs.AddRange(EnvelopeContract.InvalidOutputRules(gates, structuredOutputs).Split("\n\n"));
         paragraphs.Add(clauses.MovementOrderInstruction.Trim());
-        paragraphs.AddRange(EnvelopeContract.CallbackContract().Split("\n\n"));
+        paragraphs.AddRange(EnvelopeContract.CallbackContract(gates.Battle).Split("\n\n"));
         paragraphs.Add(campaign);
         paragraphs.Add(operations);
         paragraphs.Add(posture);
         paragraphs.Add(gates.IncludeAgreementDecisions ? DiplomacyRuleText.DecisionsParagraph : string.Empty);
-        paragraphs.Add(HoldAutomaticFireAgainstRuleText.Paragraph(clauses.HoldFire));
+        paragraphs.Add(HoldAutomaticFireAgainstRuleText.Paragraph(clauses.HoldFire, period));
         paragraphs.Add(memory);
         paragraphs.AddRange(clauses.ProductionSubmitClause.Split("\n\n"));
         return string.Join("\n\n", paragraphs.Select(part => part.Trim()).Where(part => part.Length > 0));
@@ -172,8 +186,14 @@ public static class AnswerFormatText
     {
         ArgumentNullException.ThrowIfNull(gates);
         GameLog.Debug("Writing the example answer");
-        bool standing = gates.IncludeStandingOrderActions;
-        JsonArray orders = standing
+        bool standing = gates.IncludeStandingOrderActions && !gates.Battle;
+        JsonArray orders = gates.Battle
+            ?
+            [
+                new JsonObject { ["action"] = "explicit_move", ["unitIds"] = new JsonArray("a1-t1-s1", "a1-t1-s2"), ["destination"] = "CD" },
+                new JsonObject { ["action"] = "ranged_attack", ["unitIds"] = new JsonArray("a1-t1-s1", "a1-t1-s2"), ["targetUnitId"] = "h1-i1-s1" },
+            ]
+            : standing
             ?
             [
                 new JsonObject { ["action"] = "assign_order", ["unitId"] = "a1-i1", ["order"] = new JsonObject { ["type"] = "march", ["destination"] = "CD" } },
@@ -187,13 +207,14 @@ public static class AnswerFormatText
                 new JsonObject { ["action"] = "ranged_attack", ["unitIds"] = new JsonArray("a1-n1"), ["targetUnitId"] = "h1-i1" },
             ];
         var example = new JsonObject();
-        foreach (string field in EnvelopeContract.Fields(new EnvelopeGates(gates.IncludeAirActions, gates.IncludeMemoryUpdates, gates.IncludeProductionOrders) { IncludeMissileActions = gates.IncludeMissileActions, IncludeStandingOrderActions = standing }))
+        foreach (string field in EnvelopeContract.Fields(new EnvelopeGates(gates.IncludeAirActions, gates.IncludeMemoryUpdates, gates.IncludeProductionOrders) { IncludeMissileActions = gates.IncludeMissileActions, IncludeStandingOrderActions = standing, Battle = gates.Battle, IncludeExitBattle = gates.IncludeExitBattle }))
         {
             switch (field)
             {
-                case "strategy": example["strategy"] = "Close with observed enemies and keep production moving."; break;
+                case "strategy": example["strategy"] = gates.Battle ? "Close with observed enemies this beat using explicit moves and fire." : "Close with observed enemies and keep production moving."; break;
                 case "propaganda": example["propaganda"] = "<one new broadcast to your people, in your own voice>"; break;
                 case "orders": example["orders"] = orders; break;
+                case "exitBattle": example["exitBattle"] = false; break;
                 case "airStrikes": example["airStrikes"] = new JsonArray(); break;
                 case "ferryOrders": example["ferryOrders"] = new JsonArray(); break;
                 case "airDrops": example["airDrops"] = new JsonArray(); break;

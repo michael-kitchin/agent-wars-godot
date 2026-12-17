@@ -56,14 +56,14 @@ public static class TalkPromptReader
             TurnNumber = state.TurnNumber,
             Sides = sides,
             LastStrategy = lastStrategy,
-            RecentTurnsSection = RecentTurnNotesSection.Build(view, []),
+            RecentTurnsSection = RecentTurnNotesSection.Build(view, view.BattleRows),
             Threads = TalkSides.Threads(state, seat, true),
             Agreements = hidden ? null : OrdersSideSections.Agreements(view),
             AgreementKinds = kinds,
             MessagePartners = partners,
             AgreementLimitsText = hidden ? null : LimitsText(state, seat, sides, addressable),
             StandingsText = ScenarioProgressSection.StandingsBody(view),
-            HoldFireText = SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, [])),
+            HoldFireText = SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, view.BattleRows)),
             Broadcasts = BroadcastsSection.Build(state, seat, 2),
         };
         return new TalkPromptRead(seat, input, addressable, codes);

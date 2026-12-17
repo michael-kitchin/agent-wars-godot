@@ -27,15 +27,19 @@ public static class TalkSystemText
         ArgumentNullException.ThrowIfNull(input);
         GameLog.Trace("Writing the talk system text");
         ImmutableArray<AgreementKind> kinds = input.AgreementKinds;
-        bool offered = kinds.Length > 0;
-        bool standings = !string.IsNullOrEmpty(input.StandingsText);
+        TalkBattleInput? battle = input.Battle;
+        bool offered = battle is null && kinds.Length > 0;
+        bool standings = battle is null && !string.IsNullOrEmpty(input.StandingsText);
         string purpose = Bullets(standings ? [.. DiplomacyRuleText.PurposeBullets, DiplomacyRuleText.StandingsTalkBullet] : DiplomacyRuleText.PurposeBullets);
-        bool promises = AgreementNames.PactKinds.Any(kinds.Contains);
+        bool promises = battle?.PromisesAllowed ?? AgreementNames.PactKinds.Any(kinds.Contains);
         string holdBullet = $"- {HoldAutomaticFireAgainstRuleText.TalkBullet(promises)}";
-        string agreementsBlock = offered
-            ? $"\nAgreements:\n{Bullets(DiplomacyRuleText.TalkBullets(kinds, !string.IsNullOrEmpty(input.AgreementLimitsText)))}\n{holdBullet}\n"
-            : $"\nHolding automatic fire:\n{holdBullet}\n";
-        string? unavailable = DiplomacyRuleText.UnavailableDealsBullet(kinds);
+        string agreementsBlock = battle is not null
+            ? $"\n{(battle.AgreementsShown ? "Agreements and last beat" : "Last beat")}:\n{Bullets(DiplomacyRuleText.BattleTalkBullets(battle.AgreementsShown, promises))}\n{holdBullet}\n"
+            : offered
+                ? $"\nAgreements:\n{Bullets(DiplomacyRuleText.TalkBullets(kinds, !string.IsNullOrEmpty(input.AgreementLimitsText)))}\n{holdBullet}\n"
+                : $"\nHolding automatic fire:\n{holdBullet}\n";
+        string? unavailable = battle is null ? DiplomacyRuleText.UnavailableDealsBullet(kinds) : null;
+        string notesTitle = battle is null ? SectionHeadings.RecentTurnNotes : SectionHeadings.RecentBeatNotes;
         string unavailableLine = unavailable is null ? string.Empty : $"\n- {unavailable}";
         string sameMessages = offered ? "the same messages and your agreements" : "the same messages";
         string replyRules = offered ? DiplomacyRuleText.ReplyRules(kinds) : "Use the side codes from the Sides table. Either list may be empty.";
@@ -53,7 +57,7 @@ public static class TalkSystemText
             + $"- {sendBullet}\n"
             + "- You may threaten, bargain, propose, bluff, or lie. Nothing you say binds you, and nothing another commander says binds them.\n"
             + "- Send nothing when you have nothing worth saying. Silence costs nothing.\n"
-            + $"- Set how you regard each side. A stance is your private view of one side: {stances}. With each stance give trust, from 0 to {max}, for how far you believe what that side tells you, and threat, from 0 to {max}, for how dangerous that side is to you now. No other commander is told your stance, trust, or threat. Base all three on what a side has done to you, as the loss lines in Recent Turn Notes and the Record column show, more than on what it says. Give a stance only for a side whose stance you want to set or change, with a reason of one short sentence.{unavailableLine}\n"
+            + $"- Set how you regard each side. A stance is your private view of one side: {stances}. With each stance give trust, from 0 to {max}, for how far you believe what that side tells you, and threat, from 0 to {max}, for how dangerous that side is to you now. No other commander is told your stance, trust, or threat. Base all three on what a side has done to you, as the loss lines in {notesTitle} and the Record column show, more than on what it says. Give a stance only for a side whose stance you want to set or change, with a reason of one short sentence.{unavailableLine}\n"
             + $"{agreementsBlock}\n"
             + $"Reply with one JSON object and nothing else:\n{replyShape}\n{replyRules}";
     }

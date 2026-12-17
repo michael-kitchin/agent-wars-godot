@@ -12,7 +12,7 @@ namespace AgentWars.Core.Replies;
 /// <summary>Turns the rows of a final reply into the orders a seat plays.</summary>
 /// <remarks>
 /// <para>Purpose: Ports the strategic part of <c>applyParsedRequestOrders</c>: the standing orders' own moves and attacks, the last of two rows for a unit, the checks that give each refusal its reason, the long moves that become marches, the defend posts that move with their unit, and the marks that say the commander was consulted.</para>
-/// <para>When to use: Once for each final reply of a strategic consultation, after <see cref="ReplyApplication.ApplyRows"/> and <see cref="ReplyApplication.ApplyChoices"/>. Battles come with a later milestone and are not handled here.</para>
+/// <para>When to use: Once for each final reply of a strategic consultation, after <see cref="ReplyApplication.ApplyRows"/> and <see cref="ReplyApplication.ApplyChoices"/>. A reply in a battle is handed to <c>BattleReplyOrders</c>.</para>
 /// <para>Expected outcome: A <see cref="ReplyOutcome"/>. The workspace holds every change the reply made to the seat's own part of the match.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -23,7 +23,7 @@ public static class ReplyOrders
     /// <para>Purpose: Runs the steps in the reference's order, because a reason can depend on an earlier step and the reasons are listed in the order they arose.</para>
     /// <para>When to use: Once for each final reply.</para>
     /// <para>Expected outcome: The orders that passed and the reasons for the rest.</para>
-    /// <para>Exceptions: An argument null exception when an argument is missing, and an argument exception when the gates say a battle.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing, and an invalid operation exception when the gates say a battle and the workspace holds none.</para>
     /// </remarks>
     /// <param name="workspace">The consultation's workspace.</param>
     /// <param name="reply">The final reply as read.</param>
@@ -39,7 +39,7 @@ public static class ReplyOrders
         ArgumentNullException.ThrowIfNull(gates);
         if (gates.Tactical)
         {
-            throw new ArgumentException("Battles come with a later milestone.", nameof(gates));
+            return BattleReplyOrders.Build(workspace, reply, effects, choices, gates);
         }
 
         var run = new Run(workspace, reply, effects, gates);

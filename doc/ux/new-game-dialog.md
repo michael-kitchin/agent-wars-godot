@@ -91,6 +91,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 - **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3).
 - **The preview has no T key and no sight of the panel.** In the reference T adds the grid and the tech icons, and here T shows nothing on the preview yet. The weather icons that the reference draws are under Not Built Yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
+- **Every match starts with battles off until G5.** The reference's new match offers AI-only battles as Balanced and offers tactical battles to the player. Here a new match has no AI-only battle, a beat limit of 30 and no battle for a human, because the client has no battle screen yet (the user's decision of December 15, 2026; [../multiplayer-v1.md](../multiplayer-v1.md), Tactical Battles).
 - **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
 - **"Built-in commander".** The reference has no built-in commander, so a side without a model reads "No model · standing orders only" there. Here a side that the scripted commander played reads "Built-in commander", by the user's choice, with its consultations, thinking time and cost at 0.
 
@@ -115,7 +116,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 - **A joined client shows no commander lines.** A client that joins a match another process hosts gets no commander news, so its AI sides show no commander line and the total reads "$0.00".
 - **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
-- **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.
+- **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the battle screens (G5) and the sight lines of G3.8 exist. The host and the console already play battles.
 - **The preview does not follow the starting month,** because it draws no weather yet.
 
 - **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them yet: the console sets them with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.

@@ -26,7 +26,17 @@ public sealed record BriefingGuideGates(
     bool MemoryEnabled,
     bool HasAirUnits,
     bool HasNavalUnits,
-    bool HasMissileUnits);
+    bool HasMissileUnits)
+{
+    /// <summary>Whether the guide is a battle's.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle has its own legend, air rule and sealift rule, and no distance caveat, memory or missile part.</para>
+    /// <para>When to use: Set for a consultation in a tactical battle.</para>
+    /// <para>Expected outcome: False for the strategic guide.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Battle { get; init; }
+}
 
 /// <summary>The Reading the Briefing section of the system prompt.</summary>
 /// <remarks>
@@ -79,6 +89,49 @@ public static class BriefingGuideText
         "Features: A/a airport, S/s seaport, B/b both, U/u urban only; uppercase = your control.",
         "Each fenced block is one connected area. Odd rows in that block are indented one space. Use only hex codes from these blocks or the tables.",
     ];
+
+    /// <summary>The legend lines of a battle's map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's cells carry tactical codes and may show fortified cells.</para>
+    /// <para>When to use: In the guide of a battle.</para>
+    /// <para>Expected outcome: Five lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static readonly string[] BattleMapLegendLines =
+    [
+        "Each cell: top = tactical hex code, bottom = terrain + overlay.",
+        "Terrain: x = land, . = water.",
+        $"Overlay: {EmptyOverlayGlyph} = nothing here, * = your units, ! = enemy units, including neutral garrisons, # = contested.",
+        "Features: A/a airport, S/s seaport, B/b both, U/u urban only, F/f fortified city cell (F = yours); uppercase = your control.",
+        "Odd rows are indented one space. Use only hex codes from this map or tables.",
+    ];
+
+    /// <summary>The air rule of a battle's guide.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>TACTICAL_AIR_OPERATIONS_TABLE_RULES</c>.</para>
+    /// <para>When to use: In the guide of a battle with an air sub-unit.</para>
+    /// <para>Expected outcome: One paragraph.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static readonly string BattleAirOperationsRules = string.Create(CultureInfo.InvariantCulture, $"Air rules (tactical): strikes and drops cover this battle footprint; ferry is one hop between intact airport cells; an air sub-unit carries up to {OptionCopyText.AirliftInfantryCapacity} infantry sub-units.");
+
+    /// <summary>The sealift rule of a battle's guide.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>TACTICAL_SEALIFT_RULE</c>.</para>
+    /// <para>When to use: In the guide of a battle with a naval sub-unit.</para>
+    /// <para>Expected outcome: One paragraph.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static readonly string BattleSealiftRule = $"Tactical sealift: 4 slots per naval sub-unit; infantry takes 1 and armor 2, so a naval sub-unit carries 4 infantry, 2 armor, or 1 armor and 2 infantry. Capacity Used in {SectionHeadings.NavalTransportStatus} counts slots. Debark before independent land marches.";
+
+    /// <summary>The airlift rule of a battle's guide.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>AIRLIFT_RULE_TACTICAL</c>.</para>
+    /// <para>When to use: In the guide of a battle with an air sub-unit.</para>
+    /// <para>Expected outcome: One paragraph.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static readonly string BattleAirliftRule = string.Create(CultureInfo.InvariantCulture, $"An air sub-unit carries up to {OptionCopyText.AirliftInfantryCapacity} infantry sub-units, boarded with embark (one row per sub-unit), unloaded with disembark or airDrops. A drop lands every infantry sub-unit aboard.");
 
     /// <summary>The air rules of the air operations table.</summary>
     /// <remarks>
@@ -148,14 +201,14 @@ public static class BriefingGuideText
         ArgumentNullException.ThrowIfNull(gates);
         GameLog.Trace("Writing the briefing guide, briefing {0}", gates.HasPrecomputedBriefing);
         var sections = new List<string>();
-        if (gates.HasPrecomputedBriefing && !gates.DistanceCaveatLines.IsDefaultOrEmpty)
+        if (gates.HasPrecomputedBriefing && !gates.Battle && !gates.DistanceCaveatLines.IsDefaultOrEmpty)
         {
             PushSubsection(sections, SubsectionHeadings.DistancesAndIntelAge, string.Join("\n\n", gates.DistanceCaveatLines));
         }
 
         if (gates.HasPrecomputedBriefing)
         {
-            PushSubsection(sections, SubsectionHeadings.MapLegend, string.Join('\n', MapLegendLines.Select(line => $"- {line}")));
+            PushSubsection(sections, SubsectionHeadings.MapLegend, string.Join('\n', (gates.Battle ? BattleMapLegendLines : MapLegendLines).Select(line => $"- {line}")));
         }
 
         if (gates.IncludeOddsKey)
@@ -163,17 +216,17 @@ public static class BriefingGuideText
             PushSubsection(sections, SubsectionHeadings.BestOptionsOdds, BestOptionsOddsLine);
         }
 
-        if (gates.MemoryEnabled)
+        if (gates.MemoryEnabled && !gates.Battle)
         {
             PushSubsection(sections, SubsectionHeadings.MemorySlots, MemorySlotRules);
         }
 
         if (gates.HasAirUnits)
         {
-            PushSubsection(sections, SubsectionHeadings.AirOperationsTable, AirOperationsTableRules);
+            PushSubsection(sections, SubsectionHeadings.AirOperationsTable, gates.Battle ? BattleAirOperationsRules : AirOperationsTableRules);
         }
 
-        if (gates.HasMissileUnits)
+        if (gates.HasMissileUnits && !gates.Battle)
         {
             PushSubsection(sections, SubsectionHeadings.MissileTargets, MissileTargetsTableIntro);
         }
@@ -181,12 +234,12 @@ public static class BriefingGuideText
         var transport = new List<string>();
         if (gates.HasNavalUnits)
         {
-            transport.Add(NavalEmbarkRule);
+            transport.Add(gates.Battle ? BattleSealiftRule : NavalEmbarkRule);
         }
 
         if (gates.HasAirUnits)
         {
-            transport.Add(AirliftRule);
+            transport.Add(gates.Battle ? BattleAirliftRule : AirliftRule);
         }
 
         if (transport.Count > 0)

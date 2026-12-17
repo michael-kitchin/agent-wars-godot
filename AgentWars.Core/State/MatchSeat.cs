@@ -162,4 +162,13 @@ public sealed record MatchSeat(SeatId Id, SeatKind Kind, SideCode Code, HomeRegi
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsActive => Knockout is null;
+
+    /// <summary>Whether the seat wants to be offered battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's "Offer tactical battles" preference, which it keeps on the player's computer and the port keeps with the seat.</para>
+    /// <para>When to use: When the host decides whether to show a battle offer.</para>
+    /// <para>Expected outcome: True by default. A seat that turns it off still gets the pause and the probe, and its offer is answered as Ignore.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool OffersBattles { get; init; } = true;
 }

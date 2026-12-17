@@ -59,7 +59,7 @@ public static class MapRenderer
         {
             StringBuilder top = new();
             StringBuilder bottom = new();
-            if (row % 2 == 1)
+            if (grid.IndentFirstRow ? row % 2 == 0 : row % 2 == 1)
             {
                 top.Append(' ');
                 bottom.Append(' ');
@@ -121,6 +121,7 @@ public static class MapRenderer
             (true, true) => upper ? "B" : "b",
             (true, false) => upper ? "A" : "a",
             (false, true) => upper ? "S" : "s",
+            (false, false) when state.FortifiedByOwn is { } fortified => fortified ? "F" : "f",
             _ => state.UrbanCount > 0 ? (upper ? "U" : "u") : EmptyOverlay,
         };
     }

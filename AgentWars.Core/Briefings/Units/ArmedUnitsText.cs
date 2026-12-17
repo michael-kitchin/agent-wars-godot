@@ -31,7 +31,8 @@ public static class ArmedUnitsText
     /// <param name="overflow">How many more units have a legal attack.</param>
     /// <param name="assessmentsById">The assessments by unit ID.</param>
     /// <param name="hasAirShooter">Whether a listed unit is an air unit.</param>
-    public static string Bullet(IReadOnlyList<string> listedIds, int overflow, IReadOnlyDictionary<string, UnitAssessment> assessmentsById, bool hasAirShooter)
+    /// <param name="battle">Whether the sentence is for a tactical battle, where no unit is held to melee in contact and the period is a beat.</param>
+    public static string Bullet(IReadOnlyList<string> listedIds, int overflow, IReadOnlyDictionary<string, UnitAssessment> assessmentsById, bool hasAirShooter, bool battle = false)
     {
         ArgumentNullException.ThrowIfNull(listedIds);
         ArgumentNullException.ThrowIfNull(assessmentsById);
@@ -39,7 +40,7 @@ public static class ArmedUnitsText
         List<string> contact = [];
         foreach (string id in listedIds)
         {
-            (IsSameHexContactOnly(assessmentsById.GetValueOrDefault(id)) ? contact : shot).Add(id);
+            (!battle && IsSameHexContactOnly(assessmentsById.GetValueOrDefault(id)) ? contact : shot).Add(id);
         }
 
         int count = listedIds.Count + overflow;
@@ -56,6 +57,6 @@ public static class ArmedUnitsText
             clauses.Add($"do not order a ranged_attack for {string.Join(", ", contact)}, they are already in contact, and melee resolves if they stay");
         }
 
-        return $"{count} unit(s) have a legal attack this turn — {string.Join("; ", clauses)}{overflowText}.";
+        return $"{count} unit(s) have a legal attack this {(battle ? "beat" : "turn")} — {string.Join("; ", clauses)}{overflowText}.";
     }
 }

@@ -1,7 +1,9 @@
+using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions.Battles;
 
 namespace AgentWars.Host.Sessions;
 
@@ -50,9 +52,19 @@ internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat)
             return new RequestRejected(RejectionReason.InvalidOptions, "The options are missing a value.");
         }
 
+        if (request.BeatLimit is { } limit && limit != AiOnlyBeatLimit.Unlimited && AiOnlyBeatLimit.FromStored(limit) is null)
+        {
+            return new RequestRejected(RejectionReason.InvalidOptions, "The beat limit must be 20, 30, 40, 50, 100 or unlimited.");
+        }
+
+        if ((request.AiOnlyBattles is { } mode && !Enum.IsDefined(mode)) || (request.HumanBattles is { } humans && !Enum.IsDefined(humans)))
+        {
+            return new RequestRejected(RejectionReason.InvalidOptions, "The battle options are not known.");
+        }
+
         GameLog.Debug("The host seat changes the options");
         DiplomacyChoice choice = new(request.AiMessages, request.Agreements);
-        match.ChangeOptions(state => DiplomacyOptionChange.Apply(state, choice));
+        match.ChangeOptions(state => BattleOptionChange.Apply(DiplomacyOptionChange.Apply(state, choice), request));
         return null;
     }
 

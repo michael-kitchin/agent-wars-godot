@@ -101,4 +101,13 @@ internal sealed record ModelSessionSetup
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool PlanningOn { get; init; } = true;
+
+    /// <summary>Whether an all-AI session waits for an observer, or null to follow the seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle between model-led seats runs on its own only when no observer is awaited.</para>
+    /// <para>When to use: Set to false in a battle test.</para>
+    /// <para>Expected outcome: Null follows the seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? WaitsForObserver { get; init; }
 }

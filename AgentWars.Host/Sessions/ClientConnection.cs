@@ -191,6 +191,11 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
                 await postAsync(new RequestReceived(this, message)).ConfigureAwait(false);
             }
         }
+        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+        {
+            // The connection was cut off or disposed on purpose, which is not a failure.
+            GameLog.Debug("Stopped reading from a client that was cut off");
+        }
         catch (Exception exception)
         {
             // Any failure here concerns this client only, and the drop below must still be posted.
@@ -218,6 +223,11 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
                     await transport.SendAsync(message, _stop.Token).ConfigureAwait(false);
                 }
             }
+        }
+        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+        {
+            // The connection was cut off or disposed on purpose, which is not a failure.
+            GameLog.Debug("Stopped writing to a client that was cut off");
         }
         catch (Exception exception)
         {

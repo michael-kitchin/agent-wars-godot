@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Memories;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Units;
@@ -28,4 +29,14 @@ public sealed record ReplyOutcome(
     ImmutableArray<string> HeldReasons,
     ImmutableArray<UnitId> ConvertedToMarch,
     ImmutableArray<PlannedAttack> AttackPicks,
-    int StoredSubscriptions);
+    int StoredSubscriptions)
+{
+    /// <summary>The orders of the beat, when the reply belongs to a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's rows name sub-units and tactical cells, which the strategic order set cannot hold.</para>
+    /// <para>When to use: Read for a battle consultation, where <see cref="Orders"/> is empty.</para>
+    /// <para>Expected outcome: Null for a strategic reply. For a battle, the rows that passed their checks, with the exit flag the reply asked for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BeatOrders? BattleOrders { get; init; }
+}

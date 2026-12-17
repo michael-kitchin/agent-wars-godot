@@ -53,6 +53,7 @@ public static class ViewJson
         ArgumentNullException.ThrowIfNull(options);
         options.Converters.Add(new TextConverter<HexCell>(text => HexCell.TryParse(text), value => value.ToString()));
         options.Converters.Add(new TextConverter<UnitId>(text => UnitId.TryParse(text), value => value.ToString()));
+        options.Converters.Add(new TextConverter<Battles.SubUnitId>(text => Battles.SubUnitId.TryParse(text), value => value.ToString()));
         options.Converters.Add(new TextConverter<SeatId>(text => SeatId.TryParse(text), value => value.ToString()));
         options.Converters.Add(new TextConverter<SideCode>(ParseSide, value => value.ToString()));
         options.Converters.Add(new TextConverter<Owner>(text => text == "neutral" ? Owner.Neutral : SeatId.TryParse(text) is { } seat ? Owner.Of(seat) : null, value => value.Seat?.ToString() ?? "neutral"));

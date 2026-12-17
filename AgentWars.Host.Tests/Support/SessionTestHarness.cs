@@ -29,6 +29,15 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// </remarks>
     private static readonly TimeSpan TestLimit = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long a cancelled session may take to stop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Long enough for a slow check machine, so that only a session that ignores the stop fails.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: One minute.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly TimeSpan StopLimit = TimeSpan.FromMinutes(1);
+
     /// <summary>How long a commander may take, unless the test is about that limit.</summary>
     /// <remarks>
     /// <para>Purpose: A late plan is replaced by an empty one, so a short limit fails a test on a machine that pauses. A busy check machine needed more than 100 ms for a plan that takes no time.</para>
@@ -203,6 +212,23 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         return new TestClient(connection.ClientEnd, Token);
     }
 
+    /// <summary>Waits until a condition holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Waits for a state, not for a time.</para>
+    /// <para>When to use: When a case needs the host to have moved on.</para>
+    /// <para>Expected outcome: Returns when the condition is true, or throws when the case's token ends.</para>
+    /// <para>Exceptions: An operation canceled exception when the token ends first.</para>
+    /// </remarks>
+    /// <param name="condition">The condition.</param>
+    public async Task WaitUntilAsync(Func<bool> condition)
+    {
+        while (!condition())
+        {
+            Token.ThrowIfCancellationRequested();
+            await Task.Delay(10, Token);
+        }
+    }
+
     /// <summary>Connects a client and claims a seat for it.</summary>
     /// <remarks>
     /// <para>Purpose: The common start of a hand-driven test.</para>
@@ -257,16 +283,21 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <remarks>
     /// <para>Purpose: Leaves nothing running after a test.</para>
     /// <para>When to use: By <c>await using</c>, at the end of each test.</para>
-    /// <para>Expected outcome: The session has ended, or ten seconds have passed.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: The session has ended. A session that runs on after the stop would write to the shared log during later tests, so it fails the test that started it.</para>
+    /// <para>Exceptions: <see cref="TimeoutException"/> when the session is still running a minute after the stop.</para>
     /// </remarks>
     public async ValueTask DisposeAsync()
     {
         await _sessionStop.CancelAsync();
-        await ((Task)Running).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await ((Task)Running).WaitAsync(StopLimit).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        bool stopped = Running.IsCompleted;
         await _topology.DisposeAsync();
         await _cancellation.CancelAsync();
         _sessionStop.Dispose();
         _cancellation.Dispose();
+        if (!stopped)
+        {
+            throw new TimeoutException("The session was still running a minute after it was cancelled.");
+        }
     }
 }

@@ -81,10 +81,12 @@ public static class ReplyApplication
         ArgumentNullException.ThrowIfNull(reply);
         ArgumentNullException.ThrowIfNull(effects);
         ArgumentNullException.ThrowIfNull(gates);
-        int stored = ReplyStorage.ApplyCallbacks(workspace, reply.Callbacks);
+        int stored = workspace.Battle is { } battleView && gates.Tactical
+            ? ReplyStorage.ApplyBattleCallbacks(workspace, reply.Callbacks, battleView.Battle.SubUnits.Select(unit => unit.Id.ToString()).ToHashSet(StringComparer.Ordinal))
+            : ReplyStorage.ApplyCallbacks(workspace, reply.Callbacks);
         ImmutableArray<string>.Builder reasons = ImmutableArray.CreateBuilder<string>();
         reasons.AddRange(effects.DropReasons);
-        reasons.AddRange(HoldFireApplication.Apply(workspace, reply.HoldChoice));
+        reasons.AddRange(HoldFireApplication.Apply(workspace, reply.HoldChoice, gates.Tactical));
         if (gates.StrategicChoices)
         {
             if (!reply.Operations.IsDefaultOrEmpty)

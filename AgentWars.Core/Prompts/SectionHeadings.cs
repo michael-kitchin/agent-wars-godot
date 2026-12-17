@@ -72,6 +72,15 @@ public static class SectionHeadings
     /// </remarks>
     public const string RecentTurnNotes = "Recent Turn Notes";
 
+    /// <summary>The title <c>Recent Beat Notes</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the heading text of a battle's notes in one place, because prompts and tests name it.</para>
+    /// <para>When to use: Wherever the section of a battle's earlier beats is written or looked up.</para>
+    /// <para>Expected outcome: The exact text <c>Recent Beat Notes</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string RecentBeatNotes = "Recent Beat Notes";
+
     /// <summary>The title <c>Production Status</c>.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the heading text in one place, because prompts and tests name it.</para>
@@ -332,6 +341,15 @@ public static class SectionHeadings
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const string StrategicContext = "Strategic Context";
+
+    /// <summary>The title <c>Battle Context</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the heading text of a battle's context in one place, because prompts and tests name it.</para>
+    /// <para>When to use: Wherever the context section of a battle's system prompt is written or looked up.</para>
+    /// <para>Expected outcome: The exact text <c>Battle Context</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string BattleContext = "Battle Context";
 
     /// <summary>The title <c>How to Use These Tools Effectively</c>.</summary>
     /// <remarks>

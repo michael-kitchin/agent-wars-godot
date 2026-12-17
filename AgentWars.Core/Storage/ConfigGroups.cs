@@ -31,5 +31,6 @@ internal static class ConfigGroups
         new CommanderConfig(),
         new DiplomacyConfig(),
         new AgreementLimitNoteConfig(),
+        new BattleConfig(),
     ];
 }

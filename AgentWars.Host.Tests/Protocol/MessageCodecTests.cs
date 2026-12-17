@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
@@ -207,12 +208,36 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text)));
         Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(withExtras)));
         Assert.Contains("\"noEntryZone\":\"off\"", text, StringComparison.Ordinal);
-        Assert.Equal(["AiMessages", "Agreements"], typeof(ChangeOptionsRequest).GetProperties().Where(property => property.DeclaringType == typeof(ChangeOptionsRequest) && property.Name != "EqualityContract").Select(property => property.Name));
+        Assert.Equal(["AiMessages", "Agreements", "AiOnlyBattles", "BeatLimit", "HumanBattles"], typeof(ChangeOptionsRequest).GetProperties().Where(property => property.DeclaringType == typeof(ChangeOptionsRequest) && property.Name != "EqualityContract").Select(property => property.Name));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true}""")));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":null}""")));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text.Replace("\"off\"", "\"sometimes\"", StringComparison.Ordinal))));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text.Replace("\"off\"", "0", StringComparison.Ordinal))));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":{"nonAggression":"off"}}""")));
+    }
+
+    /// <summary>A line from a client that predates the battle options still decodes.</summary>
+    /// <remarks>
+    /// <para>Purpose: An older client sends the change of options with no battle fields. The host must read it as a change of the messages and agreements alone, and leave the battle options as they are.</para>
+    /// <para>When to use: Run it after a change to the request or to the codec.</para>
+    /// <para>Expected outcome: The line, with the three battle fields cut out of its wire form, decodes to a request whose battle fields are null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AChangeOptionsLineWithNoBattleFieldsDecodesWithThemNull()
+    {
+        var request = new ChangeOptionsRequest(true, AgreementOptions.Default, AiOnlyBattles.Balanced, "30", HumanBattles.Every);
+        string text = Encoding.UTF8.GetString(MessageCodec.Encode<ClientMessage>(request));
+        string old = System.Text.RegularExpressions.Regex.Replace(text, ",\"(aiOnlyBattles|beatLimit|humanBattles)\":(null|\"[^\"]*\")", string.Empty);
+
+        var decoded = (ChangeOptionsRequest)MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(old));
+
+        Assert.Contains("\"humanBattles\":", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("humanBattles", old, StringComparison.Ordinal);
+        Assert.Equal(new ChangeOptionsRequest(true, AgreementOptions.Default), decoded);
+        Assert.Null(decoded.AiOnlyBattles);
+        Assert.Null(decoded.BeatLimit);
+        Assert.Null(decoded.HumanBattles);
     }
 
     /// <summary>A real view and its seat statuses survive a round trip.</summary>
@@ -228,6 +253,7 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 2);
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         MatchView view = (await client.WaitForViewAsync(_ => true)).View;
+        view = view with { Settings = view.Settings with { Battles = new BattleSettings(AiOnlyBattles.Random, null, HumanBattles.HumanAgainstAi) } };
         HostMessage message = new SeatViewUpdate(view, [new SeatStatus(new SeatId(1), SeatKind.Human, "Player 1", SeatPhase.Ready)]);
 
         byte[] encoded = MessageCodec.Encode(message);
@@ -236,6 +262,7 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal(encoded, MessageCodec.Encode<HostMessage>(decoded));
         Assert.Equal((view.Seat, view.TurnNumber), (decoded.View.Seat, decoded.View.TurnNumber));
         Assert.Equal(view.Own.Units, decoded.View.Own.Units);
+        Assert.Equal(view.Settings.Battles, decoded.View.Settings.Battles);
         Assert.Equal(new SeatStatus(new SeatId(1), SeatKind.Human, "Player 1", SeatPhase.Ready), Assert.Single(decoded.Seats));
     }
 

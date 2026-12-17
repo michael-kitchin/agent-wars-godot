@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
@@ -34,4 +35,13 @@ public sealed record MatchSettings(GameSize Size, VictorySettings Victory, bool 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public DiplomacySettings Diplomacy { get; init; } = DiplomacySettings.Default;
+
+    /// <summary>The options that decide whether and how battles are fought.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the three battle options with the other options of the match.</para>
+    /// <para>When to use: When the host decides to offer or run a battle.</para>
+    /// <para>Expected outcome: <see cref="BattleSettings.Off"/> for a match that names none, which leaves every match as it is without battles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleSettings Battles { get; init; } = BattleSettings.Off;
 }

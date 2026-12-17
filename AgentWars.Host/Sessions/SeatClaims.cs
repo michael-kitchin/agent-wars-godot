@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Host.Protocol;
 
 namespace AgentWars.Host.Sessions;
@@ -141,18 +143,43 @@ internal sealed class SeatClaims(SeatList seats)
         return seat.Kind == SeatKind.Human && !_holders.ContainsKey(seat.Id);
     }
 
+    /// <summary>Tells whether a battle waits for one of its human parties to come back.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle with a human party pauses while every human party's seat is vacant, so that a player who dropped can reclaim the seat and carry on. A vacant party beside a seated human party misses its beats instead.</para>
+    /// <para>When to use: Before a beat is played, and when a view is sent.</para>
+    /// <para>Expected outcome: True when the battle has at least one human party and none of them is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle in progress, or null.</param>
+    public bool BattleWaitsForReturn(Battle? battle)
+    {
+        GameLog.Trace("Checking whether battle {0} waits for a human party", battle?.Id);
+        if (battle is null)
+        {
+            return false;
+        }
+
+        Seat[] humans = [.. seats.Seats.Where(seat => seat.Kind == SeatKind.Human && battle.IsParty(Owner.Of(seat.Id)))];
+        return humans.Length > 0 && humans.All(IsVacant);
+    }
+
     /// <summary>Lists the public status of every seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Tells every client who is vacant, planning or Ready. A seat's kind comes from the seat list and never from the state.</para>
+    /// <para>Purpose: Tells every client who is vacant, planning, Ready, in the battle or waiting for it. A seat's kind comes from the seat list and never from the state.</para>
     /// <para>When to use: When a view is sent.</para>
     /// <para>Expected outcome: One status for each seat, in seat order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="commitments">The orders committed this turn.</param>
-    public ImmutableArray<SeatStatus> Statuses(TurnCommitments commitments)
+    /// <param name="battle">The battle in progress, or null. Its party seats are in battle and every other seat that is not vacant waits for it.</param>
+    public ImmutableArray<SeatStatus> Statuses(TurnCommitments commitments, Battle? battle = null)
     {
         GameLog.Trace("Listing the status of every seat");
-        return [.. seats.Seats.Select(seat => new SeatStatus(
-            seat.Id, seat.Kind, seat.Nickname, IsVacant(seat) ? SeatPhase.Vacant : commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning))];
+        return [.. seats.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, PhaseOf(seat, commitments, battle)))];
     }
+
+    private SeatPhase PhaseOf(Seat seat, TurnCommitments commitments, Battle? battle) =>
+        IsVacant(seat) ? SeatPhase.Vacant
+        : battle is not null ? (battle.IsParty(Owner.Of(seat.Id)) ? SeatPhase.InBattle : SeatPhase.Waiting)
+        : commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning;
 }
