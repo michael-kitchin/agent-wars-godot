@@ -149,6 +149,7 @@ These are described elsewhere:
 
 - **Dismissing a loaded ship.** An AI may not, and a human may, as in the reference ([multiplayer-v1.md](multiplayer-v1.md), Mercenaries and Hires).
 - **Routes and weather tags.** The reference can plan an AI seat's routes without them, and the port never does ([combat-rules-v4.md](combat-rules-v4.md), A Reference Bug the Port Does Not Copy).
+- **Battle notes stay in memory.** A battle consultation's strategy and broadcast, the beat notes it reads and the messages of a battle's talk are kept in the host's memory and not in the match file until saving and loading arrive (G3.8). The reference stores them ([commander-messages.md](commander-messages.md); [combat-rules-v4.md](combat-rules-v4.md), What Is Not Ported Yet).
 
 ## Bounds
 
@@ -159,7 +160,7 @@ See [consultation-flow.md](ai-commander-prompts/consultation-flow.md) for the ro
 | Path | Used for |
 |---|---|
 | Tools | `plan_route`, `check_distance`, `get_map`, `rules`, `assess_unit`, `assess_hex`, `estimate_combat`, `memory_read`, `query_orders`, `query_production`, `set_build_queue`, `query_mercenaries`, `hire_mercenaries` |
-| The reply | `strategy`, `propaganda`, `orders`, `callbacks` and `holdAutomaticFireAgainst` always. `airStrikes`, `ferryOrders` and `airDrops` with an air unit, `missileLaunches` with a missile, `memoryUpdates` and `productionOrders` with their tool groups, `campaignTarget`, `operations` and `posture` with standing orders on, and `agreementDecisions` while agreements are in play (`EnvelopeContract`). There is no `message` field, and a stray `message` key is ignored |
+| The reply | `strategy`, `propaganda`, `orders`, `callbacks` and `holdAutomaticFireAgainst` always. `airStrikes`, `ferryOrders` and `airDrops` with an air unit, `missileLaunches` with a missile, `memoryUpdates` and `productionOrders` with their tool groups, `campaignTarget`, `operations` and `posture` with standing orders on, and `agreementDecisions` while agreements are in play (`EnvelopeContract`). There is no `message` field, and a stray `message` key is ignored. In a battle the reply takes the battle's orders and may carry `exitBattle` when the battle allows a party to leave, and the tools answer in their battle forms ([ai-commander-prompts/tactical-prompt.md](ai-commander-prompts/tactical-prompt.md)) |
 
 An explicit move onto the unit's own hex is held. With standing orders on, a move past this turn's budget becomes a standing march when a route of two turns or more exists and its first step is legal.
 

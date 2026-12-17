@@ -72,7 +72,7 @@ The tab is shown while the console's Command tab is selected and the console is 
 
 ## Strategic and Tactical Differences
 
-None. Tactical battles are not ported.
+None. The client has no battle screen before G5.
 
 ## Several Humans
 

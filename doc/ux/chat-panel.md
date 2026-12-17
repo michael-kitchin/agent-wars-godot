@@ -52,7 +52,7 @@ Folded, unfolded and the slide between them. Hidden. Can send, or read only. A t
 
 ## Strategic and Tactical Differences
 
-Strategic only. Tactical battles are not ported, so a message sent in a battle has no marker.
+Strategic only. The client has no battle screen before G5, so a message sent in a battle has no marker.
 
 ## Several Humans
 

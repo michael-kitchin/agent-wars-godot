@@ -86,6 +86,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 - **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3).
 - **The preview has no T key and no sight of the panel.** In the reference T adds the grid and the tech icons, and here T shows nothing on the preview yet. The weather icons that the reference draws are under Not Built Yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
+- **Every match starts with battles off until G5.** The reference's new match offers AI-only battles as Balanced and offers tactical battles to the player. Here a new match has no AI-only battle, a beat limit of 30 and no battle for a human, because the client has no battle screen yet (the user's decision of December 15, 2026; [../multiplayer-v1.md](../multiplayer-v1.md), Tactical Battles).
 - **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
 
 - The numbered seat flags, and up to six sides.
