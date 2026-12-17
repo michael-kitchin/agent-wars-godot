@@ -1,0 +1,137 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
+
+namespace AgentWars.Presentation.Tests.Battles;
+
+/// <summary>Tests what lies on the cells of a battle.</summary>
+/// <remarks>
+/// <para>Purpose: Proves the rules of the type.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: All tests pass.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class BattleGroundTests
+{
+    /// <summary>Gives the battle with its first cells changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets each test set the features of the first cells.</para>
+    /// <para>When to use: By the tests below.</para>
+    /// <para>Expected outcome: A view whose first cells are the given ones.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The cells to put first.</param>
+    private static BattleView With(params BattleCellView[] cells) =>
+        BattleSamples.View(1) with { Cells = [.. cells, .. BattleSamples.View(1).Cells.Skip(cells.Length)] };
+
+    /// <summary>Makes a plain cell of the sample battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cell with the given terrain and no features.</para>
+    /// <para>When to use: By the tests below.</para>
+    /// <para>Expected outcome: A cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="index">The index of the sample cell.</param>
+    /// <param name="terrain">The terrain.</param>
+    private static BattleCellView Cell(int index, TerrainKind terrain = TerrainKind.Plains) =>
+        new(BattleSamples.Cells[index], "A1", terrain, true, [], []);
+
+    /// <summary>The frozen terrain gives the ground, and a cell outside the view is off the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a rule of the type.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The test passes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheFrozenTerrainGivesTheGroundAndOtherCellsAreOffTheMap()
+    {
+        BattleView view = With(Cell(0, TerrainKind.Mountain));
+        HexCell outside = HexGrid.Disk(BattleSamples.Hex, 6).First(cell => !BattleSamples.Cells.Contains(cell));
+
+        ImmutableArray<CellLook> looks = BattleGround.Looks(view, [BattleSamples.Cells[0], outside]);
+
+        Assert.Equal(TerrainPalette.ColorOf(TerrainKind.Mountain), looks[0].Ground);
+        Assert.Equal(TerrainKind.Mountain, looks[0].Terrain);
+        Assert.True(looks[0].Explored);
+        Assert.Equal(TerrainPalette.OffMap, looks[1].Ground);
+        Assert.Null(looks[1].Terrain);
+        Assert.False(looks[1].Explored);
+        Assert.False(looks[0].HasBorder || looks[0].HasHome);
+    }
+
+    /// <summary>A margin cell is explored like a core cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a rule of the type.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The test passes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMarginCellIsExplored()
+    {
+        BattleView view = With(Cell(0) with { IsCore = false });
+
+        Assert.True(BattleGround.Looks(view, [BattleSamples.Cells[0]])[0].Explored);
+    }
+
+    /// <summary>Rubble replaces the port marks and the city disk, a double port has both marks, and a named plain cell has a disk.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a rule of the type.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The test passes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MarksFollowTheRulesOfTheWorldMap()
+    {
+        BattleView view = With(
+            Cell(0) with { Airport = true, Seaport = true },
+            Cell(1) with { Seaport = true },
+            Cell(2) with { Urban = true, Rubble = true, Airport = true },
+            Cell(3) with { Urban = true },
+            Cell(4),
+            Cell(5) with { Urban = true });
+        HashSet<HexCell> named = [BattleSamples.Cells[3], BattleSamples.Cells[2]];
+
+        ImmutableArray<InfraMark> marks = BattleGround.Infrastructure(view, named);
+
+        Assert.Equal(
+            [
+                (BattleSamples.Cells[0], InfraKind.Airport),
+                (BattleSamples.Cells[0], InfraKind.Seaport),
+                (BattleSamples.Cells[1], InfraKind.Seaport),
+                (BattleSamples.Cells[2], InfraKind.Rubble),
+                (BattleSamples.Cells[3], InfraKind.City),
+            ],
+            marks.Select(mark => (mark.Cell, mark.Kind)).ToArray());
+        Assert.All(marks, mark => Assert.Equal(BattleSamples.Hex, mark.Hex));
+    }
+
+    /// <summary>A fortified cell gets the full ticks in the color of its side, and Neutral is gray.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a rule of the type.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The test passes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TicksUseTheColorOfTheFortifiedSide()
+    {
+        BattleView view = With(Cell(0) with { Fortified = BattleSamples.Lead }, Cell(1) with { Fortified = Owner.Neutral }, Cell(2));
+
+        ImmutableArray<HexMarks> ticks = BattleGround.Ticks(view);
+
+        Assert.Equal(2, ticks.Length);
+        Assert.Equal(BattleSamples.Cells[0], ticks[0].Cell);
+        Assert.Equal(FortificationTicks.MaxPerEdge, ticks[0].TicksPerEdge);
+        Assert.Equal(SeatPalettes.Of(BattleSamples.Lead).Map, ticks[0].TickColor);
+        Assert.Equal(SeatPalettes.Neutral.Map, ticks[1].TickColor);
+    }
+}

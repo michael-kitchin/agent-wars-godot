@@ -56,13 +56,7 @@ public sealed class UrbanSpots
                     continue;
                 }
 
-                HintSpot? spot = map.CityNames.ContainsKey(cell) ? null : HintPlacement.ForCell(surface, cell);
-                if (spot is not null && Math.Sqrt(Math.Pow(spot.Point.X - coin.X, 2) + Math.Pow(spot.Point.Z - coin.Z, 2)) < free)
-                {
-                    spot = null;
-                }
-
-                list.Add(spot);
+                list.Add(Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free));
             }
 
             if (list.Count > 0)
@@ -72,6 +66,24 @@ public sealed class UrbanSpots
         }
 
         return new UrbanSpots(cells);
+    }
+
+    /// <summary>Places the block of one urban cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rule that the world map and a battle share: a named cell has a disk and no block, and a block never stands under a coin.</para>
+    /// <para>When to use: When preparing the blocks of a hex, or of a battle's cells.</para>
+    /// <para>Expected outcome: The spot, or null when the cell is named, on water or at the pole, or when the spot lies within <paramref name="free"/> of the coin.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface that the blocks stand on.</param>
+    /// <param name="cell">The urban cell.</param>
+    /// <param name="named">Whether the cell has a name.</param>
+    /// <param name="coin">Where a coin stands that the block must stay clear of, or null.</param>
+    /// <param name="free">How far the block must stay from the coin.</param>
+    public static HintSpot? Spot(MapSurface surface, HexCell cell, bool named, WorldPoint? coin, double free)
+    {
+        HintSpot? spot = named ? null : HintPlacement.ForCell(surface, cell);
+        return spot is not null && coin is { } at && Math.Sqrt(Math.Pow(spot.Point.X - at.X, 2) + Math.Pow(spot.Point.Z - at.Z, 2)) < free ? null : spot;
     }
 
     /// <summary>Tells whether a hex has any urban cells to show.</summary>
