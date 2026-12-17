@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Orders;
@@ -5,6 +6,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Turns;
+using AgentWars.Core.Views;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Tests.Support;
 
@@ -151,6 +153,30 @@ public sealed class BattleRunnerTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Null(match.Battles.Exit(new SeatId(2)).Refusal);
         Assert.Null(match.State.Battle);
         Assert.False(match.Battles.Busy);
+    }
+
+    /// <summary>While its offers are open, an offered seat's view shows its offered hexes as seen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference adds the offered hexes to the offered seat's visible and explored hexes during the pause, so that the seat sees what it is asked about.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The seat's view is the projection widened by its offered hexes, each of them a visible sighting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheOfferedSeatsViewWidensWhileItsOffersAreOpen()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "HH", new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every), 1, 2);
+        match.Adopt(match.State with { Settings = match.State.Settings with { FogOfWar = true } });
+        match.Resolve(NoOrders(match));
+        var seat = new SeatId(1);
+        ImmutableArray<HexCell> offered = match.Battles.OfferedTo(seat);
+
+        MatchView view = match.ViewFor(seat);
+
+        Assert.True(match.Battles.OffersOpen);
+        Assert.NotEmpty(offered);
+        Assert.Equal(MatchViewProjection.For(maps.Map, match.State, seat, offered).HexSightings, view.HexSightings);
+        Assert.All(offered, hex => Assert.Contains(view.HexSightings, row => row.Cell == hex && row.IsVisible));
     }
 
     /// <summary>A hex that the first human chose is not offered to the second human of that battle.</summary>

@@ -45,7 +45,7 @@ internal static class BattleJson
             LastBeatActivity = battle.LastBeatActivity is { } activity ? new StoredBeatActivity(activity.BeatNumber, activity.LeadShots, activity.OpposingShots, activity.MeleeFought) : null,
             AiOnlyEndReason = battle.EndReason is { } reason ? EndReasonText(reason) : null,
             TacticalFortificationOwnerByH3 = battle.FortificationOwners.IsEmpty ? null : battle.FortificationOwners.ToDictionary(pair => pair.Key.ToString(), pair => StoredText.Of(pair.Value)),
-            Weather = battle.Weather is { } weather ? weather.ToString().ToLowerInvariant() : null,
+            Weather = battle.Weather is { } weather ? WeatherText(weather) : null,
             WeatherBonusLevel = battle.WeatherLevel == BonusLevel.Off ? null : StoredCombatText.Of(battle.WeatherLevel),
             TerrainBonusEnabled = battle.TerrainBonus,
             TechBonusLevel = battle.TechLevel == BonusLevel.Off ? null : StoredCombatText.Of(battle.TechLevel),
@@ -134,6 +134,16 @@ internal static class BattleJson
         Enum.GetValues<BattleEndReason>().Where(reason => string.Equals(EndReasonText(reason), text, StringComparison.Ordinal)).Select(reason => (BattleEndReason?)reason).FirstOrDefault()
         ?? throw new MatchStorageException(string.Create(CultureInfo.InvariantCulture, $"The match file names the unknown battle end reason '{text}'."));
 
+    /// <summary>Gives the stored text of a weather.</summary>
+    /// <remarks>
+    /// <para>Purpose: One spelling for writing and reading, compared exactly as the rules compare weather.</para>
+    /// <para>When to use: By <see cref="Write"/> and <see cref="Read"/>.</para>
+    /// <para>Expected outcome: The lower case name of the weather.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="weather">The weather.</param>
+    private static string WeatherText(WeatherState weather) => weather.ToString().ToLowerInvariant();
+
     /// <summary>Reads a weather name.</summary>
     /// <remarks>
     /// <para>Purpose: Turns stored text into a weather state.</para>
@@ -143,7 +153,7 @@ internal static class BattleJson
     /// </remarks>
     /// <param name="text">The stored text.</param>
     private static WeatherState ParseWeather(string text) =>
-        Enum.GetValues<WeatherState>().Where(state => string.Equals(state.ToString(), text, StringComparison.OrdinalIgnoreCase)).Select(state => (WeatherState?)state).FirstOrDefault()
+        Enum.GetValues<WeatherState>().Where(state => string.Equals(WeatherText(state), text, StringComparison.Ordinal)).Select(state => (WeatherState?)state).FirstOrDefault()
         ?? throw new MatchStorageException(string.Create(CultureInfo.InvariantCulture, $"The match file names the unknown weather '{text}'."));
 
     /// <summary>Makes the stored map of true flags for some cells.</summary>
@@ -172,10 +182,26 @@ internal static class BattleJson
     /// <para>Purpose: The inverse of the sub-unit part of <see cref="Write"/>.</para>
     /// <para>When to use: When a battle is read.</para>
     /// <para>Expected outcome: The sub-unit.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for an id or a cell that is not one, or a parent that is not the id's own.</para>
+    /// </remarks>
+    /// <param name="stored">The stored sub-unit.</param>
+    private static SubUnit ReadSubUnit(StoredSubUnit stored)
+    {
+        SubUnit unit = ReadSubUnitRow(stored);
+        return string.Equals(unit.Parent.ToString(), stored.ParentUnitId, StringComparison.Ordinal)
+            ? unit
+            : throw new MatchStorageException(string.Create(CultureInfo.InvariantCulture, $"The match file gives the sub-unit '{stored.Id}' the parent '{stored.ParentUnitId}'."));
+    }
+
+    /// <summary>Builds a sub-unit from its stored row.</summary>
+    /// <remarks>
+    /// <para>Purpose: The row's fields, before the parent is checked.</para>
+    /// <para>When to use: By <see cref="ReadSubUnit"/>.</para>
+    /// <para>Expected outcome: The sub-unit.</para>
     /// <para>Exceptions: <see cref="MatchStorageException"/> for an id or a cell that is not one.</para>
     /// </remarks>
     /// <param name="stored">The stored sub-unit.</param>
-    private static SubUnit ReadSubUnit(StoredSubUnit stored) =>
+    private static SubUnit ReadSubUnitRow(StoredSubUnit stored) =>
         new(ParseSubUnit(stored.Id), StoredText.ParseOwner(stored.Player), StoredText.ParseUnitType(stored.UnitType), StoredText.ParseCell(stored.H3Index))
         {
             EmbarkedOn = stored.EmbarkedOnSubUnitId is { } carrier ? ParseSubUnit(carrier) : null,

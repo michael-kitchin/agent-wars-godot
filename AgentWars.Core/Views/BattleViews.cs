@@ -13,7 +13,7 @@ namespace AgentWars.Core.Views;
 
 /// <summary>Decides what each viewer is shown of the battle in progress.</summary>
 /// <remarks>
-/// <para>Purpose: Inside a battle there is no fog, so a party sees every cell and sub-unit. A watcher whose seat sees the enclosing hex now (every watcher with fog off) sees the same. A watcher who does not learns only the sides, the continents and the end, so that no hidden fact leaks.</para>
+/// <para>Purpose: Inside a battle there is no fog, so a party sees every cell and sub-unit. A watcher whose seat sees the enclosing hex now (every watcher with fog off) sees it through its own fog (<see cref="BattleWatch"/>). A watcher who does not learns only the sides, the continents and the end, so that no hidden fact leaks.</para>
 /// <para>When to use: By the host, for each client, after a battle starts, after each beat and when it ends.</para>
 /// <para>Expected outcome: A view, a notice, or null when no battle is in progress. It changes no state.</para>
 /// <para>Exceptions: An argument null exception when an argument is missing.</para>
@@ -41,7 +41,8 @@ public static class BattleViews
 
         if (Sees(map, state, battle, viewer))
         {
-            return new BattleSight(Build(map, state, battle), null);
+            BattleView whole = Build(map, state, battle);
+            return new BattleSight(Watches(battle, viewer) is { } seat ? BattleWatch.View(map, SeatPerspective.For(map, state, seat), whole) : whole, null);
         }
 
         GameLog.Debug("{0} sees only the notice of battle {1}", viewer, battle.Id);
@@ -63,6 +64,37 @@ public static class BattleViews
         viewer is not { } seat
         || battle.IsParty(Owner.Of(seat))
         || SeatPerspective.For(map, state, seat).Visible.Contains(battle.Hex);
+
+    /// <summary>Gives a viewer's part of a beat's playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party and an observer of every side get the whole playback, a watcher who sees the hex gets what its own fog shows, and anyone else gets none.</para>
+    /// <para>When to use: When a beat's playback goes to the viewers of a battle, also after it ended.</para>
+    /// <para>Expected outcome: The playback, a cut of it, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="battle">The battle the playback belongs to.</param>
+    /// <param name="viewer">The seat, or null for an observer of every side.</param>
+    /// <param name="playback">The whole playback, or null.</param>
+    public static BeatPlayback? PlaybackFor(GameMap map, MatchState state, Battle battle, SeatId? viewer, BeatPlayback? playback)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(battle);
+        if (playback is null || !Sees(map, state, battle, viewer))
+        {
+            return null;
+        }
+
+        return Watches(battle, viewer) is { } seat ? BattleWatch.Playback(map, SeatPerspective.For(map, state, seat), playback) : playback;
+    }
+
+    /// <summary>Gives the seat of a viewer that watches a battle without fighting in it.</summary>
+    /// <param name="battle">The battle.</param>
+    /// <param name="viewer">The seat, or null for an observer of every side.</param>
+    private static SeatId? Watches(Battle battle, SeatId? viewer) =>
+        viewer is { } seat && !battle.IsParty(Owner.Of(seat)) ? seat : null;
 
     /// <summary>Gives the notice of a battle.</summary>
     /// <remarks>

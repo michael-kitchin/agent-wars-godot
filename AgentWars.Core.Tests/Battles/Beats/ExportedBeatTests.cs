@@ -37,10 +37,21 @@ public sealed class ExportedBeatTests
         foreach (JsonElement row in before.GetProperty("standing").EnumerateArray())
         {
             UnitId id = CombatStates.Id(row[0]);
+            if (row[1].GetString() != "hold_fire")
+            {
+                continue;
+            }
+
+            // A parent whose row is gone keeps its standing order in the reference, and its sub-units still hold fire in the battle.
             MatchUnit? unit = state.Units.FirstOrDefault(candidate => candidate.Id == id);
-            if (unit is not null && row[1].GetString() == "hold_fire")
+            SubUnit? fighting = state.Battle?.SubUnits.FirstOrDefault(candidate => candidate.Parent == id);
+            if (unit is not null)
             {
                 state = state with { StandingOrders = state.StandingOrders.SetItem(id, NewUnitOrders.HoldFire(id, unit.Owner, unit.Cell, 0)) };
+            }
+            else if (fighting is not null && state.Battle is { } battle)
+            {
+                state = state with { StandingOrders = state.StandingOrders.SetItem(id, NewUnitOrders.HoldFire(id, fighting.Owner, battle.Hex, 0)) };
             }
         }
 
@@ -108,7 +119,7 @@ public sealed class ExportedBeatTests
 
     /// <summary>Compares each human beat with the reference's.</summary>
     /// <remarks>
-    /// <para>Purpose: The refusal text, or the dice, the combat draws, the melee losses and the surviving sub-units with their cells.</para>
+    /// <para>Purpose: The refusal text with the combat draws made before it and the match it leaves, or the dice, the combat draws, the melee losses and the surviving sub-units with their cells.</para>
     /// <para>When to use: Always.</para>
     /// <para>Expected outcome: No difference.</para>
     /// <para>Exceptions: None.</para>
@@ -118,6 +129,7 @@ public sealed class ExportedBeatTests
     {
         int compared = 0;
         int refused = 0;
+        int changedWhenRefused = 0;
         List<string> differences = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
@@ -150,6 +162,18 @@ public sealed class ExportedBeatTests
                 if (failure != attempt.Failure)
                 {
                     differences.Add($"{battle.Id}: wanted refusal '{failure}', got '{attempt.Failure}'");
+                }
+
+                double[] refusedDraws = [.. answer.GetProperty("draws").EnumerateArray().Where(stream => stream.GetProperty("purpose").GetString() == "combat").SelectMany(stream => stream.GetProperty("draws").EnumerateArray().Select(value => value.GetDouble()))];
+                if (!refusedDraws.SequenceEqual(random.Drawn(RandomPurpose.Combat)))
+                {
+                    differences.Add($"{battle.Id}: a refused beat drew {random.Drawn(RandomPurpose.Combat).Count} combat numbers, where the reference drew {refusedDraws.Length}");
+                }
+
+                if (answer.GetProperty("changedWhenRefused").GetArrayLength() > 0)
+                {
+                    changedWhenRefused++;
+                    differences.AddRange(RefusedStateDifferences(battle, map, opening, names, answer, attempt.StateWhenRefused ?? state));
                 }
 
                 continue;
@@ -192,7 +216,43 @@ public sealed class ExportedBeatTests
         }
 
         Assert.True(refused >= 5, "Too few refusals were compared: " + refused);
+        Assert.True(changedWhenRefused >= 3, "Too few refusals that changed the match were compared: " + changedWhenRefused);
         Assert.True(compared >= 100, "Too few beats were compared: " + compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} beats differ. First: {string.Join(" | ", differences.Take(6))}");
+    }
+
+    /// <summary>Compares the match that a refused beat leaves with the reference's.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference keeps the losses, rubble and fortifications of a refused beat's fire, a kept reference bug, so the units, rubble and fortified cells must equal its state after.</para>
+    /// <para>When to use: By <see cref="EveryHumanBeatEndsAsTheReferenceDid"/>, for each refusal the reference says changed the match.</para>
+    /// <para>Expected outcome: No difference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle, for the messages.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="opening">The opening state of the export.</param>
+    /// <param name="names">The seat names of the export.</param>
+    /// <param name="answer">The reference's answer.</param>
+    /// <param name="got">The port's match after the refusal.</param>
+    private static IEnumerable<string> RefusedStateDifferences(Battle battle, GameMap map, MatchState opening, string[] names, JsonElement answer, MatchState got)
+    {
+        JsonElement rows = answer.GetProperty("after").GetProperty("state");
+        MatchState wanted = CombatStates.With(map, opening, rows, names, rows.GetProperty("control"), rows.GetProperty("turn").GetInt32());
+        static string UnitText(MatchUnit unit) => $"{unit.Id}|{unit.Owner}|{unit.Cell}|{unit.Carrier}";
+        (string Part, IEnumerable<string> Want, IEnumerable<string> Have)[] parts =
+        [
+            ("units", wanted.Units.Select(UnitText), got.Units.Select(UnitText)),
+            ("rubble", wanted.Rubble.Select(row => $"{row.Key}|{row.Value}"), got.Rubble.Select(row => $"{row.Key}|{row.Value}")),
+            ("fortified", wanted.FortifiedCells.SelectMany(row => row.Value).Select(cell => cell.ToString()), got.FortifiedCells.SelectMany(row => row.Value).Select(cell => cell.ToString())),
+        ];
+        foreach ((string part, IEnumerable<string> want, IEnumerable<string> have) in parts)
+        {
+            string[] listed = [.. want.Order(StringComparer.Ordinal)];
+            string[] had = [.. have.Order(StringComparer.Ordinal)];
+            if (!listed.SequenceEqual(had))
+            {
+                yield return $"{battle.Id}: the {part} a refused beat leaves differ, wanted only {string.Join(",", listed.Except(had).Take(4))}, got only {string.Join(",", had.Except(listed).Take(4))}";
+            }
+        }
     }
 }

@@ -38,7 +38,7 @@ public static class AiOnlyBeat
         BeatOrders lead = Kept(start, cache, leadDraft, leadSide);
         BeatOrders opposing = Kept(start, cache, opposingDraft, party);
         opposing = opposing with { Embarks = [.. LegalEmbarks(start, party, opposing.Embarks)] };
-        (BeatResult? result, string? failure) = BattleBeat.Run(start, lead, opposing, random, (null, (moved, embarks) => [.. LegalEmbarks(moved, leadSide, embarks)]));
+        (BeatResult? result, string? failure, _) = BattleBeat.Run(start, lead, opposing, random, (null, (moved, embarks) => [.. LegalEmbarks(moved, leadSide, embarks)]));
         return Finish(start, result ?? throw new InvalidOperationException(failure ?? "A beat with no check cannot fail."), lead, opposing);
     }
 

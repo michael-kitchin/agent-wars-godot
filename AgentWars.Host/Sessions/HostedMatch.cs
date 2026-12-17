@@ -414,7 +414,7 @@ internal sealed class HostedMatch
     /// <para>Expected outcome: The seat's view.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
-    public MatchView ViewFor(SeatId seat) => MatchViewProjection.For(_map, State, seat);
+    public MatchView ViewFor(SeatId seat) => MatchViewProjection.For(_map, State, seat, Battles.OffersOpen ? Battles.OfferedTo(seat) : []);
 
     /// <summary>Applies one edit for a seat.</summary>
     /// <remarks>
@@ -545,7 +545,7 @@ internal sealed class HostedMatch
             return false;
         }
 
-        Conclude(gathered, StrategicTurn.Finish(paused, ImmutableHashSet<HexCell>.Empty, _random));
+        Conclude(gathered, StrategicTurn.Continue(paused, _random));
         return true;
     }
 

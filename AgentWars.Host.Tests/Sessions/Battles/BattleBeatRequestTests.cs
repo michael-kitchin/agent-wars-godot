@@ -84,6 +84,32 @@ public sealed class BattleBeatRequestTests(MapFixture maps) : IClassFixture<MapF
         Assert.False(harness.Match.Battles.HasPlan(new AgentWars.Core.Seats.SeatId(1)));
     }
 
+    /// <summary>The second human party's bad row refuses its commit with a reason, as the lead's does.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human's orders are checked, never cleaned as an AI's draft is, whichever party it is.</para>
+    /// <para>Expected outcome: The opposing human's march of a unit it does not own is refused with a reason, and it has no plan.</para>
+    /// </remarks>
+    /// <param name="topology">The topology.</param>
+    [Theory]
+    [MemberData(nameof(Topologies))]
+    public async Task TheSecondHumanPartysBadRowIsRefusedWithAReason(string topology)
+    {
+        await using SessionTestHarness harness = Harness(topology, "HH", Every);
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+        await FightAsync(first, second);
+        BattleView view = (await second.WaitForAsync<BattleUpdate>(update => update.View is not null)).View!;
+        Assert.Equal(2, view.Opposing.Seat?.Number);
+        BattleUnitView foe = view.Units.First(unit => unit.Owner.Seat == new AgentWars.Core.Seats.SeatId(1));
+        BeatMove stolen = new(SubUnitId.TryParse(foe.Id)!.Value, view.Cells[0].Cell);
+
+        await second.SendAsync(new BeatReadyRequest(1, BeatOrders.None with { Moves = [stolen] }));
+        RequestRejected bad = await second.WaitForAsync<RequestRejected>(rejected => rejected.Reason == RejectionReason.InvalidOrders);
+
+        Assert.NotEmpty(bad.Detail);
+        Assert.False(harness.Match.Battles.HasPlan(new AgentWars.Core.Seats.SeatId(2)));
+    }
+
     /// <summary>Taking Ready back keeps the beat from resolving, and a slot edit outside the area is refused.</summary>
     [Theory]
     [MemberData(nameof(Topologies))]

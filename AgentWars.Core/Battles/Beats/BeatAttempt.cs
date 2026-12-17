@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.State;
 
 namespace AgentWars.Core.Battles.Beats;
 
@@ -6,7 +7,7 @@ namespace AgentWars.Core.Battles.Beats;
 /// <remarks>
 /// <para>Purpose: Carries a refusal or the resolved beat, with the orders that were applied and the marches that were clipped, which the playback and the human's draft need.</para>
 /// <para>When to use: By <see cref="BattleBeat"/> and its callers.</para>
-/// <para>Expected outcome: Either <see cref="Failure"/> is set and the rest is empty, or <see cref="Result"/> is set.</para>
+/// <para>Expected outcome: Either <see cref="Failure"/> is set and the rest is empty except <see cref="StateWhenRefused"/>, or <see cref="Result"/> is set.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Failure">The refusal, or null when the beat was resolved.</param>
@@ -23,6 +24,15 @@ public sealed record BeatAttempt(
     ImmutableArray<MarchLeg> Legs,
     ImmutableArray<BeatMove> Continuations)
 {
+    /// <summary>The match that a beat refused after its fire leaves, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference checks the lead's boardings after the air and ranged phase has written its losses, rubble and damage to the match, and keeps them when it refuses the beat. The battle itself stays as it was. This is a reference bug that the port copies (Reference Bugs Kept Until the End of the Port, in the combat rules).</para>
+    /// <para>When to use: By the host, which keeps this state with the battle unchanged when a beat is refused.</para>
+    /// <para>Expected outcome: Null for a resolved beat and for a refusal before anything was played.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchState? StateWhenRefused { get; init; }
+
     /// <summary>Builds a refusal.</summary>
     /// <remarks>
     /// <para>Purpose: Names the reason and leaves everything else empty.</para>

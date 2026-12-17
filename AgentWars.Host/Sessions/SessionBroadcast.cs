@@ -51,11 +51,20 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// <summary>The battle clients were last told of, kept for its end.</summary>
     private Battle? _toldBattle;
 
+    /// <summary>The battle each client that does not see its hex was last told of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Such a client gets the notice once, so that the number of updates does not tell it how many beats were played or when a party edited its cargo.</para>
+    /// <para>When to use: By <see cref="SendBattle"/>.</para>
+    /// <para>Expected outcome: Cleared when the battle ends. A client that sees the hex has no entry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<ClientConnection, BattleId> _noticed = [];
+
     /// <summary>Sends the battle in progress, and the end of one that has passed, by what each viewer may see.</summary>
     /// <remarks>
     /// <para>Purpose: A party and a watcher who sees the hex get the view and the beat's playback. Any other client gets only the notice of the sides and continents, and the end. Fog stays out of a battle, and a hidden hex stays hidden.</para>
     /// <para>When to use: After every change that clients can see. It sends nothing when no battle has changed.</para>
-    /// <para>Expected outcome: One update to each client with a role for each new beat, battle start, battle end and slot edit. The update of a slot edit carries no playback.</para>
+    /// <para>Expected outcome: One update to each client that sees the hex for each new beat, battle start, battle end and slot edit, and to any other client with a role one update at the start, or when it stops seeing the hex, and one at the end. The update of a slot edit carries no playback.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void SendBattle()
@@ -66,6 +75,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
             SendEnd(passed);
             _told = null;
             _toldBattle = null;
+            _noticed.Clear();
         }
 
         string cargo = now is null ? string.Empty : string.Join(',', now.SubUnits.Where(unit => unit.EmbarkedOn is not null).Select(unit => $"{unit.Id}>{unit.EmbarkedOn}"));
@@ -81,10 +91,25 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         BeatPlayback? playback = !sameBeat && match.Battles.LastBeat is { } last && last.Battle == now.Id ? last.Playback : null;
         foreach ((SeatId? viewer, ClientConnection client) in Audience())
         {
-            if (BattleViews.For(match.Map, match.State, viewer) is { } sight)
+            if (BattleViews.For(match.Map, match.State, viewer) is not { } sight)
             {
-                client.Send(new BattleUpdate(sight.View, sight.Notice, sight.Sees ? playback : null));
+                continue;
             }
+
+            if (sight.Sees)
+            {
+                _noticed.Remove(client);
+            }
+            else if (_noticed.TryGetValue(client, out BattleId noticed) && noticed == now.Id)
+            {
+                continue;
+            }
+            else
+            {
+                _noticed[client] = now.Id;
+            }
+
+            client.Send(new BattleUpdate(sight.View, sight.Notice, BattleViews.PlaybackFor(match.Map, match.State, now, viewer, playback)));
         }
     }
 
@@ -94,7 +119,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         BattleNotice notice = BattleViews.Notice(match.Map, passed, true);
         foreach ((SeatId? viewer, ClientConnection client) in Audience())
         {
-            client.Send(new BattleUpdate(null, notice, BattleViews.Sees(match.Map, match.State, passed, viewer) ? playback : null));
+            client.Send(new BattleUpdate(null, notice, BattleViews.PlaybackFor(match.Map, match.State, passed, viewer, playback)));
         }
     }
 

@@ -7,6 +7,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Views;
 using AgentWars.Core.Tests.Combat;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Turns;
@@ -58,6 +59,24 @@ public sealed class OfferTests
 
         Assert.Single(random.Streams, row => row.Stream.Purpose == RandomPurpose.Combat);
         Assert.Equal(0, Probes(random));
+    }
+
+    [Fact]
+    public void ATurnThatOffersNothingContinuesOnItsOneCombatStreamAsAnUnpausedTurnDoes()
+    {
+        CombatScene scene = Scene([SeatKind.Human, SeatKind.Ai], (1, 5), (2, 5));
+        RememberingRandomSources whole = Sources();
+        TurnResult expected = StrategicTurn.Resolve(scene.State, scene.Map, new Dictionary<SeatId, OrderSet>(), whole, ImmutableHashSet<SeatId>.Empty);
+        RememberingRandomSources split = Sources();
+        PausedTurn pause = Pause(scene, split);
+        Assert.False(BattleOffers.For(scene.Map, pause, BattleSettings.Off, split).Pauses);
+
+        TurnResult result = StrategicTurn.Continue(pause, split);
+
+        Assert.Equal(whole.Streams.Select(row => row.Stream), split.Streams.Select(row => row.Stream));
+        Assert.Equal(whole.Streams.SelectMany(row => row.Values), split.Streams.SelectMany(row => row.Values));
+        Assert.Equal(expected.State.Units, result.State.Units);
+        Assert.Throws<InvalidOperationException>(() => StrategicTurn.Continue(pause, split));
     }
 
     [Fact]
@@ -228,5 +247,28 @@ public sealed class OfferTests
         Assert.Contains(far, visible);
         Assert.Contains(far, explored);
         Assert.Same(view, BattleOffers.Widen(view, []));
+    }
+
+    /// <summary>The view of an offered seat shows its offered hex as seen this turn, and no other seat's view changes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference adds the offered hexes to the visible and explored hexes of the offered seat's view while the offers are open.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The far hex is a visible sighting of this turn in the widened view and not in the plain one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheViewOfAnOfferedSeatShowsItsOfferedHexAsSeen()
+    {
+        CombatScene scene = Scene("global", [SeatKind.Human, SeatKind.Human], (1, 5));
+        scene.Change(state => state with { Settings = state.Settings with { FogOfWar = true } });
+        SeatId first = scene.State.Seats[0].Id;
+        HexCell far = scene.Land(80);
+
+        MatchView plain = MatchViewProjection.For(scene.Map, scene.State, first);
+        MatchView widened = MatchViewProjection.For(scene.Map, scene.State, first, [far]);
+
+        Assert.DoesNotContain(plain.HexSightings, row => row.Cell == far && row.IsVisible);
+        Assert.Contains(widened.HexSightings, row => row.Cell == far && row.IsVisible && row.LastSeenTurn == scene.State.TurnNumber);
+        Assert.Equal(plain.HexSightings, MatchViewProjection.For(scene.Map, scene.State, first, []).HexSightings);
     }
 }

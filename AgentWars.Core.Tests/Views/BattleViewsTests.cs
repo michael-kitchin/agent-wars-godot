@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Fog;
@@ -14,7 +15,7 @@ namespace AgentWars.Core.Tests.Views;
 
 /// <summary>Checks what each viewer is shown of a battle in progress.</summary>
 /// <remarks>
-/// <para>Purpose: A party and a watcher who sees the hex get the same view, and any other watcher gets only the sides and continents.</para>
+/// <para>Purpose: A party sees the whole battle, a watcher who sees the hex sees it through its own fog, and any other watcher gets only the sides and continents.</para>
 /// <para>When to use: Run by the test runner.</para>
 /// <para>Expected outcome: Every case passes.</para>
 /// <para>Exceptions: None.</para>
@@ -51,7 +52,7 @@ public sealed class BattleViewsTests
         return state.Seats[0].Home.Hexes.Concat(state.Seats[1].Home.Hexes).First(cell => !seen.Contains(cell));
     }
 
-    /// <summary>A party and a watcher who sees the hex are shown the same battle.</summary>
+    /// <summary>A watcher who sees the hex, and whose fog hides nothing of it, is shown the party's battle.</summary>
     [Theory]
     [MemberData(nameof(Sizes))]
     public void AWatcherWhoSeesTheHexGetsThePartysView(int seats)
@@ -141,5 +142,63 @@ public sealed class BattleViewsTests
         Assert.NotNull(BattleViews.For(FogFixture.Map, state, null)?.View);
         Assert.Null(BattleViews.For(FogFixture.Map, basis, null));
         Assert.Null(BattleViews.Summary(FogFixture.Map, basis, basis.Seats[0].Id));
+    }
+
+    /// <summary>A watcher sees a battle through its own fog.</summary>
+    /// <remarks>
+    /// <para>Purpose: Watching must not show a third side what its seat cannot see: the units and marks on hexes it does not see, and the cargo and mercenary marks of other sides.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The unit, march and shot on the hidden margin go, the hidden cell loses its rubble and fortification, the other side's marks go, and the watcher's own unit keeps them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AWatcherSeesTheBattleThroughItsOwnFog()
+    {
+        SeatKind[] kinds = SeatCounts[0];
+        MatchState basis = FogFixture.Start(kinds);
+        SeatId watcher = basis.Seats[2].Id;
+        HexCell hex = basis.Seats[2].Home.Hexes[0];
+        MatchState state = Fought(kinds, hex);
+        Battle battle = state.Battle!;
+        BattleView plain = BattleViews.For(FogFixture.Map, state, null)!.View!;
+        HexCell margin = plain.Cells.First(cell => !cell.IsCore).Cell;
+        HexCell core = plain.Cells.First(cell => cell.IsCore && cell.Cell != hex).Cell;
+        Owner opposing = battle.Parties.Opposing;
+        SubUnit hidden = new(new SubUnitId(new UnitId(state.Seats[1].Code, UnitType.Infantry, 950), 1), opposing, UnitType.Infantry, margin);
+        SubUnit marked = new(new SubUnitId(new UnitId(state.Seats[1].Code, UnitType.Infantry, 951), 1), opposing, UnitType.Infantry, core) { IsMercenary = true, EmbarkedOn = battle.SubUnits[1].Id };
+        SubUnit own = new(new SubUnitId(new UnitId(state.Seats[2].Code, UnitType.Infantry, 952), 1), Owner.Of(watcher), UnitType.Infantry, core) { IsMercenary = true };
+        // The hex next door belongs to another side, so the watcher knows nothing of its cells.
+        HexCell nextDoor = FogFixture.Map.Profile.Resolutions.StrategicParentCell(margin);
+        state = state with
+        {
+            Control = state.Control.SetItem(nextDoor, opposing),
+            Battle = battle with { SubUnits = [.. battle.SubUnits, hidden, marked, own], Rubble = [margin, core], FortificationOwners = ImmutableSortedDictionary<HexCell, Owner>.Empty.Add(margin, opposing) },
+        };
+        BattleView whole = BattleViews.For(FogFixture.Map, state, null)!.View!;
+        SeatPerspective sight = SeatPerspective.For(FogFixture.Map, state, watcher);
+        SeatPerspective narrow = sight with { Visible = new[] { hex }.ToFrozenSet(), Explored = new[] { hex }.ToFrozenSet() };
+        var playback = new AgentWars.Core.Battles.Beats.BeatPlayback
+        {
+            LeadMoves = [new(battle.SubUnits[0].Id, core, margin, null), new(battle.SubUnits[0].Id, core, core, [core])],
+            ShotLines = [new(core, margin, default), new(core, core, default)],
+            RangedCasualtyCells = [margin, core],
+            DropMoves = [new(marked.Id, opposing, core, core, false, [hidden.Id])],
+        };
+
+        BattleView watched = BattleWatch.View(FogFixture.Map, narrow, whole);
+        AgentWars.Core.Battles.Beats.BeatPlayback cut = BattleWatch.Playback(FogFixture.Map, narrow, playback);
+
+        Assert.DoesNotContain(watched.Units, unit => unit.Id == hidden.Id.ToString());
+        BattleUnitView other = watched.Units.Single(unit => unit.Id == marked.Id.ToString());
+        Assert.True(other.EmbarkedOn is null && !other.IsMercenary);
+        Assert.True(watched.Units.Single(unit => unit.Id == own.Id.ToString()).IsMercenary);
+        BattleCellView far = watched.Cells.Single(cell => cell.Cell == margin);
+        Assert.True(!far.Rubble && far.Fortified is null);
+        Assert.True(watched.Cells.Single(cell => cell.Cell == core).Rubble);
+        Assert.Equal(whole.Cells.Length, watched.Cells.Length);
+        Assert.Single(cut.LeadMoves);
+        Assert.Single(cut.ShotLines);
+        Assert.Equal([core], cut.RangedCasualtyCells);
+        Assert.Empty(cut.DropMoves.Single().Infantry);
     }
 }

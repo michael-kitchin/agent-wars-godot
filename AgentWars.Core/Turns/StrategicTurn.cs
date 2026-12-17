@@ -133,6 +133,30 @@ public static class StrategicTurn
         return Complete(paused.Resolving, paused.Ledger.Map, paused.Merged, paused.Ledger, paused.Extras, random);
     }
 
+    /// <summary>Ends a turn that ran up to melee and offered no battle, on its first combat stream.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference opens the combat stream again only for a turn that paused. A turn with no offer goes on drawing from the stream it opened, so its draw log holds one combat stream, as with battles off.</para>
+    /// <para>When to use: Once, when <see cref="ResolveToMelee"/> gave a turn that has nothing to offer.</para>
+    /// <para>Expected outcome: The same result and draw log as <see cref="Resolve(MatchState, GameMap, IReadOnlyDictionary{SeatId, OrderSet}, IRandomSources, IReadOnlySet{SeatId})"/>.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the turn was already finished.</para>
+    /// </remarks>
+    /// <param name="paused">The turn, run up to its melee.</param>
+    /// <param name="random">The random sources.</param>
+    public static TurnResult Continue(PausedTurn paused, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(paused);
+        ArgumentNullException.ThrowIfNull(random);
+        if (paused.Finished)
+        {
+            throw new InvalidOperationException("The paused turn was already finished.");
+        }
+
+        paused.Finished = true;
+        GameLog.Debug("Continuing turn {0} without a pause", paused.TurnNumber);
+        TurnCombat.ResolveMelee(paused.Ledger, new HashSet<HexCell>());
+        return Complete(paused.Resolving, paused.Ledger.Map, paused.Merged, paused.Ledger, paused.Extras, random);
+    }
+
     /// <summary>Follows the standing orders and merges them with the explicit orders.</summary>
     /// <remarks>
     /// <para>Purpose: The first steps of a turn, shared by the turn that never pauses and the one that may.</para>
