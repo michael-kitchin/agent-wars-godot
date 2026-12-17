@@ -196,4 +196,23 @@ public sealed class StandingRowsTests
         MatchResultText running = MatchResults.Build(map, view with { Result = null }, null, [Led(1, 3, 0, 0)]);
         Assert.Empty(running.Rows);
     }
+
+    /// <summary>A recorded seat with no model reads the reference's no-model words.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Electron game ran standing orders for such a seat, so its own words are true there.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: "No model · standing orders only" with the zero counts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARecordedSeatWithNoModelReadsNoModel()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchView view = FinishedViews.Of(map, GameEndReason.TurnLimit, [1, 2, 3], [null, null, null], [3, 2, 1]);
+        var recorded = new AgentWars.Core.Recordings.RecordedCommander(new SeatId(1), null, null, 0, 0, TimeSpan.Zero);
+
+        MatchResultText text = MatchResults.Build(map, view, null, [StandingCommander.From(recorded)]);
+
+        Assert.Equal("No model \u00b7 standing orders only 0 consultations 0:00 thinking $0.00", text.Rows[0].CommanderLine);
+    }
 }

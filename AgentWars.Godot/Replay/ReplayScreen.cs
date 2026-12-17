@@ -240,7 +240,9 @@ internal sealed partial class ReplayScreen : Node
         _map.Inspection.SetView(Opened.Loaded.Map, frame.View, null);
         bool shows = ReplayPanelModel.ShowsResult(frame.TurnNumber, Opened.Recording.Turns, frame.View.Result is not null);
         SeatId? viewer = frame.View.Seats.Where(seat => seat.Kind == SeatKind.Human).Select(seat => (SeatId?)seat.Id).FirstOrDefault();
-        _result.Present(shows ? EndDialogs.MatchOver(Opened.Loaded.Map, frame.View, viewer) : null);
+        _result.Present(
+            shows ? EndDialogs.MatchOver(Opened.Loaded.Map, frame.View, viewer) : null,
+            shows ? MatchResults.Build(Opened.Loaded.Map, frame.View, viewer, [.. Opened.Recording.Commanders.Select(StandingCommander.From)]) : null);
         _chrome.Minimap.Visible = !shows;
     }
 

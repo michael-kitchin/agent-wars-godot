@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json;
 
 namespace AgentWars.Core.Recordings;
 
@@ -183,6 +184,42 @@ internal sealed class SnapshotSeatJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int? Place { get; init; }
+
+    /// <summary>Gets the consultations that the seat finished.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the member <c>consultationCount</c> of the recorded JSON as it is, because a value of the wrong kind must not refuse the whole recording.</para>
+    /// <para>When to use: Read by <see cref="RecordedCommanders"/>, which accepts only the kind it expects and counts anything else as missing.</para>
+    /// <para>Expected outcome: The value of the file, or null when the member is missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public JsonElement? ConsultationCount { get; init; }
+
+    /// <summary>Gets the seat's model cost in US dollars.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the member <c>costUsd</c> of the recorded JSON as it is, because a value of the wrong kind must not refuse the whole recording.</para>
+    /// <para>When to use: Read by <see cref="RecordedCommanders"/>, which accepts only the kind it expects and counts anything else as missing.</para>
+    /// <para>Expected outcome: The value of the file, or null when the member is missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public JsonElement? CostUsd { get; init; }
+
+    /// <summary>Gets the seat's thinking time in milliseconds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the member <c>thinkTimeMs</c> of the recorded JSON as it is, because a value of the wrong kind must not refuse the whole recording.</para>
+    /// <para>When to use: Read by <see cref="RecordedCommanders"/>, which accepts only the kind it expects and counts anything else as missing.</para>
+    /// <para>Expected outcome: The value of the file, or null when the member is missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public JsonElement? ThinkTimeMs { get; init; }
+
+    /// <summary>Gets the commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the member <c>commander</c> of the recorded JSON as it is. Only its members <c>modelId</c>, <c>reasoningEffort</c>, <c>doctrineChoice</c> and <c>doctrine</c> are ever read, and nothing else of it, such as the key flag or the provider sort.</para>
+    /// <para>When to use: Read by <see cref="RecordedCommanders"/>.</para>
+    /// <para>Expected outcome: The value of the file, or null when the member is missing or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public JsonElement? Commander { get; init; }
 }
 
 /// <summary>The strategic snapshot of a recorded turn.</summary>

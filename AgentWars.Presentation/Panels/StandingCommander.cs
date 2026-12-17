@@ -1,3 +1,4 @@
+using AgentWars.Core.Recordings;
 using AgentWars.Core.Seats;
 
 namespace AgentWars.Presentation.Panels;
@@ -41,4 +42,22 @@ public sealed record StandingCommander(SeatId Seat, double CostUsd, int Consulta
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool BuiltIn { get; init; }
+
+    /// <summary>Makes the facts of a recorded commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: A recording has no model list, so the recorded model ID is the label, and a seat with no model reads "No model · standing orders only" because the Electron game ran standing orders for it.</para>
+    /// <para>When to use: When the replay shows the result of a finished recording.</para>
+    /// <para>Expected outcome: A value that is not built-in.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null commander.</para>
+    /// </remarks>
+    /// <param name="recorded">The recorded commander.</param>
+    public static StandingCommander From(RecordedCommander recorded)
+    {
+        ArgumentNullException.ThrowIfNull(recorded);
+        return new StandingCommander(recorded.Seat, recorded.CostUsd, recorded.Consultations, recorded.ThinkTime)
+        {
+            ModelLabel = recorded.ModelId,
+            Effort = recorded.Effort,
+        };
+    }
 }
