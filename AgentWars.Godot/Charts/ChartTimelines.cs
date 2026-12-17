@@ -292,7 +292,7 @@ internal sealed class ChartTimelines
     /// <param name="text">The text with side codes.</param>
     /// <returns>The text with names.</returns>
     private string DisplayText(string text) =>
-        SideCodeText.Replace(text, SideCodeText.Names([.. _dialog.Snapshot.Seats.Select(seat => (seat.Code.Kind, seat.Name))]));
+        SideCodeText.Replace(text, SideCodeText.Names([.. _dialog.Snapshot.Seats.Select(seat => (seat.Code, seat.Name))]));
 
     /// <summary>Shows the stance strip of the chosen subject.</summary>
     /// <remarks>

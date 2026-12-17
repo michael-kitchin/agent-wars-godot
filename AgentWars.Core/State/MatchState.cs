@@ -225,4 +225,13 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableSortedDictionary<UnitId, HexCell> PreviousHexes { get; init; } = ImmutableSortedDictionary<UnitId, HexCell>.Empty;
+
+    /// <summary>The battles that were chosen and not yet fought, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a loaded match fight the battles that were waiting behind the open one.</para>
+    /// <para>When to use: Written by the host's keeper just before a write, and read by a load.</para>
+    /// <para>Expected outcome: Empty when no battle waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexCell> ChosenBattles { get; init; } = [];
 }

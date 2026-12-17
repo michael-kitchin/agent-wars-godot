@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Briefing;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -162,6 +163,42 @@ public sealed record MatchSeat(SeatId Id, SeatKind Kind, SideCode Code, HomeRegi
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsActive => Knockout is null;
+
+    /// <summary>The model settings that lead the seat, without a key.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a match file name the model of an AI seat, so a load can lead it again.</para>
+    /// <para>When to use: Written by the host's keeper just before a write, and read by a load. It never reaches a view.</para>
+    /// <para>Expected outcome: Null for a human seat and for a scripted commander.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatCommander? Commander { get; init; }
+
+    /// <summary>What the seat's commander has used.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the cost, consultation count and thinking time over a load.</para>
+    /// <para>When to use: Written by the host's keeper just before a write, and read by a load.</para>
+    /// <para>Expected outcome: <see cref="CommanderTally.Empty"/> for a seat that no model has led.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderTally Tally { get; init; } = CommanderTally.Empty;
+
+    /// <summary>The beat notes of the open battle that the seat's commander keeps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a loaded battle give a model-led party the notes of its earlier beats.</para>
+    /// <para>When to use: Written by the host's keeper just before a write, and read by a load. It never reaches a view.</para>
+    /// <para>Expected outcome: Empty when no battle is open or the seat took no note.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<BattleBeatNote> BattleNotes { get; init; } = [];
+
+    /// <summary>That a person held this AI seat before.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a later load return the seat to a person, with their nickname.</para>
+    /// <para>When to use: Set when a human seat is handed to the AI, and cleared when it returns. It never reaches a client.</para>
+    /// <para>Expected outcome: Null for a seat that no person held, or that a person holds now.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public FormerPlayer? FormerPlayer { get; init; }
 
     /// <summary>Whether the seat wants to be offered battles.</summary>
     /// <remarks>

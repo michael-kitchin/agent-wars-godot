@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 using AgentWars.Core.Seats;
 
@@ -15,21 +14,20 @@ public static partial class SideCodeText
 {
     /// <summary>Pairs each side's code with its name.</summary>
     /// <remarks>
-    /// <para>Purpose: The caller knows the seats and their kinds.</para>
+    /// <para>Purpose: The caller knows the seats and their stored codes. A code is not worked out from a seat's kind, because a seat that changed hands keeps its first code.</para>
     /// <para>When to use: Once for each view.</para>
     /// <para>Expected outcome: A table from code to name.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="seats">The sides' kinds and names, in seat order.</param>
+    /// <param name="seats">The sides' stored codes and names.</param>
     /// <returns>The table.</returns>
-    public static IReadOnlyDictionary<string, string> Names(IReadOnlyList<(SeatKind Kind, string Name)> seats)
+    public static IReadOnlyDictionary<string, string> Names(IReadOnlyList<(SideCode Code, string Name)> seats)
     {
         ArgumentNullException.ThrowIfNull(seats);
-        ImmutableArray<SideCode> codes = SideCode.ForSeats([.. seats.Select(seat => seat.Kind)]);
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
-        for (int at = 0; at < seats.Count; at++)
+        foreach ((SideCode code, string name) in seats)
         {
-            names[codes[at].ToString()] = seats[at].Name;
+            names[code.ToString()] = name;
         }
 
         return names;

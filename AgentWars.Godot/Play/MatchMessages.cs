@@ -181,7 +181,7 @@ internal sealed class MatchMessages : IDisposable
         _viewer = viewer;
         _opponents = [.. view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => (seat.Id, SideNames.Of(map, seat)))];
         _names = view.Seats.ToDictionary(seat => seat.Id, seat => SideNames.Of(map, seat));
-        _codes = SideCodeText.Names([.. view.Seats.Select(seat => (seat.Kind, SideNames.Of(map, seat)))]);
+        _codes = SideCodeText.Names([.. view.Seats.Select(seat => (seat.Code, SideNames.Of(map, seat)))]);
         _dirty = true;
     }
 

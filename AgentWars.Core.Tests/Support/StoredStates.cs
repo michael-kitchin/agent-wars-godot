@@ -94,6 +94,7 @@ public static class StoredStates
         ("a battle with a human", Map("global"), StoredBattleStates.HumanBattle()),
         ("a battle between two parties", Map("caribbean"), StoredBattleStates.TwoPartyBattle()),
         ("a battle that went quiet", Map("caribbean"), StoredBattleStates.QuietBattle()),
+        .. StoredLoadStates.All(),
     ];
 
     /// <summary>The opening of a match with six seats, fog of war and every doctrine choice.</summary>

@@ -81,6 +81,27 @@ public readonly record struct SideCode
         return codes.MoveToImmutable();
     }
 
+    /// <summary>Reads a code from its text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the side code that the match file stores, which no longer follows from the seat's kind after a seat changes hands.</para>
+    /// <para>When to use: When a match file is read.</para>
+    /// <para>Expected outcome: True and the code for <c>h1</c> to <c>h6</c> and <c>a1</c> to <c>a6</c>, and false for any other text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text to read.</param>
+    /// <param name="code">The code that was read.</param>
+    public static bool TryParse(string? text, out SideCode code)
+    {
+        code = default;
+        if (text is not { Length: 2 } || text[0] is not ('h' or 'a') || text[1] < '1' || text[1] - '0' > SeatList.MaxSeats)
+        {
+            return false;
+        }
+
+        code = new SideCode(text[0] == 'h' ? SeatKind.Human : SeatKind.Ai, text[1] - '0');
+        return true;
+    }
+
     /// <summary>Prints the code as <c>h1</c> and so on.</summary>
     /// <returns>The letter and the number.</returns>
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Letter}{Number}");

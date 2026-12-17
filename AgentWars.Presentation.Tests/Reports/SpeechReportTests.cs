@@ -30,7 +30,7 @@ public sealed class SpeechReportTests
     /// <para>Expected outcome: The table.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly IReadOnlyDictionary<string, string> Codes = SideCodeText.Names([(SeatKind.Human, "Aurora"), (SeatKind.Ai, "Borea"), (SeatKind.Ai, "Cinder")]);
+    private static readonly IReadOnlyDictionary<string, string> Codes = SideCodeText.Names([(new SideCode(SeatKind.Human, 1), "Aurora"), (new SideCode(SeatKind.Ai, 1), "Borea"), (new SideCode(SeatKind.Ai, 2), "Cinder")]);
 
     /// <summary>Names a side.</summary>
     /// <remarks>
