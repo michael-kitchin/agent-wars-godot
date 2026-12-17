@@ -77,7 +77,27 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// </remarks>
     /// <param name="seat">The seat.</param>
     public bool Wants(SeatId seat) =>
-        Leads(seat) && (match.State.Battle is not { } battle || _decided is not { } decided || decided.Battle != battle.Id || decided.Beat != battle.Beat || decided.Asked.Contains(seat));
+        Leads(seat) && roster.PlanningOn && (match.State.Battle is not { } battle || (battle.Parties.Opposing.Seat is not null && battle.Parties.Lead.Seat is not null && (_decided is not { } decided || decided.Battle != battle.Id || decided.Beat != battle.Beat || decided.Asked.Contains(seat))));
+
+    /// <summary>Takes back the plans of the led parties that were not asked, when planning is started during a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: While planning was off a led party committed empty orders. When planning starts, it must be asked for the beat in progress. A party that was asked keeps its plan, because it is not asked twice and the beat would wait for ever.</para>
+    /// <para>When to use: After planning was started and the match is in a battle.</para>
+    /// <para>Expected outcome: Each led party that has a plan and was not asked for this beat has no plan, so the next pass of the battle asks it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ResumePlanning()
+    {
+        if (match.State.Battle is not { } battle)
+        {
+            return;
+        }
+
+        foreach (SeatId seat in match.Battles.Parties.Where(seat => Leads(seat) && match.Battles.HasPlan(seat) && !_started.Contains((battle.Id, battle.Beat, seat))))
+        {
+            match.Battles.TakeBackBeat(seat);
+        }
+    }
 
     /// <summary>Starts the consultation of a seat for the beat in progress, once.</summary>
     /// <remarks>

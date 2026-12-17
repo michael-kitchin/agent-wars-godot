@@ -15,7 +15,8 @@ namespace AgentWars.Host.Sessions;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="seats">The seats of the match.</param>
-internal sealed class SeatClaims(SeatList seats)
+/// <param name="isActive">Tells whether a seat is still in the match, or null when every seat is.</param>
+internal sealed class SeatClaims(SeatList seats, Func<SeatId, bool>? isActive = null)
 {
     /// <summary>The client that holds each claimed seat.</summary>
     /// <remarks>
@@ -37,12 +38,12 @@ internal sealed class SeatClaims(SeatList seats)
 
     /// <summary>Whether every human seat has been claimed at least once.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds the first turn until every human has joined.</para>
+    /// <para>Purpose: Holds the first turn until every human has joined. A human seat that is knocked out does not count, so that a loaded match is not held for a player who is not coming back.</para>
     /// <para>When to use: Read before each resolution.</para>
-    /// <para>Expected outcome: True when no human seat is still waiting for its first client.</para>
+    /// <para>Expected outcome: True when no active human seat is still waiting for its first client. Nothing differs in a new match, where no seat is out before the first turn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool EveryHumanSeatWasClaimed => seats.Seats.Where(seat => seat.Kind == SeatKind.Human).All(seat => _everClaimed.Contains(seat.Id));
+    public bool EveryHumanSeatWasClaimed => seats.Seats.Where(seat => seat.Kind == SeatKind.Human && (isActive?.Invoke(seat.Id) ?? true)).All(seat => _everClaimed.Contains(seat.Id));
 
     /// <summary>The current seat holders.</summary>
     /// <remarks>

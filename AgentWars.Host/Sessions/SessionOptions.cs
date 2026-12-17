@@ -42,4 +42,13 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public CommanderOptions Commanders { get; init; } = new();
+
+    /// <summary>Whether the match was read from a match file.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loaded match that was already over is not played again: the session only shows its result.</para>
+    /// <para>When to use: Set by the load.</para>
+    /// <para>Expected outcome: False for a new match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsLoaded { get; init; }
 }

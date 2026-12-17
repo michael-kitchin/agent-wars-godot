@@ -269,7 +269,10 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
 
         bool allAi = battles.Parties.All(IsAi);
-        if (!battles.BeatIsReady || (allAi && !console && !battles.ObserverReady))
+
+        // A battle of AI parties only waits for its observer, except while a human seat still plays elsewhere: nobody may observe then, and every human seat was claimed.
+        bool humansPlayOn = AnyHumanPlays() && parts.Claims.EveryHumanSeatWasClaimed;
+        if (!battles.BeatIsReady || (allAi && !console && !battles.ObserverReady && !humansPlayOn))
         {
             return moved;
         }

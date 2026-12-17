@@ -1,0 +1,85 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
+using AgentWars.Core.State;
+using AgentWars.Core.Storage;
+
+namespace AgentWars.Host.Saving;
+
+/// <summary>Opens a saved match so that a session can go on with it.</summary>
+/// <remarks>
+/// <para>Purpose: Joins the steps of a load: prepare the copy, inspect it, load the map the header names, open the file for writing, and prepare the state.</para>
+/// <para>When to use: By the console's load and by the client's load.</para>
+/// <para>Expected outcome: An <see cref="OpenedMatch"/>, or a <see cref="MatchStorageException"/> with a problem whose sentence a player can read. No path is put into a message or a log line.</para>
+/// <para>Exceptions: <see cref="MatchStorageException"/>, <see cref="ArgumentException"/> for a seat that may not be handed over, and <see cref="OperationCanceledException"/>.</para>
+/// </remarks>
+public static class SavedMatch
+{
+    /// <summary>Opens a saved match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a session everything it needs from a file.</para>
+    /// <para>When to use: Once per load.</para>
+    /// <para>Expected outcome: The database is open and holds the lock. A copy that was made for the load is deleted when the load fails, and the database is disposed.</para>
+    /// <para>Exceptions: As the class describes.</para>
+    /// </remarks>
+    /// <param name="request">What the load asks for.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static async Task<OpenedMatch> OpenAsync(MatchLoadRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        GameLog.Debug("Opening a saved match");
+        string prepared = await MatchFileCopy.PrepareAsync(request.Path, request.MatchesFolder, cancellationToken).ConfigureAwait(false);
+        bool copied = !string.Equals(prepared, request.Path, StringComparison.Ordinal);
+        try
+        {
+            MatchFileHeader header = MatchFileInspector.Inspect(prepared);
+            GameMap map = LoadMap(request, header.MapId);
+            (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(prepared, map, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return new OpenedMatch(map, database, LoadedStates.Prepare(map, state, request.AiSeats, request.HumanSeats), header);
+            }
+            catch
+            {
+                await database.DisposeAsync().ConfigureAwait(false);
+                throw;
+            }
+        }
+        catch
+        {
+            if (copied)
+            {
+                DeleteQuietly(prepared);
+            }
+
+            throw;
+        }
+    }
+
+    private static GameMap LoadMap(MatchLoadRequest request, string mapId)
+    {
+        try
+        {
+            return request.LoadMap(mapId);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException)
+        {
+            // The loader's text names its pack folder, so only the type is logged and nothing is chained.
+            var failure = new MatchStorageException(MatchFileMessages.For(MatchFileProblem.UnknownMap), MatchFileProblem.UnknownMap);
+            GameLog.Error(failure, "The map of a saved match could not be loaded ({0})", exception.GetType().Name);
+            throw failure;
+        }
+    }
+
+    private static void DeleteQuietly(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            GameLog.Debug("Could not delete the copy of a match that failed to load ({0})", exception.GetType().Name);
+        }
+    }
+}

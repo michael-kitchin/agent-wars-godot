@@ -120,6 +120,15 @@ public sealed class HostSession
     /// </remarks>
     private readonly int _turnLimit;
 
+    /// <summary>Whether the match was over when it was loaded.</summary>
+    /// <remarks>
+    /// <para>Purpose: A finished match is shown and never played, written or consulted.</para>
+    /// <para>When to use: Read once, at the start of <see cref="RunAsync"/>.</para>
+    /// <para>Expected outcome: False for a new match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly bool _finished;
+
     /// <summary>Sends views, playbacks and the end of the match to the clients.</summary>
     /// <remarks>
     /// <para>Purpose: Sends the end of the match.</para>
@@ -207,8 +216,9 @@ public sealed class HostSession
         GameLog.Debug("Creating a session of {0} turns for {1} seats", options.TurnLimit, seats.Seats.Length);
         _seats = seats;
         _turnLimit = options.TurnLimit;
+        _finished = options.IsLoaded && match.IsEnded;
         _time = options.Time;
-        _claims = new SeatClaims(seats);
+        _claims = new SeatClaims(seats, seat => match.State.Seats.Any(row => row.Id == seat && row.IsActive));
         _match = match;
         var roster = new CommanderRoster(options.ModelSeats, options.Commanders.Setups, options.Commanders.Calls, options.Commanders.Mode, options.Commanders.PlanningOn, options.Commanders.Board);
         match.SetLedSeats(roster.LedSeats);
@@ -282,6 +292,13 @@ public sealed class HostSession
         bool endedNormally = false;
         try
         {
+            if (_finished)
+            {
+                MatchState shown = await ServeFinishedAsync(stop.Token).ConfigureAwait(false);
+                endedNormally = true;
+                return shown;
+            }
+
             _keeper.Keep();
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
@@ -331,6 +348,42 @@ public sealed class HostSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public CommanderControls Commanders { get; }
+
+    /// <summary>Shows the result of a match that was over when it was loaded.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the queue until one client has claimed a seat or asked to observe, sends it its view and the end of the match, and returns. Nothing is written and no consultation starts.</para>
+    /// <para>When to use: By <see cref="RunAsync"/> for a finished loaded match.</para>
+    /// <para>Expected outcome: The state of the match. Every other request is refused as stale, so nothing changes the match.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the session is stopped first.</para>
+    /// </remarks>
+    /// <param name="stop">Stops the wait.</param>
+    private async Task<MatchState> ServeFinishedAsync(CancellationToken stop)
+    {
+        GameLog.Info("The loaded match is over on turn {0}, so it is only shown", _match.State.TurnNumber);
+        while (true)
+        {
+            SessionEvent next = await _queue.ReadAsync(stop).ConfigureAwait(false);
+            switch (next)
+            {
+                case RequestReceived { Request: ClaimSeatRequest or ObserveRequest } received:
+                    _requests.Handle(received.Client, received.Request);
+                    if (_claims.SeatOf(received.Client) is not null || _observers.Contains(received.Client))
+                    {
+                        _feed.Flush();
+                        _broadcast.SendEnd();
+                        return _match.State;
+                    }
+
+                    break;
+                case RequestReceived refused:
+                    refused.Client.Send(new RequestRejected(RejectionReason.StaleTurn, "The match is over."));
+                    break;
+                default:
+                    await HandleAsync(next).ConfigureAwait(false);
+                    break;
+            }
+        }
+    }
 
     /// <summary>Stops one commander's consultation.</summary>
     /// <remarks>
@@ -402,6 +455,11 @@ public sealed class HostSession
                 }
 
                 // A change of a commander's model, effort or provider is part of what a load brings back.
+                if (command is PlanningStarted)
+                {
+                    _battling.ResumePlanning();
+                }
+
                 if (command is CommanderChanged)
                 {
                     _keeper.Keep();

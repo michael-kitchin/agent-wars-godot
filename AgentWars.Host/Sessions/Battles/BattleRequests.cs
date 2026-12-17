@@ -183,7 +183,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     public RequestRejected? AsObserver(bool isLocalObserver, ClientMessage request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (match.State.Battle is not { } battle || battle.Parties.Shape != BattleShape.TwoParty || battle.Parties.Lead.Seat is not { } lead || !AllAi(battle))
+        if (match.State.Battle is not { } battle || battle.Parties.Shape != BattleShape.TwoParty || battle.Parties.Lead.Seat is null || !AiOrNeutral(battle))
         {
             return new RequestRejected(RejectionReason.NotInBattle, "No battle between AI sides is in progress.");
         }
@@ -208,6 +208,9 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
                 return new RequestRejected(RejectionReason.StaleTurn, "The beat has changed.");
         }
     }
+
+    private bool AiOrNeutral(Battle battle) =>
+        AllAi(battle) || (battle.Parties.Opposing.Seat is null && AllAi(battle with { Parties = battle.Parties with { Opposing = battle.Parties.Lead } }));
 
     private bool AllAi(Battle battle) =>
         new[] { battle.Parties.Lead, battle.Parties.Opposing }.All(owner => owner.Seat is { } seat && match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Ai));
