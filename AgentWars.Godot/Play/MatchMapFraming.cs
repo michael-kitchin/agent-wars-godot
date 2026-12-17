@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Surface;
 using Godot;
 
@@ -35,6 +36,39 @@ internal static class MatchMapFraming
         }
 
         rig.FitTo(fit, keepZoom);
+        return true;
+    }
+
+    /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map opens near the seat's own units. A named hex wins. The reference centers the mean of the player's opening units, which lie in the home region.</para>
+    /// <para>When to use: Once, with the first view.</para>
+    /// <para>Expected outcome: True when the rig was configured on a hex that the seat knows. False when there is no such hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rig">The camera rig.</param>
+    /// <param name="frame">The surface's frame.</param>
+    /// <param name="board">The board.</param>
+    /// <param name="look">The named hex, or null.</param>
+    /// <param name="pose">The view name and the rotation in degrees that the rig is configured with.</param>
+    public static bool Open(CameraRig rig, SurfaceFrame frame, MapBoard board, HexCell? look, (string View, double Turn) pose)
+    {
+        ImmutableArray<HexCell> focus = MapFraming.OpeningFocus(board);
+        WorldPoint point;
+        if (look is HexCell named)
+        {
+            point = frame.WorldAt(HexGrid.Center(named));
+        }
+        else if (!focus.IsDefaultOrEmpty && MapFraming.MeanOf(focus) is { } mean)
+        {
+            point = frame.WorldAt(mean);
+        }
+        else
+        {
+            return false;
+        }
+
+        rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, pose.View, (point.X, point.Z), pose.Turn);
         return true;
     }
 }

@@ -74,11 +74,8 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <summary>The input that turns clicks into a selection.</summary>
     private MapInput _input = null!;
 
-    /// <summary>The inspection layer, which a battle hides with the scene.</summary>
-    private InspectionLayer _inspectionLayer = null!;
-
-    /// <summary>Whether a battle covers the map.</summary>
-    private bool _covered;
+    /// <summary>Covers the map while a battle shows.</summary>
+    private MapCover? _cover;
 
     /// <summary>Tells whether a board has been drawn.</summary>
     /// <remarks>
@@ -127,36 +124,13 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
 
     /// <summary>Covers the map with a battle, or uncovers it.</summary>
     /// <remarks>
-    /// <para>Purpose: While a battle shows, the map keeps its state and its camera but draws nothing and takes no input. The node itself stays visible, because the lights are its children. A disabled node gets no input either. Its details leave the loading group, so that a screenshot of a battle does not wait for them. Uncovering makes the map's camera the current one again.</para>
+    /// <para>Purpose: See <see cref="MapCover"/>.</para>
     /// <para>When to use: When a battle opens and when it closes.</para>
-    /// <para>Expected outcome: Covered: nothing of the map shows or runs. Uncovered: as before.</para>
+    /// <para>Expected outcome: Covered, nothing of the map shows or runs. Uncovered, as before.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="covered">Whether a battle covers the map.</param>
-    public void SetCovered(bool covered)
-    {
-        if (_scene is null || covered == _covered)
-        {
-            return;
-        }
-
-        _covered = covered;
-        _scene.Visible = !covered;
-        _inspectionLayer.Visible = !covered;
-        ProcessModeEnum mode = covered ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
-        _scene.ProcessMode = mode;
-        _rig.ProcessMode = mode;
-        _input.ProcessMode = mode;
-        _details.ProcessMode = mode;
-        if (covered)
-        {
-            _details.Release();
-        }
-        else
-        {
-            _rig.GetNode<Camera3D>("Camera").MakeCurrent();
-        }
-    }
+    public void SetCovered(bool covered) => _cover?.Set(covered);
 
     /// <summary>Builds the scene from loaded content.</summary>
     /// <remarks>
@@ -194,7 +168,6 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
         AddChild(inspection);
-        _inspectionLayer = inspection;
         _scene.AddLayer(inspection);
         Inspection = new MapInspection(inspection, _details.SetCityNamesShown);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
@@ -203,6 +176,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _input = new MapInput(_rig, _scene, _units) { Name = "MapInput" };
         AddChild(_input);
         _input.Changed += OnSelectionChanged;
+        _cover = new MapCover(_scene, inspection, _rig, _input, _details);
     }
 
     /// <summary>Stops listening to the camera rig.</summary>
@@ -232,7 +206,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
-        if (_scene is null || _covered)
+        if (_scene is null || _cover?.IsCovered == true)
         {
             return;
         }
@@ -297,9 +271,9 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _infra.Show(board);
         _scene.ShowBlocks(board);
         _details.SetExplored(board.IsExplored);
-        if (first)
+        if (first && MatchMapFraming.Open(_rig, _scene.Ground.Surface.Frame, board, look, (_view, _turn)))
         {
-            Frame(board, look);
+            _shiftedPixels = 0f;
         }
     }
 
@@ -559,38 +533,6 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         {
             _shiftedPixels = 0f;
         }
-    }
-
-    /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>
-    /// <remarks>
-    /// <para>Purpose: The map opens near the seat's own units. A named hex wins.</para>
-    /// <para>When to use: Once, with the first view.</para>
-    /// <para>Expected outcome: The camera targets a hex that the seat knows.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="board">The board.</param>
-    /// <param name="look">The named hex, or null.</param>
-    private void Frame(MapBoard board, HexCell? look)
-    {
-        System.Collections.Immutable.ImmutableArray<HexCell> focus = MapFraming.OpeningFocus(board);
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        WorldPoint point;
-        if (look is HexCell named)
-        {
-            point = frame.WorldAt(HexGrid.Center(named));
-        }
-        else if (!focus.IsDefaultOrEmpty && MapFraming.MeanOf(focus) is { } mean)
-        {
-            // The reference centers the mean of the player's opening units, which lie in the home region.
-            point = frame.WorldAt(mean);
-        }
-        else
-        {
-            return;
-        }
-
-        _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _view, (point.X, point.Z), _turn);
-        _shiftedPixels = 0f;
     }
 
     /// <summary>Uploads the looks of every cell for the current board and selection.</summary>
