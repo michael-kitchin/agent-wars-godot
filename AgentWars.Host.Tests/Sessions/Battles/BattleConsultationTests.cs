@@ -23,8 +23,9 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
 
     private static readonly BattleSettings Everything = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
-    private ModelSessionSetup Setup(TimeProvider? time = null, bool messages = false) => new()
+    private ModelSessionSetup Setup(TimeProvider? time = null, bool messages = false, AgentWars.Host.Commanders.CommanderNews? news = null) => new()
     {
+        News = news,
         Messages = messages,
         TurnLimit = 2,
         WaitsForObserver = false,
@@ -191,5 +192,48 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
         Assert.Equal(["talk", "talk", "orders", "orders"], kinds.Take(4));
         Assert.Contains(harness.Match.State.Diplomacy.Messages, message => message.Battle is not null && message.Beat == 1);
         Assert.Contains(ordersPrompts, prompt => prompt.Contains("Hold your fire", StringComparison.Ordinal));
+    }
+
+    /// <summary>Each battle consultation counts on the commanders' status board.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference counts a tactical consultation and its thinking time like a strategic one, and the end-of-match standings read the counts from the board.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: Once the battle has ended, the board has counted exactly as many consultations as the models were asked for beat orders, because the strategic consultations of the turn never answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task EachBattleConsultationCountsOnTheStatusBoard()
+    {
+        int battleCalls = 0;
+        var calls = new FakeModelCalls(async (_, request, token) =>
+        {
+            if (!request.Messages.Any(message => message["content"]?.GetValue<string>().Contains("tactical beat:", StringComparison.Ordinal) == true))
+            {
+                // The turn's own consultation waits for the end of the test, so only the battle counts.
+                await Task.Delay(Timeout.Infinite, token);
+            }
+
+            Interlocked.Increment(ref battleCalls);
+            return FakeModelCalls.Text(Orders);
+        });
+        var news = new AgentWars.Host.Commanders.CommanderNews();
+        Dictionary<int, AgentWars.Host.Commanders.CommanderStatus> latest = [];
+        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup(news: news));
+        await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
+
+        await harness.WaitUntilAsync(() =>
+        {
+            while (news.TryRead(out AgentWars.Host.Commanders.CommanderNewsItem? item))
+            {
+                if (item!.Kind == AgentWars.Host.Commanders.CommanderNewsKind.Status && item.Seat is { } seat && item.Status is { } status)
+                {
+                    latest[seat.Number] = status;
+                }
+            }
+
+            return latest.Values.Sum(status => status.Consultations) == Volatile.Read(ref battleCalls);
+        });
+
+        Assert.True(Volatile.Read(ref battleCalls) >= 2);
     }
 }

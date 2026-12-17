@@ -9,6 +9,7 @@ using AgentWars.Core.Losses;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Talk;
+using AgentWars.Core.Units;
 using AgentWars.Host.Commanders;
 
 namespace AgentWars.Host.Sessions.Battles;
@@ -44,6 +45,12 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
 
     /// <summary>The consultations that run.</summary>
     private readonly List<Task> _running = [];
+
+    /// <summary>Puts the battle consultations on the commanders' status board, which counts each consultation and its thinking time as the reference counts its tactical ones.</summary>
+    private readonly CommanderMarks _marks = new(roster);
+
+    /// <summary>The seats whose battle consultation the board shows as planning, so that only those are settled on it.</summary>
+    private readonly HashSet<SeatId> _onBoard = [];
 
     /// <summary>The seats of the beat in progress that wait for the others to be started, so that one round of talks serves them all.</summary>
     private readonly List<SeatId> _gathering = [];
@@ -144,6 +151,12 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         {
             var input = new BattleConsultInput(_notes.GetValueOrDefault(seat, []));
             GameLog.Debug("Consulting {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
+            if (battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat) && unit.Type != UnitType.Missile) && _onBoard.Add(seat))
+            {
+                // A seat with no sub-unit that can act is answered without a model call, which the reference does not count.
+                _marks.Mark(seat, CommanderState.Planning);
+            }
+
             _running.Add(RunAsync(seat, battle, roster.SeatOf(seat)!.Commander, snapshot, input, stop));
         }
     }
@@ -232,6 +245,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     public BeatOrders? Take(BattleConsultationSettled settled)
     {
         ArgumentNullException.ThrowIfNull(settled);
+        MarkSettled(settled);
         if (match.State.Battle is not { } battle || battle.Id != settled.Battle || battle.Beat != settled.Beat)
         {
             GameLog.Debug("Dropped the plan of {0} for beat {1} of an earlier battle or beat", settled.Seat, settled.Beat);
@@ -247,6 +261,30 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         return settled.Plan.Orders ?? BeatOrders.None;
+    }
+
+    /// <summary>Shows on the status board that a seat's battle consultation ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: The board counts a consultation and its thinking time when a planning seat turns Ready, or turns Timed out after its cost rose, as for a strategic consultation.</para>
+    /// <para>When to use: By <see cref="Take"/>, for every settled consultation, also one for a beat that has passed.</para>
+    /// <para>Expected outcome: A seat that the board showed as planning is Ready, or Timed out after the pool's deadline. Any other seat is left as it is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settled">The event.</param>
+    private void MarkSettled(BattleConsultationSettled settled)
+    {
+        if (!_onBoard.Remove(settled.Seat))
+        {
+            return;
+        }
+
+        if (settled.Plan.Outcome == ConsultOutcomeKind.WallClock && roster.Board is { } board)
+        {
+            board.Set(settled.Seat, CommanderState.TimedOut, true, (match.State.TurnNumber, board.WaitedBy(settled.Seat)), roster.SeatOf(settled.Seat)?.Commander.ModelId);
+            return;
+        }
+
+        _marks.Mark(settled.Seat, CommanderState.Ready);
     }
 
     /// <summary>Keeps each consulted seat's note of the beat that resolved, and decides who is asked next.</summary>
@@ -346,7 +384,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
 #pragma warning restore CA1031
         {
             GameLog.Error(exception, "The consultation of {0} for beat {1} gave no plan", seat, battle.Beat);
-            plan = new BattleModelPlan(null, null) { Outcome = ConsultOutcomeKind.Failed };
+            plan = new BattleModelPlan(null, null) { Outcome = exception is TimeoutException ? ConsultOutcomeKind.WallClock : ConsultOutcomeKind.Failed };
         }
 
         await post(new BattleConsultationSettled(seat, battle.Id, battle.Beat, plan)).ConfigureAwait(false);
