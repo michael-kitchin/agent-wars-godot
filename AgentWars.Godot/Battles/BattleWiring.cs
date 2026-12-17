@@ -100,18 +100,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <param name="map">The battle scene.</param>
     public void Leave(BattleMap map)
     {
-        if (_applyPreferences is not null)
-        {
-            parts.Settings.Changed -= _applyPreferences;
-            _applyPreferences = null;
-        }
-
-        if (_applyRelief is not null)
-        {
-            parts.Chrome.Options.Dialog.ReliefChosen -= _applyRelief;
-            _applyRelief = null;
-        }
-
+        StopFollowing();
         parts.World.SetCovered(false);
         parts.Chrome.Bar.SetBattle(null);
         parts.Chrome.Markers.Visible = true;
@@ -138,6 +127,38 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         }
 
         _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage));
+    }
+
+    /// <summary>Lets go of what outlives the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player's settings outlive the match, so a handler that a battle left on them would reach a freed scene at the next change. A header that is not in the bar has no parent to free it.</para>
+    /// <para>When to use: When the match screen leaves the tree, with or without a battle on screen.</para>
+    /// <para>Expected outcome: No handler of this match stays on the settings, and the header is freed unless the bar still holds it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Detach()
+    {
+        StopFollowing();
+        if (GodotObject.IsInstanceValid(_header) && _header.GetParent() is null)
+        {
+            _header.Free();
+        }
+    }
+
+    /// <summary>Takes the battle scene's handlers off the settings and the relief choice.</summary>
+    private void StopFollowing()
+    {
+        if (_applyPreferences is not null)
+        {
+            parts.Settings.Changed -= _applyPreferences;
+            _applyPreferences = null;
+        }
+
+        if (_applyRelief is not null)
+        {
+            parts.Chrome.Options.Dialog.ReliefChosen -= _applyRelief;
+            _applyRelief = null;
+        }
     }
 
     /// <summary>Makes the header and joins its button to the exit.</summary>

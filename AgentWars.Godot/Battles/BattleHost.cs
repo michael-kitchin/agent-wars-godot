@@ -167,7 +167,7 @@ internal sealed class BattleHost : IDisposable
     /// <remarks>
     /// <para>Purpose: Answers an offer at once, because the host waits for the answer, and queues a battle update behind the ones before it.</para>
     /// <para>When to use: When one arrives.</para>
-    /// <para>Expected outcome: The offer is answered. A notice without a view for a battle that goes on turns the view to every side.</para>
+    /// <para>Expected outcome: The offer is answered. A notice without a view for a battle that goes on turns an observer's view to every side.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="update">The update.</param>
@@ -179,7 +179,7 @@ internal sealed class BattleHost : IDisposable
                 _parts.Session.ChooseBattle(offer.TurnNumber, BattleOfferAnswer.For([.. offer.Offered.Select(row => row.Hex)], _world.Observing));
                 break;
             case BattleArrived arrived:
-                if (arrived.View is null && arrived.Notice is { Ended: false } && _viewAs.OnNoticeOnly(_world.Viewer))
+                if (arrived.View is null && arrived.Notice is { Ended: false } && _world.Observing && _viewAs.OnNoticeOnly(_world.Viewer))
                 {
                     _parts.Session.Observe(null);
                 }
@@ -223,7 +223,7 @@ internal sealed class BattleHost : IDisposable
 
     /// <summary>Tells whether a refusal belongs to a battle that this client has already left.</summary>
     /// <remarks>
-    /// <para>Purpose: A beat or an exit can cross the end of the battle, and the refusal is not worth a toast. A refused Ready also returns the button to its state before the press.</para>
+    /// <para>Purpose: A beat or an exit can cross the end of the battle, and the refusal is not worth a toast. A refused Ready that the host did not take also returns the button to its state before the press.</para>
     /// <para>When to use: When the host refuses a request.</para>
     /// <para>Expected outcome: True when the toast is not wanted.</para>
     /// <para>Exceptions: None.</para>
@@ -236,7 +236,12 @@ internal sealed class BattleHost : IDisposable
             return false;
         }
 
-        _pressed = false;
+        // Only a refusal that a beat's Ready can earn gives the button back. Others, such as a refused message, say nothing of the beat, and SeatReady says that the host has it.
+        if (refused.Reason is RejectionReason.NotInBattle or RejectionReason.StaleTurn or RejectionReason.InvalidOrders)
+        {
+            _pressed = false;
+        }
+
         return refused.Reason == RejectionReason.NotInBattle && (_exitSent || _items.Any(item => item.Notice is { Ended: true }));
     }
 
@@ -296,12 +301,16 @@ internal sealed class BattleHost : IDisposable
 
     /// <summary>Frees the scene and cancels the loads.</summary>
     /// <remarks>
-    /// <para>Purpose: Leaving the match must not leave a worker reading a pack that is gone.</para>
+    /// <para>Purpose: Leaving the match must not leave a worker reading a pack that is gone, nor a handler of the battle scene on the player's settings.</para>
     /// <para>When to use: When the match screen leaves the tree.</para>
-    /// <para>Expected outcome: No more work starts.</para>
+    /// <para>Expected outcome: No more work starts, and nothing of the battle outlives the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Dispose() => _loading.Dispose();
+    public void Dispose()
+    {
+        _wiring.Detach();
+        _loading.Dispose();
+    }
 
     /// <summary>Gives the stage that the battle is in.</summary>
     private BattleStage Stage => _map is null ? BattleStage.Opening : _ending.Showing ? BattleStage.Result : _player.Playing ? BattleStage.Playing : BattleStage.Planning;
@@ -342,10 +351,10 @@ internal sealed class BattleHost : IDisposable
     {
         if (_failed)
         {
-            // A scene that could not be shown only waits for the battle to end.
-            bool ended = _items.Any(item => item.Notice is { Ended: true });
-            _items.Clear();
-            if (ended)
+            // A scene that could not be shown only waits for the battle to end. A next battle behind the end stays queued, because the host waits for it.
+            int end = _items.FindIndex(item => item.Notice is { Ended: true });
+            _items.RemoveRange(0, end < 0 ? _items.Count : end + 1);
+            if (end >= 0)
             {
                 Close();
             }
@@ -416,7 +425,16 @@ internal sealed class BattleHost : IDisposable
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             GameLog.Error(exception, "The battle {0} could not be shown", first.Id);
-            map?.QueueFree();
+            if (_map is not null)
+            {
+                // The scene was entered, so the world map, the header and the handlers go back as they do when a battle closes.
+                _wiring.Leave(_map);
+            }
+            else
+            {
+                map?.QueueFree();
+            }
+
             _map = null;
             _parts.Chrome.Toast("The battle could not be shown.");
             _loading.RestoreCamera();
@@ -428,9 +446,20 @@ internal sealed class BattleHost : IDisposable
     /// <summary>Stops a load whose battle ended or was replaced before the scene opened.</summary>
     private void AbandonLoad()
     {
+        // Drop the updates of the battle that was loading, through its end, and keep a next battle's, because the host waits for it.
+        string? loading = _loading.BattleId;
         _loading.Abandon();
-        int ending = _items.FindIndex(item => item.Notice is { Ended: true });
-        _items.RemoveRange(0, ending < 0 ? _items.Count : ending + 1);
+        int cut = 0;
+        while (cut < _items.Count && !(_items[cut].View is { } next && next.Id != loading))
+        {
+            cut++;
+            if (_items[cut - 1].Notice is { Ended: true })
+            {
+                break;
+            }
+        }
+
+        _items.RemoveRange(0, cut);
         Close();
     }
 

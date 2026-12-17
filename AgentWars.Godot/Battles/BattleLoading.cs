@@ -3,6 +3,7 @@ using AgentWars.Core.Views;
 using AgentWars.Godot.Play;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Lines;
+using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Godot.Battles;
 
@@ -16,8 +17,8 @@ namespace AgentWars.Godot.Battles;
 /// <param name="parts">What the match offers.</param>
 internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
 {
-    /// <summary>The seconds that the world map's camera is given to glide before the scene replaces it.</summary>
-    private const double GlideSeconds = 0.5;
+    /// <summary>The seconds that the world map's camera is given to glide before the scene replaces it, which are those of the camera's own fit.</summary>
+    private const double GlideSeconds = CameraGlide.FitSeconds;
 
     /// <summary>Cancels every load.</summary>
     private readonly CancellationTokenSource _all = new();
@@ -88,6 +89,7 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
         }
 
         var request = new BattleLoadRequest(parts.Map, parts.Loaded.Pack, view, parts.Relief, parts.PackFolder ?? string.Empty, _lines);
+        _current?.Dispose();
         _current = CancellationTokenSource.CreateLinkedTokenSource(_all.Token);
         CancellationToken token = _current.Token;
         _load = Task.Run(() => BattleLoader.Load(request, parts.Gate, token), token);
@@ -118,6 +120,8 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
     {
         Task<SceneContent?> load = _load!;
         _load = null;
+        _current?.Dispose();
+        _current = null;
         BattleId = null;
         if (load.IsFaulted)
         {
@@ -139,9 +143,13 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
         _current?.Cancel();
         if (_load is not null)
         {
+            // The source is freed once the worker has ended, because a worker still reads its token.
+            CancellationTokenSource? source = _current;
             _abandoned.Add(_load);
+            _ = _load.ContinueWith(_ => source?.Dispose(), TaskScheduler.Default);
         }
 
+        _current = null;
         _load = null;
         BattleId = null;
     }
