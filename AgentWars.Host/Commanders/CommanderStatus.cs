@@ -68,6 +68,24 @@ public sealed record CommanderStatus(SeatId Seat, CommanderState State)
     /// </remarks>
     public double CostUsd { get; init; }
 
+    /// <summary>How many consultations of the seat finished in this match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end-of-match standings show it for each AI seat.</para>
+    /// <para>When to use: Read it with the state.</para>
+    /// <para>Expected outcome: Counts a consultation that ended in Ready, and one that timed out after its cost rose. A stop, a knockout and a failure that cost nothing before a time-out add none. Starts at 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Consultations { get; init; }
+
+    /// <summary>How long the seat's model has spent thinking in this match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end-of-match standings show it for each AI seat.</para>
+    /// <para>When to use: Read it with the state.</para>
+    /// <para>Expected outcome: Adds the time from the start of planning to Ready or to a time-out. A player's stop adds none. Starts at zero.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TimeSpan ThinkTime { get; init; }
+
     /// <summary>The tool uses of the present round, by group.</summary>
     /// <remarks>
     /// <para>Purpose: The tool group counts of the Command tab.</para>
