@@ -92,6 +92,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 - **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3).
 - **The preview has no T key and no sight of the panel.** In the reference T adds the grid and the tech icons, and here T shows nothing on the preview yet. The weather icons that the reference draws are under Not Built Yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
 - **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
+- **"Built-in commander".** The reference has no built-in commander, so a side without a model reads "No model · standing orders only" there. Here a side that the scripted commander played reads "Built-in commander", by the user's choice, with its consultations, thinking time and cost at 0.
 
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
@@ -105,11 +106,13 @@ The lobby for several humans, with invitations, ports, seats for other players a
 - **The Game size and Starting month row is tighter.** Each list is as wide as its longest choice, so "September" shows in full, and the row's gaps are 3 px where the reference's are 6 px, because Godot's lists take more room beside their arrow than the reference's do.
 - **The Rule list is cut short.** In the popover's 400 px the list shows "Most city he…" for the second rule, as the reference's does at narrow widths. Its tip names the rule in full.
 
-### Not Built Yet
+### Differences in the Result
 
 - **A flag in place of the dot.** The reference marks each standings row with an 8 px dot in the seat's color. Here the row has the seat's numbered flag, as the style guide puts one beside every seat name ([../ui-style-guide.md](../ui-style-guide.md)), and the knockout line names its side with a flag too.
-- **"Built-in commander".** The reference has no built-in commander, so a side that has none shows its model's summary and nothing else there. Here the scripted commander's sides read "Built-in commander" in the commander line, by the user's choice, with consultations, thinking time and cost at 0.
 - **Failed consultations count once.** The commanders' status board counts a consultation when its seat turns Ready, so a failure that cost nothing still counts. The reference counts a failure only when it cost money ([../hybrid-ai.md](../hybrid-ai.md), Known Deviations).
+
+### Not Built Yet
+
 - **A joined client shows no commander lines.** A client that joins a match another process hosts gets no commander news, so its AI sides show no commander line and the total reads "$0.00".
 - **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
 - **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.

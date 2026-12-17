@@ -319,7 +319,7 @@ An observer gets the playback of every side, or that of the seat it watches as. 
 
 ### The End of a Match
 
-Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen.
+Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen, with the standings of every side and the doctrine that each AI seat drew. A client that joined a match another process hosts gets no commander news yet, so its standings show no commander lines and a model cost of $0.00 ([ux/new-game-dialog.md](ux/new-game-dialog.md), Known Deviations).
 
 Once the match ends, the recording opens with fog lifted to everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private unless the match option to reveal them is on, and then they are revealed too. The host sends every client its history, restarted for this row of the table, before it sends the end of the match.
 
