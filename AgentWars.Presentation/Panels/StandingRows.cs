@@ -37,11 +37,11 @@ internal static class StandingRows
             return [];
         }
 
-        bool single = view.Seats.Count(seat => seat.Place == 1) == 1;
+        bool lastStanding = result.Reason == GameEndReason.LastSideStanding && view.Seats.Count(seat => seat.Place == 1) == 1;
         return [.. view.Seats
             .OrderBy(seat => seat.Place ?? int.MaxValue)
             .ThenBy(seat => seat.Id.Number)
-            .Select(seat => RowOf(map, view, seat, viewer, result, single, commanders))];
+            .Select(seat => RowOf(map, view, seat, viewer, lastStanding, commanders))];
     }
 
     /// <summary>Builds one row.</summary>
@@ -55,13 +55,12 @@ internal static class StandingRows
     /// <param name="view">The view.</param>
     /// <param name="seat">The seat.</param>
     /// <param name="viewer">The viewer's seat, or null.</param>
-    /// <param name="result">The match's result.</param>
-    /// <param name="single">Whether first place is one seat.</param>
+    /// <param name="lastStanding">Whether the match ended with one side standing alone in first place.</param>
     /// <param name="commanders">The commanders' facts.</param>
-    private static StandingRow RowOf(GameMap map, MatchView view, SeatSummary seat, SeatId? viewer, MatchResult result, bool single, ImmutableArray<StandingCommander> commanders)
+    private static StandingRow RowOf(GameMap map, MatchView view, SeatSummary seat, SeatId? viewer, bool lastStanding, ImmutableArray<StandingCommander> commanders)
     {
         string name = SideNames.Of(map, seat) + (viewer == seat.Id ? " (you)" : string.Empty);
-        StandingRow row = new(seat.Id, seat.Place, name, StatusOf(view, seat, result, single))
+        StandingRow row = new(seat.Id, seat.Place, name, StatusOf(view, seat, lastStanding))
         {
             KnockedOutBy = KnockedOutBy(map, view, seat, viewer),
         };
@@ -86,16 +85,15 @@ internal static class StandingRows
     /// </remarks>
     /// <param name="view">The view.</param>
     /// <param name="seat">The seat.</param>
-    /// <param name="result">The match's result.</param>
-    /// <param name="single">Whether first place is one seat.</param>
-    private static string StatusOf(MatchView view, SeatSummary seat, MatchResult result, bool single)
+    /// <param name="lastStanding">Whether the match ended with one side standing alone in first place.</param>
+    private static string StatusOf(MatchView view, SeatSummary seat, bool lastStanding)
     {
         if (seat.Knockout is { } knockout)
         {
             return string.Create(CultureInfo.InvariantCulture, $"Out, turn {knockout.Turn}");
         }
 
-        return result.Reason == GameEndReason.LastSideStanding && single && seat.Place == 1
+        return lastStanding && seat.Place == 1
             ? "Winner"
             : StandingTexts.CityHexes(view.CityCounts?.FirstOrDefault(count => count.Seat == seat.Id)?.CityHexes ?? 0);
     }

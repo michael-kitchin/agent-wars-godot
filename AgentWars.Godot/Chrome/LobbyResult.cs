@@ -26,7 +26,7 @@ internal static class LobbyResult
         ArgumentNullException.ThrowIfNull(result);
         VBoxContainer section = Section("RESULT", 4);
         section.Name = "Result";
-        section.AddChild(Muted(result.DateLine));
+        section.AddChild(MutedBody(result.DateLine));
         if (!result.Line.IsDefaultOrEmpty)
         {
             HFlowContainer line = FlagWords.Flow();

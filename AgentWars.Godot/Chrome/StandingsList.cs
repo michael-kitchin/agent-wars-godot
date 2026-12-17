@@ -1,4 +1,5 @@
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
 using Godot;
 using static AgentWars.Godot.Chrome.LobbyParts;
 
@@ -54,9 +55,7 @@ internal static class StandingsList
     {
         var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         line.AddThemeConstantOverride("separation", 8);
-        var place = new Label { Text = row.PlaceText, CustomMinimumSize = new Vector2(PlaceWidth, 0f), VerticalAlignment = VerticalAlignment.Top, MouseFilter = Control.MouseFilterEnum.Ignore };
-        place.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        line.AddChild(place);
+        line.AddChild(new Label { Text = row.PlaceText, CustomMinimumSize = new Vector2(PlaceWidth, 0f), VerticalAlignment = VerticalAlignment.Top, MouseFilter = Control.MouseFilterEnum.Ignore });
         var badge = new SeatBadge { MouseFilter = Control.MouseFilterEnum.Ignore };
         badge.Show(row.Seat.Number);
         badge.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
@@ -84,7 +83,7 @@ internal static class StandingsList
 
     /// <summary>Builds the title line.</summary>
     /// <remarks>
-    /// <para>Purpose: The name in semibold at the left and the muted status at the right end. A long name is clipped so it cannot push the status out of the panel.</para>
+    /// <para>Purpose: The name in semibold at the left and the status at the right end, muted but at the body's size as in the reference. A long name is clipped so it cannot push the status out of the panel.</para>
     /// <para>When to use: By <see cref="RowOf"/>.</para>
     /// <para>Expected outcome: A row of two labels.</para>
     /// <para>Exceptions: None.</para>
@@ -97,8 +96,8 @@ internal static class StandingsList
         var name = new Label { Text = row.Name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, CustomMinimumSize = new Vector2(40f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
         name.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         title.AddChild(name);
-        Label status = Muted(row.Status);
-        status.MouseFilter = Control.MouseFilterEnum.Ignore;
+        var status = new Label { Text = row.Status, MouseFilter = Control.MouseFilterEnum.Ignore };
+        status.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         title.AddChild(status);
         return title;
     }
@@ -125,7 +124,7 @@ internal static class StandingsList
     /// <remarks>
     /// <para>Purpose: "Knocked out by" with the credited side's flag, muted and 12 px.</para>
     /// <para>When to use: By <see cref="RowOf"/>.</para>
-    /// <para>Expected outcome: A flow of words and a flagged name.</para>
+    /// <para>Expected outcome: A flow of words and a flagged name, all muted at 12 px as in the reference, with the flag unchanged.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row.</param>
@@ -134,7 +133,30 @@ internal static class StandingsList
         HFlowContainer flow = FlagWords.Flow();
         flow.MouseFilter = Control.MouseFilterEnum.Ignore;
         FlagWords.AddRuns(flow, row.KnockedOutBy, true);
+        MuteWords(flow);
         return flow;
+    }
+
+    /// <summary>Mutes and shrinks every word under a node.</summary>
+    /// <remarks>
+    /// <para>Purpose: The flow's words come at the body's size and a side's name is unmuted, while the reference's knockout line is muted 12 px text throughout, names included.</para>
+    /// <para>When to use: By <see cref="KnockoutOf"/>, after the runs are added.</para>
+    /// <para>Expected outcome: Every label under the node, except a seat's flag, is muted and 12 px.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="node">The node whose labels change.</param>
+    private static void MuteWords(Node node)
+    {
+        foreach (Node child in node.GetChildren())
+        {
+            if (child is Label word and not SeatBadge)
+            {
+                word.AddThemeFontSizeOverride("font_size", 12);
+                word.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            }
+
+            MuteWords(child);
+        }
     }
 
     /// <summary>Builds the total line.</summary>

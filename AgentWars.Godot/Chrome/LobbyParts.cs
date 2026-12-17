@@ -182,8 +182,22 @@ internal static class LobbyParts
     /// <param name="text">The text.</param>
     internal static Label Muted(string text)
     {
-        var label = new Label { Text = text };
+        Label label = MutedBody(text);
         label.AddThemeFontSizeOverride("font_size", 12);
+        return label;
+    }
+
+    /// <summary>Makes a muted line at the body's size.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference mutes the result's date line without shrinking it.</para>
+    /// <para>When to use: For the date line of a result.</para>
+    /// <para>Expected outcome: A label in the muted color and the theme's font size.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    internal static Label MutedBody(string text)
+    {
+        var label = new Label { Text = text };
         label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         return label;
     }

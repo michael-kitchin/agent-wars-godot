@@ -195,6 +195,7 @@ public sealed class StandingRowsTests
 
         MatchResultText running = MatchResults.Build(map, view with { Result = null }, null, [Led(1, 3, 0, 0)]);
         Assert.Empty(running.Rows);
+        Assert.Equal("$0.00", running.TotalCost);
     }
 
     /// <summary>A recorded seat with no model reads the reference's no-model words.</summary>

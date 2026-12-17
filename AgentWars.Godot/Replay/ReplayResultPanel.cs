@@ -85,7 +85,7 @@ internal sealed partial class ReplayResultPanel : PanelContainer
             return;
         }
 
-        Label date = LobbyParts.Muted(result.DateLine);
+        Label date = LobbyParts.MutedBody(result.DateLine);
         date.MouseFilter = MouseFilterEnum.Ignore;
         _details.AddChild(date);
         if (!result.Line.IsDefaultOrEmpty)

@@ -35,7 +35,7 @@ public static class MatchResults
         ArgumentNullException.ThrowIfNull(view);
         string date = GameDateLabel.ForTurn(map.Profile.Id, view.TurnNumber, view.Settings.Bonuses.StartMonth).Trim();
         string dateLine = date.Length > 0 ? string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {date}") : string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber}");
-        double total = commanders.IsDefault ? 0 : commanders.Where(commander => double.IsFinite(commander.CostUsd)).Sum(commander => commander.CostUsd);
+        double total = commanders.IsDefault || view.Result is null ? 0 : commanders.Where(commander => double.IsFinite(commander.CostUsd)).Sum(commander => commander.CostUsd);
         return new MatchResultText(EndDialogs.MatchOver(map, view, viewer).Heading, dateLine, LineOf(map, view))
         {
             Rows = StandingRows.Build(map, view, viewer, commanders.IsDefault ? [] : commanders),
