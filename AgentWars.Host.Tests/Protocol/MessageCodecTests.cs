@@ -239,6 +239,29 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal(new SeatStatus(new SeatId(1), SeatKind.Human, "Player 1", SeatPhase.Ready), Assert.Single(decoded.Seats));
     }
 
+    /// <summary>A finished view's revealed doctrine crosses the wire in the codec's enum words.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that clients receive the doctrine of an AI seat after the match, written as camelCase text.</para>
+    /// <para>When to use: Run it after a change to the seat summary or to the codec.</para>
+    /// <para>Expected outcome: The text holds "cautious", and the decoded seat holds the original doctrine.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ARevealedDoctrineRoundTrips()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 2);
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        MatchView view = (await client.WaitForViewAsync(_ => true)).View;
+        var drawn = new AgentWars.Core.State.SeatDoctrine(DoctrineChoice.Random, Doctrine.Cautious);
+        MatchView finished = view with { Seats = [.. view.Seats.Select((seat, at) => at == 0 ? seat with { RevealedDoctrine = drawn } : seat)] };
+
+        byte[] encoded = MessageCodec.Encode<HostMessage>(new SeatViewUpdate(finished, []));
+        var decoded = Assert.IsType<SeatViewUpdate>(MessageCodec.Decode<HostMessage>(encoded));
+
+        Assert.Contains("\"doctrine\":\"cautious\"", Encoding.UTF8.GetString(encoded), StringComparison.Ordinal);
+        Assert.Equal(drawn, decoded.View.Seats[0].RevealedDoctrine);
+    }
+
     /// <summary>Lines that are not valid messages are refused with a format error.</summary>
     /// <remarks>
     /// <para>Purpose: Proves unknown kinds, missing fields, bad cell, unit and seat text and non-JSON lines never reach the host.</para>

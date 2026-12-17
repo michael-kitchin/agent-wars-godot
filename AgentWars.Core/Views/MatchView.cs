@@ -81,7 +81,17 @@ public sealed record MatchView(
 /// <param name="Nickname">The seat's nickname, or null.</param>
 /// <param name="Knockout">How and when the seat went out, or null while it is in.</param>
 /// <param name="Place">The seat's final place, or null while it is in.</param>
-public sealed record SeatSummary(SeatId Id, SeatKind Kind, SideCode Code, string HomeId, string? Nickname, SeatKnockout? Knockout, int? Place);
+public sealed record SeatSummary(SeatId Id, SeatKind Kind, SideCode Code, string HomeId, string? Nickname, SeatKnockout? Knockout, int? Place)
+{
+    /// <summary>The doctrine of an AI seat, shown to every client once the match has ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: A random choice stays hidden while the match runs. At the end the result screen names what the seat drew.</para>
+    /// <para>When to use: By the end-of-match standings.</para>
+    /// <para>Expected outcome: Null while the match runs, for a human seat, and for a view that does not know it. The seat's choice and drawn doctrine for an AI seat after the end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatDoctrine? RevealedDoctrine { get; init; }
+}
 
 /// <summary>One seat's count of city hexes.</summary>
 /// <remarks>

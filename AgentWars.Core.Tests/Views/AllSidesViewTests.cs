@@ -34,4 +34,22 @@ public sealed class AllSidesViewTests
         Assert.Equal(state.Control.Count, view.Controllers.Length);
         Assert.Equal(state.Seats.Length, view.Seats.Length);
     }
+
+    /// <summary>City counts show in the every-side view of a Deathmatch only after it has ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer's standings need the counts once the match is over, as a seat's view already gives them.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Null while the match runs, and one count for each seat after the end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void CityCountsAppearAfterTheEndOfADeathmatch()
+    {
+        var state = FogFixture.Start([AgentWars.Core.Seats.SeatKind.Ai, AgentWars.Core.Seats.SeatKind.Ai]);
+        Assert.Null(AllSidesView.For(FogFixture.Map, state).CityCounts);
+
+        var ended = state with { Phase = AgentWars.Core.State.MatchPhase.Ended, Result = new AgentWars.Core.Outcomes.MatchResult(AgentWars.Core.Outcomes.GameEndReason.MutualElimination, null) };
+
+        Assert.Equal(2, AllSidesView.For(FogFixture.Map, ended).CityCounts?.Length);
+    }
 }
