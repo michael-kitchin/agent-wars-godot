@@ -273,4 +273,73 @@ public sealed class KeyFileTests : IDisposable
         Assert.Equal(OperatingSystem.IsWindows(), KeyFile.ChooseCipher().CanStore);
         Assert.Equal(OperatingSystem.IsWindows(), new KeyFile(_folder.Path).CanStore);
     }
+
+    /// <summary>The system's own cipher keeps a key only where it can encrypt one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows what a player gets on each platform, on a folder that does not exist yet.</para>
+    /// <para>When to use: Runs with the host tests, on Windows and Linux.</para>
+    /// <para>Expected outcome: On Windows the key is saved and loads again. Elsewhere Save returns false and no file appears.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheSystemsOwnCipherKeepsAKeyOnlyWhereItCanEncryptOne()
+    {
+        string folder = Path.Combine(_folder.Path, "profile", "keys");
+        var file = new KeyFile(folder);
+        bool saved = file.Save(new ApiKey(FakeKey));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.True(saved);
+            Assert.True(File.Exists(Path.Combine(folder, KeyFile.FileName)));
+            Assert.Equal(new ApiKey(FakeKey), file.Load());
+        }
+        else
+        {
+            Assert.False(saved);
+            Assert.Empty(Directory.GetFiles(_folder.Path, "*", SearchOption.AllDirectories));
+            Assert.Null(file.Load());
+        }
+
+        AssertLogIsClean();
+    }
+
+    /// <summary>A folder that cannot be written keeps no key and throws nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: A locked-down profile must not stop the client.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Save returns false and Load returns null. The one log line holds neither the folder nor the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFolderThatCannotBeWrittenKeepsNoKeyAndThrowsNothing()
+    {
+        string blocker = Path.Combine(_folder.Path, "blocker");
+        File.WriteAllBytes(blocker, [1]);
+        var file = new KeyFile(Path.Combine(blocker, "keys"), new XorKeyCipher());
+        Assert.False(file.Save(new ApiKey(FakeKey)));
+        Assert.Null(file.Load());
+        Assert.Single(_sink.Lines);
+        Assert.All(_sink.Lines, line => Assert.DoesNotContain(blocker, line, StringComparison.Ordinal));
+        AssertLogIsClean();
+    }
+
+    /// <summary>A fresh profile logs nothing, and the first save makes the folder.</summary>
+    /// <remarks>
+    /// <para>Purpose: A first start must leave a quiet log, with no keys folder yet.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Load gives null with no line, and Save then creates the folder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFreshFolderLogsNothingAndTheFirstSaveCreatesIt()
+    {
+        string folder = Path.Combine(_folder.Path, "fresh", "keys");
+        var file = new KeyFile(folder, new XorKeyCipher());
+        Assert.Null(file.Load());
+        Assert.Empty(_sink.Lines);
+        Assert.False(Directory.Exists(folder));
+        Assert.True(file.Save(new ApiKey(FakeKey)));
+        Assert.True(Directory.Exists(folder));
+        AssertLogIsClean();
+    }
 }

@@ -68,7 +68,7 @@ internal sealed class ClientSettings
     /// <remarks>
     /// <para>Purpose: Brings back the last choices.</para>
     /// <para>When to use: Once, when the client starts.</para>
-    /// <para>Expected outcome: The settings. A missing file gives the defaults and logs one line, and an unknown word logs one line and gives that choice's default.</para>
+    /// <para>Expected outcome: The settings. A missing file gives the defaults and logs one plain line, a file that cannot be read gives them and logs its error, and an unknown word logs one line and gives that choice's default.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static ClientSettings Load()
@@ -76,6 +76,12 @@ internal sealed class ClientSettings
         var settings = new ClientSettings();
         var file = new ConfigFile();
         Error error = file.Load(Path);
+        if (error == Error.FileNotFound)
+        {
+            GameLog.Info("No settings file yet, so the defaults are used");
+            return settings;
+        }
+
         if (error != Error.Ok)
         {
             GameLog.Info("Settings file not read ({0}); using the defaults", error);
