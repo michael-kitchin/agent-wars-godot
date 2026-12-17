@@ -4,7 +4,7 @@ namespace AgentWars.Core.Tests.Battles;
 
 /// <summary>Tests the beat limit of an AI-only battle.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the cases of the reference's beat limit test that belong to the rules. The three about how the screen ends a battle (<c>aiOnlyBattleEndPresentation</c>, <c>aiOnlyLeaveStartsNextTurn</c> and <c>aiOnlyTimedNoticeStillCloses</c>) belong to the client, which shows no battle before milestone G5, so they are not ported here.</para>
+/// <para>Purpose: Ports the cases of the reference's beat limit test that belong to the rules. The three about how the screen ends a battle (<c>aiOnlyBattleEndPresentation</c>, <c>aiOnlyLeaveStartsNextTurn</c> and <c>aiOnlyTimedNoticeStillCloses</c>) belong to the client, which has no battle screen yet, so they are not ported here.</para>
 /// <para>When to use: Runs with the core tests.</para>
 /// <para>Expected outcome: Every case passes.</para>
 /// <para>Exceptions: None.</para>
