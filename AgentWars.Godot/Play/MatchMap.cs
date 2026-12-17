@@ -17,7 +17,7 @@ namespace AgentWars.Godot.Play;
 /// <para>Expected outcome: The board's territory, fog, units and marks are drawn, and a click picks a hex.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed partial class MatchMap : Node3D
+internal sealed partial class MatchMap : Node3D, IPlaybackMap
 {
     /// <summary>The look bands of the lights.</summary>
     private LookBands _bands = null!;
@@ -262,7 +262,7 @@ internal sealed partial class MatchMap : Node3D
     /// </remarks>
     /// <param name="before">The board that the playback started from.</param>
     /// <param name="moment">The moment.</param>
-    public void ShowMoment(MapBoard before, PlaybackMoment moment)
+    public void ShowMoment(IUnitBoard before, PlaybackMoment moment)
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);

@@ -70,10 +70,11 @@ internal sealed class GroundLineSet
     public static GroundLineSet Read(MapDetailSource source, DrawnGround ground, CancellationToken cancellation)
     {
         var clock = Stopwatch.StartNew();
-        GroundLineData data = GroundLineData.Load(source.PackFolder, source.Map.Profile.Id);
+        GroundLineData data = source.SharedLines is { } shared ? shared.GetAwaiter().GetResult() : GroundLineData.Load(source.PackFolder, source.Map.Profile.Id);
+        IEnumerable<GroundLine> lines = source.Battle is { } battle ? LinesNear.Within(data.Lines, battle.Center, battle.RadiusKilometers) : data.Lines;
         long readMilliseconds = clock.ElapsedMilliseconds;
         cancellation.ThrowIfCancellationRequested();
-        LineTiles tiles = LineTiles.Build(ground.Surface.Frame, data.Lines);
+        LineTiles tiles = LineTiles.Build(ground.Surface.Frame, lines);
         long tileMilliseconds = clock.ElapsedMilliseconds;
         Dictionary<(GroundLineKind Kind, int Column, int Row), GroundLineArrays> arrays = [];
         foreach (LineTile tile in tiles.All.Where(tile => UpFront.Contains(tile.Kind)))

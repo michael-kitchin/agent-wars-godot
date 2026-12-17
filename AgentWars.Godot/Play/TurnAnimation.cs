@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Play;
 internal sealed class TurnAnimation
 {
     /// <summary>The map that draws the moments.</summary>
-    private readonly MatchMap _map;
+    private readonly IPlaybackMap _map;
 
     /// <summary>The layer for dice chips.</summary>
     private readonly DiceChipLayer _chips;
@@ -23,7 +23,7 @@ internal sealed class TurnAnimation
     private readonly PlaybackScript _script;
 
     /// <summary>The board that the script starts from, which the map still shows.</summary>
-    private readonly MapBoard _start;
+    private readonly IUnitBoard _start;
 
     /// <summary>The time into the playback, in milliseconds.</summary>
     private double _elapsedMs;
@@ -40,7 +40,7 @@ internal sealed class TurnAnimation
     /// <param name="script">The script to run.</param>
     /// <param name="start">The board that the script starts from.</param>
     /// <param name="sights">The turn's sight lines, or null. A live match has none.</param>
-    public TurnAnimation(MatchMap map, DiceChipLayer chips, PlaybackScript script, MapBoard start, SightLines? sights = null)
+    public TurnAnimation(IPlaybackMap map, DiceChipLayer chips, PlaybackScript script, IUnitBoard start, SightLines? sights = null)
     {
         if (sights is { IsEmpty: false })
         {

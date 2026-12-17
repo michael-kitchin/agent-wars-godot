@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
@@ -181,6 +182,16 @@ internal sealed partial class MapScene : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="board">The board.</param>
+    /// <summary>Shows urban blocks that the caller placed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle places its blocks by cell, with no board. A cell with an empty array loses its block.</para>
+    /// <para>When to use: When a battle opens and when a view changes a cell.</para>
+    /// <para>Expected outcome: The blocks of the cells are drawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="blocks">The spots by cell.</param>
+    public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks) => _hints.ShowBlocks(blocks);
+
     public void ShowBlocks(MapBoard board)
     {
         if (_content?.Urban is UrbanSpots spots)
