@@ -68,12 +68,12 @@ class MapDataTests(unittest.TestCase):
         self.addCleanup(holder.cleanup)
         root = Path(holder.name)
         (root / "SHA256SUMS").write_text("sums")
-        for name in export.GLOBAL_MAP_FILES + ("terrain_res4_road_rail_sides.json.zip", export.GLOBAL_ROAD_RAIL_FILE):
+        for name in (*export.GLOBAL_MAP_FILES, export.GLOBAL_ROAD_RAIL_FILE, "terrain_res4_road_rail_cells.json.zip"):
             (root / name).write_text("x")
         for map_id in map_ids:
             if map_id != export.GLOBAL_MAP_ID:
                 (root / "regions" / map_id).mkdir(parents=True)
-                for name in export.REGION_MAP_FILES + ("terrain_res_t_road_rail_sides.json.zip", export.REGION_ROAD_RAIL_FILE):
+                for name in (*export.REGION_MAP_FILES, export.REGION_ROAD_RAIL_FILE):
                     (root / "regions" / map_id / name).write_text("x")
             (root / "elevation" / map_id).mkdir(parents=True)
             (root / "elevation" / map_id / "elevation_pack.json.zip").write_text("x")
@@ -85,7 +85,7 @@ class MapDataTests(unittest.TestCase):
         return root
 
     def test_global_map_files_are_its_packs_and_its_elevation(self) -> None:
-        """The global map needs the packs of its list, its road and railway pack, the shared line packs and its elevation folder, and no road side pack or basemap picture."""
+        """The global map needs the packs of its list, its road and railway pack, the shared line packs and its elevation folder, and no other pack or basemap picture."""
         root = self.make_generated(["global"])
         names = sorted(path.as_posix() for path in export.map_files("global", root))
         self.assertEqual(
