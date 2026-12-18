@@ -87,6 +87,49 @@ public sealed record AimButton(AimMode Kind, bool IsVisible, bool IsEnabled, str
         return new AimButton(AimMode.Ranged, true, false, types.Any(type => type == UnitType.Infantry) ? InfantryCannotFire : null);
     }
 
+    /// <summary>The reason that missiles cannot aim inside a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle has no missile launches.</para>
+    /// <para>When to use: By <see cref="InBattle"/>.</para>
+    /// <para>Expected outcome: The reference's sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string MissilesCannotFireInBattle = "Missiles cannot fire or launch during a battle.";
+
+    /// <summary>Works out the ranged or strike button for a selection in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>selectionSupportAction</c> with a battle active: infantry may fire, missiles never can and there is no launch button, all air aims a strike, and any other mix greys the button out.</para>
+    /// <para>When to use: Each time the selection changes in a battle.</para>
+    /// <para>Expected outcome: The button state. An empty selection hides it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="types">The types of the selected units.</param>
+    public static AimButton InBattle(IReadOnlyCollection<UnitType> types)
+    {
+        ArgumentNullException.ThrowIfNull(types);
+        if (types.Count == 0)
+        {
+            return new AimButton(AimMode.Ranged, false, false, null);
+        }
+
+        if (types.All(type => type == UnitType.Air))
+        {
+            return new AimButton(AimMode.Strike, true, true, null);
+        }
+
+        if (types.All(type => type is not (UnitType.Air or UnitType.Missile)))
+        {
+            return new AimButton(AimMode.Ranged, true, true, null);
+        }
+
+        if (types.Any(type => type == UnitType.Missile))
+        {
+            return new AimButton(AimMode.Launch, true, false, MissilesCannotFireInBattle);
+        }
+
+        return new AimButton(types.Any(type => type == UnitType.Air) ? AimMode.Strike : AimMode.Ranged, true, false, types.Any(type => type == UnitType.Air) ? StrikeNeedsAirOnly : null);
+    }
+
     /// <summary>Works out the air-drop button for a selection.</summary>
     /// <remarks>
     /// <para>Purpose: The button shows when every selected unit is air and at least one carries infantry. It is on only when every selected air unit does.</para>

@@ -1,6 +1,8 @@
 using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Panels;
@@ -39,7 +41,8 @@ public static class BattleHeaderFacts
     /// <param name="world">The newest world view.</param>
     /// <param name="view">The battle view on screen.</param>
     /// <param name="moment">The battle's moment.</param>
-    public static BattleHeaderInput Of(GameMap map, MatchView world, BattleView view, BattleMoment moment)
+    /// <param name="yours">The seat this client plays, or null when it only watches. A party's own side stands on the left, so a seat that is the opposing party swaps the sides, and the header then says it is a party's.</param>
+    public static BattleHeaderInput Of(GameMap map, MatchView world, BattleView view, BattleMoment moment, SeatId? yours = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(world);
@@ -56,6 +59,9 @@ public static class BattleHeaderFacts
         }
 
         bool aiOnly = view.Shape == BattleShape.TwoParty;
+        bool party = yours is { } seat && (view.Lead.Seat == seat || view.Opposing.Seat == seat);
+        bool swap = party && view.Opposing.Seat == yours;
+        (Owner lead, Owner opposing) = swap ? (view.Opposing, view.Lead) : (view.Lead, view.Opposing);
         return new BattleHeaderInput(
             null,
             map.Places.TryGetValue(view.Hex, out HexPlace? place) ? place.CaptionText : string.Empty,
@@ -66,14 +72,17 @@ public static class BattleHeaderFacts
             aiOnly ? view.QuietBeatStreak ?? 0 : 0,
             view.EndReason is not null,
             TopBarModel.DateText(map, world),
-            view.Opposing.Seat is null,
+            opposing.Seat is null,
             word,
             icon,
-            view.Lead,
-            view.Opposing,
-            SideNames.Of(map, world, view.Lead),
-            SideNames.Of(map, world, view.Opposing),
-            view.Units.Count(unit => unit.Owner == view.Lead),
-            view.Units.Count(unit => unit.Owner == view.Opposing));
+            lead,
+            opposing,
+            SideNames.Of(map, world, lead),
+            SideNames.Of(map, world, opposing),
+            view.Units.Count(unit => unit.Owner == lead),
+            view.Units.Count(unit => unit.Owner == opposing))
+        {
+            IsParty = party,
+        };
     }
 }
