@@ -10,7 +10,8 @@ try
 }
 catch (FormatException exception)
 {
-    GameLog.Error(exception, "The command line is not valid");
+    // One sentence, as the save-file document promises: no exception type and no stack trace.
+    GameLog.Info("The command line is not valid: {0}", exception.Message);
     GameLog.Info("{0}", RunnerOptions.UsageText);
     return 2;
 }
@@ -29,7 +30,7 @@ try
 }
 catch (LoadRefusedException exception)
 {
-    GameLog.Error(exception, "The match cannot be loaded");
+    GameLog.Info("The match cannot be loaded: {0}", exception.Message);
     GameLog.Info("{0}", RunnerOptions.UsageText);
     return 2;
 }

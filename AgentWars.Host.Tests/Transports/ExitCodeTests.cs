@@ -37,6 +37,31 @@ public sealed class ExitCodeTests
         Assert.Contains(process.Output, line => line.Contains("Usage:", StringComparison.Ordinal));
     }
 
+    /// <summary>A load that cannot happen, or a load option that does not fit, ends with one sentence.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the console shows no exception type and no stack trace, which would show the build machine's folders, for a refused load.</para>
+    /// <para>When to use: Run it after a change to the load options or the program's error handling.</para>
+    /// <para>Expected outcome: Exit code 2, the usage line, and no line that starts a stack trace or names an exception type.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arguments">The arguments, separated by spaces.</param>
+    [Theory]
+    [InlineData("local --load no-such-file.sqlite")]
+    [InlineData("local --ai-seats 2")]
+    public async Task RefusedLoadShowsOneSentence(string arguments)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        using var folder = new TemporaryFolder();
+        await using ChildProcess process = ChildProcess.Start([.. arguments.Split(' '), "--matches", folder.Path]);
+
+        int code = await process.WaitForExitAsync(limit.Token);
+
+        Assert.Equal(2, code);
+        Assert.Contains(process.Output, line => line.Contains("Usage:", StringComparison.Ordinal));
+        Assert.DoesNotContain(process.Output, line => line.TrimStart().StartsWith("at ", StringComparison.Ordinal) || line.Contains("Exception", StringComparison.Ordinal));
+    }
+
     /// <summary>A short match on a real map exits with 0 and logs each human seat's finish.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the documented console run: one finished line for each human seat and one for the match.</para>
