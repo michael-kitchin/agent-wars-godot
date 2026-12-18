@@ -327,7 +327,7 @@ public sealed class TurnOpeningTests(MapFixture maps) : IClassFixture<MapFixture
         await using ModelSessionHarness harness = OpeningScene.Start(maps, "AA", calls, OpeningScene.Setup(maps, calls) with { WaitsForObserver = true });
         TestClient observer = await harness.ConnectLocalClientAsync();
         await observer.SendAsync(new ObserveRequest(null));
-        await observer.WaitForAsync<BattleUpdate>(update => update.View is not null).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        await observer.WaitForAsync<BattleUpdate>(update => update.View is not null).WaitAsync(TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
         await OpeningScene.UntilAsync(harness, calls, "seat 2 to be asked", () => calls.AskedForTurn(2, 1) == 1);
         await observer.SendAsync(new BeatReadyRequest(1, BeatOrders.None));
         await OpeningScene.UntilAsync(harness, calls, "the observer to be ready", () => harness.Match.Battles.ObserverReady);

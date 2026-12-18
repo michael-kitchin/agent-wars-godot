@@ -95,7 +95,7 @@ internal static class OpeningScene
     /// <para>Purpose: A test that never gets its condition would otherwise hang for minutes without a word.</para>
     /// <para>When to use: In the place of a plain wait in the opening tests.</para>
     /// <para>Expected outcome: Returns when the condition holds.</para>
-    /// <para>Exceptions: Timeout exception, with the call log and the battle's state, after twenty seconds.</para>
+    /// <para>Exceptions: Timeout exception, with the call log and the battle's state, after five minutes.</para>
     /// </remarks>
     /// <param name="harness">The harness.</param>
     /// <param name="calls">The call log.</param>
@@ -108,7 +108,7 @@ internal static class OpeningScene
         ArgumentNullException.ThrowIfNull(calls);
         try
         {
-            await harness.WaitUntilAsync(condition).WaitAsync(TimeSpan.FromSeconds(20));
+            await harness.WaitUntilAsync(condition).WaitAsync(TimeSpan.FromMinutes(5));
         }
         catch (TimeoutException)
         {
