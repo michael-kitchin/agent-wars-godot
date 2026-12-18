@@ -21,6 +21,9 @@ internal sealed record ModelSessionSetup
     /// </remarks>
     public int TurnLimit { get; init; } = 3;
 
+    /// <summary>Whether the session starts from a stored state, as a load does.</summary>
+    public bool IsLoaded { get; init; }
+
     /// <summary>Changes the opening state.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test start from a prepared match.</para>

@@ -1,4 +1,5 @@
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 
 namespace AgentWars.Host.Sessions;
 
@@ -90,12 +91,45 @@ internal sealed class TurnOpening(bool loaded, Func<bool> battleBusy, Func<bool>
     public void NoteDue(bool afterBattle)
     {
         bool busy = battleBusy();
-        AfterBattle = busy && (afterBattle || _loaded);
-        OpenedWithBattle = busy && !AfterBattle;
+        bool restored = _loaded && Restored is not null;
+        AfterBattle = !restored && busy && (afterBattle || _loaded);
+        OpenedWithBattle = restored || (busy && !AfterBattle);
         _loaded = false;
         Due = true;
         _planningIsOpen = false;
     }
+
+    /// <summary>The plans that a load brought back for the open turn, until the consultations take them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match loaded in a battle that opened the turn keeps the plans that were made there and asks only the other seats.</para>
+    /// <para>When to use: Set once by a load, read and cleared by <see cref="TakeRestored"/>.</para>
+    /// <para>Expected outcome: Null in every other case.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnPlans? Restored { get; set; }
+
+    /// <summary>Hands out the restored plans once.</summary>
+    /// <remarks>
+    /// <para>Purpose: The consultations put the plans back when they begin.</para>
+    /// <para>When to use: When the due consultations begin.</para>
+    /// <para>Expected outcome: The plans the first time, then null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnPlans? TakeRestored()
+    {
+        TurnPlans? plans = Restored;
+        Restored = null;
+        return plans;
+    }
+
+    /// <summary>Notes, before the new turn is written, whether it opens with a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The write that starts a turn must already say that the turn opens with a battle, so that a load from it plans beside the battle. <see cref="NoteDue"/> repeats the answer later.</para>
+    /// <para>When to use: When a turn resolved, before its state is written.</para>
+    /// <para>Expected outcome: <see cref="OpenedWithBattle"/> is true while a battle is open or waiting, and for a load that brought plans back. A load without plans keeps its old order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ExpectTurn() => OpenedWithBattle = Restored is not null || (battleBusy() && !_loaded);
 
     /// <summary>Tells whether the due consultations may begin now.</summary>
     /// <remarks>

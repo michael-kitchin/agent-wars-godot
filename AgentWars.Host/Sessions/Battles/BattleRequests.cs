@@ -168,7 +168,15 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
             return refusal;
         }
 
-        return match.Battles.EditSlot(seat, new SlotEdit(request.Cell, request.Carrier, request.Slot, request.Unit)) is { } problem ? new RequestRejected(RejectionReason.InvalidEdit, problem) : null;
+        var edit = new SlotEdit(request.Cell, request.Carrier, request.Slot, request.Unit);
+        if (match.Battles.EditSlot(seat, edit) is { } problem)
+        {
+            return new RequestRejected(RejectionReason.InvalidEdit, problem);
+        }
+
+        // While the file holds the state from before the AI sides' plans, the edit goes into that state too.
+        keeper.Changed("cargo slot", state => state.Battle is { } battle && SlotEdits.Apply(BattleContext.Of(match.Map, state, battle), Owner.Of(seat), edit) is { Refusal: null, State: { } edited, Battle: { } edit2 } ? edited with { Battle = edit2 } : null);
+        return null;
     }
 
     /// <summary>Answers a request that the local observer sends during a battle.</summary>

@@ -128,7 +128,7 @@ The new-game screen opens over the finished match in its result state ([new-game
 
 ### The Ready After a Battle
 
-As in the reference, Ready is pressed for the player, once, after every battle that the player fought, a battle chosen from the list included. The host lets AI sides plan only after the battle, so the press waits until the button unlocks. The toast "AI planning is still running. Ready will unlock when it finishes." tells the player. When another battle of the same turn follows, the press waits for that one too.
+As in the reference, Ready is pressed for the player, once, after every battle that the player fought, a battle chosen from the list included. After a battle that was offered when the turn started the AI sides have planned already, so the press follows at once, as in the reference. After a battle that the player started during planning the host lets AI sides plan only after the battle, so the press waits until the button unlocks, and the toast "AI planning is still running. Ready will unlock when it finishes." tells the player. When another battle of the same turn follows, the press waits for that one too.
 
 Nothing is pressed when:
 
@@ -180,7 +180,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Not built yet.** The replay of the port's own matches with G4.3, a battle that a player watches without fighting it with the multiplayer milestone, and Join with G6.
 - **An observer's view turns to every side during a battle** when the side it views as cannot see the battle's hex, by the user's decision. The reference's battles have no fog, and a side that does not see the hex would otherwise watch an empty battle.
 - **The turn plays before a battle from the list opens.** The reference opens the battle at once and plays the turn's world-map resolution afterwards. The port plays the turn on the world map first, by the user's decision of December 17, 2026. A battle from a marker opens at once here too.
-- **The Ready after a battle waits for AI planning,** by the user's decision that Ready is always pressed. The reference presses it at once. The host here lets AI sides plan only after the battle, so the press waits for the button to unlock and says so in a toast.
+- **The Ready after a battle waits for AI planning,** by the user's decision that Ready is always pressed. The reference presses it at once, and so does the host after an offered battle. After a battle that the player started during planning the host lets AI sides plan only after it, so the press waits for the button to unlock and says so in a toast.
 - **The result waits until the last beat has played.** The reference shows the notice that a battle was won, lost or wiped out at once. The user decided this on December 17, 2026.
 
 ## Open Questions

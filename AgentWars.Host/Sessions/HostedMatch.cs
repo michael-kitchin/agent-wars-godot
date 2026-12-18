@@ -225,6 +225,27 @@ internal sealed class HostedMatch
     /// <param name="seat">The seat.</param>
     internal bool IsLed(SeatId seat) => _ledSeats.Contains(seat);
 
+    /// <summary>Gives the orders a led seat's model planned this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match file keeps them while a battle opens the turn.</para>
+    /// <para>When to use: By the keeper, when the match is written.</para>
+    /// <para>Expected outcome: The orders, or null when the model gave none or the seat has no plan.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    internal OrderSet? ModelOrdersOf(SeatId seat) => _modelPlans.GetValueOrDefault(seat);
+
+    /// <summary>Puts a led seat's plan back after a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: The state already holds the plan's hires and builds, so only the orders are restored.</para>
+    /// <para>When to use: By a load, once for each listed seat.</para>
+    /// <para>Expected outcome: The turn gathers these orders, or standing orders for null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="orders">The orders, or null.</param>
+    internal void RestoreModelOrders(SeatId seat, OrderSet? orders) => _modelPlans[seat] = orders;
+
     /// <summary>Changes who leads one seat, and drops its plan of this turn.</summary>
     /// <remarks>
     /// <para>Purpose: A seat's lead and its plan change together, because the turn gathers a led seat's orders from its model plan and a built-in seat's from its commitment.</para>

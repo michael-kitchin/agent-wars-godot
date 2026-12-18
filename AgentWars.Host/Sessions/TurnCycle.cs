@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.State;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Orders;
@@ -84,6 +85,9 @@ internal sealed class TurnCycleParts
 /// <param name="parts">What the cycle works with.</param>
 internal sealed class TurnCycle(TurnCycleParts parts)
 {
+    /// <summary>Tells whether the battle waits for a human party to come back.</summary>
+    private readonly BattlePause _pause = new(parts.Claims, () => parts.Match.State.TurnNumber);
+
     /// <summary>Who is done planning.</summary>
     /// <remarks>
     /// <para>Purpose: Records who is done planning, which decides when the turn can resolve.</para>
@@ -308,7 +312,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             }
         }
 
-        if (Paused())
+        if (_pause.Check(parts.Match.State.Battle))
         {
             // No beat is played until a human party reclaims its seat, and the loop reads its queue meanwhile.
             return moved;
@@ -351,28 +355,6 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         return true;
     }
 
-    /// <summary>Tells whether the battle waits for a human party to come back, and logs each change.</summary>
-    /// <remarks>
-    /// <para>Purpose: A battle whose human parties have all dropped pauses until one of them reclaims its seat, so the player can carry on, and the session reads its queue meanwhile instead of playing empty beats.</para>
-    /// <para>When to use: By <see cref="PlayBattle"/>, before the vacant parties' beats are committed.</para>
-    /// <para>Expected outcome: True while it waits. The pause and the return are each logged once.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private bool Paused()
-    {
-        bool paused = parts.Claims.BattleWaitsForReturn(parts.Match.State.Battle);
-        if (paused != _paused)
-        {
-            _paused = paused;
-            GameLog.Info(paused ? "The battle on turn {0} waits for a human party to return" : "The battle on turn {0} no longer waits for a human party", parts.Match.State.TurnNumber);
-        }
-
-        return paused;
-    }
-
-    /// <summary>Tells whether the battle was waiting for a human party when last checked.</summary>
-    private bool _paused;
-
     /// <summary>Takes the orders of a model-led party into the beat.</summary>
     /// <remarks>
     /// <para>Purpose: Commits what a consultation gave, unless it is for a beat that has passed, and sends the views.</para>
@@ -383,8 +365,10 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="settled">The event.</param>
     public void BattleConsulted(BattleConsultationSettled settled)
     {
+        var spared = PlanReaim.SparedOf(parts.Match, settled.Seat);
         if (parts.Battling.Take(settled) is { } orders)
         {
+            PlanReaim.Apply(parts.Match, Commitments, settled.Seat, spared);
             parts.Match.Battles.CommitBeat(settled.Seat, orders);
             SendViews();
         }
@@ -532,6 +516,8 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         parts.Observers.DropOutSeats(parts.Match.IsActive);
         parts.Broadcast.SendPlaybacks();
 
+        parts.Opening.ExpectTurn();
+
         // The resolved turn is written first and the run is ended after it, so that the file keeps the open state of the next turn and can be played on.
         parts.Keeper.KeepStep();
         if (!parts.Match.IsEnded && parts.Match.State.TurnNumber > parts.TurnLimit)
@@ -576,8 +562,16 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     private void BeginConsultations(CancellationToken stop)
     {
         _stop = stop;
-        parts.Keeper.BeginPlanning();
-        parts.Consultations.Start(parts.Seats, stop);
+        TurnPlans? restored = parts.Opening.TakeRestored();
+        TurnPlansSource? source = parts.Keeper.Plans;
+        parts.Keeper.BeginPlanning(restored is { Seats.Length: > 0 });
+        parts.Consultations.Start(parts.Seats, stop, restored is null || source is null ? null : source.LeaveOut(restored, parts.Seats));
+
+        // A load brings back the plans that were made while the battle was open, and asks only the other seats.
+        if (restored is not null)
+        {
+            source?.Put(restored);
+        }
     }
 
     /// <summary>Sends each client its own view.</summary>

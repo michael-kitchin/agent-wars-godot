@@ -273,7 +273,11 @@ public sealed class HostSession
         _feed = new MessageFeed(match, _claims, _observers);
         _opening = new TurnOpening(options.IsLoaded, () => match.Battles.Busy, () => match.State.Battle is not null, () => _consultations.Pending.Seats, match.IsActive);
         _consultations.MayAskNow = _opening.MayAskNow;
+        _opening.Restored = match.State.TurnPlans;
+        match.Adopt(match.State with { TurnPlans = null });
+        _opening.ExpectTurn();
         _cycle = new TurnCycle(new TurnCycleParts { Opening = _opening, Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
+        _keeper.Plans = new TurnPlansSource(match, _opening, _consultations, () => _cycle.Commitments);
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, optionRequests, _keeper, options.IsLoaded) };
     }
 

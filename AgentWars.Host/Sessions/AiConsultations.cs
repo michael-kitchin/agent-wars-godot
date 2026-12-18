@@ -23,7 +23,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="post">Posts an event to the session's queue.</param>
 /// <param name="roster">The seats' commanders, which says which seats a model leads, whether planning is on, and where their states are shown.</param>
 /// <param name="time">The clock of the round of talks.</param>
-internal sealed class AiConsultations(CommanderPool commanders, HostedMatch match, Func<SessionEvent, Task> post, CommanderRoster roster, TimeProvider time)
+internal sealed partial class AiConsultations(CommanderPool commanders, HostedMatch match, Func<SessionEvent, Task> post, CommanderRoster roster, TimeProvider time)
 {
     /// <summary>Shows each seat's state on the status board.</summary>
     /// <remarks>
@@ -151,7 +151,8 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     /// <param name="seats">The seats of the match, whose kinds decide who is consulted.</param>
     /// <param name="stop">Cancels the consultations.</param>
-    public void Start(SeatList seats, CancellationToken stop)
+    /// <param name="leaveOut">Seats that are not asked now, because a load brought their plan back or because planning opening asks them later. Null asks every seat.</param>
+    public void Start(SeatList seats, CancellationToken stop, IReadOnlySet<SeatId>? leaveOut = null)
     {
         GameLog.Debug("Starting the consultations of turn {0}", match.State.TurnNumber);
         _running.RemoveAll(task => task.IsCompleted);
@@ -178,7 +179,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
             roster.Board?.BeginRound();
         }
 
-        foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai))
+        foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && leaveOut?.Contains(seat.Id) != true))
         {
             if (match.IsActive(seat.Id))
             {
@@ -325,118 +326,6 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         CommanderCancelRequested cancel => CancelOne(cancel.Seat),
         _ => null,
     };
-
-    /// <summary>Asks the session to stop one seat's consultation.</summary>
-    /// <remarks>
-    /// <para>Purpose: Cancelling changes what the match waits for, so it is posted to the session loop.</para>
-    /// <para>When to use: By <see cref="HostSession.CancelCommanderAsync"/>.</para>
-    /// <para>Expected outcome: The request is queued, or dropped when the session has ended.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat whose commander stops.</param>
-    public Task CancelAsync(SeatId seat) => post(new CommanderCancelRequested(seat));
-
-    /// <summary>Stops one seat's consultation.</summary>
-    /// <remarks>
-    /// <para>Purpose: The Stop of one commander. The seat's attempt ends and its standing orders run, and no other seat is touched.</para>
-    /// <para>When to use: By <see cref="Take"/>, for a <see cref="CommanderCancelRequested"/>.</para>
-    /// <para>Expected outcome: While the seat's orders run, the stand-in plan to commit at once. While the round of talks is open, null: the seat leaves the wait, its talk ends, and its plan is committed when the round has settled, so the turn cannot resolve before the talks that finished are stored. Null too when the seat has nothing running.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat whose commander stops.</param>
-    private ConsultationSettled? CancelOne(SeatId seat)
-    {
-        _endedCalls = 0;
-        ConsultationSettled? standing = Cancel(seat);
-        if (_endedCalls > 0)
-        {
-            roster.Board?.Stopped(StopSentences.Cancelled);
-        }
-
-        return standing;
-    }
-
-    /// <summary>Ends one seat's running attempt and gives it its standing orders.</summary>
-    /// <remarks>
-    /// <para>Purpose: The shared step of Stop and of cancelling one seat. A seat still waiting for the round of talks is taken off the waiting list and settles with the round; any other seat gets an empty plan with its standing orders at once.</para>
-    /// <para>When to use: On the session loop, by <see cref="CancelOne"/> and <see cref="Stop"/>, with <see cref="_endedCalls"/> reset by the caller.</para>
-    /// <para>Expected outcome: The settled standing orders to commit, or null when the seat had nothing running or waits for the talks. Counts each ended call in <see cref="_endedCalls"/> and marks the seat on the status board.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat to stop.</param>
-    private ConsultationSettled? Cancel(SeatId seat)
-    {
-        if (!_attempts.Cancel(seat))
-        {
-            GameLog.Debug("Nothing to cancel for {0}", seat);
-            return null;
-        }
-
-        GameLog.Info("The commander of {0} was stopped", seat);
-        if (_waiting.Any(waiting => waiting.Seat == seat))
-        {
-            _waiting = [.. _waiting.Where(waiting => waiting.Seat != seat)];
-            _cancelledTalking = _cancelledTalking.Add(seat);
-            _marks.Mark(seat, CommanderState.StandingOrders);
-            _endedCalls++;
-            return null;
-        }
-
-        _standing.Add(seat);
-        Pending.Remove(seat);
-        _marks.Mark(seat, CommanderState.StandingOrders);
-        _endedCalls++;
-        return new ConsultationSettled(seat, match.State.TurnNumber, CommanderPlan.Empty)
-        {
-            Model = new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat)),
-        };
-    }
-
-    /// <summary>Tells whether a seat's own commander has settled its plan this turn.</summary>
-    /// <remarks>
-    /// <para>Purpose: Once it has, a change of the seat counts only from the next turn.</para>
-    /// <para>When to use: On the session loop, before a change is applied.</para>
-    /// <para>Expected outcome: False for a seat that still plans, or holds only the standing orders that Stop gave it.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat.</param>
-    public bool HasOwnPlan(SeatId seat) => _own.Contains(seat);
-
-    /// <summary>Stops planning and gives every seat that was still planning its standing orders.</summary>
-    /// <remarks>
-    /// <para>Purpose: Stop. It ends every running consultation, and the seats that a model leads play their standing orders.</para>
-    /// <para>When to use: On the session loop.</para>
-    /// <para>Expected outcome: The plans to commit at once, and whether a call was ended. A seat in the open round of talks commits when the round has settled. A seat whose own plan is committed keeps it.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="endedACall">Whether Stop ended a consultation or a talk, which is when the reference writes its sentence.</param>
-    public ImmutableArray<ConsultationSettled> Stop(out bool endedACall)
-    {
-        roster.SetPlanning(false);
-        _endedCalls = 0;
-        ImmutableArray<ConsultationSettled> standing = [.. roster.LedSeats.Where(match.IsActive).Select(Cancel).OfType<ConsultationSettled>()];
-        endedACall = _endedCalls > 0;
-        return standing;
-    }
-
-    /// <summary>Lets the seats plan again in the turn in progress.</summary>
-    /// <remarks>
-    /// <para>Purpose: Start. A seat that got standing orders from Stop in this turn takes that plan back and consults.</para>
-    /// <para>When to use: On the session loop, when some active AI side has a model and a key.</para>
-    /// <para>Expected outcome: Planning is on, and each such seat has no commitment and a new attempt.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="commitments">The commitments of the turn.</param>
-    public void Resume(TurnCommitments commitments)
-    {
-        ArgumentNullException.ThrowIfNull(commitments);
-        roster.SetPlanning(true);
-        foreach (SeatId seat in roster.LedSeats.Where(seat => match.IsActive(seat) && !_own.Contains(seat) && (_standing.Contains(seat) || _cancelledTalking.Contains(seat) || _restartAfterRound.Contains(seat))).ToList())
-        {
-            commitments.Withdraw(seat);
-            Restart(seat);
-        }
-    }
 
     /// <summary>Ends a seat's consultation and starts it again from its roster entry.</summary>
     /// <remarks>
