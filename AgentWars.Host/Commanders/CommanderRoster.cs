@@ -390,8 +390,34 @@ internal sealed class CommanderRoster
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="commander">The commander.</param>
+    /// <summary>The consultation log that every model commander of the roster reports to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session keep what each model run cost and how it ended.</para>
+    /// <para>When to use: Set once by the session, before its first consultation.</para>
+    /// <para>Expected outcome: Commanders that exist report to it at once, and commanders made later too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IConsultLog? Log
+    {
+        get => _log;
+        set
+        {
+            _log = value;
+            foreach (Entry entry in _entries.Values)
+            {
+                if (entry.Seat?.Commander is { } commander)
+                {
+                    commander.Log = value;
+                }
+            }
+        }
+    }
+
+    private IConsultLog? _log;
+
     private void Retool(ModelCommander commander)
     {
+        commander.Log = _log;
         if (_groups is not { } groups)
         {
             return;

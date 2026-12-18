@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Consultations;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -47,7 +48,16 @@ internal sealed class MatchRecorder
     /// <para>Expected outcome: True when an event or a frame is pending.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool Pending => _events.Count > 0 || _frame;
+    public bool Pending => _events.Count > 0 || _frame || Consults is { Pending: true };
+
+    /// <summary>The log that the model runs of the session report to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a write take the summaries that came in since the last step.</para>
+    /// <para>When to use: Set once by the session.</para>
+    /// <para>Expected outcome: Null when no model could lead a seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConsultRecords? Consults { get; set; }
 
     /// <summary>Adds an event.</summary>
     /// <remarks>
@@ -137,6 +147,14 @@ internal sealed class MatchRecorder
     /// <param name="withFrame">Whether to force a frame.</param>
     public MatchStep Take(MatchState state, bool withFrame)
     {
+        if (Consults?.Drain() is { } taken)
+        {
+            foreach (ConsultSummary summary in taken.Summaries)
+            {
+                Add(new StepKey(summary.Place.Turn, summary.Place.Battle, summary.Place.Beat), RecordTypes.Consultation, summary.Seat, summary);
+            }
+        }
+
         var step = new MatchStep(state, [.. _events], withFrame || _frame);
         _events.Clear();
         _frame = false;

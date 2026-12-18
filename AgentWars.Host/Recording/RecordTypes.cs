@@ -72,6 +72,15 @@ public static class RecordTypes
     /// </remarks>
     public const string SeatHandedOver = "seat_handed_over";
 
+    /// <summary>A model run's summary.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what a consultation cost and how it ended, with no prompt or reply.</para>
+    /// <para>When to use: When it is written or searched for.</para>
+    /// <para>Expected outcome: <c>consultation</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string Consultation = "consultation";
+
     /// <summary>A match ended by its victory rule.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the result with each seat's place and tally.</para>

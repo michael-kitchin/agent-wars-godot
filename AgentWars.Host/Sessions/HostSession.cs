@@ -237,6 +237,9 @@ public sealed class HostSession
         _consultations = new AiConsultations(commanders, match, _queue.PostAsync, roster, options.Time);
         _battling = new BattleConsultations(match, roster, _queue.PostAsync, CommanderPool.ModelDeadline, options.Time);
         _keeper = new SessionKeeper(match, roster, _battling, store);
+        var consultRecords = new ConsultRecords();
+        roster.Log = consultRecords;
+        _keeper.Recorder.Consults = consultRecords;
         SessionRestore.Apply(match, roster, _battling);
         var optionRequests = new OptionRequests(match, options.HostSeat, _keeper);
         _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
