@@ -210,6 +210,61 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal(0L, Scalar(path, "SELECT COUNT(*) FROM pragma_table_info('seats') WHERE name = 'stand_in'"));
     }
 
+    /// <summary>A failure on the last statement of the upgrade undoes the columns that the earlier statements added.</summary>
+    [Fact]
+    public void AFailureOnTheLastStatementUndoesTheEarlierColumns()
+    {
+        string path = FormatEightSample.Create(_folder.Path);
+        Run(path, "ALTER TABLE side_messages ADD COLUMN to_stand_in INTEGER NOT NULL DEFAULT 0");
+
+        Assert.Throws<MatchStorageException>(() => MatchFile.OpenWrite(path));
+
+        Assert.Equal(
+            (8L, 0L, 0L),
+            ((long)Scalar(path, "PRAGMA user_version")!, (long)Scalar(path, "SELECT COUNT(*) FROM pragma_table_info('seats') WHERE name = 'stand_in'")!, (long)Scalar(path, "SELECT COUNT(*) FROM pragma_table_info('side_messages') WHERE name = 'from_stand_in'")!));
+    }
+
+    /// <summary>A failure on the first statement of the upgrade leaves version 8 too.</summary>
+    [Fact]
+    public void AFailureOnTheFirstStatementLeavesVersionEight()
+    {
+        string path = FormatEightSample.Create(_folder.Path);
+        Run(path, "ALTER TABLE seats ADD COLUMN stand_in INTEGER NOT NULL DEFAULT 0");
+
+        Assert.Throws<MatchStorageException>(() => MatchFile.OpenWrite(path));
+
+        Assert.Equal(8L, Scalar(path, "PRAGMA user_version"));
+    }
+
+    /// <summary>A file that already lies in the matches folder is upgraded where it lies, and no copy is made.</summary>
+    [Fact]
+    public async Task AFileInTheMatchesFolderIsUpgradedInPlaceWithNoCopy()
+    {
+        string matches = Directory.CreateDirectory(Path.Combine(_folder.Path, "matches")).FullName;
+        string original = FormatEightSample.Create(matches);
+
+        string prepared = await MatchFileCopy.PrepareAsync(original, matches, TestContext.Current.CancellationToken);
+        MatchFile.OpenWrite(prepared).Dispose();
+
+        Assert.Equal((original, 1, 9L), (prepared, Directory.GetFiles(matches).Length, Scalar(original, "PRAGMA user_version")));
+    }
+
+    /// <summary>A version 7 file from outside is refused by the copy, which leaves nothing in the matches folder and the original as it was.</summary>
+    [Fact]
+    public async Task AVersionSevenFileFromOutsideIsRefusedByTheCopyAndLeavesNothing()
+    {
+        string original = FormatEightSample.Create(Directory.CreateDirectory(Path.Combine(_folder.Path, "outside")).FullName);
+        Run(original, "PRAGMA user_version=7");
+        string before = HashOf(original);
+        string matches = Path.Combine(_folder.Path, "matches");
+
+        MatchStorageException refused = await Assert.ThrowsAsync<MatchStorageException>(() => MatchFileCopy.PrepareAsync(original, matches, TestContext.Current.CancellationToken));
+
+        Assert.Equal(
+            (MatchFileProblem.OtherVersion, before, 0),
+            (refused.Problem, HashOf(original), Directory.Exists(matches) ? Directory.GetFiles(matches).Length : 0));
+    }
+
     /// <summary>A sample outside the matches folder stays byte for byte the same when it is loaded.</summary>
     [Fact]
     public async Task ASampleOutsideTheMatchesFolderStaysTheSameAfterALoad()

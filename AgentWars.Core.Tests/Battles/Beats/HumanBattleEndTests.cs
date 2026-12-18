@@ -11,7 +11,7 @@ namespace AgentWars.Core.Tests.Battles.Beats;
 
 /// <summary>Tests how a battle between two humans ends.</summary>
 /// <remarks>
-/// <para>Purpose: Proves that such a battle has no quiet ending, ignores the AI-only limit, and ends by a wiped side, both exits or its own limit.</para>
+/// <para>Purpose: Proves that such a battle has no quiet ending, ignores the AI-only limit, and ends by a wiped side, an exit by either player or its own limit.</para>
 /// <para>When to use: Run it after a change to <see cref="AiOnlyBeat.Finish"/> or to the settings of battles.</para>
 /// <para>Expected outcome: Each test passes. Each asserts one outcome.</para>
 /// <para>Exceptions: None.</para>
@@ -100,10 +100,15 @@ public sealed class HumanBattleEndTests
     public void BothPlayersLeavingEndsTheBattle() =>
         Assert.Equal(BattleEndReason.Exit, Play(Start(1, 0, 30, 50, Apart()), Leave(), Leave()).Battle.EndReason);
 
-    /// <summary>One player leaving ends nothing.</summary>
+    /// <summary>One player leaving ends the battle for both.</summary>
     [Fact]
-    public void OnePlayerLeavingDoesNotEndTheBattle() =>
-        Assert.Null(Play(Start(1, 0, 30, 50, Apart()), Leave(), BeatOrders.None).Battle.EndReason);
+    public void OnePlayerLeavingEndsTheBattle() =>
+        Assert.Equal(BattleEndReason.Exit, Play(Start(1, 0, 30, 50, Apart()), Leave(), BeatOrders.None).Battle.EndReason);
+
+    /// <summary>The other player leaving ends it too.</summary>
+    [Fact]
+    public void TheOpposingPlayerLeavingEndsTheBattle() =>
+        Assert.Equal(BattleEndReason.Exit, Play(Start(1, 0, 30, 50, Apart()), BeatOrders.None, Leave()).Battle.EndReason);
 
     /// <summary>A wiped side ends the battle.</summary>
     [Fact]
