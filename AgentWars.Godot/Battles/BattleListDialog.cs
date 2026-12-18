@@ -1,6 +1,7 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Battles.Entry;
+using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
 using Godot;
 
@@ -115,7 +116,7 @@ internal sealed partial class BattleListDialog : ModalDialog
             _table.AddChild(radio);
             _table.AddChild(new Label { Text = row.Code });
             _table.AddChild(new Label { Text = row.Yours });
-            _table.AddChild(new Label { Text = row.Enemy + "\n" + row.EnemySummary });
+            _table.AddChild(EnemyCell(row));
         }
 
         if (model.WorldMapHeading is { } heading)
@@ -130,6 +131,30 @@ internal sealed partial class BattleListDialog : ModalDialog
         _fight.Disabled = true;
         Open();
         _ignore.GrabFocus();
+    }
+
+    /// <summary>Builds the Enemy cell: the owner's colored dot, the name and the unit summary.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's list shows a dot in the owner's map color before the enemy's name. A side with no known owner gets the reference's fallback color.</para>
+    /// <para>When to use: For each row of <see cref="Offer"/>.</para>
+    /// <para>Expected outcome: A cell with the dot and name on one line and the summary under it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row.</param>
+    private static VBoxContainer EnemyCell(BattleListRow row)
+    {
+        var dot = new Panel { CustomMinimumSize = new Vector2(10f, 10f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var box = new StyleBoxFlat { BgColor = row.EnemyOwner is { } owner ? ChromeTheme.ToColor(SeatPalettes.Of(owner).Map) : new Color("9D174D") };
+        box.SetCornerRadiusAll(5);
+        dot.AddThemeStyleboxOverride("panel", box);
+        var line = new HBoxContainer();
+        line.AddThemeConstantOverride("separation", 6);
+        line.AddChild(dot);
+        line.AddChild(new Label { Text = row.Enemy });
+        var cell = new VBoxContainer();
+        cell.AddChild(line);
+        cell.AddChild(new Label { Text = row.EnemySummary });
+        return cell;
     }
 
     /// <summary>Whether a list is open and waits for an answer.</summary>

@@ -70,3 +70,4 @@
 | Try the feature | Agent (sonnet) | The offer switch is connected before the game menu is built. | The menu took a null switch, so its tick stayed disabled for every played seat. |
 | Try the feature | Agent (sonnet) | The battle marker layer sits just above the build markers and below the minimap, chat panel, popups and toast. | It was added last, so the magnifier drew over the minimap and the other chrome, while the build markers already sit under them. |
 | Try the feature | Agent (sonnet) | When a battle ends, the header takes the final view, so its counts match the result window. | The header kept the last played view and read, for example, "60 Human" under "You win!". |
+| Try the feature | Agent (sonnet) | The Tactical Battles list shows the enemy owner's colored dot before its name, as the reference and the element document say. | The list drew the name and summary but never used the owner it had already found. |
