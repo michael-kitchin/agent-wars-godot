@@ -211,5 +211,6 @@ public sealed class ReadyStateTests
         Assert.Equal(ConsoleTab.Command, building.Observing(true).Selected);
         Assert.Same(ConsoleState.Start.Observing(false), ConsoleState.Start);
         Assert.Equal("3 queued for turn 7", ConsoleState.OrdersSubtitle(3, 7));
+        Assert.Equal("2 queued for beat 3", ConsoleState.OrdersSubtitle(2, 7, 3));
     }
 }

@@ -536,7 +536,7 @@ internal sealed partial class MatchChrome : Control
 
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
         _panels.ShowRows(_map, _view, _atlas ?? FlagAtlas.Load(_map), _theater);
-        _console.Show(_viewer is null, OrderRows.CountOf(_panels.Groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+        _console.Show(_viewer is null, OrderRows.CountOf(_panels.Groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length, _theater?.Battle?.Planning.View.Beat);
         if (IsReplay)
         {
             _console.AutoAdvance.Visible = false;
