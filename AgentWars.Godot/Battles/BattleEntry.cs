@@ -58,6 +58,7 @@ internal sealed class BattleEntry : IDisposable
         _layer.ScreenOf = parts.World.ScreenOf;
         _layer.RightEdge = parts.Chrome.ConsoleLeft;
         parts.Chrome.AddChild(_layer);
+        parts.Chrome.MoveChild(_layer, parts.Chrome.Markers.GetIndex() + 1);
         _layer.Pressed += Press;
         parts.Chrome.Ends.BattleList.Answered += Answer;
     }
