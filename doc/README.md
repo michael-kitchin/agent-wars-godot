@@ -105,7 +105,7 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `devleopment-plan-v3.4.md` (historical) | [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md) | Done |
 | `combat-rules-v3.md` | [combat-rules-v4.md](combat-rules-v4.md) | Done |
 | `ux-specification.md` | [ux-specification.md](ux-specification.md), with the screen inventory and the multiplayer surfaces | Done (G1), and kept current |
-| `ux/` (33 element documents) | `ux/`, translated to Godot terms, each one just before its screen is built. 16 were written in G4.1, the replay panel's in G4.5, and 12 in G4.2 | G4, and G5 for the three tactical battle documents (the battle controls are written) |
+| `ux/` (33 element documents) | `ux/`, translated to Godot terms, each one just before its screen is built. 16 were written in G4.1, the replay panel's in G4.5, and 12 in G4.2 | G4, and G5 for the three tactical battle documents (written) |
 | `ui-style-guide.md` | [ui-style-guide.md](ui-style-guide.md) | Done (G4.1) |
 | `naming-conventions.md` and `naming-conventions-contract-v1.md` | [naming-conventions.md](naming-conventions.md), one C# naming contract, checked by `AgentWars.Guardrails.Tests` | Done (G2.2) |
 | `terrain-pipeline.md` | [terrain-pipeline.md](terrain-pipeline.md), without the Electron parts | Done (G2.2) |

@@ -56,7 +56,7 @@ Closed, open with the blocks, open with the empty sentence. The dialog redraws a
 
 ## Strategic and Tactical Differences
 
-The charts show the strategic match. A battle's losses and captures show in the record of the turn after it ([match-statistics.md](../match-statistics.md), Differences From the Reference).
+The charts show the strategic match, also when they are opened during a battle. A battle's losses and captures show in the record of the turn after it ([match-statistics.md](../match-statistics.md), Differences From the Reference).
 
 ## Several Humans
 

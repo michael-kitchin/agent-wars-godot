@@ -77,11 +77,11 @@ One interaction mode at a time. A mode owns the keyboard and pointer until it en
 | Strategic planning | Select, give orders, build, hire, message, mark Ready | Lobby, Join, Playback, Battle | Waiting, Battle offer, Battle |
 | Waiting (Ready marked) | Look around, chat, take Ready back | Strategic planning | Strategic planning, Resolving |
 | Resolving | Look around; nothing else | Waiting | Battle offer, Playback |
-| Battle offer | Fight or let dice decide (the reference's Fight and Ignore) | Resolving | Battle, Playback |
-| Battle (playing) | Tactical planning and beats, Exit Battle | Battle offer, entry marker | Playback, Annihilation |
+| Battle offer | Fight or let dice decide (the reference's Fight and Ignore) | Resolving | Playback, and then Battle after Fight |
+| Battle (playing) | Tactical planning and beats, Exit Battle | Playback after a battle offer, entry marker | Strategic planning, Annihilation |
 | Battle (watching) | Look at another player's battle; no orders | Watch on the battle banner | The mode it came from |
-| Annihilation | Read the result, Exit Battle | Battle | Playback |
-| Playback | Watch this seat's resolution | Resolving, Battle | Strategic planning, Knocked out, Match over |
+| Annihilation | Read the result, Exit Battle | Battle | Strategic planning |
+| Playback | Watch this seat's resolution | Resolving, Battle offer | Strategic planning, Battle, Knocked out, Match over |
 | Knocked out | Read who knocked this seat out; watch the rest, or leave | Playback | Observe, Front screen |
 | Observe | Watch with no orders. Shows every side or one side's view, except while another human is still playing (see Knocked Out below) | Knocked out, an AI-only match | Match over |
 | Match over | Standings; charts and replay for every side | Playback, Observe | Front screen, Lobby (host) |
@@ -228,7 +228,7 @@ With no match in play, only This computer and About can be used. The options of 
 
 The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four tabs: General, Keys, "AI and keys" and About. The rows of General are on This computer, About is kept, and the two key tabs are left out. This section wins over the board.
 
-**Built so far:** the dialog with its three tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war and AI-to-AI messages, with AI-only battles, Beat limit and Sight cues as unavailable, and Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances and AI-to-AI messages while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The About tab shows the version, Godot's version and Open log folder. The dialog opens on Match in a match, and on This computer without one.
+**Built so far:** the dialog with its three tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war and AI-to-AI messages, with Sight cues as unavailable, and AI-only battles, Beat limit, Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances and AI-to-AI messages while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The About tab shows the version, Godot's version and Open log folder. The dialog opens on Match in a match, and on This computer without one.
 
 ### Build Tab
 

@@ -39,7 +39,13 @@ Folded or unfolded with another tab, and the tab showing. The log lasts the matc
 
 ## Strategic and Tactical Differences
 
-A battle that the player fights files its own entries: each beat's losses by cause under the tag "B{n}", the words that commanders speak in the battle under the same tag, and the end summary as a notice. The turn's own entry follows when the turn resolves, with "{units} destroyed in battle." for the strategic units that the battle destroyed, taken from the end notice.
+A battle adds entries with the tag "B" and the beat, such as "B2", in place of the turn:
+
+- **Each beat's losses by cause,** as a turn report, for a player who fights. A beat without losses adds none.
+- **The battle summary,** as a notice, when the player's battle ends ([tactical-battle-controls.md](tactical-battle-controls.md)).
+- **What a commander wrote in a battle between two AI sides,** as a message, one entry for each commander and beat. An AI commander writes nothing in a battle against a human.
+
+The next turn report names the strategic units that the battle destroyed: "{units} destroyed in battle."
 
 ## Several Humans
 

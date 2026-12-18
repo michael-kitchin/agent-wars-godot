@@ -193,4 +193,5 @@ The host writes the file at the start and after each resolved turn, so a draft o
 - **Who changes the options.** The reference's one human does. Here it is the host seat alone, because the options hold for everyone in the match.
 - **A talk round stores one seat at a time.** The reference stores a round in one transaction, so one failed write costs every seat its talk. Here it costs only that seat.
 - **Battle messages are in memory.** A human's drafts are still delivered when the turn resolves. Delivery at a beat, with the battle and beat on each line, waits until the match file can hold them.
+- **Readers see only that a line came from a battle.** The host marks such a line (`MessageLine.InBattle`) and names neither the battle nor the beat, because a client that does not see the hex is told the beat nowhere else. The chat shows the line with " (battle)" ([ux/chat-panel.md](ux/chat-panel.md)).
 - **No event table.** The reference records a `message_sent`, `stance_declared`, `agreement_recorded` and `agreement_decision` event. The port has no event table, and the match file holds the rows.

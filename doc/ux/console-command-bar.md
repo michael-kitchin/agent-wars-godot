@@ -31,15 +31,17 @@ The checkbox "Start the next turn when every commander is ready", above the butt
 
 ### Ready in a Battle
 
-While an observer watches a battle ([tactical-battle-controls.md](tactical-battle-controls.md)), the same button readies the next beat instead of the next turn:
+While a battle is on screen ([tactical-battle-controls.md](tactical-battle-controls.md)), the same button readies the next beat instead of the next turn:
 
 | State | Label | Pressed means |
 |---|---|---|
-| Planning, with no party planning | A check mark and "Ready" | Ask the host to resolve the beat on screen |
+| Planning, with no party planning | A check mark and "Ready" | Ask the host to resolve the beat on screen. A player who fights sends the orders drafted for the beat with it |
 | A party's commander card shows that it plans, or Ready was pressed for this beat | "AI: {mm:ss} (x{n})", where n counts the planning parties | Nothing. The button is disabled |
 | The battle opens, a beat plays back, or the result shows | A check mark and "Ready" | Nothing. The button is disabled |
 
-The ticked checkbox presses Ready once for each beat of each battle, without waiting for the commander cards, because the host waits for the commanders after the press. The turn's own automatic press stays quiet while a battle is on screen, and starts the first turn after it. A refusal returns the button to Ready only when the host says that the battle is over, the beat is stale or the request is invalid. Other refusals, such as one of a message, say nothing of the beat and leave the button as it is.
+A player cannot take the Ready of a beat back, as in the reference. After the player's press the button reads "Ready", disabled, as soon as no commander plans any more. When the rules refuse one of the drafted marches, a toast gives the reason and nothing is sent.
+
+The checkbox shows only to an observer. Ticked, it presses Ready once for each beat of each battle, without waiting for the commander cards, because the host waits for the commanders after the press. The turn's own automatic press stays quiet while a battle is on screen, and starts the first turn after it. A refusal returns the button to Ready only when the host says that the battle is over, the beat is stale or the request is invalid. Other refusals, such as one of a message, say nothing of the beat and leave the button as it is.
 
 ### Aim Buttons
 
@@ -66,7 +68,7 @@ Ready enabled, Ready disabled, waiting on commanders, Un-ready, and the aim stat
 
 ## Strategic and Tactical Differences
 
-On the world map Ready ends the turn. In a battle it readies the next beat, as above. For a player who fights, it sends the orders drafted for the beat and is disabled until the next beat arrives or the host refuses. The aim buttons show for a player's selection and not for an observer.
+On the world map Ready ends the turn. In a battle it readies the next beat, as above. The aim buttons show for a player's selection and not for an observer.
 
 ## Several Humans
 

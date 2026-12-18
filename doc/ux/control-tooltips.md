@@ -14,7 +14,7 @@ A tip shows whenever the pointer rests on the control, or keyboard focus arrives
 
 - One panel above everything, made once and reused, in Electron's style: the bar color, a one pixel border, a two pixel corner, 12 pixel type, padding of 6 by 8, and at most 320 pixels wide. It never takes the mouse.
 - The text is one sentence, letter for letter from Electron. A tip is lines of runs (plain, bold, muted, with an optional flag), which the hex tooltip uses too, with icons and a half-line gap ([hex-tooltips.md](hex-tooltips.md)).
-- Disabled placeholders say "{name} is not available in this version.": Help, the Players tab, the Replay button of a turn report, and the game menu's Save game, Load game, Playback, Charts, How to play and, for an observer, Offer tactical battles ([game-menu.md](game-menu.md)).
+- Disabled placeholders say "{name} is not available in this version.": Help, the Players tab, the Replay button of a turn report, and the game menu's Save game, Load game, Playback and How to play ([game-menu.md](game-menu.md)). Charts says so while it cannot open, and Offer tactical battles says so for an observer and in a match without battles for humans.
 - The top bar's readouts and the player's own chip show tips too, though they are not controls ([top-bar.md](top-bar.md)). An observer's AI chips show them as well.
 - Add another opponent shows "Up to N sides" while it is disabled, where N is the map's own limit, and Start game shows "At least 2 sides", "Each side needs a home" or "Two sides share a home".
 - The aim buttons give Aim while off and Stop while on. A greyed reticle gives its reason, and none when it has no reason.
@@ -57,7 +57,7 @@ Each client shows its own tips.
 
 - The tips of controls that this version does not build yet come with those controls.
 - The side-row buttons Pick a home at random and Remove this opponent keep tips of their own, which Electron does not have.
-- The tip of Exit Battle leaves out the reference's words on bringing back world-map orders, because an observer has none. The tip of the force bar leaves out the claim that both counts are exact, because a side with fog counts only the sub-units that it sees. Both wait until a human can fight.
+- The tip of Exit Battle leaves out the reference's words on bringing back world-map orders, because an observer has none. The tip of the force bar leaves out the claim that both counts are exact, because a side with fog counts only the sub-units that it sees. A player who fights a battle gets the reference's full Exit Battle sentence, its result dialog's Exit Battle tip, and the Fight, Ignore and battle marker tips, word for word (`BattleControlTips`).
 - Keyboard focus shows a tip only on controls that can take focus, and most buttons here do not.
 
 ## Open Questions

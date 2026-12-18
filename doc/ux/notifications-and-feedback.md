@@ -85,7 +85,14 @@ None.
 
 ## Strategic and Tactical Differences
 
-None until tactical battles exist.
+In a battle that the player fights, these show as toasts:
+
+- each beat's losses by cause, when the beat had any;
+- the host's reason for refusing a beat, a cargo edit or the start of a battle;
+- "Could not exit tactical battle." when the host refuses Exit Battle;
+- the battle summary, after the player's own Exit Battle.
+
+The losses and the summary are also filed in Reports ([reports-tab.md](reports-tab.md)). After the battle, the toast "AI planning is still running. Ready will unlock when it finishes." shows while the automatic Ready waits ([modes-and-transitions.md](modes-and-transitions.md)).
 
 ## Several Humans
 
@@ -111,7 +118,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 - **The message window closes only by its button or its timer.** The reference also hides it when the player selects a unit, opens the build popup, arms a target or enters a battle. The port has no such hook yet, and the window sits in the band over the map where those actions seldom need the pointer.
 - **A built-in commander's tab stays off.** The reference's no-model line, "No commander model is set.", is ported but never produced, because the host does not say that a seat was meant to have a model. The line for a failed consult is the same: the host has no such state. The sentences for a knocked-out side, a time-out and standing orders are used.
 - **Not in this battle and no units left in this battle** are not built as their own toasts. The host's refusal text shows as a toast instead.
-- **A battle's beat and end** show as toasts: each beat's losses by cause, the refusal text of a beat or an Exit, and the end summary after the player's own Exit. The same texts are filed in Reports ([reports-tab.md](reports-tab.md)).
+- **The battle summary is new,** by the user's decision ([tactical-battle-controls.md](tactical-battle-controls.md)). The reference shows nothing after Exit Battle.
 - **The window opens only after a turn has been played back,** so words that arrive during a playback wait for it to end. Words that arrive again with a restart of the feed, as for a client that connects late, never open it.
 - **The tabs say what a player may read.** A player sees every commander's broadcast and strategy note, the lines to their own side, and the lines between two AI sides, and the window filters nothing of what the host sent. Hovering a text in which a side code was replaced by a name shows the original. With several humans, the lines between one human and an AI side stay private to that human during the match, every human reads them once it ends, and an observer sees them ([../multiplayer-v1.md](../multiplayer-v1.md)).
 - **The flag is the seat's number badge** (`SeatBadge`), as on the top bar, and the megaphone is the system font's glyph.

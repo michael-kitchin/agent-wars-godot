@@ -63,7 +63,9 @@ None. The map surface receives the pointer. See [input-map.md](input-map.md).
 
 ## Strategic and Tactical Differences
 
-Only strategic overlays are built.
+A battle that the player fights draws the same overlays on its own map: the lines of the orders, the hover preview, the reach outline while aiming, and the mark on a cell that a march cannot reach.
+
+A march shows a solid line for this beat and a dashed one, along the planned way, for the beats after it. Units of one stack that march to different cells each show their own line.
 
 ## Several Humans
 

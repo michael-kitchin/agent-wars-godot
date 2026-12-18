@@ -29,7 +29,7 @@ A popup under the button, 250 px wide, in the panel colors with a 1 px border, i
 
 New game…, Save game…, Load game…, How to play and Quit have a 16 px icon of the reference's own paths before the label, 10 px from it, in the label's color, and dimmed with the label when the entry is disabled. Leave match is new and has none, and the checkboxes show their box.
 
-Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…, Leave match and Quit work. The other entries are shown in their place and are disabled, and their tip reads "{name} is not available in this version."
+Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…, Charts…, Offer tactical battles, Leave match and Quit work. The other entries are shown in their place and are disabled, and their tip reads "{name} is not available in this version."
 
 ## Inputs and Responses
 
@@ -40,6 +40,8 @@ Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…
 - Leave match ends the match and opens the new-game screen, with its choices kept. While a match runs it first asks "Leave this match?" with the sentence "The match ends and cannot be opened again in this version." and the buttons "Leave match" and "Cancel". A match that is over leaves without a question.
 - Quit closes the program. While a match runs it asks "Quit Agent Wars?" with the same sentence and the buttons "Quit" and "Cancel".
 - New game… is disabled while the panel is open, and its tip then reads "The new-game screen is already open."
+- Offer tactical battles flips on a click and is kept in the settings file for the next run. It is ticked at first. With the tick off, Ready skips the Fight or Ignore list and resolves every melee as Ignore does. The battle markers show either way ([tactical-battles-list.md](tactical-battles-list.md), [tactical-entry-markers.md](tactical-entry-markers.md)).
+- For an observer, and in a match without battles for humans, such as one started with `battles=off`, Offer tactical battles is disabled, and its tip is that of an entry that is not available.
 - A disabled entry shows its tip and does nothing.
 
 ### Keyboard
@@ -77,7 +79,7 @@ Leave match leaves for this client only. The question's sentence will change wit
 - **Leave match is new.** The reference has no such entry, because its matches can be loaded again. It goes to the new-game screen with its choices kept, not to the title screen, because the reference has no title screen and starts every match from its new-game screen.
 - **New game… stays enabled while a turn resolves.** The reference disables it while its Ready request runs, with the tip "New game is available again once this turn or beat finishes resolving.", because its window waits for the resolution. Here the host resolves on its own, and the new-game screen opens over the match without touching it.
 - **The questions are new.** The reference asks nothing at Start over a match, Leave or Quit, because its matches can be loaded again. A match in this version cannot be opened again until the core's work on saving (G3.8) and the screens for loading (G4.3) exist.
-- **Not built yet.** Save game, Load game, Playback and How to play are disabled. Charts… works while a match is loaded and no dialog that needs a choice is open ([charts-dialog.md](charts-dialog.md)). Offer tactical battles works for a played seat in a match that allows battles with humans: it is ticked at first, flips on a click, and is kept in the settings file for the next run. With the tick off, Ready skips the Fight or Ignore list and resolves every melee as Ignore does, and the markers still show ([tactical-battles-list.md](tactical-battles-list.md)). For an observer, or when the launch option `battles=off` is given, it stays disabled with the usual tip.
+- **Not built yet.** Save game, Load game, Playback and How to play are disabled. Charts… works while a match is loaded and no dialog that needs a choice is open ([charts-dialog.md](charts-dialog.md)).
 - **Escape leaves no focus on the button.** The reference gives focus back to the button. The top bar's buttons take no focus here, so that the arrow keys keep panning the map.
 - **No menu on the new-game screen.** The reference's menu opens there too, with New game… disabled. Here that screen's bar has Back in the menu button's place, and every entry that would work there, Settings and Watch a recording…, has its own button on the bar.
 

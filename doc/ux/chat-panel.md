@@ -52,7 +52,9 @@ Folded, unfolded and the slide between them. Hidden. Can send, or read only. A t
 
 ## Strategic and Tactical Differences
 
-A message that a seat writes while a battle is on is delivered with the turn's other messages when the turn resolves. A reader sees the line with " (battle)" after the recipient when the host marks it as written in a battle. The mark carries no battle or beat.
+A line that the host marks as written in a battle shows " (battle)" after the recipient. The mark carries no battle or beat. Only commanders in a battle between two AI sides write such lines, because an AI commander talks to nobody in a battle against a human ([commander-messages.md](../commander-messages.md)).
+
+A message that a player writes while a battle is on is delivered with the turn's other messages when the turn resolves, and has no mark.
 
 ## Several Humans
 
@@ -77,7 +79,7 @@ Each client shows the lines that the host sent its own seat: Public, its own lin
 - **Disabled controls while Ready.** The reference's host accepts edits then. This host refuses them, so the panel disables the controls and says why.
 - **The history shows the lines the host sends this seat,** not every line of the match, so a line between another human and an AI side is not in it.
 - **Names carry the numbered flag,** also in the staged lines and the history. The reference's chat names only the human with a flag.
-- **A message that the player writes during a battle has no mark and goes out when the turn resolves.** The reference sends it with the beat. A line that a reader gets carries the " (battle)" mark.
+- **A message that the player writes during a battle has no mark and goes out when the turn resolves.** The reference sends it with the beat and marks it. The host does not deliver a player's messages at a beat until the match file can hold a battle's messages.
 - **The default width ignores the terrain legend** beside the minimap. The reference starts the free space past the legend while it is open. Here the panel keeps one width when the legend opens.
 - **Keyboard order** is not built. The controls take no focus ring.
 - **The staged lines scroll past 120 px** at any height. The reference lets them grow until the player drags a height. Six drafts would otherwise push the bar toward the top bar on a short window.

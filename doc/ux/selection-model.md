@@ -66,7 +66,7 @@ The gesture rules are decided by `MapGesture` in `AgentWars.Presentation`, with 
 
 ## Strategic and Tactical Differences
 
-The strategic map and the battle map of a battle that the player fights use these rules, with one change: a click outside the battle area shows an error toast.
+The strategic map and the battle map of a battle that the player fights use these rules, with one change: a double-click outside the battle area, with units selected and no aim, shows the toast "That hex is outside the active tactical battle." The battle's orders are described in [tactical-battle-controls.md](tactical-battle-controls.md).
 
 ## Several Humans
 
@@ -86,7 +86,6 @@ The strategic map and the battle map of a battle that the player fights use thes
 - **The player's own coin under the pointer has an outline.** Electron has no hover cue on a marker. Here a thin dark hairline with a light band outside it (`#1A1F28` at 70 percent, then `#FFF6D6`) surrounds the coins of a pile that holds at least one unit of the seat that plays. Enemy piles, last-seen markers and an observer's view get none, and it is hidden during a playback and while the pointer is over the interface. The user's decision (December 15, 2026).
 - **Build selection** follows the reference's click rules in `BuildSelection`: a plain click selects one build hex and opens its popup, and a second click closes it. Shift toggles hexes only while every selected hex and the clicked one are build hexes. Two or more selected hexes use [multi-hex-build-popup.md](multi-hex-build-popup.md), and one hex left or a lost hex returns to the single popup ([build-popup.md](build-popup.md)).
 - **Hire markers** select their hex like a plain click and never join a Shift selection. A hex that the seat can neither build on nor hire from leaves the selection when a view arrives.
-- **Selection in a battle** works as on the world map on the battle's cells. Orders for it are listed in [tactical-battle-controls.md](tactical-battle-controls.md).
 
 ## Open Questions
 

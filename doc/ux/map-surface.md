@@ -185,7 +185,7 @@ The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zo
 
 ## Strategic and Tactical Differences
 
-The strategic map and the battle map of an observed battle are built. The battle map has its own camera of the same kind, and a glide from the world camera brings it in. The world map stays loaded and covered while it shows.
+The strategic map and the battle map are built, for a battle that an observer watches and for one that a player fights. The battle map has its own camera of the same kind, and a glide from the world camera brings it in. The world map stays loaded and covered while it shows.
 
 ## Several Humans
 
@@ -273,7 +273,6 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - The map preview behind the new-game panel is built ([new-game-dialog.md](new-game-dialog.md)). The legend and the build markers are built ([terrain-legend.md](terrain-legend.md), [build-popup.md](build-popup.md)). The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - Place names keep clear of the hex codes, production labels and status icons, but not yet of the build markers, which can cover part of a name.
-- The tactical entry markers are built ([tactical-entry-markers.md](tactical-entry-markers.md)). The battle map of an observed match and of a player's battle is built.
 
 ## Open Questions
 

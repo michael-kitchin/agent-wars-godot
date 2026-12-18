@@ -59,9 +59,17 @@ The host allows observing only when no human seat is still playing. See [../mult
 
 A tactical battle, either between two AI sides watched by an observer of a match with AI-only battles on ([new-game-dialog.md](new-game-dialog.md)), or one that the player fights.
 
-An observer's client answers the host's offer at once. A player's client opens the Tactical Battles list ([tactical-battles-list.md](tactical-battles-list.md)) while the turn waits, and sends the choice. A player can also start a battle in planning from a marker ([tactical-entry-markers.md](tactical-entry-markers.md)). In both cases the turn that led to the battle plays on the world map first, the camera glides toward the battle's hex while the battle loads, and then the battle's own scene covers the world map. The reference opens a player's battle at once; see Known Deviations. The battle header takes the place of the top bar's sides, View as, readouts and date ([top-bar.md](top-bar.md)).
+A battle starts in one of three ways:
 
-Each beat plays back with its dice when it arrives. Ready, or the ticked checkbox "Start the next turn when every commander is ready", starts the next beat ([console-command-bar.md](console-command-bar.md)), and Exit Battle leaves the battle ([tactical-battle-controls.md](tactical-battle-controls.md)). When the battle ends, its result window may show, and then the world map comes back with the camera as it was. For a player, the result waits until the last beat has played, and after a battle that the player fought the game presses Ready for the player (below). A battle whose scene cannot be loaded or shown says "The battle could not be shown." and is left, so that the match goes on.
+- **Observer:** the client answers the host's offer at once.
+- **Player, after Ready:** the client opens the Tactical Battles list while the turn waits, and sends the choice ([tactical-battles-list.md](tactical-battles-list.md)).
+- **Player, in planning:** a click on a marker starts the battle ([tactical-entry-markers.md](tactical-entry-markers.md)).
+
+After an offer, the turn that led to the battle plays on the world map first. A battle from a marker has no turn to play. The camera then glides toward the battle's hex while the battle loads, and the battle's own scene covers the world map. The battle header takes the place of the top bar's sides, View as, readouts and date ([top-bar.md](top-bar.md)).
+
+Each beat plays back with its dice when it arrives. Ready starts the next beat, and so does an observer's ticked checkbox "Start the next turn when every commander is ready" ([console-command-bar.md](console-command-bar.md)). Exit Battle leaves the battle ([tactical-battle-controls.md](tactical-battle-controls.md)). When the battle ends, its result window may show, and then the world map comes back with the camera as it was. The result waits until the last beat has played. After a battle that the player fought, the game presses Ready for the player (The Ready After a Battle, below).
+
+A battle whose scene cannot be loaded or shown says "The battle could not be shown." and is left, so that the match goes on.
 
 The world map's views, the turn's report and toast, and the result of the match that arrive during a battle are held, and shown in order when it closes. An observer who views as a side that cannot see the battle's hex is switched to "All sides, no fog" while the battle shows, and goes back to that side when it closes. A side that sees the hex keeps its own fog. A seat that plays sees only the battle it fights, and its view never switches.
 
@@ -114,11 +122,21 @@ The new-game screen opens over the finished match in its result state ([new-game
 - Any way back to the lobby frees the match and the terrain. The lobby keeps the last choices.
 - Battle to Observe: the world map's camera and the View as choice are as they were before the battle, and the views held during it show in order.
 - Battle to the world map for a player: the camera, the selection and the map are as they were, the views held during the battle show in order, and Ready is pressed for the player.
+- Selection clears on knockout, on Observe and at the end of the match. The selection panel closes with it.
 
 ### The Ready After a Battle
 
-As in the reference, Ready is pressed for the player after every battle that the player fought, a battle chosen from the list included. The host lets AI sides plan only after the battle, so the press waits for the button to unlock: it is armed when the battle closes, and the toast "AI planning is still running. Ready will unlock when it finishes." tells the player. It is dropped, and nothing is pressed, when the match has ended or the connection closed, when the seat is out, when the shown turn is no longer the current one, when the seat is already Ready, when a battle offer is open, when the commanders wait for Start, and when the player has taken over by giving or cancelling an order, sending a message, changing a queue, or pressing Ready or Un-ready. It is pressed once. The rule is `AutomaticReady` in `AgentWars.Presentation` and `AutomaticReadyHost` runs it.
-- Selection clears on knockout, on Observe and at the end of the match. The selection panel closes with it.
+As in the reference, Ready is pressed for the player, once, after every battle that the player fought, a battle chosen from the list included. The host lets AI sides plan only after the battle, so the press waits until the button unlocks. The toast "AI planning is still running. Ready will unlock when it finishes." tells the player. When another battle of the same turn follows, the press waits for that one too.
+
+Nothing is pressed when:
+
+- the match has ended, the connection closed, or the seat is out;
+- the shown turn is no longer the current one;
+- the seat is already Ready, or a battle offer is open;
+- the button is disabled because the commanders wait for Start;
+- the player has taken over since the battle closed, by giving or cancelling an order, writing or cancelling a message, changing a build queue or a hire, or pressing Ready or Un-ready.
+
+After Exit, the list can offer the same hex again in the turn that this Ready resolves, because the sides still meet there. The reference does the same.
 
 ## States
 
@@ -134,7 +152,7 @@ Ready's states and the checkbox are described in [console-command-bar.md](consol
 
 ## Strategic and Tactical Differences
 
-Battle is the one tactical mode built, and only an observer enters it. A battle with a human party, the battle offer, annihilation, the replay of this client's own matches and the charts overlay come with later milestones.
+Battle is the one tactical mode. An observer and a player who fights enter it. The other modes belong to the strategic turn.
 
 ## Several Humans
 
@@ -157,11 +175,10 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the result screen** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
 - **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
-- **Not built yet.** The replay of the port's own matches with G4.3, a battle that a player watches without fighting it with the multiplayer milestone, and Join with G6. Battle is built for an observer, who answers nothing, and for a player, who answers the list or presses a marker ([tactical-battle-controls.md](tactical-battle-controls.md)).
+- **Not built yet.** The replay of the port's own matches with G4.3, a battle that a player watches without fighting it with the multiplayer milestone, and Join with G6.
 - **An observer's view turns to every side during a battle** when the side it views as cannot see the battle's hex, by the user's decision. The reference's battles have no fog, and a side that does not see the hex would otherwise watch an empty battle.
-
-- **The turn plays before a player's battle opens.** The reference opens the battle at once and plays the turn's world-map resolution afterwards. The port plays the turn on the world map first, because the host sends the battle before the turn's view and one rule for observers and players is simpler. The user decided this on December 17, 2026.
-- **The Ready after a battle waits for AI planning.** The reference presses Ready at once. The host here lets AI sides plan only after the battle, so the press waits for the button to unlock and says so in a toast.
+- **The turn plays before a battle from the list opens.** The reference opens the battle at once and plays the turn's world-map resolution afterwards. The port plays the turn on the world map first, by the user's decision of December 17, 2026. A battle from a marker opens at once here too.
+- **The Ready after a battle waits for AI planning,** by the user's decision that Ready is always pressed. The reference presses it at once. The host here lets AI sides plan only after the battle, so the press waits for the button to unlock and says so in a toast.
 - **The result waits until the last beat has played.** The reference shows the notice that a battle was won, lost or wiped out at once. The user decided this on December 17, 2026.
 
 ## Open Questions
@@ -170,4 +187,4 @@ None.
 
 ## Code Entry Points
 
-`GameClient`, `PlayedMatch`, `MatchStarter` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog`, `LobbyScreen` and `LobbyResult` in `AgentWars.Godot/Chrome`, `NewGameOverMatch` in `AgentWars.Godot/Play`, `MatchResults` in `AgentWars.Presentation/Panels`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`, `BattleHost` in `AgentWars.Godot/Battles`, and `HeldViews` and `ViewAsDuringBattle` in `AgentWars.Presentation/Battles`.
+`GameClient`, `PlayedMatch`, `MatchStarter` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog`, `LobbyScreen` and `LobbyResult` in `AgentWars.Godot/Chrome`, `NewGameOverMatch` in `AgentWars.Godot/Play`, `MatchResults` in `AgentWars.Presentation/Panels`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`, `BattleHost` and `BattleOpener` in `AgentWars.Godot/Battles`, `HeldViews` and `ViewAsDuringBattle` in `AgentWars.Presentation/Battles`, `AutomaticReady` and `BattleOpening` in `AgentWars.Presentation/Battles/Entry`, and `AutomaticReadyHost` in `AgentWars.Godot/Play`.

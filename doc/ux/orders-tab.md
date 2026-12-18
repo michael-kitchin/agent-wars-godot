@@ -8,7 +8,7 @@ Show which orders are queued, and let the player select a queued order's unit or
 
 ## Availability
 
-Shown on the console's Orders tab while the console is open, in Strategic planning, Waiting and Playback. While observing the tab is disabled, and a console on Orders moves to Command ([console.md](console.md)). It is absent in the lobby. In a battle that the player fights it lists the battle's own orders, with a row for each unit that has one, and cancelling works as on the world map. While this seat is Ready the rows can be selected, but cancelling is off.
+Shown on the console's Orders tab while the console is open, in Strategic planning, Waiting and Playback. While observing the tab is disabled, and a console on Orders moves to Command ([console.md](console.md)). It is absent in the lobby. While this seat is Ready the rows can be selected, but cancelling is off.
 
 ## Information Displayed
 
@@ -36,7 +36,7 @@ Empty group, group with rows, and row selected.
 
 ## Strategic and Tactical Differences
 
-Strategic only.
+In a battle that the player fights, the tab lists the battle's own orders in the same four groups, with the codes of the battle's cells. Cancelling works as on the world map, and is off from the press of Ready until the next beat. The world map's orders come back when the battle closes.
 
 ## Several Humans
 
@@ -51,6 +51,7 @@ Only this seat's orders are listed.
 
 ## Known Deviations
 
+None.
 
 ## Open Questions
 
