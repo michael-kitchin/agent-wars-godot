@@ -37,7 +37,7 @@ public sealed record CommanderSpeech
     /// <para>Expected outcome: Empty at the start.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableDictionary<(SeatId Seat, int Turn), ImmutableArray<SpokenMessage>> Lines { get; init; } = ImmutableDictionary<(SeatId Seat, int Turn), ImmutableArray<SpokenMessage>>.Empty;
+    public ImmutableDictionary<(SeatId Seat, int Turn, string Part), ImmutableArray<SpokenMessage>> Lines { get; init; } = ImmutableDictionary<(SeatId Seat, int Turn, string Part), ImmutableArray<SpokenMessage>>.Empty;
 
     /// <summary>Takes in a part of the broadcasts and strategy notes.</summary>
     /// <remarks>
@@ -53,11 +53,11 @@ public sealed record CommanderSpeech
     {
         ArgumentNullException.ThrowIfNull(words);
         ImmutableDictionary<(SeatId Seat, int Turn), SpokenWords> kept = isRestart ? Words.Clear() : Words;
-        SortedSet<(int Turn, int Seat)> touched = [];
+        SortedSet<(int Turn, int Seat, string Part)> touched = [];
         foreach (SpokenWords part in words)
         {
             kept = kept.SetItem((part.From, part.Turn), part);
-            touched.Add((part.Turn, part.From.Number));
+            touched.Add((part.Turn, part.From.Number, string.Empty));
         }
 
         return Taken(this with { Words = kept }, isRestart, touched);
@@ -76,13 +76,14 @@ public sealed record CommanderSpeech
     public SpeechTaken TakeMessages(bool isRestart, IEnumerable<SpokenMessage> messages)
     {
         ArgumentNullException.ThrowIfNull(messages);
-        ImmutableDictionary<(SeatId Seat, int Turn), ImmutableArray<SpokenMessage>> kept = isRestart ? Lines.Clear() : Lines;
-        SortedSet<(int Turn, int Seat)> touched = [];
+        ImmutableDictionary<(SeatId Seat, int Turn, string Part), ImmutableArray<SpokenMessage>> kept = isRestart ? Lines.Clear() : Lines;
+        SortedSet<(int Turn, int Seat, string Part)> touched = [];
         foreach (SpokenMessage message in messages)
         {
-            (SeatId From, int Turn) key = (message.From, message.Turn);
+            string part = PartOf(message);
+            (SeatId From, int Turn, string Part) key = (message.From, message.Turn, part);
             kept = kept.SetItem(key, kept.TryGetValue(key, out ImmutableArray<SpokenMessage> before) ? before.Add(message) : [message]);
-            touched.Add((message.Turn, message.From.Number));
+            touched.Add((message.Turn, message.From.Number, part));
         }
 
         return Taken(this with { Lines = kept }, isRestart, touched);
@@ -98,41 +99,59 @@ public sealed record CommanderSpeech
     /// <param name="seat">The commander's side.</param>
     /// <param name="turn">The turn.</param>
     /// <returns>The dispatch.</returns>
-    public CommanderDispatch Dispatch(SeatId seat, int turn)
+    public CommanderDispatch Dispatch(SeatId seat, int turn) => Dispatch(seat, turn, string.Empty);
+
+    /// <summary>Gives what one commander said in one turn or in one part of it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn's dispatch holds the broadcast, the strategy and the turn's messages. A battle part holds only the messages written in that battle at that beat.</para>
+    /// <para>When to use: When filing a commander's words in Reports.</para>
+    /// <para>Expected outcome: The dispatch. It has no prose when nothing was said.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The commander's seat.</param>
+    /// <param name="turn">The turn.</param>
+    /// <param name="part">The part's key, or empty for the turn.</param>
+    public CommanderDispatch Dispatch(SeatId seat, int turn, string part)
     {
-        Words.TryGetValue((seat, turn), out SpokenWords? words);
-        ImmutableArray<SpokenMessage> written = Lines.TryGetValue((seat, turn), out ImmutableArray<SpokenMessage> found) ? found : [];
+        SpokenWords? words = null;
+        if (part.Length == 0)
+        {
+            Words.TryGetValue((seat, turn), out words);
+        }
+
+        ImmutableArray<SpokenMessage> written = Lines.TryGetValue((seat, turn, part), out ImmutableArray<SpokenMessage> found) ? found : [];
         ImmutableArray<SpokenLine> lines = [.. written
             .Select(message => (message.To, Text: CommanderDispatch.Prose(message.Text)))
             .Where(row => row.Text is not null)
             .Select(row => new SpokenLine(row.To, row.Text!))];
-        return new CommanderDispatch(seat, turn, CommanderDispatch.Prose(words?.Broadcast), CommanderDispatch.Prose(words?.Strategy), lines);
+        SpokenMessage? first = written.IsDefaultOrEmpty ? null : written[0];
+        return new CommanderDispatch(seat, turn, CommanderDispatch.Prose(words?.Broadcast), CommanderDispatch.Prose(words?.Strategy), lines)
+        {
+            InBattle = part.Length > 0,
+            BattleId = first?.BattleId,
+            Beat = first?.Beat,
+        };
     }
 
-    /// <summary>Lists every dispatch that has prose.</summary>
+    /// <summary>Lists every dispatch with prose: each turn's, then each battle part's.</summary>
     /// <remarks>
-    /// <para>Purpose: The Reports tab and a late join read them all.</para>
-    /// <para>When to use: When a screen needs every turn.</para>
-    /// <para>Expected outcome: The dispatches, oldest turn first and then in side order.</para>
+    /// <para>Purpose: Rebuilds the Reports after a restart of a feed.</para>
+    /// <para>When to use: After a restart.</para>
+    /// <para>Expected outcome: Dispatches in the order of turn, seat and part.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <returns>The dispatches.</returns>
     public ImmutableArray<CommanderDispatch> All()
     {
-        SortedSet<(int Turn, int Seat)> keys = [.. Words.Keys.Select(key => (key.Turn, key.Seat.Number)), .. Lines.Keys.Select(key => (key.Turn, key.Seat.Number))];
-        return [.. keys.Select(key => Dispatch(new SeatId(key.Seat), key.Turn)).Where(dispatch => dispatch.HasProse)];
+        SortedSet<(int Turn, int Seat, string Part)> keys =
+        [
+            .. Words.Keys.Select(key => (key.Turn, key.Seat.Number, string.Empty)),
+            .. Lines.Keys.Select(key => (key.Turn, key.Seat.Number, key.Part)),
+        ];
+        return [.. keys.Select(key => Dispatch(new SeatId(key.Seat), key.Turn, key.Part)).Where(dispatch => dispatch.HasProse)];
     }
 
-    /// <summary>Builds a result for the touched keys.</summary>
-    /// <remarks>
-    /// <para>Purpose: News is what changed, never the history that a restart brings.</para>
-    /// <para>When to use: By the two Take methods.</para>
-    /// <para>Expected outcome: The result.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="next">The new store.</param>
-    /// <param name="isRestart">Whether the part was a restart.</param>
-    /// <param name="touched">The turns and sides that the part touched.</param>
-    /// <returns>The result.</returns>
-    private static SpeechTaken Taken(CommanderSpeech next, bool isRestart, SortedSet<(int Turn, int Seat)> touched) => new(next, isRestart ? [] : [.. touched.Select(key => next.Dispatch(new SeatId(key.Seat), key.Turn))]);
+    private static string PartOf(SpokenMessage message) =>
+        !message.InBattle ? string.Empty : message.BattleId is null || message.Beat is null ? "?" : string.Concat(message.BattleId, "#", message.Beat.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    private static SpeechTaken Taken(CommanderSpeech next, bool isRestart, SortedSet<(int Turn, int Seat, string Part)> touched) => new(next, isRestart ? [] : [.. touched.Select(key => next.Dispatch(new SeatId(key.Seat), key.Turn, key.Part))]);
 }

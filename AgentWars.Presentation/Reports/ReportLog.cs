@@ -51,6 +51,16 @@ public sealed record ReportLog
     /// <param name="turn">The turn, or null.</param>
     public static string Tag(int? turn) => turn is { } number ? string.Create(CultureInfo.InvariantCulture, $"T{number}") : string.Empty;
 
+    /// <summary>Gives the tag of a battle beat's entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's reports and its commanders' messages are filed under "B{n}", where a turn's have "T{n}".</para>
+    /// <para>When to use: When filing a beat's report or a battle message.</para>
+    /// <para>Expected outcome: "B" and the beat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="beat">The beat, from 1.</param>
+    public static string BeatTag(int beat) => string.Create(CultureInfo.InvariantCulture, $"B{beat}");
+
     /// <summary>Files a report.</summary>
     /// <remarks>
     /// <para>Purpose: The entry goes first and the oldest beyond 200 drop out. While the tab is open nothing counts as unread.</para>
@@ -82,12 +92,13 @@ public sealed record ReportLog
     /// <param name="speech">What the commander said.</param>
     /// <param name="turn">The turn the words belong to.</param>
     /// <param name="model">The commander's model name, or null.</param>
+    /// <param name="battlePart">The key of the battle part that the words belong to, or null for the turn's own entry. An entry is replaced only when its sender, turn and battle part are all equal.</param>
     /// <returns>The new log.</returns>
-    public ReportLog FileSpeech(string tag, SpeechReport speech, int turn, string? model)
+    public ReportLog FileSpeech(string tag, SpeechReport speech, int turn, string? model, string? battlePart = null)
     {
         ArgumentNullException.ThrowIfNull(tag);
         ArgumentNullException.ThrowIfNull(speech);
-        int at = Entries.ToList().FindIndex(entry => entry.Kind == ReportKind.Message && entry.Sender == speech.Sender && entry.Turn == turn);
+        int at = Entries.ToList().FindIndex(entry => entry.Kind == ReportKind.Message && entry.Sender == speech.Sender && entry.Turn == turn && string.Equals(entry.BattlePart, battlePart, StringComparison.Ordinal));
         if (at >= 0 && string.Equals(Entries[at].Speech?.AsText(), speech.AsText(), StringComparison.Ordinal) && string.Equals(Entries[at].Model, model, StringComparison.Ordinal))
         {
             return this;
@@ -95,7 +106,7 @@ public sealed record ReportLog
 
         ImmutableArray<ReportEntry> others = at >= 0 ? Entries.RemoveAt(at) : Entries;
         int number = Latest + 1;
-        var entry = new ReportEntry(number, ReportKind.Message, tag, ReportText.Plain(speech.AsText()), speech.Sender) { Speech = speech, Model = model, Turn = turn };
+        var entry = new ReportEntry(number, ReportKind.Message, tag, ReportText.Plain(speech.AsText()), speech.Sender) { Speech = speech, Model = model, Turn = turn, BattlePart = battlePart };
         return this with { Entries = [entry, .. others.Take(MaxEntries - 1)], Latest = number, ReadThrough = IsOpen ? number : ReadThrough };
     }
 

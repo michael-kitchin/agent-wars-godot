@@ -202,7 +202,7 @@ internal sealed class MatchMessages : IDisposable
                 taken = Speech.TakeWords(words.IsRestart, words.Lines.Select(line => new SpokenWords(line.From, line.TurnNumber, line.Broadcast, line.Strategy)));
                 break;
             case MessagesArrived messages:
-                taken = Speech.TakeMessages(messages.IsRestart, messages.Messages.Where(line => line.To is not null).Select(line => new SpokenMessage(line.From, line.To!.Value, line.TurnNumber, line.Text)));
+                taken = Speech.TakeMessages(messages.IsRestart, messages.Messages.Where(line => line.To is not null).Select(line => new SpokenMessage(line.From, line.To!.Value, line.TurnNumber, line.Text) { InBattle = line.InBattle }));
                 break;
             default:
                 return;

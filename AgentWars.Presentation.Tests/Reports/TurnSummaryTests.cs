@@ -272,4 +272,17 @@ public sealed class TurnSummaryTests
             Assert.StartsWith(viewer == 2 ? "You are out of the match." : $"{name} is out of the match.", notice, StringComparison.Ordinal);
         }
     }
+
+    /// <summary>The units a battle destroyed read in their owner's section, and a report with only that line still shows.</summary>
+    [Fact]
+    public void UnitsDestroyedInABattleReadInTheirOwnersSectionAndAloneStillShow()
+    {
+        TurnSummaryContext context = Context() with { DestroyedInBattle = [(Owner.Of(new SeatId(1)), "Unit A destroyed in battle."), (Owner.Of(new SeatId(2)), "Unit B destroyed in battle.")] };
+
+        ReportText summary = TurnSummary.Build(Quiet(), context)!;
+
+        Assert.Equal(["Your Losses", "Side 2 Losses"], summary.Sections.Select(section => section.Title));
+        Assert.Equal("Unit A destroyed in battle.", Assert.Single(summary.Sections[0].Lines).Text);
+        Assert.Null(TurnSummary.Build(Quiet(), Context()));
+    }
 }

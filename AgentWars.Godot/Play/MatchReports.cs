@@ -132,7 +132,7 @@ internal sealed class MatchReports
         ReportLog log = _log;
         foreach (CommanderDispatch dispatch in dispatches.Where(dispatch => dispatch.HasProse))
         {
-            log = log.FileSpeech(ReportLog.Tag(dispatch.Turn), SpeechReport.Build(dispatch, context.NameOf, context.Codes, context.Viewer), dispatch.Turn, context.ModelOf(dispatch.Seat));
+            log = log.FileSpeech(dispatch.Beat is { } beat ? ReportLog.BeatTag(beat) : ReportLog.Tag(dispatch.Turn), SpeechReport.Build(dispatch, context.NameOf, context.Codes, context.Viewer), dispatch.Turn, context.ModelOf(dispatch.Seat), dispatch.BattlePart);
         }
 
         if (!ReferenceEquals(log, _log) && _map is not null && _before is not null)

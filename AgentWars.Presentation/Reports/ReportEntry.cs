@@ -26,6 +26,15 @@ public sealed record ReportEntry(int Number, ReportKind Kind, string Tag, Report
     /// </remarks>
     public SpeechReport? Speech { get; init; }
 
+    /// <summary>The key of the battle part that a message entry belongs to, or null for a turn's entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: A commander's lines of a battle's beat are an entry of their own, apart from the turn's.</para>
+    /// <para>When to use: By <see cref="ReportLog.FileSpeech"/> when it looks for an entry to replace.</para>
+    /// <para>Expected outcome: Null for a turn's entry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? BattlePart { get; init; }
+
     /// <summary>The commander's model, as the entry was filed.</summary>
     /// <remarks>
     /// <para>Purpose: Electron shows it at the right of a Message entry.</para>

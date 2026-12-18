@@ -32,4 +32,13 @@ public sealed record TurnSummaryContext(
 
     /// <summary>The sentence about battles that nobody could see, or null.</summary>
     public string? UnseenBattles { get; init; }
+
+    /// <summary>The "{units} destroyed in battle." line of each owner whose strategic units a battle destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's end notice lists the strategic units that a battle destroyed, and the turn's report says so in each owner's section.</para>
+    /// <para>When to use: Fill it from <see cref="Core.Battles.DestroyedInBattleLine.ByOwner(IEnumerable{Core.Views.DestroyedBattleUnit})"/>.</para>
+    /// <para>Expected outcome: Empty by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<(Owner Owner, string Line)> DestroyedInBattle { get; init; } = [];
 }
