@@ -383,7 +383,7 @@ internal sealed class MatchSession
             return;
         }
 
-        _ = _line.Enqueue(send);
+        _ = _line.EnqueueAsync(send);
     }
 
     /// <summary>Raised when the player's own request is sent: an order or other edit, a message, Ready or Un-ready.</summary>

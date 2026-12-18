@@ -13,12 +13,11 @@ namespace AgentWars.Godot.Battles;
 /// <para>Expected outcome: Plain delegates.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Input">Gives the facts that decide whether the battle may open.</param>
 /// <param name="Enter">Takes the made scene and shows the first view. May throw.</param>
 /// <param name="Abort">Undoes the entry of a scene that could not be shown. The scene is null when it was not made.</param>
 /// <param name="Close">Closes the battle and gives the world map back.</param>
 /// <param name="Exit">Asks the host to exit the battle.</param>
-internal sealed record BattleOpenerHooks(Func<BattleView, BattleOpeningInput> Input, Action<BattleMap, BattleView> Enter, Action<BattleMap?> Abort, Action Close, Action Exit);
+internal sealed record BattleOpenerHooks(Action<BattleMap, BattleView> Enter, Action<BattleMap?> Abort, Action Close, Action Exit);
 
 /// <summary>Waits for a battle's turn and the world map, loads the battle's scene and opens it.</summary>
 /// <remarks>
@@ -41,6 +40,30 @@ internal sealed class BattleOpener(BattleHostParts parts, BattleLoading loading,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool Failed { get; private set; }
+
+    /// <summary>The turn of the newest world view that was released to the screen, or null when none was.</summary>
+    private int? _newestReleased;
+
+    /// <summary>Notes the turn of a world view that was released to the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle waits until the view of its turn was released.</para>
+    /// <para>When to use: For every view that leaves the queue and the holds.</para>
+    /// <para>Expected outcome: The newest turn is kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn of the view.</param>
+    public void Released(int turn) => _newestReleased = turn;
+
+    /// <summary>Gives the facts that decide whether a battle may open.</summary>
+    /// <remarks>
+    /// <para>Purpose: Feeds <see cref="BattleOpening"/>.</para>
+    /// <para>When to use: By the host's queue and by <see cref="Step"/>.</para>
+    /// <para>Expected outcome: The facts for the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The battle's first view.</param>
+    public BattleOpeningInput Input(BattleView view) =>
+        new(view.StrategicTurn, _newestReleased, parts.WorldBusy(), parts.MatchOver(), items.Any(item => item.Notice is { Ended: true }));
 
     /// <summary>Clears the failure when the battle closes.</summary>
     /// <remarks>
@@ -111,7 +134,7 @@ internal sealed class BattleOpener(BattleHostParts parts, BattleLoading loading,
             return;
         }
 
-        switch (BattleOpening.Decide(hooks.Input(view)))
+        switch (BattleOpening.Decide(Input(view)))
         {
             case BattleOpeningStep.Begin:
                 loading.Begin(view);

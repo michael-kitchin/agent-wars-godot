@@ -4,6 +4,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
+using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Battles.Entry;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Build;
@@ -92,6 +93,30 @@ internal sealed class BattleEntry : IDisposable
         _layer.SetMarkers(wanted);
     }
 
+    /// <summary>Answers or shows an offer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host waits for the answer. An observer's offer is answered at once, and so is a player's while the tick is off. Otherwise the list opens.</para>
+    /// <para>When to use: When the host offers battles.</para>
+    /// <para>Expected outcome: One answer now or after the player chose.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="offer">The offer.</param>
+    public void Take(BattleOffered offer)
+    {
+        if (_world.Observing)
+        {
+            _parts.Session.ChooseBattle(offer.TurnNumber, BattleOfferAnswer.For([.. offer.Offered.Select(row => row.Hex)], true));
+        }
+        else if (_parts.OfferOn())
+        {
+            Offer(offer);
+        }
+        else
+        {
+            _parts.Session.ChooseBattle(offer.TurnNumber, null);
+        }
+    }
+
     /// <summary>Shows the list for an offer.</summary>
     /// <remarks>
     /// <para>Purpose: The host waits for the answer, so the list opens at once. The Settings dialog closes when it opens.</para>
@@ -100,7 +125,7 @@ internal sealed class BattleEntry : IDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="offer">The offer.</param>
-    public void Offer(BattleOffered offer)
+    private void Offer(BattleOffered offer)
     {
         _offerTurn = offer.TurnNumber;
         _parts.Chrome.Options.Dialog.Close();

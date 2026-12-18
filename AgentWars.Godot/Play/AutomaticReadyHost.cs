@@ -17,7 +17,17 @@ namespace AgentWars.Godot.Play;
 /// <param name="CommandersWait">Whether the commanders wait for Start.</param>
 /// <param name="Press">Presses Ready for the turn, through the same method as a click.</param>
 /// <param name="Toast">Shows a toast.</param>
-internal sealed record AutomaticReadySources(Func<bool> MatchOver, Func<bool> Busy, Func<ReadyState?> Ready, Func<bool> CommandersWait, Action<int> Press, Action<string> Toast);
+internal sealed record AutomaticReadySources(Func<bool> MatchOver, Func<bool> Busy, Func<ReadyState?> Ready, Func<bool> CommandersWait, Action<int> Press, Action<string> Toast)
+{
+    /// <summary>Whether a battle offer is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press must not answer the list on the player's behalf.</para>
+    /// <para>When to use: Set by the match.</para>
+    /// <para>Expected outcome: Null means never.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool>? OfferOpen { get; init; }
+}
 
 /// <summary>Presses Ready for the player after a battle that the player fought.</summary>
 /// <remarks>
@@ -130,6 +140,7 @@ internal sealed class AutomaticReadyHost(AutomaticReadySources sources)
             TakenOver = _takenOver,
             ButtonPressable = ready is { IsEnabled: true, Press: ReadyPress.SendReady or ReadyPress.NextTurn },
             CommandersWait = sources.CommandersWait(),
+            OfferOpen = sources.OfferOpen?.Invoke() == true,
         };
         switch (_arm.Step(input))
         {

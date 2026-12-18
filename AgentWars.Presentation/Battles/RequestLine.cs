@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Battles;
 /// <remarks>
 /// <para>Purpose: A plain send starts a task for each request and keeps no order. A cargo edit must reach the host before the Ready that follows it, so the battle's requests wait in a line, and each starts only when the one before it has finished.</para>
 /// <para>When to use: One for each match, for the requests whose order matters. It does not run anything on a particular thread.</para>
-/// <para>Expected outcome: Requests run one at a time in the order of <see cref="Enqueue"/>. A send that fails is reported to the failure handler and never blocks the next one.</para>
+/// <para>Expected outcome: Requests run one at a time in the order of <see cref="EnqueueAsync"/>. A send that fails is reported to the failure handler and never blocks the next one.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="onFailure">Called with the exception of a send that failed, or null to ignore it.</param>
@@ -24,7 +24,7 @@ public sealed class RequestLine(Action<Exception>? onFailure = null)
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null send.</para>
     /// </remarks>
     /// <param name="send">Starts the send.</param>
-    public Task Enqueue(Func<Task> send)
+    public Task EnqueueAsync(Func<Task> send)
     {
         ArgumentNullException.ThrowIfNull(send);
         lock (_gate)
@@ -37,7 +37,7 @@ public sealed class RequestLine(Action<Exception>? onFailure = null)
     /// <summary>Waits for the earlier request and then runs this one.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the order and swallows failures after reporting them.</para>
-    /// <para>When to use: By <see cref="Enqueue"/>.</para>
+    /// <para>When to use: By <see cref="EnqueueAsync"/>.</para>
     /// <para>Expected outcome: Completes normally whether the send succeeded or not.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

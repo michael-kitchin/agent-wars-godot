@@ -25,7 +25,7 @@ namespace AgentWars.Godot.Battles;
 /// <para>Expected outcome: An observer watches a whole battle. A battle that cannot be drawn is left at once, so the host never waits for a client that shows nothing.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed partial class BattleHost : IDisposable
+internal sealed class BattleHost : IDisposable
 {
     /// <summary>What the match offers.</summary>
     private readonly BattleHostParts _parts;
@@ -74,9 +74,6 @@ internal sealed partial class BattleHost : IDisposable
     /// <summary>The part of the battle that belongs to a player who fights it.</summary>
     private readonly HumanBattle _human;
 
-    /// <summary>The turn of the newest world view that was released to the screen, or null when none was.</summary>
-    private int? _newestReleased;
-
     /// <summary>Whether this client sent Exit Battle.</summary>
     private bool _exitSent;
 
@@ -111,7 +108,7 @@ internal sealed partial class BattleHost : IDisposable
         _ending = new BattleEnding(parts, Close);
         _entry = new BattleEntry(parts, _world, () => Active);
         _wiring = new BattleWiring(parts, PressBeat, Exit);
-        _opener = new BattleOpener(parts, _loading, _items, new BattleOpenerHooks(OpeningInput, Enter, Abort, Close, Exit));
+        _opener = new BattleOpener(parts, _loading, _items, new BattleOpenerHooks(Enter, Abort, Close, Exit));
         _human = new HumanBattle(parts, _wiring, _world);
         _wiring.Listen();
         _wiring.SetReady(ReadyNow);
@@ -180,6 +177,59 @@ internal sealed partial class BattleHost : IDisposable
         _entry.Changed();
     }
 
+    /// <summary>Takes an offer or a battle update.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hands an offer to the entry, because the host waits for the answer, and queues a battle update behind the ones before it.</para>
+    /// <para>When to use: When one arrives.</para>
+    /// <para>Expected outcome: The offer is answered or shown. A notice without a view for a battle that goes on turns an observer's view to every side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">The update.</param>
+    public void Take(ClientUpdate update)
+    {
+        switch (update)
+        {
+            case BattleOffered offer:
+                _entry.Take(offer);
+                break;
+            case BattleArrived arrived:
+                _entry.Settled();
+                if (arrived.View is null && arrived.Notice is { Ended: false } && _world.Observing && _viewAs.OnNoticeOnly(_world.Viewer))
+                {
+                    _parts.Session.Observe(null);
+                }
+
+                _items.Add(arrived);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Tells whether a refusal belongs to a battle that this client has already left.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies <see cref="BattleRefusalRule"/>. A refused start request also ends the wait for it, and its text shows as a toast.</para>
+    /// <para>When to use: When the host refuses a request.</para>
+    /// <para>Expected outcome: True when the toast is not wanted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="refused">The refusal.</param>
+    public bool Refused(RequestRefused refused)
+    {
+        _entry.Settled();
+        bool notIn = refused.Reason == RejectionReason.NotInBattle;
+        bool beat = notIn || refused.Reason is RejectionReason.StaleTurn or RejectionReason.InvalidOrders;
+        BattleRefusal step = BattleRefusalRule.Of(notIn, beat, Active, _exitSent, _map is not null, _items.Any(item => item.Notice is { Ended: true }));
+        _pressed &= !step.GivesBackReady;
+        _exitSent &= !step.GivesBackExit;
+        if (step.GivesBackExit)
+        {
+            _parts.Chrome.Toast("Could not exit tactical battle.");
+        }
+
+        return step.Swallow;
+    }
+
     /// <summary>Queues a world view for playback, or keeps it while a battle is active.</summary>
     /// <remarks>
     /// <para>Purpose: A world view must not reach the world map while a battle covers it.</para>
@@ -194,7 +244,7 @@ internal sealed partial class BattleHost : IDisposable
         {
             Release(view);
         }
-        else if (_items.Count > 0 && !_loading.Running && _items[0].View is { } head && BattleOpening.Passes(OpeningInput(head), view.View.TurnNumber))
+        else if (_items.Count > 0 && !_loading.Running && _items[0].View is { } head && BattleOpening.Passes(_opener.Input(head), view.View.TurnNumber))
         {
             // The battle waits for its turn, so the turn plays first, after the views that are held.
             _holds.DrainViews();
@@ -225,13 +275,11 @@ internal sealed partial class BattleHost : IDisposable
     /// </remarks>
     public void Exit()
     {
-        if (_exitSent)
+        if (!_exitSent)
         {
-            return;
+            _exitSent = true;
+            _parts.Session.ExitBattle();
         }
-
-        _exitSent = true;
-        _parts.Session.ExitBattle();
     }
 
     /// <summary>Advances the sequence by one frame.</summary>
@@ -305,20 +353,9 @@ internal sealed partial class BattleHost : IDisposable
     /// <param name="view">The view.</param>
     private void Release(PlaybackRunner.PendingView view)
     {
-        _newestReleased = view.View.TurnNumber;
+        _opener.Released(view.View.TurnNumber);
         _parts.Release(view);
     }
-
-    /// <summary>Gives the facts that decide whether a battle may open.</summary>
-    /// <remarks>
-    /// <para>Purpose: Feeds <see cref="BattleOpening"/>.</para>
-    /// <para>When to use: By the opener.</para>
-    /// <para>Expected outcome: The facts for the battle.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="view">The battle's first view.</param>
-    private BattleOpeningInput OpeningInput(BattleView view) =>
-        new(view.StrategicTurn, _newestReleased, _parts.WorldBusy(), _parts.MatchOver(), _items.Any(item => item.Notice is { Ended: true }));
 
     /// <summary>Takes the made scene and shows the first view.</summary>
     /// <remarks>

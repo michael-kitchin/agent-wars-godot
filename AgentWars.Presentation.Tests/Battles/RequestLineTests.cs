@@ -19,13 +19,13 @@ public sealed class RequestLineTests
         List<string> events = [];
         var release = new TaskCompletionSource();
 
-        Task first = line.Enqueue(async () =>
+        Task first = line.EnqueueAsync(async () =>
         {
             events.Add("first starts");
             await release.Task;
             events.Add("first ends");
         });
-        Task second = line.Enqueue(() =>
+        Task second = line.EnqueueAsync(() =>
         {
             events.Add("second");
             return Task.CompletedTask;
@@ -47,8 +47,8 @@ public sealed class RequestLineTests
         var line = new RequestLine(exception => failures.Add(exception.Message));
         bool second = false;
 
-        await line.Enqueue(() => throw new InvalidOperationException("broken"));
-        await line.Enqueue(() =>
+        await line.EnqueueAsync(() => throw new InvalidOperationException("broken"));
+        await line.EnqueueAsync(() =>
         {
             second = true;
             return Task.CompletedTask;
