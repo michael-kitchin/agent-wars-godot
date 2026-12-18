@@ -91,7 +91,11 @@ public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFix
 
         MatchRecord[] records = [.. harness.Store.Steps.SelectMany(step => step.Records)];
         MatchRecord ended = Assert.Single(records, record => record.Type == RecordTypes.BattleEnded);
-        Assert.NotNull(((BattleEndedFacts)ended.Payload).Reason);
+        var facts = (BattleEndedFacts)ended.Payload;
+        Assert.NotNull(facts.Reason);
+        BattleUpdate told = await observer.WaitForAsync<BattleUpdate>(update => update.Notice?.Ended == true);
+        Assert.Equal(told.Notice!.EndReason, facts.Reason);
+        Assert.Equal(told.Notice.Winner, facts.Winner);
         Assert.Contains(records, record => record.Type == RecordTypes.TacticalResolution);
         Assert.Equal(records.Count(record => record.Type == RecordTypes.TacticalResolution), records.Select(record => record.Step).Where(key => key.Battle is not null).Distinct().Count());
     }

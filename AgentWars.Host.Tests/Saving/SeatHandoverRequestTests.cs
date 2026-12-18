@@ -111,6 +111,49 @@ public sealed class SeatHandoverRequestTests(MapFixture maps) : IClassFixture<Ma
         Assert.Null(harness.Match.State.Battle);
     }
 
+    /// <summary>A party is told when a handover changes the shape of its battle, within the same beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle screen reads the sides and the shape from the battle's view, so a view from before the handover would show the wrong ones until the next beat.</para>
+    /// <para>When to use: Run after a change to the broadcast of battles or to handovers.</para>
+    /// <para>Expected outcome: A second view of the same beat with the new shape and no playback.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AHandoverSendsAPartyTheNewShapeWithinTheBeat()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 2, hostSeat: 1, isLoaded: true, prepare: opening => Fighting(opening));
+        TestClient host = await harness.ConnectSeatedClientAsync(1);
+        BattleUpdate first = await host.WaitForAsync<BattleUpdate>(update => update.View?.Shape == BattleShape.TwoParty);
+
+        await host.SendAsync(new HandSeatToAiRequest(new SeatId(2)));
+        BattleUpdate changed = await host.WaitForAsync<BattleUpdate>(update => update.View?.Shape == BattleShape.WithHuman);
+
+        Assert.Equal(first.View!.Beat, changed.View!.Beat);
+        Assert.Null(changed.Playback);
+    }
+
+    /// <summary>A client that does not see the hex gets a second notice when a handover changes which side leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: The notice names the sides, and a person leads a battle against an AI side.</para>
+    /// <para>When to use: Run after a change to the broadcast of battles or to handovers.</para>
+    /// <para>Expected outcome: A notice with the other side as the lead, and never a view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AHandoverSendsANewNoticeToAClientThatDoesNotSeeTheHex()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HHHA", turnLimit: 2, hostSeat: 3, isLoaded: true, prepare: opening => Fighting(opening));
+        TestClient host = await harness.ConnectSeatedClientAsync(3);
+        BattleUpdate first = await host.WaitForAsync<BattleUpdate>(_ => true);
+        Assert.Equal(new SeatId(1), first.Notice?.Lead.Seat);
+
+        await host.SendAsync(new HandSeatToAiRequest(new SeatId(1)));
+        BattleUpdate changed = await host.WaitForAsync<BattleUpdate>(update => update.Notice?.Lead.Seat == new SeatId(2));
+
+        Assert.False(changed.Notice!.Ended);
+        Assert.All(host.Received.OfType<BattleUpdate>(), update => Assert.Null(update.View));
+    }
+
     private AgentWars.Core.State.MatchState Fighting(AgentWars.Core.State.MatchState opening)
     {
         var hex = BattleScenes.Hex(maps.Map);

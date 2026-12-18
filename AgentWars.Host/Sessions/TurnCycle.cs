@@ -431,7 +431,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         recorder.Add(key, RecordTypes.TacticalResolution, null, step.Playback ?? throw new InvalidOperationException("A resolved beat has a playback."));
         if (step.End is { } end && key.Battle is { } battle)
         {
-            recorder.Add(key, RecordTypes.BattleEnded, null, new BattleEndedFacts(battle, result.Battle.EndReason, end.Destroyed));
+            recorder.Add(key, RecordTypes.BattleEnded, null, new BattleEndedFacts(battle, result.Battle.EndReason, end.Destroyed, ResolvedBeat.WinnerOf(result.Battle)));
             recorder.MarkEnded(battle);
         }
     }

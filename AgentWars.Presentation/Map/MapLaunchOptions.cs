@@ -321,7 +321,7 @@ public sealed record MapLaunchOptions
     private static readonly string[] MatchClashes = ["map", "select", "battle", "busy"];
 
     /// <summary>The options that cannot be given with <c>recording=</c>.</summary>
-    private static readonly string[] RecordingClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches"];
+    private static readonly string[] RecordingClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches", "full-detail"];
 
     /// <summary>Lists the given options that clash with a mode.</summary>
     /// <remarks>

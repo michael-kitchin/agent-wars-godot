@@ -218,8 +218,8 @@ public sealed class MapLaunchOptionsTests
     [Fact]
     public void MatchOptionsClashWithARecording()
     {
-        MapLaunchOptions options = MapLaunchOptions.Parse(["recording=secret-name.agentwars", "match=global", "map=global", "select=831969fffffffff", "battle=831f9dfffffffff", "busy=http://127.0.0.1:1", "measure=m.json", "sides=3", "observe=on", "seed=1", "matches=x"]);
-        Assert.Equal(["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches"], options.Problems.Select(problem => problem.Split('\'')[1]));
+        MapLaunchOptions options = MapLaunchOptions.Parse(["recording=secret-name.agentwars", "match=global", "map=global", "select=831969fffffffff", "battle=831f9dfffffffff", "busy=http://127.0.0.1:1", "measure=m.json", "sides=3", "observe=on", "seed=1", "matches=x", "full-detail=on"]);
+        Assert.Equal(["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches", "full-detail"], options.Problems.Select(problem => problem.Split('\'')[1]));
         Assert.All(options.Problems, problem => Assert.DoesNotContain("secret-name", problem, StringComparison.Ordinal));
         Assert.Null(options.Match);
         Assert.Equal("secret-name.agentwars", options.Recording);

@@ -33,16 +33,26 @@ internal sealed record ResolvedBeat(BattleId Battle, int Beat, BeatPlayback Play
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
         ArgumentNullException.ThrowIfNull(playback);
-        Owner? winner = null;
-        if (after.EndReason == BattleEndReason.Elimination)
+        return new ResolvedBeat(before.Id, before.Beat, playback, after.EndReason, WinnerOf(after));
+    }
+
+    /// <summary>Says which side won a battle by elimination.</summary>
+    /// <remarks>
+    /// <para>Purpose: The notice to the clients and the match file's record of the end must name the same winner.</para>
+    /// <para>When to use: On the battle as the last beat left it.</para>
+    /// <para>Expected outcome: The only owner with sub-units left after an elimination, and null in every other case.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the battle is null.</para>
+    /// </remarks>
+    /// <param name="after">The battle after the beat.</param>
+    public static Owner? WinnerOf(Battle after)
+    {
+        ArgumentNullException.ThrowIfNull(after);
+        if (after.EndReason != BattleEndReason.Elimination)
         {
-            Owner[] left = [.. after.SubUnits.Select(unit => unit.Owner).Distinct()];
-            if (left.Length == 1)
-            {
-                winner = left[0];
-            }
+            return null;
         }
 
-        return new ResolvedBeat(before.Id, before.Beat, playback, after.EndReason, winner);
+        Owner[] left = [.. after.SubUnits.Select(unit => unit.Owner).Distinct()];
+        return left.Length == 1 ? left[0] : null;
     }
 }
