@@ -73,4 +73,13 @@ public static class SecureChannelSettings
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const int MaxHandshakes = 8;
+
+    /// <summary>How many handshakes run at once from one address.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps one stranger who opens silent connections from using all <see cref="MaxHandshakes"/> places.</para>
+    /// <para>When to use: By the code that accepts connections.</para>
+    /// <para>Expected outcome: Four. Another connection of the same address is closed at once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int MaxHandshakesPerAddress = 4;
 }

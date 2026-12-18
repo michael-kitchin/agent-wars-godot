@@ -316,7 +316,15 @@ The reasons are in `RejectionReason`. An order for another seat's unit and an or
 
   An encrypted stream allows one write at a time, so `SocketTransport` sends through a gate and flushes after each line.
 
-  The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat. A password and rejoin tokens come with play between machines ([multiplayer-v1.md](multiplayer-v1.md), Joining and Rejoining).
+  **Where it listens.** `SocketListener` takes a `ListenScope`: `ThisComputer` (the default, the IPv4 loopback address) or `EveryNetwork` (all interfaces, on IPv6 in dual mode when the system has IPv6). `ListenAddresses` is the one class that maps a scope to an address, so a test checks the choice without opening a socket, and no option or screen offers `EveryNetwork` yet. `SocketConnector` makes one attempt to a `HostAddress` (a name or IPv4 address with an optional port, or an IPv6 address in brackets, at most 255 characters); `ConnectionRetry` is the caller's own loop, and a failed handshake is never retried. `OwnAddresses` lists this computer's usable addresses, private IPv4 first, from its own interfaces only.
+
+  **Limits on what a stranger can cost.** Every byte from a socket is hostile:
+
+  - A line over the limit ends the connection before it is decoded (`SocketTransport` takes its first limit in its constructor and can raise it once, to 1 MB). `MessageCodec` refuses nesting deeper than 32 levels, which the largest legal view and order set stay well under (`MessageLimitTests`), and logs only the kind of a failure, because a JSON error can quote its input. No connection logs a whole exception.
+  - `SocketAccepting` runs each handshake in its own task, with at most 8 handshakes at once and 4 from one address (`HandshakeLimiter`, counting an IPv4 address, also in its mapped form, or the first 64 bits of an IPv6 address as one: `AddressGroup`). One failed connection never ends the loop, and a broken listener ends only the accepting: the match goes on with its players.
+  - `ClientConnection` slows a socket client that sends more than 40 requests a second (a token bucket with a burst of 400, `RequestRate`, on the session's clock), and stops reading from it while 32 requests or 2 MiB are read and not yet handled (`RequestBudget`). The session gives the room back after it handled each request. The client is never cut off for either. With at most 12 signed-in clients that stays under the 1,024 events of the session's queue. A client of the host's own process has neither limit.
+
+  The listener has no sign-in yet, so any local client may claim any vacant human seat. A password and rejoin tokens come with play between machines ([multiplayer-v1.md](multiplayer-v1.md), Joining and Rejoining).
 - **In-process.** It passes the same records through channels that have no limit. An in-process client that stops reading is not cut off, and its unread messages stay in memory.
 
 ---

@@ -96,8 +96,9 @@ internal sealed class TlsPair : IAsyncDisposable
     /// <para>Expected outcome: A connected pair.</para>
     /// </remarks>
     /// <param name="cancellationToken">Cancels the connect and the handshakes.</param>
+    /// <param name="hostLineLimit">The longest line that the host's end accepts at first.</param>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<TlsPair> CreateAsync(CancellationToken cancellationToken)
+    public static async Task<TlsPair> CreateAsync(CancellationToken cancellationToken, int hostLineLimit = SocketLimits.MaxLineBytes)
     {
         var listener = new SocketListener(0);
         HostCertificate certificate = HostCertificate.Create(TimeProvider.System);
@@ -107,7 +108,7 @@ internal sealed class TlsPair : IAsyncDisposable
         Task<SecureConnection> hosting = SecureChannel.AcceptAsync(accepted, certificate, TimeProvider.System, cancellationToken);
         SecureConnection raw = await SecureChannel.ConnectAsync(client, TimeProvider.System, cancellationToken);
         SecureConnection hostSide = await hosting;
-        return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide), new SocketTransport<ClientMessage, HostMessage>(raw), raw);
+        return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide, hostLineLimit), new SocketTransport<ClientMessage, HostMessage>(raw), raw);
     }
 
     /// <summary>Closes both ends, the listener and the certificate.</summary>

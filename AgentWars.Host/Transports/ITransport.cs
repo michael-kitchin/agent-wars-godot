@@ -37,4 +37,12 @@ public interface ITransport<in TOutgoing, TIncoming> : IAsyncDisposable
     /// <exception cref="IOException">The connection failed.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     Task<TIncoming?> ReceiveAsync(CancellationToken cancellationToken);
+
+    /// <summary>The size in bytes of the message that the last receive returned.</summary>
+    /// <remarks>
+    /// <para>Contract: Read from the receiving task right after a receive. A transport that does not measure its messages reports zero.</para>
+    /// <para>When to use: By the host, to bound how many bytes it has read from one client and not yet handled.</para>
+    /// <para>Expected outcome: The bytes on the wire, including the newline of a socket line.</para>
+    /// </remarks>
+    int LastReceivedBytes => 0;
 }

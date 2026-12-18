@@ -28,7 +28,7 @@ internal static class HostMatch
     /// <exception cref="MatchStorageException">The match file cannot be made.</exception>
     /// <exception cref="InvalidOperationException">The session rejected this process's own player, such as when a joiner had already claimed its seat.</exception>
     /// <exception cref="IOException">The session failed and closed this process's own player.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled, or the listener failed during the match.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<int> RunAsync(RunnerOptions options, CancellationToken cancellationToken)
     {
         GameLog.Debug("Hosting on port {0}", options.Port);

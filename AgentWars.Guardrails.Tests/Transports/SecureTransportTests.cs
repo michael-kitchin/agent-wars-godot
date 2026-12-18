@@ -91,7 +91,8 @@ public sealed class SecureTransportTests
     {
         string source = File.ReadAllText(RepositoryFiles.SourceFiles().Single(file => string.Equals(file.Relative, TransportFile, StringComparison.Ordinal)).Absolute);
 
-        Assert.Equal(["SecureConnection"], Constructors(source, "SocketTransport"));
+        // The second parameter is the first line limit of a connection that has not signed in, so it is still one constructor over a secure connection.
+        Assert.Equal(["SecureConnection,int"], Constructors(source, "SocketTransport"));
     }
 
     /// <summary>Checks the checks themselves.</summary>

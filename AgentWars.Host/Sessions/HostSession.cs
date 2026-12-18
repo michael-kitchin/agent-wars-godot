@@ -281,7 +281,7 @@ public sealed class HostSession
     {
         ArgumentNullException.ThrowIfNull(transport);
         GameLog.Debug("Attaching a client");
-        var client = new ClientConnection(transport, _queue.PostAsync) { IsLocal = local };
+        var client = new ClientConnection(transport, _queue.PostAsync, _time) { IsLocal = local };
         bool attached = false;
         try
         {
@@ -345,7 +345,12 @@ public sealed class HostSession
                     continue;
                 }
 
-                await HandleAsync(await _queue.ReadAsync(stop.Token).ConfigureAwait(false)).ConfigureAwait(false);
+                SessionEvent next = await _queue.ReadAsync(stop.Token).ConfigureAwait(false);
+                await HandleAsync(next).ConfigureAwait(false);
+                if (next is RequestReceived done)
+                {
+                    done.Client.Handled(done);
+                }
             }
 
             _feed.Flush();
@@ -400,6 +405,7 @@ public sealed class HostSession
             {
                 case RequestReceived { Request: ClaimSeatRequest or ObserveRequest } received:
                     _requests.Handle(received.Client, received.Request);
+                    received.Client.Handled(received);
                     if (_claims.SeatOf(received.Client) is not null || _observers.Contains(received.Client))
                     {
                         _feed.Flush();
@@ -410,6 +416,7 @@ public sealed class HostSession
                     break;
                 case RequestReceived refused:
                     refused.Client.Send(new RequestRejected(RejectionReason.StaleTurn, "The match is over."));
+                    refused.Client.Handled(refused);
                     break;
                 case ClientAttached or ClientDropped:
                     await HandleAsync(next).ConfigureAwait(false);

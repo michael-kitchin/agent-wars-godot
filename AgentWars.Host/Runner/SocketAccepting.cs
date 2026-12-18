@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 using AgentWars.Core.Logging;
 using AgentWars.Host.Protocol;
@@ -8,41 +9,43 @@ namespace AgentWars.Host.Runner;
 
 /// <summary>Accepts sockets, runs each handshake in its own task and attaches the finished connections to a session.</summary>
 /// <remarks>
-/// <para>Purpose: Keeps a client that is slow to finish its handshake from holding up the others, and keeps connections that have not finished from using up the host: no more than <see cref="SecureChannelSettings.MaxHandshakes"/> run at once, and each ends after <see cref="SecureChannelSettings.HandshakeTimeout"/>.</para>
+/// <para>Purpose: Keeps a client that is slow to finish its handshake from holding up the others, and keeps connections that have not finished from using up the host: no more than <see cref="SecureChannelSettings.MaxHandshakes"/> run at once, no more than <see cref="SecureChannelSettings.MaxHandshakesPerAddress"/> from one address, and each ends after <see cref="SecureChannelSettings.HandshakeTimeout"/>.</para>
 /// <para>When to use: By the host mode, for the length of a match.</para>
-/// <para>Expected outcome: A failed handshake closes only its own socket and logs one line with no address and no text of the peer.</para>
+/// <para>Expected outcome: A failed handshake or a connection that goes wrong closes only its own socket and logs one line with no address and no text of the peer. A broken listener ends only the accepting, and the match goes on.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal static class SocketAccepting
 {
     /// <summary>Accepts clients and attaches each one until the match ends.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps accepting for the whole match, so a seat can be reclaimed. If accepting itself fails, the error is logged by type and the match is cancelled, because nobody could join any more.</para>
+    /// <para>Purpose: Keeps accepting for the whole match, so a seat can be reclaimed. If the listener itself breaks, the error is logged by type and the loop ends, and the match goes on with the players that are already connected.</para>
     /// <para>When to use: Started by the host mode, which ignores the cancellation that ends it.</para>
-    /// <para>Expected outcome: It runs until the match ends or is cancelled, or accepting fails. The handshakes still running end with it.</para>
+    /// <para>Expected outcome: It runs until the match ends or is cancelled, or the listener breaks. The handshakes still running end with it, and <paramref name="stop"/> is never cancelled by this loop.</para>
     /// </remarks>
     /// <param name="listener">The listener.</param>
     /// <param name="certificate">The certificate of this run.</param>
     /// <param name="session">The session to attach clients to.</param>
-    /// <param name="stop">Ends the match if the listener fails, and tells this loop when the match is over.</param>
+    /// <param name="stop">Tells this loop when the match is over.</param>
     /// <exception cref="OperationCanceledException">The match ended or was cancelled.</exception>
     public static async Task AcceptAllAsync(SocketListener listener, HostCertificate certificate, HostSession session, CancellationTokenSource stop)
     {
         var running = new HashSet<Task>();
-        using var handshakes = new SemaphoreSlim(SecureChannelSettings.MaxHandshakes, SecureChannelSettings.MaxHandshakes);
+        var limiter = new HandshakeLimiter();
+        using var handshakeStop = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
         try
         {
             while (true)
             {
                 TcpClient client = await listener.AcceptAsync(stop.Token).ConfigureAwait(false);
-                if (!handshakes.Wait(0))
+                string? address = AddressKeyOf(client);
+                if (address is null || !limiter.TryEnter(address))
                 {
                     GameLog.Info("A client was refused (too many connections without a handshake)");
                     client.Dispose();
                     continue;
                 }
 
-                Task task = HandshakeAsync(client, certificate, session, handshakes, stop.Token);
+                Task task = HandshakeAsync(client, certificate, session, () => limiter.Leave(address), handshakeStop.Token);
                 lock (running)
                 {
                     running.RemoveWhere(done => done.IsCompleted);
@@ -52,12 +55,12 @@ internal static class SocketAccepting
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            GameLog.Info("The listener failed, so the match is cancelled ({0})", exception.GetType().Name);
-            await stop.CancelAsync().ConfigureAwait(false);
+            // The players who are connected keep playing, so this does not end the match. Only the type is logged.
+            GameLog.Error("The listener failed, so nobody new can join ({0})", exception.GetType().Name);
         }
         finally
         {
-            await stop.CancelAsync().ConfigureAwait(false);
+            await handshakeStop.CancelAsync().ConfigureAwait(false);
             Task[] pending;
             lock (running)
             {
@@ -77,9 +80,9 @@ internal static class SocketAccepting
     /// <param name="client">The accepted socket, which this method owns.</param>
     /// <param name="certificate">The certificate of this run.</param>
     /// <param name="session">The session to attach the connection to.</param>
-    /// <param name="handshakes">The count of handshakes that run, released when this one ends.</param>
+    /// <param name="leave">Counts this handshake out of the limits when it ends.</param>
     /// <param name="cancellationToken">Ends the handshake when the match ends.</param>
-    private static async Task HandshakeAsync(TcpClient client, HostCertificate certificate, HostSession session, SemaphoreSlim handshakes, CancellationToken cancellationToken)
+    private static async Task HandshakeAsync(TcpClient client, HostCertificate certificate, HostSession session, Action leave, CancellationToken cancellationToken)
     {
         SecureConnection connection;
         try
@@ -96,9 +99,15 @@ internal static class SocketAccepting
             // The match ended while the handshake ran.
             return;
         }
+        catch (Exception exception)
+        {
+            // Nothing that one connection does may end the accepting.
+            GameLog.Info("A client was refused ({0})", exception.GetType().Name);
+            return;
+        }
         finally
         {
-            handshakes.Release();
+            leave();
         }
 
         var transport = new SocketTransport<HostMessage, ClientMessage>(connection);
@@ -115,6 +124,26 @@ internal static class SocketAccepting
         catch (OperationCanceledException)
         {
             await transport.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Reads the key of a connection's address.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the peer for the limits of one address. The key is never logged.</para>
+    /// <para>When to use: Once for each accepted socket.</para>
+    /// <para>Expected outcome: The key, or null when the socket is already gone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The accepted socket.</param>
+    private static string? AddressKeyOf(TcpClient client)
+    {
+        try
+        {
+            return client.Client.RemoteEndPoint is IPEndPoint endpoint ? AddressGroup.KeyOf(endpoint.Address) : null;
+        }
+        catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
+        {
+            return null;
         }
     }
 }

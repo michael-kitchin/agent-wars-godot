@@ -14,7 +14,8 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 /// <param name="transport">The connection to the client.</param>
 /// <param name="postAsync">Posts an event to the session's loop.</param>
-internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> transport, Func<SessionEvent, Task> postAsync) : IAsyncDisposable
+/// <param name="time">The clock of the rate limit, or null for the system clock.</param>
+internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> transport, Func<SessionEvent, Task> postAsync, TimeProvider? time = null) : IAsyncDisposable
 {
     /// <summary>The most messages that may wait for one client.</summary>
     /// <remarks>
@@ -96,6 +97,32 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsLocal { get; init; }
+
+    /// <summary>What this client has sent and the session has not handled.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stops the read loop when 32 requests or 2 MiB wait, so the memory stays bounded while the loop is busy.</para>
+    /// <para>When to use: By the read loop, and by <see cref="Handled"/>.</para>
+    /// <para>Expected outcome: Used only for a client that came over a socket.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly RequestBudget _budget = new();
+
+    /// <summary>Gives back the room of a request that the session has handled.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the read loop go on when it was held back by the cap on unhandled requests.</para>
+    /// <para>When to use: By the loop of the session, after it handled each <see cref="RequestReceived"/>.</para>
+    /// <para>Expected outcome: The request no longer counts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="received">The request that was handled.</param>
+    public void Handled(RequestReceived received)
+    {
+        ArgumentNullException.ThrowIfNull(received);
+        if (received.Bytes > 0)
+        {
+            _budget.Release(received.Bytes);
+        }
+    }
 
     /// <summary>Starts the reader and the writer.</summary>
     /// <remarks>
@@ -184,11 +211,31 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// </remarks>
     private async Task ReadAllAsync()
     {
+        // A client of this process is the host's own and is exempt from both limits.
+        RequestRate? rate = IsLocal ? null : new RequestRate(time ?? TimeProvider.System);
         try
         {
-            while (await transport.ReceiveAsync(_stop.Token).ConfigureAwait(false) is { } message)
+            while (true)
             {
-                await postAsync(new RequestReceived(this, message)).ConfigureAwait(false);
+                if (rate is not null)
+                {
+                    await _budget.WaitForRoomAsync(_stop.Token).ConfigureAwait(false);
+                    await rate.WaitAsync(_stop.Token).ConfigureAwait(false);
+                }
+
+                if (await transport.ReceiveAsync(_stop.Token).ConfigureAwait(false) is not { } message)
+                {
+                    break;
+                }
+
+                // A request from this process counts for nothing, so its bytes are left at zero and are never released.
+                int bytes = rate is null ? 0 : Math.Max(1, transport.LastReceivedBytes);
+                if (bytes > 0)
+                {
+                    _budget.Add(bytes);
+                }
+
+                await postAsync(new RequestReceived(this, message, bytes)).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)
@@ -199,7 +246,8 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
         catch (Exception exception)
         {
             // Any failure here concerns this client only, and the drop below must still be posted.
-            GameLog.Error(exception, "Stopped reading from a client");
+            // Only the kind is logged, because the text of a connection's exception can quote its address or the input.
+            GameLog.Error("Stopped reading from a client ({0})", exception.GetType().Name);
         }
 
         await postAsync(new ClientDropped(this)).ConfigureAwait(false);
@@ -232,7 +280,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
         catch (Exception exception)
         {
             // Any failure here concerns this client only. Cancelling ends the reader, which posts the drop.
-            GameLog.Error(exception, "Stopped writing to a client");
+            GameLog.Error("Stopped writing to a client ({0})", exception.GetType().Name);
             await _stop.CancelAsync().ConfigureAwait(false);
         }
     }

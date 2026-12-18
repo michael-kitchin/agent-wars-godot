@@ -74,6 +74,24 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// </remarks>
     private volatile bool _closed;
 
+    /// <summary>The longest line that this end accepts now, in bytes, not counting the newline.</summary>
+    /// <remarks>
+    /// <para>Purpose: A connection that has not signed in may send only a small line, and the limit is raised once, to <see cref="SocketLimits.MaxLineBytes"/>, when it has.</para>
+    /// <para>When to use: Read by <see cref="ReadLineAsync"/>, set by the constructor and by <see cref="RaiseLineLimit"/>.</para>
+    /// <para>Expected outcome: At most <see cref="SocketLimits.MaxLineBytes"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _lineLimit;
+
+    /// <summary>The size of the line that the last receive returned.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host count how many bytes a client has sent that its session has not handled yet.</para>
+    /// <para>When to use: Read through <see cref="LastReceivedBytes"/>.</para>
+    /// <para>Expected outcome: The line and its newline, or zero before the first receive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _lastReceivedBytes;
+
     /// <summary>Wraps a connection whose handshake has finished.</summary>
     /// <remarks>
     /// <para>Purpose: The only way to make a transport, and it takes a result of <see cref="SecureChannel"/>, so no transport exists over a plain stream.</para>
@@ -81,8 +99,13 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// <para>Expected outcome: A transport ready to send and receive.</para>
     /// </remarks>
     /// <param name="connection">The connection, which this transport now owns.</param>
-    internal SocketTransport(SecureConnection connection)
+    /// <param name="lineLimit">The longest line to accept at first, from 1 to <see cref="SocketLimits.MaxLineBytes"/>. Callers that have no sign-in to wait for pass the maximum.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The limit is not from 1 to the maximum.</exception>
+    internal SocketTransport(SecureConnection connection, int lineLimit = SocketLimits.MaxLineBytes)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(lineLimit, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(lineLimit, SocketLimits.MaxLineBytes);
+        _lineLimit = lineLimit;
         _connection = connection;
         _stream = connection.Stream;
         _reader = PipeReader.Create(_stream);
@@ -96,6 +119,24 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public byte[] Fingerprint => _connection.Fingerprint;
+
+    /// <summary>The size of the line that the last receive returned.</summary>
+    /// <remarks>
+    /// <para>Purpose: Implements the byte count of <see cref="ITransport{TOutgoing, TIncoming}"/> for the cap on what a session has not handled yet.</para>
+    /// <para>When to use: Right after a receive, from the task that received.</para>
+    /// <para>Expected outcome: The bytes of the line including its newline.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int LastReceivedBytes => Volatile.Read(ref _lastReceivedBytes);
+
+    /// <summary>Raises the line limit to the maximum.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a connection that has signed in send the long lines of a match. It can only rise, and only to <see cref="SocketLimits.MaxLineBytes"/>.</para>
+    /// <para>When to use: Once, when the sign-in succeeded.</para>
+    /// <para>Expected outcome: Later lines may be up to the maximum. A second call changes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void RaiseLineLimit() => Volatile.Write(ref _lineLimit, SocketLimits.MaxLineBytes);
 
     /// <summary>Writes the message and a newline.</summary>
     /// <remarks>
@@ -212,13 +253,14 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
 
             SequencePosition? end = buffer.PositionOf((byte)'\n');
             ReadOnlySequence<byte> line = end is { } position ? buffer.Slice(0, position) : buffer;
-            if (line.Length > SocketLimits.MaxLineBytes)
+            if (line.Length > Volatile.Read(ref _lineLimit))
             {
                 throw new FormatException("A received line is too long.");
             }
 
             if (end is { } newline)
             {
+                Volatile.Write(ref _lastReceivedBytes, (int)line.Length + 1);
                 TIncoming message = MessageCodec.Decode<TIncoming>(line.ToArray());
                 _reader.AdvanceTo(buffer.GetPosition(1, newline));
                 return message;
