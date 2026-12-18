@@ -77,7 +77,27 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// </remarks>
     /// <param name="seat">The seat.</param>
     public bool Wants(SeatId seat) =>
-        Leads(seat) && (match.State.Battle is not { } battle || _decided is not { } decided || decided.Battle != battle.Id || decided.Beat != battle.Beat || decided.Asked.Contains(seat));
+        Leads(seat) && roster.PlanningOn && (match.State.Battle is not { } battle || (battle.Parties.Opposing.Seat is not null && battle.Parties.Lead.Seat is not null && (_decided is not { } decided || decided.Battle != battle.Id || decided.Beat != battle.Beat || decided.Asked.Contains(seat))));
+
+    /// <summary>Takes back the plans of the led parties that were not asked, when planning is started during a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: While planning was off a led party committed empty orders. When planning starts, it must be asked for the beat in progress. A party that was asked keeps its plan, because it is not asked twice and the beat would wait for ever.</para>
+    /// <para>When to use: After planning was started and the match is in a battle.</para>
+    /// <para>Expected outcome: Each led party that has a plan and was not asked for this beat has no plan, so the next pass of the battle asks it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ResumePlanning()
+    {
+        if (match.State.Battle is not { } battle)
+        {
+            return;
+        }
+
+        foreach (SeatId seat in match.Battles.Parties.Where(seat => Leads(seat) && match.Battles.HasPlan(seat) && !_started.Contains((battle.Id, battle.Beat, seat))))
+        {
+            match.Battles.TakeBackBeat(seat);
+        }
+    }
 
     /// <summary>Starts the consultation of a seat for the beat in progress, once.</summary>
     /// <remarks>
@@ -317,6 +337,38 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         Decide(step);
+    }
+
+    /// <summary>Gives a seat's notes of the beats of the open battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the keeper copy the notes into the match file.</para>
+    /// <para>When to use: Just before the match is written.</para>
+    /// <para>Expected outcome: The notes in beat order, and none when no battle is open or the notes belong to an earlier battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public ImmutableArray<BattleBeatNote> NotesOf(SeatId seat) =>
+        match.State.Battle is { } battle && _notesBattle == battle.Id ? _notes.GetValueOrDefault(seat, []) : [];
+
+    /// <summary>Puts the notes of a loaded battle back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a model-led party of a loaded battle the notes of its earlier beats.</para>
+    /// <para>When to use: Before the first consultation of the session.</para>
+    /// <para>Expected outcome: The notes belong to the battle, and the next consultation passes them on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The open battle.</param>
+    /// <param name="notes">The notes of each seat.</param>
+    public void Restore(BattleId battle, IReadOnlyDictionary<SeatId, ImmutableArray<BattleBeatNote>> notes)
+    {
+        ArgumentNullException.ThrowIfNull(notes);
+        _notes.Clear();
+        foreach ((SeatId seat, ImmutableArray<BattleBeatNote> own) in notes.Where(pair => !pair.Value.IsDefaultOrEmpty))
+        {
+            _notes[seat] = own;
+        }
+
+        _notesBattle = battle;
     }
 
     /// <summary>Asks the reference's consult policy which seats are consulted for the next beat.</summary>

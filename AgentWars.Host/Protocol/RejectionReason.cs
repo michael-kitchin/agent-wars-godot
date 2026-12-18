@@ -145,4 +145,13 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     NotInBattle,
+
+    /// <summary>The seat cannot be handed to an AI commander now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the host seat that its handover does not fit the match: it was not loaded, it is over, every human seat was claimed, or the named seat is not an active human seat that never came back.</para>
+    /// <para>When to use: For a hand-over request that fails one of its checks. The text says which.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    SeatCannotBeHandedOver,
 }

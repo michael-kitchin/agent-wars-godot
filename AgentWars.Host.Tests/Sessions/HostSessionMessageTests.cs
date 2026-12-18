@@ -160,12 +160,9 @@ public sealed class HostSessionMessageTests(MapFixture maps) : IClassFixture<Map
         await second.DisposeAsync();
         await third.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 2) == SeatPhase.Vacant);
         await third.SendAsync(new ReadyRequest(1, OrderSet.Empty));
-        while (harness.Store.States.Count < 2)
-        {
-            await Task.Delay(10, harness.Token);
-        }
+        await harness.WaitUntilAsync(() => harness.Store.States.Any(state => state.TurnNumber == 2));
 
-        MatchState resolved = harness.Store.States[1];
+        MatchState resolved = harness.Store.States.First(state => state.TurnNumber == 2);
         TestClient back = await harness.ConnectSeatedClientAsync(2);
         await back.WaitForViewAsync(update => update.View.TurnNumber == 2);
         await back.SendAsync(new ReadyRequest(2, OrderSet.Empty));

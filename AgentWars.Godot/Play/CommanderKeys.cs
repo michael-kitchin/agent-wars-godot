@@ -62,6 +62,9 @@ internal sealed class CommanderKeys
     /// </remarks>
     public bool HasRemembered => _remembered is not null;
 
+    /// <summary>The key that the client remembers, or null.</summary>
+    public ApiKey? Remembered => _remembered;
+
     /// <summary>Says where the key is kept.</summary>
     /// <remarks>
     /// <para>Purpose: The popover says it in one line.</para>

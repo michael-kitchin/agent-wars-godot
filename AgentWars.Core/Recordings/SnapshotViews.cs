@@ -133,6 +133,7 @@ internal static class SnapshotViews
 
         return new MatchSettings(size, new VictorySettings(rule, limit), snapshot.FogOfWarEnabled == true)
         {
+            SightCues = snapshot.SightCues != false,
             Bonuses = new MatchBonuses(
                 Level(snapshot.OriginBonusEnabled, snapshot.OriginBonusLevel),
                 Level(snapshot.TerrainBonusEnabled, snapshot.TerrainBonusLevel),

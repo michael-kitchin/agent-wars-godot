@@ -49,29 +49,29 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// <summary>The battle clients were last told of, kept for its end.</summary>
     private Battle? _toldBattle;
 
-    /// <summary>The battle, beat, cargo and viewer that each client that sees the hex was last sent.</summary>
+    /// <summary>The battle, its parties, beat, cargo and viewer that each client that sees the hex was last sent.</summary>
     /// <remarks>
-    /// <para>Purpose: A client gets the battle when it changes, and also when it first holds a seat or observes during a battle, as a player who reclaims a party's seat does.</para>
+    /// <para>Purpose: A client gets the battle when it changes, and also when it first holds a seat or observes during a battle, as a player who reclaims a party's seat does. The parties change when a seat is handed to an AI commander.</para>
     /// <para>When to use: By <see cref="SendBattle"/>.</para>
     /// <para>Expected outcome: Cleared when the battle ends.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Dictionary<ClientConnection, (BattleId Id, int Beat, string Cargo, SeatId? Viewer)> _told = [];
+    private readonly Dictionary<ClientConnection, (BattleId Id, BattleParties Parties, int Beat, string Cargo, SeatId? Viewer)> _told = [];
 
-    /// <summary>The battle each client that does not see its hex was last told of.</summary>
+    /// <summary>The battle, with its parties, that each client that does not see its hex was last told of.</summary>
     /// <remarks>
-    /// <para>Purpose: Such a client gets the notice once, so that the number of updates does not tell it how many beats were played or when a party edited its cargo.</para>
+    /// <para>Purpose: Such a client gets the notice once, and again only when the parties change, so that the number of updates does not tell it how many beats were played or when a party edited its cargo.</para>
     /// <para>When to use: By <see cref="SendBattle"/>.</para>
     /// <para>Expected outcome: Cleared when the battle ends. A client that sees the hex has no entry.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Dictionary<ClientConnection, BattleId> _noticed = [];
+    private readonly Dictionary<ClientConnection, (BattleId Id, BattleParties Parties)> _noticed = [];
 
     /// <summary>Sends the battle in progress, and the end of one that has passed, by what each viewer may see.</summary>
     /// <remarks>
     /// <para>Purpose: A party and a watcher who sees the hex get the view and the beat's playback. Any other client gets only the notice of the sides and continents, and the end. Fog stays out of a battle, and a hidden hex stays hidden.</para>
     /// <para>When to use: After every change that clients can see. It sends nothing to a client that already has the battle as it is.</para>
-    /// <para>Expected outcome: One update to each client that sees the hex for each new beat, battle start, battle end and slot edit, and when it first holds a seat or observes during the battle, and to any other client with a role one update at the start, or when it stops seeing the hex, and one at the end. The update of a slot edit carries no playback.</para>
+    /// <para>Expected outcome: One update to each client that sees the hex for each new beat, battle start, battle end, slot edit and change of the parties, and when it first holds a seat or observes during the battle, and to any other client with a role one update at the start, when the parties change or when it stops seeing the hex, and one at the end. The update of a slot edit or of new parties carries no playback.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void SendBattle()
@@ -95,7 +95,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         BeatPlayback? last = match.Battles.LastBeat is { } beat && beat.Battle == now.Id ? beat.Playback : null;
         foreach ((SeatId? viewer, ClientConnection client) in Audience())
         {
-            var key = (now.Id, now.Beat, cargo, viewer);
+            var key = (now.Id, now.Parties, now.Beat, cargo, viewer);
             if (_told.TryGetValue(client, out var before) && before == key)
             {
                 continue;
@@ -110,17 +110,17 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
             {
                 _noticed.Remove(client);
             }
-            else if (_noticed.TryGetValue(client, out BattleId noticed) && noticed == now.Id)
+            else if (_noticed.TryGetValue(client, out var noticed) && noticed == (now.Id, now.Parties))
             {
                 _told[client] = key;
                 continue;
             }
             else
             {
-                _noticed[client] = now.Id;
+                _noticed[client] = (now.Id, now.Parties);
             }
 
-            // A slot edit changes who rides on what within a beat, and every party must see it before it commits. The beat's playback is not sent again.
+            // A slot edit changes who rides on what within a beat, and every party must see it before it commits. A handover changes the parties within a beat. The beat's playback is not sent again.
             bool sameBeat = _told.TryGetValue(client, out var told) && told.Id == now.Id && told.Beat == now.Beat;
             _told[client] = key;
             BeatPlayback? playback = sameBeat ? null : last;
@@ -180,10 +180,21 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
             TurnPlayback? playback = viewAs is { } seat ? result.Playbacks.FirstOrDefault(row => row.Seat == seat)?.Playback : result.FullPlayback;
             if (playback is not null)
             {
-                client.Send(new TurnPlayed(playback));
+                client.Send(new TurnPlayed(playback) { Sights = SightsFor(viewAs) });
             }
         }
     }
+
+    /// <summary>Picks the sight lines that an observer may see.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only an observer gets lines, and only while no active seat is human. One who views as a seat gets that seat's lines only.</para>
+    /// <para>When to use: When the playbacks are sent to an observer.</para>
+    /// <para>Expected outcome: Empty while a human plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewAs">The seat the observer views as, or null for the whole match.</param>
+    private System.Collections.Immutable.ImmutableArray<AgentWars.Core.Recordings.SightBeam> SightsFor(SeatId? viewAs) =>
+        match.State.Seats.Any(seat => seat.Kind == SeatKind.Human && seat.IsActive) ? [] : [.. match.LastSights.Where(beam => viewAs is null || beam.Seat == viewAs)];
 
     /// <summary>Sends the end of the match to each client.</summary>
     /// <remarks>

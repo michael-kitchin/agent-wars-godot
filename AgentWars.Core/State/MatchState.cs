@@ -225,4 +225,22 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableSortedDictionary<UnitId, HexCell> PreviousHexes { get; init; } = ImmutableSortedDictionary<UnitId, HexCell>.Empty;
+
+    /// <summary>The battles that were chosen and not yet fought, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a loaded match fight the battles that were waiting behind the open one.</para>
+    /// <para>When to use: Written by the host's keeper just before a write, and read by a load.</para>
+    /// <para>Expected outcome: Empty when no battle waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexCell> ChosenBattles { get; init; } = [];
+
+    /// <summary>The units that each active AI seat saw at the last planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sight line is a new contact only when a unit on its target is not in this list. It survives a save and a load.</para>
+    /// <para>When to use: By <see cref="Sight.SightCues"/>, and when the state is stored.</para>
+    /// <para>Expected outcome: Empty at the start, and cleared when the option is turned on during a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>> SightCueMemory { get; init; } = ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>>.Empty;
 }

@@ -335,7 +335,7 @@ internal sealed partial class PlayedMatch : Node
         };
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
-        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => _matchBattles.Offer?.On != false, MatchOver = () => _matchEnded || _connectionClosed });
+        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _matchEnded || _connectionClosed });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 
@@ -454,20 +454,22 @@ internal sealed partial class PlayedMatch : Node
             {
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
+                    _messages?.EndHistory();
                     _matchBattles?.NoteArrived(arrived.View.TurnNumber);
                     _battles?.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving, arrived.Births);
-                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions });
+                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights });
                     break;
                 case MatchFinished finished:
                     _matchEnded = true;
                     _battles?.Note(finished.View, default, finished.Viewer, finished.IsObserving, finished.Births);
-                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births });
+                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
                     break;
                 case RelationsArrived or StatisticsArrived:
                     _chartData.Take(update);
                     _charts?.MarkChanged();
                     break;
                 case BattleOffered or BattleArrived:
+                    _messages?.EndHistory();
                     _matchBattles?.Take(update);
                     _battles?.Take(update);
                     break;

@@ -1,9 +1,11 @@
+using AgentWars.Core.State;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions.Battles;
+using AgentWars.Host.Saving;
 
 namespace AgentWars.Host.Sessions;
 
@@ -16,7 +18,8 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 /// <param name="match">The match whose options change.</param>
 /// <param name="hostSeat">The seat that may change them, or null when no seat may.</param>
-internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat)
+/// <param name="keeper">The keeper that is told of each change.</param>
+internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat, SessionKeeper keeper)
 {
     /// <summary>Tells whether the holder of a seat may change the options.</summary>
     /// <remarks>
@@ -64,7 +67,9 @@ internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat)
 
         GameLog.Debug("The host seat changes the options");
         DiplomacyChoice choice = new(request.AiMessages, request.Agreements);
-        match.ChangeOptions(state => BattleOptionChange.Apply(DiplomacyOptionChange.Apply(state, choice), request));
+        Func<MatchState, MatchState> change = state => SightCueOptionChange.Apply(BattleOptionChange.Apply(DiplomacyOptionChange.Apply(state, choice), request), request.SightCues);
+        match.ChangeOptions(change);
+        keeper.Changed("options", change);
         return null;
     }
 

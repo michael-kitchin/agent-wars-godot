@@ -4,6 +4,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
 using AgentWars.Host.Clients;
+using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Commanders;
 using AgentWars.Presentation.Messages;
@@ -56,8 +57,11 @@ internal sealed class MatchMessages : IDisposable
     /// </remarks>
     private readonly MatchReports _reports;
 
-    /// <summary>Reads the ID and beat of the newest battle view that arrived, or null.</summary>
-    private readonly Func<(string Battle, int Beat)?> _battle;
+    /// <summary>Reads the place of the newest battle view that arrived, or null.</summary>
+    private readonly Func<BattlePlace?> _battle;
+
+    /// <summary>Whether the messages that arrive now are the history that a restart began. The host sends it in parts and marks only the first. A part that is not full is the last one.</summary>
+    private bool _history;
 
     /// <summary>The side that looks at the log.</summary>
     /// <remarks>
@@ -151,7 +155,7 @@ internal sealed class MatchMessages : IDisposable
     /// <param name="commanders">The commanders' state.</param>
     /// <param name="reports">The Reports log.</param>
     /// <param name="battle">Reads the newest battle that arrived, for the tag of a battle message.</param>
-    public MatchMessages(MatchChrome chrome, MatchCommanders commanders, MatchReports reports, Func<(string Battle, int Beat)?> battle)
+    public MatchMessages(MatchChrome chrome, MatchCommanders commanders, MatchReports reports, Func<BattlePlace?> battle)
     {
         _battle = battle;
         _chrome = chrome;
@@ -186,7 +190,7 @@ internal sealed class MatchMessages : IDisposable
         _viewer = viewer;
         _opponents = [.. view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => (seat.Id, SideNames.Of(map, seat)))];
         _names = view.Seats.ToDictionary(seat => seat.Id, seat => SideNames.Of(map, seat));
-        _codes = SideCodeText.Names([.. view.Seats.Select(seat => (seat.Kind, SideNames.Of(map, seat)))]);
+        _codes = SideCodeText.Names([.. view.Seats.Select(seat => (seat.Code, SideNames.Of(map, seat)))]);
         _dirty = true;
     }
 
@@ -207,7 +211,10 @@ internal sealed class MatchMessages : IDisposable
                 taken = Speech.TakeWords(words.IsRestart, words.Lines.Select(line => new SpokenWords(line.From, line.TurnNumber, line.Broadcast, line.Strategy)));
                 break;
             case MessagesArrived messages:
-                taken = Speech.TakeMessages(messages.IsRestart, messages.Messages.Where(line => line.To is not null).Select(line => new SpokenMessage(line.From, line.To!.Value, line.TurnNumber, line.Text) { InBattle = line.InBattle, BattleId = line.InBattle ? _battle()?.Battle : null, Beat = line.InBattle ? _battle()?.Beat : null }));
+                _history |= messages.IsRestart;
+                BattlePlace? newest = _battle();
+                taken = Speech.TakeMessages(messages.IsRestart, messages.Messages.Where(line => line.To is not null).Select(line => new SpokenMessage(line.From, line.To!.Value, line.TurnNumber, line.Text) { InBattle = line.InBattle }.PlacedIn(newest, _history)));
+                _history &= messages.Messages.Length == MessagesUpdate.PartSize;
                 break;
             default:
                 return;
@@ -217,6 +224,15 @@ internal sealed class MatchMessages : IDisposable
         _waiting.AddRange(taken.Changed);
         _unfiled.AddRange(taken.Changed.IsEmpty && IsRestart(update) ? Speech.All() : taken.Changed);
     }
+
+    /// <summary>Notes that a view arrived, which ends a history that came in parts.</summary>
+    /// <remarks>
+    /// <para>Purpose: A history whose last part is full has no shorter part to end it, and the host sends it without a view in between, so the messages after a view are live.</para>
+    /// <para>When to use: For each match view or battle update that the match screen reads.</para>
+    /// <para>Expected outcome: The next messages are no history, unless they restart the feed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void EndHistory() => _history = false;
 
     /// <summary>Shows what waited, counts the seconds and draws the window.</summary>
     /// <remarks>

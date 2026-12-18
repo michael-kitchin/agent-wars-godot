@@ -98,6 +98,15 @@ public sealed record LobbyOptions
     /// </remarks>
     public bool FogOfWar { get; init; } = true;
 
+    /// <summary>Whether sight cues are on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The choice of the Sight cues box. It is kept while fog of war is off, when the box shows unchecked and is disabled, and counts again when fog returns.</para>
+    /// <para>When to use: Read by the Other section and <see cref="ToMatchSettings(bool)"/>.</para>
+    /// <para>Expected outcome: True.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool SightCues { get; init; } = true;
+
     /// <summary>Whether the models plan from the first turn.</summary>
     /// <remarks>
     /// <para>Purpose: Auto-start AI of the reference. It matters only when a side has a key and a model.</para>
@@ -192,6 +201,7 @@ public sealed record LobbyOptions
     public MatchSettings ToMatchSettings(bool observing) =>
         new(Size, VictorySettings.ForRequest(Rule, TurnLimit), FogOfWar)
         {
+            SightCues = FogOfWar && SightCues,
             Bonuses = new MatchBonuses(Origin, Terrain, Weather, Tech, StartMonth),
             Diplomacy = DiplomacySettings.Default with { AiMessages = AiMessages, Agreements = Agreements },
             Battles = observing ? (AiOnlyBattles == AiOnlyBattles.None ? BattleSettings.Off : new BattleSettings(AiOnlyBattles, BeatLimit, HumanBattles.Off)) : new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, WithHumans),

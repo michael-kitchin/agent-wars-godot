@@ -43,7 +43,7 @@ A battle adds entries with the tag "B" and the beat, such as "B2", in place of t
 
 - **Each beat's losses by cause,** as a turn report, for a player who fights. A beat without losses adds none.
 - **The battle summary,** as a notice, when the player's battle ends ([tactical-battle-controls.md](tactical-battle-controls.md)).
-- **What a commander wrote in a battle between two AI sides,** as a message, one entry for each commander and beat. An AI commander writes nothing in a battle against a human.
+- **What a commander wrote in a battle between two AI sides,** as a message, one entry for each commander and beat. An AI commander writes nothing in a battle against a human. The client knows the beat only while the battle is open, so after a load, or when an observer changes the side, the battle messages written earlier show with the turn's tag, one entry for each commander and turn.
 
 The next turn report names the strategic units that the battle destroyed: "{units} destroyed in battle."
 

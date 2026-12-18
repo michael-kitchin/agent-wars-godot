@@ -39,6 +39,15 @@ internal sealed class BattleWorld(bool observing)
     /// <summary>The newest seats of the match.</summary>
     private ImmutableArray<SeatStatus> _seats = [];
 
+    /// <summary>Whether a battle is open that this client opens a scene for.</summary>
+    /// <remarks>
+    /// <para>Purpose: The picture of a loaded match waits for that scene.</para>
+    /// <para>When to use: By <see cref="BattleHost.PictureReady"/>.</para>
+    /// <para>Expected outcome: True for an observer while any battle is open, and for a player only while the own seat fights, because another battle may be out of sight.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ShowsBattle => InBattle && (Observing || _seats.Any(seat => seat.Seat == Viewer && seat.Phase == SeatPhase.InBattle));
+
     /// <summary>Notes a view or a match result.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the facts that the battle needs.</para>

@@ -88,6 +88,40 @@ internal sealed class MatchSession
         return new MatchSession(match, client);
     }
 
+    /// <summary>Goes on with a saved match and takes its seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Loads the match, then claims the seat of its human player. A match with no human seat is observed.</para>
+    /// <para>When to use: In the background, after the file was opened.</para>
+    /// <para>Expected outcome: A running session. The match owns the database and disposes it, also when this call fails.</para>
+    /// <para>Exceptions: The load's exceptions, such as an argument exception for more than one active human seat.</para>
+    /// </remarks>
+    /// <param name="load">The opened match and its commanders.</param>
+    /// <param name="cancellationToken">Cancels the start.</param>
+    public static async Task<MatchSession> LoadAsync(LocalMatchLoad load, CancellationToken cancellationToken)
+    {
+        LocalMatch match = await LocalMatch.LoadAsync(load, cancellationToken).ConfigureAwait(false);
+        var client = new SeatClient(match.Client);
+        try
+        {
+            if (match.HumanSeat is { } seat)
+            {
+                await client.ClaimAsync(seat).ConfigureAwait(false);
+            }
+            else
+            {
+                await client.ObserveAsync(null).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+            await match.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        return new MatchSession(match, client);
+    }
+
     /// <summary>Whether an observer's automatic next turn must wait.</summary>
     /// <remarks>
     /// <para>Purpose: While planning is off and a side has a model, the turns would run through on standing orders alone.</para>
@@ -187,7 +221,7 @@ internal sealed class MatchSession
 
         if (talk)
         {
-            await _client.ChangeOptionsAsync(draft.AiMessages, draft.Agreements).ConfigureAwait(false);
+            await _client.ChangeOptionsAsync(draft.AiMessages, draft.Agreements, draft.SightCues).ConfigureAwait(false);
         }
     });
 

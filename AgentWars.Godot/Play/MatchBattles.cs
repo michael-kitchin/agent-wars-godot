@@ -1,5 +1,6 @@
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
+using AgentWars.Presentation.Messages;
 
 namespace AgentWars.Godot.Play;
 
@@ -31,14 +32,14 @@ internal sealed class MatchBattles : IDisposable
     /// </remarks>
     public PlayTheater Theater { get; }
 
-    /// <summary>The ID and beat of the newest battle view that arrived, or null.</summary>
+    /// <summary>The ID, beat and turn of the newest battle view that arrived, or null.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the tag and the key of a battle's message.</para>
     /// <para>When to use: Read when a message is taken.</para>
     /// <para>Expected outcome: Null with no battle, after a battle ended, or when only a notice arrived.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public (string Battle, int Beat)? Newest { get; private set; }
+    public BattlePlace? Newest { get; private set; }
 
     /// <summary>Presses Ready after a battle that the player fought, once the match gives it the screen's facts.</summary>
     /// <remarks>
@@ -144,7 +145,7 @@ internal sealed class MatchBattles : IDisposable
     {
         if (update is BattleArrived arrived)
         {
-            Newest = arrived.View is { } view ? (view.Id, view.Beat) : null;
+            Newest = arrived.View is { } view ? new BattlePlace(view.Id, view.Beat, view.StrategicTurn) : null;
         }
     }
 

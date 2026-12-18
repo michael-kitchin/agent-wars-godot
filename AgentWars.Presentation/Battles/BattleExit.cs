@@ -11,7 +11,7 @@ public static class BattleExit
 {
     /// <summary>Tells whether the button can be pressed.</summary>
     /// <param name="stage">Where the battle is.</param>
-    public static bool IsEnabled(BattleStage stage) => stage == BattleStage.Planning;
+    public static bool IsEnabled(BattleStage stage, bool watching = false) => stage == BattleStage.Planning && !watching;
 
     /// <summary>Tells whether the button shows.</summary>
     /// <param name="stage">Where the battle is.</param>

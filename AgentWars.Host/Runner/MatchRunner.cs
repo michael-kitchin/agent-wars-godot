@@ -5,6 +5,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
 
@@ -39,7 +40,7 @@ public static class MatchRunner
 
     /// <summary>Plays the match the options describe, in the mode they name.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs the chosen mode and logs the end of a hosted match, in a line that the two-process test reads.</para>
+    /// <para>Purpose: Runs the chosen mode and logs the end of a hosted match, in a line that the two-process test reads. A load counts from the start of the match, not from the load, so its line says so.</para>
     /// <para>When to use: Once for each program run.</para>
     /// <para>Expected outcome: The number of turns played. One line is logged for each player in this process, and one for the match unless this process joined it.</para>
     /// </remarks>
@@ -62,9 +63,9 @@ public static class MatchRunner
             RunnerMode.Host => await HostMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
             _ => await JoinMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
         };
-        if (options.Mode != RunnerMode.Join)
+        if (options.Mode != RunnerMode.Join && turnsPlayed >= 0)
         {
-            GameLog.Info("Match finished after {0} turns", turnsPlayed);
+            GameLog.Info(options.Load is null ? "Match finished after {0} turns" : "The run ended after turn {0} of the match", turnsPlayed);
         }
 
         return turnsPlayed;
@@ -84,10 +85,12 @@ public static class MatchRunner
     /// <exception cref="ArgumentOutOfRangeException">The options hold a turn count below 1.</exception>
     internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store, ModelWiring? wiring = null)
     {
-        var random = new SeededRandomSources();
+        AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(options.FullDetail);
+        var random = AgentWars.Host.Recording.FullDetail.SourcesFor(detail);
         var match = new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default, options.Diplomacy);
-        match.Adopt(match.State with { Settings = match.State.Settings with { Battles = options.Battles } });
-        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats) }, CreateCommanderPool(), match, store);
+        match.Adopt(match.State with { Settings = match.State.Settings with { Battles = options.Battles, SightCues = options.SightCues } });
+        var commanders = new CommanderOptions { Calls = wiring?.Calls, Setups = wiring?.Setups, Board = wiring?.Board ?? new CommanderStatusBoard(null, TimeProvider.System) };
+        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats), Commanders = commanders, Detail = detail }, CreateCommanderPool(), match, store);
     }
 
     /// <summary>Names the seat whose holder may change the options during the match.</summary>
@@ -181,11 +184,39 @@ public static class MatchRunner
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     private static async Task<int> RunLocalAsync(RunnerOptions options, CancellationToken cancellationToken)
     {
+        if (options.Load is not null)
+        {
+            return await RunLoadedAsync(options, cancellationToken).ConfigureAwait(false);
+        }
+
         SeatList seats = SeatList.Create(options.Seats);
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using MatchDatabase database = await CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
         using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
         return await PlayAsync(CreateSession(options, seats, map, database, wiring), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
+    }
+
+    /// <summary>Plays a saved match in one process.</summary>
+    /// <remarks>
+    /// <para>Purpose: The local mode of <c>--load</c>: one scripted player for each active human seat, as for a new match.</para>
+    /// <para>When to use: By <see cref="RunAsync"/> when the options hold a load.</para>
+    /// <para>Expected outcome: The turns played, or -1 for a match that was finished and so was not played.</para>
+    /// <para>Exceptions: <see cref="LoadRefusedException"/> for a load that is refused.</para>
+    /// </remarks>
+    /// <param name="options">The options.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    private static async Task<int> RunLoadedAsync(RunnerOptions options, CancellationToken cancellationToken)
+    {
+        await using LoadedParts parts = await LoadedRun.OpenAsync(options, cancellationToken).ConfigureAwait(false);
+        if (parts.Session is not { } session)
+        {
+            return -1;
+        }
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        int turns = await PlayAsync(session, parts.ActiveHumans, parts.Opened.Map, stop).ConfigureAwait(false);
+        LoadedRun.LogEnd(parts.Match!);
+        return turns;
     }
 }

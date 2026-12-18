@@ -26,6 +26,18 @@ public static class FailureTexts
     /// <summary>The first unexpected error of a run.</summary>
     public const string Unexpected = "Something went wrong. The log has the details.";
 
+    /// <summary>The sentence for a load that failed in a way with no sentence of its own.</summary>
+    public const string LoadProblem = "The saved game could not be loaded. The log has the details.";
+
+    /// <summary>The sentence for a file with more than one active human seat.</summary>
+    public const string MoreThanOnePlayer = "This match has more than one player. Choose the seats for the AI with ai-seats=.";
+
+    /// <summary>The sentence for a seat list that does not fit the file.</summary>
+    public const string SeatsDoNotFit = "The seats named for this match do not fit it.";
+
+    /// <summary>The parameter that the host names when a file holds more than one active human seat.</summary>
+    private const string PlayersParameter = "load";
+
     /// <summary>The caption of the button that shows the log folder.</summary>
     public const string OpenLogFolder = "Open log folder";
 
@@ -49,6 +61,35 @@ public static class FailureTexts
         }
 
         return HoldsMatchStorage(failure, 0) ? MatchFileProblem : MapProblem;
+    }
+
+    /// <summary>Gives the sentence for a load that failed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load fails for reasons that the player can act on: the file, its seats, or the map. None of them names the file's path.</para>
+    /// <para>When to use: When the start task of <c>load=</c> failed.</para>
+    /// <para>Expected outcome: The sentence of the match file problem, the sentence for more than one player or for seats that do not fit, the cancelled sentence, or the general one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="failure">The failure, which may be an aggregate.</param>
+    public static string ForLoad(Exception? failure)
+    {
+        int depth = 0;
+        for (Exception? cause = failure; cause is not null && depth <= DepthLimit; cause = (cause as AggregateException)?.InnerExceptions.FirstOrDefault() ?? cause.InnerException, depth++)
+        {
+            switch (cause)
+            {
+                case OperationCanceledException:
+                    return StartCancelled;
+                case MatchStorageException { Problem: { } problem }:
+                    return MatchFileMessages.For(problem);
+                case ArgumentException { ParamName: PlayersParameter }:
+                    return MoreThanOnePlayer;
+                case ArgumentException:
+                    return SeatsDoNotFit;
+            }
+        }
+
+        return LoadProblem;
     }
 
     /// <summary>Looks for a match-file failure in the chain.</summary>

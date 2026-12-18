@@ -116,4 +116,7 @@ public enum MatchField
     /// <para>Exceptions: None.</para>
     /// </remarks>
     InformationSharing,
+
+    /// <summary>Whether sight cues are on. It is not a rule, so it goes with the options for messages.</summary>
+    SightCues,
 }

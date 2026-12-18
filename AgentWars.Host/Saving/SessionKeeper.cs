@@ -1,0 +1,204 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Storage;
+using AgentWars.Host.Recording;
+using AgentWars.Host.Commanders;
+using AgentWars.Host.Sessions;
+using AgentWars.Host.Sessions.Battles;
+
+namespace AgentWars.Host.Saving;
+
+/// <summary>Writes the match, with the facts that only the session knows.</summary>
+/// <remarks>
+/// <para>Purpose: The model settings live in the commander roster, the tallies on the status board, the beat notes in the battle consultations and the waiting battles in the battle runner. The keeper copies them into the state just before it is written, and leaves the live state as it is. Every write of the session goes through it.</para>
+/// <para>When to use: One for each session. Call <see cref="Keep"/> where the session used to store the state.</para>
+/// <para>Expected outcome: The store gets a state that a load can start from. While a turn is held, between its first battle offer and its end, nothing is written.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="match">The match that the session plays.</param>
+/// <param name="roster">The commanders of the seats.</param>
+/// <param name="battling">The battle consultations, which keep the beat notes.</param>
+/// <param name="store">Where the state goes.</param>
+internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, BattleConsultations battling, IMatchStore store)
+{
+    /// <summary>The events that wait for the next step.</summary>
+    /// <remarks>
+    /// <para>Purpose: The session's parts add what they see happen, and the keeper writes it with the state.</para>
+    /// <para>When to use: By the turn cycle, the handover and the start of the session.</para>
+    /// <para>Expected outcome: Emptied by each step that is written.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchRecorder Recorder { get; } = new(match.State);
+
+    /// <summary>Gets or sets whether the turn is held for its battle offers.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file in the middle of a held turn could hold a resolved turn that the recorder never saw, so nothing is written while the flag is set.</para>
+    /// <para>When to use: Set by the turn cycle when it holds a turn and when it lets it go.</para>
+    /// <para>Expected outcome: False until a turn is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Held { get; set; }
+
+    /// <summary>The state from just before this turn's consultations started, or null while none is kept.</summary>
+    /// <remarks>
+    /// <para>Purpose: The live state holds half of the AI sides' planning, which would change their fresh turn after a load. While the AI sides plan, the file holds this copy instead, with every change of a person applied to it too.</para>
+    /// <para>When to use: Set by <see cref="BeginPlanning"/>, changed by <see cref="Changed"/> and dropped by <see cref="DropBase"/>.</para>
+    /// <para>Expected outcome: Null while a battle is open, and from the resolution of a turn until its consultations start again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MatchState? _base;
+
+    /// <summary>Whether an accepted change has not been written yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session write after exactly the requests that changed something.</para>
+    /// <para>When to use: Set by <see cref="Changed"/> and cleared by <see cref="Keep"/>.</para>
+    /// <para>Expected outcome: False after every write.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _dirty;
+
+    /// <summary>Takes the planning base from the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks the state that the AI sides' fresh turn starts from.</para>
+    /// <para>When to use: Just before every start of a whole turn's consultations.</para>
+    /// <para>Expected outcome: The base is the live state. While a battle is open there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void BeginPlanning() => _base = match.State.Battle is null ? match.State : null;
+
+    /// <summary>Drops the planning base.</summary>
+    /// <remarks>
+    /// <para>Purpose: A resolved turn and the start of a battle write the live state, and the base of an old turn is never written.</para>
+    /// <para>When to use: Before the next write after a turn resolves or a battle starts.</para>
+    /// <para>Expected outcome: The next write holds the live state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void DropBase() => _base = null;
+
+    /// <summary>Applies a change that the live match accepted to the planning base.</summary>
+    /// <remarks>
+    /// <para>Purpose: A person's or the host's accepted change reaches the file, though the base is the state from before the AI sides planned.</para>
+    /// <para>When to use: After the live match accepted a change of a human seat or of the host. An AI plan's edits never come this way.</para>
+    /// <para>Expected outcome: True when the base took the change or there is no base. False when the base refused it and stays as it was, with one Debug line that names the kind. Either way a write is due.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of change, for the log.</param>
+    /// <param name="change">The pure function that applies the change, giving null for a refusal.</param>
+    public bool Changed(string kind, Func<MatchState, MatchState?> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        _dirty = true;
+        if (_base is not { } planning)
+        {
+            return true;
+        }
+
+        MatchState? next;
+        try
+        {
+            next = change(planning);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or KeyNotFoundException or NullReferenceException)
+        {
+            // The live match already survived the same change, so a failure here only means that the planning copy cannot take it.
+            next = null;
+        }
+
+        if (next is null)
+        {
+            GameLog.Debug("The planning copy of the match refused a change of kind {0}", kind);
+            return false;
+        }
+
+        _base = next;
+        return true;
+    }
+
+    /// <summary>Writes the match when an accepted change has not been written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session write after each request that changed something and after no other.</para>
+    /// <para>When to use: After a request or a command was handled.</para>
+    /// <para>Expected outcome: Writes once when a change is waiting, and nothing otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void KeepIfChanged()
+    {
+        if (_dirty)
+        {
+            Keep();
+        }
+    }
+
+    /// <summary>Writes the match as it is now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hands the store the planning base while there is one, and the live state otherwise, with the session's own facts copied in.</para>
+    /// <para>When to use: After a change that a load should find, and never while a turn is held.</para>
+    /// <para>Expected outcome: The store holds the newest state. A held turn writes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Keep() => Write(false);
+
+    /// <summary>Writes the state as a whole step, with its events and a frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: A resolved turn, a battle's start and the start of the session must reach the file even when the writer is behind.</para>
+    /// <para>When to use: Where a step of the match ends.</para>
+    /// <para>Expected outcome: The recorder's events and a frame are appended with the state, unless the turn is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void KeepStep() => Write(true);
+
+    /// <summary>Hands the store the match, as a loose state or as a step.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every write goes through here, so a battle that started or ended since the last one is noticed.</para>
+    /// <para>When to use: By <see cref="Keep"/> and <see cref="KeepStep"/>.</para>
+    /// <para>Expected outcome: A step when one was asked for or events wait, and a loose state otherwise. Nothing while the turn is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Write(bool step)
+    {
+        _dirty = false;
+        if (Held)
+        {
+            GameLog.Debug("The match is not written while its turn is held");
+            return;
+        }
+
+        Recorder.Observe(match.State);
+        MatchState built = Build(_base ?? match.State);
+        if (step || Recorder.Pending)
+        {
+            store.Append(Recorder.Take(built, step));
+        }
+        else
+        {
+            store.Store(built);
+        }
+    }
+
+    /// <summary>Copies the session's own facts into a state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the state that is written.</para>
+    /// <para>When to use: By <see cref="Keep"/>.</para>
+    /// <para>Expected outcome: A state whose seats hold their commander settings, tallies and battle notes, and that names the waiting battles. A seat that the roster does not know keeps what the state holds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The live state.</param>
+    private MatchState Build(MatchState state)
+    {
+        ImmutableArray<MatchSeat>.Builder seats = ImmutableArray.CreateBuilder<MatchSeat>(state.Seats.Length);
+        foreach (MatchSeat seat in state.Seats)
+        {
+            MatchSeat kept = seat with { BattleNotes = battling.NotesOf(seat.Id) };
+            if (roster.Knows(seat.Id))
+            {
+                kept = kept with { Commander = roster.SettingsOf(seat.Id), Tally = roster.Board?.TallyOf(seat.Id) ?? seat.Tally };
+            }
+
+            seats.Add(kept);
+        }
+
+        return state with { Seats = seats.MoveToImmutable(), ChosenBattles = match.Battles.Chosen };
+    }
+}

@@ -54,7 +54,7 @@ public sealed class BeatRefusalsTests(MapFixture maps) : IClassFixture<MapFixtur
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var connection = new ClientConnection(new RecordingTransport(received, finished), _ => Task.CompletedTask);
         connection.Start();
-        var claims = new SeatClaims(SeatList.Create(SeatKind.Human, SeatKind.Ai));
+        var claims = new SeatClaims(new SessionSeats(SeatList.Create(SeatKind.Human, SeatKind.Ai)));
         Assert.Null(claims.TryClaim(connection, new SeatId(1)));
         SeatId[] humansWithPlan = [new SeatId(1)];
 

@@ -18,7 +18,7 @@ The playback is built from the host's playback message for this seat, the board 
 
 In this order, skipping any stage with nothing to show:
 
-1. Sight lines, only in a replay of an Electron recording ([replay-panel.md](replay-panel.md)).
+1. Sight lines, in a replay of an Electron recording ([replay-panel.md](replay-panel.md)), and for an observer of a live match while Fog of war and Sight cues are on. An observer who views as one seat sees that seat's lines only.
 2. Air units fly out on the dashed crimson arrow, and missile launches fly with them on a dotted crimson line. Both rise in an arc, and the flying coin follows it (`FlightArc`), as do the units' coins on their way home. Then come air combat and air casualties, and last the air units return on a movement line in their seat's color.
    - **A missile's own coin** flies with its line, stands on the target until the strike's losses have shown, and is then gone. Its target is marked in air combat like a strike's, and the infrastructure and based air lost to it are part of that strike and stand until the air casualties end. A launch whose start is not known has no flight and begins with its mark.
    - **An air drop** plays here. The air unit flies to the target, and back when it survives, and each infantry unit it carried lands on the target.
@@ -108,7 +108,7 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 
 ## Known Deviations
 
-- **Sight lines** are left out of live matches. The reference draws them for observers of matches with that option, and the host has no such option yet. How a replay draws them differently is in [replay-panel.md](replay-panel.md).
+- **Sight lines** look the same in a live match and in a replay. How they differ from the reference's is in [replay-panel.md](replay-panel.md), Readability on the Tilted, Lit Map.
 - **Hexes lost without a fight** are not marked in live matches, because the host does not name them. The reference marks them in the melee combat stage (`controlLossLightningHexes`), and so does a replay.
 - **The turn-update toast** and the Reports tab entry show when the playback of the turn ends, and the turn is reported once ([reports-tab.md](reports-tab.md)). The Updates section ends with Electron's sentence about fights the seat did not see: "Unknown battle observed in Africa, Europe.", or "Unknown battle observed in an unidentified continent." when a fight's hex has no continent. The host works out the continents (`TurnPlayback.UnseenBattles`) and sends only their sorted names, never a hex, a side or a count, and nothing with fog off. The client words the sentence (`UnknownBattleSentence`).
 - **A lost coin plays on.** The reference removes a lost unit's marker when the stage's casualty time ends. Here the coin stays through that time as the reference's does and then plays for 0.7 s as a separate coin: a white flash for the first 0.12 s, then it shrinks to 0.15 of its size and sinks 1.6 units while it fades out, with a burst of 18 sparks. Its symbol is raised or flat as the other coins' are at that moment. A pile's count still drops at the reference's moment. The playback runs up to 0.7 s longer when the last loss falls at its end. A fight that no one sees is left out, as is a unit that rode a lost carrier. The lit raised map has no flat marker to wipe, and a coin that vanishes at once is easy to miss at the farther views. `effects-off=lostcoins` restores the instant removal.

@@ -42,4 +42,31 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public CommanderOptions Commanders { get; init; } = new();
+
+    /// <summary>Whether the match was read from a match file.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loaded match that was already over is not played again: the session only shows its result.</para>
+    /// <para>When to use: Set by the load.</para>
+    /// <para>Expected outcome: False for a new match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsLoaded { get; init; }
+
+    /// <summary>The choice to keep every prompt, reply and random draw, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the session that its match file holds full detail.</para>
+    /// <para>When to use: Set by the entry points when full detail was asked for.</para>
+    /// <para>Expected outcome: Null by default, and then nothing is wrapped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal AgentWars.Host.Recording.FullDetail? Detail { get; init; }
+
+    /// <summary>The seats that the load itself handed over.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the recorder say in <c>match_loaded</c> which seats changed hands, and write a frame when any did.</para>
+    /// <para>When to use: Set only for a loaded match.</para>
+    /// <para>Expected outcome: Empty for a new match and for a load that changed no seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public System.Collections.Immutable.ImmutableArray<AgentWars.Core.Seats.SeatId> HandedSeats { get; init; } = [];
 }

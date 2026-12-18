@@ -25,7 +25,7 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--sight-cues on] [--full-detail off] (host also takes [--port 47800]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement or battle option), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
 
     /// <summary>The environment variable that holds the key of the model service.</summary>
     /// <remarks>
@@ -180,6 +180,42 @@ public sealed record RunnerOptions
     /// </remarks>
     public BattleSettings Battles { get; init; } = BattleSettings.Off;
 
+    /// <summary>What the command line says about loading a saved match, or null for a new match.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load takes its seats, map, seed and rules from the file, so those options are unused and the model options wait until the file's seats are known.</para>
+    /// <para>When to use: Read by the local and host modes.</para>
+    /// <para>Expected outcome: Null without <c>--load</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LoadOptions? Load { get; init; }
+
+    /// <summary>Whether the match file keeps every prompt, reply and random draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>--full-detail on|off</c>, allowed with and without <c>--load</c>.</para>
+    /// <para>When to use: Read when the session is made.</para>
+    /// <para>Expected outcome: False by default. It counts for one run and is not stored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FullDetail { get; init; }
+
+    /// <summary>Whether the lines of what the AI commanders could see are worked out.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>--sight-cues on|off</c>. It is refused with <c>join</c> and with <c>--load</c>, because a loaded match keeps its own.</para>
+    /// <para>When to use: Read when the match is made.</para>
+    /// <para>Expected outcome: True by default. The lines are only worked out while fog of war is on, which the console's matches have off, so this changes the match file's option and nothing else there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool SightCues { get; init; } = true;
+
+    /// <summary>Reads an environment variable.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load reads the key only once it knows that a model would lead a seat, so it keeps the reader that the command line was parsed with.</para>
+    /// <para>When to use: By the load.</para>
+    /// <para>Expected outcome: The process environment, or the reader that a test gave.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal Func<string, string?> EnvironmentReader { get; init; } = Environment.GetEnvironmentVariable;
+
     /// <summary>Points the model client at another address.</summary>
     /// <remarks>
     /// <para>Purpose: Lets tests play a model that a server on this machine answers. There is no option for it.</para>
@@ -222,13 +258,18 @@ public sealed record RunnerOptions
             _ => throw new FormatException("The first argument must be a mode: local, host or join."),
         };
         Dictionary<string, string> values = ReadOptions(args, mode);
-        ImmutableArray<SeatKind> seatKinds = values.TryGetValue("--seats", out string? seatText) ? ParseSeats(seatText) : mode == RunnerMode.Join ? [] : [SeatKind.Human, SeatKind.Ai];
-        ModelOptions ai = mode == RunnerMode.Join ? ModelOptions.Scripted : ModelOptions.Parse(values, seatKinds.Count(kind => kind == SeatKind.Ai));
+        LoadOptions? load = mode == RunnerMode.Join ? null : LoadOptions.Parse(values);
+        ImmutableArray<SeatKind> seatKinds = values.TryGetValue("--seats", out string? seatText) ? ParseSeats(seatText) : mode == RunnerMode.Join || load is not null ? [] : [SeatKind.Human, SeatKind.Ai];
+        ModelOptions ai = mode == RunnerMode.Join || load is not null ? ModelOptions.Scripted : ModelOptions.Parse(values, seatKinds.Count(kind => kind == SeatKind.Ai));
         return new RunnerOptions
         {
             Ai = ai,
-            Diplomacy = mode == RunnerMode.Join ? DiplomacySettings.Default : DiplomacyOptions.Parse(values),
-            Battles = mode == RunnerMode.Join ? BattleSettings.Off : BattleOptions.Parse(values),
+            Diplomacy = mode == RunnerMode.Join || load is not null ? DiplomacySettings.Default : DiplomacyOptions.Parse(values),
+            Battles = mode == RunnerMode.Join || load is not null ? BattleSettings.Off : BattleOptions.Parse(values),
+            Load = load,
+            FullDetail = SwitchOption.Parse(values, "--full-detail", false),
+            SightCues = SwitchOption.Parse(values, "--sight-cues", true),
+            EnvironmentReader = environment,
             AiKey = ai.UsesModel ? ReadKey(environment) : null,
             Mode = mode,
             Seats = seatKinds,
@@ -256,8 +297,8 @@ public sealed record RunnerOptions
     {
         string[] allowed = mode switch
         {
-            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames],
-            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames],
+            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. LoadOptions.OptionNames],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. LoadOptions.OptionNames],
             _ => ["--seat", "--port", "--data", "--log-level"],
         };
         Dictionary<string, string> values = new(StringComparer.Ordinal);
@@ -291,12 +332,38 @@ public sealed record RunnerOptions
     /// </remarks>
     /// <param name="environment">Reads an environment variable, or returns null.</param>
     /// <exception cref="FormatException">The variable is missing, blank or holds no usable key.</exception>
-    private static ApiKey ReadKey(Func<string, string?> environment)
+    private static ApiKey ReadKey(Func<string, string?> environment) =>
+        TryReadKey(environment, out string? problem)
+            ?? throw new FormatException(problem == NoKey
+                ? $"A model is named, so the environment variable {KeyVariable} must hold an OpenRouter key."
+                : $"The environment variable {KeyVariable} does not hold a usable key.");
+
+    /// <summary>The problem text of a key variable that holds nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the log line of a load say why a stored model plays scripted.</para>
+    /// <para>When to use: Compared with the problem that <see cref="TryReadKey"/> gives.</para>
+    /// <para>Expected outcome: A frozen text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal const string NoKey = "holds no key";
+
+    /// <summary>Reads the key from the environment without throwing.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load needs a key only for a seat that a stored model leads, and a missing key is then only a log line.</para>
+    /// <para>When to use: By <see cref="ReadKey"/> and by the load.</para>
+    /// <para>Expected outcome: The key, or null with a problem that is <see cref="NoKey"/> or "holds no usable key". Nothing about the key's text leaves this method.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="environment">The environment reader.</param>
+    /// <param name="problem">Why there is no key.</param>
+    internal static ApiKey? TryReadKey(Func<string, string?> environment, out string? problem)
     {
         string? text = environment(KeyVariable);
+        problem = null;
         if (string.IsNullOrWhiteSpace(text))
         {
-            throw new FormatException($"A model is named, so the environment variable {KeyVariable} must hold an OpenRouter key.");
+            problem = NoKey;
+            return null;
         }
 
         try
@@ -306,7 +373,8 @@ public sealed record RunnerOptions
         catch (ArgumentException)
         {
             // The caught exception is neither logged nor passed on, so nothing about the key's text can leave this method.
-            throw new FormatException($"The environment variable {KeyVariable} does not hold a usable key.");
+            problem = "holds no usable key";
+            return null;
         }
     }
 

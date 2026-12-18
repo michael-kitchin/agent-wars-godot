@@ -32,5 +32,7 @@ internal static class ConfigGroups
         new DiplomacyConfig(),
         new AgreementLimitNoteConfig(),
         new BattleConfig(),
+        new ChosenBattlesConfig(),
+        new SightCueConfig(),
     ];
 }

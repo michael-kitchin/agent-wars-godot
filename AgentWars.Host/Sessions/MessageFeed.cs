@@ -27,7 +27,7 @@ internal sealed class MessageFeed(HostedMatch match, SeatClaims claims, Observer
     /// <para>Expected outcome: 200.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int PartSize = 200;
+    public const int PartSize = MessagesUpdate.PartSize;
 
     /// <summary>What each client has been sent.</summary>
     /// <remarks>

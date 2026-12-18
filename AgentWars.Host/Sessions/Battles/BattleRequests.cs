@@ -5,6 +5,7 @@ using AgentWars.Core.Battles.Offers;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Saving;
 
 namespace AgentWars.Host.Sessions.Battles;
 
@@ -18,7 +19,8 @@ namespace AgentWars.Host.Sessions.Battles;
 /// <param name="match">The match.</param>
 /// <param name="claims">The seat claims.</param>
 /// <param name="observers">The observers.</param>
-internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Observers observers)
+/// <param name="keeper">The keeper that is told of a change of a seat's offer setting.</param>
+internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Observers observers, SessionKeeper keeper)
 {
     /// <summary>The offer that was last sent, so that each is sent once.</summary>
     private (int Turn, SeatId? Seat, int Hexes)? _announced;
@@ -181,7 +183,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     public RequestRejected? AsObserver(bool isLocalObserver, ClientMessage request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (match.State.Battle is not { } battle || battle.Parties.Shape != BattleShape.TwoParty || battle.Parties.Lead.Seat is not { } lead || !AllAi(battle))
+        if (match.State.Battle is not { } battle || battle.Parties.Shape != BattleShape.TwoParty || battle.Parties.Lead.Seat is null || !AiOrNeutral(battle))
         {
             return new RequestRejected(RejectionReason.NotInBattle, "No battle between AI sides is in progress.");
         }
@@ -207,9 +209,33 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
         }
     }
 
+    /// <summary>Says whether no human is a party to a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle against Neutral goes on without a human after its seat was handed to the AI.</para>
+    /// <para>When to use: When an observer asks for a beat.</para>
+    /// <para>Expected outcome: True for two AI sides, and for an AI side against Neutral.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool AiOrNeutral(Battle battle) =>
+        AllAi(battle) || (battle.Parties.Opposing.Seat is null && AllAi(battle with { Parties = battle.Parties with { Opposing = battle.Parties.Lead } }));
+
+    /// <summary>Says whether both parties of a battle are AI seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only such a battle takes its beats from an observer.</para>
+    /// <para>When to use: By <see cref="AiOrNeutral"/>.</para>
+    /// <para>Expected outcome: False when a party is Neutral or a human seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private bool AllAi(Battle battle) =>
         new[] { battle.Parties.Lead, battle.Parties.Opposing }.All(owner => owner.Seat is { } seat && match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Ai));
 
+    /// <summary>Checks that a seat is a party to the open battle and that its request names the open beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shared first check of the parties' requests.</para>
+    /// <para>When to use: Before a beat request or an exit is applied.</para>
+    /// <para>Expected outcome: The refusal, or null when the request may go on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private RequestRejected? PartyRefusal(SeatId seat, int? beat)
     {
         if (match.State.Battle is not { } battle || !match.Battles.Parties.Contains(seat))
@@ -233,6 +259,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     {
         ArgumentNullException.ThrowIfNull(request);
         match.Battles.SetOffering(seat, request.Offer);
+        keeper.Changed("offering", state => state with { Seats = [.. state.Seats.Select(row => row.Id == seat ? row with { OffersBattles = request.Offer } : row)] });
     }
 
     /// <summary>Sends the offer that waits, and lets a dropped human ignore it.</summary>

@@ -10,4 +10,14 @@ namespace AgentWars.Host.Protocol;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Playback">The playback of the turn that resolved, for this seat.</param>
-public sealed record TurnPlayed(TurnPlayback Playback) : HostMessage;
+public sealed record TurnPlayed(TurnPlayback Playback) : HostMessage
+{
+    /// <summary>The sight lines of the turn that this client may see.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets an observer see what the AI commanders could see at planning time.</para>
+    /// <para>When to use: Read by the client with the playback.</para>
+    /// <para>Expected outcome: Empty by default. Only an observer gets lines, and only while no active seat is human. One who views as a seat gets that seat's lines only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public System.Collections.Immutable.ImmutableArray<AgentWars.Core.Recordings.SightBeam> Sights { get; init; } = [];
+}

@@ -10,7 +10,7 @@ Everything below is the world map unless it says battle. The battle forms are po
 - **What the talk prompt shows.** The heading names the beat, the opponent and the one side that may be written to. There is no Standings section, no Your agreements section and no limits text. A battle between two commanders shows a truce section instead (`BattleTalk.TruceText`): the commander's own agreements with the opponent, shown for reference, and the game's count of the attack shots of the last beat. With no agreement kind offered the section is headed Last beat and holds only the count.
 - **What the orders prompt shows.** The Messages section of a battle gives the same truce section in place of the agreement and contact lines, and a listed opponent carries its attack shots of the last beat in the Holding automatic fire text. The Broadcasts section lists the commander's own and the opponent's broadcasts only.
 - **The host runs a battle's talk** at each beat: the model-led parties whose messages are on talk in one round, stored with the battle and the beat (`BattleTalkSettled`), before any of them is asked for orders. A human party does not talk through the host, and a model-led party against a human has no one to write to (see Who may be written to).
-- **Battle broadcasts and strategies** stay in the commander's memory (`CommanderMemory.BattleBeats`) until the match file can hold them, and are dated with the turn and the beat.
+- **Battle broadcasts and strategies** are kept in the commander's memory (`CommanderMemory.BattleBeats`), dated with the turn and the beat, and in the match file.
 
 ## What Changes With Several Humans
 
@@ -173,13 +173,13 @@ Turning AI messages off keeps every stored message, stance and agreement untouch
 
 `AgentWars.Core/Storage` writes the diplomacy into the match file:
 
-- `side_messages` holds the sent lines with their seen marks and the drafts that are not yet delivered.
+- `side_messages` holds the sent lines with their seen marks, the battle and the beat of a line said in a battle, and the drafts that are not yet delivered.
 - `side_stances` and `side_agreements` hold the stances and the agreements, with the reason and the intent.
-- `relations_history` holds what each turn held of them for the charts: each AI side's stance toward each other side at the end of each turn (without the reason), each agreement's fixed facts, its state in each turn in which it changed, the keeper's decisions, the units the keeper destroyed by fire, air strike or missile while it was active (an attack, which Electron marks as a breach), and each AI side's posture with whether its lead activity ran. The host sends it to the clients as `RelationsUpdate` messages, as described above, and it is never put in a prompt. The opening postures have turn 0. The recorder (G3.8) extends this table instead of building another.
-- `commander_propaganda` holds the broadcasts.
+- `relations_history` holds what each turn held of them for the charts: each AI side's stance toward each other side at the end of each turn (without the reason), each agreement's fixed facts, its state in each turn in which it changed, the keeper's decisions, the units the keeper destroyed by fire, air strike or missile while it was active (an attack, which Electron marks as a breach), and each AI side's posture with whether its lead activity ran. The host sends it to the clients as `RelationsUpdate` messages, as described above, and it is never put in a prompt. The opening postures have turn 0. The recorder leaves this table out of its frames, because the file keeps it whole ([save-files.md](save-files.md)).
+- `commander_propaganda` holds the broadcasts, and the beat of one made in a battle.
 - `game_config` holds the eight options, under `ai_messages`, `side_agreement_options`, `knocked_out_messages` and `reveal_direct_messages`. It also holds the notes of the agreements that a limit left out of a commander's latest talk, under `side_agreement_limit_note_` and the seat.
 
-The host writes the file at the start and after each resolved turn, so a draft or a changed option reaches it with the next resolution. The file holds no unfinished turn, so a later load starts that turn again, with its talks. It holds neither the host seat nor what each client has already received. The host cannot load a file yet (G3.8). `DiplomacyLog` writes the options at the start and the counts after each turn to the log, and never a message text.
+The host writes the file at the start and after each resolved turn, and a draft or a changed option reaches it at once. The file holds no unfinished plan of the AI sides, so a later load starts that turn again, with its talks. It holds neither the host seat nor what each client has already received ([save-files.md](save-files.md)). `DiplomacyLog` writes the options at the start and the counts after each turn to the log, and never a message text.
 
 ## Differences From the Reference
 
@@ -192,6 +192,6 @@ The host writes the file at the start and after each resolved turn, so a draft o
 - **The reveal of direct messages.** The option is new, and off by default, so that what two humans wrote to each other stays private unless the match said otherwise from the start.
 - **Who changes the options.** The reference's one human does. Here it is the host seat alone, because the options hold for everyone in the match.
 - **A talk round stores one seat at a time.** The reference stores a round in one transaction, so one failed write costs every seat its talk. Here it costs only that seat.
-- **Battle messages are in memory.** A human's drafts are still delivered when the turn resolves. Delivery at a beat, with the battle and beat on each line, waits until the match file can hold them.
-- **Readers see only that a line came from a battle.** The host marks such a line (`MessageLine.InBattle`) and names neither the battle nor the beat, because a client that does not see the hex is told the beat nowhere else. The chat shows the line with " (battle)" ([ux/chat-panel.md](ux/chat-panel.md)).
-- **No event table.** The reference records a `message_sent`, `stance_declared`, `agreement_recorded` and `agreement_decision` event. The port has no event table, and the match file holds the rows.
+- **A human's drafts wait for the turn, also during a battle.** The reference delivers them at a beat. The port delivers them when the turn resolves.
+- **Readers see only that a line came from a battle.** The host marks such a line (`MessageLine.InBattle`) and names neither the battle nor the beat, because a client that does not see the hex is told the beat nowhere else. The chat shows the line with " (battle)" ([ux/chat-panel.md](ux/chat-panel.md)). The client files a live line under the battle that is open. A line of the history that the host sends after a load names no battle or beat there ([ux/reports-tab.md](ux/reports-tab.md)).
+- **No events for messages.** The reference records a `message_sent`, `stance_declared`, `agreement_recorded` and `agreement_decision` event. The port's recorder writes none of them, because the tables above hold the same facts ([save-files.md](save-files.md), Reference Records Without a Counterpart).

@@ -267,6 +267,15 @@ internal sealed class SnapshotJson
     /// </remarks>
     public bool? FogOfWarEnabled { get; init; }
 
+    /// <summary>Gets the sight cues option.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the member <c>sightCues</c> of the recorded JSON, which says whether the option was on.</para>
+    /// <para>When to use: Read by the code that builds a view from the payload.</para>
+    /// <para>Expected outcome: The value of the file, or null when the member is missing. The reference's Settings shows a missing value as on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? SightCues { get; init; }
+
     /// <summary>Gets the game over flag.</summary>
     /// <remarks>
     /// <para>Purpose: Holds the member <c>gameOver</c> of the recorded JSON, which is set once the match has ended.</para>

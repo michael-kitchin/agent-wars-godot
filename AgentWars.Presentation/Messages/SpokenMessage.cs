@@ -41,4 +41,17 @@ public sealed record SpokenMessage(SeatId From, SeatId To, int Turn, string Text
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int? Beat { get; init; }
+
+    /// <summary>Gives a live battle message its battle and beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host says only that a message came from a battle. A message that arrives now belongs to the battle that is open now, but a message of the history, as after a load, can come from any earlier battle or beat.</para>
+    /// <para>When to use: For each message line that arrives.</para>
+    /// <para>Expected outcome: The battle and beat for a live line of the open battle's turn. An old line, or one of another turn, names neither and is filed under its turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="newest">The newest battle view that arrived, or null.</param>
+    /// <param name="isHistory">Whether the line is part of a history that the host sends again.</param>
+    /// <returns>The message.</returns>
+    public SpokenMessage PlacedIn(BattlePlace? newest, bool isHistory) =>
+        InBattle && !isHistory && newest is { } place && place.Turn == Turn ? this with { BattleId = place.Battle, Beat = place.Beat } : this;
 }

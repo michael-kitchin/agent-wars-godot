@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Recordings;
 using AgentWars.Core.Turns;
 using AgentWars.Host.Protocol;
 
@@ -31,6 +33,9 @@ internal sealed class UpdatePairing
     /// </remarks>
     private TurnPlayback? _playback;
 
+    /// <summary>The sight lines that came with the playback that waits for its view.</summary>
+    private ImmutableArray<SightBeam> _sights = [];
+
     /// <summary>The view that waits for the playback before it.</summary>
     /// <remarks>
     /// <para>Purpose: A view can arrive before its playback, because the host sends a view of the newest state in the place where an older one was queued.</para>
@@ -56,7 +61,7 @@ internal sealed class UpdatePairing
         {
             SeatViewUpdate seat => OnView(new ViewArrived(seat.View, seat.View.Seat, false, seat.Seats, null) { CanChangeOptions = seat.CanChangeOptions, Births = seat.Births }),
             ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null) { CanChangeOptions = observer.CanChangeOptions, Reports = observer.Reports, Births = observer.Births }),
-            TurnPlayed played => OnPlayback(played.Playback),
+            TurnPlayed played => OnPlayback(played.Playback, played.Sights),
             MatchEnded ended => OnEnd(ended),
             MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
             CommanderWordsUpdate words => new CommanderWordsArrived(words.IsRestart, words.Lines),
@@ -88,9 +93,11 @@ internal sealed class UpdatePairing
 
         if (_playback is { } playback && playback.TurnNumber == turn - 1)
         {
+            ImmutableArray<SightBeam> sights = _sights;
             _playback = null;
+            _sights = [];
             _held = null;
-            return Deliver(view, playback);
+            return Deliver(view, playback, sights);
         }
 
         _held = view;
@@ -105,15 +112,16 @@ internal sealed class UpdatePairing
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="playback">The playback.</param>
-    private ViewArrived? OnPlayback(TurnPlayback playback)
+    private ViewArrived? OnPlayback(TurnPlayback playback, ImmutableArray<SightBeam> sights)
     {
         if (_held is { } held && held.View.TurnNumber == playback.TurnNumber + 1)
         {
             _held = null;
-            return Deliver(held, playback);
+            return Deliver(held, playback, sights);
         }
 
         _playback = playback;
+        _sights = sights;
         return null;
     }
 
@@ -128,9 +136,11 @@ internal sealed class UpdatePairing
     private MatchFinished OnEnd(MatchEnded ended)
     {
         TurnPlayback? playback = _playback;
+        ImmutableArray<SightBeam> sights = _sights.IsDefault ? [] : _sights;
         _playback = null;
+        _sights = [];
         _held = null;
-        return new MatchFinished(ended.FinalView, ended.IsObserver ? ended.ViewAs : ended.FinalView.Seat, ended.IsObserver, playback) { Reports = ended.Reports, Births = ended.Births };
+        return new MatchFinished(ended.FinalView, ended.IsObserver ? ended.ViewAs : ended.FinalView.Seat, ended.IsObserver, playback) { Reports = ended.Reports, Births = ended.Births, Sights = sights };
     }
 
     /// <summary>Delivers a view with a playback.</summary>
@@ -142,9 +152,9 @@ internal sealed class UpdatePairing
     /// </remarks>
     /// <param name="view">The view.</param>
     /// <param name="playback">The playback, or null.</param>
-    private ViewArrived Deliver(ViewArrived view, TurnPlayback? playback)
+    private ViewArrived Deliver(ViewArrived view, TurnPlayback? playback, ImmutableArray<SightBeam> sights = default)
     {
         _delivered = Math.Max(_delivered, view.View.TurnNumber);
-        return view with { Playback = playback };
+        return view with { Playback = playback, Sights = sights.IsDefault ? [] : sights };
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
+using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -8,7 +9,7 @@ namespace AgentWars.Core.Storage.Tables;
 
 /// <summary>The <c>seats</c> table.</summary>
 /// <remarks>
-/// <para>Purpose: Stores each seat's kind, home, doctrine, nickname, knockout and place. The model columns, counts and cost keep their defaults.</para>
+/// <para>Purpose: Stores each seat's kind, side code, home, doctrine, nickname, knockout and place, the model settings and tally of its commander, and whether a person held it before.</para>
 /// <para>When to use: First in <see cref="MatchTables.All"/>, because later tables add to the seats it reads.</para>
 /// <para>Expected outcome: One row for each seat, in seat order. <c>home_region</c> is the home's ID, looked up in <see cref="GameMap.Homes"/> on read.</para>
 /// <para>Exceptions: <see cref="MatchStorageException"/> for a home that the map does not have.</para>
@@ -35,6 +36,7 @@ internal sealed class SeatsTable : IMatchTable
         CREATE TABLE IF NOT EXISTS seats (
           seat_id TEXT PRIMARY KEY,
           seat_order INTEGER NOT NULL UNIQUE CHECK (seat_order BETWEEN 1 AND 6),
+          side_code TEXT NOT NULL,
           kind TEXT NOT NULL CHECK (kind IN ('human', 'ai')),
           home_region TEXT NOT NULL,
           nickname TEXT,
@@ -50,7 +52,9 @@ internal sealed class SeatsTable : IMatchTable
           consultation_count INTEGER NOT NULL DEFAULT 0,
           cost_usd REAL NOT NULL DEFAULT 0,
           think_time_ms INTEGER NOT NULL DEFAULT 0,
-          offers_battles INTEGER NOT NULL DEFAULT 1
+          offers_battles INTEGER NOT NULL DEFAULT 1,
+          was_human INTEGER NOT NULL DEFAULT 0 CHECK (was_human IN (0, 1)),
+          former_nickname TEXT
         )
         """;
 
@@ -69,26 +73,30 @@ internal sealed class SeatsTable : IMatchTable
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(state);
         using RowInsert insert = writer.Insert(
-            "INSERT INTO seats (seat_id, seat_order, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, offers_battles) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)", 12);
+            "INSERT INTO seats (seat_id, seat_order, side_code, kind, home_region, nickname, model_id, reasoning_effort, provider_sort, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, "
+            + "consultation_count, cost_usd, think_time_ms, offers_battles, was_human, former_nickname) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)", 21);
         for (int index = 0; index < state.Seats.Length; index++)
         {
             MatchSeat seat = state.Seats[index];
             insert.Run(
-                StoredText.Of(seat.Id), index + 1, StoredText.Of(seat.Kind), seat.Home.Id, seat.Nickname,
+                StoredText.Of(seat.Id), index + 1, seat.Code.ToString(), StoredText.Of(seat.Kind), seat.Home.Id, seat.Nickname,
+                seat.Commander?.ModelId, seat.Commander?.Effort, seat.Commander is { } commander ? ProviderSortText(commander.Sort) : null,
                 seat.Doctrine is { } doctrine ? StoredText.Of(doctrine.Choice) : null,
                 seat.Doctrine is { } chosen ? StoredText.Of(chosen.Doctrine) : null,
                 seat.Knockout?.Turn, seat.Knockout?.By is { } by ? StoredText.Of(by) : null,
-                StoredJson.Write(seat.Knockout?.Reasons ?? []), seat.Place, seat.OffersBattles ? 1 : 0);
+                StoredJson.Write(seat.Knockout?.Reasons ?? []), seat.Place,
+                seat.Tally.Consultations, seat.Tally.CostUsd, (long)seat.Tally.ThinkTime.TotalMilliseconds,
+                seat.OffersBattles ? 1 : 0, seat.FormerPlayer is null ? 0 : 1, seat.FormerPlayer?.Nickname);
         }
     }
 
     /// <summary>Reads the seats into the state.</summary>
     /// <remarks>
-    /// <para>Purpose: Rebuilds each seat's identity, with its side code numbered by kind.</para>
+    /// <para>Purpose: Rebuilds each seat's identity, with the side code that the file holds.</para>
     /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
     /// <para>Expected outcome: The state with its seats.</para>
     /// </remarks>
-    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
+    /// <exception cref="MatchStorageException">A stored value cannot be read, or a side code is missing, wrong or used twice.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>
@@ -97,23 +105,50 @@ internal sealed class SeatsTable : IMatchTable
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(map);
         List<SeatRow> rows = reader.Query(
-            "SELECT seat_id, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, offers_battles FROM seats ORDER BY seat_order",
+            "SELECT seat_id, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, offers_battles, side_code, model_id, reasoning_effort, provider_sort, "
+            + "consultation_count, cost_usd, think_time_ms, was_human, former_nickname FROM seats ORDER BY seat_order",
             row => new SeatRow(
                 StoredText.ParseSeat(RowReader.Text(row, 0)), StoredText.ParseSeatKind(RowReader.Text(row, 1)), RowReader.Text(row, 2), RowReader.OptionalText(row, 3),
                 RowReader.OptionalText(row, 4) is { } choice && RowReader.OptionalText(row, 5) is { } doctrine
                     ? new SeatDoctrine(StoredText.ParseDoctrineChoice(choice), StoredText.ParseDoctrine(doctrine)) : null,
-                RowReader.OptionalInt(row, 6), RowReader.OptionalText(row, 7), RowReader.Text(row, 8), RowReader.OptionalInt(row, 9), row.GetInt32(10) != 0));
-        ImmutableArray<SideCode> codes = SideCode.ForSeats([.. rows.Select(row => row.Kind)]);
+                RowReader.OptionalInt(row, 6), RowReader.OptionalText(row, 7), RowReader.Text(row, 8), RowReader.OptionalInt(row, 9), row.GetInt32(10) != 0)
+            {
+                Code = RowReader.Text(row, 11),
+                Commander = RowReader.OptionalText(row, 12) is { } model || RowReader.OptionalText(row, 13) is not null || RowReader.OptionalText(row, 14) is not null
+                    ? new SeatCommander(RowReader.OptionalText(row, 12), RowReader.OptionalText(row, 13), ParseProviderSort(RowReader.OptionalText(row, 14))) : null,
+                Tally = new CommanderTally(row.GetDouble(16), row.GetInt32(15), TimeSpan.FromMilliseconds(row.GetInt64(17))),
+                WasHuman = row.GetInt32(18) != 0,
+                FormerNickname = RowReader.OptionalText(row, 19),
+            });
         ImmutableArray<MatchSeat>.Builder seats = ImmutableArray.CreateBuilder<MatchSeat>(rows.Count);
-        for (int index = 0; index < rows.Count; index++)
+        HashSet<SideCode> used = [];
+        foreach (SeatRow row in rows)
         {
-            SeatRow row = rows[index];
+            if (!SideCode.TryParse(row.Code, out SideCode code) || !used.Add(code))
+            {
+                throw new MatchStorageException("The match file holds a side code that is missing, wrong or used twice.");
+            }
+
+            if (row.WasHuman && row.Kind != SeatKind.Ai)
+            {
+                throw new MatchStorageException("The match file says that a person held a seat that is not an AI seat.");
+            }
+
             HomeRegion home = map.Homes.FirstOrDefault(candidate => string.Equals(candidate.Id, row.Home, StringComparison.Ordinal))
                 ?? throw new MatchStorageException($"The match file names the home '{row.Home}', which the map does not have.");
             SeatKnockout? knockout = row.OutTurn is { } turn
                 ? new SeatKnockout(turn, row.OutBy is { } by ? StoredText.ParseSeat(by) : null, StoredJson.Read<ImmutableArray<SeatOutReason>>(row.OutReasons))
                 : null;
-            seats.Add(new MatchSeat(row.Id, row.Kind, codes[index], home, row.Doctrine) { Nickname = row.Nickname, Knockout = knockout, Place = row.Place, OffersBattles = row.OffersBattles });
+            seats.Add(new MatchSeat(row.Id, row.Kind, code, home, row.Doctrine)
+            {
+                Nickname = row.Nickname,
+                Knockout = knockout,
+                Place = row.Place,
+                OffersBattles = row.OffersBattles,
+                Commander = row.Commander,
+                Tally = row.Tally,
+                FormerPlayer = row.WasHuman ? new FormerPlayer(row.FormerNickname) : null,
+            });
         }
 
         return state with { Seats = seats.MoveToImmutable() };
@@ -135,5 +170,79 @@ internal sealed class SeatsTable : IMatchTable
     /// <param name="OutBy">The seat credited with the knockout.</param>
     /// <param name="OutReasons">The reasons as JSON.</param>
     /// <param name="Place">The final place.</param>
-    private sealed record SeatRow(SeatId Id, SeatKind Kind, string Home, string? Nickname, SeatDoctrine? Doctrine, int? OutTurn, string? OutBy, string OutReasons, int? Place, bool OffersBattles);
+    /// <param name="OffersBattles">Whether the seat is offered battles.</param>
+    private sealed record SeatRow(SeatId Id, SeatKind Kind, string Home, string? Nickname, SeatDoctrine? Doctrine, int? OutTurn, string? OutBy, string OutReasons, int? Place, bool OffersBattles)
+    {
+        /// <summary>Gets the stored side code.</summary>
+        /// <remarks>
+        /// <para>Purpose: Carries the code text to the checks.</para>
+        /// <para>When to use: Inside the table.</para>
+        /// <para>Expected outcome: The text of the column.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public string Code { get; init; } = string.Empty;
+
+        /// <summary>Gets the stored model settings.</summary>
+        /// <remarks>
+        /// <para>Purpose: Carries them to the seat.</para>
+        /// <para>When to use: Inside the table.</para>
+        /// <para>Expected outcome: Null when the columns are empty.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public SeatCommander? Commander { get; init; }
+
+        /// <summary>Gets the stored tally.</summary>
+        /// <remarks>
+        /// <para>Purpose: Carries it to the seat.</para>
+        /// <para>When to use: Inside the table.</para>
+        /// <para>Expected outcome: The tally of the columns.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public CommanderTally Tally { get; init; } = CommanderTally.Empty;
+
+        /// <summary>Gets whether a person held the seat before.</summary>
+        /// <remarks>
+        /// <para>Purpose: Carries the flag to the check.</para>
+        /// <para>When to use: Inside the table.</para>
+        /// <para>Expected outcome: The flag of the column.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public bool WasHuman { get; init; }
+
+        /// <summary>Gets the nickname the former person had.</summary>
+        /// <remarks>
+        /// <para>Purpose: Carries it to the seat.</para>
+        /// <para>When to use: Inside the table.</para>
+        /// <para>Expected outcome: The text of the column, or null.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public string? FormerNickname { get; init; }
+    }
+
+    /// <summary>The text of a provider sort.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stores the sort in the column's fixed words.</para>
+    /// <para>When to use: When a seat with model settings is written.</para>
+    /// <para>Expected outcome: <c>throughput</c>, <c>price</c>, <c>latency</c> or <c>nitro</c>.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a sort.</para>
+    /// </remarks>
+    /// <param name="sort">The sort.</param>
+    private static string ProviderSortText(ProviderSort sort) => sort switch
+    {
+        ProviderSort.Throughput => "throughput",
+        ProviderSort.Price => "price",
+        ProviderSort.Latency => "latency",
+        ProviderSort.Nitro => "nitro",
+        _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, "Not a provider sort."),
+    };
+
+    /// <summary>Reads a provider sort.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="ProviderSortText"/>.</para>
+    /// <para>When to use: When a seat with model settings is read.</para>
+    /// <para>Expected outcome: The sort, or throughput for a null column.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for an unknown word.</para>
+    /// </remarks>
+    /// <param name="text">The stored text.</param>
+    private static ProviderSort ParseProviderSort(string? text) => text is null ? ProviderSort.Throughput : StoredText.Find<ProviderSort>(text, ProviderSortText);
 }

@@ -73,7 +73,6 @@ The replay's end-of-match standings read, from the seats of the last snapshot, e
 ## Differences From the Reference
 
 - **Losses and captures** compare with the state of the last record, kept in memory, as the reference does. They are null on the opening turn and on the first turn of a match that was made from a state that already has statistics.
-- **A console match has no model cost.** Only the client's own match has the commanders' board that sums the costs, so `local` and `host` matches record 0.
 - **No end-of-match refresh.** The reference rewrites the last statistics event when it writes a finished recording, so that late model costs and stances are included. In the port no consultation starts after the last resolution, so the last record already holds the costs.
 - **No second record after a battle.** The reference writes a second strategic frame, and so a second statistics event for the turn, when a battle ends. The port records each turn once, and the battles it starts are fought while the next turn is planned, so what a battle destroyed or took is counted in the next record by the same comparison with the last one.
 - **The end summary is not recorded.** A player's battle shows each beat's losses by cause and a summary of the sub-units lost and destroyed. The client counts them from the beats it saw and files them in Reports. The host writes none of it, so it is in neither the charts nor the match file. The reference has no such summary. The strategic units a battle destroyed come from the end notice and show in the next turn's report.

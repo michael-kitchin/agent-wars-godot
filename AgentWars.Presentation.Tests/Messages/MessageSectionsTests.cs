@@ -29,7 +29,7 @@ public sealed class MessageSectionsTests
     /// <para>Expected outcome: The table.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static IReadOnlyDictionary<string, string> Names() => SideCodeText.Names([(SeatKind.Human, "Aurora"), (SeatKind.Ai, "Borea"), (SeatKind.Ai, "Cinder")]);
+    private static IReadOnlyDictionary<string, string> Names() => SideCodeText.Names([(new SideCode(SeatKind.Human, 1), "Aurora"), (new SideCode(SeatKind.Ai, 1), "Borea"), (new SideCode(SeatKind.Ai, 2), "Cinder")]);
 
     /// <summary>A commander with a broadcast, two lines and a note.</summary>
     /// <remarks>

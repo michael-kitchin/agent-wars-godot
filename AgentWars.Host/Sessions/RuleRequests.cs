@@ -1,8 +1,10 @@
+using AgentWars.Core.State;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Saving;
 
 namespace AgentWars.Host.Sessions;
 
@@ -15,7 +17,8 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 /// <param name="match">The match whose rules change.</param>
 /// <param name="options">The rule of who may change options.</param>
-internal sealed class RuleRequests(HostedMatch match, OptionRequests options)
+/// <param name="keeper">The keeper that is told of each change.</param>
+internal sealed class RuleRequests(HostedMatch match, OptionRequests options, SessionKeeper keeper)
 {
     /// <summary>Applies or refuses a request.</summary>
     /// <remarks>
@@ -57,7 +60,9 @@ internal sealed class RuleRequests(HostedMatch match, OptionRequests options)
         GameLog.Debug("The host seat changes the rules");
         VictorySettings victory = VictorySettings.ForRequest(request.Rule, request.TurnLimit);
         var bonuses = new MatchBonuses(levels.Origin, levels.Terrain, levels.Weather, levels.Tech, 1);
-        match.ChangeOptions(state => RuleOptionChange.Apply(state, victory, bonuses));
+        Func<MatchState, MatchState> change = state => RuleOptionChange.Apply(state, victory, bonuses);
+        match.ChangeOptions(change);
+        keeper.Changed("rules", change);
         return null;
     }
 

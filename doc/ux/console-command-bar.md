@@ -37,7 +37,7 @@ While a battle is on screen ([tactical-battle-controls.md](tactical-battle-contr
 |---|---|---|
 | Planning, with no party planning | A check mark and "Ready" | Ask the host to resolve the beat on screen. A player who fights sends the orders drafted for the beat with it |
 | A party's commander card shows that it plans, or Ready was pressed for this beat | "AI: {mm:ss} (x{n})", where n counts the planning parties | Nothing. The button is disabled |
-| The battle opens, a beat plays back, or the result shows | A check mark and "Ready" | Nothing. The button is disabled |
+| The battle opens, a beat plays back, the result shows, or this client plays a seat that is not a party of the battle, which happens only after a load | A check mark and "Ready" | Nothing. The button is disabled |
 
 A player cannot take the Ready of a beat back, as in the reference. After the player's press the button reads "Ready", disabled, as soon as no commander plans any more. When the rules refuse one of the drafted marches, a toast gives the reason and nothing is sent.
 

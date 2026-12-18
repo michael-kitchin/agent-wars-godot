@@ -301,11 +301,11 @@ public sealed class MatchDatabaseTests
     /// <remarks>
     /// <para>Purpose: A damaged or hand-edited file must not surface as a cast or null error.</para>
     /// <para>When to use: When the reader's error handling changes.</para>
-    /// <para>Expected outcome: A <see cref="MatchStorageException"/> that names the file.</para>
+    /// <para>Expected outcome: A <see cref="MatchStorageException"/> with the problem Damaged and no path.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public async Task DamagedValueGivesAStorageExceptionNamingTheFile()
+    public async Task DamagedValueGivesAStorageExceptionWithTheDamagedProblem()
     {
         GameMap map = StoredStates.Map("caribbean");
         using var folder = new TemporaryFolder();
@@ -321,6 +321,7 @@ public sealed class MatchDatabaseTests
         }
 
         MatchStorageException exception = Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(database.FilePath, map));
-        Assert.Contains(database.FilePath, exception.Message, StringComparison.Ordinal);
+        Assert.Equal(MatchFileProblem.Damaged, exception.Problem);
+        Assert.DoesNotContain(database.FilePath, exception.Message, StringComparison.Ordinal);
     }
 }

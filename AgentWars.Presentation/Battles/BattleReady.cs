@@ -23,6 +23,9 @@ public sealed record BattleReadyInput(BattleStage Stage, int PlanningParties, bo
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsParty { get; init; }
+
+    /// <summary>Whether the viewer only watches, and so cannot press Ready.</summary>
+    public bool Watching { get; init; }
 }
 
 /// <summary>Gives the state of the Ready button during a battle.</summary>
@@ -39,7 +42,7 @@ public static class BattleReady
     public static ReadyState Of(BattleReadyInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.Stage != BattleStage.Planning)
+        if (input.Stage != BattleStage.Planning || input.Watching)
         {
             return new ReadyState(ReadyMode.Playback, "Ready", null, false, ReadyPress.None);
         }

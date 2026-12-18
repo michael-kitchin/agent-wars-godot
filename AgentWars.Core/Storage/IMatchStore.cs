@@ -1,4 +1,5 @@
 using AgentWars.Core.State;
+using AgentWars.Core.Storage.Records;
 
 namespace AgentWars.Core.Storage;
 
@@ -22,4 +23,24 @@ public interface IMatchStore
     /// </remarks>
     /// <param name="state">The state to keep.</param>
     void Store(MatchState state);
+
+    /// <summary>Keeps a whole step, which no later state may replace.</summary>
+    /// <remarks>
+    /// <para>Purpose: A resolved turn or a beat must reach the file with its events and frame, even when the writer is slow.</para>
+    /// <para>When to use: For each step of the match, where <see cref="Store"/> serves a change inside a turn.</para>
+    /// <para>Expected outcome: The step is written in order, in one transaction, and a loose state stored before it is dropped.</para>
+    /// <para>Exceptions: None. A store that records nothing may ignore the events and keep the state.</para>
+    /// </remarks>
+    /// <param name="recorded">The step.</param>
+    void Append(MatchStep recorded);
+
+    /// <summary>Waits until few steps are still to be written.</summary>
+    /// <remarks>
+    /// <para>Contract: A match that plays turns faster than the disk takes them waits here, so a program that stops loses only its last few turns. A store whose writes fail lets the caller go on at once, because a full disk must not stop a match.</para>
+    /// <para>When to use: After each step, on the session's loop.</para>
+    /// <para>Expected outcome: Completes at once in a match at a person's pace.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    Task WaitForRoomAsync(CancellationToken cancellationToken);
 }

@@ -177,13 +177,4 @@ internal sealed partial class BattleHeader : HBoxContainer
     /// </remarks>
     /// <param name="party">Whether the client is a party of the battle.</param>
     public void SetParty(bool party) => _exit.SetTip(party ? ControlTipKind.HumanExitBattle : ControlTipKind.ExitBattle);
-
-    /// <summary>Disables the Exit button and keeps its visibility.</summary>
-    /// <remarks>
-    /// <para>Purpose: After a press of Ready and until the next beat or a refusal, Exit does nothing, as in the reference.</para>
-    /// <para>When to use: Right after <see cref="SetExit"/> while that holds.</para>
-    /// <para>Expected outcome: The button stays as it is shown, but disabled.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public void DisableExit() => _exit.Disabled = true;
 }

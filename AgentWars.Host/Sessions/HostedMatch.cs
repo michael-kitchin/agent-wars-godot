@@ -250,8 +250,21 @@ internal sealed class HostedMatch
     /// <param name="seat">The seat.</param>
     /// <param name="doctrine">The doctrine, or null to keep it.</param>
     /// <param name="nickname">The nickname as typed, or null for none.</param>
-    internal void Describe(SeatId seat, SeatDoctrine? doctrine, string? nickname) =>
-        State = State.WithSeat(seat, current => current with { Doctrine = doctrine ?? current.Doctrine, Nickname = Nicknames.ForAiSeat(nickname, current.Home.DisplayName) });
+    internal void Describe(SeatId seat, SeatDoctrine? doctrine, string? nickname) => State = DescribeIn(State, seat, doctrine, nickname);
+
+    /// <summary>Gives a state in which an AI seat has a new doctrine or nickname.</summary>
+    /// <remarks>
+    /// <para>Purpose: The live state and the planning copy of the file take the same change.</para>
+    /// <para>When to use: By <see cref="Describe"/> and by the keeper.</para>
+    /// <para>Expected outcome: The changed state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="seat">The seat.</param>
+    /// <param name="doctrine">The new doctrine, or null to keep it.</param>
+    /// <param name="nickname">The new nickname.</param>
+    internal static MatchState DescribeIn(MatchState state, SeatId seat, SeatDoctrine? doctrine, string? nickname) =>
+        state.WithSeat(seat, current => current with { Doctrine = doctrine ?? current.Doctrine, Nickname = Nicknames.ForAiSeat(nickname, current.Home.DisplayName) });
 
     /// <summary>Decides by policy whether a led seat is consulted, and stores what the decision changed.</summary>
     /// <remarks>
@@ -344,6 +357,15 @@ internal sealed class HostedMatch
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public TurnResult? LastResult { get; private set; }
+
+    /// <summary>The sight lines of the turn that resolved last, or that waits for its battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: Worked out on the planning positions at the start of <see cref="Resolve"/>, and kept across a turn that waits for battle offers.</para>
+    /// <para>When to use: By the broadcast and the recorder, after the turn resolved.</para>
+    /// <para>Expected outcome: Empty when the option or fog of war is off, or no AI seat is active.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<AgentWars.Core.Recordings.SightBeam> LastSights { get; private set; } = [];
 
     /// <summary>Tells whether the match has ended.</summary>
     /// <remarks>
@@ -489,6 +511,7 @@ internal sealed class HostedMatch
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
         Dictionary<SeatId, OrderSet> complete = new(orders);
+        (State, LastSights) = AgentWars.Core.Sight.SightCueStage.Run(_map, State);
         State = TurnDelivery.DeliverDrafts(State, orders.Keys);
         MatchState gathered = State;
         foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))

@@ -1,6 +1,7 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Commanders;
+using AgentWars.Host.Saving;
 
 namespace AgentWars.Host.Sessions;
 
@@ -15,7 +16,8 @@ namespace AgentWars.Host.Sessions;
 /// <param name="consultations">The consultations of the turn.</param>
 /// <param name="match">The match.</param>
 /// <param name="requests">Commits the plans of the seats.</param>
-internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations consultations, HostedMatch match, SeatRequests requests)
+/// <param name="keeper">The keeper that is told of a new name or doctrine.</param>
+internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations consultations, HostedMatch match, SeatRequests requests, SessionKeeper keeper)
 {
     /// <summary>Applies one command.</summary>
     /// <remarks>
@@ -64,6 +66,7 @@ internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations co
                 return false;
             case CommanderDescribed described when IsAiAndActive(described.Seat):
                 match.Describe(described.Seat, described.Doctrine, described.Nickname);
+                keeper.Changed("description", state => HostedMatch.DescribeIn(state, described.Seat, described.Doctrine, described.Nickname));
                 return true;
             default:
                 return false;

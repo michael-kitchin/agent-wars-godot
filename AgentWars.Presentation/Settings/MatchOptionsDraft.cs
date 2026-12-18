@@ -96,6 +96,9 @@ public sealed record MatchOptionsDraft
     /// </remarks>
     public AgreementOptions Agreements { get; init; } = AgreementOptions.Default;
 
+    /// <summary>Whether sight cues are on.</summary>
+    public bool SightCues { get; init; } = true;
+
     /// <summary>Reads the values from a match's settings.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the settings in force comparable with a draft.</para>
@@ -118,6 +121,7 @@ public sealed record MatchOptionsDraft
             Weather = settings.Bonuses.Weather,
             AiMessages = settings.Diplomacy.AiMessages,
             Agreements = settings.Diplomacy.Agreements,
+            SightCues = settings.SightCues,
         };
     }
 
@@ -139,6 +143,7 @@ public sealed record MatchOptionsDraft
         MatchField.Terrain => (int)Terrain,
         MatchField.Weather => (int)Weather,
         MatchField.AiMessages => AiMessages ? 1 : 0,
+        MatchField.SightCues => SightCues ? 1 : 0,
         MatchField.NonAggression => (int)Agreements.NonAggression,
         MatchField.CeasefireInPlace => (int)Agreements.CeasefireInPlace,
         MatchField.NoEntryZone => (int)Agreements.NoEntryZone,
@@ -166,6 +171,7 @@ public sealed record MatchOptionsDraft
         MatchField.Terrain => this with { Terrain = (BonusLevel)value },
         MatchField.Weather => this with { Weather = (BonusLevel)value },
         MatchField.AiMessages => this with { AiMessages = value != 0 },
+        MatchField.SightCues => this with { SightCues = value != 0 },
         MatchField.NonAggression => this with { Agreements = Agreements with { NonAggression = (AgreementAllowance)value } },
         MatchField.CeasefireInPlace => this with { Agreements = Agreements with { CeasefireInPlace = (AgreementAllowance)value } },
         MatchField.NoEntryZone => this with { Agreements = Agreements with { NoEntryZone = (AgreementAllowance)value } },

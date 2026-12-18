@@ -4,7 +4,7 @@ namespace AgentWars.Core.Battles;
 /// <remarks>
 /// <para>Purpose: The port's own option for several humans. The reference offers a battle only to its one human, against anyone. This value says who may be offered one.</para>
 /// <para>When to use: In the match settings, and whenever the host decides to offer a battle or accept a start.</para>
-/// <para>Expected outcome: A new match starts with Off until the battle screens exist.</para>
+/// <para>Expected outcome: The host's and the console's default is Off, and the client starts a match with a human seat with human against AI.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public enum HumanBattles

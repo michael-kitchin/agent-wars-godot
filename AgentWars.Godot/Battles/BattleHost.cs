@@ -139,7 +139,7 @@ internal sealed class BattleHost : IDisposable
     /// <para>Expected outcome: True when no battle is wanted, and otherwise once the first battle shows beat 2 or later.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool PictureReady => _picture.IsReady(_shown, _map is not null && !_player.Playing);
+    public bool PictureReady => _picture.IsReady(_shown, _map is not null && !_player.Playing, _world.ShowsBattle && !_opener.Failed);
 
     /// <summary>Whether the wait for a battle's picture has run out.</summary>
     /// <remarks>
@@ -313,19 +313,9 @@ internal sealed class BattleHost : IDisposable
         }
 
         _lastReady = now;
-        if (_map is not null && _shown is { } view && _world.View is { } world)
+        if (_map is not null && _shown is { } view)
         {
-            bool party = _human.IsParty(view);
-            _wiring.ShowHeader(BattleHeaderFacts.Of(_parts.Map, world, view, new BattleMoment(_player.Playing, view.Beat), party ? _world.Viewer : null), Stage);
-            if (party && _pressed)
-            {
-                _wiring.DisableExit();
-            }
-
-            if (_wiring.Orders is { } orders)
-            {
-                orders.Locked = Stage != BattleStage.Planning || _pressed;
-            }
+            _wiring.ShowFrame(_world, view, Stage, _pressed);
         }
     }
 
@@ -412,7 +402,7 @@ internal sealed class BattleHost : IDisposable
             planning = _parts.Cards().Count(card => card.Phase == CommanderPhase.Planning && (card.Seat == view.Lead.Seat || card.Seat == view.Opposing.Seat));
         }
 
-        return BattleReady.Of(new BattleReadyInput(Stage, planning, _pressed, (int)_planning) { IsParty = _human.IsParty(_shown) });
+        return BattleReady.Of(new BattleReadyInput(Stage, planning, _pressed, (int)_planning) { IsParty = _human.IsParty(_shown), Watching = BattleViewer.Watches(_world.Observing, _world.Viewer, _shown) });
     }
 
     /// <summary>Presses Ready for the beat on screen.</summary>
@@ -482,6 +472,7 @@ internal sealed class BattleHost : IDisposable
             }
 
             bool newBeat = _shown is null || view.Beat != _shown.Beat;
+            bool handed = BattleViewer.ChangedHands(_shown, view);
             if (item.Playback is { } playback && _shown is { } before && view.Beat > before.Beat)
             {
                 if (_human.IsParty(view))
@@ -496,7 +487,14 @@ internal sealed class BattleHost : IDisposable
                 Present(view);
             }
 
-            if (newBeat)
+            if (handed)
+            {
+                // The host took back the beat's plans and a wish to leave, so both buttons and the automatic press work again.
+                _exitSent = false;
+                _asked = null;
+            }
+
+            if (newBeat || handed)
             {
                 _pressed = false;
                 _planning = 0.0;

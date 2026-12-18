@@ -11,7 +11,7 @@ public enum AiOnlyBattles
 {
     /// <summary>No AI-only battle is offered.</summary>
     /// <remarks>
-    /// <para>Purpose: The port's default for a new match, until the battle screens exist, and the value of a stored match with no setting.</para>
+    /// <para>Purpose: The port's default for a new match, which an observer changes on purpose, and the value of a stored match with no setting.</para>
     /// <para>When to use: As the default.</para>
     /// <para>Expected outcome: Nothing is offered.</para>
     /// <para>Exceptions: None.</para>

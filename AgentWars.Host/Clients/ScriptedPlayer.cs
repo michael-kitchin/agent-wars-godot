@@ -43,6 +43,8 @@ public static class ScriptedPlayer
         await using ConfiguredAsyncDisposable closing = transport.ConfigureAwait(false);
         await transport.SendAsync(new ClaimSeatRequest(seat), cancellationToken).ConfigureAwait(false);
         int lastPlannedTurn = 0;
+        OrderSet? refusedOrders = null;
+        OrderSet lastOrders = OrderSet.Empty;
         int received = 0;
         GameMap? map = null;
         while (await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false) is { } message)
@@ -67,8 +69,17 @@ public static class ScriptedPlayer
                     ClientMessage answer = fight.Beat > 3 ? new ExitBattleRequest() : new BeatReadyRequest(fight.Beat, BeatOrders.None);
                     await transport.SendAsync(answer, cancellationToken).ConfigureAwait(false);
                     break;
-                case RequestRejected { Reason: RejectionReason.BattleInProgress or RejectionReason.NoBattleOffer or RejectionReason.NotInBattle }:
-                    // A battle came first, or its offer had passed.
+                case BattleUpdate { Notice.Ended: true } when refusedOrders is { } orders:
+                    // A match loaded in an open battle refused the first Ready, and no newer view comes to plan again.
+                    refusedOrders = null;
+                    await transport.SendAsync(new ReadyRequest(lastPlannedTurn, orders), cancellationToken).ConfigureAwait(false);
+                    break;
+                case RequestRejected { Reason: RejectionReason.BattleInProgress }:
+                    // A battle came first: ready again when it ends.
+                    refusedOrders = lastOrders;
+                    break;
+                case RequestRejected { Reason: RejectionReason.NoBattleOffer or RejectionReason.NotInBattle }:
+                    // The offer had passed.
                     break;
                 case RequestRejected { Reason: RejectionReason.StaleTurn or RejectionReason.InvalidEdit }:
                     // The turn resolved first and the newer view has arrived, or an edit of the script did not fit the state.
@@ -92,6 +103,8 @@ public static class ScriptedPlayer
                         await transport.SendAsync(line, cancellationToken).ConfigureAwait(false);
                     }
 
+                    lastOrders = plan.Orders;
+                    refusedOrders = null;
                     await transport.SendAsync(new ReadyRequest(lastPlannedTurn, plan.Orders), cancellationToken).ConfigureAwait(false);
                     break;
             }

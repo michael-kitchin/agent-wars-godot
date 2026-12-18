@@ -15,8 +15,18 @@ namespace AgentWars.Host.Sessions;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="seats">The seats of the match.</param>
-internal sealed class SeatClaims(SeatList seats)
+/// <param name="isActive">Tells whether a seat is still in the match, or null when every seat is.</param>
+internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isActive = null)
 {
+    /// <summary>The seats as they are now.</summary>
+    /// <remarks>
+    /// <para>Purpose: A handover changes a seat's kind, so the claims read the list each time.</para>
+    /// <para>When to use: By every member of this class.</para>
+    /// <para>Expected outcome: The session's current list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private SeatList Roster => seating.Current;
+
     /// <summary>The client that holds each claimed seat.</summary>
     /// <remarks>
     /// <para>Purpose: Is the only record of which connection speaks for which seat.</para>
@@ -37,12 +47,22 @@ internal sealed class SeatClaims(SeatList seats)
 
     /// <summary>Whether every human seat has been claimed at least once.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds the first turn until every human has joined.</para>
+    /// <para>Purpose: Holds the first turn until every human has joined. A human seat that is knocked out does not count, so that a loaded match is not held for a player who is not coming back.</para>
     /// <para>When to use: Read before each resolution.</para>
-    /// <para>Expected outcome: True when no human seat is still waiting for its first client.</para>
+    /// <para>Expected outcome: True when no active human seat is still waiting for its first client. Nothing differs in a new match, where no seat is out before the first turn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool EveryHumanSeatWasClaimed => seats.Seats.Where(seat => seat.Kind == SeatKind.Human).All(seat => _everClaimed.Contains(seat.Id));
+    public bool EveryHumanSeatWasClaimed => Roster.Seats.Where(seat => seat.Kind == SeatKind.Human && (isActive?.Invoke(seat.Id) ?? true)).All(seat => _everClaimed.Contains(seat.Id));
+
+    /// <summary>Tells whether a seat has been claimed since the session began.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that someone claimed cannot be handed to an AI commander.</para>
+    /// <para>When to use: By the handover check.</para>
+    /// <para>Expected outcome: True once any client held the seat, even if it left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public bool WasClaimed(SeatId seat) => _everClaimed.Contains(seat);
 
     /// <summary>The current seat holders.</summary>
     /// <remarks>
@@ -70,7 +90,7 @@ internal sealed class SeatClaims(SeatList seats)
             return RejectionReason.AlreadySeated;
         }
 
-        switch (seats.Find(seat))
+        switch (Roster.Find(seat))
         {
             case null:
                 return RejectionReason.UnknownSeat;
@@ -159,7 +179,7 @@ internal sealed class SeatClaims(SeatList seats)
             return false;
         }
 
-        Seat[] humans = [.. seats.Seats.Where(seat => seat.Kind == SeatKind.Human && battle.IsParty(Owner.Of(seat.Id)))];
+        Seat[] humans = [.. Roster.Seats.Where(seat => seat.Kind == SeatKind.Human && battle.IsParty(Owner.Of(seat.Id)))];
         return humans.Length > 0 && humans.All(IsVacant);
     }
 
@@ -175,9 +195,16 @@ internal sealed class SeatClaims(SeatList seats)
     public ImmutableArray<SeatStatus> Statuses(TurnCommitments commitments, Battle? battle = null)
     {
         GameLog.Trace("Listing the status of every seat");
-        return [.. seats.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, PhaseOf(seat, commitments, battle)))];
+        return [.. Roster.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, PhaseOf(seat, commitments, battle)))];
     }
 
+    /// <summary>Finds the public phase of one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle comes before the orders of the turn, and a vacant seat before both.</para>
+    /// <para>When to use: By <see cref="Statuses"/>.</para>
+    /// <para>Expected outcome: The phase that every client sees.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private SeatPhase PhaseOf(Seat seat, TurnCommitments commitments, Battle? battle) =>
         IsVacant(seat) ? SeatPhase.Vacant
         : battle is not null ? (battle.IsParty(Owner.Of(seat.Id)) ? SeatPhase.InBattle : SeatPhase.Waiting)

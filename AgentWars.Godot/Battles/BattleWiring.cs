@@ -1,6 +1,7 @@
 using AgentWars.Godot.Play;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Battles.Planning;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
@@ -170,17 +171,27 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         }
     }
 
-    /// <summary>Shows the facts of the battle in the header.</summary>
+    /// <summary>Shows the facts of the battle in the header, and locks the orders when the battle takes none.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the title, the status, the force bar and Exit Battle in step with the battle. It redraws only when the words or numbers change.</para>
+    /// <para>Purpose: Keeps the title, the status, the force bar, Exit Battle and the order input in step with the battle. It redraws only when the words or numbers change, and reads the parties from the view each time, because a seat can change hands.</para>
     /// <para>When to use: Each frame while a battle is on screen.</para>
-    /// <para>Expected outcome: The header follows the input, and Exit Battle shows and enables as the stage allows.</para>
+    /// <para>Expected outcome: The header follows the view, and Exit Battle shows and enables as the stage allows. The reference disables Exit after a party's Ready until the next beat or a refusal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="input">The facts.</param>
+    /// <param name="world">What the match knows around the battle.</param>
+    /// <param name="view">The battle view on screen.</param>
     /// <param name="stage">The battle's stage.</param>
-    public void ShowHeader(BattleHeaderInput input, BattleStage stage)
+    /// <param name="pressed">Whether Ready was pressed for the beat on screen.</param>
+    public void ShowFrame(BattleWorld world, BattleView view, BattleStage stage, bool pressed)
     {
+        if (world.View is not { } strategic)
+        {
+            return;
+        }
+
+        bool party = BattleParty.Of(view, world.Viewer, world.Observing);
+        var moment = new BattleMoment(stage == BattleStage.Playing, view.Beat);
+        BattleHeaderInput input = BattleHeaderFacts.Of(parts.Map, strategic, view, moment, party ? world.Viewer : null);
         BattleHeaderModel model = BattleHeaderModel.Create(input);
         _header.SetParty(input.IsParty);
         if (model != _shown)
@@ -189,7 +200,12 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
             _header.Show(model);
         }
 
-        _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage));
+        bool watching = BattleViewer.Watches(world.Observing, world.Viewer, view);
+        _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage, watching) && !(party && pressed));
+        if (_orders is not null)
+        {
+            _orders.Locked = stage != BattleStage.Planning || pressed;
+        }
     }
 
     /// <summary>Lets go of what outlives the match.</summary>
@@ -208,15 +224,6 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
             _header.Free();
         }
     }
-
-    /// <summary>Disables the header's Exit while a press of Ready waits.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference disables Exit after Ready until the next beat or a refusal. The button keeps its visibility.</para>
-    /// <para>When to use: Right after <see cref="ShowHeader"/> while that holds.</para>
-    /// <para>Expected outcome: The button is disabled.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public void DisableExit() => _header.DisableExit();
 
     /// <summary>Takes the battle scene's handlers off the settings and the relief choice.</summary>
     private void StopFollowing()

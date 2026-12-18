@@ -4,6 +4,7 @@ using AgentWars.Core.Consultations;
 using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Host.Sessions;
 
 namespace AgentWars.Host.Commanders;
@@ -80,7 +81,13 @@ internal sealed class CommanderRoster
             _entries[seat] = new Entry { Wanted = setup, Applied = setup, Seat = led };
         }
 
-        Volatile.Write(ref _anyModel, _entries.Count > 0);
+        // A setup that cannot plan, such as a stored model with no key, still has an entry, so the file can name its model.
+        foreach ((SeatId seat, CommanderSetup setup) in setups ?? new Dictionary<SeatId, CommanderSetup>())
+        {
+            _entries.TryAdd(seat, new Entry { Wanted = setup, Applied = setup });
+        }
+
+        Volatile.Write(ref _anyModel, AnyCanPlan(_isActive));
     }
 
     /// <summary>The board that keeps the status of each commander, or null.</summary>
@@ -218,6 +225,63 @@ internal sealed class CommanderRoster
     /// <param name="on">The new value.</param>
     public void SetPlanning(bool on) => PlanningOn = on;
 
+    /// <summary>Gives the model settings that the seat wants, without its key.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the keeper write the model, effort and provider sort of a seat into the match file. A model ID or effort that holds a key of this session is left out, so that a key pasted into the wrong box never reaches the file.</para>
+    /// <para>When to use: Just before the match is written.</para>
+    /// <para>Expected outcome: The settings, or null when the seat has no setup, no model or an unusable model ID.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public SeatCommander? SettingsOf(SeatId seat)
+    {
+        if (!_entries.TryGetValue(seat, out Entry? entry) || entry.Wanted is not { } wanted)
+        {
+            return null;
+        }
+
+        string? model = WithoutKey(seat, wanted.ModelId);
+        return model is null ? null : new SeatCommander(model, WithoutKey(seat, wanted.Effort), wanted.Sort);
+    }
+
+    /// <summary>Tells whether the roster has an entry for a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the keeper keep what the state holds for a seat that the roster does not know.</para>
+    /// <para>When to use: Just before the match is written.</para>
+    /// <para>Expected outcome: True for a seat with a setup or a model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public bool Knows(SeatId seat) => _entries.ContainsKey(seat);
+
+    /// <summary>Drops a text that holds any key of the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a key out of the file, with one line that names the seat and nothing of the text.</para>
+    /// <para>When to use: By <see cref="SettingsOf"/>.</para>
+    /// <para>Expected outcome: The text, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="text">The text.</param>
+    private string? WithoutKey(SeatId seat, string? text)
+    {
+        if (text is null)
+        {
+            return null;
+        }
+
+        foreach (ApiKey key in _entries.Values.Select(entry => entry.Wanted?.Key).OfType<ApiKey>())
+        {
+            if (!string.Equals(key.Redact(text), text, StringComparison.Ordinal))
+            {
+                GameLog.Info("A model setting of {0} held a key and was left out of the match file", seat);
+                return null;
+            }
+        }
+
+        return text;
+    }
+
     /// <summary>Records a seat's new setup.</summary>
     /// <remarks>
     /// <para>Purpose: Says whether the change restarts the seat's consultation. A new key also ends the wait that the client keeps after an empty account.</para>
@@ -318,6 +382,32 @@ internal sealed class CommanderRoster
         }
     }
 
+    /// <summary>The consultation log that every model commander of the roster reports to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session keep what each model run cost and how it ended.</para>
+    /// <para>When to use: Set once by the session, before its first consultation.</para>
+    /// <para>Expected outcome: Commanders that exist report to it at once, and commanders made later too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IConsultLog? Log
+    {
+        get => _log;
+        set
+        {
+            _log = value;
+            foreach (Entry entry in _entries.Values)
+            {
+                if (entry.Seat?.Commander is { } commander)
+                {
+                    commander.Log = value;
+                }
+            }
+        }
+    }
+
+    /// <summary>The log behind <see cref="Log"/>, kept for the commanders that are made later.</summary>
+    private IConsultLog? _log;
+
     /// <summary>Gives a commander the tool groups that the player chose.</summary>
     /// <remarks>
     /// <para>Purpose: The Precomputation cell is the rule that precomputed answers replace the assessment and estimation tools.</para>
@@ -328,6 +418,7 @@ internal sealed class CommanderRoster
     /// <param name="commander">The commander.</param>
     private void Retool(ModelCommander commander)
     {
+        commander.Log = _log;
         if (_groups is not { } groups)
         {
             return;

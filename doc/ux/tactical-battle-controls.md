@@ -12,7 +12,7 @@ Exit Battle sits in the battle header, the top bar's form during a battle, besid
 
 The result window opens when a battle has ended and the rules below ask for it.
 
-The client shows a battle to an observer of a match with AI-only battles on ([new-game-dialog.md](new-game-dialog.md)) and to a player who fights one, from the Tactical Battles list or a marker ([tactical-battles-list.md](tactical-battles-list.md), [tactical-entry-markers.md](tactical-entry-markers.md), [modes-and-transitions.md](modes-and-transitions.md)).
+The client shows a battle to an observer of a match with AI-only battles on ([new-game-dialog.md](new-game-dialog.md)) and to a player who fights one, from the Tactical Battles list or a marker ([tactical-battles-list.md](tactical-battles-list.md), [tactical-entry-markers.md](tactical-entry-markers.md), [modes-and-transitions.md](modes-and-transitions.md)). A loaded match can also hold a battle of other sides that a player sees (Several Humans, below).
 
 ## Information Displayed
 
@@ -51,7 +51,7 @@ The client shows a battle to an observer of a match with AI-only battles on ([ne
 
 - Hidden: no battle on screen, or the result window open.
 - Enabled: tactical planning.
-- Disabled: a beat plays back, or the scene is opening.
+- Disabled: a beat plays back, the scene is opening, or this client plays a seat that is not a party of the battle.
 - Result: the window is open and Exit Battle is hidden.
 
 ## Invariants
@@ -68,7 +68,9 @@ These controls exist only in a battle. During a world-map playback they are hidd
 
 ## Several Humans
 
-Battles of AI commanders are seen only by an observer, and the observer's client answers every offer at once, so no other seat waits for it ([../multiplayer-v1.md](../multiplayer-v1.md)). A player sees only the battle the player fights. A seat that is not a party shows as waiting and sees no battle on this client. The "Watching" tag and "World map (view only)" for watchers come with the multiplayer milestone.
+Battles of AI commanders are seen only by an observer, and the observer's client answers every offer at once, so no other seat waits for it ([../multiplayer-v1.md](../multiplayer-v1.md)). In a match that started in this client, a player sees only the battle the player fights. A seat that is not a party shows as waiting and sees no battle on this client. The "Watching" tag and "World map (view only)" for watchers come with the multiplayer milestone.
+
+**A loaded match** can be in a battle while a person plays ([../save-files.md](../save-files.md), A Battle After a Handover). A player who sees the hex but does not fight has Ready and Exit Battle disabled (`BattleViewer.Watches`), and the beats play by themselves. A player who is a party plays the battle on from the saved beat, with every order. When a seat is handed over within a beat, the host takes the beat's plans back, and Ready and Exit Battle work again (`BattleViewer.ChangedHands`).
 
 ## Related Documents
 
@@ -93,7 +95,7 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 - **An observer's Exit Battle tip leaves out the world-map orders.** The reference's sentence says that the world-map orders come back. An observer has none; a player's tip says so.
 - **Leaving a battle does not stop the model calls still running.** The reference cancels them. The host drops their plans, so the result is the same, but the calls finish.
 - **Settings shows the two battle options and does not change them during a match.** The reference lets its player change them. The user decided this on December 17, 2026 ([settings.md](settings.md)).
-- **Replay does not reach the battle.** The reference's P key replays a battle's beats. It waits for the match recorder, and the port's replay panel is for recordings.
+- **Replay does not reach the battle.** The reference's P key replays a battle's beats. It waits for the replay of the port's own matches, and the port's replay panel is for recordings of the Electron game.
 
 ## Open Questions
 
