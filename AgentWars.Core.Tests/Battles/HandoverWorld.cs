@@ -17,6 +17,7 @@ namespace AgentWars.Core.Tests.Battles;
 /// </remarks>
 internal static class HandoverWorld
 {
+    /// <summary>A callback that an AI commander asked for, which a handover must clear or keep.</summary>
     private static readonly CallbackSubscription Callback = new("unit_destroyed", "{}", 1);
 
     /// <summary>Makes a match with no battle yet.</summary>

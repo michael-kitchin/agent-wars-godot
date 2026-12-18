@@ -198,6 +198,13 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
         return [.. Roster.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, PhaseOf(seat, commitments, battle)))];
     }
 
+    /// <summary>Finds the public phase of one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle comes before the orders of the turn, and a vacant seat before both.</para>
+    /// <para>When to use: By <see cref="Statuses"/>.</para>
+    /// <para>Expected outcome: The phase that every client sees.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private SeatPhase PhaseOf(Seat seat, TurnCommitments commitments, Battle? battle) =>
         IsVacant(seat) ? SeatPhase.Vacant
         : battle is not null ? (battle.IsParty(Owner.Of(seat.Id)) ? SeatPhase.InBattle : SeatPhase.Waiting)

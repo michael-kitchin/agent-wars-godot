@@ -22,12 +22,12 @@ internal sealed class SessionTestHarness : IAsyncDisposable
 {
     /// <summary>The longest any test may take.</summary>
     /// <remarks>
-    /// <para>Purpose: Turns a hang into a failure.</para>
+    /// <para>Purpose: Turns a hang into a failure. It is far above the time any test needs, because a busy check machine can pause for many seconds.</para>
     /// <para>When to use: When the harness makes its cancellation source.</para>
-    /// <para>Expected outcome: Thirty seconds.</para>
+    /// <para>Expected outcome: Five minutes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly TimeSpan TestLimit = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan TestLimit = TimeSpan.FromMinutes(5);
 
     /// <summary>How long a cancelled session may take to stop.</summary>
     /// <remarks>

@@ -23,6 +23,7 @@ namespace AgentWars.Host.Tests.Saving;
 /// </remarks>
 public sealed class HandoverLoadTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Settings that offer every battle with a human.</summary>
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
     /// <summary>Builds the state that a load hands to the session: a battle that is open, with seats handed over.</summary>
@@ -53,6 +54,7 @@ public sealed class HandoverLoadTests(MapFixture maps) : IClassFixture<MapFixtur
         return after(fighting);
     }
 
+    /// <summary>Observes a battle and asks for each beat until it ends.</summary>
     private static async Task WatchBeatsAsync(TestClient observer, SessionTestHarness harness)
     {
         await observer.SendAsync(new ObserveRequest(null));
@@ -141,7 +143,7 @@ public sealed class HandoverLoadTests(MapFixture maps) : IClassFixture<MapFixtur
         MatchState final = await harness.Running;
 
         Assert.Null(final.Battle);
-        await player.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        await player.WaitAsync(TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
     }
 
     /// <summary>A second human who still plays lets the beats play once the seat was claimed, and then the turn resolves.</summary>

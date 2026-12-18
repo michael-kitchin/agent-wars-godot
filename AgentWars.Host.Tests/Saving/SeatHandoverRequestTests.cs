@@ -18,8 +18,10 @@ namespace AgentWars.Host.Tests.Saving;
 /// <param name="maps">The shared map.</param>
 public sealed class SeatHandoverRequestTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Settings that offer every battle with a human.</summary>
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
+    /// <summary>Asks for a handover and waits for its refusal.</summary>
     private static async Task<RequestRejected> RefusedAsync(TestClient client, int seat)
     {
         await client.SendAsync(new HandSeatToAiRequest(new SeatId(seat)));
@@ -154,10 +156,36 @@ public sealed class SeatHandoverRequestTests(MapFixture maps) : IClassFixture<Ma
         Assert.All(host.Received.OfType<BattleUpdate>(), update => Assert.Null(update.View));
     }
 
+    /// <summary>Makes a state with an open battle between the first two seats.</summary>
     private AgentWars.Core.State.MatchState Fighting(AgentWars.Core.State.MatchState opening)
     {
         var hex = BattleScenes.Hex(maps.Map);
         AgentWars.Core.State.MatchState contested = BattleScenes.Contested(maps.Map, opening, Every, 1, 2);
         return AgentWars.Core.Battles.BattleSession.Start(maps.Map, contested, hex, new AgentWars.Core.Randomness.SeededRandomSources()).State ?? throw new InvalidOperationException("The battle did not start.");
+    }
+
+    /// <summary>A handover of a seat that does not fight leaves the beat's plans alone.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a human whose Ready was accepted is not taken back without a word, which would hold the battle for good.</para>
+    /// <para>When to use: Run it after a change to the handover or the battle's plans.</para>
+    /// <para>Expected outcome: The first party's plan stands after the handover, and the beat resolves when the second party is ready.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AHandoverOutsideTheBattleKeepsTheReadyParties()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HHHA", turnLimit: 2, hostSeat: 1, isLoaded: true, prepare: opening => Fighting(opening));
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+        int beat = (await first.WaitForAsync<BattleUpdate>(update => update.View is not null)).View!.Beat;
+        await first.SendAsync(new BeatReadyRequest(beat, BeatOrders.None));
+        await harness.WaitUntilAsync(() => harness.Match.Battles.HasPlan(new SeatId(1)));
+
+        await first.SendAsync(new HandSeatToAiRequest(new SeatId(3)));
+        await harness.WaitUntilAsync(() => harness.Match.State.Seats[2].Kind == SeatKind.Ai);
+        Assert.True(harness.Match.Battles.HasPlan(new SeatId(1)));
+        await second.SendAsync(new BeatReadyRequest(beat, BeatOrders.None));
+
+        await first.WaitForAsync<BattleUpdate>(update => update.View?.Beat == beat + 1 || update.Notice is { Ended: true });
     }
 }

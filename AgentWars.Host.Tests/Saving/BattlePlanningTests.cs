@@ -23,10 +23,13 @@ namespace AgentWars.Host.Tests.Saving;
 /// </remarks>
 public sealed class BattlePlanningTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Settings that offer every battle with a human.</summary>
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
+    /// <summary>The seat that the model leads.</summary>
     private static readonly SeatId Two = new(2);
 
+    /// <summary>Makes the battle consultations of a match whose second seat a model leads.</summary>
     private static BattleConsultations Consultations(HostedMatch match, bool planning, out CommanderRoster roster)
     {
         roster = Led(Two, planning);
@@ -34,6 +37,7 @@ public sealed class BattlePlanningTests(MapFixture maps) : IClassFixture<MapFixt
         return new BattleConsultations(match, roster, _ => Task.CompletedTask, TimeSpan.FromSeconds(30), TimeProvider.System);
     }
 
+    /// <summary>Makes a roster with one model-led seat, with planning on or off.</summary>
     private static CommanderRoster Led(SeatId seat, bool planning)
     {
         var setup = new CommanderSetup(new ApiKey("test-key-one"), "test/alpha", null, ProviderSort.Throughput);
@@ -42,6 +46,7 @@ public sealed class BattlePlanningTests(MapFixture maps) : IClassFixture<MapFixt
         return new CommanderRoster(led, new Dictionary<SeatId, CommanderSetup> { [seat] = setup }, calls, ConsultMode.Events, planning);
     }
 
+    /// <summary>Makes a match with an open battle, against Neutral or between two sides.</summary>
     private HostedMatch Fighting(bool neutral)
     {
         var random = new SeededRandomSources();

@@ -33,6 +33,7 @@ internal sealed class UpdatePairing
     /// </remarks>
     private TurnPlayback? _playback;
 
+    /// <summary>The sight lines that came with the playback that waits for its view.</summary>
     private ImmutableArray<SightBeam> _sights = [];
 
     /// <summary>The view that waits for the playback before it.</summary>

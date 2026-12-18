@@ -25,6 +25,7 @@ internal sealed class TurnCycleParts
     /// <summary>The seats of the match.</summary>
     public required SessionSeats Seating { get; init; }
 
+    /// <summary>The list of seats as it is now, after any handover.</summary>
     public SeatList Seats => Seating.Current;
 
     /// <summary>The match.</summary>
@@ -376,6 +377,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <summary>Tells whether the consultations of the new turn wait for the last battle to end.</summary>
     private bool _consultationsWait;
 
+    /// <summary>The token of the running consultations, for a seat that joins them after a handover.</summary>
     private CancellationToken _stop;
 
     /// <summary>Makes the consultation of a seat that was just handed to an AI commander.</summary>
@@ -395,14 +397,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
     }
 
-    /// <summary>Takes the resolved turn into the session.</summary>
-    /// <remarks>
-    /// <para>Purpose: The end of a resolution, whether the turn ran at once or waited for its offers.</para>
-    /// <para>When to use: By <see cref="ResolveTurn"/> and <see cref="Resume"/>.</para>
-    /// <para>Expected outcome: Stored, with the playbacks sent, and the consultations started unless a battle is queued, in which case they start when it has ended.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="stop">Ends the new consultations when the match ends.</param>
+    /// <summary>The number of the turn that resolved last, which keys its events. The state already counts the next turn.</summary>
     private int _resolvedTurn;
 
     /// <summary>Records a beat that was resolved: what each party ordered, the resolution with its dice and, when the beat ended the battle, the end.</summary>
@@ -477,6 +472,14 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
     }
 
+    /// <summary>Takes the resolved turn into the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end of a resolution, whether the turn ran at once or waited for its offers.</para>
+    /// <para>When to use: By <see cref="ResolveTurn"/> and <see cref="Resume"/>.</para>
+    /// <para>Expected outcome: Stored, with the playbacks sent, and the consultations started unless a battle is queued, in which case they start when it has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Ends the new consultations when the match ends.</param>
     private void Complete(CancellationToken stop)
     {
         RecordTurn();

@@ -19,8 +19,10 @@ namespace AgentWars.Core.Tests.Battles;
 /// </remarks>
 public sealed class LoadedStatesTests
 {
+    /// <summary>The first seat.</summary>
     private static readonly SeatId One = new(1);
 
+    /// <summary>The second seat.</summary>
     private static readonly SeatId Two = new(2);
 
     /// <summary>A finished match is returned unchanged, and a seat named for it is refused.</summary>

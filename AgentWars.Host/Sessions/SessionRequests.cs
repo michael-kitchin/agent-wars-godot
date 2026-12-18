@@ -22,7 +22,6 @@ namespace AgentWars.Host.Sessions;
 /// <param name="cycle">Holds the turn's commitments and sends the views.</param>
 internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Observers observers, SessionBroadcast broadcast, OptionRequests options, SeatRequests seats, TurnCycle cycle)
 {
-    /// <summary>Answers observer requests.</summary>
     /// <summary>Answers requests to hand a seat to an AI commander.</summary>
     /// <remarks>
     /// <para>Purpose: Holds the checks and the changes of a handover.</para>
@@ -32,6 +31,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// </remarks>
     public required SeatHandovers Handovers { get; init; }
 
+    /// <summary>Answers observer requests.</summary>
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
     /// <summary>Answers requests to change the rules.</summary>
@@ -120,5 +120,12 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         return null;
     }
 
+    /// <summary>Says whether a client observes from the host's own process.</summary>
+    /// <remarks>
+    /// <para>Purpose: Some requests are for the person at the host only.</para>
+    /// <para>When to use: By the checks of those requests.</para>
+    /// <para>Expected outcome: False for a client that claimed a seat or came over the network.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private bool IsLocalObserver(ClientConnection client) => client.IsLocal && observers.Contains(client);
 }

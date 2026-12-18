@@ -16,10 +16,13 @@ namespace AgentWars.Core.Tests.Battles;
 /// </remarks>
 public sealed class BattleHandoverTests
 {
+    /// <summary>The first seat.</summary>
     private static readonly SeatId One = new(1);
 
+    /// <summary>The second seat.</summary>
     private static readonly SeatId Two = new(2);
 
+    /// <summary>Lists the seats whose callbacks the battle put aside.</summary>
     private static SeatId[] Stashed(MatchState state) => [.. state.CallbackStash!.Seats.Select(entry => entry.Seat).Order()];
 
     /// <summary>A human against an AI side becomes two AI sides when the human is handed over.</summary>

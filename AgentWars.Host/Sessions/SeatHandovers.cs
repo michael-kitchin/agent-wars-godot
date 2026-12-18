@@ -73,11 +73,23 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
         seating.HandOver(request.Seat);
         keeper.Recorder.Add(StepKey.Of(match.State), RecordTypes.SeatHandedOver, null, new SeatHandedOverFacts(request.Seat.Number, match.State.Battle?.Id, match.State.Battle?.Parties));
         keeper.Recorder.WantFrame();
-        match.Battles.Reshaped();
+        if (match.Battles.Parties.Contains(request.Seat))
+        {
+            // Other battles keep their plans: nothing would tell a party that its Ready was taken back.
+            match.Battles.Reshaped();
+        }
+
         started(request.Seat);
         keeper.Keep();
         return null;
     }
 
+    /// <summary>Makes a refusal.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the checks short.</para>
+    /// <para>When to use: By each check.</para>
+    /// <para>Expected outcome: The refusal with its reason and sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static RequestRejected Refuse(RejectionReason reason, string text) => new(reason, text);
 }

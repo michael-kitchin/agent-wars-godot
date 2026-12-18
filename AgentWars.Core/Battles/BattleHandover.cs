@@ -96,5 +96,12 @@ public static class BattleHandover
         return next with { CallbackStash = new CallbackStash([.. entries]) };
     }
 
+    /// <summary>Says whether a seat is an AI seat in a state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A handover changes the parties only when their kinds changed.</para>
+    /// <para>When to use: By the handover.</para>
+    /// <para>Expected outcome: False for a seat that the state does not hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static bool IsAi(MatchState state, SeatId seat) => state.Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Ai);
 }

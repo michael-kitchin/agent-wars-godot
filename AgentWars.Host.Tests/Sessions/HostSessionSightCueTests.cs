@@ -22,6 +22,7 @@ namespace AgentWars.Host.Tests.Sessions;
 /// <param name="maps">The shared map.</param>
 public sealed class HostSessionSightCueTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Puts one infantry of each seat on neighboring hexes, with fog and the option on, so that each sees the others.</summary>
     private MatchState Staged(MatchState state)
     {
         HexCell middle = maps.Map.Hexes.Values.First(hex => hex.Terrain != TerrainKind.Water && HexGrid.Disk(hex.Cell, 1).Where(maps.Map.Hexes.ContainsKey).Count(cell => maps.Map.Hexes[cell].Terrain != TerrainKind.Water) >= 3).Cell;

@@ -23,10 +23,13 @@ namespace AgentWars.Core.Tests.Seats;
 /// </remarks>
 public sealed class SeatHandoverTests
 {
+    /// <summary>The first seat.</summary>
     private static readonly SeatId One = new(1);
 
+    /// <summary>The second seat.</summary>
     private static readonly SeatId Two = new(2);
 
+    /// <summary>Gives the seats the nicknames that the tests look for.</summary>
     private static MatchState Named(MatchState state) =>
         state.WithSeat(One, seat => seat with { Nickname = "Ada", Credits = 77, Doctrine = null })
             .WithSeat(One, seat => seat with { Tally = new CommanderTally(1.5, 3, TimeSpan.FromSeconds(4)), Commander = new SeatCommander("a/model", null, AgentWars.Core.ModelCalls.ProviderSort.Price) });

@@ -18,6 +18,7 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 /// <param name="maps">The map the cases play on.</param>
 public sealed class BattleTurnScenarioTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Settings that offer a human the battles against AI seats.</summary>
     private static readonly BattleSettings AgainstAi = new(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
 
     /// <summary>Two hexes are contested in one turn: the first by sides 1 and 2, the second by sides 3 and 2.</summary>

@@ -49,7 +49,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     private readonly HashSet<SeatId> _exiting = [];
 
     /// <summary>The hexes of the battles that are still to be fought, in order.</summary>
-    private readonly Queue<HexCell> _queue = new();
+    private readonly BattleQueue _queue = new(match, map, random);
 
     /// <summary>Tells whether the turn waits for answers to its offers.</summary>
     /// <remarks>
@@ -67,7 +67,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// <para>Expected outcome: False in a match with the battles off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool Busy => OffersOpen || _queue.Count > 0 || match.State.Battle is not null;
+    public bool Busy => OffersOpen || !_queue.IsEmpty || match.State.Battle is not null;
 
     /// <summary>The human whose answer the offers wait for.</summary>
     /// <remarks>
@@ -236,7 +236,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         _exiting.Clear();
         ObserverReady = false;
         match.Adopt(ended.State);
-        StartNext();
+        _queue.StartNext();
         return ended;
     }
 
@@ -331,7 +331,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
 
         if (!_plans.Keys.Any(IsHuman))
         {
-            return new BeatStep(null, null, End(ModeOf(match.State.Battle)));
+            return new BeatStep(null, null, End(BattleEndings.ModeOf(match.State.Battle)));
         }
 
         _plans[seat] = _plans.GetValueOrDefault(seat, BeatOrders.None) with { ExitBattle = true };
@@ -402,6 +402,13 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         return null;
     }
 
+    /// <summary>Says whether a person plays a seat in the state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle waits for the people who fight in it.</para>
+    /// <para>When to use: By the runner.</para>
+    /// <para>Expected outcome: False for a seat that the state does not hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private bool IsHuman(SeatId seat) => match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Human);
 
     /// <summary>Resolves the beat of the active battle.</summary>
@@ -436,33 +443,12 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         BeatPlayback playback = BeatPlayback.Build(BattleContext.Of(map, match.State, battle), attempt);
         LastBeat = ResolvedBeat.Of(battle, result.Battle, playback);
         match.Adopt(result.State with { Battle = result.Battle });
-        bool ended = result.Battle.EndReason is not null || _exiting.Count > 0 || WipedOut(result.Battle);
+        bool ended = result.Battle.EndReason is not null || _exiting.Count > 0 || BattleEndings.WipedOut(result.Battle);
         _plans.Clear();
         _exiting.Clear();
         ObserverReady = false;
-        return new BeatStep(null, result, ended ? End(ModeOf(result.Battle)) : null, playback);
+        return new BeatStep(null, result, ended ? End(BattleEndings.ModeOf(result.Battle)) : null, playback);
     }
-
-    /// <summary>Tells whether a human party has been wiped out or has won.</summary>
-    /// <remarks>
-    /// <para>Purpose: A battle with a human ends when one side has no unit left, as the reference ends it.</para>
-    /// <para>When to use: After each beat.</para>
-    /// <para>Expected outcome: True for a battle with a human whose outcome is no longer ongoing. Two-party battles end by their own reason.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="battle">The battle after the beat.</param>
-    private static bool WipedOut(Battle battle) =>
-        battle.Parties.Shape == BattleShape.WithHuman && TacticalAnnihilation.ShouldEnd(battle.SubUnits.Select(unit => unit.Owner), battle.Parties.Lead);
-
-    /// <summary>The way a battle ends, by who fights it.</summary>
-    /// <remarks>
-    /// <para>Purpose: Two parties that are both seats end by the two-party rule, and a human against the rest by the human rule.</para>
-    /// <para>When to use: When the battle ends.</para>
-    /// <para>Expected outcome: The mode to give <see cref="End"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="battle">The battle.</param>
-    private static BattleEndMode ModeOf(Battle battle) => battle.Parties.Shape == BattleShape.TwoParty ? BattleEndMode.TwoParty : BattleEndMode.Human;
 
     /// <summary>Drops the queued battles and the active one.</summary>
     /// <remarks>
@@ -505,35 +491,6 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         return null;
     }
 
-    /// <summary>Starts the next queued battle, if none is active.</summary>
-    /// <remarks>
-    /// <para>Purpose: Battles are fought one after another, in the next turn's planning.</para>
-    /// <para>When to use: After the turn finishes and after a battle ends.</para>
-    /// <para>Expected outcome: A battle that the core refuses is skipped. The state holds the battle that started, or none when the queue is empty.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void StartNext()
-    {
-        while (match.State.Battle is null && _queue.Count > 0 && !match.IsEnded)
-        {
-            HexCell hex = _queue.Dequeue();
-            BattleStartResult started = BattleSession.Start(map, match.State, hex, random);
-            if (started.State is { } state)
-            {
-                match.Adopt(state);
-                GameLog.Info("Battle {0} started", state.Battle?.Id);
-                return;
-            }
-
-            GameLog.Info("The battle on {0} was not started: {1}", hex, started.Refusal);
-        }
-
-        if (match.IsEnded)
-        {
-            _queue.Clear();
-        }
-    }
-
     /// <summary>The first human offer that still waits for an answer.</summary>
     /// <remarks>
     /// <para>Purpose: Humans answer in seat order, and a human who fights an already chosen battle is not asked.</para>
@@ -555,7 +512,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     private void Choose(HexCell hex)
     {
         _chosen.Add(hex);
-        _queue.Enqueue(hex);
+        _queue.Add(hex);
         MeleeCandidate? candidate = _paused?.Candidates.FirstOrDefault(row => row.Cell == hex);
         foreach (MeleeParty party in candidate?.Parties ?? [])
         {
@@ -581,7 +538,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         _gathered = null;
         _offers = new BattleOfferSet([], null);
         match.Conclude(gathered, StrategicTurn.Finish(paused, _chosen.ToHashSet(), random));
-        StartNext();
+        _queue.StartNext();
     }
 
     /// <summary>Gives the battles that wait, in the order they will be fought.</summary>
@@ -591,7 +548,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// <para>Expected outcome: The hexes behind the open battle, and none when nothing waits.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableArray<HexCell> Chosen => [.. _queue];
+    public ImmutableArray<HexCell> Chosen => _queue.Hexes;
 
     /// <summary>Puts the waiting battles of a loaded match back.</summary>
     /// <remarks>
@@ -603,25 +560,21 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// <param name="hexes">The hexes, in order.</param>
     public void Restore(ImmutableArray<HexCell> hexes)
     {
-        _queue.Clear();
-        foreach (HexCell hex in hexes.IsDefault ? [] : hexes)
-        {
-            _queue.Enqueue(hex);
-        }
-
-        StartNext();
+        _queue.Fill(hexes);
+        _queue.StartNext();
     }
 
     /// <summary>Forgets what the parties of the open battle planned, after a seat changed hands.</summary>
     /// <remarks>
-    /// <para>Purpose: A seat handed to an AI commander may change who the parties are, so the plans of the beat and the observer's Ready no longer stand.</para>
-    /// <para>When to use: After the state took the handover.</para>
+    /// <para>Purpose: A seat handed to an AI commander may change who the parties are, so the plans of the beat, a party's wish to leave and the observer's Ready no longer stand.</para>
+    /// <para>When to use: After the state took the handover of a party.</para>
     /// <para>Expected outcome: The beat is planned again from the same beat number. No battle end is sent.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Reshaped()
     {
         _plans.Clear();
+        _exiting.Clear();
         ObserverReady = false;
     }
 

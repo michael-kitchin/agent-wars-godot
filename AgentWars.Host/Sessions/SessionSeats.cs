@@ -13,6 +13,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="first">The seats when the session starts.</param>
 internal sealed class SessionSeats(SeatList first)
 {
+    /// <summary>The list as it is now. Other threads may read it while the session replaces it.</summary>
     private SeatList _current = first;
 
     /// <summary>The seats as they are now.</summary>

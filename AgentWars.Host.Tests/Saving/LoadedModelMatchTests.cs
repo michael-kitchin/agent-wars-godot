@@ -26,6 +26,7 @@ namespace AgentWars.Host.Tests.Saving;
 /// <param name="maps">The shared map.</param>
 public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>A made-up key for these tests only.</summary>
     private const string Key = "made-up-key-for-a-load-4477";
 
     private const string OrdersReply = """
@@ -33,13 +34,17 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
          "usage":{"cost":0.002,"prompt_tokens":150,"completion_tokens":20}}
         """;
 
+    /// <summary>Settings that offer every battle with a human.</summary>
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
+    /// <summary>Says whether a request asked a model for a reply.</summary>
     private static bool IsChat(CapturedRequest request) => request.Path.EndsWith("chat/completions", StringComparison.Ordinal);
 
+    /// <summary>Lets a stored model lead the second seat.</summary>
     private static MatchState WithModel(MatchState state) =>
         state.WithSeat(new SeatId(2), seat => seat with { Commander = new SeatCommander("scripted/one", null, ProviderSort.Throughput), Doctrine = new SeatDoctrine(DoctrineChoice.Balanced, Doctrine.Balanced) });
 
+    /// <summary>Starts a model server on this machine with enough replies for a short match.</summary>
     private static ScriptedModelServer Server()
     {
         var server = new ScriptedModelServer();
@@ -51,6 +56,7 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
         return server;
     }
 
+    /// <summary>Writes a state to a file and loads it as the client does.</summary>
     private async Task<LocalMatch> LoadAsync(MatchState state, TemporaryFolder folder, ModelShelf shelf)
     {
         MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
@@ -61,6 +67,7 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
         return await LocalMatch.LoadAsync(new LocalMatchLoad(opened, _ => new ApiKey(Key), shelf, false), TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Makes a state with an open battle that a stored model fights.</summary>
     private MatchState OpenBattle()
     {
         HostedMatch scene = BattleScenes.Match(maps.Map, "HA", Every, 1, 2);
@@ -68,6 +75,7 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
         return WithModel(started.State ?? throw new InvalidOperationException(started.Refusal));
     }
 
+    /// <summary>Waits for a condition. The limit only stops a test that would hang.</summary>
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         DateTime limit = DateTime.UtcNow.AddMinutes(5);
@@ -78,6 +86,7 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
         }
     }
 
+    /// <summary>Reads updates until one fits.</summary>
     private static async Task<T> NextAsync<T>(SeatClient client, Func<T, bool> condition)
         where T : ClientUpdate
     {

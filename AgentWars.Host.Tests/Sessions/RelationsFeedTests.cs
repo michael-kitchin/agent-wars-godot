@@ -147,6 +147,9 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
         await using var harness = new SessionTestHarness(maps.Map, "HHAA", turnLimit: 3, prepare: Seeded(History(2)));
         TestClient early = await harness.ConnectSeatedClientAsync(1);
         await BarrierAsync(early);
+
+        // The test changes the state from its own thread, so it waits until the session has taken every commander's plan.
+        await early.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 3) == SeatPhase.Ready && SessionTestHarness.PhaseOf(update, 4) == SeatPhase.Ready);
         harness.Match.ChangeOptions(state => state with { Relations = state.Relations.Put(new PostureEntry(new SeatId(3), 3, Posture.Blitz, true, false)).Put(new AgreementAttack(1, 3, 2)) });
         TestClient late = await harness.ConnectSeatedClientAsync(2);
         await late.WaitForViewAsync(_ => true);
