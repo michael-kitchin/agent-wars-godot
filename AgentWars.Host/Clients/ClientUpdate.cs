@@ -199,6 +199,17 @@ public sealed record BattleOffered(int TurnNumber, ImmutableArray<OfferedHex> Of
 /// <param name="Playback">The beat that was just played, or null.</param>
 public sealed record BattleArrived(BattleView? View, BattleNotice? Notice, BeatPlayback? Playback) : ClientUpdate;
 
+/// <summary>The host kept a seat for this player and sent the token that takes it back.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the client remember the token for the run, so that a lost connection can sign in again without the password.</para>
+/// <para>When to use: Handle it when it is read. It arrives once, when the player takes a seat, and never to a player of the host's own process.</para>
+/// <para>Expected outcome: The client keeps the token in memory. It is never logged or shown.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seat">The seat the token is for.</param>
+/// <param name="Token">The 32 bytes of the token.</param>
+public sealed record SeatTokenArrived(SeatId Seat, byte[] Token) : ClientUpdate;
+
 /// <summary>The connection to the host has closed.</summary>
 /// <remarks>
 /// <para>Purpose: Tells the screen that nothing more will arrive.</para>

@@ -31,6 +31,24 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// </remarks>
     public required SeatHandovers Handovers { get; init; }
 
+    /// <summary>Says who has control of the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hand-over of a seat is for whoever has control.</para>
+    /// <para>When to use: Set when the session is made.</para>
+    /// <para>Expected outcome: The same control as the options use.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HostControl Control { get; init; }
+
+    /// <summary>Opens the seats of players who are away, and removes players.</summary>
+    /// <remarks>
+    /// <para>Purpose: Handles the two requests that take a seat away from its player.</para>
+    /// <para>When to use: Set when the session is made.</para>
+    /// <para>Expected outcome: One for the session.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlayerRequests Players { get; init; }
+
     /// <summary>Answers observer requests.</summary>
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
@@ -55,7 +73,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         TurnCommitments commitments = cycle.Commitments;
         RequestRejected? rejection = (request, claims.SeatOf(client)) switch
         {
-            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments, match.State.Battle)),
+            (ObserveRequest observe, var seated) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments, match.State.Battle), seated is not null),
             (EditRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
             (StageMessageRequest or CancelMessageRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
@@ -64,7 +82,9 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (BattleChoiceRequest choice, _) when observers.Contains(client) => cycle.Offers.ChooseAsObserver(client.IsLocal, choice),
             (BeatReadyRequest or BeatUnreadyRequest or ExitBattleRequest or BattleCargoSlotRequest, _) when observers.Contains(client) => cycle.Offers.AsObserver(client.IsLocal, request),
             (ChangeOptionsRequest change, var held) => options.Change(held, IsLocalObserver(client), change),
-            (HandSeatToAiRequest hand, var held) => Handovers.Handle(held, IsLocalObserver(client), hand, cycle.SeatHandedToAi),
+            (HandSeatToAiRequest hand, var held) => Handovers.Handle(Control.Controls(client, held, IsLocalObserver(client)), hand, cycle.SeatHandedToAi),
+            (ReleaseSeatRequest release, var held) => Players.Release(client, held, release),
+            (RemovePlayerRequest remove, var held) => Players.Remove(client, held, remove),
             (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
             (ClaimSeatRequest claim, _) => claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),

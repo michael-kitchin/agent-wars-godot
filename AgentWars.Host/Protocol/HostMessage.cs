@@ -21,4 +21,5 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(BattleOfferUpdate), "battleOffer")]
 [JsonDerivedType(typeof(BattleUpdate), "battle")]
 [JsonDerivedType(typeof(StatisticsUpdate), "statistics")]
+[JsonDerivedType(typeof(SeatToken), "seatToken")]
 public abstract record HostMessage;

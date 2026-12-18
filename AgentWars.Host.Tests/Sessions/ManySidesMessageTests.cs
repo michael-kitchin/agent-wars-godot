@@ -129,6 +129,8 @@ public sealed class ManySidesMessageTests
             await host.WaitForViewAsync(update => update.View.TurnNumber == turn);
             if (turn == 4)
             {
+                // The player who dropped is a different player from the one who takes the seat, so the host opens it first. Without a sign-in this finds no player and changes nothing.
+                await host.SendAsync(new ReleaseSeatRequest(new SeatId(2)));
                 lastSecond = await harness.ConnectSeatedClientAsync(2);
             }
 

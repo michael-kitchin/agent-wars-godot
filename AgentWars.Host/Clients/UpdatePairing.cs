@@ -70,6 +70,7 @@ internal sealed class UpdatePairing
             BattleUpdate battle => new BattleArrived(battle.View, battle.Notice, battle.Playback),
             StatisticsUpdate statistics => new StatisticsArrived(statistics.IsRestart, statistics.Records()),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
+            SeatToken token => new SeatTokenArrived(token.Seat, token.Token),
             _ => null,
         };
     }

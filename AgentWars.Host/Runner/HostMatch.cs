@@ -42,12 +42,12 @@ internal static class HostMatch
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using var listener = new SocketListener(options.Port, options.Network.Listen);
         using var certificate = HostCertificate.Create(TimeProvider.System);
-        ConnectionGate gate = HostGates.Create(options, map.Profile.Id);
         GameLog.Info("Listening on port {0}", listener.Port);
         // The listener comes first, so a busy port leaves no empty match file.
         await using MatchDatabase database = await MatchRunner.CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
         using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
         HostSession session = MatchRunner.CreateSession(options, seats, map, database, wiring);
+        ConnectionGate gate = HostGates.Create(options, map.Profile.Id, session.Players);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, session, stop);
         try
@@ -83,7 +83,7 @@ internal static class HostMatch
         }
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        ConnectionGate gate = HostGates.Create(options, parts.Opened.Map.Profile.Id);
+        ConnectionGate gate = HostGates.Create(options, parts.Opened.Map.Profile.Id, session.Players);
         Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, session, stop);
         try
         {

@@ -63,6 +63,9 @@ internal sealed class TurnCycleParts
 
     /// <summary>The commanders, whose planning switch a battle started in planning keeps.</summary>
     public required CommanderRoster Roster { get; init; }
+
+    /// <summary>Says whose request for the next turn counts when only watchers are left.</summary>
+    public required HostControl Control { get; init; }
 }
 
 /// <summary>The turn's readiness rules and its resolution.</summary>
@@ -117,13 +120,13 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
     /// <summary>Tells whether the observers let the turn resolve.</summary>
     /// <remarks>
-    /// <para>Purpose: While a human seat is playing, observers do not matter. With none playing and an observer watching, the turn waits until every observer has asked for it. With none playing and no observer, a match that waits for an observer waits, and any other runs on.</para>
+    /// <para>Purpose: While a human seat is playing, observers do not matter. With none playing and an observer watching, the turn waits until every observer has asked for it. Over the network only the watcher with control has to ask. With none playing and no observer, a match that waits for an observer waits, and any other runs on.</para>
     /// <para>When to use: By <see cref="CanResolve"/>.</para>
     /// <para>Expected outcome: True when the turn may resolve.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool ObserversAllow() =>
-        AnyHumanPlays() || (parts.Observers.Count == 0 ? !parts.WaitsForObserver : parts.Observers.AllAskedFor(parts.Match.State.TurnNumber));
+        AnyHumanPlays() || (parts.Observers.Count == 0 ? !parts.WaitsForObserver : parts.Observers.AllAskedFor(parts.Match.State.TurnNumber, client => parts.Control.MustAsk(client, parts.Claims.SeatOf(client))));
 
     /// <summary>Tells whether any human seat is still in the match.</summary>
     /// <remarks>

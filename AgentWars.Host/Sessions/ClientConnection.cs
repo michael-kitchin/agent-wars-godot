@@ -98,6 +98,15 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// </remarks>
     public bool IsLocal { get; init; }
 
+    /// <summary>The ID that the register gave the player who signed in on this connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ties the connection to a player, so that a seat is kept for the player and not for the connection.</para>
+    /// <para>When to use: Set by <see cref="HostSession.AttachAsync"/> for a connection that came through the gate. Never logged and never sent to another client.</para>
+    /// <para>Expected outcome: Null for the host's own client and for a client of a test or a solo match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? PlayerId { get; init; }
+
     /// <summary>What this client has sent and the session has not handled.</summary>
     /// <remarks>
     /// <para>Purpose: Stops the read loop when 32 requests or 2 MiB wait, so the memory stays bounded while the loop is busy.</para>
@@ -166,6 +175,20 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
             GameLog.Info("A client's queue is full or closed, so it is cut off");
             _stop.Cancel();
         }
+    }
+
+    /// <summary>Cuts the connection off at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A returning player's old connection, which the host may still count as alive, and a removed player's connection must end before anything else is sent. The reader then posts its drop, which finds no seat to free.</para>
+    /// <para>When to use: From the loop, when a seat changes hands or its player is removed.</para>
+    /// <para>Expected outcome: Nothing more is read or sent. The connection is disposed when its drop is handled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Retire()
+    {
+        GameLog.Debug("Retiring a client connection");
+        _outgoing.Writer.TryComplete();
+        _stop.Cancel();
     }
 
     /// <summary>Lets queued messages go out, then waits for the client to close, each up to a limit.</summary>

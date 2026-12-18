@@ -34,6 +34,24 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// </remarks>
     public SeatId? HostSeat { get; init; }
 
+    /// <summary>Whether the host plays no seat itself.</summary>
+    /// <remarks>
+    /// <para>Purpose: On a dedicated host nobody holds the host seat, so the connected player with a human seat who signed in first has the control of the host.</para>
+    /// <para>When to use: Set by a host that runs with no player of its own.</para>
+    /// <para>Expected outcome: False for a solo match, the console and a player who hosts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Dedicated { get; init; }
+
+    /// <summary>The register of the players who signed in, or null for a session that makes its own.</summary>
+    /// <remarks>
+    /// <para>Purpose: The gate that signs players in and the session that seats them must share one register.</para>
+    /// <para>When to use: Set by a host that shares the register between sessions. Read the session's own with <see cref="HostSession.Players"/>.</para>
+    /// <para>Expected outcome: Null when nobody signs in.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Host.Connections.PlayerRegister? Players { get; init; }
+
     /// <summary>What the session needs to change its commanders during the match.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a client give a seat its first model and say whether the models plan at the start.</para>

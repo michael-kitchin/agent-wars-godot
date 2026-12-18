@@ -17,9 +17,9 @@ namespace AgentWars.Host.Sessions;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="match">The match whose options change.</param>
-/// <param name="hostSeat">The seat that may change them, or null when no seat may.</param>
+/// <param name="control">Says which seat may change them.</param>
 /// <param name="keeper">The keeper that is told of each change.</param>
-internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat, SessionKeeper keeper)
+internal sealed class OptionRequests(HostedMatch match, HostControl control, SessionKeeper keeper)
 {
     /// <summary>Tells whether the holder of a seat may change the options.</summary>
     /// <remarks>
@@ -30,7 +30,7 @@ internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat, Sessio
     /// </remarks>
     /// <param name="seat">The seat the client holds, or null.</param>
     /// <param name="localObserver">Whether the client is the observer that the host's own process made. With no human seat there is no host seat, and that observer counts as the host, as the reference's watcher can change options. A socket never makes one.</param>
-    public bool MayChange(SeatId? seat, bool localObserver = false) => hostSeat is { } host ? seat == host : localObserver;
+    public bool MayChange(SeatId? seat, bool localObserver = false) => control.MakesChoices(seat, localObserver);
 
     /// <summary>Applies or refuses a request.</summary>
     /// <remarks>

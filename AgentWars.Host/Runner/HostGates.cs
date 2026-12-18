@@ -22,15 +22,17 @@ internal static class HostGates
     /// </remarks>
     /// <param name="options">The parsed options.</param>
     /// <param name="mapId">The map of the match, which every player must have.</param>
-    public static ConnectionGate Create(RunnerOptions options, string mapId)
+    /// <param name="players">The register of the match's session, so that the gate signs players in to the register that holds their seats.</param>
+    public static ConnectionGate Create(RunnerOptions options, string mapId, PlayerRegister players)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(players);
         if (options.Network.Listen == ListenScope.EveryNetwork && options.Network.Password is null)
         {
             GameLog.Info("Listening on every network with no password. {0}", ConnectionWarning.Text);
         }
 
         var secrets = new SignInSecrets(options.Network.Password);
-        return new ConnectionGate(secrets, new PlayerRegister(), mapId, new RefusalLog(TimeProvider.System), TimeProvider.System);
+        return new ConnectionGate(secrets, players, mapId, new RefusalLog(TimeProvider.System), TimeProvider.System);
     }
 }

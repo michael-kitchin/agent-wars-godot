@@ -94,7 +94,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <param name="store">A store to use in place of <see cref="Store"/>, or null.</param>
     /// <param name="commanderDeadline">How long a commander may take, or null for a limit that should never pass. Give a short one only to test a commander that is late.</param>
     /// <param name="time">The clock of the session, or null for the real one. Give a manual clock to test what depends on time.</param>
-    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false, int? hostSeat = null, bool isLoaded = false, AgentWars.Core.Storage.IMatchStore? store = null, TimeProvider? time = null)
+    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false, int? hostSeat = null, bool isLoaded = false, AgentWars.Core.Storage.IMatchStore? store = null, TimeProvider? time = null, Func<SessionOptions, SessionOptions>? configure = null)
     {
         Map = map;
         Seats = SeatsFor(seatCode);
@@ -103,7 +103,8 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, seed, random).State;
         Match = new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random);
-        Session = new HostSession(Seats, new SessionOptions(turnLimit, WaitsForObserver: waitsForObserver) { HostSeat = hostSeat is { } host ? new SeatId(host) : null, IsLoaded = isLoaded, Time = time ?? TimeProvider.System }, pool, Match, store ?? Store);
+        var options = new SessionOptions(turnLimit, WaitsForObserver: waitsForObserver) { HostSeat = hostSeat is { } host ? new SeatId(host) : null, IsLoaded = isLoaded, Time = time ?? TimeProvider.System, Players = (_topology as GateTopology)?.Register };
+        Session = new HostSession(Seats, configure?.Invoke(options) ?? options, pool, Match, store ?? Store);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));

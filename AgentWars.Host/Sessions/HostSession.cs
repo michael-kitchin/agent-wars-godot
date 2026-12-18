@@ -12,6 +12,7 @@ using AgentWars.Core.Storage;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Commanders;
+using AgentWars.Host.Connections;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Recording;
 using AgentWars.Host.Saving;
@@ -67,12 +68,12 @@ public sealed class HostSession
 
     /// <summary>The attached clients.</summary>
     /// <remarks>
-    /// <para>Purpose: Includes clients that have not claimed a seat, so the end of the match closes those too.</para>
-    /// <para>When to use: From the loop only. A client is added when it attaches and removed when it drops.</para>
-    /// <para>Expected outcome: Every client that still needs disposing.</para>
+    /// <para>Purpose: Lists every client, also those that have not claimed a seat, so the end of the match closes them all.</para>
+    /// <para>When to use: From the loop only.</para>
+    /// <para>Expected outcome: Set when the turn cycle exists.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly List<ClientConnection> _clients = [];
+    private readonly ClientRoster _roster;
 
     /// <summary>Applies the commands that change how the commanders plan.</summary>
     /// <remarks>
@@ -240,7 +241,9 @@ public sealed class HostSession
         _isLoaded = options.IsLoaded;
         _handed = options.HandedSeats;
         _time = options.Time;
-        _claims = new SeatClaims(_seating, seat => match.State.Seats.Any(row => row.Id == seat && row.IsActive));
+        Players = options.Players ?? new PlayerRegister();
+        _claims = new SeatClaims(_seating, seat => match.State.Seats.Any(row => row.Id == seat && row.IsActive), Players);
+        var control = new HostControl(options.HostSeat, options.Dedicated, Players, _seating);
         _match = match;
         var roster = new CommanderRoster(options.ModelSeats, options.Commanders.Setups, options.Commanders.Calls, options.Commanders.Mode, options.Commanders.PlanningOn, options.Commanders.Board);
         match.SetLedSeats(roster.LedSeats);
@@ -256,14 +259,15 @@ public sealed class HostSession
         SessionRecording.Attach(_keeper, roster, options.Detail);
         _fullDetail = options.Detail is not null;
         SessionRestore.Apply(match, roster, _battling);
-        var optionRequests = new OptionRequests(match, options.HostSeat, _keeper);
+        var optionRequests = new OptionRequests(match, control, _keeper);
         _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
         _seatRequests = new SeatRequests(match, _keeper);
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests, _keeper);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
-        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, optionRequests, _keeper, options.IsLoaded) };
+        _cycle = new TurnCycle(new TurnCycleParts { Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
+        _roster = new ClientRoster(_claims, _observers, _feed, _cycle);
+        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Players = new PlayerRequests(_claims, _observers, _feed, control) };
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -275,13 +279,14 @@ public sealed class HostSession
     /// <param name="transport">The host's end of the connection.</param>
     /// <param name="cancellationToken">Cancels the wait for room in the queue.</param>
     /// <param name="local">True only for the connection that the host's own process made. With no human seat its observer may change the options.</param>
+    /// <param name="playerId">The ID that the register gave the player who signed in on this connection, or null for a connection that did not sign in. A seat that the player takes is kept for them, and a rejoin takes it back.</param>
     /// <exception cref="ArgumentNullException">The transport is null.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled. The transport has been disposed.</exception>
-    public async Task AttachAsync(ITransport<HostMessage, ClientMessage> transport, CancellationToken cancellationToken, bool local = false)
+    public async Task AttachAsync(ITransport<HostMessage, ClientMessage> transport, CancellationToken cancellationToken, bool local = false, string? playerId = null)
     {
         ArgumentNullException.ThrowIfNull(transport);
         GameLog.Debug("Attaching a client");
-        var client = new ClientConnection(transport, _queue.PostAsync, _time) { IsLocal = local };
+        var client = new ClientConnection(transport, _queue.PostAsync, _time) { IsLocal = local, PlayerId = playerId };
         bool attached = false;
         try
         {
@@ -319,12 +324,12 @@ public sealed class HostSession
         {
             if (_finished)
             {
-                MatchState shown = await ServeFinishedAsync(stop.Token).ConfigureAwait(false);
+                MatchState shown = await new FinishedMatchServing { Match = _match, Queue = _queue, Requests = _requests, Cycle = _cycle, Claims = _claims, Observers = _observers, Feed = _feed, Broadcast = _broadcast }.ServeAsync(HandleAsync, stop.Token).ConfigureAwait(false);
                 endedNormally = true;
                 return shown;
             }
 
-            RecordStart();
+            StartRecording.Write(_keeper, _match, _isLoaded, _fullDetail, _handed);
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
             _cycle.StartConsultations(stop.Token);
@@ -368,9 +373,18 @@ public sealed class HostSession
         finally
         {
             await stop.CancelAsync().ConfigureAwait(false);
-            await SessionClosing.CloseAsync(_queue, _clients, _time, _consultations, _battling, endedNormally).ConfigureAwait(false);
+            await SessionClosing.CloseAsync(_queue, _roster.Clients, _time, _consultations, _battling, endedNormally).ConfigureAwait(false);
         }
     }
+
+    /// <summary>The players who signed in to this session.</summary>
+    /// <remarks>
+    /// <para>Purpose: The gate signs players in to this register, and the session keeps their seats in it.</para>
+    /// <para>When to use: Give it to the gate of the host that listens for this session.</para>
+    /// <para>Expected outcome: The register of the options when they gave one, and otherwise one of the session's own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PlayerRegister Players { get; }
 
     /// <summary>What a client calls to start and stop the commanders and to change one.</summary>
     /// <remarks>
@@ -380,75 +394,6 @@ public sealed class HostSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public CommanderControls Commanders { get; }
-
-    /// <summary>Shows the result of a match that was over when it was loaded.</summary>
-    /// <remarks>
-    /// <para>Purpose: Reads the queue until one client has claimed a seat or asked to observe, sends it its view and the end of the match, and returns. Nothing is written and no consultation starts.</para>
-    /// <para>When to use: By <see cref="RunAsync"/> for a finished loaded match.</para>
-    /// <para>Expected outcome: The state of the match. Every other request is refused as stale, so nothing changes the match.</para>
-    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the session is stopped first.</para>
-    /// </remarks>
-    /// <param name="stop">Stops the wait.</param>
-    private async Task<MatchState> ServeFinishedAsync(CancellationToken stop)
-    {
-        GameLog.Info("The loaded match is over on turn {0}, so it is only shown", _match.State.TurnNumber);
-        foreach (MatchSeat seat in _match.State.Seats)
-        {
-            // As after the last turn of a played match, no seat is shown as planning.
-            _cycle.Commitments.Commit(seat.Id, OrderSet.Empty);
-        }
-
-        while (true)
-        {
-            SessionEvent next = await _queue.ReadAsync(stop).ConfigureAwait(false);
-            switch (next)
-            {
-                case RequestReceived { Request: ClaimSeatRequest or ObserveRequest } received:
-                    _requests.Handle(received.Client, received.Request);
-                    received.Client.Handled(received);
-                    if (_claims.SeatOf(received.Client) is not null || _observers.Contains(received.Client))
-                    {
-                        _feed.Flush();
-                        _broadcast.SendEnd();
-                        return _match.State;
-                    }
-
-                    break;
-                case RequestReceived refused:
-                    refused.Client.Send(new RequestRejected(RejectionReason.StaleTurn, "The match is over."));
-                    refused.Client.Handled(refused);
-                    break;
-                case ClientAttached or ClientDropped:
-                    await HandleAsync(next).ConfigureAwait(false);
-                    break;
-                default:
-                    // A command for a commander would start a consultation or write the file, and a finished match does neither.
-                    GameLog.Debug("Ignored a {0}, because the match is over", next.GetType().Name);
-                    break;
-            }
-        }
-    }
-
-    /// <summary>Writes the first step of the file: the start of a new match, or the load of a saved one.</summary>
-    /// <remarks>
-    /// <para>Purpose: Says which build and map wrote the file. A new match gets its first frame. A load gets a frame only when the load handed seats over, because only then did it change the state.</para>
-    /// <para>When to use: Once, before the first consultation.</para>
-    /// <para>Expected outcome: One <c>match_started</c> or <c>match_loaded</c> event in the first step.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void RecordStart()
-    {
-        var facts = new MatchStartedFacts(typeof(HostSession).Assembly.GetName().Version?.ToString() ?? "unknown", _match.Map.Profile.Id, _fullDetail, [.. _handed.Select(seat => seat.Number)]);
-        var step = AgentWars.Core.Storage.Records.StepKey.Of(_match.State);
-        _keeper.Recorder.Add(step, _isLoaded ? RecordTypes.MatchLoaded : RecordTypes.MatchStarted, null, facts);
-        if (!_isLoaded || !_handed.IsEmpty)
-        {
-            _keeper.KeepStep();
-            return;
-        }
-
-        _keeper.Keep();
-    }
 
     /// <summary>Stops one commander's consultation.</summary>
     /// <remarks>
@@ -473,8 +418,7 @@ public sealed class HostSession
         switch (sessionEvent)
         {
             case ClientAttached attached:
-                _clients.Add(attached.Client);
-                attached.Client.Start();
+                _roster.Attach(attached.Client);
                 break;
             case RequestReceived received:
                 MatchState before = _match.State;
@@ -492,7 +436,7 @@ public sealed class HostSession
 
                 break;
             case ClientDropped dropped:
-                await DropAsync(dropped.Client).ConfigureAwait(false);
+                await _roster.DropAsync(dropped.Client).ConfigureAwait(false);
                 break;
             case ConsultationSettled or CommanderCancelRequested:
                 // While a battle holds the turn, an answer was made on the state from before it and counts for nothing.
@@ -545,27 +489,5 @@ public sealed class HostSession
             default:
                 throw new InvalidOperationException($"Unknown event {sessionEvent.GetType().Name}.");
         }
-    }
-
-    /// <summary>Frees a dropped client's seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: The seat is vacant at once, and orders it already committed still count.</para>
-    /// <para>When to use: When a client's reader reports that its connection ended.</para>
-    /// <para>Expected outcome: The client is disposed, and if it held a seat, the remaining players see that seat as vacant.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">The client that left.</param>
-    private async Task DropAsync(ClientConnection client)
-    {
-        _clients.Remove(client);
-        _observers.Remove(client);
-        _feed.Forget(client);
-        if (_claims.Release(client) is { } seat)
-        {
-            GameLog.Info("{0} is vacant", seat);
-            _cycle.SendViews();
-        }
-
-        await client.DisposeAsync().ConfigureAwait(false);
     }
 }

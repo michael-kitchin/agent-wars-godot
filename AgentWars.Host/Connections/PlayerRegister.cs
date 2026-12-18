@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Seats;
 
 namespace AgentWars.Host.Connections;
 
@@ -115,9 +116,9 @@ public sealed class PlayerRegister
 
     /// <summary>Ends a player's token.</summary>
     /// <remarks>
-    /// <para>Purpose: A player who gives up the seat or is removed can no longer rejoin with the token. A player who is away and has no token is forgotten.</para>
+    /// <para>Purpose: A player who gives up the seat or is removed can no longer rejoin with the token, and no longer holds the seat. A player who is away and has no token is forgotten.</para>
     /// <para>When to use: When a seat is released, left or removed.</para>
-    /// <para>Expected outcome: The token is gone. A player who is not connected is forgotten.</para>
+    /// <para>Expected outcome: The token and the seat are gone. A player who is not connected is forgotten.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="playerId">The player's ID.</param>
@@ -131,10 +132,75 @@ public sealed class PlayerRegister
             }
 
             player.Token = null;
+            player.Seat = null;
             if (player.ConnectionId is null)
             {
                 _players.Remove(playerId);
             }
+        }
+    }
+
+    /// <summary>Gives a player a seat, and with it a token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the seat for the player from now on, until the host opens it, and issues the token that lets the player return to it. Checking that nobody else keeps the seat and taking it are one step, so two claims at once cannot both succeed.</para>
+    /// <para>When to use: By the session when a player who signed in claims an open seat.</para>
+    /// <para>Expected outcome: True when the player holds the seat now. <paramref name="newToken"/> is a new token, or null when the player already held this seat with a token. False when another player keeps the seat or this player is not known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playerId">The player's ID.</param>
+    /// <param name="seat">The seat the player takes.</param>
+    /// <param name="newToken">A copy of the token that was just issued, for the player.</param>
+    public bool TryTakeSeat(string playerId, SeatId seat, out byte[]? newToken)
+    {
+        newToken = null;
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(playerId, out Entry? player) || _players.Values.Any(other => other.Seat == seat && !ReferenceEquals(other, player)))
+            {
+                return false;
+            }
+
+            if (player.Seat == seat && player.Token is not null)
+            {
+                return true;
+            }
+
+            player.Seat = seat;
+            player.Token = RandomNumberGenerator.GetBytes(32);
+            newToken = [.. player.Token];
+            return true;
+        }
+    }
+
+    /// <summary>Finds the seat that a player keeps.</summary>
+    /// <remarks>
+    /// <para>Purpose: A returning player gets this seat back.</para>
+    /// <para>When to use: When a signed-in connection attaches to a session.</para>
+    /// <para>Expected outcome: The seat, or null when the player keeps none or is not known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playerId">The player's ID.</param>
+    public SeatId? SeatOf(string playerId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetValue(playerId, out Entry? player) ? player.Seat : null;
+        }
+    }
+
+    /// <summary>Finds the player who keeps a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a seat that is kept for somebody from one that is open, and lets the host name a player's seat in a release or a removal.</para>
+    /// <para>When to use: By the session's seat rules.</para>
+    /// <para>Expected outcome: The player's ID, or null when no player keeps the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public string? HolderOf(SeatId seat)
+    {
+        lock (_gate)
+        {
+            return _players.Values.FirstOrDefault(player => player.Seat == seat)?.Id;
         }
     }
 
@@ -213,7 +279,7 @@ public sealed class PlayerRegister
     {
         lock (_gate)
         {
-            return [.. _players.Values.OrderBy(player => player.Order).Select(player => new PlayerSnapshot(player.Id, player.Name, player.Order, player.ConnectionId is not null, player.Token is not null))];
+            return [.. _players.Values.OrderBy(player => player.Order).Select(player => new PlayerSnapshot(player.Id, player.Name, player.Order, player.ConnectionId is not null, player.Token is not null, player.Seat))];
         }
     }
 
@@ -231,6 +297,9 @@ public sealed class PlayerRegister
     {
         /// <summary>The token, or null for a player without a seat.</summary>
         public byte[]? Token { get; set; }
+
+        /// <summary>The seat that is kept for the player, or null.</summary>
+        public SeatId? Seat { get; set; }
 
         /// <summary>The number of the current connection, or null while away.</summary>
         public long? ConnectionId { get; set; }

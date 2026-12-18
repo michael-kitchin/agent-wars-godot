@@ -81,7 +81,7 @@ internal sealed class SocketTopology : ITestTopology
     public void Start(HostSession session, CancellationToken cancellationToken)
     {
         _linked = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, cancellationToken);
-        var gate = new ConnectionGate(new SignInSecrets(null), new PlayerRegister(), null, new RefusalLog(TimeProvider.System), TimeProvider.System);
+        var gate = new ConnectionGate(new SignInSecrets(null), session.Players, null, new RefusalLog(TimeProvider.System), TimeProvider.System);
         _accepting = Task.Run(() => SocketAccepting.AcceptAllAsync(_listener, _certificate, gate, session, _linked), CancellationToken.None);
     }
 

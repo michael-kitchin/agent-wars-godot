@@ -1,3 +1,4 @@
+using AgentWars.Core.Seats;
 using AgentWars.Host.Connections;
 
 namespace AgentWars.Host.Tests.Connections;
@@ -102,5 +103,50 @@ public sealed class PlayerRegisterTests
         Assert.NotEqual(first, second);
         Assert.Equal(second, register.TokenOf(a.PlayerId));
         Assert.Null(register.IssueToken("nobody"));
+    }
+
+    /// <summary>A seat is kept for one player, who gets a token with it and keeps it when they drop.</summary>
+    [Fact]
+    public void ASeatIsKeptForItsPlayerWithAToken()
+    {
+        var register = new PlayerRegister();
+        PlayerConnection a = register.TryAdd("A", 12)!.Value;
+        PlayerConnection b = register.TryAdd("B", 12)!.Value;
+
+        Assert.True(register.TryTakeSeat(a.PlayerId, new SeatId(1), out byte[]? token));
+        Assert.False(register.TryTakeSeat(b.PlayerId, new SeatId(1), out byte[]? refused));
+        Assert.True(register.TryTakeSeat(a.PlayerId, new SeatId(1), out byte[]? again));
+
+        Assert.Equal(32, token!.Length);
+        Assert.Null(refused);
+        Assert.Null(again);
+        Assert.Equal(a.PlayerId, register.HolderOf(new SeatId(1)));
+        register.Disconnect(a);
+        Assert.Equal(new SeatId(1), register.SeatOf(a.PlayerId));
+        Assert.Equal(a.PlayerId, register.HolderOf(new SeatId(1)));
+        Assert.Equal(new SeatId(1), register.Players().Single(player => player.Id == a.PlayerId).Seat);
+    }
+
+    /// <summary>Giving up the seat ends the token and the seat, and forgets a player who is away.</summary>
+    [Fact]
+    public void GivingUpTheSeatEndsTheTokenAndTheSeat()
+    {
+        var register = new PlayerRegister();
+        PlayerConnection a = register.TryAdd("A", 12)!.Value;
+        PlayerConnection b = register.TryAdd("B", 12)!.Value;
+        register.TryTakeSeat(a.PlayerId, new SeatId(1), out _);
+        register.TryTakeSeat(b.PlayerId, new SeatId(2), out _);
+        register.Disconnect(a);
+
+        register.EndToken(a.PlayerId);
+        register.EndToken(b.PlayerId);
+
+        Assert.Null(register.TryRejoin(a.PlayerId));
+        Assert.Null(register.HolderOf(new SeatId(1)));
+        Assert.Null(register.SeatOf(b.PlayerId));
+        Assert.Null(register.TokenOf(b.PlayerId));
+        Assert.DoesNotContain(register.Players(), player => player.Id == a.PlayerId);
+        Assert.Contains(register.Players(), player => player.Id == b.PlayerId);
+        Assert.False(register.TryTakeSeat("nobody", new SeatId(3), out _));
     }
 }

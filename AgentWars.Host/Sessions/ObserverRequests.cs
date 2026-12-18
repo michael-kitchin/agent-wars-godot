@@ -27,9 +27,15 @@ internal sealed class ObserverRequests(HostedMatch match, Observers observers, S
     /// <param name="request">The request.</param>
     /// <param name="humanPlays">Whether any human seat is still playing.</param>
     /// <param name="statuses">The public status of every seat.</param>
-    public RequestRejected? Observe(ClientConnection client, ObserveRequest request, bool humanPlays, ImmutableArray<SeatStatus> statuses)
+    /// <param name="holdsSeat">Whether the client holds a seat. A client that signed in over the network may watch only then, so a stranger cannot read every side or hold up the match.</param>
+    public RequestRejected? Observe(ClientConnection client, ObserveRequest request, bool humanPlays, ImmutableArray<SeatStatus> statuses, bool holdsSeat)
     {
         GameLog.Debug("Handling an observe request");
+        if (client.PlayerId is not null && !holdsSeat)
+        {
+            return new RequestRejected(RejectionReason.ObserveRefused, "Take a seat to watch the match.");
+        }
+
         if (humanPlays)
         {
             return new RequestRejected(RejectionReason.ObserveRefused, "A human seat is still playing.");

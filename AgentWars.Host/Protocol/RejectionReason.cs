@@ -154,4 +154,40 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     SeatCannotBeHandedOver,
+
+    /// <summary>The seat is kept for another player.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a player who signed in that the seat they asked for belongs to somebody else, who is away or was handed it first, and that only the host can open it.</para>
+    /// <para>When to use: For a claim of a seat that the register keeps for another player.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    SeatKept,
+
+    /// <summary>No player holds the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the host that the seat has no player to release or remove, for instance because it belongs to this computer or to nobody.</para>
+    /// <para>When to use: For a release or a removal of a seat that no signed-in player holds.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NoSuchPlayer,
+
+    /// <summary>The player of the seat is connected.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the host that a seat can be released only while its player is away. A connected player is removed instead.</para>
+    /// <para>When to use: For a release of a seat whose player is connected.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    PlayerConnected,
+
+    /// <summary>The seat is the host's own.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host cannot remove its own seat, because the match is its.</para>
+    /// <para>When to use: For a removal of the host seat.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    HostSeatKept,
 }

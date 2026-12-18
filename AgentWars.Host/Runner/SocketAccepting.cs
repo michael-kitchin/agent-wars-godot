@@ -130,7 +130,7 @@ internal static class SocketAccepting
 
         try
         {
-            await context.Session.AttachAsync(admission.Transport, stopToken).ConfigureAwait(false);
+            await context.Session.AttachAsync(admission.Transport, stopToken, false, admission.PlayerId).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
