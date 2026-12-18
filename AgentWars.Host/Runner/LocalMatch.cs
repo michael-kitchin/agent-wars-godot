@@ -71,6 +71,7 @@ public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint S
     /// </remarks>
     public bool FullDetail { get; init; }
 
+    /// <summary>The full-detail choice of this run, or null. <see cref="LocalMatch"/> makes it from the switch before the match draws its first number.</summary>
     internal AgentWars.Host.Recording.FullDetail? Detail { get; init; }
 }
 
@@ -202,19 +203,20 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <para>Purpose: Makes the session around the state that a load prepared, with the same code as a new match after its state is known.</para>
     /// <para>When to use: After <see cref="SavedMatch.OpenAsync"/> succeeded. The match then owns the database and disposes it, also when this call fails.</para>
     /// <para>Expected outcome: A running match. The session waits for every active human seat to claim, as a new match does. A finished match only shows its result. The seats' stored models lead them where the key function gives a key, and the others play scripted and keep the stored settings.</para>
-    /// <para>Exceptions: <see cref="ArgumentException"/> for more than one active human seat in a match that is not finished.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> for more than one active human seat in a match that is not finished, and <see cref="OperationCanceledException"/>. The file is closed either way.</para>
     /// </remarks>
     /// <param name="load">The opened match, the key function and the shelf.</param>
     /// <param name="cancellationToken">Cancels the start.</param>
     public static async Task<LocalMatch> LoadAsync(LocalMatchLoad load, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(load);
-        cancellationToken.ThrowIfCancellationRequested();
         OpenedMatch opened = load.Opened;
         MatchState state = opened.State;
         GameLog.Debug("Loading a local match on {0} with {1} seats", opened.Map.Profile.Id, state.Seats.Length);
         try
         {
+            // Inside the block, so that a canceled load closes the file too.
+            cancellationToken.ThrowIfCancellationRequested();
             if (state.Phase != MatchPhase.Ended && state.Seats.Count(seat => seat.Kind == SeatKind.Human && seat.IsActive) > 1)
             {
                 throw new ArgumentException("The client plays one human seat until networked play.", nameof(load));
@@ -235,7 +237,7 @@ public sealed class LocalMatch : IAsyncDisposable
         }
         catch
         {
-            await opened.Database.DisposeAsync().ConfigureAwait(false);
+            await opened.DiscardAsync().ConfigureAwait(false);
             throw;
         }
     }

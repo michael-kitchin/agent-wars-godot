@@ -33,4 +33,14 @@ public interface IMatchStore
     /// </remarks>
     /// <param name="recorded">The step.</param>
     void Append(MatchStep recorded);
+
+    /// <summary>Waits until few steps are still to be written.</summary>
+    /// <remarks>
+    /// <para>Contract: A match that plays turns faster than the disk takes them waits here, so a program that stops loses only its last few turns. A store whose writes fail lets the caller go on at once, because a full disk must not stop a match.</para>
+    /// <para>When to use: After each step, on the session's loop.</para>
+    /// <para>Expected outcome: Completes at once in a match at a person's pace.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    Task WaitForRoomAsync(CancellationToken cancellationToken);
 }

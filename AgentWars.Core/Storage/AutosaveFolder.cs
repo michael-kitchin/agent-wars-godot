@@ -19,8 +19,10 @@ public sealed partial class AutosaveFolder
     /// <summary>How many automatic saves stay.</summary>
     public const int Kept = 5;
 
+    /// <summary>How the name of every automatic save starts.</summary>
     private const string Prefix = "autosave-";
 
+    /// <summary>The clock that the names are taken from.</summary>
     private readonly TimeProvider _clock;
 
     /// <summary>Makes the folder object for a matches folder.</summary>
@@ -97,6 +99,13 @@ public sealed partial class AutosaveFolder
         }
     }
 
+    /// <summary>Matches the exact name of an automatic save.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a file of this form may be deleted, so that a player's own file stays.</para>
+    /// <para>When to use: By <see cref="IsAutosaveName"/>.</para>
+    /// <para>Expected outcome: A compiled expression.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^autosave-\d{8}-\d{6}-\d{3}-turn-\d+(-battle-turn-\d+)?\.sqlite$", RegexOptions.CultureInvariant)]
     private static partial Regex NamePattern();
 }

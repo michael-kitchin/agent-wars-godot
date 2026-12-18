@@ -19,8 +19,10 @@ namespace AgentWars.Host.Tests.Runner;
 [Collection("SharedLogger")]
 public sealed class LoadRunTests : IDisposable
 {
+    /// <summary>A made-up key for these tests only.</summary>
     private const string FakeKey = "test-key-not-real";
 
+    /// <summary>An empty model list.</summary>
     private const string ModelList = """{"data":[]}""";
 
     private const string Reply = """
@@ -28,6 +30,7 @@ public sealed class LoadRunTests : IDisposable
          "usage":{"cost":0.002,"prompt_tokens":150,"completion_tokens":20}}
         """;
 
+    /// <summary>Keeps the log lines of a test.</summary>
     private readonly Sink _sink = new();
 
     /// <summary>Starts capturing the log.</summary>
@@ -48,6 +51,7 @@ public sealed class LoadRunTests : IDisposable
     /// </remarks>
     public void Dispose() => GameLog.Configure(LogLevel.Info, null);
 
+    /// <summary>Makes the options of a new console match. Each letter is a seat, h for a human and a for an AI.</summary>
     private static RunnerOptions New(string kinds, string folder, int turns, ScriptedModelServer? server = null, string? models = null) => new()
     {
         Mode = RunnerMode.Local,
@@ -62,6 +66,7 @@ public sealed class LoadRunTests : IDisposable
         ModelServiceAddress = server?.Address,
     };
 
+    /// <summary>Makes the options that load the only match of a folder, with a made-up environment.</summary>
     private static RunnerOptions Load(string folder, int turns, string[]? ai = null, string[]? human = null, ScriptedModelServer? server = null, string? key = null, string? models = null)
     {
         string file = Directory.GetFiles(folder, "*.sqlite").Single();
@@ -80,6 +85,7 @@ public sealed class LoadRunTests : IDisposable
         };
     }
 
+    /// <summary>Gives the server a model list and enough replies for a short match.</summary>
     private static void Enqueue(ScriptedModelServer server)
     {
         server.Enqueue(ScriptedReply.Text(200, ModelList));
@@ -89,8 +95,10 @@ public sealed class LoadRunTests : IDisposable
         }
     }
 
+    /// <summary>Says whether a request asked a model for a reply.</summary>
     private static bool Chat(CapturedRequest request) => request.Path.EndsWith("chat/completions", StringComparison.Ordinal);
 
+    /// <summary>Reads the turn of the only match of a folder.</summary>
     private static int TurnOf(string folder) => MatchFileInspector.Inspect(Directory.GetFiles(folder, "*.sqlite").Single()).TurnNumber;
 
     /// <summary>A run that stopped at its limit loads and plays on from the file.</summary>
@@ -143,7 +151,7 @@ public sealed class LoadRunTests : IDisposable
     /// <remarks>
     /// <para>Purpose: Proves the refusals that need the file: a seat that cannot change hands, and a count of models.</para>
     /// <para>When to use: Run it after a change to the load.</para>
-    /// <para>Expected outcome: A <see cref="LoadRefusedException"/> for each, and the file can still be loaded afterwards.</para>
+    /// <para>Expected outcome: A <see cref="LoadRefusedException"/> for each, the file can still be loaded afterwards, and a refused load from another folder leaves no copy.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -155,6 +163,9 @@ public sealed class LoadRunTests : IDisposable
         await Assert.ThrowsAsync<LoadRefusedException>(() => MatchRunner.RunAsync(Load(folder.Path, 1, ai: ["2"]), TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<LoadRefusedException>(() => MatchRunner.RunAsync(Load(folder.Path, 1, human: ["2"]), TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<LoadRefusedException>(() => MatchRunner.RunAsync(Load(folder.Path, 1, models: "a/b,c/d,e/f", key: FakeKey), TestContext.Current.CancellationToken));
+        using var other = new TemporaryFolder();
+        await Assert.ThrowsAsync<LoadRefusedException>(() => MatchRunner.RunAsync(Load(folder.Path, 1, models: "a/b,c/d,e/f", key: FakeKey) with { MatchesFolder = other.Path }, TestContext.Current.CancellationToken));
+        Assert.Empty(Directory.GetFileSystemEntries(other.Path));
 
         Assert.Equal(1, await MatchRunner.RunAsync(Load(folder.Path, 1), TestContext.Current.CancellationToken) - 1);
     }
@@ -256,12 +267,16 @@ public sealed class LoadRunTests : IDisposable
         Assert.Equal(before, await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken));
     }
 
+    /// <summary>A log that keeps its lines.</summary>
     private sealed class Sink : ILogSink
     {
+        /// <summary>The lines.</summary>
         private readonly ConcurrentQueue<string> _lines = new();
 
+        /// <summary>A copy of the lines so far.</summary>
         public IReadOnlyList<string> Lines => [.. _lines];
 
+        /// <summary>Keeps a line.</summary>
         public void Write(LogLevel level, string line) => _lines.Enqueue(line);
     }
 }

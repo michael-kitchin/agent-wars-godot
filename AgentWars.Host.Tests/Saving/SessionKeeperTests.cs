@@ -1,12 +1,17 @@
 using System.Collections.Concurrent;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage;
+using AgentWars.Core.Terrain;
+using AgentWars.Core.Units;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Sessions.Battles;
@@ -23,20 +28,26 @@ namespace AgentWars.Host.Tests.Saving;
 /// </remarks>
 public sealed class SessionKeeperTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>A model's reply that gives a strategy and no orders.</summary>
     private const string Orders = """{"strategy":"Hold the line.","propaganda":"","orders":[]}""";
 
+    /// <summary>Settings that offer every battle with a human.</summary>
     private static readonly BattleSettings Everything = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
+    /// <summary>A made-up key for these tests only.</summary>
     private static readonly ApiKey MadeUpKey = new("made-up-key-for-tests-only");
 
+    /// <summary>The second seat.</summary>
     private static readonly SeatId Second = new(2);
 
+    /// <summary>Makes a model that always gives the same reply, and keeps the prompts when asked to.</summary>
     private static FakeModelCalls Calls(ConcurrentQueue<string>? prompts = null) => new((_, request, _) =>
     {
         prompts?.Enqueue(string.Join('\n', request.Messages.Select(message => message["content"]?.GetValue<string>() ?? string.Empty)));
         return Task.FromResult(FakeModelCalls.Text(Orders));
     });
 
+    /// <summary>Makes a state with an open battle between the first two seats.</summary>
     private MatchState OpenBattle(MatchState opening) =>
         BattleSession.Start(maps.Map, BattleScenes.Contested(maps.Map, opening, Everything, 1, 2), BattleScenes.Hex(maps.Map), new SeededRandomSources()).State
         ?? throw new InvalidOperationException("The battle did not start.");
@@ -60,7 +71,8 @@ public sealed class SessionKeeperTests(MapFixture maps) : IClassFixture<MapFixtu
         };
         await using var harness = new ModelSessionHarness(maps.Map, "AA", Calls(), setup);
 
-        await harness.WaitUntilAsync(() => harness.Match.State.Battle?.Hex == other);
+        // The second battle can end before the match is looked at, so the test waits for what was stored.
+        await harness.WaitUntilAsync(() => harness.Store.States.Any(state => state.Battle?.Hex == other));
 
         Assert.Equal([other], harness.Store.States[0].ChosenBattles);
         Assert.Contains(harness.Store.States, state => state.Battle?.Hex == BattleScenes.Hex(maps.Map) && state.ChosenBattles.SequenceEqual([other]));
@@ -206,5 +218,105 @@ public sealed class SessionKeeperTests(MapFixture maps) : IClassFixture<MapFixtu
         Assert.Equal(MatchPhase.Planning, limited.Store.States[^1].Phase);
         Assert.Equal(MatchPhase.Ended, finished.Phase);
         Assert.Equal(MatchPhase.Ended, won.Store.States[^1].Phase);
+    }
+
+    /// <summary>Changes before and after a battle that was started during planning are all in the file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the planning base and the battle do not undo each other.</para>
+    /// <para>When to use: Run it after a change to the keeper, the planning base or a battle's end.</para>
+    /// <para>Expected outcome: The open battle is stored with the earlier change, and the state after it holds both changes, on the same turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ChangesAroundABattleOfThePlanningAreAllStored()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", hostSeat: 1, prepare: opening => BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every), 1, 2));
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        await client.WaitForViewAsync(_ => true);
+
+        await client.SendAsync(new StageMessageRequest(1, new SeatId(2), "Before the battle."));
+        await harness.WaitUntilAsync(() => harness.Store.States[^1].Diplomacy.Drafts.Any(draft => draft.Text == "Before the battle."));
+        await client.SendAsync(new StartBattleRequest(BattleScenes.Hex(maps.Map)));
+        await harness.WaitUntilAsync(() => harness.Store.States[^1].Battle is not null);
+        Assert.Contains(harness.Store.States[^1].Diplomacy.Drafts, draft => draft.Text == "Before the battle.");
+        await client.SendAsync(new ExitBattleRequest());
+        await harness.WaitUntilAsync(() => harness.Store.States[^1].Battle is null);
+        await client.SendAsync(new ChangeOptionsRequest(false, AgreementOptions.Default));
+        await harness.WaitUntilAsync(() => !harness.Store.States[^1].Settings.Diplomacy.AiMessages);
+
+        MatchState stored = harness.Store.States[^1];
+        Assert.Equal(1, stored.TurnNumber);
+        Assert.Contains(stored.Diplomacy.Drafts, draft => draft.Text == "Before the battle.");
+        Assert.Equal(harness.Match.State.Units.Select(unit => unit.Id), stored.Units.Select(unit => unit.Id));
+    }
+
+    /// <summary>A hire that a person places during planning is in the file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a hire order takes the same way into the file as a build does, so a load brings it back.</para>
+    /// <para>When to use: Run it after a change to the keeper or to the edit request.</para>
+    /// <para>Expected outcome: The stored state of the same turn holds the hire order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AHireOfThePlanningIsStored()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", hostSeat: 1, prepare: state => state.WithSeat(new SeatId(1), seat => seat with { Credits = 10_000 }));
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        await client.WaitForViewAsync(_ => true);
+        MatchState opening = harness.Match.State;
+        AgentWars.Core.Edits.PlaceHireEdit hire = opening.Control.Where(pair => pair.Value == Owner.Of(new SeatId(1))).Select(pair => pair.Key)
+            .Select(cell => new AgentWars.Core.Edits.PlaceHireEdit(AgentWars.Core.Mercenaries.HireKind.Raise, cell, AgentWars.Core.Units.UnitType.Infantry, 1, null))
+            .First(edit => AgentWars.Core.Edits.SeatEdits.Apply(maps.Map, opening, new SeatId(1), edit).Refusal is null);
+
+        await client.SendAsync(new EditRequest(1, hire));
+        await harness.WaitUntilAsync(() => harness.Store.States[^1].Seats[0].HireOrders.Length == 1);
+
+        Assert.Equal(1, harness.Store.States[^1].TurnNumber);
+    }
+
+    /// <summary>A unit that a person puts aboard a ship during planning is aboard in the file, and after a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a cargo edit takes the same way into the file as a build or a hire, and that a loaded session shows it to its seat.</para>
+    /// <para>When to use: Run it after a change to the keeper, to the units table or to the edit request.</para>
+    /// <para>Expected outcome: The stored state of the same turn has the unit aboard. After it was written to a file and read back, the seat's first view has it aboard too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ACargoEditOfThePlanningIsStoredAndLoaded()
+    {
+        MatchState Docked(MatchState opening)
+        {
+            MatchUnit home = opening.Units.First(unit => unit.Owner == Owner.Of(new SeatId(1)));
+            HexCell harbor = maps.Map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Coastal).Select(hex => hex.Cell).Order()
+                .First(cell => HexGrid.Disk(cell, 1).Any(near => maps.Map.Hexes.TryGetValue(near, out StrategicHex? hex) && hex.Terrain == TerrainKind.Water));
+            MatchUnit At(UnitType type, int ordinal) => new(new UnitId(opening.Seats[0].Code, type, ordinal), home.Owner, harbor, home.Origin, ordinal);
+            return opening with { Units = [.. opening.Units, At(UnitType.Naval, 90), At(UnitType.Infantry, 80)] };
+        }
+
+        MatchState stored;
+        UnitId ship;
+        UnitId passenger;
+        await using (var harness = new SessionTestHarness(maps.Map, "HA", hostSeat: 1, prepare: Docked))
+        {
+            ship = new UnitId(harness.Match.State.Seats[0].Code, UnitType.Naval, 90);
+            passenger = new UnitId(harness.Match.State.Seats[0].Code, UnitType.Infantry, 80);
+            TestClient client = await harness.ConnectSeatedClientAsync(1);
+            await client.WaitForViewAsync(_ => true);
+
+            await client.SendAsync(new EditRequest(1, new AgentWars.Core.Edits.SetCargoSlotEdit(ship, 1, passenger)));
+            await harness.WaitUntilAsync(() => harness.Store.States[^1].Units.Any(unit => unit.Id == passenger && unit.Carrier == ship));
+            stored = harness.Store.States[^1];
+        }
+
+        Assert.Equal(1, stored.TurnNumber);
+        using var folder = new TemporaryFolder();
+        MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        database.Store(stored);
+        await database.DisposeAsync();
+        MatchState loaded = MatchStateReader.Read(database.FilePath, maps.Map);
+        await using var again = new SessionTestHarness(maps.Map, "HA", hostSeat: 1, isLoaded: true, prepare: _ => loaded);
+        TestClient returned = await again.ConnectSeatedClientAsync(1);
+        SeatViewUpdate view = await returned.WaitForViewAsync(_ => true);
+        Assert.Equal(ship, view.View.Own.Units.Single(unit => unit.Id == passenger).Carrier);
     }
 }

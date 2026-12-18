@@ -83,6 +83,13 @@ internal static class MatchRecordsTable
         }
     }
 
+    /// <summary>Packs the payload of an event.</summary>
+    /// <remarks>
+    /// <para>Purpose: One event that cannot be written must not cost the whole step.</para>
+    /// <para>When to use: For each event of a step.</para>
+    /// <para>Expected outcome: The type and the bytes, or a failed record that names the lost type.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static (string Type, byte[] Payload) Pack(MatchRecord record)
     {
         try
@@ -97,6 +104,13 @@ internal static class MatchRecordsTable
         }
     }
 
+    /// <summary>Adds one row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frames and events go into the same table and differ only in their kind.</para>
+    /// <para>When to use: Inside the transaction that writes the state.</para>
+    /// <para>Expected outcome: One row more at the end of the table.</para>
+    /// <para>Exceptions: An SQLite exception, which undoes the whole step.</para>
+    /// </remarks>
     private static void Insert(SqliteConnection connection, SqliteTransaction transaction, StepKey key, string kind, string type, string? seat, byte[] payload)
     {
         using SqliteCommand command = connection.CreateCommand();

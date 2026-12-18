@@ -16,10 +16,13 @@ namespace AgentWars.Core.Tests.Storage;
 /// </remarks>
 public sealed class AutosaveTests
 {
+    /// <summary>Makes a state on one turn.</summary>
     private static MatchState Turn(int number) => StoredStates.TwoSeats() with { TurnNumber = number };
 
+    /// <summary>Makes a step of one turn with no events.</summary>
     private static MatchStep Step(int number) => new(Turn(number), [], false);
 
+    /// <summary>Lists the file names of a folder in name order.</summary>
     private static string[] Names(string folder) => [.. Directory.GetFiles(folder).Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal)];
 
     /// <summary>The names are in UTC, sort by time and carry the battle's turn inside a battle.</summary>

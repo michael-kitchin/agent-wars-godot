@@ -30,6 +30,8 @@ public static class MatchFileInspector
             throw MatchFileChecks.Failure(MatchFileProblem.Missing);
         }
 
+        MatchFileChecks.CheckFirstBytes(path);
+
         try
         {
             using var connection = new SqliteConnection(MatchFile.ConnectionString(path, SqliteOpenMode.ReadOnly));
@@ -47,6 +49,13 @@ public static class MatchFileInspector
         }
     }
 
+    /// <summary>Reads the header of a file that has an unfinished write.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a writer can undo the journal, and the original must not be changed.</para>
+    /// <para>When to use: When a read-only connection was refused.</para>
+    /// <para>Expected outcome: The header as of the last finished write. The temporary copy is deleted.</para>
+    /// <para>Exceptions: A storage exception.</para>
+    /// </remarks>
     private static MatchFileHeader InspectRecovered(string path)
     {
         string folder = Path.Combine(Path.GetTempPath(), "agent-wars-inspect", Guid.NewGuid().ToString("N"));
@@ -71,6 +80,13 @@ public static class MatchFileInspector
         }
     }
 
+    /// <summary>Reads the header from an open file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Serves the file itself and a recovered copy.</para>
+    /// <para>When to use: By both ways to inspect.</para>
+    /// <para>Expected outcome: The map, the turn, the end and the seats.</para>
+    /// <para>Exceptions: A storage exception with the problem of the file.</para>
+    /// </remarks>
     private static MatchFileHeader Read(SqliteConnection connection)
     {
         string mapId = MatchFileChecks.Check(connection, null);
@@ -107,6 +123,13 @@ public static class MatchFileInspector
         }
     }
 
+    /// <summary>Deletes the temporary folder of an inspection.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cleanup must not hide the result.</para>
+    /// <para>When to use: At the end of <see cref="InspectRecovered"/>.</para>
+    /// <para>Expected outcome: The folder is gone, or it stays and the log says so.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void DeleteFolderQuietly(string folder)
     {
         try

@@ -20,12 +20,16 @@ namespace AgentWars.Core.Tests.Storage;
 [Collection("SharedLogger")]
 public sealed class MatchFileLoadTests : IDisposable
 {
+    /// <summary>Stands in the names of files, and must appear in no message and no log line.</summary>
     private const string Marker = "private-marker-9f3a";
 
+    /// <summary>Keeps the log lines of a test.</summary>
     private readonly KeyStaysHiddenTests.CapturingSink _sink = new();
 
+    /// <summary>The folder of a test's files.</summary>
     private readonly TemporaryFolder _folder = new();
 
+    /// <summary>The map of every file here.</summary>
     private readonly GameMap _map = StoredStates.Map("caribbean");
 
     /// <summary>Starts capturing the log.</summary>
@@ -102,6 +106,7 @@ public sealed class MatchFileLoadTests : IDisposable
         return (string)command.ExecuteScalar()!;
     }
 
+    /// <summary>Gives the hash of a file's bytes.</summary>
     private static string HashOf(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
 
     /// <summary>Each problem is reported for a file that has it.</summary>
@@ -226,6 +231,39 @@ public sealed class MatchFileLoadTests : IDisposable
         Assert.Equal(matches, Path.GetDirectoryName(prepared));
         Assert.Null(StateWalker.FirstDifference(MatchStateReader.Read(original, _map), state));
         Assert.Single(Directory.GetFiles(matches));
+    }
+
+    /// <summary>A file from outside that is marked as read-only is copied and goes on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the mark of a backup does not reach the copy, which the match must write.</para>
+    /// <para>When to use: Run it after a change to the copying.</para>
+    /// <para>Expected outcome: The copy takes a new turn. The original keeps its mark and its bytes, and only the copy lies in the matches folder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AReadOnlyFileFromOutsideIsCopiedAndGoesOn()
+    {
+        string matches = Path.Combine(_folder.Path, "matches");
+        string original = await WriteAsync(Path.Combine(_folder.Path, "outside"), 3);
+        string before = HashOf(original);
+        File.SetAttributes(original, File.GetAttributes(original) | FileAttributes.ReadOnly);
+        try
+        {
+            string prepared = await MatchFileCopy.PrepareAsync(original, matches, TestContext.Current.CancellationToken);
+            (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(prepared, _map, TestContext.Current.CancellationToken);
+            database.Store(state with { TurnNumber = 4 });
+            await database.DisposeAsync();
+
+            Assert.Equal(4, MatchStateReader.Read(prepared, _map).TurnNumber);
+            Assert.Equal(prepared, Assert.Single(Directory.GetFiles(matches)));
+            Assert.True(File.GetAttributes(original).HasFlag(FileAttributes.ReadOnly));
+            Assert.Equal(before, HashOf(original));
+        }
+        finally
+        {
+            // Windows does not delete a read-only file, and the test's folder is deleted at the end.
+            File.SetAttributes(original, FileAttributes.Normal);
+        }
     }
 
     /// <summary>A file in a subfolder of the matches folder counts as outside.</summary>
@@ -379,5 +417,40 @@ public sealed class MatchFileLoadTests : IDisposable
             Assert.DoesNotContain(':', sentence);
             Assert.DoesNotContain(".sqlite", sentence, StringComparison.Ordinal);
         });
+    }
+
+    /// <summary>A database of another program is refused without a touch.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the first bytes are checked before SQLite opens a file, because SQLite would leave its own files beside a database in another mode.</para>
+    /// <para>When to use: Run it after a change to the checks, the copy or the reopening.</para>
+    /// <para>Expected outcome: Each way to open the file says that it is no match, its bytes are the same, nothing lies beside it, and no log line or text names it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="journal">The journal mode of the foreign database.</param>
+    [Theory]
+    [InlineData("DELETE")]
+    [InlineData("WAL")]
+    public async Task ADatabaseOfAnotherProgramIsRefusedAndNotTouched(string journal)
+    {
+        string source = Path.Combine(_folder.Path, "source.sqlite");
+        File.WriteAllBytes(source, []);
+        Run(source, $"PRAGMA journal_mode={journal}");
+        Run(source, "CREATE TABLE notes (text TEXT)");
+        string elsewhere = Directory.CreateDirectory(Path.Combine(_folder.Path, "elsewhere")).FullName;
+        string matches = Directory.CreateDirectory(Path.Combine(_folder.Path, "matches")).FullName;
+        string foreign = Path.Combine(elsewhere, $"{Marker}.sqlite");
+        File.Copy(source, foreign);
+        byte[] before = await File.ReadAllBytesAsync(foreign, TestContext.Current.CancellationToken);
+
+        MatchStorageException inspected = Assert.Throws<MatchStorageException>(() => MatchFileInspector.Inspect(foreign));
+        MatchStorageException copied = await Assert.ThrowsAsync<MatchStorageException>(() => MatchFileCopy.PrepareAsync(foreign, matches, TestContext.Current.CancellationToken));
+        MatchStorageException opened = await Assert.ThrowsAsync<MatchStorageException>(() => MatchDatabase.OpenAsync(foreign, _map, TestContext.Current.CancellationToken));
+
+        Assert.All([inspected, copied, opened], refused => Assert.Equal(MatchFileProblem.NotAMatchFile, refused.Problem));
+        Assert.Equal([foreign], Directory.GetFileSystemEntries(elsewhere));
+        Assert.Empty(Directory.GetFileSystemEntries(matches));
+        Assert.Equal(before, await File.ReadAllBytesAsync(foreign, TestContext.Current.CancellationToken));
+        Assert.DoesNotContain(_sink.Lines, line => line.Contains(Marker, StringComparison.Ordinal));
+        Assert.DoesNotContain(Marker, inspected.Message + copied.Message + opened.Message, StringComparison.Ordinal);
     }
 }

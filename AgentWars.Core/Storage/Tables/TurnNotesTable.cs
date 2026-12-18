@@ -95,7 +95,10 @@ internal sealed class TurnNotesTable : IMatchTable
     /// <param name="battle">The open battle, whose beats the notes belong to.</param>
     private static void WriteBeats(RowInsert beats, string seatText, MatchSeat seat, Battle? battle)
     {
-        var rows = new SortedDictionary<(string Battle, int Beat), (string? Strategy, string? Note)>();
+        // The order of the rows must not depend on the system's language, and a tuple would compare its text by language.
+        var order = Comparer<(string Battle, int Beat)>.Create((left, right) =>
+            string.CompareOrdinal(left.Battle, right.Battle) is var battles and not 0 ? battles : left.Beat.CompareTo(right.Beat));
+        var rows = new SortedDictionary<(string Battle, int Beat), (string? Strategy, string? Note)>(order);
         foreach (BattleBeatEntry entry in seat.Memory.BattleBeats.Where(entry => entry.Strategy is not null))
         {
             rows[(entry.Battle.Value, entry.Beat)] = (entry.Strategy, null);

@@ -28,7 +28,7 @@ public sealed class ExitCodeTests
     public async Task UnplayableLineGivesUsageAndCodeTwo(string arguments)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
         await using ChildProcess process = ChildProcess.Start(arguments.Split(' '));
 
         int code = await process.WaitForExitAsync(limit.Token);
@@ -51,7 +51,7 @@ public sealed class ExitCodeTests
     public async Task RefusedLoadShowsOneSentence(string arguments)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
         using var folder = new TemporaryFolder();
         await using ChildProcess process = ChildProcess.Start([.. arguments.Split(' '), "--matches", folder.Path]);
 

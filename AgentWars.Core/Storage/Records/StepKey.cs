@@ -70,6 +70,13 @@ public readonly record struct StepKey(int Turn, BattleId? Battle, int Beat)
     public override string ToString() =>
         Battle is { } battle ? string.Create(CultureInfo.InvariantCulture, $"s{Turn}-b{battle.Value}-t{Beat}") : string.Create(CultureInfo.InvariantCulture, $"s{Turn}");
 
+    /// <summary>Reads a number in a key.</summary>
+    /// <remarks>
+    /// <para>Purpose: A key has only digits, with no sign and no space.</para>
+    /// <para>When to use: By <see cref="TryParse"/>.</para>
+    /// <para>Expected outcome: The number, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static int? Number(ReadOnlySpan<char> text) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int value) ? value : null;
 }

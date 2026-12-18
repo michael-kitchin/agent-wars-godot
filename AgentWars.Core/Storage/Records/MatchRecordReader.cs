@@ -16,8 +16,16 @@ namespace AgentWars.Core.Storage.Records;
 /// </remarks>
 public sealed class MatchRecordReader : IDisposable
 {
+    /// <summary>The read-only connection to the file.</summary>
     private readonly SqliteConnection _connection;
 
+    /// <summary>Keeps the open connection and the steps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only <see cref="Open"/> makes a reader, after the file was read once.</para>
+    /// <para>When to use: By <see cref="Open"/>.</para>
+    /// <para>Expected outcome: The reader owns the connection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private MatchRecordReader(SqliteConnection connection, ImmutableArray<StepKey> steps)
     {
         _connection = connection;
@@ -88,6 +96,7 @@ public sealed class MatchRecordReader : IDisposable
     /// <param name="step">The step.</param>
     public ImmutableArray<RecordRow> EventsOf(StepKey step)
     {
+        GameLog.Trace("Listing the recorded events of step {0}", step);
         using SqliteCommand command = _connection.CreateCommand();
         command.CommandText = "SELECT sequence, record_type, record_version, seat_id FROM match_records WHERE kind = 'event' AND step_key = $1 ORDER BY sequence";
         command.Parameters.AddWithValue("$1", step.ToString());
@@ -114,6 +123,7 @@ public sealed class MatchRecordReader : IDisposable
     public T Payload<T>(RecordRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
+        GameLog.Trace("Reading record {0} of type {1}", row.Sequence, row.Type);
         return RecordPayload.Unpack<T>(PayloadBytes(row.Sequence), row.Version);
     }
 
@@ -128,6 +138,7 @@ public sealed class MatchRecordReader : IDisposable
     /// <param name="map">The match's map.</param>
     public MatchState FrameAt(StepKey step, GameMap map)
     {
+        GameLog.Trace("Reading the recorded frame of step {0}", step);
         using SqliteCommand command = _connection.CreateCommand();
         command.CommandText = "SELECT payload, record_version FROM match_records WHERE kind = 'frame' AND step_key = $1 ORDER BY sequence DESC LIMIT 1";
         command.Parameters.AddWithValue("$1", step.ToString());
@@ -150,6 +161,13 @@ public sealed class MatchRecordReader : IDisposable
     /// </remarks>
     public void Dispose() => _connection.Dispose();
 
+    /// <summary>Reads the stored bytes of one record.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row is listed without its payload, which can be large.</para>
+    /// <para>When to use: By <see cref="Payload"/>.</para>
+    /// <para>Expected outcome: The compressed bytes.</para>
+    /// <para>Exceptions: A storage exception when the record is missing.</para>
+    /// </remarks>
     private byte[] PayloadBytes(long sequence)
     {
         using SqliteCommand command = _connection.CreateCommand();

@@ -26,6 +26,7 @@ public sealed record LoadOptions(string File, ImmutableArray<SeatId> AiSeats, Im
     /// </remarks>
     public static readonly ImmutableArray<string> OptionNames = ["--load", "--ai-seats", "--human-seats"];
 
+    /// <summary>The options that the match file already decides.</summary>
     private static readonly string[] Refused = ["--seats", "--map", "--seed", "--ai-doctrines", "--sight-cues", .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames];
 
     /// <summary>Reads the load options from the parsed values.</summary>
@@ -71,6 +72,13 @@ public sealed record LoadOptions(string File, ImmutableArray<SeatId> AiSeats, Im
         return new LoadOptions(file, ai, human, models);
     }
 
+    /// <summary>Reads a list of seat numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Serves both seat options.</para>
+    /// <para>When to use: By <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The seats in the order given.</para>
+    /// <para>Exceptions: A format exception for anything but different numbers from 1 to the most seats.</para>
+    /// </remarks>
     private static ImmutableArray<SeatId> Seats(string name, string text)
     {
         List<SeatId> seats = [];

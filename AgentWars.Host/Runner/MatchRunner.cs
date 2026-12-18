@@ -40,7 +40,7 @@ public static class MatchRunner
 
     /// <summary>Plays the match the options describe, in the mode they name.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs the chosen mode and logs the end of a hosted match, in a line that the two-process test reads.</para>
+    /// <para>Purpose: Runs the chosen mode and logs the end of a hosted match, in a line that the two-process test reads. A load counts from the start of the match, not from the load, so its line says so.</para>
     /// <para>When to use: Once for each program run.</para>
     /// <para>Expected outcome: The number of turns played. One line is logged for each player in this process, and one for the match unless this process joined it.</para>
     /// </remarks>
@@ -65,7 +65,7 @@ public static class MatchRunner
         };
         if (options.Mode != RunnerMode.Join && turnsPlayed >= 0)
         {
-            GameLog.Info("Match finished after {0} turns", turnsPlayed);
+            GameLog.Info(options.Load is null ? "Match finished after {0} turns" : "The run ended after turn {0} of the match", turnsPlayed);
         }
 
         return turnsPlayed;

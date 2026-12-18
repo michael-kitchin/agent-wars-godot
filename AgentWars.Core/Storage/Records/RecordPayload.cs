@@ -98,6 +98,13 @@ public static class RecordPayload
         }
     }
 
+    /// <summary>Undoes the compression of a payload.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the version first, because another version could be packed in another way.</para>
+    /// <para>When to use: By both ways to read a payload.</para>
+    /// <para>Expected outcome: The JSON bytes.</para>
+    /// <para>Exceptions: A storage exception for another version and for damaged bytes.</para>
+    /// </remarks>
     private static byte[] Decompress(byte[] bytes, int version)
     {
         if (version != Version)

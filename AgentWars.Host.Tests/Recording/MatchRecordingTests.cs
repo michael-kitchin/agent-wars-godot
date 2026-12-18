@@ -20,6 +20,7 @@ namespace AgentWars.Host.Tests.Recording;
 [Collection("SharedLogger")]
 public sealed class MatchRecordingTests
 {
+    /// <summary>Makes the options of a new console match. Each letter is a seat, h for a human and a for an AI.</summary>
     private static RunnerOptions New(string kinds, string folder, int turns) => new()
     {
         Mode = RunnerMode.Local,
@@ -32,6 +33,7 @@ public sealed class MatchRecordingTests
         Ai = ModelOptions.Scripted,
     };
 
+    /// <summary>Makes the options that load the only match of a folder.</summary>
     private static RunnerOptions Load(string folder, int turns) => new()
     {
         Mode = RunnerMode.Local,
@@ -44,8 +46,10 @@ public sealed class MatchRecordingTests
         EnvironmentReader = _ => null,
     };
 
+    /// <summary>Opens the records of the only match of a folder.</summary>
     private static MatchRecordReader Open(string folder) => MatchRecordReader.Open(Directory.GetFiles(folder, "*.sqlite").Single());
 
+    /// <summary>Lists the types of a turn's events.</summary>
     private static IEnumerable<string> TypesOf(MatchRecordReader reader, int turn) => reader.EventsOf(new StepKey(turn, null, 0)).Select(row => row.Type);
 
     /// <summary>A match of three turns has the frames s1 to s4 and each turn's events.</summary>
@@ -149,17 +153,24 @@ public sealed class MatchRecordingTests
         Assert.NotEmpty(((RecordingMatchStore)recorded.Store).Steps);
     }
 
+    /// <summary>Writes the facts that a different draw would change.</summary>
     private static string Signature(AgentWars.Core.State.MatchState state) =>
         string.Join('|', state.TurnNumber, state.Control.Count, string.Join(',', state.Seats.Select(seat => seat.Credits)), state.Units.Length);
 
+    /// <summary>A store that keeps nothing.</summary>
     private sealed class IgnoringStore : IMatchStore
     {
+        /// <summary>Drops the step.</summary>
         public void Append(MatchStep recorded)
         {
         }
 
+        /// <summary>Drops the state.</summary>
         public void Store(AgentWars.Core.State.MatchState state)
         {
         }
+
+        /// <summary>Always has room.</summary>
+        public Task WaitForRoomAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

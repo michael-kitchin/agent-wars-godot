@@ -12,6 +12,7 @@ namespace AgentWars.Host.Tests.Runner;
 /// </remarks>
 public sealed class LoadOptionsTests
 {
+    /// <summary>Fails the test when the environment is read, because reading the options of a load needs no key.</summary>
     private static string? NoEnvironment(string name) => throw new InvalidOperationException($"{name} was read.");
 
     /// <summary>The allowed options are read, and no key is read.</summary>

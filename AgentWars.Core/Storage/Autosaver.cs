@@ -13,8 +13,10 @@ namespace AgentWars.Core.Storage;
 /// </remarks>
 internal sealed class Autosaver(AutosaveFolder folder, MatchState? loaded)
 {
+    /// <summary>The step of the newest save. After a load it is the loaded step, so that a load alone writes no save.</summary>
     private StepKey? _saved = loaded is null ? null : StepKey.Of(loaded);
 
+    /// <summary>The newest step that was written since the last save, or null.</summary>
     private StepKey? _newest;
 
     /// <summary>Notes that a step reached the file.</summary>
@@ -57,7 +59,7 @@ internal sealed class Autosaver(AutosaveFolder folder, MatchState? loaded)
             _saved = key;
             folder.Prune(path);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             GameLog.Error(exception, "The automatic save of turn {0} failed", key.Turn);
         }

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -27,4 +28,30 @@ public sealed record OpenedMatch(GameMap Map, MatchDatabase Database, MatchState
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<SeatId> Handed { get; init; } = [];
+
+    /// <summary>Whether the open file is a copy that this load made.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load that is refused after the file was opened must leave nothing behind, and must never delete the player's own file.</para>
+    /// <para>When to use: By <see cref="DiscardAsync"/>.</para>
+    /// <para>Expected outcome: False for a file that lies in the matches folder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsCopy { get; init; }
+
+    /// <summary>Closes the file of a load that is given up, and deletes it when this load made it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Serves every refusal between the opening of the file and the start of the session, such as a wrong model list.</para>
+    /// <para>When to use: Only before a session has the database.</para>
+    /// <para>Expected outcome: The database is closed. The matches folder holds what it held before the load.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public async Task DiscardAsync()
+    {
+        GameLog.Debug("Giving up a load of a saved match");
+        await Database.DisposeAsync().ConfigureAwait(false);
+        if (IsCopy)
+        {
+            SavedMatch.DeleteQuietly(Database.FilePath);
+        }
+    }
 }

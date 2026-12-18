@@ -37,7 +37,7 @@ public static class SavedMatch
             (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(prepared, map, cancellationToken, request.Autosaves).ConfigureAwait(false);
             try
             {
-                return new OpenedMatch(map, database, LoadedStates.Prepare(map, state, request.AiSeats, request.HumanSeats), header) { Handed = [.. request.AiSeats, .. request.HumanSeats] };
+                return new OpenedMatch(map, database, LoadedStates.Prepare(map, state, request.AiSeats, request.HumanSeats), header) { Handed = [.. request.AiSeats, .. request.HumanSeats], IsCopy = copied };
             }
             catch
             {
@@ -66,6 +66,13 @@ public static class SavedMatch
     /// <param name="chosen">The folder that the player named, or null.</param>
     public static string FolderOf(string? chosen) => chosen ?? Runner.MatchesFolder.Default();
 
+    /// <summary>Loads the map of the file through the caller's loader.</summary>
+    /// <remarks>
+    /// <para>Purpose: The loader's own text names a folder, which no message or log line may hold.</para>
+    /// <para>When to use: After the header was read.</para>
+    /// <para>Expected outcome: The map.</para>
+    /// <para>Exceptions: A storage exception with the problem <see cref="MatchFileProblem.UnknownMap"/>.</para>
+    /// </remarks>
     private static GameMap LoadMap(MatchLoadRequest request, string mapId)
     {
         try
@@ -81,7 +88,15 @@ public static class SavedMatch
         }
     }
 
-    private static void DeleteQuietly(string path)
+    /// <summary>Deletes the copy of a load that failed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A refused load leaves nothing in the matches folder.</para>
+    /// <para>When to use: After the file was closed, and only for a copy.</para>
+    /// <para>Expected outcome: The file is gone. One that cannot be deleted stays, and the log names no path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="path">The copy.</param>
+    internal static void DeleteQuietly(string path)
     {
         try
         {

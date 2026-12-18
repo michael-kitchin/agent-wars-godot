@@ -186,6 +186,8 @@ internal sealed class MatchFile : IDisposable
             throw MatchFileChecks.Failure(MatchFileProblem.Missing);
         }
 
+        MatchFileChecks.CheckFirstBytes(path);
+
         SqliteConnection? connection = null;
         try
         {

@@ -61,6 +61,13 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// </remarks>
     private readonly StoreQueue _pending = new();
 
+    /// <summary>Whether the present backlog was logged.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives one line for each time the writer falls behind, and not one for each step.</para>
+    /// <para>When to use: Set by <see cref="Append"/> and cleared by the loop once few steps wait.</para>
+    /// <para>Expected outcome: False while the writer keeps up.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private bool _backlogLogged;
 
     /// <summary>One while a wake is in the queue.</summary>
@@ -101,6 +108,13 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// <param name="map">The loaded map.</param>
     private readonly Autosaver? _autosaver;
 
+    /// <summary>Takes over an open file and starts its writer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both <see cref="CreateAsync"/> and <see cref="OpenAsync"/> end here.</para>
+    /// <para>When to use: Only by those two.</para>
+    /// <para>Expected outcome: The writer runs until the database is disposed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private MatchDatabase(MatchFile file, GameMap map, Autosaver? autosaver)
     {
         _file = file;
@@ -249,7 +263,37 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
         set => _file.BeforeCommit = value;
     }
 
+    /// <summary>How many steps may wait before the log says so.</summary>
+    /// <remarks>
+    /// <para>Purpose: A session waits for room long before this, so so many steps wait only while the writes fail.</para>
+    /// <para>When to use: By <see cref="Append"/> and the loop.</para>
+    /// <para>Expected outcome: One Error line for each backlog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int BacklogWarning = 50;
+
+    /// <summary>How many steps may wait while the session goes on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bounds what a program that stops without closing can lose. A step takes some hundredths of a second to write, and a match of scripted sides plays a turn faster than that.</para>
+    /// <para>When to use: By <see cref="WaitForRoomAsync"/>.</para>
+    /// <para>Expected outcome: A match at a person's pace never waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int WaitingSteps = 4;
+
+    /// <summary>Waits until few steps are still to be written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a fast match from running far ahead of its file.</para>
+    /// <para>When to use: After each step, on the session's loop.</para>
+    /// <para>Expected outcome: Completes at once when at most four steps wait, when the last write failed or when the writer has stopped.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    public Task WaitForRoomAsync(CancellationToken cancellationToken)
+    {
+        GameLog.Trace("Waiting for room in the queue of {0}", FilePath);
+        return _pending.WhenAtMostAsync(WaitingSteps).WaitAsync(cancellationToken);
+    }
 
     /// <summary>Waits until every earlier request has run.</summary>
     /// <remarks>
@@ -385,6 +429,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
         }
         finally
         {
+            _pending.Failed();
             _file.Dispose();
         }
     }
@@ -446,6 +491,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {
                 // The step stays at the head, and the next wake, flush, copy or close tries it again.
+                _pending.Failed();
                 GameLog.Error(exception, "Turn {0} could not be written to {1}", step.State.TurnNumber, FilePath);
                 return exception;
             }

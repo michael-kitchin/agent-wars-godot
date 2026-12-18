@@ -24,13 +24,17 @@ namespace AgentWars.Host.Tests.Saving;
 /// </remarks>
 public sealed class SavedMatchTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Gives the only match file of a folder.</summary>
     private static string OnlyFile(string folder) => Directory.GetFiles(folder, "*.sqlite").Single();
 
+    /// <summary>Gives the hash of a file's bytes.</summary>
     private static string HashOf(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
 
+    /// <summary>Opens a match as the client does, the folder's only one unless a path is given.</summary>
     private Task<OpenedMatch> OpenAsync(string folder, string? path = null) =>
         SavedMatch.OpenAsync(new MatchLoadRequest(path ?? OnlyFile(folder), folder, [], [], _ => maps.Map), TestContext.Current.CancellationToken);
 
+    /// <summary>Reads updates until a view fits. The limit only stops a test that would hang.</summary>
     private static async Task<ViewArrived> NextViewAsync(SeatClient client, Func<ViewArrived, bool> condition)
     {
         DateTime limit = DateTime.UtcNow.AddMinutes(5);
@@ -121,8 +125,14 @@ public sealed class SavedMatchTests(MapFixture maps) : IClassFixture<MapFixture>
         OpenedMatch opened = await OpenAsync(folder.Path);
         LocalMatch match = await LocalMatch.LoadAsync(new LocalMatchLoad(opened, _ => null, null, false), TestContext.Current.CancellationToken);
         await using var client = new SeatClient(match.Client);
+
+        // The commands queue before the claim, and the claim ends the session, so the session has met them by the time it answers the claim.
+        match.Commanders.Describe(new SeatId(2), null, "Renamed late");
+        match.Commanders.Start();
         await client.ClaimAsync(new SeatId(1));
+        ViewArrived shown = await WaitForAsync<ViewArrived>(client);
         MatchFinished finished = await WaitForAsync<MatchFinished>(client);
+        Assert.All(shown.Seats, seat => Assert.Equal(AgentWars.Host.Protocol.SeatPhase.Ready, seat.Phase));
         await match.DisposeAsync();
 
         Assert.NotNull(finished.View);
@@ -172,9 +182,14 @@ public sealed class SavedMatchTests(MapFixture maps) : IClassFixture<MapFixture>
         database.Store(hosted.State);
         await database.DisposeAsync();
         OpenedMatch opened = await OpenAsync(folder.Path);
+        using var other = new TemporaryFolder();
 
         await Assert.ThrowsAsync<ArgumentException>(() => LocalMatch.LoadAsync(new LocalMatchLoad(opened, _ => null, null, false), TestContext.Current.CancellationToken));
+        OpenedMatch copy = await OpenAsync(other.Path, OnlyFile(folder.Path));
+        Assert.NotEmpty(Directory.GetFileSystemEntries(other.Path));
+        await Assert.ThrowsAsync<ArgumentException>(() => LocalMatch.LoadAsync(new LocalMatchLoad(copy, _ => null, null, false), TestContext.Current.CancellationToken));
 
+        Assert.Empty(Directory.GetFileSystemEntries(other.Path));
         await (await OpenAsync(folder.Path)).Database.DisposeAsync();
     }
 
@@ -205,6 +220,34 @@ public sealed class SavedMatchTests(MapFixture maps) : IClassFixture<MapFixture>
         }
 
         Assert.Equal("made/up-model", MatchFileInspector.Inspect(OnlyFile(folder.Path)).Seats[1].ModelId);
+    }
+
+    /// <summary>A load that is canceled closes the file and deletes the copy it made.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves Cancel on the loading screen leaves nothing open, so that the same file can be loaded again.</para>
+    /// <para>When to use: Run it after a change to the start of a loaded match.</para>
+    /// <para>Expected outcome: The load throws, its folder is empty, and the original opens again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ACanceledLoadClosesTheFileAndDeletesItsCopy()
+    {
+        using var folder = new TemporaryFolder();
+        using var other = new TemporaryFolder();
+        var hosted = new HostedMatch(maps.Map, SeatList.Create([SeatKind.Human, SeatKind.Ai]), 1, new AgentWars.Core.Randomness.SeededRandomSources());
+        MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        database.Store(hosted.State);
+        await database.DisposeAsync();
+        OpenedMatch copy = await OpenAsync(other.Path, OnlyFile(folder.Path));
+        OpenedMatch inPlace = await OpenAsync(folder.Path);
+
+        foreach (OpenedMatch opened in new[] { copy, inPlace })
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => LocalMatch.LoadAsync(new LocalMatchLoad(opened, _ => null, null, false), new CancellationToken(canceled: true)));
+        }
+
+        Assert.Empty(Directory.GetFileSystemEntries(other.Path));
+        await (await OpenAsync(folder.Path)).Database.DisposeAsync();
     }
 
     /// <summary>Waits for the first update of a type.</summary>

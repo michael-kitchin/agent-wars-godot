@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Globalization;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Storage.Tables;
 using Microsoft.Data.Sqlite;
@@ -14,15 +16,56 @@ namespace AgentWars.Core.Storage;
 /// </remarks>
 internal static class MatchFileChecks
 {
+    /// <summary>The SQLite error for a file that is not a database.</summary>
     private const int NotADatabase = 26;
 
+    /// <summary>The SQLite error for a file that another connection holds.</summary>
     private const int Busy = 5;
 
+    /// <summary>The SQLite error for a table that is locked within the same connection.</summary>
     private const int Locked = 6;
 
+    /// <summary>The SQLite error for a write through a read-only connection, which undoing a journal needs too.</summary>
     private const int ReadOnly = 8;
 
+    /// <summary>The SQLite error for a damaged file.</summary>
     private const int Corrupt = 11;
+
+    /// <summary>The length of the header of an SQLite file.</summary>
+    private const int HeaderBytes = 100;
+
+    /// <summary>Where the application ID stands in the header.</summary>
+    private const int ApplicationIdAt = 68;
+
+    /// <summary>Refuses a file that is not an Agent Wars match before SQLite opens it.</summary>
+    /// <remarks>
+    /// <para>Purpose: SQLite may undo a journal, or leave its own files beside a database in another mode, so it must never open a file of another program. The first bytes of every SQLite file hold a fixed text and the application ID.</para>
+    /// <para>When to use: Before every connection to a file that a person named.</para>
+    /// <para>Expected outcome: Returns for a file with the ID of this game, and for one that cannot be read this way, whose fault the connection then reports. The file is only read.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The file is another kind of file.</exception>
+    /// <param name="path">The file, which exists.</param>
+    public static void CheckFirstBytes(string path)
+    {
+        Span<byte> header = stackalloc byte[HeaderBytes];
+        int read;
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            read = stream.ReadAtLeast(header, HeaderBytes, throwOnEndOfStream: false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The exception is not logged whole, because its text names the path that was given.
+            GameLog.Debug("The first bytes of a match file could not be read ({0})", exception.GetType().Name);
+            return;
+        }
+
+        if (read < HeaderBytes || !header.StartsWith("SQLite format 3\0"u8) || BinaryPrimitives.ReadInt32BigEndian(header[ApplicationIdAt..]) != MatchFileSettings.ApplicationId)
+        {
+            throw Failure(MatchFileProblem.NotAMatchFile);
+        }
+    }
 
     /// <summary>Runs the checks of a file's header and opening state.</summary>
     /// <remarks>
@@ -138,6 +181,13 @@ internal static class MatchFileChecks
         return exception is SqliteException { SqliteErrorCode: ReadOnly } or MatchStorageException { InnerException: SqliteException { SqliteErrorCode: ReadOnly } };
     }
 
+    /// <summary>Reads the map ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file that was made but never got its opening state has no map.</para>
+    /// <para>When to use: By <see cref="Check"/>.</para>
+    /// <para>Expected outcome: The ID as it is stored, whether the catalog lists it or not.</para>
+    /// <para>Exceptions: A storage exception with the problem <see cref="MatchFileProblem.NoMatch"/>.</para>
+    /// </remarks>
     private static string StoredMapId(SqliteConnection connection)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -151,6 +201,13 @@ internal static class MatchFileChecks
         return command.ExecuteScalar() as string ?? throw Failure(MatchFileProblem.NoMatch, "It holds no opening state.");
     }
 
+    /// <summary>Reads a number that SQLite keeps about the file.</summary>
+    /// <remarks>
+    /// <para>Purpose: The application ID and the format version are such numbers.</para>
+    /// <para>When to use: By <see cref="Check"/>, with a fixed name.</para>
+    /// <para>Expected outcome: The number.</para>
+    /// <para>Exceptions: An SQLite exception.</para>
+    /// </remarks>
     private static long Pragma(SqliteConnection connection, string name)
     {
         using SqliteCommand command = connection.CreateCommand();

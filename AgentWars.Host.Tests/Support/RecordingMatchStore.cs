@@ -49,14 +49,6 @@ public sealed class RecordingMatchStore : IMatchStore
         }
     }
 
-    /// <summary>Adds a state to the list.</summary>
-    /// <remarks>
-    /// <para>Purpose: Records the state.</para>
-    /// <para>When to use: By the session.</para>
-    /// <para>Expected outcome: The state is in the list.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The state.</param>
     /// <summary>The steps that were appended, in order.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the tests read the events and the frames that the session recorded.</para>
@@ -75,6 +67,7 @@ public sealed class RecordingMatchStore : IMatchStore
         }
     }
 
+    /// <summary>The steps that were appended, oldest first.</summary>
     private readonly List<MatchStep> _steps = [];
 
     /// <summary>Keeps a step, and its state as the newest state.</summary>
@@ -94,6 +87,14 @@ public sealed class RecordingMatchStore : IMatchStore
         }
     }
 
+    /// <summary>Adds a state to the list.</summary>
+    /// <remarks>
+    /// <para>Purpose: Records the state.</para>
+    /// <para>When to use: By the session.</para>
+    /// <para>Expected outcome: The state is in the list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
     public void Store(MatchState state)
     {
         lock (_lock)
@@ -101,4 +102,14 @@ public sealed class RecordingMatchStore : IMatchStore
             _states.Add(state);
         }
     }
+
+    /// <summary>Never waits.</summary>
+    /// <remarks>
+    /// <para>Purpose: A list in memory always has room.</para>
+    /// <para>When to use: By the session, before each turn or beat.</para>
+    /// <para>Expected outcome: A finished task.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Not used.</param>
+    public Task WaitForRoomAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

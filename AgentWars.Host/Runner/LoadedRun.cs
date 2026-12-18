@@ -85,7 +85,7 @@ internal static class LoadedRun
         }
         catch
         {
-            await opened.Database.DisposeAsync().ConfigureAwait(false);
+            await opened.DiscardAsync().ConfigureAwait(false);
             throw;
         }
     }
@@ -107,6 +107,13 @@ internal static class LoadedRun
         }
     }
 
+    /// <summary>Opens the file that the options name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns every refusal into one sentence for the console.</para>
+    /// <para>When to use: As the first step of a load.</para>
+    /// <para>Expected outcome: The opened match.</para>
+    /// <para>Exceptions: A refused load, and a storage exception without a problem.</para>
+    /// </remarks>
     private static async Task<OpenedMatch> OpenFileAsync(RunnerOptions options, LoadOptions load, CancellationToken cancellationToken)
     {
         try
@@ -123,6 +130,13 @@ internal static class LoadedRun
         }
     }
 
+    /// <summary>Reads the model options of a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: How many entries they need is known only after the file was read and seats changed hands.</para>
+    /// <para>When to use: After the seats are known.</para>
+    /// <para>Expected outcome: The options for the AI seats of the loaded match.</para>
+    /// <para>Exceptions: A refused load for a list that does not fit.</para>
+    /// </remarks>
     private static ModelOptions ModelsFor(LoadOptions load, SeatList seats)
     {
         try
@@ -135,6 +149,13 @@ internal static class LoadedRun
         }
     }
 
+    /// <summary>Settles who leads each AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model option replaces what the file holds, and without one the stored setting stays.</para>
+    /// <para>When to use: Before the setups are made.</para>
+    /// <para>Expected outcome: The state with the settings that this run uses and writes back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static MatchState WithEffectiveCommanders(MatchState state, ModelOptions ai)
     {
         int index = 0;
@@ -163,6 +184,13 @@ internal static class LoadedRun
         return state with { Seats = seats.MoveToImmutable() };
     }
 
+    /// <summary>Says in the log who leads each AI seat and why.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player must see that a stored model is not used because the key is missing.</para>
+    /// <para>When to use: Once for each load.</para>
+    /// <para>Expected outcome: One line for each AI seat, and one more for a seat that a person held. Never the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void LogSeats(MatchState state, ModelOptions ai, bool hasKey, string? keyProblem)
     {
         bool overridden = !ai.Models.IsDefaultOrEmpty;

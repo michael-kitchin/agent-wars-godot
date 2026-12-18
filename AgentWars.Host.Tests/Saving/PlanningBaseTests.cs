@@ -27,20 +27,26 @@ namespace AgentWars.Host.Tests.Saving;
 /// </remarks>
 public sealed class PlanningBaseTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>A model's reply that gives no orders.</summary>
     private const string Orders = """{"strategy":"Hold.","propaganda":"","orders":[]}""";
 
+    /// <summary>The human seat.</summary>
     private static readonly SeatId Human = new(1);
 
+    /// <summary>The AI seat.</summary>
     private static readonly SeatId Ai = new(2);
 
+    /// <summary>A hex of the human seat that can build infantry.</summary>
     private HexCell _hex;
 
+    /// <summary>Finds the hex to build on and leaves the state as it is.</summary>
     private MatchState Prepare(MatchState state)
     {
         _hex = state.Control.Where(pair => pair.Value == Owner.Of(Human) && BuildRules.AvailableItems(maps.Map, state, pair.Key).Contains(QueueItem.Infantry)).Select(pair => pair.Key).Order().First();
         return state;
     }
 
+    /// <summary>Makes a model that answers only after the gate opens.</summary>
     private static FakeModelCalls Held(TaskCompletionSource gate, Action? asked = null) => new(async (_, request, token) =>
     {
         if (HeldModelCalls.IsTalk(request))

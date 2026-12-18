@@ -11,11 +11,23 @@ namespace AgentWars.Core.Storage.Records;
 /// </remarks>
 internal sealed class StoreQueue
 {
+    /// <summary>Guards everything below, because the session adds while the writer takes.</summary>
     private readonly object _lock = new();
 
+    /// <summary>The steps that wait, oldest first.</summary>
     private readonly List<MatchStep> _steps = [];
 
+    /// <summary>The newest loose state that waits, or null. It is always newer than every step that waits.</summary>
     private MatchState? _state;
+
+    /// <summary>Whether the last write failed and none has worked since.</summary>
+    private bool _failing;
+
+    /// <summary>Completed when the list is short enough again, or null while nobody waits.</summary>
+    private TaskCompletionSource? _room;
+
+    /// <summary>The length that <see cref="_room"/> waits for.</summary>
+    private int _roomLimit;
 
     /// <summary>How many steps wait.</summary>
     /// <remarks>
@@ -97,20 +109,82 @@ internal sealed class StoreQueue
         lock (_lock)
         {
             _steps.RemoveAt(0);
+            _failing = false;
+            if (_steps.Count <= _roomLimit)
+            {
+                Release();
+            }
         }
     }
 
-    /// <summary>Takes the loose state, unless a newer one came.</summary>
+    /// <summary>Notes that a write failed.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the writer write it, and put it back when the write fails.</para>
+    /// <para>Purpose: A match must go on when its file cannot be written, so nobody may wait for room then.</para>
+    /// <para>When to use: By the writer, after a failed write and when it stops.</para>
+    /// <para>Expected outcome: Who waits goes on, and nobody waits again until a step was written.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Failed()
+    {
+        lock (_lock)
+        {
+            _failing = true;
+            Release();
+        }
+    }
+
+    /// <summary>Gives a task that ends when at most a number of steps wait.</summary>
+    /// <remarks>
+    /// <para>Purpose: Slows a session that resolves turns faster than the disk takes them.</para>
+    /// <para>When to use: By <see cref="IMatchStore.WaitForRoomAsync"/>, for one waiting session.</para>
+    /// <para>Expected outcome: A completed task when the list is short enough or the writes fail.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="limit">How many steps may still wait.</param>
+    public Task WhenAtMostAsync(int limit)
+    {
+        lock (_lock)
+        {
+            if (_failing || _steps.Count <= limit)
+            {
+                return Task.CompletedTask;
+            }
+
+            _roomLimit = limit;
+            _room ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return _room.Task;
+        }
+    }
+
+    /// <summary>Lets who waits for room go on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by a successful and a failed write.</para>
+    /// <para>When to use: Only under the lock.</para>
+    /// <para>Expected outcome: The waiting task, if any, completes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Release()
+    {
+        _room?.TrySetResult();
+        _room = null;
+    }
+
+    /// <summary>Takes the loose state, unless a step waits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the writer write it, and put it back when the write fails. A step that came since the writer looked is older than the state, so the state stays until that step is written. Written first, it would be replaced by the older step.</para>
     /// <para>When to use: By the writer, after the steps.</para>
-    /// <para>Expected outcome: The state, or null.</para>
+    /// <para>Expected outcome: The state, or null when there is none or a step waits. The step's own wake brings the writer back.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MatchState? TakeState()
     {
         lock (_lock)
         {
+            if (_steps.Count > 0)
+            {
+                return null;
+            }
+
             MatchState? state = _state;
             _state = null;
             return state;

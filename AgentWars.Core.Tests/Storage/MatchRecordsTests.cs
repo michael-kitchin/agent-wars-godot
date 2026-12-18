@@ -18,12 +18,16 @@ namespace AgentWars.Core.Tests.Storage;
 /// </remarks>
 public sealed class MatchRecordsTests
 {
+    /// <summary>The history tables that a frame leaves out, written again here so that the test notices a change.</summary>
     private static readonly string[] KeptWhole = ["turn_notes_history", "side_messages", "commander_propaganda", "relations_history", "statistics_history"];
 
+    /// <summary>Makes a state on one turn.</summary>
     private static MatchState Turn(int number) => StoredStates.TwoSeats() with { TurnNumber = number };
 
+    /// <summary>Makes a step of one turn with a frame.</summary>
     private static MatchStep Step(int number, params MatchRecord[] records) => new(Turn(number), [.. records], true);
 
+    /// <summary>Reads one number from a closed file.</summary>
     private static long Count(string path, string sql)
     {
         using var connection = new SqliteConnection(MatchFile.ConnectionString(path, SqliteOpenMode.ReadOnly));
@@ -97,6 +101,63 @@ public sealed class MatchRecordsTests
         Assert.Equal(3, Count(database.FilePath, "SELECT COUNT(*) FROM match_records WHERE kind = 'event'"));
         Assert.Equal(3, Count(database.FilePath, "SELECT COUNT(*) FROM match_records WHERE kind = 'frame'"));
         Assert.Equal(3, MatchStateReader.Read(database.FilePath, map).TurnNumber);
+    }
+
+    /// <summary>A match that plays faster than its file is written waits for the file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the number of steps that a crash can lose stays small.</para>
+    /// <para>When to use: Run it after a change to the queue or the writer.</para>
+    /// <para>Expected outcome: The wait is open while too many steps wait to be written, and ends once the writer caught up. Every step is in the file.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ASessionWaitsWhileTooManyStepsAreNotWritten()
+    {
+        GameMap map = StoredStates.Map("caribbean");
+        using var folder = new TemporaryFolder();
+        using var gate = new ManualResetEventSlim();
+        MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, map, TestContext.Current.CancellationToken);
+        database.BeforeCommit = _ => gate.Wait(TestContext.Current.CancellationToken);
+        Assert.True(database.WaitForRoomAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
+        for (int turn = 1; turn <= 8; turn++)
+        {
+            database.Append(Step(turn));
+        }
+
+        Task room = database.WaitForRoomAsync(TestContext.Current.CancellationToken);
+        Assert.False(room.IsCompleted);
+        gate.Set();
+        await room;
+        await database.DisposeAsync();
+
+        Assert.Equal(8, Count(database.FilePath, "SELECT COUNT(*) FROM match_records WHERE kind = 'frame'"));
+    }
+
+    /// <summary>A file that cannot be written holds no match back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a full or broken disk costs the file and not the match.</para>
+    /// <para>When to use: Run it after a change to the queue or the writer.</para>
+    /// <para>Expected outcome: The wait ends while the writes fail, and again after the database was closed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AFileThatCannotBeWrittenHoldsNoMatchBack()
+    {
+        GameMap map = StoredStates.Map("caribbean");
+        using var folder = new TemporaryFolder();
+        MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, map, TestContext.Current.CancellationToken);
+        database.BeforeCommit = _ => throw new InvalidOperationException("a test failure");
+        for (int turn = 1; turn <= 8; turn++)
+        {
+            database.Append(Step(turn));
+        }
+
+        // The limit is only a net, so that a wait that never ends fails the test and does not hang it.
+        await database.WaitForRoomAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
+        await Record.ExceptionAsync(async () => await database.DisposeAsync());
+        Task afterClose = database.WaitForRoomAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(afterClose.IsCompletedSuccessfully);
     }
 
     /// <summary>The newer of a step and a loose state is written last.</summary>
@@ -235,6 +296,7 @@ public sealed class MatchRecordsTests
         Assert.Equal(4, MatchStateReader.Read(copy, map).TurnNumber);
     }
 
+    /// <summary>Writes a state, empties the history tables and reads it back, which is what a frame should give.</summary>
     private static MatchState WithoutKeptHistories(GameMap map, MatchState state)
     {
         using var folder = new TemporaryFolder();
@@ -255,8 +317,10 @@ public sealed class MatchRecordsTests
         return MatchStateReader.Read(path, map);
     }
 
+    /// <summary>A payload that JSON cannot write, because it holds itself.</summary>
     private sealed class Cyclic
     {
+        /// <summary>The object itself.</summary>
         public Cyclic? Self { get; set; }
     }
 }

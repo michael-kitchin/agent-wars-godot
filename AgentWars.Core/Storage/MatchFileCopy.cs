@@ -13,6 +13,7 @@ namespace AgentWars.Core.Storage;
 /// </remarks>
 public static class MatchFileCopy
 {
+    /// <summary>What SQLite adds to the file's name for its journal.</summary>
     private const string JournalSuffix = "-journal";
 
     /// <summary>Gives the path of the file to open for a match that a player chose.</summary>
@@ -37,20 +38,46 @@ public static class MatchFileCopy
     /// <remarks>
     /// <para>Purpose: A file left by a program that stopped needs its journal to be read right.</para>
     /// <para>When to use: By the preparation and by the inspector's recovery copy.</para>
-    /// <para>Expected outcome: The target holds the bytes of the source, and a journal beside it when the source had one. A target that exists is not overwritten.</para>
+    /// <para>Expected outcome: The target holds the bytes of the source, and a journal beside it when the source had one. Both can be written and deleted, also when the source is marked as read-only. A target that exists is not overwritten.</para>
     /// <para>Exceptions: <see cref="IOException"/> and <see cref="UnauthorizedAccessException"/> from the file system.</para>
     /// </remarks>
     /// <param name="source">The file to copy.</param>
     /// <param name="target">The new file.</param>
     internal static void CopyWithJournal(string source, string target)
     {
-        File.Copy(source, target, overwrite: false);
+        CopyWritable(source, target);
         if (File.Exists(source + JournalSuffix))
         {
-            File.Copy(source + JournalSuffix, target + JournalSuffix, overwrite: false);
+            CopyWritable(source + JournalSuffix, target + JournalSuffix);
         }
     }
 
+    /// <summary>Copies one file and makes the copy writable.</summary>
+    /// <remarks>
+    /// <para>Purpose: A copy keeps the read-only mark of its source, such as a file from a backup. SQLite could then not write it, and Windows not delete it.</para>
+    /// <para>When to use: By <see cref="CopyWithJournal"/>.</para>
+    /// <para>Expected outcome: The copy has no read-only mark. The source keeps its own.</para>
+    /// <para>Exceptions: As for <see cref="CopyWithJournal"/>.</para>
+    /// </remarks>
+    /// <param name="source">The file to copy.</param>
+    /// <param name="target">The new file.</param>
+    private static void CopyWritable(string source, string target)
+    {
+        File.Copy(source, target, overwrite: false);
+        FileAttributes attributes = File.GetAttributes(target);
+        if (attributes.HasFlag(FileAttributes.ReadOnly))
+        {
+            File.SetAttributes(target, attributes & ~FileAttributes.ReadOnly);
+        }
+    }
+
+    /// <summary>Does the work of <see cref="PrepareAsync"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Copies to an unfinished name first, so that a load that stops leaves no half copy under a real name.</para>
+    /// <para>When to use: On a worker thread.</para>
+    /// <para>Expected outcome: The path to open.</para>
+    /// <para>Exceptions: As for <see cref="PrepareAsync"/>.</para>
+    /// </remarks>
     private static string Prepare(string path, string matchesFolder, CancellationToken cancellationToken)
     {
         if (!File.Exists(path))
@@ -63,6 +90,7 @@ public static class MatchFileCopy
             return path;
         }
 
+        MatchFileChecks.CheckFirstBytes(path);
         Probe(path);
         cancellationToken.ThrowIfCancellationRequested();
         string partial = Path.Combine(matchesFolder, $"{Guid.NewGuid():N}.partial");
@@ -96,6 +124,13 @@ public static class MatchFileCopy
         }
     }
 
+    /// <summary>Says whether a file lies directly in a folder.</summary>
+    /// <remarks>
+    /// <para>Purpose: Such a file is one of this program's own matches and goes on in place. A file in a subfolder is not.</para>
+    /// <para>When to use: Before anything is copied.</para>
+    /// <para>Expected outcome: Compares full paths, and the case of letters only where the system tells them apart.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static bool LiesDirectlyIn(string path, string folder)
     {
         StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -106,6 +141,13 @@ public static class MatchFileCopy
             comparison);
     }
 
+    /// <summary>Opens a file for reading once, before it is copied.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file that another program is writing to must not be copied in the middle of a write.</para>
+    /// <para>When to use: After the check of the first bytes.</para>
+    /// <para>Expected outcome: Returns when the file can be read, or when a journal only needs to be undone.</para>
+    /// <para>Exceptions: A storage exception with the problem of the file.</para>
+    /// </remarks>
     private static void Probe(string path)
     {
         try
@@ -127,6 +169,13 @@ public static class MatchFileCopy
         }
     }
 
+    /// <summary>Deletes an unfinished copy.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cleanup must not hide why the copy failed.</para>
+    /// <para>When to use: At the end of every copy.</para>
+    /// <para>Expected outcome: The file is gone, or it stays and the log says so without its path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void DeleteQuietly(string path)
     {
         try

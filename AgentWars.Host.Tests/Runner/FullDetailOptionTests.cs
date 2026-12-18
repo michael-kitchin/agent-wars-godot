@@ -11,6 +11,7 @@ namespace AgentWars.Host.Tests.Runner;
 /// </remarks>
 public sealed class FullDetailOptionTests
 {
+    /// <summary>Reads a command line with an empty environment.</summary>
     private static RunnerOptions Parse(params string[] args) => RunnerOptions.Parse(args, _ => null);
 
     /// <summary>The switch is off unless it is given.</summary>

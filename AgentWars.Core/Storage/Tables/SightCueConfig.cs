@@ -15,8 +15,10 @@ namespace AgentWars.Core.Storage.Tables;
 /// </remarks>
 internal sealed class SightCueConfig : IConfigGroup
 {
+    /// <summary>The key of the option.</summary>
     private const string OptionKey = "sight_cues";
 
+    /// <summary>The key of the units that each seat has seen.</summary>
     private const string MemoryKey = "sight_cue_seen_units";
 
     /// <inheritdoc />

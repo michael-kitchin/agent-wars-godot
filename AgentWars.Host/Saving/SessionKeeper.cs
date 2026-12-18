@@ -23,13 +23,6 @@ namespace AgentWars.Host.Saving;
 /// <param name="store">Where the state goes.</param>
 internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, BattleConsultations battling, IMatchStore store)
 {
-    /// <summary>Gets or sets whether the turn is held for its battle offers.</summary>
-    /// <remarks>
-    /// <para>Purpose: A file in the middle of a held turn could hold a resolved turn that the recorder never saw, so nothing is written while the flag is set.</para>
-    /// <para>When to use: Set by the turn cycle when it holds a turn and when it lets it go.</para>
-    /// <para>Expected outcome: False until a turn is held.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>The events that wait for the next step.</summary>
     /// <remarks>
     /// <para>Purpose: The session's parts add what they see happen, and the keeper writes it with the state.</para>
@@ -39,6 +32,13 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// </remarks>
     public MatchRecorder Recorder { get; } = new(match.State);
 
+    /// <summary>Gets or sets whether the turn is held for its battle offers.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file in the middle of a held turn could hold a resolved turn that the recorder never saw, so nothing is written while the flag is set.</para>
+    /// <para>When to use: Set by the turn cycle when it holds a turn and when it lets it go.</para>
+    /// <para>Expected outcome: False until a turn is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public bool Held { get; set; }
 
     /// <summary>The state from just before this turn's consultations started, or null while none is kept.</summary>
@@ -149,6 +149,13 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// </remarks>
     public void KeepStep() => Write(true);
 
+    /// <summary>Hands the store the match, as a loose state or as a step.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every write goes through here, so a battle that started or ended since the last one is noticed.</para>
+    /// <para>When to use: By <see cref="Keep"/> and <see cref="KeepStep"/>.</para>
+    /// <para>Expected outcome: A step when one was asked for or events wait, and a loose state otherwise. Nothing while the turn is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Write(bool step)
     {
         _dirty = false;

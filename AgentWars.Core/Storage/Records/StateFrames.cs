@@ -16,6 +16,7 @@ namespace AgentWars.Core.Storage.Records;
 /// </remarks>
 internal static class StateFrames
 {
+    /// <summary>The tables that the file already keeps for the whole match, so a frame leaves them out.</summary>
     private static readonly HashSet<string> Kept = new(StringComparer.Ordinal)
     {
         "turn_notes_history", "side_messages", "commander_propaganda", "relations_history", "statistics_history",
@@ -97,6 +98,13 @@ internal static class StateFrames
         return MatchTables.ReadAll(connection, map);
     }
 
+    /// <summary>Writes one table into a frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: The names of the columns stand beside the rows, so a frame of another shape is refused when it is read.</para>
+    /// <para>When to use: By <see cref="Read"/>.</para>
+    /// <para>Expected outcome: An object with the columns and the rows, in the order the rows were written.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void WriteTable(Utf8JsonWriter json, SqliteConnection connection, SqliteTransaction transaction, string name)
     {
         List<(string Name, string Type)> columns = Columns(connection, transaction, name);
@@ -128,6 +136,13 @@ internal static class StateFrames
         json.WriteEndObject();
     }
 
+    /// <summary>Writes one cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: JSON has no bytes, so they become text.</para>
+    /// <para>When to use: By <see cref="WriteTable"/>.</para>
+    /// <para>Expected outcome: A number, a text or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void WriteValue(Utf8JsonWriter json, SqliteDataReader reader, int index)
     {
         if (reader.IsDBNull(index))
@@ -153,6 +168,13 @@ internal static class StateFrames
         }
     }
 
+    /// <summary>Lists the columns of a table.</summary>
+    /// <remarks>
+    /// <para>Purpose: The type of a column says how its cells are read back.</para>
+    /// <para>When to use: When a frame is written and when it is read.</para>
+    /// <para>Expected outcome: The names and the types in capital letters, in table order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static List<(string Name, string Type)> Columns(SqliteConnection connection, SqliteTransaction transaction, string table)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -168,6 +190,13 @@ internal static class StateFrames
         return columns;
     }
 
+    /// <summary>Fills a table from a frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: The normal table readers can then read the frame.</para>
+    /// <para>When to use: By <see cref="Restore"/>, on the database in memory.</para>
+    /// <para>Expected outcome: The table holds the rows of the frame.</para>
+    /// <para>Exceptions: A storage exception when the columns differ or a cell does not read.</para>
+    /// </remarks>
     private static void Fill(SqliteConnection connection, SqliteTransaction transaction, string table, JsonElement stored)
     {
         List<(string Name, string Type)> columns = Columns(connection, transaction, table);
@@ -203,6 +232,13 @@ internal static class StateFrames
         }
     }
 
+    /// <summary>Turns a JSON value back into a cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: The column's type tells a whole number from a real one and bytes from text.</para>
+    /// <para>When to use: By <see cref="Fill"/>.</para>
+    /// <para>Expected outcome: The value for SQLite.</para>
+    /// <para>Exceptions: A storage exception for an object, an array or a flag.</para>
+    /// </remarks>
     private static object ToCell(JsonElement cell, string type) => cell.ValueKind switch
     {
         JsonValueKind.Null => DBNull.Value,
