@@ -296,7 +296,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         BeatStep step = battles.ResolveBeat();
         parts.Battling.Resolved(beat, step);
         GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
-        RecordBeat(beatKey, plans, step);
+        TurnRecording.Beat(parts.Keeper.Recorder, beatKey, plans, step);
         if (step.Result is null)
         {
             parts.Keeper.Keep();
@@ -405,78 +405,6 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <summary>The number of the turn that resolved last, which keys its events. The state already counts the next turn.</summary>
     private int _resolvedTurn;
 
-    /// <summary>Records a beat that was resolved: what each party ordered, the resolution with its dice and, when the beat ended the battle, the end.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the events of a beat under the beat's own step key. A refused beat records nothing.</para>
-    /// <para>When to use: Right after <see cref="BattleRunner.ResolveBeat"/>.</para>
-    /// <para>Expected outcome: One <c>tactical_orders_committed</c> for each party, one <c>tactical_resolution</c>, and one <c>battle_ended</c> when the beat ended the battle.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="key">The beat's step key, read before the beat was resolved.</param>
-    /// <param name="plans">What each party committed, read before the beat was resolved.</param>
-    /// <param name="step">The beat's result.</param>
-    private void RecordBeat(StepKey key, ImmutableArray<(SeatId Seat, BeatOrders Orders)> plans, BeatStep step)
-    {
-        if (step.Result is not { } result)
-        {
-            return;
-        }
-
-        MatchRecorder recorder = parts.Keeper.Recorder;
-        foreach ((SeatId seat, BeatOrders orders) in plans)
-        {
-            recorder.Add(key, RecordTypes.TacticalOrdersCommitted, seat, orders);
-        }
-
-        recorder.Add(key, RecordTypes.TacticalResolution, null, step.Playback ?? throw new InvalidOperationException("A resolved beat has a playback."));
-        if (step.End is { } end && key.Battle is { } battle)
-        {
-            recorder.Add(key, RecordTypes.BattleEnded, null, new BattleEndedFacts(battle, result.Battle.EndReason, end.Destroyed, ResolvedBeat.WinnerOf(result.Battle)));
-            recorder.MarkEnded(battle);
-        }
-    }
-
-    /// <summary>Records the resolved turn: what each seat ordered, the resolution with its dice and what each seat was shown.</summary>
-    /// <remarks>
-    /// <para>Purpose: Puts the events of the turn at the head of the step that is about to be written, before any battle that the turn started.</para>
-    /// <para>When to use: In <see cref="Complete"/>, before the commitments are replaced.</para>
-    /// <para>Expected outcome: Events keyed to the turn that resolved. A match that its victory rule ended also gets <c>match_ended</c>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void RecordTurn()
-    {
-        var step = new StepKey(_resolvedTurn, null, 0);
-        List<MatchRecord> events = [];
-        foreach ((SeatId seat, OrderSet orders) in Commitments.Orders.OrderBy(pair => pair.Key.Number))
-        {
-            events.Add(new MatchRecord(step, RecordTypes.OrdersCommitted, seat, orders));
-        }
-
-        if (parts.Match.LastResult is { } result)
-        {
-            events.Add(new MatchRecord(step, RecordTypes.StrategicResolution, null, new StrategicResolutionFacts(result.FullPlayback, result.Reports, result.SpentMissiles)));
-            foreach (SeatPlayback own in result.Playbacks)
-            {
-                events.Add(new MatchRecord(step, RecordTypes.SeatPlayback, own.Seat, new SeatPlaybackFacts(own.Playback, result.Reports.FirstOrDefault(report => report.Seat == own.Seat))));
-            }
-        }
-
-        foreach (IGrouping<SeatId, AgentWars.Core.Recordings.SightBeam> lines in parts.Match.LastSights.GroupBy(beam => beam.Seat).OrderBy(group => group.Key.Number))
-        {
-            events.Add(new MatchRecord(step, RecordTypes.SightCues, lines.Key, new SightCuesFacts([.. lines])));
-        }
-
-        for (int index = events.Count - 1; index >= 0; index--)
-        {
-            parts.Keeper.Recorder.Add(events[index].Step, events[index].Type, events[index].Seat, events[index].Payload, first: true);
-        }
-
-        if (parts.Match.IsEnded && parts.Match.State.Result is { } ended)
-        {
-            parts.Keeper.Recorder.Add(StepKey.Of(parts.Match.State), RecordTypes.MatchEnded, null, new MatchEndedFacts(ended, [.. parts.Match.State.Seats.Select(seat => new EndedSeat(seat.Id, seat.Place, seat.Tally))]));
-        }
-    }
-
     /// <summary>Takes the resolved turn into the session.</summary>
     /// <remarks>
     /// <para>Purpose: The end of a resolution, whether the turn ran at once or waited for its offers.</para>
@@ -487,7 +415,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     private void Complete(CancellationToken stop)
     {
-        RecordTurn();
+        TurnRecording.Turn(parts.Keeper.Recorder, parts.Match, _resolvedTurn, Commitments.Orders);
         Commitments = new TurnCommitments();
         parts.Observers.DropOutSeats(parts.Match.IsActive);
         parts.Broadcast.SendPlaybacks();
