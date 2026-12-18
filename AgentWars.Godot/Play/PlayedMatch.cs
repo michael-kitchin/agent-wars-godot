@@ -447,12 +447,12 @@ internal sealed partial class PlayedMatch : Node
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
                     _battles?.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving);
-                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions });
+                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights });
                     break;
                 case MatchFinished finished:
                     _matchEnded = true;
                     _battles?.Note(finished.View, default, finished.Viewer, finished.IsObserving);
-                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births });
+                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
                     break;
                 case RelationsArrived relations:
                     _relations = _relations.Apply(relations.IsRestart, relations.Records);

@@ -22,14 +22,23 @@ namespace AgentWars.Host.Sessions;
 /// <param name="cycle">Holds the turn's commitments and sends the views.</param>
 internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Observers observers, SessionBroadcast broadcast, OptionRequests options, SeatRequests seats, TurnCycle cycle)
 {
+    /// <summary>Answers requests to hand a seat to an AI commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the checks and the changes of a handover.</para>
+    /// <para>When to use: Set by the session when it builds the handler.</para>
+    /// <para>Expected outcome: Never null once the session is built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required SeatHandovers Handovers { get; init; }
+
     /// <summary>Answers observer requests.</summary>
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
     /// <summary>Answers requests to change the rules.</summary>
-    private readonly RuleRequests _ruleRequests = new(match, options);
+    private readonly RuleRequests _ruleRequests = new(match, options, cycle.Keeper);
 
     /// <summary>Answers requests to stage and cancel messages.</summary>
-    private readonly MessageRequests _messageRequests = new(match);
+    private readonly MessageRequests _messageRequests = new(match, cycle.Keeper);
 
     /// <summary>Handles one request from a client.</summary>
     /// <remarks>
@@ -55,6 +64,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (BattleChoiceRequest choice, _) when observers.Contains(client) => cycle.Offers.ChooseAsObserver(client.IsLocal, choice),
             (BeatReadyRequest or BeatUnreadyRequest or ExitBattleRequest or BattleCargoSlotRequest, _) when observers.Contains(client) => cycle.Offers.AsObserver(client.IsLocal, request),
             (ChangeOptionsRequest change, var held) => options.Change(held, IsLocalObserver(client), change),
+            (HandSeatToAiRequest hand, var held) => Handovers.Handle(held, IsLocalObserver(client), hand, cycle.SeatHandedToAi),
             (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
             (ClaimSeatRequest claim, _) => claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
@@ -110,5 +120,12 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         return null;
     }
 
+    /// <summary>Says whether a client observes from the host's own process.</summary>
+    /// <remarks>
+    /// <para>Purpose: Some requests are for the person at the host only.</para>
+    /// <para>When to use: By the checks of those requests.</para>
+    /// <para>Expected outcome: False for a client that claimed a seat or came over the network.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private bool IsLocalObserver(ClientConnection client) => client.IsLocal && observers.Contains(client);
 }

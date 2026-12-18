@@ -13,7 +13,11 @@ namespace AgentWars.Presentation.Battles;
 /// <param name="PlanningParties">The parties whose commander card shows that it plans.</param>
 /// <param name="Pressed">Whether Ready was pressed for the beat on screen.</param>
 /// <param name="AiWaitSeconds">The seconds that the commanders have been asked for.</param>
-public sealed record BattleReadyInput(BattleStage Stage, int PlanningParties, bool Pressed, int AiWaitSeconds);
+public sealed record BattleReadyInput(BattleStage Stage, int PlanningParties, bool Pressed, int AiWaitSeconds)
+{
+    /// <summary>Whether the viewer only watches, and so cannot press Ready.</summary>
+    public bool Watching { get; init; }
+}
 
 /// <summary>Gives the state of the Ready button during a battle.</summary>
 /// <remarks>
@@ -29,7 +33,7 @@ public static class BattleReady
     public static ReadyState Of(BattleReadyInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.Stage != BattleStage.Planning)
+        if (input.Stage != BattleStage.Planning || input.Watching)
         {
             return new ReadyState(ReadyMode.Playback, "Ready", null, false, ReadyPress.None);
         }

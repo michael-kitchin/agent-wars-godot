@@ -18,6 +18,8 @@ The new-game screen, laid out as the reference's setup panel: the map, two to th
 
 Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence, Open log folder and Back. A start that failed because its match file could not be written says so, and every other failure says that the map's data may be missing or damaged. Each says that the log has the details.
 
+The `load=` launch option uses the same loading screen and leads into the turn or the battle that the file holds. A refused file shows its own sentence there ([../save-files.md](../save-files.md), When a File Is Refused).
+
 ### Strategic Planning
 
 The top bar, the map and the console. The top bar shows "Turn N · Planning" with the date. This seat can pan and zoom, select, give orders, and press Ready. The status line of the console footer names the commander state.

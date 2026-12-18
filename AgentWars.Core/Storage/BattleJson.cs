@@ -60,6 +60,12 @@ internal static class BattleJson
                 .. battle.SubUnits.Select(unit => new StoredSubUnit(
                     unit.Id.ToString(), unit.Parent.ToString(), StoredText.Of(unit.Owner), StoredText.Of(unit.Type), unit.Cell.ToString(), unit.EmbarkedOn?.ToString(), unit.IsMercenary, unit.Origin is { } origin ? WriteOrigin(origin) : null)),
             ],
+            DestroyedParents =
+            [
+                .. battle.DestroyedParents.Select(parent => new StoredDestroyedParent(
+                    StoredText.Of(parent.Unit.Id), StoredText.Of(parent.Unit.Owner), StoredText.Of(parent.Unit.Cell), WriteOrigin(parent.Unit.Origin), parent.Unit.DisplayOrder,
+                    parent.Unit.FormedTurn, parent.Unit.IsMercenary, parent.Unit.Carrier is { } carrier ? StoredText.Of(carrier) : null, parent.DisplayName)),
+            ],
         };
         return StoredJson.Write(stored);
     }
@@ -100,6 +106,17 @@ internal static class BattleJson
             Urban = Cells(stored.TacticalIsUrbanByH3),
             Rubble = Cells(stored.TacticalIsRubbleByH3),
             InitialPlaced = stored.InitialPlacedSubUnitCountByParentId.ToImmutableSortedDictionary(pair => StoredText.ParseUnit(pair.Key), pair => pair.Value),
+            DestroyedParents =
+            [
+                .. stored.DestroyedParents.Select(parent => new DestroyedBattleParent(
+                    new MatchUnit(StoredText.ParseUnit(parent.Id), StoredText.ParseOwner(parent.Player), StoredText.ParseCell(parent.H3Index), ReadOrigin(parent.Origin), parent.DisplayOrder)
+                    {
+                        FormedTurn = parent.FormedTurn,
+                        IsMercenary = parent.IsMercenary,
+                        Carrier = parent.Carrier is { } carrier ? StoredText.ParseUnit(carrier) : null,
+                    },
+                    parent.DisplayName)),
+            ],
         };
     }
 

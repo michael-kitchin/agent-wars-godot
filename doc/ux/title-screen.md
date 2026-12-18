@@ -8,7 +8,7 @@ Let the player choose what to do: start a game, watch a recording, change Settin
 
 ## Availability
 
-Shown when the client starts without `match=` or `recording=`, and when the new-game screen goes Back. It is a screen of its own, outside the match modes ([modes-and-transitions.md](modes-and-transitions.md)).
+Shown when the client starts without `match=`, `load=` or `recording=`, and when the new-game screen goes Back. It is a screen of its own, outside the match modes ([modes-and-transitions.md](modes-and-transitions.md)).
 
 ## Information Displayed
 
@@ -29,7 +29,7 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 
 ## States
 
-One state. The launch options `match=` and `recording=` skip the screen. `screenshot=` with `sides=` or `observe=` and no map option saves the new-game screen, as tools used it before the title existed.
+One state. The launch options `match=`, `load=` and `recording=` skip the screen. `screenshot=` with `sides=` or `observe=` and no map option saves the new-game screen, as tools used it before the title existed.
 
 ## Invariants
 
@@ -52,7 +52,7 @@ The mockup's Host multiplayer and Join multiplayer come with the multiplayer mil
 
 ## Known Deviations
 
-- **Not built yet.** Continue, Host multiplayer, Join multiplayer, Load game, the list of recent games and the faint map behind the screen. Load game and Continue wait for saving and loading (G3.8 and G4.3).
+- **Not built yet.** Continue, Host multiplayer, Join multiplayer, Load game, the list of recent games and the faint map behind the screen. Load game and Continue wait for the screens for loading (G4.3). The host loads a match already, and `load=` opens one.
 - **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
 - **The footer says "Development build"** until the build tools give a version.

@@ -66,6 +66,15 @@ internal sealed class MatchFile : IDisposable
     /// </remarks>
     public Guid MatchId { get; }
 
+    /// <summary>Runs inside a step's transaction after its records were written, before the commit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seam for tests, which make a write fail after its rows were written to prove that a step is atomic.</para>
+    /// <para>When to use: Only by tests.</para>
+    /// <para>Expected outcome: Null in a running program.</para>
+    /// <para>Exceptions: Whatever the hook throws rolls the step back.</para>
+    /// </remarks>
+    internal Action<Records.MatchStep>? BeforeCommit { get; set; }
+
     /// <summary>Gets the path of the file.</summary>
     /// <remarks>
     /// <para>Purpose: Names the file in logs and messages.</para>
@@ -161,6 +170,47 @@ internal sealed class MatchFile : IDisposable
         }
     }
 
+    /// <summary>Opens an existing file for writing, with the lock of a running match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a match continue in a file that an earlier run wrote, with the same connection settings as <see cref="Create"/>, and tells a file that is open elsewhere from one that is free.</para>
+    /// <para>When to use: When a saved match is loaded, and on the copy that a load made of a file from elsewhere.</para>
+    /// <para>Expected outcome: A file that holds the exclusive lock from now on, with its stored match ID. It sets neither the application ID nor the format version, and checks both. It never creates a file, and it undoes an unfinished write that a journal beside it describes.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> with a <see cref="MatchStorageException.Problem"/> for a missing, busy, foreign, other-version or empty file, and without one for a failure of the disk. No message holds the path.</para>
+    /// </remarks>
+    /// <param name="path">The path of the match file.</param>
+    public static MatchFile OpenWrite(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (!File.Exists(path))
+        {
+            throw MatchFileChecks.Failure(MatchFileProblem.Missing);
+        }
+
+        MatchFileChecks.CheckFirstBytes(path);
+
+        SqliteConnection? connection = null;
+        try
+        {
+            connection = Open(path, SqliteOpenMode.ReadWrite);
+            Execute(connection, "PRAGMA locking_mode=EXCLUSIVE");
+
+            // An empty exclusive transaction takes the lock at once, so that a busy file is found here and not at the first write.
+            Execute(connection, "BEGIN EXCLUSIVE");
+            Execute(connection, "COMMIT");
+            MatchFileChecks.Check(connection, null);
+            Execute(connection, "PRAGMA journal_mode=DELETE");
+            Execute(connection, "PRAGMA synchronous=NORMAL");
+            Execute(connection, "PRAGMA foreign_keys=ON");
+            return new MatchFile(path, connection, MatchFileChecks.StoredMatchId(connection));
+        }
+        catch (Exception exception) when (exception is SqliteException or MatchStorageException)
+        {
+            connection?.Dispose();
+            GameLog.Error(exception, "Could not open a match file for writing");
+            throw exception as MatchStorageException ?? MatchFileChecks.FromSqlite((SqliteException)exception);
+        }
+    }
+
     /// <summary>Runs work in one transaction.</summary>
     /// <remarks>
     /// <para>Purpose: Makes a write all or nothing, so the file always holds one complete turn.</para>
@@ -233,6 +283,22 @@ internal sealed class MatchFile : IDisposable
             connection.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Runs one statement that returns no rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the pragma and transaction statements of <see cref="OpenWrite"/> short.</para>
+    /// <para>When to use: Right after a connection is opened.</para>
+    /// <para>Expected outcome: The statement ran.</para>
+    /// <para>Exceptions: <see cref="SqliteException"/> from the database.</para>
+    /// </remarks>
+    /// <param name="connection">The connection.</param>
+    /// <param name="sql">The statement.</param>
+    private static void Execute(SqliteConnection connection, string sql)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
     }
 
     /// <summary>Sets the pragmas of a new file, in order.</summary>

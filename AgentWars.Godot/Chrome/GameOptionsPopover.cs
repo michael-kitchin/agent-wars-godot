@@ -52,6 +52,8 @@ internal sealed partial class GameOptionsPopover : PanelContainer
 
     /// <summary>The fog of war box.</summary>
     private CheckBox _fog = null!;
+    /// <summary>The Sight cues box, which is locked while fog of war is off.</summary>
+    private CheckBox _cues = null!;
 
     /// <summary>The AI-only battles picker.</summary>
     private OptionPick<AiOnlyBattles>? _modePick;
@@ -159,6 +161,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
 
         _rulePick!.Set(options.Rule);
         _fog.SetPressedNoSignal(options.FogOfWar);
+        ShowCues(options);
         _levels["Origin"].Set(options.Origin);
         _levels["Tech"].Set(options.Tech);
         _levels["Terrain"].Set(options.Terrain);
@@ -463,6 +466,21 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         return grid;
     }
 
+    /// <summary>Shows the Sight cues box as fog of war allows.</summary>
+    /// <remarks>
+    /// <para>Purpose: With fog of war off the box is unchecked and disabled, and the chosen value returns with fog.</para>
+    /// <para>When to use: When the options change under the popover.</para>
+    /// <para>Expected outcome: The box follows <see cref="SightCuesFogRule"/>, with no signal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="options">The options.</param>
+    private void ShowCues(LobbyOptions options)
+    {
+        SightCuesFogRule rule = SightCuesFogRule.Of(options.FogOfWar, options.SightCues);
+        _cues.Disabled = rule.Disabled;
+        _cues.SetPressedNoSignal(rule.Checked);
+    }
+
     /// <summary>Builds the Other section.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the Other section.</para>
@@ -477,9 +495,11 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _fog.Toggled += on => _change(_options with { FogOfWar = on });
         _fog.SetTip(LobbyOptionTexts.FogTip);
         box.AddChild(_fog);
-        var cues = new CheckBox { Text = "Sight cues", Disabled = true, ButtonPressed = false, Name = "SightCues" };
-        cues.SetTip(ControlTips.Unavailable("Sight cues"));
-        box.AddChild(cues);
+        SightCuesFogRule rule = SightCuesFogRule.Of(_options.FogOfWar, _options.SightCues);
+        _cues = new CheckBox { Text = "Sight cues", Disabled = rule.Disabled, ButtonPressed = rule.Checked, Name = "SightCues" };
+        _cues.Toggled += on => _change(_options with { SightCues = on });
+        _cues.SetTip(() => SightCuesFogRule.Of(_options.FogOfWar, _options.SightCues).Tip);
+        box.AddChild(_cues);
         _aiMessages = new CheckBox { Text = AgreementTexts.AiMessagesLabel, ButtonPressed = _options.AiMessages, Name = "AiMessages" };
         _aiMessages.Toggled += on => _change(_options with { AiMessages = on });
         _aiMessages.SetTip(AgreementTexts.AiMessagesTip);

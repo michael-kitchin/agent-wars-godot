@@ -3,6 +3,7 @@ using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Relations;
 using AgentWars.Core.Statistics;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Recordings;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
@@ -50,6 +51,15 @@ public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObservin
     /// </remarks>
     public ImmutableArray<UnitBirth> Births { get; init; } = [];
 
+    /// <summary>The sight lines of the turn that the playback shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer's playback starts with lines from each AI commander's units to the units they saw. They come with the turn, beside the playback.</para>
+    /// <para>When to use: Read with <see cref="Playback"/>.</para>
+    /// <para>Expected outcome: Empty unless the host sent lines for this turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<SightBeam> Sights { get; init; } = [];
+
     /// <summary>Every seat's last report, when the view is of every side.</summary>
     /// <remarks>
     /// <para>Purpose: A client that watches every side has no seat of its own, so no last report. The host sends each seat's last report instead, so the turn summary can name what every side did.</para>
@@ -90,6 +100,15 @@ public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserv
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<UnitBirth> Births { get; init; } = [];
+
+    /// <summary>The sight lines of the turn that the playback shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer's playback starts with lines from each AI commander's units to the units they saw. They come with the turn, beside the playback.</para>
+    /// <para>When to use: Read with <see cref="Playback"/>.</para>
+    /// <para>Expected outcome: Empty unless the host sent lines for this turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<SightBeam> Sights { get; init; } = [];
 }
 
 /// <summary>Messages that the client may read.</summary>

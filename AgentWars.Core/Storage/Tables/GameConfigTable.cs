@@ -69,6 +69,22 @@ internal sealed class GameConfigTable : IMatchTable
         insert.Run(FixedKeys[2], version);
     }
 
+    /// <summary>Gives a file a new match ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: A copy of a match file that a load made is a new match from now on, and its ID must not be the original's.</para>
+    /// <para>When to use: Once, on the copy that a load made, before it gets its file name.</para>
+    /// <para>Expected outcome: The fixed key <c>match_id</c> holds the new ID.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused the row.</exception>
+    /// <param name="writer">The writer on the transaction.</param>
+    /// <param name="matchId">The new match ID.</param>
+    public static void SetMatchId(RowWriter writer, Guid matchId)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        using RowInsert update = writer.Insert("UPDATE game_config SET value = $1 WHERE key = 'match_id'", 1);
+        update.Run(matchId.ToString("N"));
+    }
+
     /// <summary>Writes the keys of every group.</summary>
     /// <remarks>
     /// <para>Purpose: Stores the settings, result and other keyed parts.</para>

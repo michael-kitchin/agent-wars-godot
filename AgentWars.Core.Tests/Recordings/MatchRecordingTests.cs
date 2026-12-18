@@ -240,6 +240,33 @@ public sealed class MatchRecordingTests
         Assert.Equal(20, view.Settings.Victory.TurnLimit);
     }
 
+    /// <summary>The recording's own sight cue option is read, and a missing one is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the reference's reading, so the replay's options show what the match was played with.</para>
+    /// <para>When to use: Run it after a change to the snapshot.</para>
+    /// <para>Expected outcome: Off only for a recorded false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="recorded">The recorded value, or null when the snapshot has none.</param>
+    /// <param name="expected">The option of the view.</param>
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void TheSightCueOptionIsTheRecordingsOwn(bool? recorded, bool expected)
+    {
+        using var folder = new TemporaryFolder();
+        MatchRecording recording = Record(folder, snapshot =>
+        {
+            if (recorded is { } value)
+            {
+                snapshot["sightCues"] = value;
+            }
+        });
+
+        Assert.Equal(expected, recording.ReadTurn(1, Map).View.Settings.SightCues);
+    }
+
     /// <summary>A missing map ID is the global map.</summary>
     /// <remarks>
     /// <para>Purpose: Checks the Electron game's default.</para>

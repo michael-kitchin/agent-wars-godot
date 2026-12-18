@@ -18,6 +18,7 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 /// <param name="maps">The map the cases play on.</param>
 public sealed class BattleTurnScenarioTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Settings that offer a human the battles against AI seats.</summary>
     private static readonly BattleSettings AgainstAi = new(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
 
     /// <summary>Two hexes are contested in one turn: the first by sides 1 and 2, the second by sides 3 and 2.</summary>
@@ -96,8 +97,13 @@ public sealed class BattleTurnScenarioTests(MapFixture maps) : IClassFixture<Map
         await harness.WaitUntilAsync(() => harness.Match.State.Battle is not null);
 
         // The battle's losses leave the match as it ends, so the unit is taken out here.
+        await fighter.WaitForViewAsync(view => SessionTestHarness.PhaseOf(view, 1) == SeatPhase.InBattle);
         await fighter.SendAsync(new ExitBattleRequest());
         await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
+
+        // The session loop adopts the AI seat's plan after the battle, and a write from this thread during that would be lost. Adopt only once the AI seat is ready again.
+        await fighter.WaitForViewAsync(view => SessionTestHarness.PhaseOf(view, 1) != SeatPhase.InBattle);
+        await fighter.WaitForViewAsync(view => SessionTestHarness.PhaseOf(view, 2) == SeatPhase.Ready);
         harness.Match.Adopt(harness.Match.State with { Units = [.. harness.Match.State.Units.Where(unit => unit.Id != move.Unit)] });
         await fighter.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await fighter.WaitForAsync<BattleOfferUpdate>(_ => true);

@@ -103,7 +103,7 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
 
         ImmutableArray<MatchTabRow>.Builder other = ImmutableArray.CreateBuilder<MatchTabRow>();
         other.Add(new("Fog", "Fog of war", edit.Settings.FogOfWar ? MatchTabRow.OnValue : MatchTabRow.OffValue, LobbyOptionTexts.FogTip, true));
-        other.Add(new("SightCues", "Sight cues", "Off", ControlTips.Unavailable("Sight cues"), true));
+        other.Add(SightCuesRow(edit, open));
         if (input.Live)
         {
             other.Add(Check(edit, MatchField.AiMessages, "AiMessages", AgreementTexts.AiMessagesLabel, AgreementTexts.AiMessagesTip, open));
@@ -232,6 +232,24 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
         bool messages = edit.Draft.AiMessages;
         MatchTabRow row = Choice(edit, field, "Agreement" + kind, AgreementNames.Label(kind), AgreementTexts.Tip(kind), open && messages, [.. AgreementTexts.Allowances.Select(allowance => new MatchChoice(AgreementTexts.AllowanceLabel(allowance), (int)allowance))]);
         return messages ? row : row with { Tip = AgreementTexts.NeedMessagesTip };
+    }
+
+    /// <summary>Makes the Sight cues row.</summary>
+    /// <remarks>
+    /// <para>Purpose: With fog of war off, which a match cannot change, the row shows Off, locked, with the reference's sentence. Otherwise it is a check like AI-to-AI messages.</para>
+    /// <para>When to use: When making the model.</para>
+    /// <para>Expected outcome: A check row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="edit">The edit.</param>
+    /// <param name="open">Whether the player may pick.</param>
+    /// <returns>The row.</returns>
+    private static MatchTabRow SightCuesRow(MatchOptionsEdit edit, bool open)
+    {
+        SightCuesFogRule rule = SightCuesFogRule.Of(edit.Settings.FogOfWar, true);
+        return rule.Disabled
+            ? new MatchTabRow("SightCues", "Sight cues", MatchTabRow.OffValue, rule.Tip, true)
+            : Check(edit, MatchField.SightCues, "SightCues", "Sight cues", rule.Tip, open);
     }
 
     /// <summary>Makes the row of a check that can change.</summary>

@@ -55,7 +55,7 @@ Automated tests cannot make these checks, so a person makes them on the exported
 
 > **Agent Wars (Godot port), preview 0.1.0-preview.1, Windows**
 >
-> This is an early preview of the Godot port of Agent Wars. You can start a match on any of the 24 maps, give every kind of order, watch the AI commanders play and talk, and open recordings of the Electron game. Battles, saving and loading, charts and multiplayer over a network are not built yet.
+> This is an early preview of the Godot port of Agent Wars. You can start a match on any of the 24 maps, give every kind of order, watch the AI commanders play and talk, and open recordings of the Electron game. Battles that you fight yourself, the screens for saving and loading, and multiplayer over a network are not built yet.
 >
 > **The download is not signed yet.** Windows shows "Unknown publisher", and SmartScreen may say it protected your PC. Choose More info, then Run anyway.
 >

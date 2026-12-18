@@ -37,12 +37,41 @@ internal sealed class ModelWiring : IDisposable
     /// <param name="client">The client, or null when no model is named.</param>
     /// <param name="led">The seats that a model leads.</param>
     /// <param name="doctrines">The doctrine choice of each seat.</param>
-    private ModelWiring(OpenRouterClient? client, IReadOnlyDictionary<SeatId, ModelSeat> led, ImmutableArray<DoctrineChoice> doctrines)
+    private ModelWiring(OpenRouterClient? client, IReadOnlyDictionary<SeatId, ModelSeat> led, ImmutableArray<DoctrineChoice> doctrines, IReadOnlyDictionary<SeatId, CommanderSetup> setups, CommanderStatusBoard board)
     {
         _client = client;
         Led = led;
         Doctrines = doctrines;
+        Setups = setups;
+        Board = board;
     }
+
+    /// <summary>Gets the setup of every model-led seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session's roster name each seat's model for the match file.</para>
+    /// <para>When to use: Pass it on through the commander options.</para>
+    /// <para>Expected outcome: One setup for each led seat, and none when no model leads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyDictionary<SeatId, CommanderSetup> Setups { get; }
+
+    /// <summary>Gets the board that counts the cost of each seat's model calls.</summary>
+    /// <remarks>
+    /// <para>Purpose: A console match has no screen, but the cost of each AI seat still goes into its statistics and its file.</para>
+    /// <para>When to use: Pass it on through the commander options.</para>
+    /// <para>Expected outcome: A board with no news, whose watchers are on every led seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderStatusBoard Board { get; }
+
+    /// <summary>Gets the model calls that the led seats use.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the roster put a changed setup to work.</para>
+    /// <para>When to use: Pass it on through the commander options.</para>
+    /// <para>Expected outcome: Null when no model leads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IModelCalls? Calls => _client;
 
     /// <summary>The seats that a model leads.</summary>
     /// <remarks>
@@ -78,11 +107,13 @@ internal sealed class ModelWiring : IDisposable
         ArgumentNullException.ThrowIfNull(seats);
         ModelOptions ai = options.Ai;
         Dictionary<SeatId, ModelSeat> led = [];
+        Dictionary<SeatId, CommanderSetup> setups = [];
+        var board = new CommanderStatusBoard(null, TimeProvider.System);
         DoctrineChoice[] doctrines = [.. seats.Seats.Select(_ => DoctrineChoice.Balanced)];
         if (!ai.UsesModel || options.AiKey is not { } key)
         {
             ApplyDoctrines(seats, ai, doctrines, led);
-            return new ModelWiring(null, led, [.. doctrines]);
+            return new ModelWiring(null, led, [.. doctrines], setups, board);
         }
 
         var client = new OpenRouterClient(options.ModelServiceAddress);
@@ -95,7 +126,8 @@ internal sealed class ModelWiring : IDisposable
                 if (ai.Models[index] is { } modelId)
                 {
                     var setup = new CommanderSetup(key, modelId, ai.Efforts.IsDefaultOrEmpty ? null : ai.Efforts[index], ai.Sorts.IsDefaultOrEmpty ? ProviderSort.Throughput : ai.Sorts[index]);
-                    led[seat.Id] = SeatLeads.Lead(client, setup, ai.Consult);
+                    led[seat.Id] = SeatLeads.Lead(client, setup, ai.Consult, new SeatWatcher(seat.Id, board));
+                    setups[seat.Id] = setup;
                     GameLog.Info("{0} is led by the model {1}", seat.Id, modelId);
                 }
 
@@ -103,7 +135,47 @@ internal sealed class ModelWiring : IDisposable
             }
 
             ApplyDoctrines(seats, ai, doctrines, led);
-            return new ModelWiring(client, led, [.. doctrines]);
+            return new ModelWiring(client, led, [.. doctrines], setups, board);
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Wires the models of a loaded match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds a model seat for each setup that can plan, with one client, and keeps the setups that cannot plan, so that a stored model with no key is still named by the file.</para>
+    /// <para>When to use: By the load of the console, after the seats' effective settings are known.</para>
+    /// <para>Expected outcome: No client is made when no setup can plan. The doctrines are empty, because a loaded match keeps the stored ones.</para>
+    /// <para>Exceptions: None of its own.</para>
+    /// </remarks>
+    /// <param name="setups">The setup of each AI seat that has a model, with the key or without.</param>
+    /// <param name="mode">When the models are consulted.</param>
+    /// <param name="address">The model service's address, or null for the real one.</param>
+    /// <param name="cancellationToken">Cancels the model list's load.</param>
+    public static async Task<ModelWiring> CreateLoadedAsync(IReadOnlyDictionary<SeatId, CommanderSetup> setups, ConsultMode mode, Uri? address, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(setups);
+        var board = new CommanderStatusBoard(null, TimeProvider.System);
+        Dictionary<SeatId, ModelSeat> led = [];
+        KeyValuePair<SeatId, CommanderSetup>[] able = [.. setups.Where(pair => pair.Value.CanPlan)];
+        if (able.Length == 0)
+        {
+            return new ModelWiring(null, led, [], setups, board);
+        }
+
+        var client = new OpenRouterClient(address);
+        try
+        {
+            await LoadModelsAsync(client, able[0].Value.Key!, cancellationToken).ConfigureAwait(false);
+            foreach ((SeatId seat, CommanderSetup setup) in able)
+            {
+                led[seat] = SeatLeads.Lead(client, setup, mode, new SeatWatcher(seat, board));
+            }
+
+            return new ModelWiring(client, led, [], setups, board);
         }
         catch
         {

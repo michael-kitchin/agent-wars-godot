@@ -30,11 +30,11 @@ public sealed class HostSessionLifecycleTests(MapFixture maps) : IClassFixture<M
         Assert.Equal(4, final.TurnNumber);
     }
 
-    /// <summary>A session stores the opening state first and then each resolved turn, the last one ended.</summary>
+    /// <summary>A session stores the opening state first and then each resolved turn, the last one open for planning.</summary>
     /// <remarks>
     /// <para>Purpose: Proves what reaches the match file.</para>
     /// <para>When to use: Run it after a change to how a session stores or ends.</para>
-    /// <para>Expected outcome: Four states for three turns, on turns 1 to 4, the last with the phase Ended.</para>
+    /// <para>Expected outcome: Four states for three turns, on turns 1 to 4, all in planning, because the run limit ends the run and not the match. The run returns an ended match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -47,9 +47,9 @@ public sealed class HostSessionLifecycleTests(MapFixture maps) : IClassFixture<M
         IReadOnlyList<MatchState> stored = harness.Store.States;
         Assert.Equal([1, 2, 3, 4], stored.Select(state => state.TurnNumber));
         Assert.Equal(MatchPhase.Planning, stored[0].Phase);
-        Assert.All(stored.Take(3), state => Assert.NotEqual(MatchPhase.Ended, state.Phase));
-        Assert.Equal(MatchPhase.Ended, stored[^1].Phase);
-        Assert.Same(final, stored[^1]);
+        Assert.All(stored, state => Assert.Equal(MatchPhase.Planning, state.Phase));
+        Assert.Equal(MatchPhase.Ended, final.Phase);
+        Assert.Equal(final.TurnNumber, stored[^1].TurnNumber);
     }
 
     /// <summary>Cancelling the run ends it and tells the clients.</summary>

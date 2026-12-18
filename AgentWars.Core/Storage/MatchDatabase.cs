@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage.Records;
 using Microsoft.Data.Sqlite;
 
 namespace AgentWars.Core.Storage;
@@ -58,7 +59,16 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// <para>Expected outcome: At most one state.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private MatchState? _waiting;
+    private readonly StoreQueue _pending = new();
+
+    /// <summary>Whether the present backlog was logged.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives one line for each time the writer falls behind, and not one for each step.</para>
+    /// <para>When to use: Set by <see cref="Append"/> and cleared by the loop once few steps wait.</para>
+    /// <para>Expected outcome: False while the writer keeps up.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _backlogLogged;
 
     /// <summary>One while a wake is in the queue.</summary>
     /// <remarks>
@@ -96,10 +106,20 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// </remarks>
     /// <param name="file">The file, already set up.</param>
     /// <param name="map">The loaded map.</param>
-    private MatchDatabase(MatchFile file, GameMap map)
+    private readonly Autosaver? _autosaver;
+
+    /// <summary>Takes over an open file and starts its writer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both <see cref="CreateAsync"/> and <see cref="OpenAsync"/> end here.</para>
+    /// <para>When to use: Only by those two.</para>
+    /// <para>Expected outcome: The writer runs until the database is disposed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MatchDatabase(MatchFile file, GameMap map, Autosaver? autosaver)
     {
         _file = file;
         _map = map;
+        _autosaver = autosaver;
         _loop = Task.Run(RunAsync);
     }
 
@@ -122,7 +142,8 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// <param name="folder">The folder for match files. It is made when it is missing.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="cancellationToken">Prevents a creation that has not begun. One that is running is finished.</param>
-    public static Task<MatchDatabase> CreateAsync(string folder, GameMap map, CancellationToken cancellationToken)
+    /// <param name="autosaves">The folder for automatic saves, or null for none.</param>
+    public static Task<MatchDatabase> CreateAsync(string folder, GameMap map, CancellationToken cancellationToken, AutosaveFolder? autosaves = null)
     {
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(map);
@@ -134,7 +155,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
                 try
                 {
                     MatchTables.Initialize(file, map);
-                    var database = new MatchDatabase(file, map);
+                    var database = new MatchDatabase(file, map, autosaves is null ? null : new Autosaver(autosaves, null));
                     GameLog.Info("Match database ready at {0}", file.FilePath);
                     return database;
                 }
@@ -144,6 +165,43 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
                     string path = file.FilePath;
                     file.Dispose();
                     DeleteQuietly(path);
+                    throw;
+                }
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Opens the file of a saved match and reads its state through the same connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a match go on in its own file, with no gap between the read and the first write in which another program could take the file.</para>
+    /// <para>When to use: When a match is loaded, on the path that <see cref="MatchFileCopy.PrepareAsync"/> gave.</para>
+    /// <para>Expected outcome: The database, which holds the exclusive lock and writes states like one made by <see cref="CreateAsync"/>, and the state that the file holds. The file is never created.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> with a <see cref="MatchStorageException.Problem"/> for a file that fails a check, and <see cref="OperationCanceledException"/> when cancelled. No message holds the path.</para>
+    /// </remarks>
+    /// <param name="path">The path of the match file.</param>
+    /// <param name="map">The map the match was played on.</param>
+    /// <param name="cancellationToken">Cancels the open.</param>
+    /// <param name="autosaves">The folder for automatic saves, or null for none. The loaded step counts as saved already.</param>
+    public static Task<(MatchDatabase Database, MatchState State)> OpenAsync(string path, GameMap map, CancellationToken cancellationToken, AutosaveFolder? autosaves = null)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(map);
+        GameLog.Debug("Opening a match database for map {0}", map.Profile.Id);
+        return Task.Run(
+            () =>
+            {
+                MatchFile file = MatchFile.OpenWrite(path);
+                try
+                {
+                    MatchFileChecks.Check(file.Connection, map);
+                    MatchState state = MatchTables.ReadAll(file, map);
+                    var database = new MatchDatabase(file, map, autosaves is null ? null : new Autosaver(autosaves, state));
+                    GameLog.Info("Match database reopened at turn {0}", state.TurnNumber);
+                    return (database, state);
+                }
+                catch
+                {
+                    file.Dispose();
                     throw;
                 }
             },
@@ -168,8 +226,73 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
             return;
         }
 
-        Volatile.Write(ref _waiting, state);
+        _pending.Keep(state);
         Wake();
+    }
+
+    /// <inheritdoc />
+    public void Append(MatchStep recorded)
+    {
+        ArgumentNullException.ThrowIfNull(recorded);
+        GameLog.Debug("Appending the step of turn {0} for {1}", recorded.State.TurnNumber, FilePath);
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            GameLog.Error(new ObjectDisposedException(nameof(MatchDatabase)), "Turn {0} was dropped because {1} is closed", recorded.State.TurnNumber, FilePath);
+            return;
+        }
+
+        int waiting = _pending.Append(recorded);
+        if (waiting > BacklogWarning && !_backlogLogged)
+        {
+            _backlogLogged = true;
+            GameLog.Error(new MatchStorageException("The match file falls behind."), "{0} steps wait to be written to {1}, and none is dropped", waiting, FilePath);
+        }
+
+        Wake();
+    }
+
+    /// <summary>Gives tests a way to make a step fail after its rows were written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that a step is atomic and that a failed step waits.</para>
+    /// <para>When to use: Only by tests.</para>
+    /// <para>Expected outcome: The hook runs inside each step's transaction before its commit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal Action<MatchStep>? BeforeCommit
+    {
+        set => _file.BeforeCommit = value;
+    }
+
+    /// <summary>How many steps may wait before the log says so.</summary>
+    /// <remarks>
+    /// <para>Purpose: A session waits for room long before this, so so many steps wait only while the writes fail.</para>
+    /// <para>When to use: By <see cref="Append"/> and the loop.</para>
+    /// <para>Expected outcome: One Error line for each backlog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int BacklogWarning = 50;
+
+    /// <summary>How many steps may wait while the session goes on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bounds what a program that stops without closing can lose. A step takes some hundredths of a second to write, and a match of scripted sides plays a turn faster than that.</para>
+    /// <para>When to use: By <see cref="WaitForRoomAsync"/>.</para>
+    /// <para>Expected outcome: A match at a person's pace never waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int WaitingSteps = 4;
+
+    /// <summary>Waits until few steps are still to be written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a fast match from running far ahead of its file.</para>
+    /// <para>When to use: After each step, on the session's loop.</para>
+    /// <para>Expected outcome: Completes at once when at most four steps wait, when the last write failed or when the writer has stopped.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    public Task WaitForRoomAsync(CancellationToken cancellationToken)
+    {
+        GameLog.Trace("Waiting for room in the queue of {0}", FilePath);
+        return _pending.WhenAtMostAsync(WaitingSteps).WaitAsync(cancellationToken);
     }
 
     /// <summary>Waits until every earlier request has run.</summary>
@@ -285,6 +408,11 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
             if (last is not null)
             {
                 GameLog.Error(last, "The last state of {0} could not be written", FilePath);
+                int[] turns = _pending.WaitingTurns();
+                if (turns.Length > 0)
+                {
+                    GameLog.Error(last, "{0} steps of {1} were not written, for turns {2}", turns.Length, FilePath, string.Join(", ", turns));
+                }
             }
         }
         catch (Exception exception)
@@ -301,6 +429,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
         }
         finally
         {
+            _pending.Failed();
             _file.Dispose();
         }
     }
@@ -317,6 +446,11 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     {
         Volatile.Write(ref _wakePending, 0);
         Exception? failure = WriteWaiting();
+        if (failure is null)
+        {
+            _autosaver?.Save(Copy);
+        }
+
         if (request.Done is null)
         {
             return;
@@ -346,7 +480,29 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// </remarks>
     private Exception? WriteWaiting()
     {
-        MatchState? state = Interlocked.Exchange(ref _waiting, null);
+        while (_pending.Head() is { } step)
+        {
+            try
+            {
+                MatchTables.Replace(_file, _map, step.State, step);
+                _pending.Done();
+                _autosaver?.Written(step);
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                // The step stays at the head, and the next wake, flush, copy or close tries it again.
+                _pending.Failed();
+                GameLog.Error(exception, "Turn {0} could not be written to {1}", step.State.TurnNumber, FilePath);
+                return exception;
+            }
+        }
+
+        if (_pending.StepCount <= BacklogWarning)
+        {
+            _backlogLogged = false;
+        }
+
+        MatchState? state = _pending.TakeState();
         if (state is null)
         {
             return null;
@@ -360,7 +516,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             GameLog.Error(exception, "Turn {0} could not be written to {1}", state.TurnNumber, FilePath);
-            Interlocked.CompareExchange(ref _waiting, state, null);
+            _pending.Return(state);
             return exception;
         }
     }

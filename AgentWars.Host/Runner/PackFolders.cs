@@ -65,7 +65,7 @@ internal static class PackFolders
             throw new FormatException($"The map pack folder {folder} does not exist.");
         }
 
-        if (options.Mode == RunnerMode.Join)
+        if (options.Mode == RunnerMode.Join || options.Load is not null)
         {
             return;
         }

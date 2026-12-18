@@ -1,5 +1,6 @@
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Storage.Records;
 
 namespace AgentWars.Host.Tests.Support;
 
@@ -48,6 +49,44 @@ public sealed class RecordingMatchStore : IMatchStore
         }
     }
 
+    /// <summary>The steps that were appended, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the tests read the events and the frames that the session recorded.</para>
+    /// <para>When to use: After the session ran.</para>
+    /// <para>Expected outcome: A copy of the steps so far.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyList<MatchStep> Steps
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _steps];
+            }
+        }
+    }
+
+    /// <summary>The steps that were appended, oldest first.</summary>
+    private readonly List<MatchStep> _steps = [];
+
+    /// <summary>Keeps a step, and its state as the newest state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Records the whole step and counts its state as a stored state, as the file does.</para>
+    /// <para>When to use: By the session.</para>
+    /// <para>Expected outcome: <see cref="Steps"/> and <see cref="States"/> both grow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="recorded">The step.</param>
+    public void Append(MatchStep recorded)
+    {
+        lock (_lock)
+        {
+            _steps.Add(recorded);
+            _states.Add(recorded.State);
+        }
+    }
+
     /// <summary>Adds a state to the list.</summary>
     /// <remarks>
     /// <para>Purpose: Records the state.</para>
@@ -63,4 +102,14 @@ public sealed class RecordingMatchStore : IMatchStore
             _states.Add(state);
         }
     }
+
+    /// <summary>Never waits.</summary>
+    /// <remarks>
+    /// <para>Purpose: A list in memory always has room.</para>
+    /// <para>When to use: By the session, before each turn or beat.</para>
+    /// <para>Expected outcome: A finished task.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Not used.</param>
+    public Task WaitForRoomAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

@@ -101,6 +101,38 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Equal(2, released.Playback?.TurnNumber);
     }
 
+    /// <summary>The sight lines of a turn reach the screen with its playback, in either order and at the end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lines that the pairing dropped would never be drawn, and a line of one turn must not carry into the next.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The lines come with the view in both orders and with the finish, and the next turn has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheSightLinesComeWithThePlayback()
+    {
+        ImmutableArray<AgentWars.Core.Recordings.SightBeam> beams = [new(new SeatId(2), AgentWars.Core.Geometry.HexCell.Parse("831f25fffffffff"), AgentWars.Core.Geometry.HexCell.Parse("831f24fffffffff"), true)];
+        var viewFirst = new UpdatePairing();
+        var playbackFirst = new UpdatePairing();
+        viewFirst.Accept(ViewOf(1));
+        playbackFirst.Accept(ViewOf(1));
+
+        viewFirst.Accept(ViewOf(2));
+        ViewArrived late = Assert.IsType<ViewArrived>(viewFirst.Accept(new TurnPlayed(new TurnPlayback(1)) { Sights = beams }));
+        playbackFirst.Accept(new TurnPlayed(new TurnPlayback(1)) { Sights = beams });
+        ViewArrived early = Assert.IsType<ViewArrived>(playbackFirst.Accept(ViewOf(2)));
+        viewFirst.Accept(new TurnPlayed(new TurnPlayback(2)));
+        MatchFinished finished = Assert.IsType<MatchFinished>(viewFirst.Accept(new MatchEnded(ViewOf(3).View)));
+
+        Assert.Equal(beams, late.Sights);
+        Assert.Equal(beams, early.Sights);
+        Assert.Empty(finished.Sights);
+        var ending = new UpdatePairing();
+        ending.Accept(ViewOf(1));
+        ending.Accept(new TurnPlayed(new TurnPlayback(1)) { Sights = beams });
+        Assert.Equal(beams, Assert.IsType<MatchFinished>(ending.Accept(new MatchEnded(ViewOf(2).View))).Sights);
+    }
+
     /// <summary>A refusal is not held back, and the end of the match takes the playback that waits.</summary>
     /// <remarks>
     /// <para>Purpose: A refusal must reach the screen at once, and the last turn must be watchable.</para>

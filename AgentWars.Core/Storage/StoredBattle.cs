@@ -208,6 +208,15 @@ internal sealed record StoredBattle
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public List<StoredSubUnit> SubUnits { get; init; } = [];
+
+    /// <summary>The parent units that were destroyed in the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what the battle's end applies to the strategic units.</para>
+    /// <para>When to use: When a battle is written and read.</para>
+    /// <para>Expected outcome: Empty when no parent was destroyed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<StoredDestroyedParent> DestroyedParents { get; init; } = [];
 }
 
 /// <summary>The stored form of a beat's activity.</summary>
@@ -254,3 +263,21 @@ internal sealed record StoredSubUnit(string Id, string ParentUnitId, string Play
 /// <param name="Country">The birth country, or null.</param>
 /// <param name="Area">The birth area, or null.</param>
 internal sealed record StoredOrigin(string StrategicCell, string? TacticalCell, string Terrain, bool IsUrban, BirthCountry? Country, OriginArea? Area);
+
+/// <summary>A destroyed parent unit as the match file holds it.</summary>
+/// <remarks>
+/// <para>Purpose: Carries the whole strategic unit and its display name, because the unit is gone from the state.</para>
+/// <para>When to use: Inside <see cref="StoredBattle"/>.</para>
+/// <para>Expected outcome: A plain record.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The unit's ID.</param>
+/// <param name="Player">The owner.</param>
+/// <param name="H3Index">The strategic hex.</param>
+/// <param name="Origin">Where the unit was formed.</param>
+/// <param name="DisplayOrder">The display number.</param>
+/// <param name="FormedTurn">The turn the unit was formed.</param>
+/// <param name="IsMercenary">Whether the unit was hired.</param>
+/// <param name="Carrier">The carrier's ID, if any.</param>
+/// <param name="DisplayName">The name shown for the unit.</param>
+internal sealed record StoredDestroyedParent(string Id, string Player, string H3Index, StoredOrigin Origin, int DisplayOrder, int FormedTurn, bool IsMercenary, string? Carrier, string DisplayName);

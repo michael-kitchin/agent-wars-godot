@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 
 namespace AgentWars.Host.Commanders;
 
@@ -10,9 +11,9 @@ namespace AgentWars.Host.Commanders;
 /// <para>Expected outcome: Costs are in memory only and start at zero. Tool counts go to zero when a round begins.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="news">Where the changes go.</param>
+/// <param name="news">Where the changes go, or null when nobody reads them, as in a console match.</param>
 /// <param name="time">The clock, so a test can move it.</param>
-internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time)
+internal sealed class CommanderStatusBoard(CommanderNews? news, TimeProvider time)
 {
     /// <summary>Guards the statuses and the noted seats, since consultation threads change them as well as the loop.</summary>
     private readonly Lock _gate = new();
@@ -107,6 +108,37 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
         }
     }
 
+    /// <summary>Gives what a seat's commander has used.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the keeper copy the cost, the number of consultations and the thinking time into the file.</para>
+    /// <para>When to use: Just before the match is written.</para>
+    /// <para>Expected outcome: The tally, or null when the board has never heard of the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public CommanderTally? TallyOf(SeatId seat)
+    {
+        lock (_gate)
+        {
+            return _seats.TryGetValue(seat, out CommanderStatus? status) ? new CommanderTally(status.CostUsd, status.Consultations, status.ThinkTime) : null;
+        }
+    }
+
+    /// <summary>Sets the starting tally of a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the cost, the consultation count and the thinking time of a loaded match forward, so that the commander adds to them.</para>
+    /// <para>When to use: Once for each seat, before its first consultation.</para>
+    /// <para>Expected outcome: The seat's status holds the tally, and one status is posted when it changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="tally">The values to start from.</param>
+    public void Seed(SeatId seat, CommanderTally tally)
+    {
+        ArgumentNullException.ThrowIfNull(tally);
+        Change(seat, old => old with { CostUsd = tally.CostUsd, Consultations = tally.Consultations, ThinkTime = tally.ThinkTime });
+    }
+
     /// <summary>Reads what a seat's model has cost so far.</summary>
     /// <remarks>
     /// <para>Purpose: The statistics record each seat's cost after every resolved turn.</para>
@@ -190,7 +222,7 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
             }
         }
 
-        news.Post(new CommanderNewsItem(CommanderNewsKind.Line, time.GetUtcNow()) { Seat = seat, Text = text, IsError = isError });
+        news?.Post(new CommanderNewsItem(CommanderNewsKind.Line, time.GetUtcNow()) { Seat = seat, Text = text, IsError = isError });
     }
 
     /// <summary>Says why planning stopped.</summary>
@@ -201,7 +233,7 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="sentence">The sentence.</param>
-    public void Stopped(string sentence) => news.Post(new CommanderNewsItem(CommanderNewsKind.Stopped, time.GetUtcNow()) { Text = sentence });
+    public void Stopped(string sentence) => news?.Post(new CommanderNewsItem(CommanderNewsKind.Stopped, time.GetUtcNow()) { Text = sentence });
 
     /// <summary>Copies the seats that have a status.</summary>
     /// <remarks>
@@ -241,7 +273,7 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
             _seats[seat] = changed;
 
             // Posted under the lock, so two threads' changes reach the client in the order they were made. The news takes only its own lock.
-            news.Post(new CommanderNewsItem(CommanderNewsKind.Status, time.GetUtcNow()) { Seat = seat, Status = changed });
+            news?.Post(new CommanderNewsItem(CommanderNewsKind.Status, time.GetUtcNow()) { Seat = seat, Status = changed });
         }
     }
 }

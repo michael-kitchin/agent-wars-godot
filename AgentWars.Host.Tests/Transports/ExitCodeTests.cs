@@ -28,13 +28,38 @@ public sealed class ExitCodeTests
     public async Task UnplayableLineGivesUsageAndCodeTwo(string arguments)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
         await using ChildProcess process = ChildProcess.Start(arguments.Split(' '));
 
         int code = await process.WaitForExitAsync(limit.Token);
 
         Assert.Equal(2, code);
         Assert.Contains(process.Output, line => line.Contains("Usage:", StringComparison.Ordinal));
+    }
+
+    /// <summary>A load that cannot happen, or a load option that does not fit, ends with one sentence.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the console shows no exception type and no stack trace, which would show the build machine's folders, for a refused load.</para>
+    /// <para>When to use: Run it after a change to the load options or the program's error handling.</para>
+    /// <para>Expected outcome: Exit code 2, the usage line, and no line that starts a stack trace or names an exception type.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arguments">The arguments, separated by spaces.</param>
+    [Theory]
+    [InlineData("local --load no-such-file.sqlite")]
+    [InlineData("local --ai-seats 2")]
+    public async Task RefusedLoadShowsOneSentence(string arguments)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
+        using var folder = new TemporaryFolder();
+        await using ChildProcess process = ChildProcess.Start([.. arguments.Split(' '), "--matches", folder.Path]);
+
+        int code = await process.WaitForExitAsync(limit.Token);
+
+        Assert.Equal(2, code);
+        Assert.Contains(process.Output, line => line.Contains("Usage:", StringComparison.Ordinal));
+        Assert.DoesNotContain(process.Output, line => line.TrimStart().StartsWith("at ", StringComparison.Ordinal) || line.Contains("Exception", StringComparison.Ordinal));
     }
 
     /// <summary>A short match on a real map exits with 0 and logs each human seat's finish.</summary>
@@ -52,7 +77,16 @@ public sealed class ExitCodeTests
         using var folder = new TemporaryFolder();
         await using ChildProcess process = ChildProcess.Start("local", "--seats", "human,ai,human", "--map", "western_europe", "--turns", "3", "--matches", folder.Path);
 
-        int code = await process.WaitForExitAsync(limit.Token);
+        int code;
+        try
+        {
+            code = await process.WaitForExitAsync(limit.Token);
+        }
+        catch (OperationCanceledException) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
+        {
+            // A time-out must show where the program stopped, so its lines are the failure's text.
+            throw new Xunit.Sdk.XunitException("The program did not exit in time. Its output so far:\n" + string.Join('\n', process.Output));
+        }
 
         Assert.Equal(0, code);
         Assert.Contains(process.Output, line => line.Contains("seat1 finished 3 turns", StringComparison.Ordinal));

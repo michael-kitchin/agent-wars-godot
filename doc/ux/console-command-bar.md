@@ -37,7 +37,7 @@ While an observer watches a battle ([tactical-battle-controls.md](tactical-battl
 |---|---|---|
 | Planning, with no party planning | A check mark and "Ready" | Ask the host to resolve the beat on screen |
 | A party's commander card shows that it plans, or Ready was pressed for this beat | "AI: {mm:ss} (x{n})", where n counts the planning parties | Nothing. The button is disabled |
-| The battle opens, a beat plays back, or the result shows | A check mark and "Ready" | Nothing. The button is disabled |
+| The battle opens, a beat plays back, the result shows, or this client plays a seat that is not a party of the battle, which happens only after a load | A check mark and "Ready" | Nothing. The button is disabled |
 
 The ticked checkbox presses Ready once for each beat of each battle, without waiting for the commander cards, because the host waits for the commanders after the press. The turn's own automatic press stays quiet while a battle is on screen, and starts the first turn after it. A refusal returns the button to Ready only when the host says that the battle is over, the beat is stale or the request is invalid. Other refusals, such as one of a message, say nothing of the beat and leave the button as it is.
 

@@ -24,10 +24,10 @@ internal static class MatchFileSettings
     /// <remarks>
     /// <para>Purpose: A program refuses a file that it would misread.</para>
     /// <para>When to use: When a file is created and when it is read.</para>
-    /// <para>Expected outcome: 7, where 6 adds the statistics table and 7 the stored tactical battle. Nothing loads older files yet, so there is no migration.</para>
+    /// <para>Expected outcome: 8, where 6 adds the statistics table, 7 the stored tactical battle and 8 what a load needs: the side codes, the commanders and their tallies, the battle notes, the chosen battles and the sight cue facts. Nothing loads older files yet, so there is no migration.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int FormatVersion = 7;
+    public const int FormatVersion = 8;
 
     /// <summary>The extension of a match file.</summary>
     /// <remarks>

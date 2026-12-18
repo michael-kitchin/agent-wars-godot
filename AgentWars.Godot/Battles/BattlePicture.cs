@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Battles;
 
 /// <summary>Decides when the picture of a launch match with battles may be taken.</summary>
 /// <remarks>
-/// <para>Purpose: With <c>match=</c>, <c>screenshot=</c> and a battle mode, the client takes the picture when the first battle has played one beat and waits for the next, and fails when turn 40 comes without one.</para>
+/// <para>Purpose: With <c>match=</c>, <c>screenshot=</c> and a battle mode, the client takes the picture when the first battle has played one beat and waits for the next, and fails when turn 40 comes without one. With <c>load=</c>, it waits for the scene of a battle that the file left open.</para>
 /// <para>When to use: One for each match, used by <see cref="BattleHost"/>.</para>
 /// <para>Expected outcome: Every question is answered "no wait" unless the launch options asked for a battle's picture.</para>
 /// <para>Exceptions: None.</para>
@@ -24,12 +24,14 @@ internal sealed class BattlePicture(MapLaunchOptions options)
     /// <remarks>
     /// <para>Purpose: The picture needs a still battle that has played a beat.</para>
     /// <para>When to use: By the match screen, until the picture is taken.</para>
-    /// <para>Expected outcome: True when no battle is wanted, and otherwise when a battle at beat 2 or later stands still.</para>
+    /// <para>Expected outcome: True when no battle is wanted or open, when the battle of a loaded match stands still, and otherwise when a battle at beat 2 or later stands still.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="shown">The battle view on screen, or null.</param>
     /// <param name="still">Whether the scene is open and no beat plays.</param>
-    public bool IsReady(BattleView? shown, bool still) => !Waits || (still && shown is { Beat: >= 2 });
+    /// <param name="expected">Whether a battle is open that this client shows.</param>
+    public bool IsReady(BattleView? shown, bool still, bool expected) =>
+        options.Load is not null ? !expected || (still && shown is not null) : !Waits || (still && shown is { Beat: >= 2 });
 
     /// <summary>Tells whether the wait has run out.</summary>
     /// <remarks>

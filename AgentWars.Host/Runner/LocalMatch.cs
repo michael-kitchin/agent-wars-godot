@@ -8,6 +8,7 @@ using AgentWars.Core.State;
 using AgentWars.Core.Storage;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Saving;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
 
@@ -60,6 +61,18 @@ public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint S
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool AutoStartAi { get; init; } = true;
+
+    /// <summary>Whether the match file keeps every prompt, reply and random draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client's <c>full-detail=on</c> option, for one run.</para>
+    /// <para>When to use: Set before <see cref="LocalMatch.StartAsync"/>.</para>
+    /// <para>Expected outcome: False by default. It is not stored as a setting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FullDetail { get; init; }
+
+    /// <summary>The full-detail choice of this run, or null. <see cref="LocalMatch"/> makes it from the switch before the match draws its first number.</summary>
+    internal AgentWars.Host.Recording.FullDetail? Detail { get; init; }
 }
 
 /// <summary>A match that runs inside the client's process, and the one connection to it.</summary>
@@ -100,9 +113,10 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <param name="client">The client's end of the connection.</param>
     /// <param name="database">The match file.</param>
     /// <param name="stop">Stops the session.</param>
-    private LocalMatch(HostSession session, ITransport<ClientMessage, HostMessage> client, MatchDatabase database, CancellationTokenSource stop, CommanderNews news)
+    private LocalMatch(HostSession session, ITransport<ClientMessage, HostMessage> client, MatchDatabase database, CancellationTokenSource stop, CommanderNews news, SeatId? humanSeat)
     {
         Client = client;
+        HumanSeat = humanSeat;
         News = news;
         Commanders = session.Commanders;
         _database = database;
@@ -118,6 +132,15 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ITransport<ClientMessage, HostMessage> Client { get; }
+
+    /// <summary>The seat that the person plays, or null when no person plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loaded match need not have its person in seat 1, so the client asks where to sit.</para>
+    /// <para>When to use: When the client claims its seat.</para>
+    /// <para>Expected outcome: The first human seat of a new match. After a load, the first active human seat, or in a finished match the first human seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatId? HumanSeat { get; }
 
     /// <summary>What the client calls to start and stop the commanders and to change one.</summary>
     /// <remarks>
@@ -167,18 +190,83 @@ public sealed class LocalMatch : IAsyncDisposable
         }
 
         SeatList seats = SeatList.Create(request.Seats.Select(seat => seat.Kind));
-        HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), new SeededRandomSources());
-        MatchDatabase database = await MatchDatabase.CreateAsync(request.MatchesFolder ?? MatchesFolder.Default(), map, cancellationToken).ConfigureAwait(false);
+        AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(request.FullDetail);
+        request = request with { Detail = detail };
+        HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
+        string matchesFolder = request.MatchesFolder ?? MatchesFolder.Default();
+        MatchDatabase database = await MatchDatabase.CreateAsync(matchesFolder, map, cancellationToken, new AutosaveFolder(matchesFolder)).ConfigureAwait(false);
+        return await LaunchAsync(request, seats, match, database, null, MatchRunner.FirstHuman(seats)).ConfigureAwait(false);
+    }
+
+    /// <summary>Goes on with a saved match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the session around the state that a load prepared, with the same code as a new match after its state is known.</para>
+    /// <para>When to use: After <see cref="SavedMatch.OpenAsync"/> succeeded. The match then owns the database and disposes it, also when this call fails.</para>
+    /// <para>Expected outcome: A running match. The session waits for every active human seat to claim, as a new match does. A finished match only shows its result. The seats' stored models lead them where the key function gives a key, and the others play scripted and keep the stored settings.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> for more than one active human seat in a match that is not finished, and <see cref="OperationCanceledException"/>. The file is closed either way.</para>
+    /// </remarks>
+    /// <param name="load">The opened match, the key function and the shelf.</param>
+    /// <param name="cancellationToken">Cancels the start.</param>
+    public static async Task<LocalMatch> LoadAsync(LocalMatchLoad load, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(load);
+        OpenedMatch opened = load.Opened;
+        MatchState state = opened.State;
+        GameLog.Debug("Loading a local match on {0} with {1} seats", opened.Map.Profile.Id, state.Seats.Length);
+        try
+        {
+            // Inside the block, so that a canceled load closes the file too.
+            cancellationToken.ThrowIfCancellationRequested();
+            if (state.Phase != MatchPhase.Ended && state.Seats.Count(seat => seat.Kind == SeatKind.Human && seat.IsActive) > 1)
+            {
+                throw new ArgumentException("The client plays one human seat until networked play.", nameof(load));
+            }
+
+            SeatList seats = SeatList.Create(state.Seats.Select(seat => seat.Kind));
+            ImmutableArray<CommanderSetup?> setups =
+            [
+                .. state.Seats.Select(seat => seat.Kind == SeatKind.Ai && seat.Commander is { } commander
+                    ? new CommanderSetup(load.KeyOf(seat.Id), commander.ModelId, commander.Effort, commander.Sort)
+                    : null),
+            ];
+            AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(load.FullDetail);
+            var request = new LocalMatchRequest([], state.Seed, null) { Commanders = setups, Models = load.Models, AutoStartAi = load.AutoStartAi, Detail = detail };
+            HostedMatch match = new(opened.Map, state, AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
+            SeatId? human = (state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive) ?? state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human))?.Id;
+            return await LaunchAsync(request, seats, match, opened.Database, opened.Handed, human).ConfigureAwait(false);
+        }
+        catch
+        {
+            await opened.DiscardAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Starts the session for a match whose state is known.</summary>
+    /// <remarks>
+    /// <para>Purpose: The part of a start and of a load that is the same: the commanders, the session, the connection and the object that owns them.</para>
+    /// <para>When to use: By <see cref="StartAsync"/> and <see cref="LoadAsync"/>.</para>
+    /// <para>Expected outcome: A running match. On failure the database is disposed.</para>
+    /// <para>Exceptions: Whatever the session's start throws.</para>
+    /// </remarks>
+    /// <param name="request">The commanders, the shelf and the planning switch.</param>
+    /// <param name="seats">The seats.</param>
+    /// <param name="match">The match.</param>
+    /// <param name="database">The match file.</param>
+    /// <param name="loadedHanded">The seats that a load handed over, or null when the match is new.</param>
+    /// <param name="humanSeat">The seat the person plays, or null.</param>
+    private static async Task<LocalMatch> LaunchAsync(LocalMatchRequest request, SeatList seats, HostedMatch match, MatchDatabase database, ImmutableArray<SeatId>? loadedHanded, SeatId? humanSeat)
+    {
         var stop = new CancellationTokenSource();
         var news = new CommanderNews();
         var board = new CommanderStatusBoard(news, TimeProvider.System);
         try
         {
             GameLog.Info("Match database: {0}", database.FilePath);
-            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats, board), WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats), Commanders = CommanderOptionsOf(request, seats, board) }, MatchRunner.CreateCommanderPool(), match, database);
+            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats, board), WaitsForObserver: true) { HostSeat = humanSeat, Commanders = CommanderOptionsOf(request, seats, board), IsLoaded = loadedHanded is not null, HandedSeats = loadedHanded ?? [], Detail = request.Detail }, MatchRunner.CreateCommanderPool(), match, database);
             InProcessConnection connection = InProcessConnection.Create();
             await session.AttachAsync(connection.HostEnd, stop.Token, true).ConfigureAwait(false);
-            return new LocalMatch(session, connection.ClientEnd, database, stop, news);
+            return new LocalMatch(session, connection.ClientEnd, database, stop, news, humanSeat);
         }
         catch
         {

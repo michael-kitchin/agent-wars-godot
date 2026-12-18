@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Recordings;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
@@ -37,6 +38,9 @@ internal sealed class PlaybackRunner
 
         /// <summary>The birth records of the units in the view.</summary>
         public ImmutableArray<UnitBirth> Births { get; init; } = [];
+
+        /// <summary>The sight lines that start the playback, empty for none.</summary>
+        public ImmutableArray<SightBeam> Sights { get; init; } = [];
 
         /// <summary>Whether this client may change the match's options in this view.</summary>
         public bool CanChangeOptions { get; init; }
@@ -144,10 +148,10 @@ internal sealed class PlaybackRunner
     {
         if (pending.Playback is { } playback && _onScreen is { } before && before.Viewer == pending.Viewer)
         {
-            PlaybackScript script = PlaybackScript.Create(before, pending.Board, playback);
+            PlaybackScript script = PlaybackScript.Create(before, pending.Board, playback, pending.Sights.IsDefaultOrEmpty ? null : new PlaybackExtras(pending.Sights, []));
             if (script.HasContent)
             {
-                _animation = new TurnAnimation(_map, _chips, script, before);
+                _animation = new TurnAnimation(_map, _chips, script, before, pending.Sights.IsDefaultOrEmpty ? null : SightLines.Of(pending.Sights));
                 _next = pending;
                 _changed(true, playback.TurnNumber);
                 return;

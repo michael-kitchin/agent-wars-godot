@@ -118,6 +118,10 @@ public sealed record BattleLaunchOptions
         {
             problems.Add("Bad option 'ai-only-battles'. It cannot be used with recording=. It is ignored.");
         }
+        else if (others.Contains("load"))
+        {
+            problems.Add("Bad option 'ai-only-battles'. It cannot be used with load=, because a saved match keeps its own battle settings. It is ignored.");
+        }
         else if (!others.Contains("match"))
         {
             problems.Add("Bad option 'ai-only-battles'. It needs match=<map>. It is ignored.");

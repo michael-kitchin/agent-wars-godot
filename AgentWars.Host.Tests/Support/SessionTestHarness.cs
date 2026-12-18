@@ -22,12 +22,12 @@ internal sealed class SessionTestHarness : IAsyncDisposable
 {
     /// <summary>The longest any test may take.</summary>
     /// <remarks>
-    /// <para>Purpose: Turns a hang into a failure.</para>
+    /// <para>Purpose: Turns a hang into a failure. It is far above the time any test needs, because a busy check machine can pause for many seconds.</para>
     /// <para>When to use: When the harness makes its cancellation source.</para>
-    /// <para>Expected outcome: Thirty seconds.</para>
+    /// <para>Expected outcome: Five minutes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly TimeSpan TestLimit = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan TestLimit = TimeSpan.FromMinutes(5);
 
     /// <summary>How long a cancelled session may take to stop.</summary>
     /// <remarks>
@@ -90,8 +90,10 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <param name="prepare">Changes the opening state before the session starts, or null to leave it.</param>
     /// <param name="waitsForObserver">True for a match that waits for an observer once no human plays.</param>
     /// <param name="hostSeat">The number of the seat whose holder may change the options, or none.</param>
+    /// <param name="isLoaded">Whether the session counts as one that was loaded from a match file.</param>
+    /// <param name="store">A store to use in place of <see cref="Store"/>, or null.</param>
     /// <param name="commanderDeadline">How long a commander may take, or null for a limit that should never pass. Give a short one only to test a commander that is late.</param>
-    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false, int? hostSeat = null)
+    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false, int? hostSeat = null, bool isLoaded = false, AgentWars.Core.Storage.IMatchStore? store = null)
     {
         Map = map;
         Seats = SeatsFor(seatCode);
@@ -100,7 +102,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, seed, random).State;
         Match = new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random);
-        Session = new HostSession(Seats, new SessionOptions(turnLimit, WaitsForObserver: waitsForObserver) { HostSeat = hostSeat is { } host ? new SeatId(host) : null }, pool, Match, Store);
+        Session = new HostSession(Seats, new SessionOptions(turnLimit, WaitsForObserver: waitsForObserver) { HostSeat = hostSeat is { } host ? new SeatId(host) : null, IsLoaded = isLoaded }, pool, Match, store ?? Store);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));

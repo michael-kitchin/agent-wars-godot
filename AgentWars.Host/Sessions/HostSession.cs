@@ -4,6 +4,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -12,6 +13,8 @@ using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Recording;
+using AgentWars.Host.Saving;
 using AgentWars.Host.Sessions.Battles;
 using AgentWars.Host.Transports;
 
@@ -51,7 +54,7 @@ public sealed class HostSession
     /// <para>Expected outcome: Two to six seats, fixed for the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly SeatList _seats;
+    private readonly SessionSeats _seating;
 
     /// <summary>Which client holds which seat.</summary>
     /// <remarks>
@@ -108,6 +111,15 @@ public sealed class HostSession
     /// <para>Expected outcome: Fixed for the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    private readonly SessionKeeper _keeper;
+
+    /// <summary>Where the match is written.</summary>
+    /// <remarks>
+    /// <para>Purpose: The loop waits here when its turns come faster than the disk takes them.</para>
+    /// <para>When to use: Only to wait. Every write goes through <see cref="_keeper"/>.</para>
+    /// <para>Expected outcome: The store of this match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly IMatchStore _store;
 
     /// <summary>The last turn of the match.</summary>
@@ -118,6 +130,24 @@ public sealed class HostSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly int _turnLimit;
+
+    /// <summary>Whether the match was over when it was loaded.</summary>
+    /// <remarks>
+    /// <para>Purpose: A finished match is shown and never played, written or consulted.</para>
+    /// <para>When to use: Read once, at the start of <see cref="RunAsync"/>.</para>
+    /// <para>Expected outcome: False for a new match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly bool _finished;
+
+    /// <summary>Whether the match came from a file, which the first record says.</summary>
+    private readonly bool _isLoaded;
+
+    /// <summary>Whether this run keeps full detail, which the first record says.</summary>
+    private readonly bool _fullDetail;
+
+    /// <summary>The seats that the load handed over, which the first record names.</summary>
+    private readonly System.Collections.Immutable.ImmutableArray<SeatId> _handed;
 
     /// <summary>Sends views, playbacks and the end of the match to the clients.</summary>
     /// <remarks>
@@ -198,17 +228,19 @@ public sealed class HostSession
     internal HostSession(SeatList seats, SessionOptions options, CommanderPool commanders, HostedMatch match, IMatchStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
-        _store = store;
         ArgumentNullException.ThrowIfNull(seats);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(commanders);
         ArgumentNullException.ThrowIfNull(match);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.TurnLimit, 1, nameof(options));
         GameLog.Debug("Creating a session of {0} turns for {1} seats", options.TurnLimit, seats.Seats.Length);
-        _seats = seats;
+        _seating = new SessionSeats(seats);
         _turnLimit = options.TurnLimit;
+        _finished = options.IsLoaded && match.IsEnded;
+        _isLoaded = options.IsLoaded;
+        _handed = options.HandedSeats;
         _time = options.Time;
-        _claims = new SeatClaims(seats);
+        _claims = new SeatClaims(_seating, seat => match.State.Seats.Any(row => row.Id == seat && row.IsActive));
         _match = match;
         var roster = new CommanderRoster(options.ModelSeats, options.Commanders.Setups, options.Commanders.Calls, options.Commanders.Mode, options.Commanders.PlanningOn, options.Commanders.Board);
         match.SetLedSeats(roster.LedSeats);
@@ -218,15 +250,20 @@ public sealed class HostSession
         }
 
         _consultations = new AiConsultations(commanders, match, _queue.PostAsync, roster, options.Time);
-        var optionRequests = new OptionRequests(match, options.HostSeat);
-        _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
-        _seatRequests = new SeatRequests(match);
         _battling = new BattleConsultations(match, roster, _queue.PostAsync, CommanderPool.ModelDeadline, options.Time);
-        _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests);
+        _store = store;
+        _keeper = new SessionKeeper(match, roster, _battling, store);
+        SessionRecording.Attach(_keeper, roster, options.Detail);
+        _fullDetail = options.Detail is not null;
+        SessionRestore.Apply(match, roster, _battling);
+        var optionRequests = new OptionRequests(match, options.HostSeat, _keeper);
+        _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
+        _seatRequests = new SeatRequests(match, _keeper);
+        _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests, _keeper);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Store = store, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
-        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle);
+        _cycle = new TurnCycle(new TurnCycleParts { Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
+        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, optionRequests, _keeper, options.IsLoaded) };
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -270,7 +307,7 @@ public sealed class HostSession
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<MatchState> RunAsync(CancellationToken cancellationToken)
     {
-        GameLog.Debug("Running a match of {0} turns for {1} seats", _turnLimit, _seats.Seats.Length);
+        GameLog.Debug("Running a match of {0} turns for {1} seats", _turnLimit, _seating.Current.Seats.Length);
         if (Interlocked.Exchange(ref _started, 1) == 1)
         {
             throw new InvalidOperationException("The session has already run.");
@@ -280,7 +317,14 @@ public sealed class HostSession
         bool endedNormally = false;
         try
         {
-            _store.Store(_match.State);
+            if (_finished)
+            {
+                MatchState shown = await ServeFinishedAsync(stop.Token).ConfigureAwait(false);
+                endedNormally = true;
+                return shown;
+            }
+
+            RecordStart();
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
             _cycle.StartConsultations(stop.Token);
@@ -288,6 +332,8 @@ public sealed class HostSession
             {
                 // A battle whose parties all commit at once, as between scripted seats in the console, plays beat after beat without reading an event, so the loop checks for the stop itself.
                 stop.Token.ThrowIfCancellationRequested();
+                // A match that plays faster than the disk writes would run far ahead of its file, and lose those turns if the program stopped.
+                await _store.WaitForRoomAsync(stop.Token).ConfigureAwait(false);
                 if (_cycle.Resume(stop.Token))
                 {
                     continue;
@@ -330,6 +376,73 @@ public sealed class HostSession
     /// </remarks>
     public CommanderControls Commanders { get; }
 
+    /// <summary>Shows the result of a match that was over when it was loaded.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the queue until one client has claimed a seat or asked to observe, sends it its view and the end of the match, and returns. Nothing is written and no consultation starts.</para>
+    /// <para>When to use: By <see cref="RunAsync"/> for a finished loaded match.</para>
+    /// <para>Expected outcome: The state of the match. Every other request is refused as stale, so nothing changes the match.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the session is stopped first.</para>
+    /// </remarks>
+    /// <param name="stop">Stops the wait.</param>
+    private async Task<MatchState> ServeFinishedAsync(CancellationToken stop)
+    {
+        GameLog.Info("The loaded match is over on turn {0}, so it is only shown", _match.State.TurnNumber);
+        foreach (MatchSeat seat in _match.State.Seats)
+        {
+            // As after the last turn of a played match, no seat is shown as planning.
+            _cycle.Commitments.Commit(seat.Id, OrderSet.Empty);
+        }
+
+        while (true)
+        {
+            SessionEvent next = await _queue.ReadAsync(stop).ConfigureAwait(false);
+            switch (next)
+            {
+                case RequestReceived { Request: ClaimSeatRequest or ObserveRequest } received:
+                    _requests.Handle(received.Client, received.Request);
+                    if (_claims.SeatOf(received.Client) is not null || _observers.Contains(received.Client))
+                    {
+                        _feed.Flush();
+                        _broadcast.SendEnd();
+                        return _match.State;
+                    }
+
+                    break;
+                case RequestReceived refused:
+                    refused.Client.Send(new RequestRejected(RejectionReason.StaleTurn, "The match is over."));
+                    break;
+                case ClientAttached or ClientDropped:
+                    await HandleAsync(next).ConfigureAwait(false);
+                    break;
+                default:
+                    // A command for a commander would start a consultation or write the file, and a finished match does neither.
+                    GameLog.Debug("Ignored a {0}, because the match is over", next.GetType().Name);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Writes the first step of the file: the start of a new match, or the load of a saved one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says which build and map wrote the file. A new match gets its first frame. A load gets a frame only when the load handed seats over, because only then did it change the state.</para>
+    /// <para>When to use: Once, before the first consultation.</para>
+    /// <para>Expected outcome: One <c>match_started</c> or <c>match_loaded</c> event in the first step.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void RecordStart()
+    {
+        var facts = new MatchStartedFacts(typeof(HostSession).Assembly.GetName().Version?.ToString() ?? "unknown", _match.Map.Profile.Id, _fullDetail, [.. _handed.Select(seat => seat.Number)]);
+        var step = AgentWars.Core.Storage.Records.StepKey.Of(_match.State);
+        _keeper.Recorder.Add(step, _isLoaded ? RecordTypes.MatchLoaded : RecordTypes.MatchStarted, null, facts);
+        if (!_isLoaded || !_handed.IsEmpty)
+        {
+            _keeper.KeepStep();
+            return;
+        }
+
+        _keeper.Keep();
+    }
+
     /// <summary>Stops one commander's consultation.</summary>
     /// <remarks>
     /// <para>Purpose: The Stop of one AI seat's commander. The seat's standing orders run and the others' calls go on.</para>
@@ -360,10 +473,14 @@ public sealed class HostSession
                 MatchState before = _match.State;
                 _requests.Handle(received.Client, received.Request);
 
-                // A battle's start, its slot edits and its end come from requests and are written as they happen.
+                // A battle's start, its slot edits and its end come from requests and are written as they happen, and so is every change that a person or the host made.
                 if (!ReferenceEquals(before, _match.State) && (before.Battle is not null || _match.State.Battle is not null))
                 {
-                    _store.Store(_match.State);
+                    _keeper.Keep();
+                }
+                else
+                {
+                    _keeper.KeepIfChanged();
                 }
 
                 break;
@@ -393,6 +510,21 @@ public sealed class HostSession
                 if (_commanderEvents.Handle(command, _cycle.Commitments))
                 {
                     _cycle.SendViews();
+                }
+
+                // A change of a commander's model, effort or provider is part of what a load brings back.
+                if (command is PlanningStarted)
+                {
+                    _battling.ResumePlanning();
+                }
+
+                if (command is CommanderChanged)
+                {
+                    _keeper.Keep();
+                }
+                else
+                {
+                    _keeper.KeepIfChanged();
                 }
 
                 break;
