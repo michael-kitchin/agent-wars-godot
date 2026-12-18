@@ -105,7 +105,10 @@ public sealed class MatchRunnerTests
         RunnerOptions host = RunnerOptions.Parse(["host", "--seats", "human,human,ai", "--turns", "3", "--map", "western_europe", "--matches", folder.Path, "--port", portText]);
         RunnerOptions join = RunnerOptions.Parse(["join", "--seat", "2", "--port", portText]);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        // Only a net for a hang. The host loads the map and then the joiner loads it again, one after the other, and each load
+        // took 4 to 18 seconds on a machine that other builds kept busy, while the three turns took about three. Timings of a
+        // busy machine showed no stuck session, so the limit is far above the longest honest run.
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
 
         int[] turns = await Task.WhenAll(MatchRunner.RunAsync(host, limit.Token), MatchRunner.RunAsync(join, limit.Token));
 

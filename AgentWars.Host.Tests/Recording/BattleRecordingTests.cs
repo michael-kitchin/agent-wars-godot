@@ -1,5 +1,8 @@
 using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Battles.Start;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Terrain;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
@@ -141,5 +144,62 @@ public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFix
         int[] after = [.. second.Store.Steps.SelectMany(step => step.Records).Where(record => record.Type == RecordTypes.TacticalResolution).Select(record => record.Step.Beat)];
         Assert.Equal(before.Max() + 1, after.Min());
         Assert.Equal(stored.Battle!.Beat, resumed.View.Beat);
+    }
+
+    /// <summary>A held turn with two chosen battles records the turn, then each battle in turn, then one frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the events of the turn come first, that each battle is closed before the next one starts, and that the frame of the next turn comes once and last.</para>
+    /// <para>When to use: Run it after a change to the recorder or to the turn's battle loop.</para>
+    /// <para>Expected outcome: The turn's events, then two starts and two ends alternating, and the frame of turn 2 as the last step.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AHeldTurnWithTwoChosenBattlesRecordsTheTurnThenEachBattleInOrder()
+    {
+        var againstAi = new BattleSettings(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
+        HexCell near = BattleScenes.Hex(maps.Map);
+        HexCell far = default;
+        await using var harness = new SessionTestHarness(maps.Map, "HAH", turnLimit: 3, prepare: opening =>
+        {
+            MatchState first = BattleScenes.Contested(maps.Map, opening, againstAi, 1, 2);
+            // A battle that is offered when the turn resolves needs a hex where the battle can be placed, and not every hex has room.
+            HexCell[] candidates = [.. maps.Map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Plains && hex.Cell != near).Select(hex => hex.Cell).Order()];
+            far = candidates.First(cell => BattleStart.Place(maps.Map, BattleScenes.ContestedOn(first, cell, 3, 2), cell, new BattleId("probe"), new SeededRandomSources(), true).Battle is not null);
+            return BattleScenes.ContestedOn(first, far, 3, 2);
+        });
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient third = await harness.ConnectSeatedClientAsync(3);
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await third.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        // Each asked human chooses one hex. The chosen battles are fought one after the other once every human has answered.
+        await first.WaitForAsync<BattleOfferUpdate>(_ => true);
+        await first.SendAsync(new BattleChoiceRequest(1, near));
+        await third.WaitForAsync<BattleOfferUpdate>(_ => true);
+        await third.SendAsync(new BattleChoiceRequest(1, far));
+        foreach ((TestClient fighter, HexCell hex) in new[] { (first, near), (third, far) })
+        {
+            await harness.WaitUntilAsync(() => harness.Match.State.Battle?.Hex == hex);
+            await fighter.WaitForAsync<BattleUpdate>(update => update.View is not null);
+            await fighter.SendAsync(new ExitBattleRequest());
+            await harness.WaitUntilAsync(() => harness.Match.State.Battle?.Hex != hex);
+        }
+
+        await harness.WaitUntilAsync(() => harness.Match.State.TurnNumber == 2 && harness.Match.State.Battle is null);
+        string[] types = [.. harness.Store.Steps.SelectMany(step => step.Records).Select(record => record.Type)];
+        int resolution = Array.IndexOf(types, RecordTypes.StrategicResolution);
+        int[] starts = [.. types.Select((type, index) => (type, index)).Where(row => row.type == RecordTypes.BattleStarted).Select(row => row.index)];
+        int[] ends = [.. types.Select((type, index) => (type, index)).Where(row => row.type == RecordTypes.BattleEnded).Select(row => row.index)];
+
+        Assert.True(resolution >= 0 && resolution < starts[0], "The turn's events come before the first battle.");
+        Assert.Equal(2, starts.Length);
+        Assert.Equal(2, ends.Length);
+        Assert.True(starts[0] < ends[0] && ends[0] < starts[1] && starts[1] < ends[1], "Each battle is closed before the next one starts.");
+        HexCell[] hexes = [.. harness.Store.Steps.SelectMany(step => step.Records).Where(record => record.Type == RecordTypes.BattleStarted).Select(record => ((BattleStartedFacts)record.Payload).Hex)];
+        Assert.Equal([near, far], hexes);
+        MatchStep last = harness.Store.Steps[^1];
+        Assert.True(last.WithFrame);
+        Assert.Equal(2, last.State.TurnNumber);
+        Assert.Null(StepKey.Of(last.State).Battle);
+        Assert.Single(harness.Store.Steps, step => step.WithFrame && StepKey.Of(step.State) == StepKey.Of(last.State));
     }
 }

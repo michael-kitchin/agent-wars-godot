@@ -149,4 +149,36 @@ public sealed class HostSessionSightCueTests(MapFixture maps) : IClassFixture<Ma
         Assert.False(decodedRequest.SightCues);
         Assert.Null(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(request with { SightCues = null })) is ChangeOptionsRequest { SightCues: { } kept } ? kept : null);
     }
+
+    /// <summary>The lines of a turn that is held for battle offers reach the observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a turn that stops to offer an AI-only battle still sends its lines, and that they are not lost to the battle that follows.</para>
+    /// <para>When to use: Run it after a change to the broadcast or to the turn's hold for battles.</para>
+    /// <para>Expected outcome: The observer's turn report holds lines, and the offer for the contested hex comes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheLinesOfATurnHeldForBattleOffersReachTheObserver()
+    {
+        var battles = new AgentWars.Core.Battles.BattleSettings(AgentWars.Core.Battles.AiOnlyBattles.Balanced, 30, AgentWars.Core.Battles.HumanBattles.Off);
+        await using var harness = new SessionTestHarness(maps.Map, "AAA", turnLimit: 3, waitsForObserver: true, prepare: opening =>
+        {
+            MatchState staged = Staged(opening) with { Settings = Staged(opening).Settings with { Battles = battles } };
+            // The contested hex must hold only the two sides, and have room for a battle.
+            HexCell hex = maps.Map.Hexes.Values.Where(info => info.Terrain == TerrainKind.Plains && staged.Units.All(unit => unit.Cell != info.Cell)).Select(info => info.Cell).Order()
+                .First(cell => AgentWars.Core.Battles.Start.BattleStart.Place(maps.Map, AgentWars.Host.Tests.Sessions.Battles.BattleScenes.ContestedOn(staged, cell, 1, 2), cell, new AgentWars.Core.Battles.BattleId("probe"), new AgentWars.Core.Randomness.SeededRandomSources(), true).Battle is not null);
+            return AgentWars.Host.Tests.Sessions.Battles.BattleScenes.ContestedOn(staged, hex, 1, 2);
+        });
+        TestClient observer = await harness.ConnectLocalClientAsync();
+        await observer.SendAsync(new ObserveRequest(null));
+        await observer.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        BattleOfferUpdate offer = await observer.WaitForAsync<BattleOfferUpdate>(_ => true);
+        await observer.SendAsync(new BattleChoiceRequest(1, offer.Offered[0].Hex));
+        await observer.WaitForAsync<BattleUpdate>(update => update.View?.Beat == 1);
+        await observer.SendAsync(new ExitBattleRequest());
+        TurnPlayed played = await observer.WaitForAsync<TurnPlayed>(_ => true);
+
+        Assert.NotEmpty(played.Sights);
+        Assert.Equal(1, played.Playback.TurnNumber);
+    }
 }

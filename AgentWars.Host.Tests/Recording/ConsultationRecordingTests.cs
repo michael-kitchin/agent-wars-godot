@@ -122,4 +122,36 @@ public sealed class ConsultationRecordingTests(MapFixture maps) : IClassFixture<
         ConsultSummary summary = Assert.Single(Summaries(harness.Store), candidate => candidate.Kind == ConsultKind.Orders);
         Assert.Equal("Cancelled", summary.End.Outcome);
     }
+
+    /// <summary>A run that passes its deadline leaves one summary.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a run that the pool stopped for taking too long is still reported once, with no text.</para>
+    /// <para>When to use: Run it after a change to the pool's deadline or to the model commander.</para>
+    /// <para>Expected outcome: One summary for the seat, ended without finishing, and no provider words in any payload. The clock is moved by hand, so no real time passes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ARunThatPassesItsDeadlineLeavesOneSummary()
+    {
+        var clock = new AgentWars.Core.Tests.Support.ManualTimeProvider();
+        var calls = new FakeModelCalls(async (_, _, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return ChatResult.Failure("unreachable", 500);
+        });
+        await using var harness = new ModelSessionHarness(maps.Map, "HHA", calls, new ModelSessionSetup { Time = clock });
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+        await harness.WaitUntilAsync(() => calls.Calls >= 1);
+        await harness.WaitUntilAsync(() => clock.WaitingTimers > 0);
+
+        clock.Advance(AgentWars.Core.Commanders.CommanderPool.ModelDeadline + TimeSpan.FromSeconds(1));
+        await ReadyBothAsync(first, second);
+        await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
+
+        ConsultSummary summary = Assert.Single(Summaries(harness.Store), candidate => candidate.Kind == ConsultKind.Orders);
+        Assert.Equal(new SeatId(3), summary.Seat);
+        Assert.NotEqual("Finished", summary.End.Outcome);
+        Assert.DoesNotContain("unreachable", AllPayloads(harness.Store), StringComparison.Ordinal);
+    }
 }
