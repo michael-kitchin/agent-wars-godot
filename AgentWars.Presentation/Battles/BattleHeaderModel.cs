@@ -51,7 +51,7 @@ public sealed record BattleHeaderModel(
     /// <para>Expected outcome: The observer's sentence, or <see cref="Tooltips.BattleControlTips.HumanExit"/> for a party.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public string ExitTip { get; init; } = Tooltips.ControlTips.Text(Tooltips.ControlTipKind.ExitBattle);
+    public string ExitTip { get; init; } = Tooltips.BattleControlTips.ObserverExit;
 
     /// <summary>The caption of the force bar.</summary>
     public const string ForceBarCaption = "Sub-units in battle";
@@ -110,7 +110,7 @@ public sealed record BattleHeaderModel(
             input.OpposingCount.ToString("N0", CultureInfo.InvariantCulture),
             total == 0 ? 0.5 : (double)input.LeadCount / total)
         {
-            ExitTip = input.IsParty ? Tooltips.BattleControlTips.HumanExit : Tooltips.ControlTips.Text(Tooltips.ControlTipKind.ExitBattle),
+            ExitTip = input.IsParty ? Tooltips.BattleControlTips.HumanExit : Tooltips.BattleControlTips.ObserverExit,
         };
     }
 }

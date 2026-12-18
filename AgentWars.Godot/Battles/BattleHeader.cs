@@ -94,7 +94,7 @@ internal sealed partial class BattleHeader : HBoxContainer
         }
 
         _exit.AddThemeStyleboxOverride("hover", ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, 12, 0));
-        _exit.SetTip(ControlTipKind.ExitBattle);
+        _exit.SetTip(BattleControlTips.ObserverExit);
         _exit.Pressed += () => ExitPressed?.Invoke();
         _exitBlock.AddChild(_exit);
         AddChild(_exitBlock);
@@ -176,5 +176,5 @@ internal sealed partial class BattleHeader : HBoxContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="party">Whether the client is a party of the battle.</param>
-    public void SetParty(bool party) => _exit.SetTip(party ? ControlTipKind.HumanExitBattle : ControlTipKind.ExitBattle);
+    public void SetParty(bool party) => _exit.SetTip(party ? BattleControlTips.HumanExit : BattleControlTips.ObserverExit);
 }

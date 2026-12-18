@@ -64,7 +64,8 @@ public sealed class BattleHeaderFactsTests
         Assert.Equal((4, true, true, 2, 3, 1), (input.Beat, input.Playing, input.AiOnly, input.QuietStreak, input.LeadCount, input.OpposingCount));
         Assert.Equal(world.Settings.Battles.BeatLimit, input.BeatLimit);
         Assert.Equal((BattleSamples.Lead, BattleSamples.Opposing), (input.Lead, input.Opposing));
-        Assert.Null(input.Code);
+        Assert.Equal(HexCodes.For(map)[BattleSamples.Hex], input.Code);
+        Assert.Equal($"Battle at ({input.Code})", BattleHeaderModel.Create(input).Title);
     }
 
     /// <summary>A Neutral garrison and a battle with a human change the facts.</summary>

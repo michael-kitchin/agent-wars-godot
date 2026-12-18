@@ -1,5 +1,6 @@
 using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Briefings;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -63,7 +64,7 @@ public static class BattleHeaderFacts
         bool swap = party && view.Opposing.Seat == yours;
         (Owner lead, Owner opposing) = swap ? (view.Opposing, view.Lead) : (view.Lead, view.Opposing);
         return new BattleHeaderInput(
-            null,
+            MapCodes.For(map).TryCode(view.Hex),
             map.Places.TryGetValue(view.Hex, out HexPlace? place) ? place.CaptionText : string.Empty,
             moment.Beat,
             world.Settings.Battles.BeatLimit,

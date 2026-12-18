@@ -66,4 +66,4 @@ None.
 
 ## Code Entry Points
 
-`TipTiming`, `TipPlacement`, `TipText`, `ControlTips` and `ControlTipKind` in `AgentWars.Presentation/Tooltips`; `TooltipLayer` and the `SetTip` extension of `ControlTip` in `AgentWars.Godot/Chrome`.
+`TipTiming`, `TipPlacement`, `TipText`, `ControlTips`, `ControlTipKind` and `BattleControlTips` in `AgentWars.Presentation/Tooltips`; `TooltipLayer` and the `SetTip` extension of `ControlTip` in `AgentWars.Godot/Chrome`.

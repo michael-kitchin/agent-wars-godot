@@ -46,7 +46,7 @@ public sealed class BattleTooltipTests(MapFixture maps)
         string token = TextOf(BattleHexTooltip.Build(planning, empty,
             _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null)))!);
 
-        Assert.StartsWith($"({planning.Context.Area.TryCode(bare)})", plain, StringComparison.Ordinal);
+        Assert.StartsWith($"({HexCodes.For(map)[planning.Battle.Hex]}.{planning.Context.Area.TryCode(bare)})", plain, StringComparison.Ordinal);
         Assert.Contains("Terrain:", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("Control", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("Production", plain, StringComparison.Ordinal);
@@ -82,10 +82,12 @@ public sealed class BattleTooltipTests(MapFixture maps)
         string rubble = TextOf(BattleHexTooltip.Build(planning, second.Cell)!);
 
         Assert.Contains("Features: Airport, Road", urban, StringComparison.Ordinal);
+        Assert.Contains("Effects: All Range, All Movement, Ground & Naval Cover", urban, StringComparison.Ordinal);
         Assert.Matches(@"Terrain: \w+, Urban", urban);
         Assert.Contains("Features: Seaport", rubble, StringComparison.Ordinal);
         Assert.Matches(@"Terrain: \w+, Rubble", rubble);
         Assert.DoesNotContain("Urban", rubble, StringComparison.Ordinal);
+        Assert.Contains("Effects: All Movement, All Range, Ground & Naval Cover", rubble, StringComparison.Ordinal);
     }
 
     /// <summary>A shot in range shows the enemy roster and the odds an AI commander reads, and one out of range is blocked.</summary>

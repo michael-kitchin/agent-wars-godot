@@ -361,10 +361,10 @@ internal static class ChromeIcons
         return texture;
     }
 
-    /// <summary>The picture of a radio mark in a menu.</summary>
+    /// <summary>The picture of a radio mark in a menu or a list.</summary>
     /// <remarks>
-    /// <para>Purpose: The built-in radio marks nearly vanish on the dark menus. This one is a light ring, with a gold dot when chosen.</para>
-    /// <para>When to use: As the radio icons of the theme's popup menu.</para>
+    /// <para>Purpose: The built-in radio marks nearly vanish on the dark menus and panels. This one is a light ring, with a gold dot when chosen.</para>
+    /// <para>When to use: As the radio icons of the theme's popup menu and of check boxes in a group.</para>
     /// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

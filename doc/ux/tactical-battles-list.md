@@ -16,6 +16,7 @@ It opens when the host offers the player's seat battles after the turn's movemen
 - One row for each offered hex: a radio button, the hex's code in parentheses, the player's units there under "Yours" (a dash when there are none), and the enemy under "Enemy": a color dot, the enemy's name, and a summary of its units. A Neutral garrison reads "{summary}, defends in place". An empty summary shows a dash. The sides stand in the order of the offer, seats first and Neutral last.
 - When the offer has hexes that cannot be fought, a second part under the rows: the heading "Resolve on the world map this turn" and one line for each hex: "Three sides: you, {A}, {B}" for the player and two or more others, "{own name} vs {B}" for the player and one other side whose battle could not be placed, and "{A} vs {B}" for only other sides, joined with " vs " for more than two. Each named side has its color dot before its name, and "you" has none.
 - Fight and Ignore, each with the reference's tip ([control-tooltips.md](control-tooltips.md)). Fight is disabled until a row is picked.
+- A list that is too long for the window scrolls between the title and the buttons, which stay in place. The focused radio has an outline, and the list scrolls to keep it in sight.
 - Both sides' units come from the offer only, because the view at that moment shows positions from before the turn. The offer names a side by its home's display name, so the client finds the owner for the dot by matching that name with the homes of the view's seats, and shows the name as the rest of the client does, a nickname included.
 
 ## Inputs and Responses
@@ -66,7 +67,7 @@ The host offers one human at a time in seat order. A seat that has no offer open
 
 ## Known Deviations
 
-- **The list is drawn with the client's own dialog parts.** The reference loads each hex's tooltip into its second column. The port shows the hex's code only. The panel also stands in the middle of the window and not of the visible map, and a long list does not scroll.
+- **The list is drawn with the client's own dialog parts.** The reference loads each hex's tooltip into its second column. The port shows the hex's code only. The panel also stands in the middle of the window and not of the visible map. In a long list the world-map lines scroll together with the rows, where the reference scrolls only the table.
 - **An observer never sees the list.** The reference opens it for an observer whose checkbox is off, with the one chosen hex picked. Here the observer's client answers with that hex at once, because the host offers only that one and the choice of a mode already asked for it.
 - **The turn plays on the world map before the battle opens,** where the reference opens it at once ([modes-and-transitions.md](modes-and-transitions.md)).
 

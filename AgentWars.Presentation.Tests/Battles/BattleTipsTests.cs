@@ -21,8 +21,8 @@ public sealed class BattleTipsTests
     [Fact]
     public void TheOkTipsAreTheReferences()
     {
-        Assert.Equal("Close this result and return to the world map. The next turn does not start until you press Ready.", ControlTips.Text(ControlTipKind.BattleResultOk));
-        Assert.Equal("Close this result now and return to the world map. The next turn starts then if \"Start the next turn when every commander is ready\" is checked.", ControlTips.Text(ControlTipKind.BattleResultTimedOk));
+        Assert.Equal("Close this result and return to the world map. The next turn does not start until you press Ready.", BattleControlTips.ResultOk);
+        Assert.Equal("Close this result now and return to the world map. The next turn starts then if \"Start the next turn when every commander is ready\" is checked.", BattleControlTips.ResultTimedOk);
     }
 
     /// <summary>Exit Battle and the force bar leave out what an observer cannot use.</summary>
@@ -35,7 +35,7 @@ public sealed class BattleTipsTests
     [Fact]
     public void ExitAndForceBarAreWordedForAnObserver()
     {
-        Assert.DoesNotContain("orders", ControlTips.Text(ControlTipKind.ExitBattle), StringComparison.Ordinal);
-        Assert.DoesNotContain("exact", ControlTips.Text(ControlTipKind.BattleForceBar), StringComparison.Ordinal);
+        Assert.DoesNotContain("orders", BattleControlTips.ObserverExit, StringComparison.Ordinal);
+        Assert.DoesNotContain("exact", BattleControlTips.ForceBar, StringComparison.Ordinal);
     }
 }

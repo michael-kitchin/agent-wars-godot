@@ -1,10 +1,10 @@
 namespace AgentWars.Presentation.Tooltips;
 
-/// <summary>The control tips of the parts of a battle that only a player who fights it sees.</summary>
+/// <summary>The control tips of a battle's parts.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the reference's sentences for Exit Battle, the result dialog's button, the tactical entry marker, Fight and Ignore. They live apart from <see cref="ControlTips"/> because its kind list is already long.</para>
-/// <para>When to use: When a control of a human battle, the battles list or a battle marker sets its tip.</para>
-/// <para>Expected outcome: Constants, word for word from the reference's <c>controlTooltipText.ts</c>.</para>
+/// <para>Purpose: Holds the reference's sentences for Exit Battle, the result dialog's buttons, the force bar, the tactical entry marker, Fight and Ignore. They live apart from <see cref="ControlTips"/> because its kind list is already long.</para>
+/// <para>When to use: When a control of the battle screen, the battles list or a battle marker sets its tip.</para>
+/// <para>Expected outcome: Constants, word for word from the reference's <c>controlTooltipText.ts</c> unless a constant says otherwise.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class BattleControlTips
@@ -26,6 +26,42 @@ public static class BattleControlTips
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const string AnnihilationExit = "Close this result and leave the battle. The world-map turn then plays, as it does when you exit during the fight.";
+
+    /// <summary>The tip of the header's Exit Battle for an observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's sentence without its words on world-map orders, which an observer has none of.</para>
+    /// <para>When to use: On the header's Exit button when this client does not fight the battle.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string ObserverExit = "Leave the battle and return to the world map. The button does nothing while a battle turn is resolving or playing back.";
+
+    /// <summary>The tip of the Ok button of a result that waits for a click.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence.</para>
+    /// <para>When to use: On the result dialog of a battle between AI sides.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string ResultOk = "Close this result and return to the world map. The next turn does not start until you press Ready.";
+
+    /// <summary>The tip of the Ok button of a timed result.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence.</para>
+    /// <para>When to use: On the result dialog of a battle between AI sides, when a timer also closes it.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string ResultTimedOk = "Close this result now and return to the world map. The next turn starts then if \"Start the next turn when every commander is ready\" is checked.";
+
+    /// <summary>The tip of the battle header's force bar.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's sentence with its claim about fog of war left out, because a side with fog counts only the sub-units that it sees.</para>
+    /// <para>When to use: On the force bar.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string ForceBar = "Sub-units each side has in this battle, counting any carried by a ship. A side that does not see every sub-unit counts only those it sees.";
 
     /// <summary>The tip of a battle marker on the map.</summary>
     /// <remarks>

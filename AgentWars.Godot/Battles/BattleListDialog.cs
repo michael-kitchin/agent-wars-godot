@@ -16,6 +16,15 @@ namespace AgentWars.Godot.Battles;
 /// </remarks>
 internal sealed partial class BattleListDialog : ModalDialog
 {
+    /// <summary>The space kept free above and below the panel, in pixels, as in the reference.</summary>
+    private const float Inset = 12f;
+
+    /// <summary>The least height of the rows in pixels, so that a small window still shows one.</summary>
+    private const float LeastRows = 60f;
+
+    /// <summary>The space left of the radios in pixels, so that the scrolled area does not cut the focus outline.</summary>
+    private const int FocusRoom = 4;
+
     private readonly Label _title = Heading();
 
     private readonly Label _intro = Copy();
@@ -23,6 +32,10 @@ internal sealed partial class BattleListDialog : ModalDialog
     private readonly GridContainer _table = new() { Columns = 4 };
 
     private readonly VBoxContainer _world = new();
+
+    private readonly VBoxContainer _rows = new();
+
+    private readonly ScrollContainer _scroll = new() { Name = "BattleRows", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
 
     private readonly Button _fight = DialogButton("Fight", "Fight");
 
@@ -46,8 +59,14 @@ internal sealed partial class BattleListDialog : ModalDialog
         _table.AddThemeConstantOverride("v_separation", 6);
         Body.AddChild(_title);
         Body.AddChild(_intro);
-        Body.AddChild(_table);
-        Body.AddChild(_world);
+        _rows.AddThemeConstantOverride("separation", 16);
+        _rows.AddChild(_table);
+        _rows.AddChild(_world);
+        var room = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        room.AddThemeConstantOverride("margin_left", FocusRoom);
+        room.AddChild(_rows);
+        _scroll.AddChild(room);
+        Body.AddChild(_scroll);
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
         row.AddThemeConstantOverride("separation", 8);
         row.AddChild(_fight);
@@ -98,11 +117,17 @@ internal sealed partial class BattleListDialog : ModalDialog
             _table.AddChild(new Label { Text = head });
         }
 
+        // The theme draws no focus on check boxes, and the keyboard needs to see which row it is on.
+        var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = ChromeTheme.ToColor(ChromeColors.ButtonBorder) };
+        focus.SetBorderWidthAll(1);
+        focus.SetCornerRadiusAll(2);
+        focus.SetExpandMarginAll(FocusRoom - 1f);
         var group = new ButtonGroup();
         CheckBox? first = null;
         foreach (BattleListRow row in model.Rows)
         {
-            var radio = new CheckBox { ButtonGroup = group, FocusMode = FocusModeEnum.All };
+            var radio = new CheckBox { ButtonGroup = group, FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            radio.AddThemeStyleboxOverride("focus", focus);
             radio.Toggled += on =>
             {
                 if (on)
@@ -128,10 +153,52 @@ internal sealed partial class BattleListDialog : ModalDialog
         }
 
         _fight.Disabled = true;
+        _world.Visible = model.WorldMapHeading is not null;
         Open();
+        FitRows();
+        _scroll.ScrollVertical = 0;
 
         // The first row has the focus as in the reference, so that Enter or Space cannot ignore the list by accident.
+        // Following it here would scroll the headings away, because the rows are not laid out yet.
+        _scroll.FollowFocus = false;
         ((Control?)first ?? _ignore).GrabFocus();
+        _scroll.FollowFocus = true;
+    }
+
+    /// <summary>Keeps the panel inside the window.</summary>
+    /// <remarks>
+    /// <para>Purpose: The window can change its size while the list is open, and the rows of an earlier list leave only at the end of a frame.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: The rows have the right height while the list is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (Visible)
+        {
+            FitRows();
+        }
+    }
+
+    /// <summary>Gives the rows the height that the window leaves them.</summary>
+    /// <remarks>
+    /// <para>Purpose: As in the reference, the panel is as tall as its content up to the window's height, and only the rows scroll past that, so that Fight and Ignore can always be reached.</para>
+    /// <para>When to use: When the list opens and in each frame while it is open.</para>
+    /// <para>Expected outcome: The rows show in full when they fit, and scroll when they do not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void FitRows()
+    {
+        float content = _rows.GetCombinedMinimumSize().Y;
+
+        // The panel without its rows: the margins, the title, the intro and the buttons.
+        float others = Body.GetParent<Control>().GetCombinedMinimumSize().Y - _scroll.GetCombinedMinimumSize().Y;
+        float wanted = Math.Max(Math.Min(content, Size.Y - (2f * Inset) - others), LeastRows);
+        if (!Mathf.IsEqualApprox(_scroll.CustomMinimumSize.Y, wanted))
+        {
+            _scroll.CustomMinimumSize = new Vector2(0f, wanted);
+        }
     }
 
     /// <summary>Builds the Enemy cell: the owner's colored dot, the name and the unit summary.</summary>

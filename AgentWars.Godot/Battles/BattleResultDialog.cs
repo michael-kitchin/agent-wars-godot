@@ -58,7 +58,7 @@ internal sealed partial class BattleResultDialog : ModalDialog
         _copy.Text = sentence;
         _summary.Visible = false;
         _ok.Text = "Ok";
-        _ok.SetTip(timed ? ControlTipKind.BattleResultTimedOk : ControlTipKind.BattleResultOk);
+        _ok.SetTip(timed ? BattleControlTips.ResultTimedOk : BattleControlTips.ResultOk);
         Open();
         _ok.GrabFocus();
     }
@@ -78,7 +78,7 @@ internal sealed partial class BattleResultDialog : ModalDialog
         _summary.Text = summary;
         _summary.Visible = summary.Length > 0;
         _ok.Text = "Exit Battle";
-        _ok.SetTip(ControlTipKind.BattleResultExit);
+        _ok.SetTip(BattleControlTips.AnnihilationExit);
         Open();
         _ok.GrabFocus();
     }

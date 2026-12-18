@@ -33,6 +33,9 @@ internal sealed class BattleEntry : IDisposable
 
     private ImmutableArray<HexCell> _hexes = [];
 
+    /// <summary>The contested hexes of the newest world view, or null until they are worked out. They need the whole board, so they are worked out once for each view and not in each frame.</summary>
+    private ImmutableArray<HexCell>? _contested;
+
     private bool _shown;
 
     private bool _starting;
@@ -70,7 +73,11 @@ internal sealed class BattleEntry : IDisposable
     /// <para>Expected outcome: The markers are rebuilt on the next frame.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Changed() => _shown = false;
+    public void Changed()
+    {
+        _shown = false;
+        _contested = null;
+    }
 
     /// <summary>Shows or hides the markers as the world and the camera change.</summary>
     /// <remarks>
@@ -83,7 +90,7 @@ internal sealed class BattleEntry : IDisposable
     {
         bool zoomed = BuildMarkers.ZoomShown(_parts.World.Rig.Pose.Distance, _parts.World.Rig.OpeningDistance);
         bool blocked = _world.Observing || _world.InBattle || _active() || _parts.WorldBusy() || !zoomed;
-        ImmutableArray<HexCell> wanted = blocked || _world.View is not { } view ? [] : MarkersOf(view);
+        ImmutableArray<HexCell> wanted = blocked || _world.View is not { } view ? [] : _contested ??= MarkersOf(view);
         if (_shown && wanted.SequenceEqual(_hexes))
         {
             return;

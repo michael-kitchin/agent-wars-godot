@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Fire;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Briefings;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Views;
@@ -11,7 +12,7 @@ namespace AgentWars.Presentation.Battles.Planning;
 
 /// <summary>Builds the tooltip of a hex inside a battle.</summary>
 /// <remarks>
-/// <para>Purpose: Names the hex with its battle code, then Features (Airport, Seaport, Road, Rail), Terrain (with Urban, Rubble or Fortified urban after the kind), Weather and Effects. A hex that holds exactly one unit adds that unit's Unit, DOB and Mercenary lines and its Bonuses. A battle's hex has no Control, Production or Tech line.</para>
+/// <para>Purpose: Names the cell with the code of the battle's hex and its own, as in <c>(E8.AB)</c>, then Features (Airport, Seaport, Road, Rail), Terrain (with Urban, Rubble or Fortified urban after the kind), Weather and Effects. A hex that holds exactly one unit adds that unit's Unit, DOB and Mercenary lines and its Bonuses. A battle's hex has no Control, Production or Tech line.</para>
 /// <para>When to use: When the pointer rests on a hex of the battle and no order tip replaces it.</para>
 /// <para>Expected outcome: The tip, or null when the hex is outside the battle.</para>
 /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null planning.</para>
@@ -40,15 +41,15 @@ public static class BattleHexTooltip
         TerrainKind kind = planning.Context.Terrain.KindAt(cell);
         List<ImmutableArray<TipRun>> lines =
         [
-            [new TipRun($"({planning.Context.Area.TryCode(cell) ?? "?"})", TipRunStyle.Bold)],
+            [new TipRun($"({MapCodes.For(planning.Context.Map).TryCode(planning.Battle.Hex) ?? "?"}.{planning.Context.Area.TryCode(cell) ?? "?"})", TipRunStyle.Bold)],
         ];
         List<string> features = [];
         if (row is not null)
         {
             AddFeature(features, row.Airport, "Airport");
             AddFeature(features, row.Seaport, "Seaport");
-            AddFeature(features, !row.Road.IsDefaultOrEmpty && row.Road.Any(side => side), "Road");
-            AddFeature(features, !row.Rail.IsDefaultOrEmpty && row.Rail.Any(side => side), "Rail");
+            AddFeature(features, HasLine(row.Road), "Road");
+            AddFeature(features, HasLine(row.Rail), "Rail");
         }
 
         if (features.Count > 0)
@@ -62,7 +63,7 @@ public static class BattleHexTooltip
             lines.Add(HexTooltipLine.Labeled("Weather", [new TipRun(weather.ToString(), Icon: HexTooltipTerrain.WeatherIcon(weather))]));
         }
 
-        if (EffectsOf(planning, cell) is { } effects)
+        if (EffectsOf(planning, cell, row) is { } effects)
         {
             lines.Add(effects);
         }
@@ -119,17 +120,19 @@ public static class BattleHexTooltip
 
     /// <summary>Gives the Effects line of a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: The cover that the hex gives to a surface and an air target.</para>
-    /// <para>When to use: By <see cref="Build"/> and by the order tips.</para>
-    /// <para>Expected outcome: The line, or null when the hex gives no cover.</para>
+    /// <para>Purpose: What the ground does to movement and range, then the cover that the hex gives to a surface and an air target, as in the reference.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The line, or null when the hex has no effect.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="planning">The battle.</param>
     /// <param name="cell">The hex.</param>
-    private static ImmutableArray<TipRun>? EffectsOf(BattlePlanning planning, HexCell cell)
+    /// <param name="row">The cell's row, or null.</param>
+    private static ImmutableArray<TipRun>? EffectsOf(BattlePlanning planning, HexCell cell, BattleCellView? row)
     {
+        var ground = new BattleGround(planning.Context.Terrain.KindAt(cell), row?.Urban == true, row?.Rubble == true, row is not null && (HasLine(row.Road) || HasLine(row.Rail)));
         TerrainCoverPair pair = TerrainCoverRules.PairFor(BattleCover.PlaceOf(planning.Context.Terrain, cell));
-        List<IEnumerable<TipRun>> clauses = [];
+        List<IEnumerable<TipRun>> clauses = [.. BattleTerrainEffects.Clauses(ground).Select(clause => new[] { clause })];
         AddCover(clauses, pair.Surface, "Ground & Naval Cover");
         AddCover(clauses, pair.Air, "Air Cover");
         return clauses.Count == 0 ? null : HexTooltipLine.Labeled("Effects", HexTooltipLine.Joined(clauses));
@@ -146,6 +149,10 @@ public static class BattleHexTooltip
             clauses.Add([new TipRun(label, Icon: value >= 2 ? TipIcon.DoubleUp : TipIcon.Up)]);
         }
     }
+
+    /// <summary>Tells whether a road or a railway touches a cell.</summary>
+    /// <param name="sides">The sides that the line crosses, which can be missing.</param>
+    private static bool HasLine(ImmutableArray<bool> sides) => !sides.IsDefaultOrEmpty && sides.Any(side => side);
 
     /// <summary>Adds a feature name when it applies.</summary>
     /// <param name="features">The names.</param>

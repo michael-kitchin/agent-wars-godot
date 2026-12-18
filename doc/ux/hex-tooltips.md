@@ -60,11 +60,11 @@ Hidden, waiting and showing. A control tip, a popup, a press or aiming an order 
 
 The tips serve the strategic map and the cells of a battle that the player fights ([tactical-battle-controls.md](tactical-battle-controls.md)). A battle cell's tip has these lines:
 
-- the cell's code in the battle, in bold;
+- the code of the battle's hex and the cell's code in the battle, in bold, such as (E8.PG);
 - **Features:** Airport, Seaport, Road and Rail;
 - **Terrain:** the cell's kind, then Urban, Rubble or Fortified urban;
 - **Weather,** while the weather bonus is on;
-- **Effects:** the ground and naval cover and the air cover.
+- **Effects:** what the cell's ground does to movement and range, such as `All Movement` and `Infantry Range`, with an up arrow for a help and a down arrow for a hindrance, then the ground and naval cover and the air cover.
 
 It has no Control, Production or Tech line. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
 
@@ -85,7 +85,7 @@ Each client describes hexes from its own seat's view. An observer of every side 
 - Electron's strategic tooltip has no production queue line, and this one has none.
 - Electron's document says a seaport with no water or coast next to it reads `Seaports (no sea access)`. Electron's code never shows it on the strategic map, because the count summary replaces it. This version follows the code.
 - Terrain chips use the map's ground colors, so a chip always matches the map. Electron's chips use its own legend colors.
-- The Effects line of a battle cell holds only the cover clauses. Electron also lists the movement and range effects of the cell's terrain there, and this version does not yet.
+- The tip of a battle cell has no place name after its code. Electron looks the name up in its pack of battle cell names, which this version does not load.
 - Hovering a cell of a battle that an observer watches shows no tip, because that battle takes no map input yet.
 - The coin of a hex with one unit shows the Bonuses tip in place of the hex tip ([stack-callout.md](stack-callout.md)).
 - The tooltip in a replay uses the same code with every side visible, and the automated driver could not open a recording to try it.
@@ -97,4 +97,4 @@ None.
 
 ## Code Entry Points
 
-`HexTooltip`, `HexTooltipContext`, `HexTooltipControl`, `HexTooltipProduction`, `HexTooltipTerrain`, `TipIcons` and `TipRun` in `AgentWars.Presentation/Tooltips`; `OrderTips`, `OrderBlockTip`, `OrderEffectsTip` and `OrderTipLabels` in `AgentWars.Presentation/Tooltips`; `RouteRefusals` in `AgentWars.Core/Movement`; `HexTips` in `AgentWars.Godot/Play`; `TooltipLayer`, `IHexTipSource` and `TipPictures` in `AgentWars.Godot/Chrome`.
+`BattleHexTooltip` and `BattleTerrainEffects` in `AgentWars.Presentation/Battles/Planning`; `HexTooltip`, `HexTooltipContext`, `HexTooltipControl`, `HexTooltipProduction`, `HexTooltipTerrain`, `TipIcons` and `TipRun` in `AgentWars.Presentation/Tooltips`; `OrderTips`, `OrderBlockTip`, `OrderEffectsTip` and `OrderTipLabels` in `AgentWars.Presentation/Tooltips`; `RouteRefusals` in `AgentWars.Core/Movement`; `HexTips` in `AgentWars.Godot/Play`; `TooltipLayer`, `IHexTipSource` and `TipPictures` in `AgentWars.Godot/Chrome`.
