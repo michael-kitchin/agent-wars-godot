@@ -65,9 +65,14 @@ internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat, Sessio
             return new RequestRejected(RejectionReason.InvalidOptions, "The battle options are not known.");
         }
 
+        if (HumanOptionChange.Check(request) is { } refusal)
+        {
+            return new RequestRejected(RejectionReason.InvalidOptions, refusal);
+        }
+
         GameLog.Debug("The host seat changes the options");
         DiplomacyChoice choice = new(request.AiMessages, request.Agreements);
-        Func<MatchState, MatchState> change = state => SightCueOptionChange.Apply(BattleOptionChange.Apply(DiplomacyOptionChange.Apply(state, choice), request), request.SightCues);
+        Func<MatchState, MatchState> change = state => HumanOptionChange.Apply(SightCueOptionChange.Apply(BattleOptionChange.Apply(DiplomacyOptionChange.Apply(state, choice), request), request.SightCues), request);
         match.ChangeOptions(change);
         keeper.Changed("options", change);
         return null;

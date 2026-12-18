@@ -249,7 +249,7 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text)));
         Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(withExtras)));
         Assert.Contains("\"noEntryZone\":\"off\"", text, StringComparison.Ordinal);
-        Assert.Equal(["AiMessages", "Agreements", "AiOnlyBattles", "BeatLimit", "HumanBattles", "SightCues"], typeof(ChangeOptionsRequest).GetProperties().Where(property => property.DeclaringType == typeof(ChangeOptionsRequest) && property.Name != "EqualityContract").Select(property => property.Name));
+        Assert.Equal(["AiMessages", "Agreements", "AiOnlyBattles", "BeatLimit", "HumanBattles", "SightCues", "TurnTimer", "PlayerDrops", "PauseOnDisconnect", "HumanBeatLimit"], typeof(ChangeOptionsRequest).GetProperties().Where(property => property.DeclaringType == typeof(ChangeOptionsRequest) && property.Name != "EqualityContract").Select(property => property.Name));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true}""")));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":null}""")));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text.Replace("\"off\"", "\"sometimes\"", StringComparison.Ordinal))));

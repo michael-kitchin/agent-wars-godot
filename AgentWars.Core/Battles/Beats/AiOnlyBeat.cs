@@ -88,7 +88,7 @@ public static class AiOnlyBeat
 
     /// <summary>Marks the beat's battle with its activity, quiet streak and end reason.</summary>
     /// <remarks>
-    /// <para>Purpose: The reasons come in the reference's order: a wiped side (mutual first), three quiet beats, both commanders leaving, then the beat limit.</para>
+    /// <para>Purpose: The reasons come in the reference's order: a wiped side (mutual first), three quiet beats, both commanders leaving, then the beat limit. A battle between two humans is different: it has no quiet ending, and its limit is <see cref="BattleSettings.HumanBeatLimit"/> and not the AI-only limit, by the user's decision. A battle between a human and an AI side is not of this shape and has neither ending.</para>
     /// <para>When to use: Once for each resolved beat of two parties.</para>
     /// <para>Expected outcome: The result with the battle changed and nothing else.</para>
     /// <para>Exceptions: None.</para>
@@ -111,13 +111,16 @@ public static class AiOnlyBeat
         bool quiet = QuietBeats.IsQuiet(activity, QuietBeats.AnyMovedCloser(start.Battle.SubUnits, result.AfterMelee.SubUnits, leadSide, party), attackRolls.Any(roll => roll.Kind == DieRollKind.AntiAir));
         int streak = quiet ? (start.Battle.QuietBeatStreak ?? 0) + 1 : 0;
         TacticalAnnihilation.TwoPartyOutcome? wiped = TacticalAnnihilation.OfTwoParties(result.AfterMelee.SubUnits.Select(unit => unit.Owner), leadSide, party);
+        // A battle between two people ends by their own rule: no ending for quiet beats, and the limit for people.
+        bool betweenHumans = start.State.IsHuman(leadSide) && start.State.IsHuman(party);
+        BattleSettings battles = start.State.Settings.Battles;
         BattleEndReason? reason = wiped is { } outcome
             ? outcome.IsMutual ? BattleEndReason.Mutual : BattleEndReason.Elimination
-            : streak >= QuietBeats.ToEnd
+            : !betweenHumans && streak >= QuietBeats.ToEnd
                 ? BattleEndReason.Quiet
                 : lead.ExitBattle && opposing.ExitBattle
                     ? BattleEndReason.Exit
-                    : AiOnlyBeatLimit.Reached(start.Battle.Beat, start.State.Settings.Battles.BeatLimit) ? BattleEndReason.BeatLimit : null;
+                    : AiOnlyBeatLimit.Reached(start.Battle.Beat, betweenHumans ? battles.HumanBeatLimit : battles.BeatLimit) ? BattleEndReason.BeatLimit : null;
         return result with { Battle = result.Battle with { QuietBeatStreak = streak, LastBeatActivity = activity, EndReason = reason } };
     }
 }

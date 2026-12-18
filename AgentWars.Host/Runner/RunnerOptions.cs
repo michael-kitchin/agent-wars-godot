@@ -6,6 +6,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 
 namespace AgentWars.Host.Runner;
 
@@ -25,7 +26,7 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--sight-cues on] [--full-detail off] (host also takes [--port 47800]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement or battle option), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--turn-timer off] [--player-drops standing-orders] [--pause-on-disconnect any] [--knocked-out-see own] [--human-beat-limit 50] [--sight-cues on] [--full-detail off] (host also takes [--port 47800]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement, battle or human option), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
 
     /// <summary>The environment variable that holds the key of the model service.</summary>
     /// <remarks>
@@ -180,6 +181,15 @@ public sealed record RunnerOptions
     /// </remarks>
     public BattleSettings Battles { get; init; } = BattleSettings.Off;
 
+    /// <summary>The options for matches with several people.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>--turn-timer</c>, <c>--player-drops</c>, <c>--pause-on-disconnect</c> and <c>--knocked-out-see</c>, applied to the match's state when the session is made. <c>--human-beat-limit</c> goes into <see cref="Battles"/>.</para>
+    /// <para>When to use: Read by <see cref="MatchRunner"/>.</para>
+    /// <para>Expected outcome: <see cref="HumanSettings.Default"/> unless an option says otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HumanSettings Humans { get; init; } = HumanSettings.Default;
+
     /// <summary>What the command line says about loading a saved match, or null for a new match.</summary>
     /// <remarks>
     /// <para>Purpose: A load takes its seats, map, seed and rules from the file, so those options are unused and the model options wait until the file's seats are known.</para>
@@ -261,11 +271,13 @@ public sealed record RunnerOptions
         LoadOptions? load = mode == RunnerMode.Join ? null : LoadOptions.Parse(values);
         ImmutableArray<SeatKind> seatKinds = values.TryGetValue("--seats", out string? seatText) ? ParseSeats(seatText) : mode == RunnerMode.Join || load is not null ? [] : [SeatKind.Human, SeatKind.Ai];
         ModelOptions ai = mode == RunnerMode.Join || load is not null ? ModelOptions.Scripted : ModelOptions.Parse(values, seatKinds.Count(kind => kind == SeatKind.Ai));
+        bool keepsDefaults = mode == RunnerMode.Join || load is not null;
         return new RunnerOptions
         {
             Ai = ai,
             Diplomacy = mode == RunnerMode.Join || load is not null ? DiplomacySettings.Default : DiplomacyOptions.Parse(values),
-            Battles = mode == RunnerMode.Join || load is not null ? BattleSettings.Off : BattleOptions.Parse(values),
+            Battles = mode == RunnerMode.Join || load is not null ? BattleSettings.Off : BattleOptions.Parse(values) with { HumanBeatLimit = keepsDefaults ? HumanBeatLimits.DefaultLimit : HumanOptions.ParseBeatLimit(values) },
+            Humans = keepsDefaults ? HumanSettings.Default : HumanOptions.Parse(values),
             Load = load,
             FullDetail = SwitchOption.Parse(values, "--full-detail", false),
             SightCues = SwitchOption.Parse(values, "--sight-cues", true),
@@ -297,8 +309,8 @@ public sealed record RunnerOptions
     {
         string[] allowed = mode switch
         {
-            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. LoadOptions.OptionNames],
-            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. LoadOptions.OptionNames],
+            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames],
             _ => ["--seat", "--port", "--data", "--log-level"],
         };
         Dictionary<string, string> values = new(StringComparer.Ordinal);
