@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Commanders;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Memories;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
@@ -242,5 +244,68 @@ public sealed class SeatPlanningTests
         MatchUnit left = result.Units.First(unit => unit.Id == hired.Id);
         Assert.Equal(Owner.Neutral, left.Owner);
         Assert.Null(left.Carrier);
+    }
+
+    /// <summary>A consultation that gave no answer leaves the live callbacks alone, and an applied answer replaces them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle can end while a seat is still asked, and it brings back the callbacks that it put away. The plan of a failed consultation holds the list from before, and must not overwrite them. An applied answer replaces the list, as in the reference.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The live list stays with the mark, and the list of the plan replaces it without the mark.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFailedConsultationKeepsTheCallbacksOfAnEndedBattle()
+    {
+        (GameMap map, MatchState state, SeatId seat, SeatId _) = Europe();
+        var live = new CallbackSubscription("unit_destroyed", "{}", 3);
+        MatchState brought = state.WithSeat(seat, own => own with { Memory = own.Memory with { Callbacks = [live] } });
+        SeatPlanning before = SeatPlanning.Of(state, state, seat);
+
+        MatchState kept = (before with { KeepsLiveCallbacks = true }).PutInto(map, brought);
+        MatchState replaced = before.PutInto(map, brought);
+
+        Assert.Equal([live], kept.Seats.First(candidate => candidate.Id == seat).Memory.Callbacks);
+        Assert.Empty(replaced.Seats.First(candidate => candidate.Id == seat).Memory.Callbacks);
+    }
+
+    /// <summary>A pool that gets no plan from a commander marks the plan so that the live callbacks stay.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the producer of the mark for a failed and a timed out consultation.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The plan holds the mark.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ThePlanOfAFailedConsultationCarriesTheMark()
+    {
+        (GameMap map, MatchState state, SeatId seat, SeatId _) = Europe();
+        ConsultOpened opened = ConsultOpening.Open(map, state, seat, null, ConsultMode.EveryTurn, new ConsultSettings());
+        Assert.NotNull(opened.Workspace);
+        var request = new ConsultRequest(opened.Workspace, opened.Decision);
+
+        ModelPlan plan = await CommanderPool.ConsultModelAsync(new FailingCommander(), request, TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
+
+        Assert.True(plan.Planning.KeepsLiveCallbacks);
+    }
+
+    /// <summary>A commander that always fails.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a consultation that gives no plan.</para>
+    /// <para>When to use: By the test of the mark.</para>
+    /// <para>Expected outcome: Throws on every call.</para>
+    /// <para>Exceptions: Always an invalid operation exception.</para>
+    /// </remarks>
+    private sealed class FailingCommander : IModelCommander
+    {
+        /// <summary>Fails.</summary>
+        /// <remarks>
+        /// <para>Purpose: Stands in for a model call that broke.</para>
+        /// <para>When to use: Called by the pool.</para>
+        /// <para>Expected outcome: Never returns.</para>
+        /// <para>Exceptions: An invalid operation exception.</para>
+        /// </remarks>
+        /// <param name="request">The request.</param>
+        /// <param name="cancellationToken">The token.</param>
+        public Task<ModelPlan> PlanAsync(ConsultRequest request, CancellationToken cancellationToken) => throw new InvalidOperationException("Broke.");
     }
 }

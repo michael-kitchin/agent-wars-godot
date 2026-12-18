@@ -139,6 +139,15 @@ public sealed record SeatPlanning
     /// </remarks>
     public ImmutableArray<SideAgreement> Decisions { get; init; } = [];
 
+    /// <summary>Whether the live callbacks stay, because no answer was applied.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation that failed, ran out of time or ended without an answer holds the callbacks that the seat had when it started. A battle may have ended since and brought back the callbacks that it had put away, and the old list would overwrite them. In the reference only an applied answer replaces the list.</para>
+    /// <para>When to use: Set when the consultation gave no answer that was applied. Read by <see cref="PutInto"/>.</para>
+    /// <para>Expected outcome: False, so the callbacks of the copy replace the live ones, as when an answer was applied.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool KeepsLiveCallbacks { get; init; }
+
     /// <summary>Takes the seat's part out of a consultation's workspace.</summary>
     /// <remarks>
     /// <para>Purpose: Reads what the consultation changed, as it stands now.</para>
@@ -206,7 +215,7 @@ public sealed record SeatPlanning
         Owner owner = Owner.Of(Seat);
         MatchState state = live.WithSeat(Seat, own => own with
         {
-            Memory = Memory,
+            Memory = KeepsLiveCallbacks ? Memory with { Callbacks = own.Memory.Callbacks } : Memory,
             Credits = Credits,
             NextHireNumber = NextHireNumber,
             HireOrders = HireOrders,

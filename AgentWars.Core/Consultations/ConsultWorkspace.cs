@@ -62,7 +62,8 @@ public sealed class ConsultWorkspace
     /// <param name="map">The loaded map</param>
     /// <param name="state">The match state</param>
     /// <param name="seat">The seat that is consulted</param>
-    public ConsultWorkspace(GameMap map, MatchState state, SeatId seat)
+    /// <param name="withBattleView">Whether a seat that fights in the state's battle gets the battle's view. A consultation about the turn passes false, so a battle that stands open during planning changes neither its prompt nor its tools.</param>
+    public ConsultWorkspace(GameMap map, MatchState state, SeatId seat, bool withBattleView = true)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
@@ -71,7 +72,7 @@ public sealed class ConsultWorkspace
         Seat = seat;
         _state = state;
         View = CommanderView.For(map, state, seat);
-        Battle = state.Battle is { } battle && battle.IsParty(Owner.Of(seat)) ? BattleView.For(map, state, seat) : null;
+        Battle = withBattleView && state.Battle is { } battle && battle.IsParty(Owner.Of(seat)) ? BattleView.For(map, state, seat) : null;
     }
 
     /// <summary>The loaded map.</summary>
@@ -105,7 +106,7 @@ public sealed class ConsultWorkspace
     /// <remarks>
     /// <para>Purpose: Ports the battle form of the commander's view: the footprint's cells, the sub-units with cargo placed on its carrier, and no fog. The tools answer from it during a battle consultation.</para>
     /// <para>When to use: Read by the tool dispatcher and the battle briefing.</para>
-    /// <para>Expected outcome: Null in a strategic consultation. It is fixed when the workspace opens, because a battle consultation applies no orders to the battle.</para>
+    /// <para>Expected outcome: Null in a strategic consultation, also while the state holds a battle that the seat fights in. It is fixed when the workspace opens, because a battle consultation applies no orders to the battle.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public BattleView? Battle { get; }
