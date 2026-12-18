@@ -27,14 +27,9 @@ public sealed partial class Main : Node3D
         GameLog.Info("Agent Wars client ready with {0}", typeof(ConsoleLogSink).Assembly.GetName().Name);
         MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         PlaceWindow(options);
-        if (options.OpensMapProof)
-        {
-            AddChild(GD.Load<PackedScene>("res://MapView.tscn").Instantiate());
-        }
-        else
-        {
-            AddChild(new GameClient { Name = "GameClient" });
-        }
+        Node screen = options.OpensMapProof ? GD.Load<PackedScene>("res://MapView.tscn").Instantiate() : new GameClient { Name = "GameClient" };
+        AddChild(new ProgramExit(screen));
+        AddChild(screen);
 
         if (options.Screenshot is null && options.Measure is null)
         {

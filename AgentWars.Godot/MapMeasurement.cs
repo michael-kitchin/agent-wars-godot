@@ -448,11 +448,11 @@ public sealed partial class MapMeasurement : Node
         {
             // Without this the program would stay open, and a script that waits for it would hang.
             GameLog.Error(problem, "The measurement could not be written to {0}", File);
-            GetTree().Quit(1);
+            ProgramExit.Quit(this, 1);
             return;
         }
 
         GameLog.Info("Measurement written to {0}: {1}", File, string.Create(CultureInfo.InvariantCulture, $"{_results.Count} views"));
-        GetTree().Quit();
+        ProgramExit.Quit(this);
     }
 }

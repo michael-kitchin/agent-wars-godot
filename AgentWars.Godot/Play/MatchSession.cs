@@ -374,11 +374,20 @@ internal sealed class MatchSession
     /// </remarks>
     public void ExitBattle() => Line(() => _client.ExitBattleAsync());
 
+    /// <summary>The matches of this program that are still closing.</summary>
+    /// <remarks>
+    /// <para>Purpose: A quit waits for them, also for a match that the player left just before.</para>
+    /// <para>When to use: By <see cref="Close"/> and <see cref="ProgramExit"/>.</para>
+    /// <para>Expected outcome: One object for the whole program.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static PendingClosings Closings { get; } = new();
+
     /// <summary>Stops the match and frees what it holds, without blocking the caller.</summary>
     /// <remarks>
     /// <para>Purpose: Leaving a match or closing the window must not freeze the window.</para>
     /// <para>When to use: On every way back to the new-game screen and on exit.</para>
-    /// <para>Expected outcome: The client and the match are disposed on the thread pool. A second call does nothing.</para>
+    /// <para>Expected outcome: The client and the match are disposed on the thread pool, and <see cref="Closings"/> counts the match until its file is complete. A second call does nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Close()
@@ -388,17 +397,10 @@ internal sealed class MatchSession
             return;
         }
 
-        _ = Task.Run(async () =>
+        Closings.Run(async () =>
         {
-            try
-            {
-                await _client.DisposeAsync().ConfigureAwait(false);
-                await _match.DisposeAsync().ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is not OutOfMemoryException)
-            {
-                GameLog.Error(exception, "Closing the match failed");
-            }
+            await _client.DisposeAsync().ConfigureAwait(false);
+            await _match.DisposeAsync().ConfigureAwait(false);
         });
     }
 
