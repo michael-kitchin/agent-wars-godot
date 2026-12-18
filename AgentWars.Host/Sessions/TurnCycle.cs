@@ -63,6 +63,15 @@ internal sealed class TurnCycleParts
 
     /// <summary>The commanders, whose planning switch a battle started in planning keeps.</summary>
     public required CommanderRoster Roster { get; init; }
+
+    /// <summary>How the consultations of a turn relate to the battles that open it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn cycle asks it when to begin the consultations, whether a battle waits for a plan, and when planning opens.</para>
+    /// <para>When to use: Set when the session is built.</para>
+    /// <para>Expected outcome: The session's opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required TurnOpening Opening { get; init; }
 }
 
 /// <summary>The turn's readiness rules and its resolution.</summary>
@@ -159,7 +168,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
     /// <summary>Finishes what a battle held back.</summary>
     /// <remarks>
-    /// <para>Purpose: Completes a held turn once its offers are answered, and starts the consultations of the new turn once the last battle has ended.</para>
+    /// <para>Purpose: Completes a held turn once its offers are answered, begins the due consultations of the new turn beside its first battle, plays the battle, and opens planning once the last battle has ended.</para>
     /// <para>When to use: By the loop after every event.</para>
     /// <para>Expected outcome: True when it did something, so that the loop checks again.</para>
     /// <para>Exceptions: None.</para>
@@ -179,20 +188,48 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return true;
         }
 
-        if (PlayBattle(stop))
+        // Nothing else stands in this one if. A pause, or a change of a seat's commander, goes just before the consultations begin.
+        if (parts.Opening.ShouldBegin())
         {
-            return true;
-        }
-
-        if (_consultationsWait && !parts.Match.Battles.Busy)
-        {
-            _consultationsWait = false;
+            parts.Opening.Began();
             BeginConsultations(stop);
             SendViews();
             return true;
         }
 
+        if (PlayBattle(stop))
+        {
+            return true;
+        }
+
+        if (parts.Opening.TryOpenPlanning())
+        {
+            PlanningOpened();
+            return true;
+        }
+
         return false;
+    }
+
+    /// <summary>Opens planning for the human seats, and asks every AI seat that nobody has asked.</summary>
+    /// <remarks>
+    /// <para>Purpose: The moment when the last battle has ended, or at once when the turn has none. It is the place for a human turn clock. It is also the one place that asks the AI seats that have no commitment and are not pending: a seat handed over after the gate opened, one that the player started again or gave a new model after the first beat, and one that a load found without a plan.</para>
+    /// <para>When to use: Once for each opening of planning, from <see cref="Resume"/>.</para>
+    /// <para>Expected outcome: Every active AI seat is committed, pending or asked, so that nothing waits for a seat that nobody asks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void PlanningOpened()
+    {
+        foreach (SeatId seat in parts.Seats.Seats.Where(candidate => candidate.Kind == SeatKind.Ai && parts.Match.IsActive(candidate.Id)).Select(candidate => candidate.Id).ToList())
+        {
+            if (!Commitments.HasCommitted(seat) && !parts.Consultations.Pending.Seats.Contains(seat))
+            {
+                GameLog.Debug("Planning opened, so {0} is asked for its turn", seat);
+                parts.Consultations.Restart(seat);
+            }
+        }
+
+        SendViews();
     }
 
     /// <summary>Starts a battle that a human chose during planning.</summary>
@@ -221,7 +258,8 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         bool planning = parts.Roster.PlanningOn;
         parts.Consultations.Stop(out _);
         parts.Roster.SetPlanning(planning);
-        _consultationsWait = true;
+        parts.Consultations.Pending.Clear();
+        parts.Opening.NoteDue(true);
         GameLog.Info("{0} started a battle during planning", seat);
         parts.Keeper.DropBase();
         parts.Keeper.Keep();
@@ -246,6 +284,12 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
 
         if (parts.Match.State.Battle is null)
+        {
+            return false;
+        }
+
+        // The turn's plans of the AI sides come first. The battle starts no talk and no consultation, and resolves no beat, until every seat that was asked has answered.
+        if (parts.Opening.WaitsForTurnPlans)
         {
             return false;
         }
@@ -376,9 +420,6 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
     }
 
-    /// <summary>Tells whether the consultations of the new turn wait for the last battle to end.</summary>
-    private bool _consultationsWait;
-
     /// <summary>The token of the running consultations, for a seat that joins them after a handover.</summary>
     private CancellationToken _stop;
 
@@ -393,7 +434,9 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     public void SeatHandedToAi(SeatId seat)
     {
         Commitments.Withdraw(seat);
-        if (!_consultationsWait && !parts.Match.Battles.Busy && !Held)
+
+        // While the gate is closed, or when no battle is open, the seat plans at once. Otherwise planning asks it when the last battle has ended.
+        if (!Held && !parts.Opening.Due && parts.Opening.MayAskNow())
         {
             parts.Consultations.StartSeat(seat);
         }
@@ -508,24 +551,18 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         SendViews();
     }
 
-    /// <summary>Starts the consultations of the turn, or keeps them until the battles have ended.</summary>
+    /// <summary>Notes that the consultations of the turn are due.</summary>
     /// <remarks>
-    /// <para>Purpose: A consultation made while a battle is in progress would brief the seat with the battle and race the battle's own talks and consultations, so the turn's consultations wait for the last battle to end.</para>
+    /// <para>Purpose: The consultations begin in <see cref="Resume"/>, beside the turn's first battle when it opens with one. The battle then waits for the AI sides' plans, so a talk or a consultation of the battle never races the turn's.</para>
     /// <para>When to use: When the session starts and after each resolved turn.</para>
-    /// <para>Expected outcome: The consultations run, or <see cref="Resume"/> starts them once no battle is in the way.</para>
+    /// <para>Expected outcome: The turn is due, and the next resume begins its consultations, or waits for the battles in a loaded match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="stop">Ends the consultations when the match ends.</param>
     public void StartConsultations(CancellationToken stop)
     {
-        if (parts.Match.Battles.Busy)
-        {
-            GameLog.Debug("The consultations of turn {0} wait for the battles", parts.Match.State.TurnNumber);
-            _consultationsWait = true;
-            return;
-        }
-
-        BeginConsultations(stop);
+        _stop = stop;
+        parts.Opening.NoteDue(false);
     }
 
     /// <summary>Starts a whole turn's consultations from a fresh planning base.</summary>

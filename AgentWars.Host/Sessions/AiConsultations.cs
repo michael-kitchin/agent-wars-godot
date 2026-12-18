@@ -100,6 +100,24 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     private readonly List<Task> _running = [];
 
+    /// <summary>Tells whether a seat may be asked for its turn now.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that is asked again while a battle is open and no plan is awaited waits until planning opens, so its call for the turn never meets its call for a beat.</para>
+    /// <para>When to use: Set once by the session, and read when a seat starts or restarts.</para>
+    /// <para>Expected outcome: Always true until set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool> MayAskNow { get; set; } = () => true;
+
+    /// <summary>The seats whose answer for the turn is awaited.</summary>
+    /// <remarks>
+    /// <para>Purpose: The gate of the turn's opening reads it.</para>
+    /// <para>When to use: Written here, read by the turn cycle.</para>
+    /// <para>Expected outcome: The pending set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PendingSeats Pending { get; } = new();
+
     /// <summary>Runs the consultations and posts their answers.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the waiting for a commander apart from the bookkeeping of the loop.</para>
@@ -121,6 +139,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     {
         GameLog.Debug("Starting the consultation of a seat handed to an AI commander on turn {0}", match.State.TurnNumber);
         _marks.Mark(seat, CommanderState.BuiltIn);
+        Pending.Add(seat);
         _running.Add(_runs.ConsultAsync(seat, match.State.TurnNumber, match.ViewFor(seat), _round, _stop));
     }
 
@@ -144,6 +163,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         _decisions.Clear();
         _own.Clear();
         _standing.Clear();
+        Pending.Clear();
         roster.ApplyPending();
         match.SetLedSeats(roster.LedSeats);
         roster.FollowActive(match.IsActive);
@@ -160,6 +180,11 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
 
         foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai))
         {
+            if (match.IsActive(seat.Id))
+            {
+                Pending.Add(seat.Id);
+            }
+
             if (!match.IsActive(seat.Id))
             {
                 _marks.Mark(seat.Id, CommanderState.Out);
@@ -358,6 +383,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         }
 
         _standing.Add(seat);
+        Pending.Remove(seat);
         _marks.Mark(seat, CommanderState.StandingOrders);
         _endedCalls++;
         return new ConsultationSettled(seat, match.State.TurnNumber, CommanderPlan.Empty)
@@ -429,7 +455,16 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         _own.Remove(seat);
         match.SetLead(seat, roster.SeatOf(seat) is not null);
         _restartAfterRound = [.. _restartAfterRound.Where(other => other != seat)];
+        Pending.Remove(seat);
         ModelSeat? model = roster.SeatOf(seat);
+        if (!MayAskNow())
+        {
+            // A battle is open and no plan is awaited, so the call for the turn would meet a call for a beat. Planning opens later and asks the seat.
+            _marks.Mark(seat, model is null ? CommanderState.BuiltIn : roster.PlanningOn ? CommanderState.Planning : CommanderState.StandingOrders);
+            return ended;
+        }
+
+        Pending.Add(seat);
         if (model is null || !roster.PlanningOn)
         {
             _marks.Mark(seat, model is null ? CommanderState.BuiltIn : CommanderState.StandingOrders);
@@ -514,6 +549,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     private Task PostStandingAsync(SeatId seat)
     {
         _standing.Add(seat);
+        Pending.Add(seat);
         (int number, _) = _attempts.Begin(seat, _stop);
         return _runs.PostModelAsync(seat, match.State.TurnNumber, new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat)), number);
     }
@@ -541,6 +577,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
                 _own.Add(settled.Seat);
             }
 
+            Pending.Remove(settled.Seat);
             _marks.MarkSettled(settled, _standing);
             return true;
         }
