@@ -273,7 +273,7 @@ internal sealed partial class PlayedMatch : Node
         _charts = new ChartsHost(InterfaceRoot, _chartData.Now, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartData.Viewer);
         _chrome.AddChild(_charts);
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
-        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts));
+        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer });
         _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
         _chrome.AddChild(_forcesTab);
         _chrome.Attach(_map.Input, _matchBattles.Theater);
@@ -288,6 +288,7 @@ internal sealed partial class PlayedMatch : Node
         _matchBattles.Theater.UseTips(Tips, _tips);
         _matchBattles.UseReady(new AutomaticReadySources(() => _matchEnded || _connectionClosed, () => _battles?.Active == true || _runner?.Busy == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast));
         _session.Acted += _matchBattles.TakeOver;
+        _matchBattles.UseOffer(Settings, _session);
 
         _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
@@ -334,7 +335,7 @@ internal sealed partial class PlayedMatch : Node
         };
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
-        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, MatchOver = () => _matchEnded || _connectionClosed });
+        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => _matchBattles.Offer?.On != false, MatchOver = () => _matchEnded || _connectionClosed });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 

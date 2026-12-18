@@ -81,6 +81,15 @@ public sealed record ClientPreferences(
     /// </remarks>
     public string LastGame { get; init; } = string.Empty;
 
+    /// <summary>Whether Ready offers a list of battles that the player may fight.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game menu's "Offer tactical battles" tick, kept for the next run. A file without it reads as on, as the reference's checkbox starts.</para>
+    /// <para>When to use: Read by the game menu and sent to the host.</para>
+    /// <para>Expected outcome: True by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool OfferBattles { get; init; } = true;
+
     /// <summary>The volume of a new file.</summary>
     public const int DefaultVolume = 70;
 

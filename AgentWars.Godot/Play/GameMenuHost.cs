@@ -46,6 +46,16 @@ internal sealed partial class GameMenuHost : Node
     /// <summary>Opens the charts from the Charts entry, and tells the entry whether they may open.</summary>
     private readonly ChartsHost _charts;
 
+    /// <summary>The tick of "Offer tactical battles", or null before the match has it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The menu entry shows and flips it.</para>
+    /// <para>When to use: Set once, right after the menu is made.</para>
+    /// <para>Expected outcome: The entry works while the tick is available.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleOfferSwitch? Offer { get; init; }
+
+
     /// <summary>Puts the menu and its dialog into the chrome.</summary>
     /// <remarks>
     /// <para>Purpose: The menu and the dialog are children of the chrome, so they go when it goes.</para>
@@ -67,7 +77,7 @@ internal sealed partial class GameMenuHost : Node
         _quit = quit;
         _newGame = newGame.Open;
         _newGameOpen = newGame.IsOpen;
-        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen(), _charts.MayOpen, _charts.IsOpen) };
+        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen(), _charts.MayOpen, _charts.IsOpen) { OfferAvailable = Offer?.Available == true, OfferOn = Offer?.On == true } };
         Name = "GameMenuHost";
         chrome.AddChild(_menu);
         chrome.AddChild(_confirm);
@@ -88,6 +98,9 @@ internal sealed partial class GameMenuHost : Node
                     break;
                 case GameMenuAction.Charts:
                     _charts.Toggle();
+                    break;
+                case GameMenuAction.OfferBattles:
+                    Offer?.Toggle();
                     break;
                 case GameMenuAction.LeaveMatch:
                     Ask(LeaveHeading, LeaveCopy, "Leave match", _leave);

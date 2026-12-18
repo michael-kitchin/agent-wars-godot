@@ -214,4 +214,25 @@ public sealed class GameMenuAndReadoutTipsTests
         (_, _, TopBarModel second) = Bar(1);
         Assert.True(first.HasSameLook(second));
     }
+
+    /// <summary>"Offer tactical battles" works in a played match, and shows its tick and the reference's tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Unticking it skips the list of battles.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Disabled by default, and enabled with the state's flag, checked as the setting says.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OfferTacticalBattlesWorksWhenAvailable()
+    {
+        GameMenuItem off = GameMenuModel.Create(new GameMenuState(false)).First(item => item.Action == GameMenuAction.OfferBattles);
+        GameMenuItem ticked = GameMenuModel.Create(new GameMenuState(false) { OfferAvailable = true, OfferOn = true }).First(item => item.Action == GameMenuAction.OfferBattles);
+        GameMenuItem unticked = GameMenuModel.Create(new GameMenuState(false) { OfferAvailable = true }).First(item => item.Action == GameMenuAction.OfferBattles);
+
+        Assert.False(off.IsEnabled);
+        Assert.True(ticked.IsEnabled);
+        Assert.True(ticked.IsChecked);
+        Assert.False(unticked.IsChecked);
+        Assert.Equal(GameMenuModel.OfferTip, ticked.Tip);
+    }
 }

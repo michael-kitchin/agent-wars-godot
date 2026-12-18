@@ -49,10 +49,10 @@ public sealed class LobbyOptionsTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheSettingsTheLobbyBuildsHaveTheBattlesOff()
+    public void TheSettingsTheLobbyBuildsOfferBattlesToAPlayer()
     {
-        Assert.Equal(BattleSettings.Off, LobbyOptions.Default.ToMatchSettings().Battles);
-        Assert.Equal(BattleSettings.Off, (LobbyOptions.Default with { AiMessages = false }).ToMatchSettings().Battles);
+        Assert.Equal(new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, HumanBattles.HumanAgainstAi), LobbyOptions.Default.ToMatchSettings().Battles);
+        Assert.Equal(new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, HumanBattles.HumanAgainstAi), (LobbyOptions.Default with { AiMessages = false }).ToMatchSettings().Battles);
     }
 
     /// <summary>A mode that is none gives the battles off whatever limit was remembered.</summary>
@@ -70,7 +70,7 @@ public sealed class LobbyOptionsTests
 
     /// <summary>A match with a human seat gets no AI-only battles, and the choice stays.</summary>
     /// <remarks>
-    /// <para>Purpose: Only an observer answers a battle between AI seats, so a human seat's match would wait for ever.</para>
+    /// <para>Purpose: Only an observer answers a battle between AI seats, so a human seat's match would wait for ever. It does offer the human its own battles.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: Off with a human seat, and the chosen mode with none.</para>
     /// <para>Exceptions: None.</para>
@@ -80,8 +80,10 @@ public sealed class LobbyOptionsTests
     {
         LobbyOptions chosen = LobbyOptions.Default with { AiOnlyBattles = AiOnlyBattles.Random, BeatLimit = 40 };
 
-        Assert.Equal(BattleSettings.Off, chosen.ToMatchSettings(false).Battles);
-        Assert.Equal(BattleSettings.Off, chosen.ToMatchSettings().Battles);
+        Assert.Equal(new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, HumanBattles.HumanAgainstAi), chosen.ToMatchSettings(false).Battles);
+        Assert.Equal(new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, HumanBattles.HumanAgainstAi), chosen.ToMatchSettings().Battles);
+        Assert.Equal(new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, HumanBattles.Off), (chosen with { WithHumans = HumanBattles.Off }).ToMatchSettings(false).Battles);
+        Assert.Equal(BattleSettings.Off, (chosen with { WithHumans = HumanBattles.Every, AiOnlyBattles = AiOnlyBattles.None }).ToMatchSettings(true).Battles);
         Assert.Equal(new BattleSettings(AiOnlyBattles.Random, 40, HumanBattles.Off), chosen.ToMatchSettings(true).Battles);
     }
 
@@ -97,7 +99,7 @@ public sealed class LobbyOptionsTests
     {
         Assert.Equal(["Default", "Unbalanced", "Random", "None"], LobbyOptionTexts.AiOnlyModes.Select(AiOnlyBattleModes.Label));
         Assert.Equal(["20 beats", "30 beats", "40 beats", "50 beats", "100 beats", "Unlimited"], LobbyOptionTexts.BeatLimits.Select(LobbyOptionTexts.BeatLimitLabel));
-        Assert.Equal(BattleSettings.Off, LobbyOptions.Default.ToMatchSettings().Battles);
+        Assert.Equal(new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, HumanBattles.HumanAgainstAi), LobbyOptions.Default.ToMatchSettings().Battles);
     }
 
     /// <summary>A chosen mode and limit reach the match settings with no battle for a human.</summary>

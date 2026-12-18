@@ -49,6 +49,26 @@ internal sealed class MatchBattles : IDisposable
     /// </remarks>
     private AutomaticReadyHost? _ready;
 
+    /// <summary>The tick of "Offer tactical battles", once the match gives it its session.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game menu and the battle host read it here.</para>
+    /// <para>When to use: After <see cref="UseOffer"/>.</para>
+    /// <para>Expected outcome: Null before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleOfferSwitch? Offer { get; private set; }
+
+    /// <summary>Makes the tick of "Offer tactical battles".</summary>
+    /// <remarks>
+    /// <para>Purpose: The match owns the settings and the session, so it hands them over once.</para>
+    /// <para>When to use: Once, when the match is built.</para>
+    /// <para>Expected outcome: <see cref="Offer"/> is set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settings">The computer's settings.</param>
+    /// <param name="session">The match's session.</param>
+    public void UseOffer(ClientSettings settings, MatchSession session) => Offer = new BattleOfferSwitch(settings, session);
+
     /// <summary>Gives the automatic Ready what it asks of the screen.</summary>
     /// <remarks>
     /// <para>Purpose: The match owns the screen, so it hands over delegates once.</para>
@@ -97,7 +117,11 @@ internal sealed class MatchBattles : IDisposable
     /// <param name="view">The view.</param>
     /// <param name="viewer">The player's seat, or null.</param>
     /// <param name="observing">Whether the client observes.</param>
-    public void NoteShown(AgentWars.Core.Views.MatchView view, AgentWars.Core.Seats.SeatId? viewer, bool observing) => _ready?.NoteShown(view, viewer, observing);
+    public void NoteShown(AgentWars.Core.Views.MatchView view, AgentWars.Core.Seats.SeatId? viewer, bool observing)
+    {
+        _ready?.NoteShown(view, viewer, observing);
+        Offer?.Shown(view, viewer, observing);
+    }
 
     /// <summary>Does the per-frame work of the match's battles.</summary>
     /// <remarks>

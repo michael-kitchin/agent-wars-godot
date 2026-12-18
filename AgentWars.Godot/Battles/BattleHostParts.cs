@@ -72,6 +72,15 @@ internal sealed record BattleHostParts
     /// </remarks>
     public required Func<bool> MatchOver { get; init; }
 
+    /// <summary>Tells whether the player still wants battles offered.</summary>
+    /// <remarks>
+    /// <para>Purpose: With the tick off, an offer is answered with Ignore at once.</para>
+    /// <para>When to use: When an offer arrives.</para>
+    /// <para>Expected outcome: True while the game menu's "Offer tactical battles" is ticked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<bool> OfferOn { get; init; }
+
     /// <summary>Says that a battle that the player fought has closed.</summary>
     /// <remarks>
     /// <para>Purpose: Arms the Ready that the game presses when the world map is back.</para>

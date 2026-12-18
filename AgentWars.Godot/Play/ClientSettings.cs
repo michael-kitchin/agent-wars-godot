@@ -112,6 +112,7 @@ internal sealed class ClientSettings
         {
             Nickname = AgentWars.Core.Seats.Nicknames.Normalize(file.GetValue("player", "nickname", string.Empty).AsString()),
             LastGame = file.GetValue("commanders", "last_game", string.Empty).AsString(),
+            OfferBattles = file.GetValue("battles", "offer", true).AsBool(),
         };
         return settings;
     }
@@ -186,6 +187,7 @@ internal sealed class ClientSettings
         file.SetValue("sound", "volume", Current.Volume);
         file.SetValue("player", "nickname", Current.Nickname);
         file.SetValue("commanders", "last_game", Current.LastGame);
+        file.SetValue("battles", "offer", Current.OfferBattles);
         Error error = file.Save(Path);
         if (error != Error.Ok)
         {

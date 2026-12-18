@@ -80,6 +80,15 @@ public sealed record LobbyOptions
     /// </remarks>
     public int? BeatLimit { get; init; } = AiOnlyBeatLimit.DefaultLimit;
 
+    /// <summary>Which contested hexes a player may fight as tactical battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match with a human seat offers battles against AI sides. The launch option <c>battles=off</c> turns that off for unattended runs. A player can also switch the list off during the match.</para>
+    /// <para>When to use: Read when Start is pressed.</para>
+    /// <para>Expected outcome: <see cref="HumanBattles.HumanAgainstAi"/> unless the launch says otherwise. An observed match ignores it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HumanBattles WithHumans { get; init; } = HumanBattles.HumanAgainstAi;
+
     /// <summary>Whether fog of war is on.</summary>
     /// <remarks>
     /// <para>Purpose: Hides places and enemy units that the seat has not seen.</para>
@@ -173,7 +182,7 @@ public sealed record LobbyOptions
 
     /// <summary>Makes the match settings for a match with or without a human seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Only an observer answers a battle between AI seats, so a match with a human seat gets no AI-only battles, whatever the choice.</para>
+    /// <para>Purpose: Only an observer answers a battle between AI seats, so a match with a human seat gets no AI-only battles, whatever the choice, and offers the human its battles against AI sides as <see cref="WithHumans"/> says. This is the client only: the defaults of <see cref="BattleSettings"/> and the console stay off, because a console run has no player to answer an offer.</para>
     /// <para>When to use: When Start is pressed.</para>
     /// <para>Expected outcome: As <see cref="ToMatchSettings()"/>, with the chosen AI-only battles when the player observes.</para>
     /// <para>Exceptions: None.</para>
@@ -185,7 +194,7 @@ public sealed record LobbyOptions
         {
             Bonuses = new MatchBonuses(Origin, Terrain, Weather, Tech, StartMonth),
             Diplomacy = DiplomacySettings.Default with { AiMessages = AiMessages, Agreements = Agreements },
-            Battles = !observing || AiOnlyBattles == AiOnlyBattles.None ? BattleSettings.Off : new BattleSettings(AiOnlyBattles, BeatLimit, HumanBattles.Off),
+            Battles = observing ? (AiOnlyBattles == AiOnlyBattles.None ? BattleSettings.Off : new BattleSettings(AiOnlyBattles, BeatLimit, HumanBattles.Off)) : new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, WithHumans),
         };
 
     /// <summary>Gives the nickname for the human seat.</summary>

@@ -115,4 +115,18 @@ public sealed class ClientPreferencesTests
         Assert.Equal(60.0, RotationSteps.DegreesPerSecond(RotationSpeed.Normal));
         Assert.Equal(120.0, RotationSteps.DegreesPerSecond(RotationSpeed.Fast));
     }
+
+    /// <summary>Battles are offered unless the player unticks them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A settings file written before the tick existed reads as on, as the reference's checkbox starts.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: On by default, and off after the choice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BattlesAreOfferedByDefault()
+    {
+        Assert.True(new ClientPreferences().OfferBattles);
+        Assert.False((new ClientPreferences() with { OfferBattles = false }).OfferBattles);
+    }
 }

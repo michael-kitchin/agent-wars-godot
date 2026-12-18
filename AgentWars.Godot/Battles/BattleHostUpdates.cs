@@ -25,6 +25,9 @@ internal sealed partial class BattleHost
     {
         switch (update)
         {
+            case BattleOffered offer when !_world.Observing && !_parts.OfferOn():
+                _parts.Session.ChooseBattle(offer.TurnNumber, null);
+                break;
             case BattleOffered offer when !_world.Observing:
                 _entry.Offer(offer);
                 break;
