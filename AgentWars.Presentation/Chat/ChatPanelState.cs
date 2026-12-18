@@ -362,6 +362,7 @@ public sealed record ChatPanelState
             Text = shown,
             OriginalText = string.Equals(shown, message.Text, StringComparison.Ordinal) ? null : message.Text,
             IsOwn = message.From == Sides.Viewer,
+            InBattle = message.InBattle,
         };
     }
 

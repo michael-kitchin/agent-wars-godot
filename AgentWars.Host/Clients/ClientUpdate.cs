@@ -156,7 +156,17 @@ public sealed record RequestRefused(RejectionReason Reason, string Detail) : Cli
 /// </remarks>
 /// <param name="TurnNumber">The turn of the offer.</param>
 /// <param name="Offered">The hexes that may be fought.</param>
-public sealed record BattleOffered(int TurnNumber, ImmutableArray<OfferedHex> Offered) : ClientUpdate;
+public sealed record BattleOffered(int TurnNumber, ImmutableArray<OfferedHex> Offered) : ClientUpdate
+{
+    /// <summary>The contested hexes that the seat sees and cannot fight, which resolve on the world map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list's "Resolve on the world map this turn" part.</para>
+    /// <para>When to use: Read with <see cref="Offered"/>.</para>
+    /// <para>Expected outcome: Empty for an observer's offer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<OfferedHex> WorldMapOnly { get; init; } = [];
+}
 
 /// <summary>The host told this client of the battle in progress, or of its end.</summary>
 /// <remarks>

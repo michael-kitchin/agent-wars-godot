@@ -1,3 +1,5 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
@@ -9,6 +11,7 @@ using AgentWars.Host.Clients;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Runner;
+using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Settings;
 
 namespace AgentWars.Godot.Play;
@@ -30,6 +33,9 @@ internal sealed class MatchSession
 
     /// <summary>Whether <see cref="Close"/> was called.</summary>
     private int _closed;
+
+    /// <summary>The battle requests, which keep their order.</summary>
+    private readonly RequestLine _line = new(exception => GameLog.Error(exception, "A request to the match failed"));
 
     /// <summary>Wraps a started match.</summary>
     /// <remarks>
@@ -289,7 +295,41 @@ internal sealed class MatchSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="beat">The beat that the battle view shows.</param>
-    public void ReadyBeat(int beat) => Send(() => _client.ReadyBeatAsync(beat));
+    /// <param name="orders">The party's orders for the beat, or null for none.</param>
+    public void ReadyBeat(int beat, BeatOrders? orders = null) => Line(() => _client.ReadyBeatAsync(beat, orders));
+
+    /// <summary>Starts a battle on a contested hex during planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle marker's click.</para>
+    /// <para>When to use: When the player clicks a marker.</para>
+    /// <para>Expected outcome: The request is on its way, after every request that was queued before it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The contested hex.</param>
+    public void StartBattle(HexCell cell) => Line(() => _client.StartBattleAsync(cell));
+
+    /// <summary>Tells the host whether this seat is offered tactical battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: The "Offer tactical battles" setting of the player.</para>
+    /// <para>When to use: When the first view is shown and at each change.</para>
+    /// <para>Expected outcome: The request is on its way, after every request that was queued before it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="offer">Whether battles are offered.</param>
+    public void OfferBattles(bool offer) => Line(() => _client.OfferBattlesAsync(offer));
+
+    /// <summary>Edits a cargo slot in the battle on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Boarding and unloading in a battle reach the host at once and before the Ready that follows.</para>
+    /// <para>When to use: When a cargo order of a battle is given.</para>
+    /// <para>Expected outcome: The request is on its way, after every request that was queued before it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The battle cell of the carrier.</param>
+    /// <param name="carrier">The carrier.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="unit">The unit to put in the slot, or null to empty it.</param>
+    public void EditBattleCargo(HexCell cell, SubUnitId carrier, int slot, SubUnitId? unit) => Line(() => _client.EditBattleCargoAsync(cell, carrier, slot, unit));
 
     /// <summary>Leaves the battle that this client watches.</summary>
     /// <remarks>
@@ -298,7 +338,7 @@ internal sealed class MatchSession
     /// <para>Expected outcome: The request is on its way, and the host ends the battle for this watcher.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void ExitBattle() => Send(() => _client.ExitBattleAsync());
+    public void ExitBattle() => Line(() => _client.ExitBattleAsync());
 
     /// <summary>Stops the match and frees what it holds, without blocking the caller.</summary>
     /// <remarks>
@@ -328,11 +368,29 @@ internal sealed class MatchSession
         });
     }
 
-    /// <summary>Runs a send on the thread pool and logs a failure once.</summary>
+    /// <summary>Puts a send at the end of the line of battle requests.</summary>
     /// <remarks>
-    /// <para>Purpose: A request must never block a frame or throw into the scene.</para>
-    /// <para>When to use: By the request methods.</para>
-    /// <para>Expected outcome: The send starts. A failure is logged, and the client reports a closed connection.</para>
+    /// <para>Purpose: A cargo edit must reach the host before the Ready that follows it, so these requests keep their order.</para>
+    /// <para>When to use: By the battle request methods.</para>
+    /// <para>Expected outcome: The send starts when the earlier ones have finished. A failure is logged and does not block the next.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="send">The send.</param>
+    private void Line(Func<Task> send)
+    {
+        if (Volatile.Read(ref _closed) != 0)
+        {
+            return;
+        }
+
+        _ = _line.Enqueue(send);
+    }
+
+    /// <summary>Starts a request that needs no order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ordinary requests go out at once on the thread pool and are not held behind a battle request.</para>
+    /// <para>When to use: By the request methods that are not part of a battle.</para>
+    /// <para>Expected outcome: The request is on its way. A failure is logged.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="send">The send.</param>

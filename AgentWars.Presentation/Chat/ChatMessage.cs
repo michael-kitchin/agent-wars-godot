@@ -13,7 +13,17 @@ namespace AgentWars.Presentation.Chat;
 /// <param name="To">The recipient, or null for Public.</param>
 /// <param name="Text">The cleaned text, as the host sent it.</param>
 /// <param name="TurnNumber">The turn in which the line was delivered.</param>
-public sealed record ChatMessage(SeatId From, SeatId? To, string Text, int TurnNumber);
+public sealed record ChatMessage(SeatId From, SeatId? To, string Text, int TurnNumber)
+{
+    /// <summary>Tells whether the line was written during a tactical battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference marks such a line in the history.</para>
+    /// <para>When to use: Read by <see cref="ChatPanelState"/> when it makes a row.</para>
+    /// <para>Expected outcome: False for a line of a turn, and for a staged line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool InBattle { get; init; }
+}
 
 /// <summary>A message line with its place in the order of delivery.</summary>
 /// <remarks>

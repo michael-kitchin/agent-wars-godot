@@ -27,6 +27,9 @@ public static class ChatTexts
     /// <summary>The caption above the staged lines.</summary>
     public const string StagedCaption = "Sent when the turn resolves.";
 
+    /// <summary>The mark that follows the recipient of a line written during a battle.</summary>
+    public const string BattleMark = " (battle)";
+
     /// <summary>The tip of a disabled control while the seat is Ready.</summary>
     public const string ReadyBlock = "Withdraw your Ready before you write.";
 

@@ -74,6 +74,15 @@ public sealed record ChatRow
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool IsOwn { get; init; }
+
+    /// <summary>Whether the line was written during a tactical battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The control marks it right after the recipient's name.</para>
+    /// <para>When to use: By the control.</para>
+    /// <para>Expected outcome: False for a line of a turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool InBattle { get; init; }
 }
 
 /// <summary>The rows of one turn.</summary>
