@@ -56,6 +56,64 @@ public sealed class HeartbeatTests
         Assert.True(heartbeat.IsLost());
     }
 
+    /// <summary>Bytes of a message that is still arriving keep the connection alive for as long as the message takes, up to the limit for one line.</summary>
+    [Fact]
+    public void ReceivedBytesCountAsASignOfLifeUntilTheLineTimeIsUp()
+    {
+        var clock = new ManualTimeProvider();
+        var heartbeat = new Heartbeat(clock);
+        long total = 0;
+
+        // A line that arrives slowly: new bytes at every tick, and the line began at the first tick.
+        for (int tick = 1; tick <= 24; tick++)
+        {
+            clock.Advance(Heartbeat.Interval);
+            total += 1000;
+            heartbeat.Observe(new ReceiveProgress(total, Partial: true));
+            Assert.False(heartbeat.IsLost());
+        }
+
+        clock.Advance(Heartbeat.Interval);
+        total += 1000;
+        heartbeat.Observe(new ReceiveProgress(total, Partial: true));
+
+        Assert.True(heartbeat.IsLost());
+    }
+
+    /// <summary>Many whole lines over a long time are never too slow, because a line that ends starts the line clock again.</summary>
+    [Fact]
+    public void LinesThatEndKeepTheLineClockFromRunning()
+    {
+        var clock = new ManualTimeProvider();
+        var heartbeat = new Heartbeat(clock);
+        long total = 0;
+
+        for (int tick = 1; tick <= 100; tick++)
+        {
+            clock.Advance(Heartbeat.Interval);
+            total += 1000;
+            heartbeat.Observe(new ReceiveProgress(total, Partial: tick % 2 == 0));
+            Assert.False(heartbeat.IsLost());
+        }
+    }
+
+    /// <summary>A peer that sends nothing at all is still lost after 20 seconds, whatever its earlier bytes.</summary>
+    [Fact]
+    public void NoNewBytesAndNoMessageAreStillSilence()
+    {
+        var clock = new ManualTimeProvider();
+        var heartbeat = new Heartbeat(clock);
+        heartbeat.Observe(new ReceiveProgress(5000, Partial: true));
+
+        clock.Advance(TimeSpan.FromSeconds(19));
+        heartbeat.Observe(new ReceiveProgress(5000, Partial: true));
+        Assert.False(heartbeat.IsLost());
+        clock.Advance(TimeSpan.FromSeconds(1));
+        heartbeat.Observe(new ReceiveProgress(5000, Partial: true));
+
+        Assert.True(heartbeat.IsLost());
+    }
+
     /// <summary>A pong measures the round trip once, and only for the last ping.</summary>
     [Fact]
     public void OnlyTheMatchingPongMeasuresTheRoundTripAndOnlyOnce()

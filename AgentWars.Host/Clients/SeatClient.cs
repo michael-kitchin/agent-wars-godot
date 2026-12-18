@@ -92,7 +92,7 @@ public sealed class SeatClient : IAsyncDisposable
         if (transport.IsRemote)
         {
             _heartbeat = new Heartbeat(time ?? TimeProvider.System);
-            _beating = Task.Run(() => _heartbeat.RunAsync(sequence => _ = SendAsync(new ClientPing(sequence)), () => _stop.Cancel(), _stop.Token));
+            _beating = Task.Run(() => _heartbeat.RunAsync(sequence => _ = SendAsync(new ClientPing(sequence)), () => _stop.Cancel(), () => transport.Progress, _stop.Token));
         }
 
         _reading = Task.Run(() => ReadAsync(_stop.Token));

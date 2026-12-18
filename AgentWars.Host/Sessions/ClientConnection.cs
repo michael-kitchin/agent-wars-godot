@@ -183,7 +183,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
         _writing = Task.Run(WriteAllAsync);
         if (_heartbeat is not null)
         {
-            _beating = Task.Run(() => _heartbeat.RunAsync(sequence => Send(new HostPing(sequence)), LoseConnection, _stop.Token));
+            _beating = Task.Run(() => _heartbeat.RunAsync(sequence => Send(new HostPing(sequence)), LoseConnection, () => transport.Progress, _stop.Token));
         }
     }
 

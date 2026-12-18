@@ -77,6 +77,24 @@ internal sealed class SocketLine : IAsyncDisposable
     /// </remarks>
     private int _lastReceivedBytes;
 
+    /// <summary>All bytes that the reader has taken from the stream.</summary>
+    /// <remarks>
+    /// <para>Purpose: Backs <see cref="Progress"/>, so a message that arrives slowly still shows that the peer is alive.</para>
+    /// <para>When to use: Added to by <see cref="ReadLineAsync"/> and read through <see cref="Progress"/>, from any task.</para>
+    /// <para>Expected outcome: Only grows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private long _received;
+
+    /// <summary>The bytes that the reader holds and has not returned as a line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells new bytes from bytes that were counted already, and whether a line has begun and not ended.</para>
+    /// <para>When to use: Written by <see cref="ReadLineAsync"/> and read through <see cref="Progress"/>, from any task.</para>
+    /// <para>Expected outcome: Zero between lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private long _retained;
+
     /// <summary>Wraps a connection whose handshake has finished.</summary>
     /// <remarks>
     /// <para>Purpose: The only way to make a line, and it takes a result of <see cref="SecureChannel"/>.</para>
@@ -112,6 +130,15 @@ internal sealed class SocketLine : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int LastReceivedBytes => Volatile.Read(ref _lastReceivedBytes);
+
+    /// <summary>What has been received so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Feeds the heartbeat, which counts any received byte as a sign of life and bounds the time that one line may take.</para>
+    /// <para>When to use: From any task.</para>
+    /// <para>Expected outcome: The total of bytes and whether a line is half read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ReceiveProgress Progress => new(Interlocked.Read(ref _received), Interlocked.Read(ref _retained) > 0);
 
     /// <summary>Raises the line limit to the maximum.</summary>
     /// <remarks>
@@ -231,6 +258,7 @@ internal sealed class SocketLine : IAsyncDisposable
                 return null;
             }
 
+            Interlocked.Add(ref _received, buffer.Length - Interlocked.Read(ref _retained));
             SequencePosition? end = buffer.PositionOf((byte)'\n');
             ReadOnlySequence<byte> line = end is { } position ? buffer.Slice(0, position) : buffer;
             if (line.Length > Volatile.Read(ref _lineLimit))
@@ -241,11 +269,13 @@ internal sealed class SocketLine : IAsyncDisposable
             if (end is { } newline)
             {
                 Volatile.Write(ref _lastReceivedBytes, (int)line.Length + 1);
+                Interlocked.Exchange(ref _retained, buffer.Length - line.Length - 1);
                 byte[] bytes = line.ToArray();
                 _reader.AdvanceTo(buffer.GetPosition(1, newline));
                 return bytes;
             }
 
+            Interlocked.Exchange(ref _retained, buffer.Length);
             _reader.AdvanceTo(buffer.Start, buffer.End);
             if (result.IsCompleted)
             {

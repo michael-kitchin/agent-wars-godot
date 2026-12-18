@@ -63,6 +63,9 @@ internal sealed class ScriptedTransport<TOutgoing, TIncoming>(bool isRemote = tr
     /// </remarks>
     public int LastReceivedBytes => 100;
 
+    /// <summary>What this transport reports as received, for the heartbeat. A test sets it by hand.</summary>
+    public ReceiveProgress Progress { get; set; }
+
     /// <summary>Makes a message arrive.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test speak for the other end.</para>

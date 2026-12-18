@@ -75,6 +75,9 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// </remarks>
     public bool IsRemote => true;
 
+    /// <inheritdoc />
+    public ReceiveProgress Progress => _line.Progress;
+
     /// <summary>Raises the line limit to the maximum.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a connection that has signed in send the long lines of a match. It can only rise.</para>

@@ -53,4 +53,12 @@ public interface ITransport<in TOutgoing, TIncoming> : IAsyncDisposable
     /// <para>Expected outcome: False unless the transport says otherwise.</para>
     /// </remarks>
     bool IsRemote => false;
+
+    /// <summary>What this connection has received so far.</summary>
+    /// <remarks>
+    /// <para>Contract: Read from any task. A transport that does not count its bytes reports nothing received, and the heartbeat then relies on whole messages alone.</para>
+    /// <para>When to use: By the heartbeat, so that bytes of a long message that is still arriving count as a sign of life.</para>
+    /// <para>Expected outcome: The total only grows.</para>
+    /// </remarks>
+    ReceiveProgress Progress => default;
 }

@@ -58,6 +58,30 @@ public sealed class ClientConnectionHeartbeatTests
         Assert.Equal(3, transport.Sent.OfType<HostPing>().Count());
     }
 
+    /// <summary>A client whose big message arrives slowly is not cut off while bytes keep coming, and is when a line takes over two minutes.</summary>
+    [Fact]
+    public async Task AMessageThatArrivesSlowlyKeepsTheConnectionAliveForALimitedTime()
+    {
+        var clock = new ManualTimeProvider();
+        var transport = new ScriptedTransport<HostMessage, ClientMessage>();
+        var events = new ConcurrentQueue<SessionEvent>();
+        await using var connection = new ClientConnection(transport, Collect(events), clock);
+        connection.Start();
+
+        for (int step = 1; step <= 24; step++)
+        {
+            transport.Progress = new ReceiveProgress(step * 1000L, Partial: true);
+            await StepAsync(clock, transport, step);
+        }
+
+        Assert.DoesNotContain(events, sessionEvent => sessionEvent is ClientDropped);
+        transport.Progress = new ReceiveProgress(25_000, Partial: true);
+        await WaitUntilAsync(() => clock.WaitingTimers >= 1);
+        clock.Advance(Heartbeat.Interval);
+
+        await WaitUntilAsync(() => events.Any(sessionEvent => sessionEvent is ClientDropped));
+    }
+
     /// <summary>Any whole message keeps the connection alive, a pong included.</summary>
     [Fact]
     public async Task AnswersKeepTheConnectionAlive()

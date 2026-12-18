@@ -23,12 +23,21 @@ internal sealed class Heartbeat(TimeProvider time)
 
     /// <summary>The time without a whole message after which the connection counts as lost.</summary>
     /// <remarks>
-    /// <para>Purpose: Four missed pings, so one slow answer never cuts a connection off.</para>
+    /// <para>Purpose: Four missed pings, so one slow answer never cuts a connection off. Received bytes count too, see <see cref="Observe"/>.</para>
     /// <para>When to use: By <see cref="RunAsync"/>.</para>
     /// <para>Expected outcome: Twenty seconds.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     internal static readonly TimeSpan Silence = TimeSpan.FromSeconds(20);
+
+    /// <summary>The longest time that one line may take from its first byte to its newline.</summary>
+    /// <remarks>
+    /// <para>Purpose: Any received byte counts as a sign of life, so a big view over a slow line does not cut off a healthy player. A peer that trickles bytes and never ends a line must still be bounded, and the limit on a line's size alone does not do that. Two minutes lets a line of 1 MiB arrive at about 9 KiB a second.</para>
+    /// <para>When to use: By <see cref="IsLost"/>.</para>
+    /// <para>Expected outcome: Two minutes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal static readonly TimeSpan LineTime = TimeSpan.FromMinutes(2);
 
     /// <summary>Guards the fields below, which the read loop, the heartbeat loop and the loop of the session touch.</summary>
     /// <remarks>
@@ -56,6 +65,24 @@ internal sealed class Heartbeat(TimeProvider time)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool _held;
+
+    /// <summary>The total of received bytes at the last look.</summary>
+    /// <remarks>
+    /// <para>Purpose: A total that has grown since the last look is a sign of life.</para>
+    /// <para>When to use: Set by <see cref="Observe"/>.</para>
+    /// <para>Expected outcome: Zero before the first look.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private long _seenTotal;
+
+    /// <summary>When a line was first seen half read, or null when none is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The start of the time that <see cref="LineTime"/> limits.</para>
+    /// <para>When to use: Set by <see cref="Observe"/>, <see cref="Heard"/> and <see cref="Resume"/>.</para>
+    /// <para>Expected outcome: Null between lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private long? _lineSince;
 
     /// <summary>The number of the last ping that was sent.</summary>
     /// <remarks>
@@ -123,6 +150,29 @@ internal sealed class Heartbeat(TimeProvider time)
         lock (_gate)
         {
             _heardAt = time.GetTimestamp();
+            _lineSince = null;
+        }
+    }
+
+    /// <summary>Notes what the connection has received, so that bytes of a message that is still arriving count as heard.</summary>
+    /// <remarks>
+    /// <para>Purpose: A healthy player's big view over a slow line takes longer than the silence limit, and the pings behind it wait in the same line. Received bytes prove that the peer is there. The time of one half-read line is limited separately.</para>
+    /// <para>When to use: At each tick of <see cref="RunAsync"/>, before <see cref="IsLost"/>.</para>
+    /// <para>Expected outcome: The silence starts again when the total has grown. The line clock starts when a line is first seen half read and stops when none is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="progress">What the transport has received.</param>
+    public void Observe(ReceiveProgress progress)
+    {
+        lock (_gate)
+        {
+            if (progress.Total != _seenTotal)
+            {
+                _seenTotal = progress.Total;
+                _heardAt = time.GetTimestamp();
+            }
+
+            _lineSince = progress.Partial ? _lineSince ?? time.GetTimestamp() : null;
         }
     }
 
@@ -154,6 +204,7 @@ internal sealed class Heartbeat(TimeProvider time)
         {
             _held = false;
             _heardAt = time.GetTimestamp();
+            _lineSince = null;
         }
     }
 
@@ -205,7 +256,7 @@ internal sealed class Heartbeat(TimeProvider time)
     {
         lock (_gate)
         {
-            return !_held && time.GetElapsedTime(_heardAt) >= Silence;
+            return !_held && (time.GetElapsedTime(_heardAt) >= Silence || (_lineSince is { } since && time.GetElapsedTime(since) >= LineTime));
         }
     }
 
@@ -218,14 +269,20 @@ internal sealed class Heartbeat(TimeProvider time)
     /// </remarks>
     /// <param name="ping">Queues one ping with the given sequence number.</param>
     /// <param name="lost">Called once when the silence limit passes.</param>
+    /// <param name="progress">Reads what the connection has received, or null to count whole messages only.</param>
     /// <param name="cancellationToken">Ends the loop.</param>
-    public async Task RunAsync(Action<long> ping, Action lost, CancellationToken cancellationToken)
+    public async Task RunAsync(Action<long> ping, Action lost, Func<ReceiveProgress>? progress, CancellationToken cancellationToken)
     {
         try
         {
             while (true)
             {
                 await Task.Delay(Interval, time, cancellationToken).ConfigureAwait(false);
+                if (progress is not null)
+                {
+                    Observe(progress());
+                }
+
                 if (IsLost())
                 {
                     GameLog.Info("A connection heard nothing for {0} seconds, so it counts as lost", (int)Silence.TotalSeconds);

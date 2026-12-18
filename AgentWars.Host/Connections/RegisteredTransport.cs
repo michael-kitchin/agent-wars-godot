@@ -52,6 +52,9 @@ internal sealed class RegisteredTransport(ITransport<HostMessage, ClientMessage>
     /// </remarks>
     public bool IsRemote => inner.IsRemote;
 
+    /// <inheritdoc />
+    public ReceiveProgress Progress => inner.Progress;
+
     /// <summary>Closes the transport and tells the register.</summary>
     /// <remarks>
     /// <para>Purpose: Ends the connection.</para>
