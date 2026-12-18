@@ -1,0 +1,113 @@
+# Core Parity Gate Evidence
+
+This document holds the evidence for the core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). The gate has six criteria. Each one names the tests or runs that prove it, and its latest result. The document stays **Open** until every criterion has its evidence and the user has agreed that the gate is passed.
+
+## Status
+
+**Open.** Criteria that still lack evidence:
+
+| Criterion | What is missing |
+|---|---|
+| 1. Recorded turns and exported results | A comparison of a match that has battles in it, and the closing of the gaps that the consultation, trigger and battle comparisons leave open |
+| 3. AI-only matches | The whole matrix of maps and sides with scripted commanders, a match that ends by a victory rule, and the run with a real model, which waits for the user's go-ahead |
+| 4. Save, load and finish | A comparison of final states from every saved turn and beat, with and without replies replayed from the consultation log |
+| 5. All-human matches | Two to six seats on the global map and on one region that takes six, with a check that no model was called |
+| 6. Hidden state over sockets | A match with real orders, fights and losses over sockets, and a comparison of two runs that differ only in hidden facts |
+
+## Criteria
+
+### 1. Recorded Turns and Exported Results
+
+**Read as:** the verification suite passes for every turn of the recorded matches and every exported result, or each remaining mismatch is documented and explained below.
+
+**Proven by:** the golden tests over `reference/`: scenarios, strategic rules, the 87 turns of combat draws, the 27 recorded turns compared whole, the 60 combat and 30 sealift turns compared whole, the 50 turns of `ai-rules`, every strategic and talk prompt, battles and battle prompts, the recorded replay, fog, routes, orders and agreements. `TurnParityTests.AnExportedMatchPlaysTheSameTurns` plays three exported matches on from their own states. The tests for whole private recordings run only when their variables name a copy ([Whole Recordings](#whole-recordings)).
+
+**Latest result:** not yet run for this document. Phase 19 of the work records the full run with its date and commit.
+
+### 2. H3 Against h3-js
+
+**Read as:** pocketken.H3 matches h3-js on the golden set, or every mismatch has a verified workaround.
+
+**Proven by:** `GoldenCoverageTests`, the tests beside it, and `HexRangeTests`. All 18 of the 18 functions of the golden set pass. Coordinates are compared to 1e-9 degrees and cells exactly. Four library differences are fixed in the port, and one h3-js bug is copied (**Hex Geometry as Built** in [architecture-v1.md](architecture-v1.md)).
+
+**Latest result:** `dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~AgentWars.Core.Tests.Geometry"` passed 40 of 40 on December 18, 2026, at the commit that adds this document.
+
+### 3. AI-Only Matches
+
+**Read as:** the console runner completes AI-only matches on the global map and on at least five regional maps with two to four sides, and with five and six sides on the global map and on one region that allows six. Scripted commanders finish all of them first. The final run uses a real, inexpensive model after the user's go-ahead.
+
+**Proven by:** `MatchRunnerTests.LocalModePlaysTenTurns`, `HostSessionSeatListTests`, `ModelMatchTests` and `ManySidesSessionTests`. The matrix itself, and the run with a real model, are still to come.
+
+**Latest result:** none yet.
+
+### 4. Save, Load and Finish
+
+**Read as:** from the open turn or beat of any saved state, the same player orders and the same recorded AI replies give exactly the same final state, and loading itself changes nothing. A load drops unresolved orders and plans afresh by design. The match file also keeps the AI sides' plans of a turn that opens with a battle, so a load there asks nobody again and applies no hire or build twice.
+
+**Proven by:** `SavedMatchTests`, `HumanBattleLoadTests`, `LoadedModelMatchTests`, `SessionKeeperTests`, `PlanningBaseTests`, `BattlePlanningTests`, `LoadRunTests`, `HandoverLoadTests`, `FullDetailTests.RecordedDrawsPlayBackToTheSameState`, and for the kept plans `TurnPlansTests`, `TurnPlansLoadTests` and `TurnPlansPrivacyTests`.
+
+**Latest result:** the tests of the kept plans passed on December 18, 2026. The comparison from every saved point is still to come.
+
+### 5. All-Human Matches
+
+**Read as:** matches finish with every number of scripted players from two to six, on the global map and on one region that allows six, with no key and no model call.
+
+**Proven by:** `LocalModePlaysTenTurns("hh")` and `ModelMatchTests.AMatchOfHumansOnlyMakesNoRequestEvenWithAKey`, on one map with two seats so far.
+
+**Latest result:** none yet for the full set.
+
+### 6. Hidden State Over Sockets
+
+**Read as:** with the real game state, a three-seat match runs over the socket transport and no client receives another seat's hidden state.
+
+**Proven by:** `NoClientReceivesAnotherSeatsUnitsOverSockets` and, in process, `NoClientReceivesAWordItMayNotRead`. Both are weaker than the criterion, and the stronger checks are still to come.
+
+**Latest result:** none yet for the stronger checks.
+
+## Known Mismatches
+
+| What differs | Where | Cause in the reference | Test that skips it | Why it stays |
+|---|---|---|---|---|
+| The moves of `opponent2` on turn 4 of `islands` | The strategic turn | A bug the port doesn't copy: **A Reference Bug the Port Does Not Copy** in [combat-rules-v4.md](combat-rules-v4.md) | The comparison of that turn | The port does not copy this bug, as the linked section explains |
+| In a watched battle between two AI sides, the parties' callbacks are put away before the host decides who is consulted. In the reference that decision runs just before such a battle opens, so a callback of a party can still fire. With a human in the battle the reference has the port's order | A battle that an observer watches | `readyHandler.ts:328-340, 369-373` waits for the playback when nobody plays, and the end of the playback starts the consultations | None yet | The two steps are only moments apart in the reference, so the port keeps one order for both kinds of battle |
+
+## Limits of the Comparisons
+
+Each row is something a test leaves out on purpose. The reason must stand in a comment beside the code, and the last column says whether that was checked. None has been checked yet, and a row whose reason can't be found will lose its exclusion.
+
+| Where | What is left out | Reason |
+|---|---|---|
+| `GoldenCheck`, `ExportedMarchTests` | Differences under 1e-9 in coordinates and in march costs | Not yet checked against the comment beside the code. |
+| `DrawDifferences`, `ExportedOfferTests` | Random streams that made no draw | Not yet checked against the comment beside the code. |
+| `AiComparison` | Credit rows of 0. The order of hire orders and the unit counters are taken from the reference. Entry and order IDs are blanked | Not yet checked against the comment beside the code. |
+| `RecordedMoveTests` | Units that fly, are missiles, or are carried | Not yet checked against the comment beside the code. |
+| `RecordedProductionTests` | Hexes, units and credits of knocked-out sides, and fortifications that didn't survive | Not yet checked against the comment beside the code. |
+| `RecordedRouteTests`, `RecordedBattleTurnTests` | To be written down when each file is read | Not yet checked against the comment beside the code. |
+| `ExportedSealiftTurnTests` | Standing orders of every side but Neutral | Not yet checked against the comment beside the code. |
+| `RecordedOperationTick` | Takes launched operations from the recording | Not yet checked against the comment beside the code. |
+| `FactDifferences` | Checks `removedBySeat` and `marched` only for the keys that the reference lists | Not yet checked against the comment beside the code. |
+
+## Checks Run by Hand
+
+None yet. Each long check will be listed here with its exact command, what it proves and its last result, with no machine path and no path of a private file.
+
+### Whole Recordings
+
+`WholeRecordingTests` reads every turn of two private recordings that the owner keeps. Copy them into a scratch folder, name the copies in `AGENT_WARS_RECORDING_FOG_OFF` and `AGENT_WARS_RECORDING_FOG_ON`, and run `dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~WholeRecordingTests"`. A variable that is not set skips its recording.
+
+## Limits of the Proof
+
+See **Limits of the Whole-Turn Comparison** in [architecture-v1.md](architecture-v1.md).
+
+## What to Run Again
+
+Whichever branch merges second, this one or the network play work, runs these again and records the result here:
+
+| Run again | Why |
+|---|---|
+| The `HiddenState` tests, `HostSessionSocketTests` and the `TwoProcess` tests | The listener, the connections and the sign-in are new |
+| The `Resumed` tests and the other tests in `Saving` | The match file format goes from 8 to 9 |
+| `python -m tools.play_matrix humans` and `ai` | Code that reads a seat's kind has changed |
+| The `BattleMatch` tests, `ExportedAiTurnTests` and `ConsultationReplayTests` | The same, in the rules and prompts |
+
+The gate may be declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop.
