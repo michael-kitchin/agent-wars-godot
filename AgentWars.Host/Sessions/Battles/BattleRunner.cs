@@ -240,14 +240,14 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         return ended;
     }
 
-    /// <summary>The playback of the beat that resolved last, with the battle it belongs to.</summary>
+    /// <summary>The beat that resolved last, with its battle, playback, end reason and winner.</summary>
     /// <remarks>
-    /// <para>Purpose: The broadcast sends it to every client that sees the battle, after the beat and again with the end.</para>
+    /// <para>Purpose: The broadcast sends its playback to every client that sees the battle with the next beat, or with the end when this beat ended the battle, together with the reason and the winner.</para>
     /// <para>When to use: After <see cref="ResolveBeat"/>.</para>
     /// <para>Expected outcome: Null until a beat has resolved.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public (BattleId Battle, BeatPlayback Playback)? LastBeat { get; private set; }
+    internal ResolvedBeat? LastBeat { get; private set; }
 
     /// <summary>The seats whose parties fight the active battle.</summary>
     /// <remarks>
@@ -434,7 +434,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         }
 
         BeatPlayback playback = BeatPlayback.Build(BattleContext.Of(map, match.State, battle), attempt);
-        LastBeat = (battle.Id, playback);
+        LastBeat = ResolvedBeat.Of(battle, result.Battle, playback);
         match.Adopt(result.State with { Battle = result.Battle });
         bool ended = result.Battle.EndReason is not null || _exiting.Count > 0 || WipedOut(result.Battle);
         _plans.Clear();

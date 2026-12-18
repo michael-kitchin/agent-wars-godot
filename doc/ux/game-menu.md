@@ -59,7 +59,7 @@ Closed, the start state, and open. Choosing an entry closes the menu.
 
 ## Strategic and Tactical Differences
 
-Strategic only. The client has no battle screen before G5.
+The menu is the same during a battle. Leave match and the others act on the whole match, and a battle that is on screen closes with it.
 
 ## Several Humans
 

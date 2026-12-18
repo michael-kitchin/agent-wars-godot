@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 /// <param name="Loaded">The loaded map, which owns the open elevation pack.</param>
 /// <param name="Session">The running match.</param>
-internal sealed record Started(LoadedMap Loaded, MatchSession Session);
+internal sealed record Started(LoadedMap Loaded, MatchSession Session, EngineGate Gate);
 
 /// <summary>What a start needs.</summary>
 /// <remarks>
@@ -56,7 +56,7 @@ internal static class MatchStarter
         {
             step("Starting the match");
             MatchSession session = await MatchSession.StartAsync(plan.Request, loaded.Map, plan.Observe, token).ConfigureAwait(false);
-            return new Started(loaded, session);
+            return new Started(loaded, session, gate);
         }
         catch
         {

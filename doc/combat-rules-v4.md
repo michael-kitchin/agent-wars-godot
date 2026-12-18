@@ -130,10 +130,10 @@ This only shows when the tick assigned an order to a unit of that seat, and the 
 
 #### What Is Not Ported Yet
 
-- **The battle screen (G5).** The rules, the host and the protocol of a tactical battle are built (G3.7), but the client shows none. Every match therefore starts with Offer tactical battles unchecked and AI-only battles set to None, so every melee and siege is rolled strategically unless the console turns battles on ([multiplayer-v1.md](multiplayer-v1.md), Tactical Battles).
+- **Battles for a human (G5).** The rules, the host and the protocol of a tactical battle are built (G3.7), and the client shows a battle between AI sides to an observer. It has no battle orders yet, so every match starts with Offer tactical battles unchecked and AI-only battles set to None, and every melee and siege is rolled strategically unless the observer's new-game screen or the console turns AI-only battles on ([multiplayer-v1.md](multiplayer-v1.md), Tactical Battles).
 - **The beat notes in the match file (G3.8).** A battle's beat notes, its talk and its stored beats are kept in memory by the host. The match file holds the battle itself, and a loaded match has no notes of an earlier battle.
 - **The reason for a beat refused as it resolves.** When the host refuses a beat as it plays it, for example a boarding whose unit the beat's fire destroyed, it keeps what the fire did and takes the refusing party's orders back, but sends that human no refusal text, because no host message carries one yet. A refusal at commit is answered with its reason.
-- **Battle messages in the client (G5).** Until the battle screens exist, the client's `UpdatePairing` drops the host's `battle` messages, and the Godot client does nothing with a `battleOffer`, so it shows no offer, beat or end of a battle that the console turned on.
+- **Battle messages in the client (G5).** The Godot client answers a `battleOffer` for an observer and shows each beat and the end of the battle. It sends no battle orders, shows no offer to a human and shows no battle talk, and it needs a human battle screen to do so.
 
 #### What a Model-Led Seat Adds to a Turn
 
@@ -191,7 +191,7 @@ The rules of §12 are the reference's. These are the places where the port diffe
 - **AI seats plan again after a planning battle.** A battle that a human starts during planning withdraws every AI commitment and stops its consultations. They run again once the last battle has ended, where the reference stores the plan and applies it later.
 - **Watchers.** A local observer of an all-AI match readies each beat and may exit the battle with the two-party mapping.
 - **Beat notes in memory.** See What Is Not Ported Yet.
-- **Defaults until G5.** Battles are off in every match the client starts. The console's `--battles`, `--ai-only-battles` and `--beat-limit` turn them on, and the host seat may change all three during a match ([multiplayer-v1.md](multiplayer-v1.md), Match Options and Commanders).
+- **Defaults until human battles.** Battles are off in every match the client starts, unless the observer's new-game screen or `ai-only-battles=` turns AI-only battles on. The console's `--battles`, `--ai-only-battles` and `--beat-limit` turn them on, and the host seat may change all three during a match ([multiplayer-v1.md](multiplayer-v1.md), Match Options and Commanders).
 
 ### Determinism
 

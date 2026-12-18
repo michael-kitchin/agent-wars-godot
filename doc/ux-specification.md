@@ -155,7 +155,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). Built first for Electron recordings, with a Close recording button. G4.3 uses the same controls for the port's own matches | Each seat replays its own view until the match ends, then every view |
 | Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
-| Tactical battle controls (`tactical-battle-controls.md`) | Battle header and annihilation dialog | Watchers get a "Watching" tag and "World map (view only)" instead of Exit Battle |
+| Tactical battle controls ([tactical-battle-controls.md](ux/tactical-battle-controls.md)) | Battle header's Exit Battle and a result window | Built for observers. Watchers who are seats get a "Watching" tag and "World map (view only)" instead of Exit Battle, with the battles that humans fight |
 
 ### Cross-Cutting
 
@@ -354,7 +354,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Build and Forces tabs.** Designed now (boards 8 and 9), built on December 16, 2026 ([ux/build-tab.md](ux/build-tab.md), [ux/forces-tab.md](ux/forces-tab.md)).
 - **Camera rotation.** Allowed, with Q and E.
 - **Camera tilt.** Added December 14, 2026: fixed at 55 degrees, with no setting.
-- **What is not built yet.** Added December 14, 2026: the title screen hides Continue, Load game, Host and Join, and in a match Save, Load, Playback, Help and the tactical battle options show disabled, with the tip that they are not available in this version.
+- **What is not built yet.** Added December 14, 2026: the title screen hides Continue, Load game, Host and Join, and in a match Save, Load, Playback and Help show disabled, with the tip that they are not available in this version.
 - **What a human sees.** Added December 14, 2026: what Electron shows its one human. Where several humans make it unclear, the point goes under Open Questions and to the user instead of a guess ([multiplayer-v1.md](multiplayer-v1.md)).
 - **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
 - **Next idle unit key.** N.

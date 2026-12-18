@@ -41,13 +41,15 @@ public sealed class CityNameTable
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="frame">The surface frame.</param>
-    public CityNameTable(GameMap map, SurfaceFrame frame)
+    /// <param name="only">The cells to keep, or null for every named cell. A battle keeps the names of its own cells, because the frame shows no others.</param>
+    public CityNameTable(GameMap map, SurfaceFrame frame, IReadOnlySet<HexCell>? only = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         int strategic = map.Profile.Resolutions.Strategic;
         _entries =
         [
             .. map.CityNames
+                .Where(pair => only is null || only.Contains(pair.Key))
                 .OrderBy(pair => pair.Key.ToString(), StringComparer.Ordinal)
                 .Select(pair =>
                 {

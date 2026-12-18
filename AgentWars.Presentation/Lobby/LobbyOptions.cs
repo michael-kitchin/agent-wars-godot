@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
@@ -60,6 +61,24 @@ public sealed record LobbyOptions
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int TurnLimit { get; init; } = VictorySettings.DefaultTurnLimit;
+
+    /// <summary>Whether, and how, battles between AI seats are offered to an observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: AI-only battles are the only tactical battles that the client can show, and they start as none, so an ordinary match plays as it always did.</para>
+    /// <para>When to use: Read by the Victory section and <see cref="ToMatchSettings"/>.</para>
+    /// <para>Expected outcome: None at first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AiOnlyBattles AiOnlyBattles { get; init; } = AiOnlyBattles.None;
+
+    /// <summary>The beat limit of an AI-only battle, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Remembered while the mode is none, so choosing a mode again finds the same limit.</para>
+    /// <para>When to use: Read by the Victory section and <see cref="ToMatchSettings"/>.</para>
+    /// <para>Expected outcome: One of 20, 30, 40, 50 and 100, or null, with 30 at first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? BeatLimit { get; init; } = AiOnlyBeatLimit.DefaultLimit;
 
     /// <summary>Whether fog of war is on.</summary>
     /// <remarks>
@@ -146,15 +165,27 @@ public sealed record LobbyOptions
     /// <remarks>
     /// <para>Purpose: The choices as the host takes them. A turn limit goes with the second rule only, and Deathmatch has none.</para>
     /// <para>When to use: When Start is pressed.</para>
-    /// <para>Expected outcome: Settings that <c>MatchOpening</c> accepts.</para>
+    /// <para>Expected outcome: Settings that <c>MatchOpening</c> accepts, with battles off, because only <see cref="ToMatchSettings(bool)"/> knows that nobody has a human seat, and a match with one that is offered a battle between AI seats would wait for ever.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <returns>The settings.</returns>
-    public MatchSettings ToMatchSettings() =>
+    public MatchSettings ToMatchSettings() => ToMatchSettings(false);
+
+    /// <summary>Makes the match settings for a match with or without a human seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only an observer answers a battle between AI seats, so a match with a human seat gets no AI-only battles, whatever the choice.</para>
+    /// <para>When to use: When Start is pressed.</para>
+    /// <para>Expected outcome: As <see cref="ToMatchSettings()"/>, with the chosen AI-only battles when the player observes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="observing">Whether every seat is AI, so that the player observes.</param>
+    /// <returns>The settings.</returns>
+    public MatchSettings ToMatchSettings(bool observing) =>
         new(Size, VictorySettings.ForRequest(Rule, TurnLimit), FogOfWar)
         {
             Bonuses = new MatchBonuses(Origin, Terrain, Weather, Tech, StartMonth),
             Diplomacy = DiplomacySettings.Default with { AiMessages = AiMessages, Agreements = Agreements },
+            Battles = !observing || AiOnlyBattles == AiOnlyBattles.None ? BattleSettings.Off : new BattleSettings(AiOnlyBattles, BeatLimit, HumanBattles.Off),
         };
 
     /// <summary>Gives the nickname for the human seat.</summary>

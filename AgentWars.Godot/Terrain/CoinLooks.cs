@@ -33,7 +33,7 @@ internal static class CoinLooks
     /// <param name="board">The board, which says which owners are mirrored.</param>
     /// <param name="pile">The pile.</param>
     /// <param name="alpha">How solid it is.</param>
-    public static CoinLook OfPile(MapBoard board, UnitPile pile, float alpha)
+    public static CoinLook OfPile(IUnitBoard board, UnitPile pile, float alpha)
     {
         string symbol = pile.Units.Select(unit => unit.Type).Distinct().Skip(1).Any() ? "mixed" : UnitCoinKit.NameOf(pile.TopType);
         bool hired = pile.Units.Any(unit => unit.IsMercenary);
@@ -60,7 +60,7 @@ internal static class CoinLooks
     /// <param name="coins">How many coins to draw.</param>
     /// <param name="count">How many units the coin stands for.</param>
     /// <param name="hired">Whether a unit of the pile was hired.</param>
-    public static CoinLook OfOwner(MapBoard board, Owner owner, string symbol, float alpha, int coins, int count, bool hired)
+    public static CoinLook OfOwner(IUnitBoard board, Owner owner, string symbol, float alpha, int coins, int count, bool hired)
     {
         SeatColors colors = SeatPalettes.Of(owner);
         bool neutral = owner.Seat is null;
@@ -76,7 +76,7 @@ internal static class CoinLooks
     /// </remarks>
     /// <param name="board">The board.</param>
     /// <param name="group">The group.</param>
-    public static CoinLook OfGroup(MapBoard board, LastSeenGroup group)
+    public static CoinLook OfGroup(IUnitBoard board, LastSeenGroup group)
     {
         string symbol = group.Units.Select(intel => intel.Unit.Type).Distinct().Skip(1).Any() ? "mixed" : UnitCoinKit.NameOf(group.Units[0].Unit.Type);
         float alpha = (float)group.Opacity;

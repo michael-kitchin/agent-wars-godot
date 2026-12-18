@@ -6,6 +6,7 @@ using AgentWars.Core.State;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions.Battles;
 
 namespace AgentWars.Host.Sessions;
 
@@ -129,11 +130,16 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
 
     private void SendEnd(Battle passed)
     {
-        BeatPlayback? playback = match.Battles.LastBeat is { } last && last.Battle == passed.Id ? last.Playback : null;
+        // The playback of beat N goes out with the battle at beat N + 1. It is new here only when the battle ended with beat N, so that the last
+        // beat resolved is the one that was last told as planned. A battle that was left, or ended by the host, gives none of the three.
+        ResolvedBeat? last = match.Battles.LastBeat is { } beat && beat.Battle == passed.Id && beat.Beat == passed.Beat ? beat : null;
         BattleNotice notice = BattleViews.Notice(match.Map, passed, true);
         foreach ((SeatId? viewer, ClientConnection client) in Audience())
         {
-            client.Send(new BattleUpdate(null, notice, BattleViews.PlaybackFor(match.Map, match.State, passed, viewer, playback)));
+            BattleNotice sent = last is not null && BattleViews.Sees(match.Map, match.State, passed, viewer)
+                ? notice with { EndReason = last.EndReason, Winner = last.Winner }
+                : notice;
+            client.Send(new BattleUpdate(null, sent, BattleViews.PlaybackFor(match.Map, match.State, passed, viewer, last?.Playback)));
         }
     }
 

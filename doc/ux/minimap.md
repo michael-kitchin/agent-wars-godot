@@ -38,7 +38,7 @@ Open and collapsed. The state lasts until the client closes. The row, the legend
 
 ## Strategic and Tactical Differences
 
-Strategic only.
+Strategic only. During a battle the minimap keeps showing the world and the box of the area that the battle covers, and has no tactical form, as in the reference, which does not change it in a battle.
 
 ## Several Humans
 

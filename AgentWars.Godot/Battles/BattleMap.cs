@@ -1,0 +1,440 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.State;
+using AgentWars.Core.Views;
+using AgentWars.Godot.Play;
+using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Playback;
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Battles;
+
+/// <summary>The scene of one battle that a match plays.</summary>
+/// <remarks>
+/// <para>Purpose: Draws a <see cref="BattleView"/> on its own terrain with its own camera rig, and plays the script of a beat on it. It adds no light and no environment, because the world map's stay in the world and two environments in one world conflict, and it shares the world map's look bands. It has no input node, so a click does nothing.</para>
+/// <para>When to use: Made by the battle host when a battle opens, and freed when it closes.</para>
+/// <para>Expected outcome: The battle's ground, marks, infrastructure and coins, and the playback of each beat. It decides nothing: every row comes from <see cref="BattleGround"/> and <see cref="BattleUnitBoard"/>.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class BattleMap : Node3D, IPlaybackMap
+{
+    /// <summary>The look bands that the world map made.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the glint, materials, haze and waves from the camera, as the world map does.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private LookBands _bands = null!;
+
+    /// <summary>The battle's own camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Views that arrive during a battle cannot move it.</para>
+    /// <para>When to use: Each frame, and when the battle is framed.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private CameraRig _rig = null!;
+
+    /// <summary>The terrain and its layers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shared terrain scene.</para>
+    /// <para>When to use: By every layer.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MapScene _scene = null!;
+
+    /// <summary>The coins of the sub-units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the board.</para>
+    /// <para>When to use: By <see cref="Show"/> and the playback.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private UnitLayer _units = null!;
+
+    /// <summary>The fortification ticks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws <see cref="BattleGround.Ticks"/>.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MarkLayer _marks = null!;
+
+    /// <summary>The airports, seaports, rubble and city disks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws <see cref="BattleGround.Infrastructure"/>.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private InfraLayer _infra = null!;
+
+    /// <summary>Tracks the camera's zoom for the ripples and the detail.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same tracker as the world map's.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private DetailTracker _detail = null!;
+
+    /// <summary>The lines and names near the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Roads, railways, borders and city names, which appear when their packs are read.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MapDetails _details = null!;
+
+    /// <summary>The lines and marks of a beat's script.</summary>
+    /// <remarks>
+    /// <para>Purpose: Strikes, shots and marches.</para>
+    /// <para>When to use: By <see cref="IPlaybackMap"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private PlaybackLayer _playback = null!;
+
+    /// <summary>The wrecks of lost coins.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lost coins sink during a beat.</para>
+    /// <para>When to use: By <see cref="IPlaybackMap"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private WreckLayer _wrecks = null!;
+
+    /// <summary>The cells that have a place name, which get a disk and no block.</summary>
+    /// <remarks>
+    /// <para>Purpose: Input of <see cref="BattleGround"/>.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: The named cells of the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private IReadOnlySet<HexCell> _named = new HashSet<HexCell>();
+
+    /// <summary>The block spots on screen, by cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets <see cref="Show"/> send only what changed.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: Empty before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ImmutableDictionary<HexCell, HintSpot> _blocks = ImmutableDictionary<HexCell, HintSpot>.Empty;
+
+    /// <summary>The board on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells which side the chips mirror.</para>
+    /// <para>When to use: By <see cref="IsMirrored"/>.</para>
+    /// <para>Expected outcome: Null before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private BattleUnitBoard? _board;
+
+    /// <summary>The console's shift that is already applied, in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera's target follows the console, as the world map's does.</para>
+    /// <para>When to use: By <see cref="FollowConsole"/>.</para>
+    /// <para>Expected outcome: 0 at first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private float _shiftedPixels;
+
+    /// <summary>How far the console covers the window, in pixels, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shifts the camera's target so that the battle stays centered in the free part of the window.</para>
+    /// <para>When to use: Set by the host that shows the battle.</para>
+    /// <para>Expected outcome: Read each frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<float>? ViewShift { get; set; }
+
+    /// <summary>The battle's own camera rig.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host block its keys and apply the client's preferences.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The rig.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CameraRig Rig => _rig;
+
+    /// <summary>Makes the scene, its camera and its layers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds everything that a battle draws, on the terrain that the loader made. The camera sees the whole area and cannot leave it.</para>
+    /// <para>When to use: Once, when the load is done and the battle opens.</para>
+    /// <para>Expected outcome: A scene ready for <see cref="Show"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="content">The loaded content.</param>
+    /// <param name="bands">The look bands of the world map.</param>
+    /// <param name="turn">The camera's rotation in degrees.</param>
+    public void Build(SceneContent content, LookBands bands, double turn)
+    {
+        _bands = bands;
+        _named = content.Details?.Map.CityNames.Keys.ToHashSet() ?? [];
+        _rig = new CameraRig { Name = "CameraRig" };
+        AddChild(_rig);
+        _scene = new MapScene { Name = "Battle" };
+        AddChild(_scene);
+        _scene.Build(content);
+        _units = new UnitLayer(_scene.Terrain);
+        _marks = new MarkLayer(_scene.Terrain);
+        _scene.AddLayer(_units);
+        _scene.AddLayer(_marks);
+        _infra = new InfraLayer(_scene.Terrain);
+        _scene.AddLayer(_infra);
+        _detail = new DetailTracker(_scene.Ground.Surface.Frame, _scene.Cells);
+        _details = MapDetails.AddTo(this, _scene, content.Details);
+        _playback = new PlaybackLayer(_scene.Terrain);
+        _scene.AddLayer(_playback);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
+        SurfaceFrame frame = _scene.Ground.Surface.Frame;
+        _rig.Configure(frame.WorldWidth, frame.WorldDepth, false, "wide", (0.0, 0.0), turn);
+    }
+
+    /// <summary>Advances the scene by one frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: Does what the world map does for one scene: columns, look bands, hints, pixel size, coin facing and size, ripples and details. The detail level is always the close one, because a battle is always close.</para>
+    /// <para>When to use: Each frame, by Godot.</para>
+    /// <para>Expected outcome: The scene follows the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (_scene is null)
+        {
+            return;
+        }
+
+        FollowConsole();
+        double height = Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y);
+        _scene.Terrain.PlaceColumns(0.0);
+        _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
+        _scene.ShowHintsFor(_rig.Pose.Distance);
+        _scene.Terrain.SetPixelWorld(UnitsPerPixel(height));
+        _units.Face(_rig.Pose.RotationDegrees);
+        _units.Tick(delta);
+        _units.SetScreenScale(_rig.Pose.Distance, height);
+        _detail.Update(_rig.Pose, _rig.Aspect);
+        _scene.Terrain.SetRippleStrength(_detail.RippleStrength);
+        _infra.SetClose(true);
+        _details.Update(new MapDetailLevel(_detail.Level.Zoom, true), _rig.Pose, _rig.Aspect);
+    }
+
+    /// <summary>Draws a battle view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the coins, the fortification ticks, the infrastructure and the urban blocks. Each layer rebuilds only when its rows changed.</para>
+    /// <para>When to use: When the battle opens, after each beat and when a view refreshes it.</para>
+    /// <para>Expected outcome: The scene shows the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="board">The piles of the view.</param>
+    /// <param name="view">The view.</param>
+    public void Show(BattleUnitBoard board, BattleView view)
+    {
+        _board = board;
+        _units.Show(board);
+        _marks.Show(BattleGround.Ticks(view));
+        _infra.ShowClose(BattleGround.Infrastructure(view, _named));
+        ShowBlocks(BattleGround.UrbanSpots(view, _scene.Ground.Surface, _named));
+    }
+
+    /// <summary>Fits the camera to the living units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frames the units with the padding that <see cref="UnitFits"/> gives.</para>
+    /// <para>When to use: When the player's option to frame units is on.</para>
+    /// <para>Expected outcome: The camera glides to the units. Nothing changes when there are none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="board">The board whose piles are framed.</param>
+    public void FitUnits(BattleUnitBoard board)
+    {
+        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
+        if (UnitFits.Of(_scene.Ground.Surface.Frame, [.. board.Piles.Select(pile => pile.Cell)], window.X, window.Y) is not { } fit)
+        {
+            return;
+        }
+
+        _rig.FitTo(fit);
+        _shiftedPixels = 0f;
+    }
+
+    /// <summary>Changes the relief setting of the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change in the Settings dialog reaches the battle too.</para>
+    /// <para>When to use: When the setting changes.</para>
+    /// <para>Expected outcome: The ground is exaggerated as set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="relief">The setting.</param>
+    public void SetRelief(ReliefExaggeration relief) => _scene.SetRelief(relief);
+
+    /// <summary>Gives the meters on the ground under one pixel of the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Feeds the scale bar.</para>
+    /// <para>When to use: Each frame that the bar shows.</para>
+    /// <para>Expected outcome: Meters per pixel, or 0 when the height is not positive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewportHeight">The window's height in pixels.</param>
+    public double MetersPerPixel(double viewportHeight) =>
+        viewportHeight <= 0.0 ? 0.0 : UnitsPerPixel(viewportHeight) / _scene.Ground.Surface.Frame.UnitsPerMeter;
+
+    /// <summary>Makes this scene's camera the current one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two cameras live in one viewport, and the one that was made current last wins.</para>
+    /// <para>When to use: When the battle opens.</para>
+    /// <para>Expected outcome: The battle camera is the current one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void MakeCurrent() => _rig.GetNode<Camera3D>("Camera").MakeCurrent();
+
+    /// <summary>Prepares the lines and marks of a script.</summary>
+    /// <remarks>
+    /// <para>Purpose: Part of <see cref="IPlaybackMap"/>.</para>
+    /// <para>When to use: When a beat's playback starts.</para>
+    /// <para>Expected outcome: The layer holds the lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="script">The script.</param>
+    public void PreparePlayback(PlaybackScript script) => _playback.Prepare(script.Lines, script.Marks);
+
+    /// <summary>Does nothing, because a battle has no sight lines.</summary>
+    /// <remarks>
+    /// <para>Purpose: Part of <see cref="IPlaybackMap"/>.</para>
+    /// <para>When to use: Never for a battle, which gives no sight lines.</para>
+    /// <para>Expected outcome: Nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lines">The lines.</param>
+    public void PrepareSights(SightLines lines)
+    {
+    }
+
+    /// <summary>Draws one moment of a beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Part of <see cref="IPlaybackMap"/>.</para>
+    /// <para>When to use: Each frame of a playback.</para>
+    /// <para>Expected outcome: The coins, lines and wrecks show the moment.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="before">The board that the beat started from.</param>
+    /// <param name="moment">The moment.</param>
+    public void ShowMoment(IUnitBoard before, PlaybackMoment moment)
+    {
+        _units.ShowMoment(before, moment);
+        _playback.Show(moment);
+        _wrecks.Show(before, moment.Wrecks, _rig.Pose.RotationDegrees);
+    }
+
+    /// <summary>Clears what a playback drew.</summary>
+    /// <remarks>
+    /// <para>Purpose: Part of <see cref="IPlaybackMap"/>.</para>
+    /// <para>When to use: When a playback ends or is abandoned.</para>
+    /// <para>Expected outcome: No line or wreck is left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void EndPlayback()
+    {
+        _playback.Clear();
+        _wrecks.Clear();
+    }
+
+    /// <summary>Gives the screen point under the coin of a cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Part of <see cref="IPlaybackMap"/>.</para>
+    /// <para>When to use: Each frame of a playback.</para>
+    /// <para>Expected outcome: The point, or null when the cell is behind the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The cell.</param>
+    public Vector2? CoinBottomOf(HexCell cell)
+    {
+        SurfaceFrame frame = _scene.Ground.Surface.Frame;
+        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
+        Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
+        var middle = new Vector3((float)at.X, (float)TokenStem.MiddleHeight(_scene.Ground, at.X, at.Z), (float)at.Z);
+        return _rig.ScreenOf(column.ToGlobal(middle) - (_rig.Up * (float)TokenStem.DrawnRadius));
+    }
+
+    /// <summary>Tells whether a side's coins are drawn mirrored.</summary>
+    /// <remarks>
+    /// <para>Purpose: Part of <see cref="IPlaybackMap"/>.</para>
+    /// <para>When to use: Each frame of a playback.</para>
+    /// <para>Expected outcome: What the board on screen says, and true for Neutral before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="owner">The side.</param>
+    public bool IsMirrored(Owner owner) => _board?.IsMirrored(owner) ?? owner.Seat is null;
+
+    /// <summary>Sends the blocks that changed to the hint layer.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cell whose block went away, as rubble does, gets an empty row.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: Only changed cells are sent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wanted">The spots that should show.</param>
+    private void ShowBlocks(ImmutableDictionary<HexCell, HintSpot> wanted)
+    {
+        Dictionary<HexCell, ImmutableArray<HintSpot>> changed = [];
+        foreach ((HexCell cell, HintSpot spot) in wanted)
+        {
+            if (!_blocks.TryGetValue(cell, out HintSpot? held) || !Equals(held, spot))
+            {
+                changed[cell] = [spot];
+            }
+        }
+
+        foreach (HexCell cell in _blocks.Keys.Where(cell => !wanted.ContainsKey(cell)))
+        {
+            changed[cell] = [];
+        }
+
+        _blocks = wanted;
+        if (changed.Count > 0)
+        {
+            _scene.ShowBlocks(changed);
+        }
+    }
+
+    /// <summary>Moves the camera's target with the console.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same shift as the world map's, so that the battle stays centered in the free part of the window.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The target moves by the change of the shift.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void FollowConsole()
+    {
+        float shift = ViewShift?.Invoke() ?? 0f;
+        if (Math.Abs(shift - _shiftedPixels) < 0.5f || _rig.Pose.Distance <= 0.0)
+        {
+            return;
+        }
+
+        double unitsPerPixel = UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
+        (double x, double z) = CameraPose.Rotate((shift - _shiftedPixels) * unitsPerPixel, 0.0, _rig.Pose.RotationDegrees);
+        _rig.Nudge(x, z);
+        _shiftedPixels = shift;
+    }
+
+    /// <summary>Gives the world units under one pixel at the camera's target.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sizes the shift and the scale bar.</para>
+    /// <para>When to use: By <see cref="FollowConsole"/> and <see cref="MetersPerPixel"/>.</para>
+    /// <para>Expected outcome: World units per pixel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewportHeight">The window's height in pixels.</param>
+    private double UnitsPerPixel(double viewportHeight) => 2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / viewportHeight;
+}

@@ -2,6 +2,7 @@ using AgentWars.Core.Terrain;
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Presentation.Battles;
 
 namespace AgentWars.Presentation.Map;
 
@@ -86,11 +87,5 @@ public sealed class BattleBoard
     /// <param name="cells">The surface's cells.</param>
     /// <param name="selected">The selected cell, or null.</param>
     public ImmutableArray<CellLook> Looks(ImmutableArray<HexCell> cells, HexCell? selected) =>
-        [.. cells.Select(cell => new CellLook(
-            _map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) ? TerrainPalette.ColorOf(tactical.Terrain) : TerrainPalette.OffMap,
-            default,
-            false,
-            _core.Contains(cell),
-            selected == cell,
-            Terrain: _map.TacticalCells.TryGetValue(cell, out TacticalCell material) ? material.Terrain : null))];
+        [.. cells.Select(cell => BattleGround.Look(_map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) ? tactical.Terrain : null, _core.Contains(cell), selected == cell))];
 }

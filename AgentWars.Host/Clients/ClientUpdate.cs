@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Relations;
 using AgentWars.Core.Statistics;
 using AgentWars.Core.Seats;
@@ -144,12 +145,30 @@ public sealed record StatisticsArrived(bool IsRestart, StatisticsHistory Records
 /// </remarks>
 /// <param name="Reason">Why the request was refused.</param>
 /// <param name="Detail">One sentence of detail.</param>
+public sealed record RequestRefused(RejectionReason Reason, string Detail) : ClientUpdate;
+
 /// <summary>The host offers the seat tactical battles to answer.</summary>
+/// <remarks>
+/// <para>Purpose: Asks the screen which battle, if any, to fight.</para>
+/// <para>When to use: Handle it when it is read, and always answer with a battle choice.</para>
+/// <para>Expected outcome: The offered hexes of the turn.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
 /// <param name="TurnNumber">The turn of the offer.</param>
 /// <param name="Offered">The hexes that may be fought.</param>
 public sealed record BattleOffered(int TurnNumber, ImmutableArray<OfferedHex> Offered) : ClientUpdate;
 
-public sealed record RequestRefused(RejectionReason Reason, string Detail) : ClientUpdate;
+/// <summary>The host told this client of the battle in progress, or of its end.</summary>
+/// <remarks>
+/// <para>Purpose: Delivers a battle update in arrival order. It is never paired with a view, because the host sends views first and the battle after them.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: A view or a notice, and the playback of the beat before when the viewer may see it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="View">The whole battle, or null.</param>
+/// <param name="Notice">That a battle is fought or has ended, or null when the client has the view.</param>
+/// <param name="Playback">The beat that was just played, or null.</param>
+public sealed record BattleArrived(BattleView? View, BattleNotice? Notice, BeatPlayback? Playback) : ClientUpdate;
 
 /// <summary>The connection to the host has closed.</summary>
 /// <remarks>

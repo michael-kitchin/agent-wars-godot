@@ -1,0 +1,137 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Terrain;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
+
+namespace AgentWars.Presentation.Battles;
+
+/// <summary>What lies on the cells of a battle, as plain data.</summary>
+/// <remarks>
+/// <para>Purpose: Turns a <see cref="BattleView"/> into cell looks, infrastructure marks, fortification ticks and urban block spots, so that the battle scene draws them with the layers of the world map and holds no rule. A battle has no fog on the ground, so every cell of the view is explored, the margin included.</para>
+/// <para>When to use: When a battle opens, and when a view of it shows a changed cell.</para>
+/// <para>Expected outcome: Rows that equal the world map's, from the terrain that the battle froze and not from the map's own.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class BattleGround
+{
+    /// <summary>Gives the look of one cell of ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that turns a terrain into a look, so that the map proof and the battle agree.</para>
+    /// <para>When to use: For each cell of a battle surface.</para>
+    /// <para>Expected outcome: The terrain's color and material, or the off-map color when there is no terrain.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="terrain">The cell's terrain, or null for a cell off the map.</param>
+    /// <param name="explored">Whether the cell is drawn without fog.</param>
+    /// <param name="selected">Whether the cell is selected.</param>
+    public static CellLook Look(TerrainKind? terrain, bool explored, bool selected) =>
+        new(terrain is { } kind ? TerrainPalette.ColorOf(kind) : TerrainPalette.OffMap, default, false, explored, selected, Terrain: terrain);
+
+    /// <summary>Gives a look for each cell of the surface.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ground from the terrain that the view froze. Cells that the view does not hold are off the map, with no border and no home tint.</para>
+    /// <para>When to use: When the battle scene loads.</para>
+    /// <para>Expected outcome: One look for each cell, in the same order.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the view is null.</para>
+    /// </remarks>
+    /// <param name="view">The battle.</param>
+    /// <param name="cells">The cells of the surface.</param>
+    public static ImmutableArray<CellLook> Looks(BattleView view, ImmutableArray<HexCell> cells)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        Dictionary<HexCell, TerrainKind> terrain = view.Cells.ToDictionary(cell => cell.Cell, cell => cell.Terrain);
+        return [.. cells.Select(cell => terrain.TryGetValue(cell, out TerrainKind kind) ? Look(kind, true, false) : Look(null, false, false))];
+    }
+
+    /// <summary>Gives the airports, seaports, rubble and city disks of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same marks as <see cref="InfraMarks.Close"/>: rubble replaces whatever stood there, a cell that is both airport and seaport has both marks, and a named cell that is not rubble has a city disk.</para>
+    /// <para>When to use: When the battle opens and when a view changes a cell.</para>
+    /// <para>Expected outcome: Marks in the view's cell order.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
+    /// </remarks>
+    /// <param name="view">The battle.</param>
+    /// <param name="named">The cells that have a place name.</param>
+    public static ImmutableArray<InfraMark> Infrastructure(BattleView view, IReadOnlySet<HexCell> named)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(named);
+        ImmutableArray<InfraMark>.Builder marks = ImmutableArray.CreateBuilder<InfraMark>();
+        foreach (BattleCellView cell in view.Cells)
+        {
+            if (cell.Rubble)
+            {
+                marks.Add(new InfraMark(view.Hex, cell.Cell, InfraKind.Rubble));
+                continue;
+            }
+
+            if (cell.Airport)
+            {
+                marks.Add(new InfraMark(view.Hex, cell.Cell, InfraKind.Airport));
+            }
+
+            if (cell.Seaport)
+            {
+                marks.Add(new InfraMark(view.Hex, cell.Cell, InfraKind.Seaport));
+            }
+
+            if (!cell.Airport && !cell.Seaport && named.Contains(cell.Cell))
+            {
+                marks.Add(new InfraMark(view.Hex, cell.Cell, InfraKind.City));
+            }
+        }
+
+        return marks.ToImmutable();
+    }
+
+    /// <summary>Gives the fortification ticks of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fortified cell shows the full number of ticks on each edge in the map color of the side that fortified it.</para>
+    /// <para>When to use: When the battle opens and when a view changes a cell.</para>
+    /// <para>Expected outcome: One row for each fortified cell, which holds no infrastructure counts.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the view is null.</para>
+    /// </remarks>
+    /// <param name="view">The battle.</param>
+    public static ImmutableArray<HexMarks> Ticks(BattleView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return
+        [
+            .. view.Cells
+                .Where(cell => cell.Fortified is not null)
+                .Select(cell => new HexMarks(cell.Cell, default, default, 1, FortificationTicks.MaxPerEdge, SeatPalettes.Of(cell.Fortified!.Value).Map)),
+        ];
+    }
+
+    /// <summary>Places the urban blocks of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Urban cells that are not rubble, not ports and not named stand as blocks, placed as on the world map.</para>
+    /// <para>When to use: When the battle opens and when a view changes a cell.</para>
+    /// <para>Expected outcome: The spot of each urban cell that has one, by cell.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
+    /// </remarks>
+    /// <param name="view">The battle.</param>
+    /// <param name="surface">The surface that the blocks stand on.</param>
+    /// <param name="named">The cells that have a place name.</param>
+    public static ImmutableDictionary<HexCell, HintSpot> UrbanSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(named);
+        ImmutableDictionary<HexCell, HintSpot>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, HintSpot>();
+        foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport))
+        {
+            if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
+            {
+                spots[cell.Cell] = spot;
+            }
+        }
+
+        return spots.ToImmutable();
+    }
+}

@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
@@ -177,6 +179,36 @@ public sealed class SeatClient : IAsyncDisposable
     /// <param name="turnLimit">The turn limit under the limit rule, otherwise ignored.</param>
     /// <param name="bonuses">The four bonus levels.</param>
     public Task ChangeRulesAsync(VictoryRule rule, int? turnLimit, MatchBonusLevels bonuses) => SendAsync(new ChangeRulesRequest(rule, turnLimit, bonuses));
+
+    /// <summary>Answers a battle offer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fights one of the offered hexes, or declines them all, so that the match goes on.</para>
+    /// <para>When to use: After a <see cref="BattleOffered"/>, always.</para>
+    /// <para>Expected outcome: The battle opens, or the turn goes on, or the answer is refused.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn of the offer.</param>
+    /// <param name="fight">The hex to fight, or null to decline.</param>
+    public Task ChooseBattleAsync(int turnNumber, HexCell? fight) => SendAsync(new BattleChoiceRequest(turnNumber, fight));
+
+    /// <summary>Marks the beat of the battle in progress as ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the beat resolve once every other party is ready. Orders come with battle interaction, so none are sent.</para>
+    /// <para>When to use: While watching a battle, for the beat on screen.</para>
+    /// <para>Expected outcome: The next beat arrives, or the request is refused.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    /// <param name="beat">The beat on screen.</param>
+    public Task ReadyBeatAsync(int beat) => SendAsync(new BeatReadyRequest(beat, BeatOrders.None));
+
+    /// <summary>Leaves the battle in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a watcher end the battle.</para>
+    /// <para>When to use: When the player presses Exit Battle.</para>
+    /// <para>Expected outcome: The battle ends after the beat in progress, or the request is refused.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    public Task ExitBattleAsync() => SendAsync(new ExitBattleRequest());
 
     /// <summary>Stops reading and closes the connection.</summary>
     /// <remarks>

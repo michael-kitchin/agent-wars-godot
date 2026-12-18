@@ -3,6 +3,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
+using AgentWars.Godot.Battles;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Terrain;
 using AgentWars.Host.Clients;
@@ -201,6 +202,9 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The match's session, or null once closed.</summary>
     private MatchSession? _session;
 
+    /// <summary>The battles that the match tells this client about.</summary>
+    private BattleHost? _battles;
+
     /// <summary>The seats of the newest view that has arrived, whether or not it is shown yet.</summary>
     private ImmutableArray<SeatStatus> _queuedSeats = [];
 
@@ -226,7 +230,16 @@ internal sealed partial class PlayedMatch : Node
     /// <para>Expected outcome: True once the map has drawn a board.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsDrawn => _map?.IsDrawn == true;
+    public bool IsDrawn => _map?.IsDrawn == true && (_battles?.PictureReady ?? true);
+
+    /// <summary>Whether a wait for a battle's picture has run out.</summary>
+    /// <remarks>
+    /// <para>Purpose: A screenshot of a battle fails when turn 40 comes without one.</para>
+    /// <para>When to use: By <see cref="GameClient.HasFailed"/>.</para>
+    /// <para>Expected outcome: False unless the launch options wait for a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasFailed => _battles?.PictureFailed == true;
 
     /// <summary>The map on screen, for the measurement.</summary>
     /// <remarks>
@@ -277,7 +290,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
         _buildTab = new BuildTabHost(_chrome, _map, (edit, turn) => _session?.Edit(turn, edit));
-        _tips = new HexTips(() => _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
+        _tips = new HexTips(() => _battles?.Active == true ? null : _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
         if (Tips is not null)
         {
             Tips.Hex = _tips;
@@ -317,6 +330,7 @@ internal sealed partial class PlayedMatch : Node
         };
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
+        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view) });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 
@@ -346,9 +360,10 @@ internal sealed partial class PlayedMatch : Node
 
         ReadUpdates();
         _runner?.Process(delta);
+        _battles?.Process(delta);
         _commanders?.Process(delta);
-        _messages?.Process(delta, _runner?.Busy == true);
-        _chat?.Process(_runner?.Busy == true);
+        _messages?.Process(delta, _runner?.Busy == true || _battles?.Busy == true);
+        _chat?.Process(_runner?.Busy == true || _battles?.Busy == true);
         _buildTab?.Process();
         if (_chrome is not null)
         {
@@ -379,6 +394,7 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _runner = null;
+        _battles?.Dispose();
         _orders = null;
         if (Tips is not null && IsInstanceValid(Tips) && ReferenceEquals(Tips.Hex, _tips))
         {
@@ -403,7 +419,16 @@ internal sealed partial class PlayedMatch : Node
         _charts = null;
         _session?.Close();
         _session = null;
-        Start.Loaded.Pack.Dispose();
+        if (_battles?.Workers is { } workers)
+        {
+            MapLoader.DisposeWhenIdle(Start.Loaded, null, workers);
+        }
+        else
+        {
+            Start.Loaded.Pack.Dispose();
+        }
+
+        _battles = null;
     }
 
     /// <summary>Queues every view and finished match that waits.</summary>
@@ -421,11 +446,13 @@ internal sealed partial class PlayedMatch : Node
             {
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions });
+                    _battles?.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving);
+                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions });
                     break;
                 case MatchFinished finished:
                     _matchEnded = true;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births });
+                    _battles?.Note(finished.View, default, finished.Viewer, finished.IsObserving);
+                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births });
                     break;
                 case RelationsArrived relations:
                     _relations = _relations.Apply(relations.IsRestart, relations.Records);
@@ -435,9 +462,12 @@ internal sealed partial class PlayedMatch : Node
                     _statistics = _statistics.Apply(statistics.IsRestart, statistics.Records);
                     _charts?.MarkChanged();
                     break;
+                case BattleOffered or BattleArrived:
+                    _battles?.Take(update);
+                    break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
-                    if (_chrome?.Options.Refused(refused.Detail) != true)
+                    if (_battles?.Refused(refused) != true && _chrome?.Options.Refused(refused.Detail) != true)
                     {
                         _chrome?.Toast(refused.Detail);
                     }
@@ -500,7 +530,11 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer, view.Births);
-        _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
+        if (_battles?.HoldReport(view) != true)
+        {
+            _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
+        }
+
         _commanders?.OnView(Start.Loaded.Map, view.View, view.Board.IsObserving);
         _messages?.OnView(Start.Loaded.Map, view.View, player);
         _chat?.OnView(Start.Loaded.Map, view.View, player, view.Seats);

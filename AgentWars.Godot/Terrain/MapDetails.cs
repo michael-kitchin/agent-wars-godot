@@ -255,6 +255,21 @@ internal sealed partial class MapDetails : Node
         }
     }
 
+    /// <summary>Takes the details out of the loading group.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle covers the map, and its details do not update then. A screenshot must not wait for them.</para>
+    /// <para>When to use: When a battle covers the map. The next <see cref="Update"/> puts the details back when they still load.</para>
+    /// <para>Expected outcome: The details are not in <see cref="MapMeasurement.LoadingGroup"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Release()
+    {
+        if (IsInGroup(MapMeasurement.LoadingGroup))
+        {
+            RemoveFromGroup(MapMeasurement.LoadingGroup);
+        }
+    }
+
     /// <summary>Stops the worker and frees the meshes when the match is left.</summary>
     /// <remarks>
     /// <para>Purpose: A match that is left, also while the packs are still read, must leave no work and no meshes behind.</para>

@@ -144,7 +144,7 @@ From two humans up to the map's maximum can play with no AI commander, on any ma
 
 - **No key and no model calls.** Creating, hosting, joining and finishing the match needs no OpenRouter account, for anyone. The one exception is optional: a host who sets up a stand-in commander gives it a key.
 - **Turns** resolve as soon as every human seat is Ready. There are no consultations to wait for.
-- **Tactical battles** between humans are offered by default once the battle screens exist, and are off until G5 (see Tactical Battles).
+- **Tactical battles** between humans are offered by default once the battle screens exist, and are off until the battle orders exist (see Tactical Battles).
 - **Diplomacy** happens in Public and direct messages. Stances, recorded agreements and propaganda belong to AI commanders in the reference, so they do not appear unless a stand-in commander is playing a seat, and the engine enforces no deal between humans.
 - **Neutral** plays by the engine's rules, as in any match, and never calls a model.
 
@@ -279,7 +279,7 @@ Battles are offered after resolution, one at a time. While one is fought, the ot
 
 The sides of a battle are public. Its view goes to the parties and to the seats that see the hex. A seat that sees the hex but does not fight sees the battle and each beat through its own fog: units, marches, shots and losses on hexes it does not see are left out, the rubble and fortifications of cells in hexes it has not explored are hidden, and other sides' units show no cargo or mercenary mark (`BattleWatch`). A seat that does not see the hex gets one notice with the sides and the battle's continents when it starts and one when it ends, never one for each beat, so it cannot count the beats. Every seat that is not a party shows as waiting.
 
-A local observer of a match with no human seat readies the beats of an AI-only battle one by one and may exit. Every match starts with battles off until G5, and the console turns them on ([combat-rules-v4.md](combat-rules-v4.md), Tactical Battles in the Port; [architecture-v1.md](architecture-v1.md), The Protocol as Built).
+An observer who views as a seat that cannot see the battle's hex is changed to All sides while the battle shows, and goes back to that seat when it closes. A seat that sees the hex keeps its own fog. A local observer of a match with no human seat readies the beats of an AI-only battle one by one and may exit. Every match starts with battles off, and the observer's new-game screen or the console turns AI-only battles on. A match with a human seat has them off whatever the choice, because only an observer answers an offer between AI seats ([combat-rules-v4.md](combat-rules-v4.md), Tactical Battles in the Port; [architecture-v1.md](architecture-v1.md), The Protocol as Built).
 
 ### Match Options and Commanders
 

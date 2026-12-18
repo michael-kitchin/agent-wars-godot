@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
@@ -85,8 +86,8 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
             limited
                 ? Choice(edit, MatchField.TurnLimit, "TurnLimit", "Turn limit", LobbyOptionTexts.TurnLimitTip, open, [.. LobbyOptionTexts.TurnLimits.Select(turns => new MatchChoice(LobbyOptionTexts.TurnLimitLabel(turns), turns, turns >= edit.Turn))])
                 : Choice(edit, MatchField.TurnLimit, "TurnLimit", "Turn limit", LobbyOptionTexts.TurnLimitTip, false, [new MatchChoice(LobbyOptionTexts.Unlimited, draft.TurnLimit)]),
-            new("AiOnlyBattles", "AI-only battles", "Default", ControlTips.Unavailable("AI-only battles")),
-            new("BeatLimit", "Beat limit", "30 beats", ControlTips.Unavailable("Beat limit")),
+            new("AiOnlyBattles", "AI-only battles", AiOnlyBattleModes.Label(edit.Settings.Battles.AiOnly), LobbyOptionTexts.AiOnlyBattlesTip),
+            new("BeatLimit", "Beat limit", LobbyOptionTexts.BeatLimitLabel(edit.Settings.Battles.AiOnly == AiOnlyBattles.None ? null : edit.Settings.Battles.BeatLimit), LobbyOptionTexts.BeatLimitTip),
         ]));
         sections.Add(new("RULES",
         [
