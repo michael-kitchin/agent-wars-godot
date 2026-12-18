@@ -6,6 +6,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
+using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Tests.Sessions.Battles;
@@ -122,6 +123,25 @@ public sealed class HandoverLoadTests(MapFixture maps) : IClassFixture<MapFixtur
         MatchState final = await harness.Running;
 
         Assert.Null(final.Battle);
+    }
+
+    /// <summary>A scripted human who loads into an open battle readies its turn once the battle ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the console's scripted player does not wait for a view that never comes: its first Ready is refused while the battle is open, and it asks again when the battle ends.</para>
+    /// <para>When to use: Run it after a change to the scripted player or to the load of an open battle.</para>
+    /// <para>Expected outcome: The battle ends, the turn resolves, and the match reaches its limit with no battle open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AScriptedHumanReadiesTheTurnAfterAnOpenBattleEnds()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 1, prepare: _ => Loaded("HA", false, null, state => state));
+        Task<MatchView> player = harness.PlayAsync(1);
+
+        MatchState final = await harness.Running;
+
+        Assert.Null(final.Battle);
+        await player.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
     /// <summary>A second human who still plays lets the beats play once the seat was claimed, and then the turn resolves.</summary>
