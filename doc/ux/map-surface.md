@@ -273,7 +273,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - The map preview behind the new-game panel is built ([new-game-dialog.md](new-game-dialog.md)). The legend and the build markers are built ([terrain-legend.md](terrain-legend.md), [build-popup.md](build-popup.md)). The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - Place names keep clear of the hex codes, production labels and status icons, but not yet of the build markers, which can cover part of a name.
-- With the battle milestone (G5): tactical entry markers. The battle map of an observed match is built.
+- The tactical entry markers are built ([tactical-entry-markers.md](tactical-entry-markers.md)). The battle map of an observed match and of a player's battle is built.
 
 ## Open Questions
 

@@ -54,7 +54,7 @@ While a battle is on screen, the bar shows the battle header in place of the sid
 
 - **The place block,** at most 430 px wide: the title "Battle" and the hex's place name, and under them the status line "Beat N", the beats left as " (N left)" with a limit (crimson from 5 on), the phase, the quiet-beat count once it has one, the date, a note when a garrison defends, and the weather when the weather bonus is on. The beats left and the quiet beats show in a battle between two parties, a Neutral garrison included, as the reference shows them in a battle with a lead party. The place name and the status line end in an ellipsis when they do not fit, as in the reference, so a long status line loses its end in a wide window too.
 - **The force bar,** centered and 320 px wide, or 160 px without the sides' names and the caption in a window of 1,099 px or less. It shows each side's count of sub-units and the lead's share, in the seats' bar colors, with a light edge where they meet. It keeps the counts from before a beat until the beat has played.
-- **Exit Battle,** beside Settings ([tactical-battle-controls.md](tactical-battle-controls.md)).
+- **Exit Battle,** beside Settings ([tactical-battle-controls.md](tactical-battle-controls.md)). For a player who fights it has a tip of its own, and it is disabled from the press of Ready until the next beat or a refusal.
 
 Everything but the date comes from the newest battle view, and the date, the weather and the names from the newest world view.
 

@@ -122,7 +122,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Stack callout ([stack-callout.md](ux/stack-callout.md)) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
 | Build popup ([build-popup.md](ux/build-popup.md)) | Popup layer | This seat's production hexes only |
 | Multi-hex build popup ([multi-hex-build-popup.md](ux/multi-hex-build-popup.md)) | Popup layer | None |
-| Tactical entry markers (`tactical-entry-markers.md`) | Map viewport | Shown only on hexes holding this seat and exactly one other owner. Whether a human-against-human hex gets one follows the battle option |
+| Tactical entry markers ([tactical-entry-markers.md](ux/tactical-entry-markers.md)) | Map viewport | Shown only on hexes holding this seat and exactly one other owner. Whether a human-against-human hex gets one follows the battle option. Built |
 | Minimap ([minimap.md](ux/minimap.md)) | Top-left of the map, as in the reference. A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
 | Terrain legend ([terrain-legend.md](ux/terrain-legend.md)) | Popup beside the minimap | None |
 
@@ -154,8 +154,8 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Charts dialog ([charts-dialog.md](ux/charts-dialog.md)) | Modal overlay, 90% of the window (board 11) | Shows all the AI sides' numbers and relations during the match, and another human's units, production and credits only once it ends |
 | Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). Built first for Electron recordings, with a Close recording button. G4.3 uses the same controls for the port's own matches | Each seat replays its own view until the match ends, then every view |
 | Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
-| Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
-| Tactical battle controls ([tactical-battle-controls.md](ux/tactical-battle-controls.md)) | Battle header's Exit Battle and a result window | Built for observers. Watchers who are seats get a "Watching" tag and "World map (view only)" instead of Exit Battle, with the battles that humans fight |
+| Tactical battles list ([tactical-battles-list.md](ux/tactical-battles-list.md)) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch. Built for one human on each client; the humans who wait and watch come with the multiplayer milestone |
+| Tactical battle controls ([tactical-battle-controls.md](ux/tactical-battle-controls.md)) | Battle header's Exit Battle and a result window | Built for observers and for a player who fights. Watchers who are seats get a "Watching" tag and "World map (view only)" instead of Exit Battle, with the battles that humans fight |
 
 ### Cross-Cutting
 

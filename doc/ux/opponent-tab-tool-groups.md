@@ -49,7 +49,7 @@ Shown on the Commanders tab below the cards and above the [AI activity log](ai-a
 
 ## Strategic and Tactical Differences
 
-Strategic only, because the client has no battle screen before G5. In the reference the same section serves both theaters, and a strategic and a tactical consultation each start their own total at zero.
+Strategic only. In the reference the same section serves both theaters, and a strategic and a tactical consultation each start their own total at zero.
 
 ## Several Humans
 
@@ -67,7 +67,7 @@ Only the host seat's client has this section. The change applies to the whole ma
 
 - **The reference applies a change to the next planning of a commander pool.** The host here applies it to each seat's next consultation, and keeps the groups for a seat that gets its model later.
 - **Events does not refresh Ready.** The reference refreshes Ready's enabled state when Events changes. Here Ready follows the host's own count of the commanders that are still planning.
-- **No tactical consults.** The tab has one total, because the client has no battle screen before G5.
+- **No tactical consults.** The tab has one total, and a tactical consultation adds none.
 
 ## Open Questions
 

@@ -66,7 +66,7 @@ Ready enabled, Ready disabled, waiting on commanders, Un-ready, and the aim stat
 
 ## Strategic and Tactical Differences
 
-On the world map Ready ends the turn. In a battle that an observer watches it readies the next beat, as above, and the aim buttons do not show. A battle with a human party, and its orders, wait for a later milestone.
+On the world map Ready ends the turn. In a battle it readies the next beat, as above. For a player who fights, it sends the orders drafted for the beat and is disabled until the next beat arrives or the host refuses. The aim buttons show for a player's selection and not for an observer.
 
 ## Several Humans
 

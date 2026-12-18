@@ -85,6 +85,7 @@ Every player has their own file. Nothing is shared.
 
 ## Known Deviations
 
+- **Offer tactical battles is in the game menu,** where the reference has it, and not in Settings ([game-menu.md](game-menu.md)). Settings shows the two AI-only battle options read-only.
 - **The Electron game has no About tab.** Board 13 shows one, and its rows are the user's choice.
 - **The Electron game has no This computer tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
 - **Only the host seat changes options.** The reference has one human, who does. With several humans the options hold for everyone, so every other player sees them locked, with a note that names the host seat ([../multiplayer-v1.md](../multiplayer-v1.md)). The observer of a match with no human counts as the host.

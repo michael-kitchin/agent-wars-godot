@@ -48,7 +48,7 @@ Shown under an "Activity log" heading below the [tool groups](opponent-tab-tool-
 
 ## Strategic and Tactical Differences
 
-Strategic only, because the client's battle screen shows no commander log, although the core and the host play tactical battles. The reference's log also records tactical consultations, and a line when a battle's end cancels planning.
+Strategic only: the log shows the world match's commanders, although the core and the host play tactical battles. The reference's log also records tactical consultations, and a line when a battle's end cancels planning.
 
 ## Several Humans
 

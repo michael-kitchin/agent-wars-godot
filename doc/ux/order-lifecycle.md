@@ -99,7 +99,7 @@ Another human's orders and drafts are never drawn. Un-ready is the only way to c
 
 - **Boarding orders.** A unit is loaded from the Transport tab of the stack callout, not by a boarding order. The client sends no boarding order.
 - **Build queues** are not drafts: each change from the build popup applies at once ([build-popup.md](build-popup.md)). Hire orders are not drafts either: a hire order is placed and removed at once from the hire panel, and the host takes its credits when it is placed and gives them back when it is removed.
-- **Tactical orders and beats** come with the battle milestone (G5).
+- **Tactical orders and beats** are drafted on the battle's map, sent with Ready for the beat, and lost with the beat. A march of more than one beat stays as an order that the player can cancel. A draft that survives an update is pruned against the newest battle view ([tactical-battle-controls.md](tactical-battle-controls.md)).
 
 ## Open Questions
 
