@@ -33,6 +33,7 @@ Godot examples online are often written for Godot 3 or in GDScript. Check any AP
 - To return to the main thread from other threads, use `Callable.From(() => ApplyView(view)).CallDeferred()`.
 - A worker that calls `CallDeferred` while Godot shuts down crashes the process with an access violation, and cancelling the worker does not prevent it. In `_ExitTree`, first close the route that workers post through, under the same lock they post under, and then cancel the work.
 - Never block the main thread with file, database, network, or model work, or by waiting on a task.
+- End the program with `ProgramExit.Quit(this)`, never with `GetTree().Quit()`. The engine ends the process at once and cuts off the worker that writes the last turns of the match file.
 - After an `await`, a node may have been freed. Check `IsInstanceValid(this)` before using it.
 
 ## Godot 3 and GDScript Idioms to Reject

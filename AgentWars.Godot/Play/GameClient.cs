@@ -240,7 +240,7 @@ public sealed partial class GameClient : Node
 
     /// <summary>Stops the work and frees the match when the node leaves the tree.</summary>
     /// <remarks>
-    /// <para>Purpose: Closes the gate, cancels the start, closes the match without waiting for it, and frees the elevation pack.</para>
+    /// <para>Purpose: Closes the gate, cancels the start, closes the match, which <see cref="ProgramExit"/> waits for, and frees the elevation pack.</para>
     /// <para>When to use: Called by the engine.</para>
     /// <para>Expected outcome: Nothing blocks the main thread.</para>
     /// <para>Exceptions: None.</para>
@@ -434,7 +434,7 @@ public sealed partial class GameClient : Node
                 _settingsDialog.Toggle();
                 break;
             case TitleAction.Quit:
-                GetTree().Quit();
+                ProgramExit.Quit(this);
                 break;
         }
     }

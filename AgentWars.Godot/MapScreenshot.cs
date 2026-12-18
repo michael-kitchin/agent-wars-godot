@@ -71,7 +71,7 @@ public sealed partial class MapScreenshot : Node
         {
             SetProcess(false);
             GameLog.Error(new InvalidOperationException("Nothing to draw"), "No screenshot was saved, because the map or battle could not be loaded");
-            GetTree().Quit(1);
+            ProgramExit.Quit(this, 1);
             return;
         }
 
@@ -103,6 +103,6 @@ public sealed partial class MapScreenshot : Node
             }
         }
 
-        GetTree().Quit();
+        ProgramExit.Quit(this);
     }
 }
