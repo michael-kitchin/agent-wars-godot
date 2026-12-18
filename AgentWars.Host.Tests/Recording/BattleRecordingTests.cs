@@ -6,6 +6,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage.Records;
 using AgentWars.Core.Units;
+using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Recording;
 using AgentWars.Host.Tests.Sessions.Battles;
@@ -71,7 +72,7 @@ public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFix
     /// <remarks>
     /// <para>Purpose: Proves a beat's end is not written a second time when the battle is seen to be gone.</para>
     /// <para>When to use: Run it after a change to the recorder.</para>
-    /// <para>Expected outcome: One <c>battle_ended</c> with a reason, and a <c>tactical_resolution</c> for each beat.</para>
+    /// <para>Expected outcome: One <c>battle_ended</c> with the reason and winner of the notice, and a <c>tactical_resolution</c> for each beat.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -80,12 +81,19 @@ public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFix
         await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 2, waitsForObserver: true, prepare: opening => Fighting(opening, false));
         TestClient observer = await harness.ConnectLocalClientAsync();
         await observer.SendAsync(new ObserveRequest(null));
-        while (harness.Match.State.Battle is not null)
+        BattleNotice? told = null;
+
+        // The host records the end before it sends the notice, so the records are complete once the notice is here.
+        while (told is null)
         {
             BattleUpdate update = await observer.WaitForAsync<BattleUpdate>(candidate => candidate.View is not null || candidate.Notice?.Ended == true);
             if (update.View is { } view)
             {
                 await observer.SendAsync(new BeatReadyRequest(view.Beat, BeatOrders.None));
+            }
+            else
+            {
+                told = update.Notice;
             }
         }
 
@@ -93,9 +101,8 @@ public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFix
         MatchRecord ended = Assert.Single(records, record => record.Type == RecordTypes.BattleEnded);
         var facts = (BattleEndedFacts)ended.Payload;
         Assert.NotNull(facts.Reason);
-        BattleUpdate told = await observer.WaitForAsync<BattleUpdate>(update => update.Notice?.Ended == true);
-        Assert.Equal(told.Notice!.EndReason, facts.Reason);
-        Assert.Equal(told.Notice.Winner, facts.Winner);
+        Assert.Equal(told.EndReason, facts.Reason);
+        Assert.Equal(told.Winner, facts.Winner);
         Assert.Contains(records, record => record.Type == RecordTypes.TacticalResolution);
         Assert.Equal(records.Count(record => record.Type == RecordTypes.TacticalResolution), records.Select(record => record.Step).Where(key => key.Battle is not null).Distinct().Count());
     }
