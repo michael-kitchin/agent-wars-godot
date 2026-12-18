@@ -515,7 +515,7 @@ internal sealed class BattleHost : IDisposable
                     _human.BeatStarts(onScreen, over, last);
                 }
 
-                _player.Start(_map!, _board!, BoardOf(over), last, onScreen.Beat, () => Conclude(notice, over));
+                _player.Start(_map!, _board!, BoardOf(over), last, onScreen.Beat, () => Conclude(notice, _shown = over));
             }
             else
             {
