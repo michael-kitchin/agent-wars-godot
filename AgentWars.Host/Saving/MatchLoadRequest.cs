@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Storage;
 
 namespace AgentWars.Host.Saving;
 
@@ -16,4 +17,8 @@ namespace AgentWars.Host.Saving;
 /// <param name="AiSeats">The human seats that go to an AI commander.</param>
 /// <param name="HumanSeats">The AI seats that a person played before and that go back to a person.</param>
 /// <param name="LoadMap">Loads a map by its ID, or throws when it cannot.</param>
-public sealed record MatchLoadRequest(string Path, string MatchesFolder, ImmutableArray<SeatId> AiSeats, ImmutableArray<SeatId> HumanSeats, Func<string, GameMap> LoadMap);
+public sealed record MatchLoadRequest(string Path, string MatchesFolder, ImmutableArray<SeatId> AiSeats, ImmutableArray<SeatId> HumanSeats, Func<string, GameMap> LoadMap)
+{
+    /// <summary>The folder for automatic saves, or null for none, which the console leaves.</summary>
+    public AutosaveFolder? Autosaves { get; init; }
+}

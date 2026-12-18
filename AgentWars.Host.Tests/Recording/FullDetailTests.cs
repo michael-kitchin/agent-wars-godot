@@ -197,6 +197,46 @@ public sealed class FullDetailTests(MapFixture maps) : IClassFixture<MapFixture>
         }
     }
 
+    /// <summary>No automatic save of a full-detail match holds the key.</summary>
+    /// <remarks>
+    /// <para>Purpose: The automatic saves are copies of the match file, so the full-detail switch must not put the key in them either.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: At least one automatic save, and none holds the made-up key, in its bytes or its records.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheKeyIsInNoAutomaticSave()
+    {
+        await using ModelSessionHarness harness = await PlayAsync(Leaking(), FullDetail.When(true));
+        using var folder = new TemporaryFolder();
+        var saves = new AutosaveFolder(folder.Path);
+        await using (MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken, saves))
+        {
+            foreach (MatchStep step in harness.Store.Steps)
+            {
+                database.Append(step);
+                await database.FlushAsync(TestContext.Current.CancellationToken);
+            }
+        }
+
+        string[] files = Directory.GetFiles(saves.Path);
+        Assert.NotEmpty(files);
+        foreach (string file in files)
+        {
+            string raw = System.Text.Encoding.Latin1.GetString(await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken));
+            Assert.DoesNotContain(Key, raw, StringComparison.Ordinal);
+            Assert.DoesNotContain(Escaped, raw, StringComparison.Ordinal);
+            using MatchRecordReader reader = MatchRecordReader.Open(file);
+            foreach (StepKey step in reader.Steps)
+            {
+                foreach (RecordRow row in reader.EventsOf(step))
+                {
+                    Assert.DoesNotContain(Key, reader.Payload<JsonElement>(row).GetRawText(), StringComparison.Ordinal);
+                }
+            }
+        }
+    }
+
     /// <summary>Recorded draws, played back, resolve the same turn to the same state.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the recorded draws are in the shape of a random draw log and are enough to repeat a turn.</para>

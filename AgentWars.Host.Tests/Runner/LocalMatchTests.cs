@@ -45,6 +45,33 @@ public sealed class LocalMatchTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Equal(3, fourth.Playback?.TurnNumber);
     }
 
+    /// <summary>A client's match writes automatic saves into the folder of its matches.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the client's match passes the automatic save folder to its file, and that each save reads back as a turn of the match.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: At least one file in the folder after two turns, each a readable match file.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AClientMatchWritesAutomaticSaves()
+    {
+        using var folder = new TemporaryFolder();
+        await using (LocalMatch match = await LocalMatch.StartAsync(Request(folder, SeatKind.Human, SeatKind.Ai), maps.Map, TestContext.Current.CancellationToken))
+        {
+            await using var client = new SeatClient(match.Client);
+            await client.ClaimAsync(new SeatId(1));
+            await NextViewAsync(client, shown => shown.View.TurnNumber == 1);
+            await client.ReadyAsync(1, OrderSet.Empty);
+            await NextViewAsync(client, shown => shown.View.TurnNumber == 2);
+        }
+
+        string saves = Path.Combine(folder.Path, AgentWars.Core.Storage.AutosaveFolder.FolderName);
+        string[] files = Directory.GetFiles(saves);
+        Assert.NotEmpty(files);
+        Assert.All(files, file => Assert.True(AgentWars.Core.Storage.AutosaveFolder.IsAutosaveName(Path.GetFileName(file))));
+        Assert.All(files, file => Assert.True(AgentWars.Core.Storage.MatchStateReader.Read(file, maps.Map).TurnNumber >= 1));
+    }
+
     /// <summary>An all-AI match waits for each request.</summary>
     /// <remarks>
     /// <para>Purpose: The client's own matches run only as fast as the observer asks.</para>

@@ -34,7 +34,7 @@ public static class SavedMatch
         {
             MatchFileHeader header = MatchFileInspector.Inspect(prepared);
             GameMap map = LoadMap(request, header.MapId);
-            (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(prepared, map, cancellationToken).ConfigureAwait(false);
+            (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(prepared, map, cancellationToken, request.Autosaves).ConfigureAwait(false);
             try
             {
                 return new OpenedMatch(map, database, LoadedStates.Prepare(map, state, request.AiSeats, request.HumanSeats), header) { Handed = [.. request.AiSeats, .. request.HumanSeats] };

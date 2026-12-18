@@ -99,10 +99,13 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// </remarks>
     /// <param name="file">The file, already set up.</param>
     /// <param name="map">The loaded map.</param>
-    private MatchDatabase(MatchFile file, GameMap map)
+    private readonly Autosaver? _autosaver;
+
+    private MatchDatabase(MatchFile file, GameMap map, Autosaver? autosaver)
     {
         _file = file;
         _map = map;
+        _autosaver = autosaver;
         _loop = Task.Run(RunAsync);
     }
 
@@ -125,7 +128,8 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// <param name="folder">The folder for match files. It is made when it is missing.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="cancellationToken">Prevents a creation that has not begun. One that is running is finished.</param>
-    public static Task<MatchDatabase> CreateAsync(string folder, GameMap map, CancellationToken cancellationToken)
+    /// <param name="autosaves">The folder for automatic saves, or null for none.</param>
+    public static Task<MatchDatabase> CreateAsync(string folder, GameMap map, CancellationToken cancellationToken, AutosaveFolder? autosaves = null)
     {
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(map);
@@ -137,7 +141,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
                 try
                 {
                     MatchTables.Initialize(file, map);
-                    var database = new MatchDatabase(file, map);
+                    var database = new MatchDatabase(file, map, autosaves is null ? null : new Autosaver(autosaves, null));
                     GameLog.Info("Match database ready at {0}", file.FilePath);
                     return database;
                 }
@@ -163,7 +167,8 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// <param name="path">The path of the match file.</param>
     /// <param name="map">The map the match was played on.</param>
     /// <param name="cancellationToken">Cancels the open.</param>
-    public static Task<(MatchDatabase Database, MatchState State)> OpenAsync(string path, GameMap map, CancellationToken cancellationToken)
+    /// <param name="autosaves">The folder for automatic saves, or null for none. The loaded step counts as saved already.</param>
+    public static Task<(MatchDatabase Database, MatchState State)> OpenAsync(string path, GameMap map, CancellationToken cancellationToken, AutosaveFolder? autosaves = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(map);
@@ -176,7 +181,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
                 {
                     MatchFileChecks.Check(file.Connection, map);
                     MatchState state = MatchTables.ReadAll(file, map);
-                    var database = new MatchDatabase(file, map);
+                    var database = new MatchDatabase(file, map, autosaves is null ? null : new Autosaver(autosaves, state));
                     GameLog.Info("Match database reopened at turn {0}", state.TurnNumber);
                     return (database, state);
                 }
@@ -396,6 +401,11 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     {
         Volatile.Write(ref _wakePending, 0);
         Exception? failure = WriteWaiting();
+        if (failure is null)
+        {
+            _autosaver?.Save(Copy);
+        }
+
         if (request.Done is null)
         {
             return;
@@ -431,6 +441,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
             {
                 MatchTables.Replace(_file, _map, step.State, step);
                 _pending.Done();
+                _autosaver?.Written(step);
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {

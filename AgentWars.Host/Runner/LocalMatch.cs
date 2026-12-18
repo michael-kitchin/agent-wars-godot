@@ -192,7 +192,8 @@ public sealed class LocalMatch : IAsyncDisposable
         AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(request.FullDetail);
         request = request with { Detail = detail };
         HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
-        MatchDatabase database = await MatchDatabase.CreateAsync(request.MatchesFolder ?? MatchesFolder.Default(), map, cancellationToken).ConfigureAwait(false);
+        string matchesFolder = request.MatchesFolder ?? MatchesFolder.Default();
+        MatchDatabase database = await MatchDatabase.CreateAsync(matchesFolder, map, cancellationToken, new AutosaveFolder(matchesFolder)).ConfigureAwait(false);
         return await LaunchAsync(request, seats, match, database, null, MatchRunner.FirstHuman(seats)).ConfigureAwait(false);
     }
 

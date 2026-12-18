@@ -129,6 +129,7 @@ public sealed class MatchRunnerTests
         await MatchRunner.RunAsync(options, TestContext.Current.CancellationToken);
 
         string file = Assert.Single(Directory.GetFiles(folder.Path));
+        Assert.False(Directory.Exists(Path.Combine(folder.Path, AgentWars.Core.Storage.AutosaveFolder.FolderName)));
         GameMap map = await PackFolders.LoadAsync(options, options.MapId);
         MatchState state = MatchStateReader.Read(file, map);
         Assert.Equal(MatchPhase.Planning, state.Phase);
