@@ -33,7 +33,10 @@ public sealed class BattleHoverRoutesTests(MapFixture maps)
         HoverRoute same = BattleHoverRoutes.Of(planning, BattleDrafts.Empty, [TacticalLossIds.Encode(infantry.Id)], infantry.Cell);
         HoverRoute mixed = BattleHoverRoutes.Of(planning, BattleDrafts.Empty, [TacticalLossIds.Encode(infantry.Id), TacticalLossIds.Encode(air.Id)], near);
 
-        Assert.True(route.InvalidAt is not null ? route.Refusal is not null : route.Lines.All(line => line.Preview));
+        Assert.Null(route.InvalidAt);
+        Assert.Null(route.Refusal);
+        Assert.Single(route.Lines);
+        Assert.True(route.Lines.All(line => line.Preview));
         Assert.Empty(same.Lines);
         Assert.Equal(near, mixed.InvalidAt);
         Assert.Equal(BattleOrderTexts.MixedAir, mixed.Refusal);

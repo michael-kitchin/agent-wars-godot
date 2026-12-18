@@ -39,20 +39,17 @@ public sealed class BattleCargoTests(MapFixture maps)
     {
         GameMap map = maps.Map("western_europe");
         MatchState state = PlanningBattles.Start(map, false, true);
-        BattlePlanning planning = PlanningBattles.Rebuild(map, state);
-        SubUnit ship = planning.Own.First(unit => unit.Type == UnitType.Naval);
+        SubUnit ship = state.Battle!.SubUnits.First(unit => unit.Type == UnitType.Naval && unit.Owner == Owner.Of(PlanningBattles.One));
+        SubUnit land = state.Battle.SubUnits.First(unit => unit.Type == UnitType.Infantry && unit.Owner == ship.Owner);
+        Battle stacked = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Select(unit => unit.Id == land.Id ? unit with { Cell = ship.Cell } : unit)] };
+        BattlePlanning planning = PlanningBattles.Rebuild(map, state with { Battle = stacked });
 
-        foreach (SubUnit land in planning.Own.Where(unit => unit.Type == UnitType.Infantry && unit.Cell == ship.Cell))
-        {
-            BattleCargoPlan plan = BattleCargo.Check(planning, ship.Cell, ship.Id, 1, land.Id);
-            if (plan.Refusal is null)
-            {
-                Assert.Contains(ship.Id, plan.Moved);
-                Assert.Contains(land.Id, plan.Moved);
-                return;
-            }
-        }
+        BattleCargoPlan plan = BattleCargo.Check(planning, ship.Cell, ship.Id, 1, land.Id);
 
-        Assert.True(true, "No infantry stands with the ship in this scene, so no edit is accepted.");
+        Assert.Null(plan.Refusal);
+        Assert.NotNull(plan.Edit);
+        Assert.Equal(2, plan.Moved.Count);
+        Assert.Contains(ship.Id, plan.Moved);
+        Assert.Contains(land.Id, plan.Moved);
     }
 }

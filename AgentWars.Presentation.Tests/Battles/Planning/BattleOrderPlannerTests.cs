@@ -84,47 +84,46 @@ public sealed class BattleOrderPlannerTests(MapFixture maps)
         Assert.NotNull(attempt.Result);
     }
 
-    /// <summary>A group where one unit cannot go changes nothing.</summary>
+    /// <summary>A group where one unit cannot go is refused whole and changes nothing.</summary>
     [Fact]
     public void AGroupWhereOneUnitFailsChangesNothing()
     {
-        (_, _, BattlePlanning planning) = Open();
-        SubUnit[] own = [.. planning.Own];
-        SubUnit infantry = own.First(row => row.Type == UnitType.Infantry);
-        HexCell far = planning.Context.Cells.OrderByDescending(cell => HexRange(infantry.Cell, cell)).First();
+        (_, _, BattlePlanning planning) = Open(port: true);
+        SubUnit infantry = planning.Own.First(row => row.Type == UnitType.Infantry);
+        SubUnit ship = planning.Own.First(row => row.Type == UnitType.Naval);
         BattleDrafts start = BattleDrafts.Empty.With(new BeatMove(infantry.Id, OtherCell(planning, infantry)));
+        PlanRequest Group(HexCell target) => At(target, units: [infantry, ship]);
+        HexCell unreachable = planning.Context.Cells.First(cell => BattleOrderPlanner.Plan(planning, start, Group(cell)).Kind == PlanKind.Refused);
 
-        BattlePlanResult result = BattleOrderPlanner.Plan(planning, start, At(far, units: [own[1], own[0]]));
+        BattlePlanResult result = BattleOrderPlanner.Plan(planning, start, Group(unreachable));
 
-        Assert.True(result.Kind is PlanKind.March or PlanKind.Refused);
-        if (result.Kind == PlanKind.Refused)
-        {
-            Assert.Null(result.Drafts);
-            Assert.False(string.IsNullOrEmpty(result.Refusal));
-        }
+        Assert.Equal(PlanKind.Refused, result.Kind);
+        Assert.Null(result.Drafts);
+        Assert.StartsWith("No valid march path", result.Refusal, StringComparison.Ordinal);
     }
 
     private static int HexRange(HexCell from, HexCell to) => HexLines.Distance(from, to) ?? 0;
 
-    /// <summary>Aimed fire is checked by the core and becomes a draft or a refusal with its text.</summary>
+    /// <summary>Aimed fire at a target in range is a draft, and one out of range is refused with the core's text.</summary>
     [Fact]
-    public void AimedFireIsCheckedByTheCoreAndBecomesADraftOrARefusal()
+    public void AimedFireInRangeIsADraftAndOutOfRangeIsRefused()
     {
         (_, _, BattlePlanning planning) = Open();
         SubUnit unit = planning.Own.First(row => row.Type == UnitType.Infantry);
         HexCell empty = planning.Context.Cells.First(cell => planning.Battle.SubUnits.All(other => other.Cell != cell));
+        HexCell[] enemyCells = [.. planning.Battle.SubUnits.Where(other => other.Owner != planning.Player).Select(other => other.Cell).Distinct().OrderBy(cell => HexRange(unit.Cell, cell))];
 
         BattlePlanResult miss = BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(empty, AimMode.Ranged, units: unit));
+        BattlePlanResult shot = BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(enemyCells[0], AimMode.Ranged, units: unit));
+        BattlePlanResult far = BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(enemyCells[^1], AimMode.Ranged, units: unit));
+
         Assert.Equal(PlanKind.Refused, miss.Kind);
         Assert.False(string.IsNullOrEmpty(miss.Refusal));
-        HexCell enemy = planning.Battle.SubUnits.First(other => other.Owner != planning.Player).Cell;
-        BattlePlanResult shot = BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(enemy, AimMode.Ranged, units: unit));
-        Assert.True(shot.Kind is PlanKind.Drafts or PlanKind.Refused);
-        if (shot.Kind == PlanKind.Drafts)
-        {
-            Assert.True(shot.EndsAim);
-            Assert.Single(shot.Drafts!.Ranged);
-        }
+        Assert.Equal(PlanKind.Drafts, shot.Kind);
+        Assert.True(shot.EndsAim);
+        Assert.Single(shot.Drafts!.Ranged);
+        Assert.Equal(PlanKind.Refused, far.Kind);
+        Assert.EndsWith("Target out of range.", far.Refusal, StringComparison.Ordinal);
     }
 
     /// <summary>Mixed air and ground, and a strike with ground units, are refused with the reference's words.</summary>
@@ -141,26 +140,21 @@ public sealed class BattleOrderPlannerTests(MapFixture maps)
         Assert.Equal(BattleOrderTexts.MissileFire, BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(cell, AimMode.Launch, units: infantry)).Refusal);
     }
 
-    /// <summary>A march of three beats stays as an order and shrinks each beat.</summary>
+    /// <summary>A march that needs more beats stays as an order for the rest of its way.</summary>
     [Fact]
     public void ALongMarchStaysAnOrderForTheBeatsItNeeds()
     {
         (_, _, BattlePlanning planning) = Open();
         SubUnit unit = planning.Own.First(row => row.Type == UnitType.Infantry);
-        HexCell far = planning.Context.Cells.Where(cell => LegalDestinationsOf(planning, unit).Contains(cell) || true).OrderByDescending(cell => HexRange(unit.Cell, cell)).First();
+        HexCell far = planning.Context.Cells.OrderByDescending(cell => HexRange(unit.Cell, cell)).First();
         BattleDrafts drafts = BattleDrafts.Empty.With(new BeatMove(unit.Id, far));
 
         BattleReadyOrders ready = BattleOrderPlanner.ForReady(planning, drafts);
 
-        if (ready.Failure is null && !ready.Continuations.IsEmpty)
-        {
-            BattleDrafts next = BattleDrafts.AfterBeat(ready.Continuations);
-            Assert.Equal(far, Assert.Single(next.Moves).To);
-            Assert.NotEqual(far, Assert.Single(ready.Orders.Moves).To);
-        }
-        else
-        {
-            Assert.True(ready.Failure is not null || ready.Orders.Moves.Length == 1);
-        }
+        Assert.Null(ready.Failure);
+        Assert.Single(ready.Continuations);
+        BattleDrafts next = BattleDrafts.AfterBeat(ready.Continuations);
+        Assert.Equal(far, Assert.Single(next.Moves).To);
+        Assert.NotEqual(far, Assert.Single(ready.Orders.Moves).To);
     }
 }
