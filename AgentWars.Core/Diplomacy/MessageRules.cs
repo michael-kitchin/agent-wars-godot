@@ -183,10 +183,11 @@ public static class MessageRules
     /// <param name="first">One seat.</param>
     /// <param name="second">The other seat.</param>
     /// <param name="limit">The most messages to return.</param>
-    public static ImmutableArray<SideMessage> Thread(MatchDiplomacy diplomacy, SeatId first, SeatId second, int limit)
+    /// <param name="mayHold">Says whether a message may be listed, or null to list every message. The stand-in's history uses it.</param>
+    public static ImmutableArray<SideMessage> Thread(MatchDiplomacy diplomacy, SeatId first, SeatId second, int limit, Func<SideMessage, bool>? mayHold = null)
     {
         ArgumentNullException.ThrowIfNull(diplomacy);
-        IEnumerable<SideMessage> between = diplomacy.Messages.Where(message => (message.From == first && message.To == second) || (message.From == second && message.To == first));
+        IEnumerable<SideMessage> between = diplomacy.Messages.Where(message => ((message.From == first && message.To == second) || (message.From == second && message.To == first)) && (mayHold?.Invoke(message) ?? true));
         return [.. between.Reverse().Take(Math.Max(0, limit)).Reverse()];
     }
 

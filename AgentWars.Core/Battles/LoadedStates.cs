@@ -43,6 +43,7 @@ public static class LoadedStates
         }
 
         MatchState prepared = BattleSession.RestoreIfConsistent(state);
+        prepared = prepared.Seats.Where(seat => seat.IsStandIn).Select(seat => seat.Id).Aggregate(prepared, SeatHandover.FromStandIn);
         prepared = toAi.Aggregate(prepared, SeatHandover.ToAi);
         prepared = toHuman.Aggregate(prepared, SeatHandover.ToHuman);
         if (prepared.Battle is null && prepared.Seats.Any(seat => !seat.BattleNotes.IsDefaultOrEmpty))

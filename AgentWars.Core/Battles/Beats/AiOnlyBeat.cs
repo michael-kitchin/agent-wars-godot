@@ -112,7 +112,7 @@ public static class AiOnlyBeat
         int streak = quiet ? (start.Battle.QuietBeatStreak ?? 0) + 1 : 0;
         TacticalAnnihilation.TwoPartyOutcome? wiped = TacticalAnnihilation.OfTwoParties(result.AfterMelee.SubUnits.Select(unit => unit.Owner), leadSide, party);
         // A battle between two people ends by their own rule: no ending for quiet beats, and the limit for people.
-        bool betweenHumans = start.State.IsHuman(leadSide) && start.State.IsHuman(party);
+        bool betweenHumans = start.State.CountsAsHuman(leadSide) && start.State.CountsAsHuman(party);
         BattleSettings battles = start.State.Settings.Battles;
         BattleEndReason? reason = wiped is { } outcome
             ? outcome.IsMutual ? BattleEndReason.Mutual : BattleEndReason.Elimination

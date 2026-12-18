@@ -106,7 +106,7 @@ public static class TalkSides
         {
             ImmutableArray<TalkLine> lines =
             [
-                .. MessageRules.Thread(state.Diplomacy, seat, other.Id, ThreadPromptLines)
+                .. MessageRules.Thread(state.Diplomacy, seat, other.Id, ThreadPromptLines, message => StandInMessages.MayHold(state, seat, message))
                     .Select(message => new TalkLine(message.TurnNumber, message.From == seat, message.Text, message.To == seat && !message.IsSeen, message.Id)),
             ];
             threads.Add((other.IsActive, new TalkThread(other.Code.ToString(), lines)));

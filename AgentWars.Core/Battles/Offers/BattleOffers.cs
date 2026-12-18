@@ -74,7 +74,7 @@ public static class BattleOffers
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(random);
         MatchState state = paused.StateAtMelee;
-        MatchSeat[] playing = [.. state.Seats.Where(seat => seat.Kind == SeatKind.Human && seat.IsActive)];
+        MatchSeat[] playing = [.. state.Seats.Where(seat => seat.CountsAsHuman && seat.IsActive)];
         GameLog.Debug("Offering battles to {0} human seats among {1} candidates", playing.Length, paused.Candidates.Length);
         if (playing.Length > 0)
         {
@@ -156,7 +156,7 @@ public static class BattleOffers
         }
 
         Owner other = candidate.Parties.First(party => party.Owner != Owner.Of(seat)).Owner;
-        return settings.WithHumans == HumanBattles.Every || !state.IsHuman(other);
+        return settings.WithHumans == HumanBattles.Every || !state.CountsAsHuman(other);
     }
 
     private static bool Probe(GameMap map, MatchState state, HexCell cell, IRandomSources random) =>
@@ -179,5 +179,5 @@ public static class BattleOffers
     }
 
     private static bool IsActiveAi(MatchState state, Owner owner) =>
-        owner.Seat is { } seat && state.Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Ai && candidate.IsActive);
+        owner.Seat is { } seat && state.Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Ai && !candidate.IsStandIn && candidate.IsActive);
 }
