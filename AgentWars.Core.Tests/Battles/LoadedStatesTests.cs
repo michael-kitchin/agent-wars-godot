@@ -103,4 +103,23 @@ public sealed class LoadedStatesTests
 
         Assert.DoesNotContain(prepared.Diplomacy.Agreements, agreement => agreement.Status == AgreementStatus.Active);
     }
+
+    /// <summary>A plan of another turn or of a seat that changes hands is dropped on a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: Such a seat is asked again, so its plan must not be put back.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Only the plan of the unchanged AI seat of the open turn stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APlanOfAnotherTurnOrAHandedSeatIsDropped()
+    {
+        (GameMap map, MatchState match) = HandoverWorld.Match(SeatKind.Human, SeatKind.Ai);
+        var plans = new TurnPlans(match.TurnNumber, [new SeatTurnPlan(One, false, false, null), new SeatTurnPlan(Two, false, false, null)]);
+        MatchState stored = match with { TurnPlans = plans };
+
+        Assert.Equal([Two], LoadedStates.Prepare(map, stored, [], []).TurnPlans!.Seats.Select(entry => entry.Seat));
+        Assert.Equal([Two], LoadedStates.Prepare(map, stored, [One], []).TurnPlans!.Seats.Select(entry => entry.Seat));
+        Assert.Null(LoadedStates.Prepare(map, stored with { TurnPlans = plans with { Turn = match.TurnNumber + 1 } }, [], []).TurnPlans);
+    }
 }

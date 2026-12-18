@@ -330,6 +330,16 @@ public static class StoredStates
     {
         Settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 100), false) { Bonuses = new MatchBonuses(BonusLevel.Low, BonusLevel.High, BonusLevel.Off, BonusLevel.High, 7), SightCues = false },
         TurnNumber = 31,
+        TurnPlans = new TurnPlans(31, [new SeatTurnPlan(new SeatId(2), false, true, new AgentWars.Core.Orders.OrderSet
+            {
+                Boardings = [new AgentWars.Core.Orders.BoardingOrder(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5)), new AgentWars.Core.Orders.BoardingOrder(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5), new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3))],
+                Moves = [new AgentWars.Core.Movement.UnitMove(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), HexCell.Parse("831f9dfffffffff"))],
+                RangedAttacks = [new AgentWars.Core.Orders.RangedAttack(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), HexCell.Parse("8329a2fffffffff")), new AgentWars.Core.Orders.RangedAttack(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5), HexCell.Parse("831f9dfffffffff"))],
+                AirStrikes = [new AgentWars.Core.Orders.AirStrike(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5), HexCell.Parse("8329a2fffffffff"), AgentWars.Core.Orders.StrikeTarget.Units), new AgentWars.Core.Orders.AirStrike(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), HexCell.Parse("831f9dfffffffff"), AgentWars.Core.Orders.StrikeTarget.Urban)],
+                Ferries = [new AgentWars.Core.Orders.FerryOrder(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), HexCell.Parse("8329a2fffffffff")), new AgentWars.Core.Orders.FerryOrder(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5), HexCell.Parse("831f9dfffffffff"))],
+                AirDrops = [new AgentWars.Core.Orders.AirDropOrder(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5), HexCell.Parse("831f9dfffffffff")), new AgentWars.Core.Orders.AirDropOrder(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), HexCell.Parse("8329a2fffffffff"))],
+                MissileLaunches = [new AgentWars.Core.Orders.MissileLaunch(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5), HexCell.Parse("8329a2fffffffff")), new AgentWars.Core.Orders.MissileLaunch(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), HexCell.Parse("831f9dfffffffff"))],
+            }), new SeatTurnPlan(new SeatId(3), true, false, null)]),
         SightCueMemory = ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>>.Empty.Add(new SeatId(2), [new UnitId(new SideCode(SeatKind.Ai, 1), UnitType.Infantry, 1), new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Armor, 2)]).Add(new SeatId(5), []),
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),

@@ -98,6 +98,16 @@ public static class StoredLoadStates
         return seated with
         {
             ChosenBattles = [.. land],
+            TurnPlans = new TurnPlans(seated.TurnNumber, [new SeatTurnPlan(new SeatId(1), false, false, new AgentWars.Core.Orders.OrderSet
+            {
+                Boardings = [new AgentWars.Core.Orders.BoardingOrder(units[0].Id, units[1].Id)],
+                Moves = [new AgentWars.Core.Movement.UnitMove(units[0].Id, land[0]), new AgentWars.Core.Movement.UnitMove(units[1].Id, land[1])],
+                RangedAttacks = [new AgentWars.Core.Orders.RangedAttack(units[0].Id, land[1])],
+                AirStrikes = [new AgentWars.Core.Orders.AirStrike(units[1].Id, land[0], AgentWars.Core.Orders.StrikeTarget.Urban)],
+                Ferries = [new AgentWars.Core.Orders.FerryOrder(units[1].Id, land[1])],
+                AirDrops = [new AgentWars.Core.Orders.AirDropOrder(units[1].Id, land[0])],
+                MissileLaunches = [new AgentWars.Core.Orders.MissileLaunch(units[0].Id, land[1])],
+            })]),
             Battle = battle with
             {
                 DestroyedParents =
