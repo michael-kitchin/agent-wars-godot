@@ -44,4 +44,13 @@ public enum ReadyPress
     /// <para>Exceptions: None.</para>
     /// </remarks>
     NextTurn,
+
+    /// <summary>Ready the beat of the battle on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a battle press apart from a turn press, so that a click cannot send a turn Ready during a battle.</para>
+    /// <para>When to use: Only in the battle's Ready state.</para>
+    /// <para>Expected outcome: Never given for a world-map input.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NextBeat,
 }

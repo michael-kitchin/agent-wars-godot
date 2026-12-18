@@ -27,7 +27,7 @@ The file also keeps the player's nickname under `[player]`, which the new-game s
 The first tab shows the options of the match in play, in the words and with the tips of the new-game screen's Forces and Game Options ([new-game-dialog.md](new-game-dialog.md)). The host seat changes them here while it plans a turn, as the reference's Game Options dialog does. Five groups, each a rule, a muted title and controls:
 
 - **FORCES:** Game size and Starting month, always locked.
-- **VICTORY:** Rule and Turn limit (Unlimited and locked under Deathmatch), and AI-only battles and Beat limit, which carry the tip that they are not available in this version.
+- **VICTORY:** Rule and Turn limit (Unlimited and locked under Deathmatch), and AI-only battles and Beat limit, which show the match's values read-only with the reference's tips. Beat limit reads Unlimited under None.
 - **RULES:** Origin, Tech, Terrain and Weather bonus, each Off, Default or High.
 - **AGREEMENTS:** the five lists, Non-aggression, Ceasefire in place, No-entry zone, Joint action and Information sharing, each Off, Exclusive, Default or Unlimited, with the reference's tips. Default is the allowance that the code calls limited.
 - **OTHER:** Fog of war and Sight cues (unavailable), always locked. AI-to-AI messages, which can change. Knocked-out players can message and Reveal direct messages after the match, which the match's start sets and which are read-only for everyone, with the sentences of [../multiplayer-v1.md](../multiplayer-v1.md). Auto-start AI, locked, showing whether planning is on, with the tip "Use the Commanders Start/Stop button to turn planning on or off during a match."

@@ -8,7 +8,7 @@ Name the modes this client has, what starts and ends each one, and what planning
 
 ## Availability
 
-These modes are built: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe and Match over. The replay of an Electron recording is a screen of its own, described below. Join, Battle offer, Battle and Annihilation arrive with later milestones.
+These modes are built: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe, Battle (for an observer only) and Match over. The replay of an Electron recording is a screen of its own, described below. Join, Battle offer, a battle with a human party, and Annihilation arrive with later milestones.
 
 ## Information Displayed
 
@@ -55,6 +55,14 @@ The button reads "Ready", as in the reference. It is enabled when every commande
 
 The host allows observing only when no human seat is still playing. See [../multiplayer-v1.md](../multiplayer-v1.md).
 
+### Battle
+
+A tactical battle between two AI sides, watched by an observer of a match with AI-only battles on ([new-game-dialog.md](new-game-dialog.md)). The client answers the host's offer at once. The turn's playback finishes on the world map, the camera glides toward the battle's hex while the battle loads, and then the battle's own scene covers the world map. The battle header takes the place of the top bar's sides, View as, readouts and date ([top-bar.md](top-bar.md)).
+
+Each beat plays back with its dice when it arrives. Ready, or the ticked checkbox "Start the next turn when every commander is ready", starts the next beat ([console-command-bar.md](console-command-bar.md)), and Exit Battle leaves the battle ([tactical-battle-controls.md](tactical-battle-controls.md)). When the battle ends, its result window may show, and then the world map comes back with the camera as it was. A battle whose scene cannot be loaded or shown says "The battle could not be shown." and is left, so that the match goes on.
+
+The world map's views, the turn's report and toast, and the result of the match that arrive during a battle are held, and shown in order when it closes. An observer who views as a side that cannot see the battle's hex is switched to "All sides, no fog" while the battle shows, and goes back to that side when it closes. A side that sees the hex keeps its own fog. A seat that plays sees no battle in this version, and its view never switches.
+
 ### Replay of a Recording
 
 A recording of the Electron game, opened from the new-game screen or with a launch option. The client shows the map and the interface as an observer of every side sees them, with the replay panel at the bottom left. Ready is disabled. No host runs, and no order can be given.
@@ -86,6 +94,8 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Playback | Knocked out | The last stage ended and this seat was knocked out |
 | Playback | Match over | The last stage ended and the match ended |
 | Knocked out | Observe | Watch the rest |
+| Observe | Battle | The host offers a battle between AI sides and the turn's playback has ended |
+| Battle | Observe | The battle ends, after its result window when one shows, or its scene could not be shown |
 | Knocked out, Observe | Lobby | Leave |
 | Match over | Loading | New game |
 | Replay of a recording | Lobby | Close recording, P or Escape |
@@ -96,6 +106,7 @@ The new-game screen opens over the finished match in its result state ([new-game
 - Un-ready: drafts, selection and the camera stay as they were.
 - A new view while the camera is moving: the board updates at once, and the camera stays where the player left it.
 - Any way back to the lobby frees the match and the terrain. The lobby keeps the last choices.
+- Battle to Observe: the world map's camera and the View as choice are as they were before the battle, and the views held during it show in order.
 - Selection clears on knockout, on Observe and at the end of the match. The selection panel closes with it.
 
 ## States
@@ -112,7 +123,7 @@ Ready's states and the checkbox are described in [console-command-bar.md](consol
 
 ## Strategic and Tactical Differences
 
-Strategic only. Tactical battles, the battle offer, annihilation, the replay of this client's own matches and the charts overlay come with later milestones.
+Battle is the one tactical mode built, and only an observer enters it. A battle with a human party, the battle offer, annihilation, the replay of this client's own matches and the charts overlay come with later milestones.
 
 ## Several Humans
 
@@ -125,6 +136,8 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - [input-map.md](input-map.md)
 - [order-lifecycle.md](order-lifecycle.md)
 - [notifications-and-feedback.md](notifications-and-feedback.md)
+- [tactical-battle-controls.md](tactical-battle-controls.md)
+- [top-bar.md](top-bar.md)
 
 ## Known Deviations
 
@@ -133,7 +146,8 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the result screen** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
 - **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
-- **Not built yet.** The replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
+- **Not built yet.** The replay of the port's own matches and the charts overlay with G4.3, Battle offer and the battle's orders for a human with G5, and Join with G6. Battle is built for an observer: the offer is answered at once, the battle opens after its turn has played, and it closes into the world map ([tactical-battle-controls.md](tactical-battle-controls.md)).
+- **An observer's view turns to every side during a battle** when the side it views as cannot see the battle's hex, by the user's decision. The reference's battles have no fog, and a side that does not see the hex would otherwise watch an empty battle.
 
 ## Open Questions
 
@@ -141,4 +155,4 @@ None.
 
 ## Code Entry Points
 
-`GameClient`, `PlayedMatch`, `MatchStarter` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog`, `LobbyScreen` and `LobbyResult` in `AgentWars.Godot/Chrome`, `NewGameOverMatch` in `AgentWars.Godot/Play`, `MatchResults` in `AgentWars.Presentation/Panels`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.
+`GameClient`, `PlayedMatch`, `MatchStarter` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog`, `LobbyScreen` and `LobbyResult` in `AgentWars.Godot/Chrome`, `NewGameOverMatch` in `AgentWars.Godot/Play`, `MatchResults` in `AgentWars.Presentation/Panels`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`, `BattleHost` in `AgentWars.Godot/Battles`, and `HeldViews` and `ViewAsDuringBattle` in `AgentWars.Presentation/Battles`.

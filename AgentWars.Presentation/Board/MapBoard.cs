@@ -20,7 +20,7 @@ namespace AgentWars.Presentation.Board;
 /// <para>Expected outcome: An immutable board. With a null viewer nothing reads the view's own seat or private data, and nothing is fogged.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class MapBoard
+public sealed class MapBoard : IUnitBoard
 {
     /// <summary>The border of a home hex that nobody holds or whose holder the seat does not know, and the ticks of a fortified hex with such a holder.</summary>
     private static readonly RgbColor UnknownBorder = RgbColor.FromHex("B0B0B0");

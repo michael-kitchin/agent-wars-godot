@@ -20,6 +20,7 @@ A tip shows whenever the pointer rests on the control, or keyboard focus arrives
 - The aim buttons give Aim while off and Stop while on. A greyed reticle gives its reason, and none when it has no reason.
 - The Build tab says "Show every build queue you own, with production, credits and fielded units against their caps. Click the selected tab to hide the console and widen the map." It is the form of the Orders, Reports and Command tips ([build-tab.md](build-tab.md)). The Forces tab says "Show your order of battle, grouped by unit type, with each unit's hex and status. Click the selected tab to hide the console and widen the map." ([forces-tab.md](forces-tab.md)).
 - The chat panel's controls take the reference's sentences, with its delivery wording changed: the field says "It is sent when the turn resolves.", and so do the send arrow's and the staged lines'. A tab says "Show the messages of this side, and write to it." and the Public tab "Public reaches every human. AI commanders never see it.". While the seat is Ready, the send arrow, Edit and cancel give "Withdraw your Ready before you write." ([chat-panel.md](chat-panel.md)).
+- The battle header takes the reference's sentences for the force bar, Exit Battle and the Ok of a result, with the Ok of the timed notice worded as the reference words it.
 - The replay panel keeps the tips of its model.
 
 ## Inputs and Responses
@@ -56,6 +57,7 @@ Each client shows its own tips.
 
 - The tips of controls that this version does not build yet come with those controls.
 - The side-row buttons Pick a home at random and Remove this opponent keep tips of their own, which Electron does not have.
+- The tip of Exit Battle leaves out the reference's words on bringing back world-map orders, because an observer has none. The tip of the force bar leaves out the claim that both counts are exact, because a side with fog counts only the sub-units that it sees. Both wait until a human can fight.
 - Keyboard focus shows a tip only on controls that can take focus, and most buttons here do not.
 
 ## Open Questions

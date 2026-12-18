@@ -1,0 +1,104 @@
+using System.Globalization;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.State;
+
+namespace AgentWars.Presentation.Battles;
+
+/// <summary>The words and numbers of the battle header.</summary>
+/// <remarks>
+/// <para>Purpose: The battle header replaces the top bar's match status. Its texts come from the reference's header text and force counts.</para>
+/// <para>When to use: Made by <see cref="Create"/> and drawn by the header control.</para>
+/// <para>Expected outcome: A title, a caption, the status in its pieces and joined, and the force bar's two sides.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Title">The title, such as <c>Battle at (E8)</c>.</param>
+/// <param name="Caption">The hex's name.</param>
+/// <param name="BeforeBeatsLeft">The status up to the beats left, such as <c>Beat 2</c>.</param>
+/// <param name="BeatsLeft">The beats left label such as <c> (4 left)</c>, or null.</param>
+/// <param name="BeatsLeftUrgent">Whether the beats left are few enough to show in the attack color.</param>
+/// <param name="AfterBeatsLeft">The rest of the status line.</param>
+/// <param name="WeatherIcon">The weather icon's name, or null.</param>
+/// <param name="ForceCaption">The caption of the force bar.</param>
+/// <param name="Lead">The lead party.</param>
+/// <param name="Opposing">The opposing party.</param>
+/// <param name="LeadName">The lead party's name.</param>
+/// <param name="OpposingName">The opposing party's name.</param>
+/// <param name="LeadCount">The lead party's count, grouped as text.</param>
+/// <param name="OpposingCount">The opposing party's count, grouped as text.</param>
+/// <param name="LeadShare">The lead party's share of both counts, from 0 to 1.</param>
+public sealed record BattleHeaderModel(
+    string Title,
+    string Caption,
+    string BeforeBeatsLeft,
+    string? BeatsLeft,
+    bool BeatsLeftUrgent,
+    string AfterBeatsLeft,
+    string? WeatherIcon,
+    string ForceCaption,
+    Owner Lead,
+    Owner Opposing,
+    string LeadName,
+    string OpposingName,
+    string LeadCount,
+    string OpposingCount,
+    double LeadShare)
+{
+    /// <summary>The caption of the force bar.</summary>
+    public const string ForceBarCaption = "Sub-units in battle";
+
+    /// <summary>The whole status line.</summary>
+    public string Status => string.Concat(BeforeBeatsLeft, BeatsLeft, AfterBeatsLeft);
+
+    /// <summary>Builds the header of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins the status as the reference does, with the countdown first, then the phase, the quiet count, the date, the garrison note and the weather.</para>
+    /// <para>When to use: Whenever the input changes.</para>
+    /// <para>Expected outcome: A model whose share is 0.5 when both counts are zero.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the input is null.</para>
+    /// </remarks>
+    /// <param name="input">The facts.</param>
+    public static BattleHeaderModel Create(BattleHeaderInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        int? left = input.AiOnly ? AiOnlyBeatLimit.BeatsLeft(input.Beat, input.BeatLimit) : null;
+        string after = input.Playing ? " · Tactical resolution" : " · Tactical planning";
+        if (input.QuietStreak >= 1 && !input.Ended)
+        {
+            after += string.Create(CultureInfo.InvariantCulture, $" · Holding fire ({input.QuietStreak} of {QuietBeats.ToEnd} quiet beats)");
+        }
+
+        if (input.DateText.Length > 0)
+        {
+            after += " · " + input.DateText;
+        }
+
+        if (input.GarrisonDefends)
+        {
+            after += " · The garrison defends in place";
+        }
+
+        if (input.WeatherWord is { Length: > 0 } weather)
+        {
+            after += " · " + weather;
+        }
+
+        int total = input.LeadCount + input.OpposingCount;
+        return new BattleHeaderModel(
+            string.IsNullOrEmpty(input.Code) ? "Battle" : $"Battle at ({input.Code})",
+            input.Caption,
+            string.Create(CultureInfo.InvariantCulture, $"Beat {input.Beat}"),
+            left is { } remaining ? AiOnlyBeatLimit.LeftLabel(remaining) : null,
+            left is { } count && AiOnlyBeatLimit.IsUrgent(count),
+            after,
+            input.WeatherWord is { Length: > 0 } ? input.WeatherIcon : null,
+            ForceBarCaption,
+            input.Lead,
+            input.Opposing,
+            input.LeadName,
+            input.OpposingName,
+            input.LeadCount.ToString("N0", CultureInfo.InvariantCulture),
+            input.OpposingCount.ToString("N0", CultureInfo.InvariantCulture),
+            total == 0 ? 0.5 : (double)input.LeadCount / total);
+    }
+}

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Presentation.Board;
@@ -17,7 +18,7 @@ namespace AgentWars.Godot.Play;
 /// <para>Expected outcome: The board's territory, fog, units and marks are drawn, and a click picks a hex.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed partial class MatchMap : Node3D
+internal sealed partial class MatchMap : Node3D, IPlaybackMap
 {
     /// <summary>The look bands of the lights.</summary>
     private LookBands _bands = null!;
@@ -73,6 +74,9 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The input that turns clicks into a selection.</summary>
     private MapInput _input = null!;
 
+    /// <summary>Covers the map while a battle shows.</summary>
+    private MapCover? _cover;
+
     /// <summary>Tells whether a board has been drawn.</summary>
     /// <remarks>
     /// <para>Purpose: A screenshot waits for the first view to be drawn.</para>
@@ -108,6 +112,47 @@ internal sealed partial class MatchMap : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public OrderLayer Orders => _orders;
+
+    /// <summary>The look bands of the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle scene shares them, so that its glint, haze and waves follow the same lights.</para>
+    /// <para>When to use: When a battle scene is built.</para>
+    /// <para>Expected outcome: The bands, after <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LookBands Bands => _bands;
+
+    /// <summary>Covers the map with a battle, or uncovers it.</summary>
+    /// <remarks>
+    /// <para>Purpose: See <see cref="MapCover"/>.</para>
+    /// <para>When to use: When a battle opens and when it closes.</para>
+    /// <para>Expected outcome: Covered, nothing of the map shows or runs. Uncovered, as before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="covered">Whether a battle covers the map.</param>
+    public void SetCovered(bool covered) => _cover?.Set(covered);
+
+    /// <summary>Saves the camera and the console shift that it holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle glides this camera toward its hex, and closing brings the world map back as it was.</para>
+    /// <para>When to use: Before the glide.</para>
+    /// <para>Expected outcome: The state that <see cref="RestoreView"/> takes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal (CameraState Camera, float Shifted) CaptureView() => (_rig.Capture(), _shiftedPixels);
+
+    /// <summary>Brings back the camera that <see cref="CaptureView"/> saved.</summary>
+    /// <remarks>
+    /// <para>Purpose: The console's shift is part of the pose, so it is kept with it and not applied twice.</para>
+    /// <para>When to use: When a battle closes.</para>
+    /// <para>Expected outcome: The camera stands as it did.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal void RestoreView((CameraState Camera, float Shifted) saved)
+    {
+        _rig.Restore(saved.Camera);
+        _shiftedPixels = saved.Shifted;
+    }
 
     /// <summary>Builds the scene from loaded content.</summary>
     /// <remarks>
@@ -153,6 +198,7 @@ internal sealed partial class MatchMap : Node3D
         _input = new MapInput(_rig, _scene, _units) { Name = "MapInput" };
         AddChild(_input);
         _input.Changed += OnSelectionChanged;
+        _cover = new MapCover(_scene, inspection, _rig, _input, _details);
     }
 
     /// <summary>Stops listening to the camera rig.</summary>
@@ -182,7 +228,7 @@ internal sealed partial class MatchMap : Node3D
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
-        if (_scene is null)
+        if (_scene is null || _cover?.IsCovered == true)
         {
             return;
         }
@@ -247,9 +293,9 @@ internal sealed partial class MatchMap : Node3D
         _infra.Show(board);
         _scene.ShowBlocks(board);
         _details.SetExplored(board.IsExplored);
-        if (first)
+        if (first && MatchMapFraming.Open(_rig, _scene.Ground.Surface.Frame, board, look, (_view, _turn)))
         {
-            Frame(board, look);
+            _shiftedPixels = 0f;
         }
     }
 
@@ -262,7 +308,7 @@ internal sealed partial class MatchMap : Node3D
     /// </remarks>
     /// <param name="before">The board that the playback started from.</param>
     /// <param name="moment">The moment.</param>
-    public void ShowMoment(MapBoard before, PlaybackMoment moment)
+    public void ShowMoment(IUnitBoard before, PlaybackMoment moment)
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);
@@ -472,17 +518,7 @@ internal sealed partial class MatchMap : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="board">The board.</param>
-    public void FrameUnits(MapBoard board)
-    {
-        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
-        if (UnitFits.Of(_scene.Ground.Surface.Frame, [.. board.Piles.Select(pile => pile.Cell)], window.X, window.Y) is not { } fit)
-        {
-            return;
-        }
-
-        _rig.FitTo(fit);
-        _shiftedPixels = 0f;
-    }
+    public void FrameUnits(MapBoard board) => Fit([.. board.Piles.Select(pile => pile.Cell)], false);
 
     /// <summary>Glides the camera to one hex, keeping its zoom.</summary>
     /// <remarks>
@@ -492,48 +528,33 @@ internal sealed partial class MatchMap : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public void FocusOn(HexCell cell)
-    {
-        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
-        if (UnitFits.Of(_scene.Ground.Surface.Frame, [cell], window.X, window.Y) is not { } fit)
-        {
-            return;
-        }
+    public void FocusOn(HexCell cell) => Fit([cell], true);
 
-        _rig.FitTo(fit, keepZoom: true);
-        _shiftedPixels = 0f;
-    }
-
-    /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>
+    /// <summary>Glides the camera toward one hex and zooms to fit it.</summary>
     /// <remarks>
-    /// <para>Purpose: The map opens near the seat's own units. A named hex wins.</para>
-    /// <para>When to use: Once, with the first view.</para>
-    /// <para>Expected outcome: The camera targets a hex that the seat knows.</para>
+    /// <para>Purpose: The zoom of a battle's opening: the camera goes to the hex while the battle scene loads.</para>
+    /// <para>When to use: When a battle is about to open.</para>
+    /// <para>Expected outcome: The camera targets the hex and stands as near as the hex's fit allows. Nothing happens when the hex is not on the map.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="board">The board.</param>
-    /// <param name="look">The named hex, or null.</param>
-    private void Frame(MapBoard board, HexCell? look)
-    {
-        System.Collections.Immutable.ImmutableArray<HexCell> focus = MapFraming.OpeningFocus(board);
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        WorldPoint point;
-        if (look is HexCell named)
-        {
-            point = frame.WorldAt(HexGrid.Center(named));
-        }
-        else if (!focus.IsDefaultOrEmpty && MapFraming.MeanOf(focus) is { } mean)
-        {
-            // The reference centers the mean of the player's opening units, which lie in the home region.
-            point = frame.WorldAt(mean);
-        }
-        else
-        {
-            return;
-        }
+    /// <param name="cell">The hex.</param>
+    public void GlideToward(HexCell cell) => Fit([cell], false);
 
-        _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _view, (point.X, point.Z), _turn);
-        _shiftedPixels = 0f;
+    /// <summary>Fits the camera to some hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that frames hexes for the three methods above.</para>
+    /// <para>When to use: By those methods.</para>
+    /// <para>Expected outcome: The camera glides, and the console's shift starts again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes.</param>
+    /// <param name="keepZoom">Whether the camera keeps its distance.</param>
+    private void Fit(ImmutableArray<HexCell> cells, bool keepZoom)
+    {
+        if (MatchMapFraming.Fit(_rig, _scene.Ground.Surface.Frame, cells, keepZoom))
+        {
+            _shiftedPixels = 0f;
+        }
     }
 
     /// <summary>Uploads the looks of every cell for the current board and selection.</summary>

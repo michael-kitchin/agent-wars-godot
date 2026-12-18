@@ -72,6 +72,20 @@ internal sealed class MarkLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ground">The drawn ground.</param>
+    /// <summary>Shows ticks that the caller worked out.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle has no <see cref="MapBoard"/>, so its scene gives the rows of <c>BattleGround.Ticks</c> directly. The layer builds only the columns whose rows changed.</para>
+    /// <para>When to use: When a battle opens and when a view changes a fortified cell.</para>
+    /// <para>Expected outcome: The ticks of the rows are drawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="marks">The rows to draw.</param>
+    public void Show(IReadOnlyList<HexMarks> marks)
+    {
+        _marks = marks;
+        Rebuild(_terrain.Ground!, false);
+    }
+
     public void Refresh(DrawnGround ground) => Rebuild(ground, true);
 
     /// <summary>Builds the meshes of the columns whose ticks changed.</summary>

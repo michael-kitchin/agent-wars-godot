@@ -29,6 +29,18 @@ While observing, the button reads "Ready" as well, or "AI: {mm:ss} (x{n})" while
 
 The checkbox "Start the next turn when every commander is ready", above the button, does the same by itself when it is ticked.
 
+### Ready in a Battle
+
+While an observer watches a battle ([tactical-battle-controls.md](tactical-battle-controls.md)), the same button readies the next beat instead of the next turn:
+
+| State | Label | Pressed means |
+|---|---|---|
+| Planning, with no party planning | A check mark and "Ready" | Ask the host to resolve the beat on screen |
+| A party's commander card shows that it plans, or Ready was pressed for this beat | "AI: {mm:ss} (x{n})", where n counts the planning parties | Nothing. The button is disabled |
+| The battle opens, a beat plays back, or the result shows | A check mark and "Ready" | Nothing. The button is disabled |
+
+The ticked checkbox presses Ready once for each beat of each battle, without waiting for the commander cards, because the host waits for the commanders after the press. The turn's own automatic press stays quiet while a battle is on screen, and starts the first turn after it. A refusal returns the button to Ready only when the host says that the battle is over, the beat is stale or the request is invalid. Other refusals, such as one of a message, say nothing of the beat and leave the button as it is.
+
 ### Aim Buttons
 
 The aim button, the target-type list of a strike and the air-drop button are in the selection panel. Their states and reasons are in [selection-model.md](selection-model.md).
@@ -54,7 +66,7 @@ Ready enabled, Ready disabled, waiting on commanders, Un-ready, and the aim stat
 
 ## Strategic and Tactical Differences
 
-Strategic only.
+On the world map Ready ends the turn. In a battle that an observer watches it readies the next beat, as above, and the aim buttons do not show. A battle with a human party, and its orders, wait for a later milestone.
 
 ## Several Humans
 
@@ -79,4 +91,4 @@ None.
 
 ## Code Entry Points
 
-`ReadyState` in `AgentWars.Presentation/Panels`, `ReadyButton` in `AgentWars.Godot/Chrome`.
+`ReadyState` in `AgentWars.Presentation/Panels`, `BattleReady` and `BattleAutoAdvance` in `AgentWars.Presentation/Battles`, `ReadyButton` in `AgentWars.Godot/Chrome` and `ReadyControl` in `AgentWars.Godot/Play`.

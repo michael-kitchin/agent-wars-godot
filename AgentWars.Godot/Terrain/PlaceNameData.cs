@@ -69,6 +69,6 @@ internal sealed class PlaceNameData
     {
         PlaceNamePack pack = PlaceNamePack.Read(Path.Combine(source.PackFolder, "basemap", "vectors", "map_labels.json.zip"));
         cancellation.ThrowIfCancellationRequested();
-        return new PlaceNameData(pack, new CityNameTable(source.Map, frame));
+        return new PlaceNameData(pack, new CityNameTable(source.Map, frame, source.Battle?.Cells));
     }
 }

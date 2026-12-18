@@ -78,7 +78,7 @@ internal sealed class WreckLayer
     /// <param name="board">The board that the playback started from, which says whose symbols are mirrored.</param>
     /// <param name="wrecks">The wrecks of the moment.</param>
     /// <param name="yawDegrees">The camera's turn.</param>
-    public void Show(MapBoard board, ImmutableArray<PlaybackWreck> wrecks, double yawDegrees)
+    public void Show(IUnitBoard board, ImmutableArray<PlaybackWreck> wrecks, double yawDegrees)
     {
         if (!_enabled || _terrain.Ground is not { } ground)
         {
@@ -191,7 +191,7 @@ internal sealed class WreckLayer
     /// <param name="board">The board.</param>
     /// <param name="wreck">The wreck.</param>
     /// <param name="yawDegrees">The camera's turn.</param>
-    private void Place(CoinStack coin, DrawnGround ground, MapBoard board, PlaybackWreck wreck, double yawDegrees)
+    private void Place(CoinStack coin, DrawnGround ground, IUnitBoard board, PlaybackWreck wreck, double yawDegrees)
     {
         SurfaceFrame frame = ground.Surface.Frame;
         WorldPoint at = frame.WorldAt(HexGrid.Center(wreck.Cell));

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Units;
@@ -32,6 +33,12 @@ public static class LobbyOptionTexts
     /// <summary>The tip of the turn limit choice.</summary>
     public const string TurnLimitTip = "How long a Most city hexes match lasts. 50 is the usual length. Deathmatch has no turn limit.";
 
+    /// <summary>The tip of the AI-only battles choice, from the reference.</summary>
+    public const string AiOnlyBattlesTip = "Default fights the battle where the two sides are closest in numbers. Unbalanced fights the least equal battle. Random picks one battle. None keeps those battles on the world map. This applies only while you are observing.";
+
+    /// <summary>The tip of the beat limit choice, from the reference.</summary>
+    public const string BeatLimitTip = "The most beats an AI-only battle can run. When it reaches them, the battle ends as if Exit Battle had been pressed. This applies only while you are observing. Choosing None under AI-only battles turns this off.";
+
     /// <summary>The tip of the Auto-start AI checkbox, from the reference.</summary>
     public const string AutoStartTip = "Leave this checked to turn opponent planning on when the match starts, when at least one AI opponent on this screen has an API key and a model. Uncheck it, or start without them, and planning stays off.";
 
@@ -50,6 +57,12 @@ public static class LobbyOptionTexts
 
     /// <summary>The turn limits that a Most city hexes match offers.</summary>
     public static ImmutableArray<int> TurnLimits { get; } = [20, 30, 40, 50, 100];
+
+    /// <summary>The AI-only battle modes in the order of the choice, with Default first as the reference lists them.</summary>
+    public static ImmutableArray<AiOnlyBattles> AiOnlyModes { get; } = [AiOnlyBattles.Balanced, AiOnlyBattles.Unbalanced, AiOnlyBattles.Random, AiOnlyBattles.None];
+
+    /// <summary>The beat limits that an AI-only battle offers, and no limit last.</summary>
+    public static ImmutableArray<int?> BeatLimits { get; } = [20, 30, 40, 50, 100, null];
 
     /// <summary>The bonus levels in the order of the choice.</summary>
     public static ImmutableArray<BonusLevel> Levels { get; } = [BonusLevel.Off, BonusLevel.Low, BonusLevel.High];
@@ -107,6 +120,17 @@ public static class LobbyOptionTexts
     /// <param name="turns">The limit.</param>
     /// <returns>The label.</returns>
     public static string TurnLimitLabel(int turns) => $"{turns} turns";
+
+    /// <summary>Names a beat limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The choices read "20 beats" and so on, and "Unlimited" for none.</para>
+    /// <para>When to use: For the beat limit choice and the Match tab.</para>
+    /// <para>Expected outcome: The number and the word beats, or the word for none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="beats">The limit, or null for none.</param>
+    /// <returns>The label.</returns>
+    public static string BeatLimitLabel(int? beats) => beats is { } number ? $"{number} beats" : Unlimited;
 
     /// <summary>Gives the tip of a bonus.</summary>
     /// <remarks>

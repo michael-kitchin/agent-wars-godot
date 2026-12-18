@@ -49,6 +49,15 @@ internal sealed class InfraLayer : IGroundLayer
     /// <summary>Whether the nodes of the close view are built for the marks and the ground.</summary>
     private bool _closeBuilt;
 
+    /// <summary>The close marks that a caller gave, which replace those of a board.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a battle draw its marks with no <see cref="MapBoard"/>.</para>
+    /// <para>When to use: By <see cref="BuildClose"/> and <see cref="ShowClose"/>.</para>
+    /// <para>Expected outcome: Null on the world map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ImmutableArray<InfraMark>? _closeMarks;
+
     /// <summary>The picture quad that every glyph shares, one unit across.</summary>
     private static readonly QuadMesh Quad = new() { Size = Vector2.One };
 
@@ -79,6 +88,33 @@ internal sealed class InfraLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="board">The board.</param>
+    /// <summary>Shows close marks that the caller worked out and keeps them shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle has no <see cref="MapBoard"/> and always shows its cells close up, so its scene gives the rows of <c>BattleGround.Infrastructure</c> directly.</para>
+    /// <para>When to use: When a battle opens and when a view changes a cell.</para>
+    /// <para>Expected outcome: The marks replace the earlier ones when they differ, and show at once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="marks">The marks to draw.</param>
+    public void ShowClose(ImmutableArray<InfraMark> marks)
+    {
+        if (_closeMarks is { } held && held.SequenceEqual(marks))
+        {
+            return;
+        }
+
+        foreach (MeshInstance3D node in _close)
+        {
+            node.QueueFree();
+        }
+
+        _close.Clear();
+        _closeBuilt = false;
+        _closeMarks = marks;
+        _closeOn = true;
+        Apply();
+    }
+
     public void Show(MapBoard board)
     {
         ImmutableArray<StrategicInfra> glyphs = InfraMarks.Strategic(board);
@@ -208,7 +244,7 @@ internal sealed class InfraLayer : IGroundLayer
     {
         DrawnGround ground = _terrain.Ground!;
         SurfaceFrame frame = ground.Surface.Frame;
-        foreach (InfraMark mark in InfraMarks.Close(_board!))
+        foreach (InfraMark mark in _closeMarks ?? InfraMarks.Close(_board!))
         {
             (WorldPoint center, double span) = HexSpan.Of(frame, mark.Cell);
             if (mark.Kind is InfraKind.Airport or InfraKind.Seaport)
@@ -238,7 +274,7 @@ internal sealed class InfraLayer : IGroundLayer
     /// </remarks>
     private void Apply()
     {
-        if (_closeOn && !_closeBuilt && _board is not null)
+        if (_closeOn && !_closeBuilt && (_board is not null || _closeMarks is not null))
         {
             BuildClose();
         }

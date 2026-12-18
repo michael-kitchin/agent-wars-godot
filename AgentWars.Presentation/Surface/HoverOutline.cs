@@ -41,7 +41,7 @@ public static class HoverOutline
     /// <param name="board">The board.</param>
     /// <param name="pile">The pile under the pointer, or null for a last-seen marker or no pile.</param>
     /// <param name="seat">The seat that plays, or null for an observer.</param>
-    public static bool Shows(MapBoard board, UnitPile? pile, SeatId? seat)
+    public static bool Shows(IUnitBoard board, UnitPile? pile, SeatId? seat)
     {
         ArgumentNullException.ThrowIfNull(board);
         return Shows(board.IsObserving, pile, seat);

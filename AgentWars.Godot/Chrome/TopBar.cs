@@ -54,6 +54,18 @@ internal sealed partial class TopBar : PanelContainer
     /// <summary>Whether the captions showed at the last draw.</summary>
     private bool _captions;
 
+    /// <summary>The row that holds the bar's cells.</summary>
+    private HBoxContainer _row = null!;
+
+    /// <summary>The cells that a battle header takes the place of.</summary>
+    private readonly List<Control> _swapped = [];
+
+    /// <summary>The bar's own style box, which a battle recolors.</summary>
+    private StyleBoxFlat _barBox = null!;
+
+    /// <summary>The header that shows now, or null.</summary>
+    private Control? _header;
+
     /// <summary>The View as dropdown, shown only while observing.</summary>
     /// <remarks>
     /// <para>Purpose: The match chrome listens to its choice.</para>
@@ -97,8 +109,10 @@ internal sealed partial class TopBar : PanelContainer
         CustomMinimumSize = new Vector2(0f, BarHeight);
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 0f, ContentMarginBottom = 0f };
         box.BorderWidthBottom = 1;
+        _barBox = box;
         AddThemeStyleboxOverride("panel", box);
         var row = new HBoxContainer();
+        _row = row;
         row.AddThemeConstantOverride("separation", 0);
         _chips.AddThemeConstantOverride("separation", 8);
         row.AddChild(MenuButton);
@@ -107,13 +121,18 @@ internal sealed partial class TopBar : PanelContainer
         sides.AddThemeConstantOverride("margin_right", 14);
         sides.AddChild(_chips);
         row.AddChild(sides);
+        _swapped.Add(sides);
         var viewAs = new MarginContainer();
         viewAs.AddThemeConstantOverride("margin_right", 14);
         viewAs.AddChild(ViewAs);
         row.AddChild(viewAs);
+        _swapped.Add(viewAs);
         _readouts.AddThemeConstantOverride("separation", 0);
         row.AddChild(_readouts);
-        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(8f, 0f) });
+        _swapped.Add(_readouts);
+        var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(8f, 0f) };
+        row.AddChild(spacer);
+        _swapped.Add(spacer);
         var when = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         when.AddThemeConstantOverride("separation", 4);
         _date.HorizontalAlignment = HorizontalAlignment.Right;
@@ -124,7 +143,9 @@ internal sealed partial class TopBar : PanelContainer
         _turn.AddThemeFontSizeOverride("font_size", 11);
         when.AddChild(_date);
         when.AddChild(_turn);
-        row.AddChild(Cell(when, 14, 14));
+        PanelContainer whenCell = Cell(when, 14, 14);
+        row.AddChild(whenCell);
+        _swapped.Add(whenCell);
         row.AddChild(SettingsButton);
         row.AddChild(_help);
         AddChild(row);
@@ -139,6 +160,43 @@ internal sealed partial class TopBar : PanelContainer
                 FitNames();
             }
         };
+    }
+
+    /// <summary>Puts a battle header in the place of the bar's sides, readouts and date, or takes it out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle header replaces the bar as in the reference. The menu, Settings and Help buttons stay the same nodes, because the game menu and the settings dialog hold them.</para>
+    /// <para>When to use: When a battle opens, with the header, and when it closes, with null.</para>
+    /// <para>Expected outcome: With a header, the sides, View as, the readouts, the date block and the spacer are hidden, the header sits between the menu button and Settings, and the bar wears the battle colors. With null, all of that is undone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="header">The header to show, or null.</param>
+    public void SetBattle(Control? header)
+    {
+        if (ReferenceEquals(header, _header))
+        {
+            return;
+        }
+
+        if (_header is not null && _header.GetParent() == _row)
+        {
+            _row.RemoveChild(_header);
+        }
+
+        _header = header;
+        foreach (Control cell in _swapped)
+        {
+            cell.Visible = header is null;
+        }
+
+        if (header is not null)
+        {
+            header.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            _row.AddChild(header);
+            _row.MoveChild(header, 1);
+        }
+
+        _barBox.BgColor = ChromeTheme.ToColor(header is null ? ChromeColors.Bar : ChromeColors.BattleBar);
+        _barBox.BorderColor = ChromeTheme.ToColor(header is null ? ChromeColors.Border : ChromeColors.BattleBorder);
     }
 
     /// <summary>Makes an icon-only cell of the bar.</summary>

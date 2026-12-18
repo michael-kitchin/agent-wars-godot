@@ -50,7 +50,13 @@ Below a 1,360 px window the readouts lose their captions. A name is at most 220 
 
 ## Strategic and Tactical Differences
 
-The battle header is not built.
+While a battle is on screen, the bar shows the battle header in place of the sides, View as, the readouts and the date. It keeps the menu button, Settings and Help, and takes the battle bar colors of [../ui-style-guide.md](../ui-style-guide.md). From left to right it holds:
+
+- **The place block,** at most 430 px wide: the title "Battle" and the hex's place name, and under them the status line "Beat N", the beats left as " (N left)" with a limit (crimson from 5 on), the phase, the quiet-beat count once it has one, the date, a note when a garrison defends, and the weather when the weather bonus is on. The beats left and the quiet beats show in a battle between two parties, a Neutral garrison included, as the reference shows them in a battle with a lead party. The place name and the status line end in an ellipsis when they do not fit, as in the reference, so a long status line loses its end in a wide window too.
+- **The force bar,** centered and 320 px wide, or 160 px without the sides' names and the caption in a window of 1,099 px or less. It shows each side's count of sub-units and the lead's share, in the seats' bar colors, with a light edge where they meet. It keeps the counts from before a beat until the beat has played.
+- **Exit Battle,** beside Settings ([tactical-battle-controls.md](tactical-battle-controls.md)).
+
+Everything but the date comes from the newest battle view, and the date, the weather and the names from the newest world view.
 
 ## Several Humans
 
@@ -61,6 +67,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 - [../ui-style-guide.md](../ui-style-guide.md)
 - [../multiplayer-v1.md](../multiplayer-v1.md)
 - [console-command-bar.md](console-command-bar.md)
+- [tactical-battle-controls.md](tactical-battle-controls.md)
 
 ## Known Deviations
 
@@ -70,6 +77,9 @@ Every human seat has a chip with its own status. The first chip is always this s
 - **Back takes the place of the game menu button** on the new-game bar and returns to the [title screen](title-screen.md), which the reference does not have. "Watch a recording…" is new there too ([new-game-dialog.md](new-game-dialog.md)).
 - **With the save screens and the help work:** Load game and Help. The Match tab of Settings already shows the options in force, and the host seat changes them there while it plans a turn ([settings.md](settings.md)).
 - **With the multiplayer milestone (G6):** the statuses of seats that people left, and the turn-timer pill.
+
+- **The battle's title has no hex code.** The reference writes "Battle at (E8)" with the code of its own hex grid. This port has no such code, so the title is "Battle", and the place name beside it says where.
+- **The place name has no flags.** The reference draws the flags of the countries in the hex beside the caption. The port writes the name alone.
 
 ## Open Questions
 

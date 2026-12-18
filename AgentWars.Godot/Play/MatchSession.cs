@@ -1,4 +1,5 @@
 using AgentWars.Core.Edits;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
@@ -268,6 +269,36 @@ internal sealed class MatchSession
     /// </remarks>
     /// <param name="viewAs">The seat to look at, or null for every side.</param>
     public void Observe(SeatId? viewAs) => Send(() => _client.ObserveAsync(viewAs));
+
+    /// <summary>Answers a battle offer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host waits for an observer's answer to every offer.</para>
+    /// <para>When to use: When the offer arrives.</para>
+    /// <para>Expected outcome: The request is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn that the offer was made for.</param>
+    /// <param name="fight">The hex to fight on, or null to decline.</param>
+    public void ChooseBattle(int turnNumber, HexCell? fight) => Send(() => _client.ChooseBattleAsync(turnNumber, fight));
+
+    /// <summary>Readies the beat of the battle on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host resolve the beat once every party is ready.</para>
+    /// <para>When to use: When the Ready button or the automatic press says so.</para>
+    /// <para>Expected outcome: The request is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="beat">The beat that the battle view shows.</param>
+    public void ReadyBeat(int beat) => Send(() => _client.ReadyBeatAsync(beat));
+
+    /// <summary>Leaves the battle that this client watches.</summary>
+    /// <remarks>
+    /// <para>Purpose: Exit Battle.</para>
+    /// <para>When to use: When the button is pressed, and when the battle scene cannot be shown.</para>
+    /// <para>Expected outcome: The request is on its way, and the host ends the battle for this watcher.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ExitBattle() => Send(() => _client.ExitBattleAsync());
 
     /// <summary>Stops the match and frees what it holds, without blocking the caller.</summary>
     /// <remarks>

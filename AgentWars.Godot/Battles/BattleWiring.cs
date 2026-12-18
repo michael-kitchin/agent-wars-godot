@@ -1,0 +1,172 @@
+using AgentWars.Godot.Play;
+using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Settings;
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Battles;
+
+/// <summary>Joins a battle scene to the rest of the match screen while it is on screen.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the many small hand-overs that a battle needs, such as the camera, the keys, the scale bar, the build markers, the relief and the Ready button, out of <see cref="BattleHost"/>, which only decides the sequence.</para>
+/// <para>When to use: One for each match, made by <see cref="BattleHost"/>.</para>
+/// <para>Expected outcome: <see cref="Enter"/> makes the battle the visible, controllable scene, and <see cref="Leave"/> gives all of it back to the world map.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="parts">What the match offers.</param>
+/// <param name="pressed">Called when the Ready button asks for the next beat.</param>
+internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action exit)
+{
+    /// <summary>Applies a changed choice to the battle camera.</summary>
+    private Action<ClientPreferences>? _applyPreferences;
+
+    /// <summary>Applies a changed relief to the battle scene.</summary>
+    private Action<ReliefExaggeration>? _applyRelief;
+
+    /// <summary>The top bar's contents while a battle is on screen.</summary>
+    private readonly BattleHeader _header = MakeHeader(exit);
+
+    /// <summary>The model that the header shows now.</summary>
+    private BattleHeaderModel? _shown;
+
+    /// <summary>Listens to the Ready button once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press with <see cref="ReadyPress.NextBeat"/> is a beat's Ready and not a turn's.</para>
+    /// <para>When to use: Once, when the host is made.</para>
+    /// <para>Expected outcome: A press of the next-beat button calls the host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Listen() => parts.Chrome.ReadyChosen += (press, _) =>
+    {
+        if (press == ReadyPress.NextBeat)
+        {
+            pressed();
+        }
+    };
+
+    /// <summary>Gives the Ready button a battle state to show.</summary>
+    /// <remarks>
+    /// <para>Purpose: While the function answers, the world map's Ready logic stands aside.</para>
+    /// <para>When to use: Once, when the host is made.</para>
+    /// <para>Expected outcome: The control asks the function whenever it redraws.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">Gives the state, or null when no battle is active.</param>
+    public void SetReady(Func<ReadyState?> state) => parts.Chrome.ReadyDriver.Battle = state;
+
+    /// <summary>Shows a Ready state at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: The button changes with the battle's stage and not a second later.</para>
+    /// <para>When to use: When the state changed.</para>
+    /// <para>Expected outcome: The button shows it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    public void ShowReady(ReadyState state) => parts.Chrome.Console.ReadyControl.Show(state);
+
+    /// <summary>Makes the battle scene the one that the player sees and moves.</summary>
+    /// <remarks>
+    /// <para>Purpose: Covers the world map, takes the camera, and hands the scene the keys, the preferences and the relief of the match.</para>
+    /// <para>When to use: When the scene has been built and added to the tree.</para>
+    /// <para>Expected outcome: The battle scene draws and answers the camera keys. The world map does nothing until <see cref="Leave"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The battle scene.</param>
+    public void Enter(BattleMap map)
+    {
+        map.ViewShift = parts.World.ViewShift;
+        map.Rig.KeysBlocked = parts.World.Rig.KeysBlocked;
+        PreferenceEffects.Apply(map.Rig, parts.Settings.Current);
+        _applyPreferences = preferences => PreferenceEffects.Apply(map.Rig, preferences);
+        parts.Settings.Changed += _applyPreferences;
+        _applyRelief = map.SetRelief;
+        parts.Chrome.Options.Dialog.ReliefChosen += _applyRelief;
+        parts.World.SetCovered(true);
+        _shown = null;
+        parts.Chrome.Bar.SetBattle(_header);
+        map.MakeCurrent();
+        parts.Chrome.Markers.Visible = false;
+        parts.Chrome.ScaleBar.Attach(() => map.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
+    }
+
+    /// <summary>Gives the world map back and frees the battle scene.</summary>
+    /// <remarks>
+    /// <para>Purpose: The world map's camera becomes current before the battle's camera leaves the tree.</para>
+    /// <para>When to use: When the battle closes.</para>
+    /// <para>Expected outcome: The world map runs again, with its scale bar and markers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The battle scene.</param>
+    public void Leave(BattleMap map)
+    {
+        StopFollowing();
+        parts.World.SetCovered(false);
+        parts.Chrome.Bar.SetBattle(null);
+        parts.Chrome.Markers.Visible = true;
+        parts.Chrome.ScaleBar.Attach(() => parts.World.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
+        map.QueueFree();
+    }
+
+    /// <summary>Shows the facts of the battle in the header.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the title, the status, the force bar and Exit Battle in step with the battle. It redraws only when the words or numbers change.</para>
+    /// <para>When to use: Each frame while a battle is on screen.</para>
+    /// <para>Expected outcome: The header follows the input, and Exit Battle shows and enables as the stage allows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The facts.</param>
+    /// <param name="stage">The battle's stage.</param>
+    public void ShowHeader(BattleHeaderInput input, BattleStage stage)
+    {
+        BattleHeaderModel model = BattleHeaderModel.Create(input);
+        if (model != _shown)
+        {
+            _shown = model;
+            _header.Show(model);
+        }
+
+        _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage));
+    }
+
+    /// <summary>Lets go of what outlives the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player's settings outlive the match, so a handler that a battle left on them would reach a freed scene at the next change. A header that is not in the bar has no parent to free it.</para>
+    /// <para>When to use: When the match screen leaves the tree, with or without a battle on screen.</para>
+    /// <para>Expected outcome: No handler of this match stays on the settings, and the header is freed unless the bar still holds it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Detach()
+    {
+        StopFollowing();
+        if (GodotObject.IsInstanceValid(_header) && _header.GetParent() is null)
+        {
+            _header.Free();
+        }
+    }
+
+    /// <summary>Takes the battle scene's handlers off the settings and the relief choice.</summary>
+    private void StopFollowing()
+    {
+        if (_applyPreferences is not null)
+        {
+            parts.Settings.Changed -= _applyPreferences;
+            _applyPreferences = null;
+        }
+
+        if (_applyRelief is not null)
+        {
+            parts.Chrome.Options.Dialog.ReliefChosen -= _applyRelief;
+            _applyRelief = null;
+        }
+    }
+
+    /// <summary>Makes the header and joins its button to the exit.</summary>
+    /// <param name="exit">What a press of Exit Battle does.</param>
+    private static BattleHeader MakeHeader(Action exit)
+    {
+        var header = new BattleHeader();
+        header.ExitPressed += exit;
+        return header;
+    }
+}
