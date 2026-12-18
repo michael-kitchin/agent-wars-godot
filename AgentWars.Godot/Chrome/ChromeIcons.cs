@@ -73,6 +73,15 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture Check => Of("check", "<path d=\"M3 8.5l3.2 3.2L13 4.8\"/>");
 
+    /// <summary>A magnifying glass.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's tactical entry button shows a magnifying glass on a contested hex.</para>
+    /// <para>When to use: On the battle markers of the map.</para>
+    /// <para>Expected outcome: A white ring with a handle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Magnifier => Of("magnifier", "<circle cx=\"6.8\" cy=\"6.8\" r=\"4.3\"/><path d=\"M10 10l4 4\"/>");
+
     /// <summary>A target reticle.</summary>
     /// <remarks>
     /// <para>Purpose: The aim button shows a reticle and no text, as the reference's does.</para>

@@ -25,7 +25,7 @@ namespace AgentWars.Godot.Battles;
 /// <para>Expected outcome: An observer watches a whole battle. A battle that cannot be drawn is left at once, so the host never waits for a client that shows nothing.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class BattleHost : IDisposable
+internal sealed partial class BattleHost : IDisposable
 {
     /// <summary>What the match offers.</summary>
     private readonly BattleHostParts _parts;
@@ -65,6 +65,8 @@ internal sealed class BattleHost : IDisposable
 
     /// <summary>The result of a battle that has ended.</summary>
     private readonly BattleEnding _ending;
+
+    private readonly BattleEntry _entry;
 
     /// <summary>Whether the scene could not be shown, so the battle is only waited out.</summary>
     private readonly BattleOpener _opener;
@@ -107,6 +109,7 @@ internal sealed class BattleHost : IDisposable
         _loading = new BattleLoading(parts);
         _player = new BattlePlayer(parts);
         _ending = new BattleEnding(parts, Close);
+        _entry = new BattleEntry(parts, _world, () => Active);
         _wiring = new BattleWiring(parts, PressBeat, Exit);
         _opener = new BattleOpener(parts, _loading, _items, new BattleOpenerHooks(OpeningInput, Enter, Abort, Close, Exit));
         _human = new HumanBattle(parts, _wiring, _world);
@@ -171,34 +174,10 @@ internal sealed class BattleHost : IDisposable
     /// <param name="viewer">The seat that looks, or null.</param>
     /// <param name="observing">Whether the client only watches.</param>
     /// <param name="births">The births of the units in the view.</param>
-    public void Note(MatchView view, ImmutableArray<SeatStatus> seats, SeatId? viewer, bool observing, ImmutableArray<UnitBirth> births) => _world.Note(view, seats, viewer, observing, births);
-
-    /// <summary>Takes an offer or a battle update.</summary>
-    /// <remarks>
-    /// <para>Purpose: Answers an offer at once, because the host waits for the answer, and queues a battle update behind the ones before it.</para>
-    /// <para>When to use: When one arrives.</para>
-    /// <para>Expected outcome: The offer is answered. A notice without a view for a battle that goes on turns an observer's view to every side.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="update">The update.</param>
-    public void Take(ClientUpdate update)
+    public void Note(MatchView view, ImmutableArray<SeatStatus> seats, SeatId? viewer, bool observing, ImmutableArray<UnitBirth> births)
     {
-        switch (update)
-        {
-            case BattleOffered offer:
-                _parts.Session.ChooseBattle(offer.TurnNumber, BattleOfferAnswer.For([.. offer.Offered.Select(row => row.Hex)], _world.Observing));
-                break;
-            case BattleArrived arrived:
-                if (arrived.View is null && arrived.Notice is { Ended: false } && _world.Observing && _viewAs.OnNoticeOnly(_world.Viewer))
-                {
-                    _parts.Session.Observe(null);
-                }
-
-                _items.Add(arrived);
-                break;
-            default:
-                break;
-        }
+        _world.Note(view, seats, viewer, observing, births);
+        _entry.Changed();
     }
 
     /// <summary>Queues a world view for playback, or keeps it while a battle is active.</summary>
@@ -237,39 +216,6 @@ internal sealed class BattleHost : IDisposable
     /// <param name="view">The view that is shown.</param>
     public bool HoldReport(PlaybackRunner.PendingView view) => _holds.HoldReport(view);
 
-    /// <summary>Tells whether a refusal belongs to a battle that this client has already left.</summary>
-    /// <remarks>
-    /// <para>Purpose: A beat or an exit can cross the end of the battle, and the refusal is not worth a toast. A refused Ready that the host did not take also returns the button to its state before the press.</para>
-    /// <para>When to use: When the host refuses a request.</para>
-    /// <para>Expected outcome: True when the toast is not wanted.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="refused">The refusal.</param>
-    public bool Refused(RequestRefused refused)
-    {
-        if (!Active)
-        {
-            return false;
-        }
-
-        // Only a refusal that a beat's Ready can earn gives the button back. Others, such as a refused message, say nothing of the beat, and SeatReady says that the host has it.
-        if (refused.Reason is RejectionReason.NotInBattle or RejectionReason.StaleTurn or RejectionReason.InvalidOrders)
-        {
-            _pressed = false;
-        }
-
-        bool ended = _items.Any(item => item.Notice is { Ended: true });
-        if (_exitSent && _map is not null && !ended && refused.Reason != RejectionReason.NotInBattle)
-        {
-            // A refusal that did not cross the battle's end is a real refusal of Exit, so the button works again.
-            _exitSent = false;
-            _parts.Chrome.Toast("Could not exit tactical battle.");
-            return true;
-        }
-
-        return refused.Reason == RejectionReason.NotInBattle && (_exitSent || ended);
-    }
-
     /// <summary>Leaves the battle on screen.</summary>
     /// <remarks>
     /// <para>Purpose: Exit Battle, and the way out of a scene that could not be shown.</para>
@@ -298,6 +244,7 @@ internal sealed class BattleHost : IDisposable
     /// <param name="delta">The seconds since the last frame.</param>
     public void Process(double delta)
     {
+        _entry.Process();
         if (_player.Playing)
         {
             _player.Advance(delta);
@@ -345,6 +292,7 @@ internal sealed class BattleHost : IDisposable
     {
         _wiring.Detach();
         _loading.Dispose();
+        _entry.Dispose();
     }
 
     /// <summary>Sends a world view to the screen and notes its turn.</summary>

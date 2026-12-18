@@ -33,6 +33,15 @@ internal sealed partial class EndDialogLayer : Control
     /// </remarks>
     public Battles.BattleResultDialog BattleResult { get; } = new();
 
+    /// <summary>The Tactical Battles list.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lives with the other end dialogs, so "New game" and "Charts" are disabled while it is open.</para>
+    /// <para>When to use: Read by the battle host.</para>
+    /// <para>Expected outcome: The same dialog for the whole match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Battles.BattleListDialog BattleList { get; } = new();
+
     /// <summary>Whether any end dialog is open.</summary>
     /// <remarks>
     /// <para>Purpose: The chat panel hides while the knocked-out or stopped dialog shows.</para>
@@ -40,7 +49,7 @@ internal sealed partial class EndDialogLayer : Control
     /// <para>Expected outcome: True while one of them is visible.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsOpen => _knockedOut.Visible || _stopped.Visible || BattleResult.Visible;
+    public bool IsOpen => _knockedOut.Visible || _stopped.Visible || BattleResult.Visible || BattleList.Visible;
 
     /// <summary>Raised by Watch the rest.</summary>
     /// <remarks>
@@ -87,6 +96,7 @@ internal sealed partial class EndDialogLayer : Control
         AddChild(_knockedOut);
         AddChild(_stopped);
         AddChild(BattleResult);
+        AddChild(BattleList);
         _knockedOut.WatchRequested += () => WatchRequested?.Invoke();
         _knockedOut.LeaveRequested += () => LeaveRequested?.Invoke();
         _stopped.LeaveRequested += () => LeaveRequested?.Invoke();
