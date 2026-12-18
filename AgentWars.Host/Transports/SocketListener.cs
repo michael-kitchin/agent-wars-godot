@@ -9,7 +9,7 @@ namespace AgentWars.Host.Transports;
 /// <remarks>
 /// <para>Purpose: Lets other processes on the same machine join a match. It listens on the loopback address only and has no sign-in.</para>
 /// <para>When to use: In the console program's host mode, and in tests, with port 0 to pick a free one.</para>
-/// <para>Expected outcome: Each accepted client becomes a host-side transport.</para>
+/// <para>Expected outcome: Each accepted client is a socket that still needs its handshake.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class SocketListener : IDisposable
@@ -50,29 +50,26 @@ public sealed class SocketListener : IDisposable
 
     /// <summary>Waits for the next client.</summary>
     /// <remarks>
-    /// <para>Purpose: A client that connects and resets before it is accepted is skipped and logged, so one bad client cannot end the match.</para>
+    /// <para>Purpose: Returns the accepted socket and does not run the handshake, so one silent client cannot hold up the others. The handshake runs in the connection's own task. A client that connects and resets before it is accepted is skipped and logged, so one bad client cannot end the match.</para>
     /// <para>When to use: In a loop, for the length of the match.</para>
-    /// <para>Expected outcome: The host's end of the new connection.</para>
+    /// <para>Expected outcome: The accepted socket, which the caller owns and must hand to <see cref="SecureChannel.AcceptAsync"/>.</para>
     /// </remarks>
     /// <param name="cancellationToken">Ends the wait.</param>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     /// <exception cref="SocketException">The listener itself failed.</exception>
-    public async Task<ITransport<HostMessage, ClientMessage>> AcceptAsync(CancellationToken cancellationToken)
+    public async Task<TcpClient> AcceptAsync(CancellationToken cancellationToken)
     {
         GameLog.Debug("Waiting for a client");
         while (true)
         {
-            TcpClient? client = null;
             try
             {
-                client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
-                return new SocketTransport<HostMessage, ClientMessage>(client);
+                return await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (client is not null || exception is SocketException { SocketErrorCode: SocketError.ConnectionReset })
+            catch (SocketException exception) when (exception.SocketErrorCode == SocketError.ConnectionReset)
             {
-                // Only this client is gone, so keep listening for the others.
-                GameLog.Error(exception, "A client left before its connection was set up");
-                client?.Dispose();
+                // Only this client is gone, so keep listening for the others. The text of the exception can hold an address.
+                GameLog.Info("A client left before it was accepted");
             }
         }
     }

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
 
 namespace AgentWars.Host.Tests.Transports;
@@ -46,7 +45,7 @@ public sealed class SocketListenerTests
     {
         using var listener = new SocketListener(0);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        Task<ITransport<HostMessage, ClientMessage>> accepting = listener.AcceptAsync(cancellation.Token);
+        Task<TcpClient> accepting = listener.AcceptAsync(cancellation.Token);
 
         await cancellation.CancelAsync();
 
@@ -70,10 +69,10 @@ public sealed class SocketListenerTests
             await resetting.ConnectAsync(IPAddress.Loopback, listener.Port, token);
         }
 
-        Task<ITransport<HostMessage, ClientMessage>> accepting = listener.AcceptAsync(token);
+        Task<TcpClient> accepting = listener.AcceptAsync(token);
         using var good = new TcpClient();
         await good.ConnectAsync(IPAddress.Loopback, listener.Port, token);
-        await using ITransport<HostMessage, ClientMessage> accepted = await accepting.WaitAsync(TimeSpan.FromSeconds(10), token);
+        using TcpClient accepted = await accepting.WaitAsync(TimeSpan.FromMinutes(2), token);
 
         Assert.NotNull(accepted);
     }

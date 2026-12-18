@@ -275,7 +275,7 @@ dotnet run --project AgentWars.Host -- host --seats human,human --map western_eu
 dotnet run --project AgentWars.Host -- join --seat 2 --port 47800
 ```
 
-The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The joiner needs no map option: the first view names the map, and it loads that map from its own `--data` folder. The listener accepts connections from this machine only and has no sign-in.
+The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The joiner needs no map option: the first view names the map, and it loads that map from its own `--data` folder. The listener accepts connections from this machine only and has no sign-in. Both processes talk inside TLS, with a certificate that the host makes for each run, and there is no way to turn that off.
 
 ### Godot Setup
 

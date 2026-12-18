@@ -1,0 +1,127 @@
+using System.Net;
+using System.Net.Sockets;
+using AgentWars.Host.Protocol;
+using AgentWars.Host.Transports;
+
+namespace AgentWars.Host.Tests.Support;
+
+/// <summary>Two ends of one encrypted loopback connection.</summary>
+/// <remarks>
+/// <para>Purpose: Gives a transport test both transports of a real handshake on a free port, and the client's connection for writing exact bytes inside TLS.</para>
+/// <para>When to use: Made by <see cref="CreateAsync"/> and disposed with <c>await using</c>.</para>
+/// <para>Expected outcome: Disposal closes both ends, the listener and the certificate.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class TlsPair : IAsyncDisposable
+{
+    /// <summary>The listener that accepted the connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stays open as long as the connection.</para>
+    /// <para>When to use: By disposal only.</para>
+    /// <para>Expected outcome: A listener on a free port.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly SocketListener _listener;
+
+    /// <summary>The certificate of the host's end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lives as long as the connection.</para>
+    /// <para>When to use: By disposal only.</para>
+    /// <para>Expected outcome: A certificate made for this pair.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly HostCertificate _certificate;
+
+    /// <summary>Keeps the parts together.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes parts that are already connected, because a constructor cannot await.</para>
+    /// <para>When to use: From <see cref="CreateAsync"/>.</para>
+    /// <para>Expected outcome: A pair that owns all parts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="listener">The listener.</param>
+    /// <param name="certificate">The host's certificate.</param>
+    /// <param name="host">The host's transport.</param>
+    /// <param name="client">The client's transport.</param>
+    /// <param name="raw">The client's connection under <paramref name="client"/>.</param>
+    private TlsPair(SocketListener listener, HostCertificate certificate, SocketTransport<HostMessage, ClientMessage> host, SocketTransport<ClientMessage, HostMessage> client, SecureConnection raw)
+    {
+        _listener = listener;
+        _certificate = certificate;
+        Host = host;
+        Client = client;
+        Raw = raw;
+    }
+
+    /// <summary>The host's end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Is the transport under test.</para>
+    /// <para>When to use: To send and receive as the host.</para>
+    /// <para>Expected outcome: An open transport.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SocketTransport<HostMessage, ClientMessage> Host { get; }
+
+    /// <summary>The client's end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sends and receives as a client would.</para>
+    /// <para>When to use: In place of <see cref="Raw"/>, which shares its stream.</para>
+    /// <para>Expected outcome: An open transport.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SocketTransport<ClientMessage, HostMessage> Client { get; }
+
+    /// <summary>The client's connection, for writing exact bytes inside TLS.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes lines with no framing of its own, as a hostile or odd client would.</para>
+    /// <para>When to use: Through its stream, while nothing receives on <see cref="Client"/>.</para>
+    /// <para>Expected outcome: A connected client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SecureConnection Raw { get; }
+
+    /// <summary>The port of the listener.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test connect another socket.</para>
+    /// <para>When to use: When a test needs a second connection.</para>
+    /// <para>Expected outcome: A free port, listening.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Port => _listener.Port;
+
+    /// <summary>Connects a client to a new listener and runs both handshakes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the pair for a test.</para>
+    /// <para>When to use: At the start of a test.</para>
+    /// <para>Expected outcome: A connected pair.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the connect and the handshakes.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static async Task<TlsPair> CreateAsync(CancellationToken cancellationToken)
+    {
+        var listener = new SocketListener(0);
+        HostCertificate certificate = HostCertificate.Create(TimeProvider.System);
+        var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, listener.Port, cancellationToken);
+        TcpClient accepted = await listener.AcceptAsync(cancellationToken);
+        Task<SecureConnection> hosting = SecureChannel.AcceptAsync(accepted, certificate, TimeProvider.System, cancellationToken);
+        SecureConnection raw = await SecureChannel.ConnectAsync(client, TimeProvider.System, cancellationToken);
+        SecureConnection hostSide = await hosting;
+        return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide), new SocketTransport<ClientMessage, HostMessage>(raw), raw);
+    }
+
+    /// <summary>Closes both ends, the listener and the certificate.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves no socket open after a test.</para>
+    /// <para>When to use: By <c>await using</c>.</para>
+    /// <para>Expected outcome: Everything is closed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public async ValueTask DisposeAsync()
+    {
+        await Client.DisposeAsync();
+        await Host.DisposeAsync();
+        _listener.Dispose();
+        _certificate.Dispose();
+    }
+}

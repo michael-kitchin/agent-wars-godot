@@ -1,15 +1,16 @@
 using System.Buffers;
 using System.IO.Pipelines;
+using System.Net.Security;
 using System.Net.Sockets;
 using AgentWars.Core.Logging;
 using AgentWars.Host.Protocol;
 
 namespace AgentWars.Host.Transports;
 
-/// <summary>One end of a TCP connection that carries one JSON message on each line.</summary>
+/// <summary>One end of a TCP connection that carries one JSON message on each line, inside TLS.</summary>
 /// <remarks>
-/// <para>Purpose: Carries the protocol between processes. Each message is one line of UTF-8 JSON ending in a newline, at most <see cref="SocketLimits.MaxLineBytes"/> long.</para>
-/// <para>When to use: Made by <see cref="SocketListener"/> and <see cref="SocketConnector"/>.</para>
+/// <para>Purpose: Carries the protocol between processes over an encrypted stream. Each message is one line of UTF-8 JSON ending in a newline, at most <see cref="SocketLimits.MaxLineBytes"/> long.</para>
+/// <para>When to use: Made over the result of <see cref="SecureChannel"/>, by the code that accepts connections and by <see cref="SocketConnector"/>.</para>
 /// <para>Expected outcome: Messages arrive whole whatever way the network splits or joins writes.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -19,23 +20,32 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     where TOutgoing : class
     where TIncoming : class
 {
-    /// <summary>The connected client.</summary>
+    /// <summary>The connection after its handshake.</summary>
     /// <remarks>
-    /// <para>Purpose: Owns the socket.</para>
-    /// <para>When to use: Closed by <see cref="DisposeAsync"/>, which also closes the stream.</para>
-    /// <para>Expected outcome: Connected when the transport is made.</para>
+    /// <para>Purpose: Owns the socket and the encrypted stream.</para>
+    /// <para>When to use: Closed by <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Authenticated when the transport is made.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly TcpClient _client;
+    private readonly SecureConnection _connection;
 
-    /// <summary>The network stream.</summary>
+    /// <summary>The encrypted stream.</summary>
     /// <remarks>
     /// <para>Purpose: Writes outgoing lines.</para>
     /// <para>When to use: Only <see cref="SendAsync"/> writes to it. Read through <see cref="_reader"/>, never from the stream, or buffered bytes are missed.</para>
-    /// <para>Expected outcome: The stream of <see cref="_client"/>.</para>
+    /// <para>Expected outcome: The stream of <see cref="_connection"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly NetworkStream _stream;
+    private readonly SslStream _stream;
+
+    /// <summary>The gate that lets one send write at a time.</summary>
+    /// <remarks>
+    /// <para>Purpose: An encrypted stream throws when a second write starts before the first has finished, and a client can send from two tasks at once.</para>
+    /// <para>When to use: Held by <see cref="SendAsync"/> for the write and the flush.</para>
+    /// <para>Expected outcome: Open, except while a send runs. Never disposed, so a late send fails on the closed stream and not on the gate.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
 
     /// <summary>A reader over the stream.</summary>
     /// <remarks>
@@ -64,22 +74,28 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// </remarks>
     private volatile bool _closed;
 
-    /// <summary>Wraps a connected client.</summary>
+    /// <summary>Wraps a connection whose handshake has finished.</summary>
     /// <remarks>
-    /// <para>Purpose: Turns off the delay that groups small writes, because each message is one write that should leave at once.</para>
-    /// <para>When to use: By the listener and the connector, with a client that is already connected.</para>
+    /// <para>Purpose: The only way to make a transport, and it takes a result of <see cref="SecureChannel"/>, so no transport exists over a plain stream.</para>
+    /// <para>When to use: By the code that accepts or makes connections, with the result of the handshake.</para>
     /// <para>Expected outcome: A transport ready to send and receive.</para>
     /// </remarks>
-    /// <param name="client">The connected client, which this transport now owns.</param>
-    /// <exception cref="System.Net.Sockets.SocketException">The connection was reset before this call.</exception>
-    /// <exception cref="InvalidOperationException">The client is not connected.</exception>
-    internal SocketTransport(TcpClient client)
+    /// <param name="connection">The connection, which this transport now owns.</param>
+    internal SocketTransport(SecureConnection connection)
     {
-        _client = client;
-        _client.NoDelay = true;
-        _stream = client.GetStream();
+        _connection = connection;
+        _stream = connection.Stream;
         _reader = PipeReader.Create(_stream);
     }
+
+    /// <summary>The fingerprint of the certificate of the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Goes into the proofs of the sign-in. Each side reports the certificate that it sees or uses.</para>
+    /// <para>When to use: When a proof is made or checked.</para>
+    /// <para>Expected outcome: Thirty-two bytes, the same on both ends when nobody is in between.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public byte[] Fingerprint => _connection.Fingerprint;
 
     /// <summary>Writes the message and a newline.</summary>
     /// <remarks>
@@ -102,7 +118,17 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
         }
 
         byte[] line = [.. body, (byte)'\n'];
-        await _stream.WriteAsync(line, cancellationToken).ConfigureAwait(false);
+        await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // A write or flush that is cancelled leaves the stream unusable, which ends the connection.
+            await _stream.WriteAsync(line, cancellationToken).ConfigureAwait(false);
+            await _stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
     }
 
     /// <summary>Reads the next line and decodes it.</summary>
@@ -146,7 +172,7 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     {
         GameLog.Debug("Closing a socket connection");
         _closed = true;
-        _client.Dispose();
+        _connection.Break();
         _reader.CancelPendingRead();
         await _readerGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
@@ -157,6 +183,8 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
         {
             _readerGate.Release();
         }
+
+        await _connection.DisposeAsync().ConfigureAwait(false);
     }
 
     /// <summary>Reads and decodes one line while the caller holds the reader gate.</summary>

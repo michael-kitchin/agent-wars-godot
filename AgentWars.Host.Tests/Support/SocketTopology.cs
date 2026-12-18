@@ -1,4 +1,5 @@
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Runner;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
 
@@ -22,6 +23,15 @@ internal sealed class SocketTopology : ITestTopology
     /// </remarks>
     private readonly SocketListener _listener = new(0);
 
+    /// <summary>The certificate of this topology's host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets every accepted client finish a handshake.</para>
+    /// <para>When to use: By the accept loop.</para>
+    /// <para>Expected outcome: Made at construction and disposed with the topology.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly HostCertificate _certificate = HostCertificate.Create(TimeProvider.System);
+
     /// <summary>Stops the accept loop.</summary>
     /// <remarks>
     /// <para>Purpose: Ends the accept loop before the listener closes.</para>
@@ -40,6 +50,15 @@ internal sealed class SocketTopology : ITestTopology
     /// </remarks>
     private Task _accepting = Task.CompletedTask;
 
+    /// <summary>The token source that the accept loop owns.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the accept loop cancel itself when the listener fails, and ends with the test.</para>
+    /// <para>When to use: Made by <see cref="Start"/>, disposed by disposal.</para>
+    /// <para>Expected outcome: Null until <see cref="Start"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private CancellationTokenSource? _linked;
+
     /// <summary>The port the listener uses.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test connect a raw socket.</para>
@@ -51,15 +70,18 @@ internal sealed class SocketTopology : ITestTopology
 
     /// <summary>Starts the accept loop.</summary>
     /// <remarks>
-    /// <para>Purpose: Attaches each client that connects.</para>
+    /// <para>Purpose: Attaches each client that connects, after its handshake.</para>
     /// <para>When to use: Once, by the harness.</para>
     /// <para>Expected outcome: The loop runs until disposal or the end of the test limit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="session">The session to attach clients to.</param>
     /// <param name="cancellationToken">Ends the loop with the test.</param>
-    public void Start(HostSession session, CancellationToken cancellationToken) =>
-        _accepting = Task.Run(() => AcceptAllAsync(session, cancellationToken), CancellationToken.None);
+    public void Start(HostSession session, CancellationToken cancellationToken)
+    {
+        _linked = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, cancellationToken);
+        _accepting = Task.Run(() => SocketAccepting.AcceptAllAsync(_listener, _certificate, session, _linked), CancellationToken.None);
+    }
 
     /// <summary>Connects a new client socket.</summary>
     /// <remarks>
@@ -85,31 +107,8 @@ internal sealed class SocketTopology : ITestTopology
         await _stop.CancelAsync();
         await _accepting.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _listener.Dispose();
+        _certificate.Dispose();
+        _linked?.Dispose();
         _stop.Dispose();
-    }
-
-    /// <summary>Accepts clients until cancelled.</summary>
-    /// <remarks>
-    /// <para>Purpose: Attaches each one to the session.</para>
-    /// <para>When to use: Run by <see cref="Start"/>.</para>
-    /// <para>Expected outcome: Ends quietly on cancellation.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="session">The session to attach clients to.</param>
-    /// <param name="cancellationToken">Ends the loop.</param>
-    private async Task AcceptAllAsync(HostSession session, CancellationToken cancellationToken)
-    {
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, cancellationToken);
-        try
-        {
-            while (true)
-            {
-                await session.AttachAsync(await _listener.AcceptAsync(linked.Token), linked.Token);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Cancellation is how a test ends the loop.
-        }
     }
 }
