@@ -145,7 +145,7 @@ public sealed class MatchOptionsEditTests
         MatchTabModel busy = MatchTabModel.Of(edit, new MatchTabInput { CanChange = true, Locked = true });
         MatchTabModel other = MatchTabModel.Of(edit, new MatchTabInput());
 
-        string[] open = ["Rule", "OriginBonus", "TechBonus", "TerrainBonus", "WeatherBonus", "AgreementNonAggression", "AgreementCeasefireInPlace", "AgreementNoEntryZone", "AgreementJointAction", "AgreementInformationSharing", "AiMessages"];
+        string[] open = ["Rule", "OriginBonus", "TechBonus", "TerrainBonus", "WeatherBonus", "AgreementNonAggression", "AgreementCeasefireInPlace", "AgreementNoEntryZone", "AgreementJointAction", "AgreementInformationSharing", "SightCues", "AiMessages"];
         Assert.True(host.Editable);
         Assert.Null(host.Note);
         Assert.Equal(open, host.Sections.SelectMany(section => section.Rows).Where(row => row.IsOpen).Select(row => row.Name));
@@ -158,7 +158,33 @@ public sealed class MatchOptionsEditTests
         Assert.Equal(AgentWars.Presentation.Lobby.LobbyOptionTexts.AiOnlyBattlesTip, Row(host, "AiOnlyBattles").Tip);
         Assert.Equal(("None", "Unlimited"), (Row(host, "AiOnlyBattles").Value, Row(host, "BeatLimit").Value));
         Assert.Equal(AgentWars.Presentation.Lobby.LobbyOptionTexts.BeatLimitTip, Row(host, "BeatLimit").Tip);
-        Assert.Equal("Sight cues is not available in this version.", Row(host, "SightCues").Tip);
+        Assert.Equal(AgentWars.Presentation.Lobby.SightCuesFogRule.UsualTip, Row(host, "SightCues").Tip);
+        Assert.True(Row(host, "SightCues").IsOn);
+    }
+
+    /// <summary>Sight cues are a real option with fog of war on, and locked off with it off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the row follows the reference: a check that goes with the options for messages, and the fog sentence when fog is off.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: An edit of the row changes the talk part only; with fog off the row reads Off, is closed and carries the fog sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void SightCuesFollowFogOfWar()
+    {
+        var edit = new MatchOptionsEdit(Plain(), 1);
+        edit.Set(MatchField.SightCues, 0);
+        MatchTabRow row = Row(Open(edit), "SightCues");
+        Assert.False(row.IsOn);
+        Assert.True(row.IsOpen);
+        Assert.True(edit.TalkChanged);
+        Assert.False(edit.RulesChanged);
+
+        var foggless = new MatchOptionsEdit(Plain() with { FogOfWar = false }, 1);
+        MatchTabRow locked = Row(Open(foggless), "SightCues");
+        Assert.Equal("Off", locked.Value);
+        Assert.False(locked.IsOpen);
+        Assert.Equal("Sight cues need Fog of war. Check Fog of war to use them.", locked.Tip);
     }
 
     /// <summary>The limit list follows the rule.</summary>

@@ -246,6 +246,27 @@ public sealed class LobbyOptionsTests
         Assert.All(LobbyModel.Create(maps).ToSeatRequests(), seat => Assert.Null(seat.Nickname));
     }
 
+    /// <summary>Sight cues are on by default, go to the settings, and are off with fog of war off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fog off shows the box unchecked and locked but remembers the choice, so it returns with fog.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The settings follow the choice and fog; the box rule shows the remembered value again with fog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void SightCuesNeedFogOfWar()
+    {
+        Assert.True(LobbyOptions.Default.ToMatchSettings().SightCues);
+        Assert.False((LobbyOptions.Default with { SightCues = false }).ToMatchSettings().SightCues);
+        Assert.False((LobbyOptions.Default with { FogOfWar = false }).ToMatchSettings().SightCues);
+
+        SightCuesFogRule off = SightCuesFogRule.Of(false, true);
+        Assert.Equal((false, true, SightCuesFogRule.FogOffTip), (off.Checked, off.Disabled, off.Tip));
+        SightCuesFogRule back = SightCuesFogRule.Of(true, true);
+        Assert.Equal((true, false, SightCuesFogRule.UsualTip), (back.Checked, back.Disabled, back.Tip));
+        Assert.False(SightCuesFogRule.Of(true, false).Checked);
+    }
+
     /// <summary>Options change without touching the rest of the model.</summary>
     /// <remarks>
     /// <para>Purpose: A choice in Forces must not reset the sides.</para>

@@ -138,6 +138,24 @@ public sealed class PlaybackScriptTests
         return resting is not null ? new PlaybackUnit(resting, [resting.Cell], 0, 1) : moment.Movers.FirstOrDefault(unit => unit.Unit.Id == id);
     }
 
+    /// <summary>A turn with sight lines and nothing else still plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer's turn whose only content is the lines must not be skipped.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The script has content, and a playback with nothing has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ATurnWithOnlySightLinesStillPlays()
+    {
+        UnitId unit = Id(Enemy, UnitType.Infantry, 1);
+        MapBoard board = Board(Seen(unit, Enemy, A));
+        var beams = ImmutableArray.Create(new AgentWars.Core.Recordings.SightBeam(new SeatId(2), B, A, true));
+
+        Assert.True(PlaybackScript.Create(board, board, new TurnPlayback(1), new PlaybackExtras(beams, [])).HasContent);
+        Assert.False(PlaybackScript.Create(board, board, new TurnPlayback(1)).HasContent);
+    }
+
     /// <summary>A moving unit stands on its start, glides in the movement stage and stands on its end.</summary>
     /// <remarks>
     /// <para>Purpose: Until the movement stage, every unit that moves is drawn on its start hex.</para>

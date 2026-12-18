@@ -181,7 +181,7 @@ internal sealed class MatchSession
 
         if (talk)
         {
-            await _client.ChangeOptionsAsync(draft.AiMessages, draft.Agreements).ConfigureAwait(false);
+            await _client.ChangeOptionsAsync(draft.AiMessages, draft.Agreements, draft.SightCues).ConfigureAwait(false);
         }
     });
 
