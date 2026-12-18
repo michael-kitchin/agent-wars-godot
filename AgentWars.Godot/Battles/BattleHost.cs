@@ -130,7 +130,7 @@ internal sealed class BattleHost : IDisposable
     /// <para>Expected outcome: True when no battle is wanted, and otherwise once the first battle shows beat 2 or later.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool PictureReady => _picture.IsReady(_shown, _map is not null && !_player.Playing);
+    public bool PictureReady => _picture.IsReady(_shown, _map is not null && !_player.Playing, _world.ShowsBattle && !_failed);
 
     /// <summary>Whether the wait for a battle's picture has run out.</summary>
     /// <remarks>

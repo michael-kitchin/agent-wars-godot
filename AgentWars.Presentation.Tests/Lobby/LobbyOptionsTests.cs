@@ -119,6 +119,13 @@ public sealed class LobbyOptionsTests
         Assert.Equal(new BattleSettings(mode, limit, HumanBattles.Off), battles);
     }
 
+    /// <summary>The AI starts by itself at first, and the choice is not part of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the box is an option of this client, so a match file does not hold it.</para>
+    /// <para>When to use: Run it after a change to the options of the new-game screen.</para>
+    /// <para>Expected outcome: On by default, and the match settings are equal either way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AutoStartAiIsOnAtFirstAndIsNotAMatchSetting()
     {

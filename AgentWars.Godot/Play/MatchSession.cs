@@ -82,13 +82,6 @@ internal sealed class MatchSession
         return new MatchSession(match, client);
     }
 
-    /// <summary>Whether an observer's automatic next turn must wait.</summary>
-    /// <remarks>
-    /// <para>Purpose: While planning is off and a side has a model, the turns would run through on standing orders alone.</para>
-    /// <para>When to use: Each frame while observing.</para>
-    /// <para>Expected outcome: True while the models do not plan and some side has a key and a model.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Goes on with a saved match and takes its seat.</summary>
     /// <remarks>
     /// <para>Purpose: Loads the match, then claims the seat of its human player. A match with no human seat is observed.</para>
@@ -123,6 +116,13 @@ internal sealed class MatchSession
         return new MatchSession(match, client);
     }
 
+    /// <summary>Whether an observer's automatic next turn must wait.</summary>
+    /// <remarks>
+    /// <para>Purpose: While planning is off and a side has a model, the turns would run through on standing orders alone.</para>
+    /// <para>When to use: Each frame while observing.</para>
+    /// <para>Expected outcome: True while the models do not plan and some side has a key and a model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public bool CommandersWait => !_match.Commanders.PlanningOn && _match.Commanders.AnySideHasModel;
 
     /// <summary>Whether planning is on for the models.</summary>

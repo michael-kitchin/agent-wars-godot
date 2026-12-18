@@ -52,6 +52,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
 
     /// <summary>The fog of war box.</summary>
     private CheckBox _fog = null!;
+    /// <summary>The Sight cues box, which is locked while fog of war is off.</summary>
     private CheckBox _cues = null!;
 
     /// <summary>The AI-only battles picker.</summary>

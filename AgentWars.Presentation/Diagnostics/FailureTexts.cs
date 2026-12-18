@@ -26,7 +26,6 @@ public static class FailureTexts
     /// <summary>The first unexpected error of a run.</summary>
     public const string Unexpected = "Something went wrong. The log has the details.";
 
-    /// <summary>The caption of the button that shows the log folder.</summary>
     /// <summary>The sentence for a load that failed in a way with no sentence of its own.</summary>
     public const string LoadProblem = "The saved game could not be loaded. The log has the details.";
 
@@ -39,6 +38,7 @@ public static class FailureTexts
     /// <summary>The parameter that the host names when a file holds more than one active human seat.</summary>
     private const string PlayersParameter = "load";
 
+    /// <summary>The caption of the button that shows the log folder.</summary>
     public const string OpenLogFolder = "Open log folder";
 
     /// <summary>The deepest chain that is followed, against an exception that holds itself.</summary>
@@ -63,16 +63,6 @@ public static class FailureTexts
         return HoldsMatchStorage(failure, 0) ? MatchFileProblem : MapProblem;
     }
 
-    /// <summary>Looks for a match-file failure in the chain.</summary>
-    /// <remarks>
-    /// <para>Purpose: Walks inner exceptions from the outside in.</para>
-    /// <para>When to use: Only <see cref="ForStart"/> calls it.</para>
-    /// <para>Expected outcome: True when one is found within the depth limit.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="exception">The exception to look at, or null.</param>
-    /// <param name="depth">How deep the walk is.</param>
-    /// <returns>True when a <see cref="MatchStorageException"/> is in the chain.</returns>
     /// <summary>Gives the sentence for a load that failed.</summary>
     /// <remarks>
     /// <para>Purpose: A load fails for reasons that the player can act on: the file, its seats, or the map. None of them names the file's path.</para>
@@ -102,6 +92,16 @@ public static class FailureTexts
         return LoadProblem;
     }
 
+    /// <summary>Looks for a match-file failure in the chain.</summary>
+    /// <remarks>
+    /// <para>Purpose: Walks inner exceptions from the outside in.</para>
+    /// <para>When to use: Only <see cref="ForStart"/> calls it.</para>
+    /// <para>Expected outcome: True when one is found within the depth limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="exception">The exception to look at, or null.</param>
+    /// <param name="depth">How deep the walk is.</param>
+    /// <returns>True when a <see cref="MatchStorageException"/> is in the chain.</returns>
     private static bool HoldsMatchStorage(Exception? exception, int depth)
     {
         if (exception is null || depth > DepthLimit)

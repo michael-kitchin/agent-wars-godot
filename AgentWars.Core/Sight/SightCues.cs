@@ -50,6 +50,13 @@ public static class SightCues
         return new SightCueResult(beams.ToImmutable(), memory.ToImmutable());
     }
 
+    /// <summary>Finds the lines of one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws a line from each hex with units of the seat to each other hex where they see units of another side.</para>
+    /// <para>When to use: By the run, once for each AI seat.</para>
+    /// <para>Expected outcome: The lines in the order of their hexes, each marked when it shows a unit that the seat had not seen before. The units that are seen now are added to <paramref name="seen"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static IEnumerable<SightBeam> BeamsOf(GameMap map, MatchState state, (SeatId Seat, ImmutableSortedSet<UnitId> Previous) own, ILookup<HexCell, MatchUnit> byHex, ImmutableSortedSet<UnitId>.Builder seen)
     {
         (SeatId seat, ImmutableSortedSet<UnitId> previous) = own;

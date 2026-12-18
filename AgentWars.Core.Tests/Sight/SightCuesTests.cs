@@ -20,14 +20,17 @@ namespace AgentWars.Core.Tests.Sight;
 /// </remarks>
 public sealed class SightCuesTests
 {
+    /// <summary>The small map of the fog tests.</summary>
     private static readonly GameMap Map = FogFixture.Map;
 
+    /// <summary>Makes a state with the option on, and the hex that the tests place units around.</summary>
     private static (MatchState State, HexCell Center) Start(bool fog = true)
     {
         MatchState start = FogFixture.Start([SeatKind.Ai, SeatKind.Ai, SeatKind.Ai], fog);
         return (start, FogFixture.Center(start));
     }
 
+    /// <summary>Runs the cues for some seats.</summary>
     private static SightCueResult Run(MatchState state, params int[] seats) =>
         SightCues.Compute(Map, state, seats.Select(number => new SeatId(number)));
 
@@ -219,6 +222,7 @@ public sealed class SightCuesTests
         Assert.Empty(fogOff.SightCueMemory);
     }
 
+    /// <summary>Writes the memory as text, so that two memories compare by what they hold.</summary>
     private static string Text(ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>> memory) =>
         string.Join(";", memory.Select(pair => $"{pair.Key}={string.Join(",", pair.Value)}"));
 

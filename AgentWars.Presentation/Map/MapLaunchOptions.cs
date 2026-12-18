@@ -364,8 +364,10 @@ public sealed record MapLaunchOptions
     /// <summary>The options that cannot be given with <c>recording=</c>.</summary>
     private static readonly string[] RecordingClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches", "full-detail", "load", "ai-seats", "human-seats"];
 
+    /// <summary>The options that only mean something with <c>load=</c>.</summary>
     private static readonly string[] SeatListOptions = ["ai-seats", "human-seats"];
 
+    /// <summary>The options that a saved match already decides, or that open something else.</summary>
     private static readonly string[] LoadClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed"];
 
     /// <summary>Lists the given options that clash with a mode.</summary>
@@ -380,15 +382,6 @@ public sealed record MapLaunchOptions
     private static IEnumerable<string> Clashes(HashSet<string> given, string[] clashing) =>
         clashing.Where(given.Contains);
 
-    /// <summary>Reads the list of effects to switch off.</summary>
-    /// <remarks>
-    /// <para>Purpose: A name that is not an effect is a problem, and the known names in the list still count. An empty value switches nothing off, and a repeated name counts once.</para>
-    /// <para>When to use: By <see cref="Apply"/>.</para>
-    /// <para>Expected outcome: The set of known effects.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="value">The comma-separated names.</param>
-    /// <param name="problems">Receives a message for each unknown name.</param>
     /// <summary>Reads a list of seat numbers.</summary>
     /// <remarks>
     /// <para>Purpose: The same lists as the console's <c>--ai-seats</c>: numbers from 1 to 6, separated by commas, with no repeat.</para>
@@ -413,6 +406,15 @@ public sealed record MapLaunchOptions
         return [.. seats];
     }
 
+    /// <summary>Reads the list of effects to switch off.</summary>
+    /// <remarks>
+    /// <para>Purpose: A name that is not an effect is a problem, and the known names in the list still count. An empty value switches nothing off, and a repeated name counts once.</para>
+    /// <para>When to use: By <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: The set of known effects.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="value">The comma-separated names.</param>
+    /// <param name="problems">Receives a message for each unknown name.</param>
     private static ImmutableHashSet<LookEffect> ParseEffects(string value, ImmutableArray<string>.Builder problems)
     {
         ImmutableHashSet<LookEffect>.Builder effects = ImmutableHashSet.CreateBuilder<LookEffect>();

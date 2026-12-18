@@ -99,6 +99,13 @@ internal static class SavedMatchStarter
         }),
     ];
 
+    /// <summary>Loads the map of a saved match with its terrain.</summary>
+    /// <remarks>
+    /// <para>Purpose: The header names the map, and a map that cannot be loaded must not show its folder to the player.</para>
+    /// <para>When to use: Before the file is opened for writing.</para>
+    /// <para>Expected outcome: The loaded map, which the caller disposes when a later step fails.</para>
+    /// <para>Exceptions: A storage exception with the problem <see cref="MatchFileProblem.UnknownMap"/>, and an operation canceled exception.</para>
+    /// </remarks>
     private static LoadedMap LoadMap(SavedMatchPlan plan, string mapId, EngineGate gate, Action<string> step, CancellationToken token)
     {
         try
