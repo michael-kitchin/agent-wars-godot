@@ -461,6 +461,11 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             }
         }
 
+        foreach (IGrouping<SeatId, AgentWars.Core.Recordings.SightBeam> lines in parts.Match.LastSights.GroupBy(beam => beam.Seat).OrderBy(group => group.Key.Number))
+        {
+            events.Add(new MatchRecord(step, RecordTypes.SightCues, lines.Key, new SightCuesFacts([.. lines])));
+        }
+
         for (int index = events.Count - 1; index >= 0; index--)
         {
             parts.Keeper.Recorder.Add(events[index].Step, events[index].Type, events[index].Seat, events[index].Payload, first: true);

@@ -328,8 +328,9 @@ public static class StoredStates
     /// </remarks>
     public static MatchState Ended() => SixSeats() with
     {
-        Settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 100), false) { Bonuses = new MatchBonuses(BonusLevel.Low, BonusLevel.High, BonusLevel.Off, BonusLevel.High, 7) },
+        Settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 100), false) { Bonuses = new MatchBonuses(BonusLevel.Low, BonusLevel.High, BonusLevel.Off, BonusLevel.High, 7), SightCues = false },
         TurnNumber = 31,
+        SightCueMemory = ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>>.Empty.Add(new SeatId(2), [new UnitId(new SideCode(SeatKind.Ai, 1), UnitType.Infantry, 1), new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Armor, 2)]).Add(new SeatId(5), []),
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),
         Diplomacy = Talk(),

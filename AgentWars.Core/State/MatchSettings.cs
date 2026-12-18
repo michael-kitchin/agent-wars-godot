@@ -27,6 +27,15 @@ public sealed record MatchSettings(GameSize Size, VictorySettings Victory, bool 
     /// </remarks>
     public MatchBonuses Bonuses { get; init; } = MatchBonuses.Off;
 
+    /// <summary>Whether the lines of what the AI commanders could see are worked out and drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's Sight cues option. It works only while fog of war is on.</para>
+    /// <para>When to use: At the start of resolving each turn, and when the option is shown or changed.</para>
+    /// <para>Expected outcome: On for a new match. A match file that has no row for it reads as off, as the reference's does.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool SightCues { get; init; } = true;
+
     /// <summary>The options for messages and agreements between sides.</summary>
     /// <remarks>
     /// <para>Purpose: Holds the six choices that control talk and the two that are fixed at the start. The settings are part of every view, so every player sees all eight values.</para>

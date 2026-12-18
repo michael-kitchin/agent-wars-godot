@@ -170,10 +170,21 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
             TurnPlayback? playback = viewAs is { } seat ? result.Playbacks.FirstOrDefault(row => row.Seat == seat)?.Playback : result.FullPlayback;
             if (playback is not null)
             {
-                client.Send(new TurnPlayed(playback));
+                client.Send(new TurnPlayed(playback) { Sights = SightsFor(viewAs) });
             }
         }
     }
+
+    /// <summary>Picks the sight lines that an observer may see.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only an observer gets lines, and only while no active seat is human. One who views as a seat gets that seat's lines only.</para>
+    /// <para>When to use: When the playbacks are sent to an observer.</para>
+    /// <para>Expected outcome: Empty while a human plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewAs">The seat the observer views as, or null for the whole match.</param>
+    private System.Collections.Immutable.ImmutableArray<AgentWars.Core.Recordings.SightBeam> SightsFor(SeatId? viewAs) =>
+        match.State.Seats.Any(seat => seat.Kind == SeatKind.Human && seat.IsActive) ? [] : [.. match.LastSights.Where(beam => viewAs is null || beam.Seat == viewAs)];
 
     /// <summary>Sends the end of the match to each client.</summary>
     /// <remarks>

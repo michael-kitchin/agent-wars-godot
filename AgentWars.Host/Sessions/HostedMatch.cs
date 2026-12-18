@@ -358,6 +358,15 @@ internal sealed class HostedMatch
     /// </remarks>
     public TurnResult? LastResult { get; private set; }
 
+    /// <summary>The sight lines of the turn that resolved last, or that waits for its battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: Worked out on the planning positions at the start of <see cref="Resolve"/>, and kept across a turn that waits for battle offers.</para>
+    /// <para>When to use: By the broadcast and the recorder, after the turn resolved.</para>
+    /// <para>Expected outcome: Empty when the option or fog of war is off, or no AI seat is active.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<AgentWars.Core.Recordings.SightBeam> LastSights { get; private set; } = [];
+
     /// <summary>Tells whether the match has ended.</summary>
     /// <remarks>
     /// <para>Purpose: Stops the session's loop.</para>
@@ -502,6 +511,7 @@ internal sealed class HostedMatch
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
         Dictionary<SeatId, OrderSet> complete = new(orders);
+        (State, LastSights) = AgentWars.Core.Sight.SightCueStage.Run(_map, State);
         State = TurnDelivery.DeliverDrafts(State, orders.Keys);
         MatchState gathered = State;
         foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))

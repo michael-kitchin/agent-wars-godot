@@ -234,4 +234,13 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<HexCell> ChosenBattles { get; init; } = [];
+
+    /// <summary>The units that each active AI seat saw at the last planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sight line is a new contact only when a unit on its target is not in this list. It survives a save and a load.</para>
+    /// <para>When to use: By <see cref="Sight.SightCues"/>, and when the state is stored.</para>
+    /// <para>Expected outcome: Empty at the start, and cleared when the option is turned on during a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>> SightCueMemory { get; init; } = ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>>.Empty;
 }

@@ -90,6 +90,15 @@ public static class RecordTypes
     /// </remarks>
     public const string RecordFailed = "record_failed";
 
+    /// <summary>The sight lines one AI seat drew at the start of a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what each AI seat could see at planning time, whoever watched.</para>
+    /// <para>When to use: When it is written or searched for.</para>
+    /// <para>Expected outcome: <c>sight_cues</c>, with the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string SightCues = "sight_cues";
+
     /// <summary>A request and reply, kept only in full-detail mode.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps every prompt and reply of a full-detail match, with the key taken out.</para>

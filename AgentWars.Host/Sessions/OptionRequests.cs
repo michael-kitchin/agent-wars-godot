@@ -67,7 +67,7 @@ internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat, Sessio
 
         GameLog.Debug("The host seat changes the options");
         DiplomacyChoice choice = new(request.AiMessages, request.Agreements);
-        Func<MatchState, MatchState> change = state => BattleOptionChange.Apply(DiplomacyOptionChange.Apply(state, choice), request);
+        Func<MatchState, MatchState> change = state => SightCueOptionChange.Apply(BattleOptionChange.Apply(DiplomacyOptionChange.Apply(state, choice), request), request.SightCues);
         match.ChangeOptions(change);
         keeper.Changed("options", change);
         return null;
