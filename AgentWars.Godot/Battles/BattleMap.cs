@@ -139,6 +139,42 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     private BattleUnitBoard? _board;
 
+    /// <summary>The battle view that is drawn now.</summary>
+    /// <remarks>
+    /// <para>Purpose: The T key redraws the terrain fill and the ticks of this view.</para>
+    /// <para>When to use: Set by <see cref="Show"/>.</para>
+    /// <para>Expected outcome: Null before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private BattleView? _view;
+
+    /// <summary>Whether the T key is held.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holding T hides the terrain fill and the fortification ticks, as in the world map, so the units and the lines read clearly.</para>
+    /// <para>When to use: Polled each frame.</para>
+    /// <para>Expected outcome: True only while T is down.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _held;
+
+    /// <summary>The input of a battle that the player fights, or null while none is wanted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Clicks on the battle's ground select units and give orders only for a party.</para>
+    /// <para>When to use: Made by <see cref="EnableInput"/>.</para>
+    /// <para>Expected outcome: Null for an observer's battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MapInput? _input;
+
+    /// <summary>The layer that draws the drafts, the reach ring and the hover route.</summary>
+    /// <remarks>
+    /// <para>Purpose: Orders are drawn on the battle's ground as on the world map.</para>
+    /// <para>When to use: Fed by the battle's order input.</para>
+    /// <para>Expected outcome: Always present once built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private OrderLayer _orders = null!;
+
     /// <summary>The console's shift that is already applied, in pixels.</summary>
     /// <remarks>
     /// <para>Purpose: The camera's target follows the console, as the world map's does.</para>
@@ -166,6 +202,66 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     public CameraRig Rig => _rig;
 
+    /// <summary>The battle's input, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the theater forward the events of the active map.</para>
+    /// <para>When to use: Read by the theater and the order input.</para>
+    /// <para>Expected outcome: Null until <see cref="EnableInput"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapInput? Input => _input;
+
+    /// <summary>The layer of the drafts and the hover route.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order input draws on it.</para>
+    /// <para>When to use: Read by the order input.</para>
+    /// <para>Expected outcome: Always present once built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public OrderLayer Orders => _orders;
+
+    /// <summary>Makes the battle's input the first time a client is a party.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer's scene stays without input, and a party's scene gets the same gestures as the world map.</para>
+    /// <para>When to use: When a shown view makes the client a party.</para>
+    /// <para>Expected outcome: The input, enabled. A later call returns the same one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapInput EnableInput()
+    {
+        if (_input is null)
+        {
+            _input = new MapInput(_rig, _scene, _units) { Name = "BattleInput" };
+            AddChild(_input);
+            _input.Changed += () => _units.ShowSelection(_input.SelectedCells());
+            if (_board is not null)
+            {
+                _input.SetBoard(_board);
+            }
+        }
+
+        _input.Enabled = true;
+        return _input;
+    }
+
+    /// <summary>Switches the battle's input off.</summary>
+    /// <remarks>
+    /// <para>Purpose: A later view may no longer make the client a party, so its selection and aim go.</para>
+    /// <para>When to use: When a shown view does not make the client a party.</para>
+    /// <para>Expected outcome: The input ignores clicks and holds no selection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void DisableInput()
+    {
+        if (_input is null)
+        {
+            return;
+        }
+
+        _input.Clear();
+        _input.Enabled = false;
+    }
+
     /// <summary>Makes the scene, its camera and its layers.</summary>
     /// <remarks>
     /// <para>Purpose: Builds everything that a battle draws, on the terrain that the loader made. The camera sees the whole area and cannot leave it.</para>
@@ -189,6 +285,8 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _marks = new MarkLayer(_scene.Terrain);
         _scene.AddLayer(_units);
         _scene.AddLayer(_marks);
+        _orders = new OrderLayer(_scene.Terrain);
+        _scene.AddLayer(_orders);
         _infra = new InfraLayer(_scene.Terrain);
         _scene.AddLayer(_infra);
         _detail = new DetailTracker(_scene.Ground.Surface.Frame, _scene.Cells);
@@ -216,6 +314,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         }
 
         FollowConsole();
+        ShowFill(InspectionKey.IsHeld(_rig.GetViewport()));
         double height = Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y);
         _scene.Terrain.PlaceColumns(0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
@@ -242,8 +341,10 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     public void Show(BattleUnitBoard board, BattleView view)
     {
         _board = board;
+        _view = view;
         _units.Show(board);
-        _marks.Show(BattleGround.Ticks(view));
+        _input?.SetBoard(board);
+        _marks.Show(_held ? [] : BattleGround.Ticks(view));
         _infra.ShowClose(BattleGround.Infrastructure(view, _named));
         ShowBlocks(BattleGround.UrbanSpots(view, _scene.Ground.Surface, _named));
     }
@@ -266,6 +367,27 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
         _rig.FitTo(fit);
         _shiftedPixels = 0f;
+    }
+
+    /// <summary>Hides or shows the terrain fill and the fortification ticks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holding T hides them, and other layer keys do nothing in a battle.</para>
+    /// <para>When to use: Each frame, with the key's state.</para>
+    /// <para>Expected outcome: The ground and the ticks change only when the key changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="held">Whether T is held.</param>
+    private void ShowFill(bool held)
+    {
+        if (held == _held || _view is not { } view)
+        {
+            return;
+        }
+
+        _held = held;
+        ImmutableArray<CellLook> looks = BattleGround.Looks(view, _scene.Cells);
+        _scene.ApplyLooks(held ? [.. looks.Select(look => look with { Ground = TerrainPalette.Unexplored, Terrain = null })] : looks);
+        _marks.Show(held ? [] : BattleGround.Ticks(view));
     }
 
     /// <summary>Changes the relief setting of the ground.</summary>

@@ -109,7 +109,8 @@ The client adds three sentences, which `FailureTexts.ForLoad` chooses:
 Full detail also works for a new match, in the console and with `match=` or the new-game screen of the client.
 
 - **Allowed with a load:** `--turns` (10 by default, counted from the loaded turn), `--data`, `--matches`, `--port` (in `host` mode), `--log-level`, `--ai-models`, `--ai-efforts`, `--ai-sorts`, `--consult` and `--full-detail`. In the client, `matches`, `models`, `full-detail`, `screenshot`, `measure`, `view`, `look`, `turn` and `relief`.
-- **Refused with a load,** because the file holds them: `--seats`, `--map`, `--seed`, `--ai-doctrines`, `--sight-cues` and every message, agreement and battle option. The console ends with the usage line and exit code 2. In the client, `match`, `map`, `select`, `battle`, `busy`, `sides`, `observe`, `seed` and `ai-only-battles` are a problem and are ignored, and `recording=` wins over `load=`.
+- **Refused with a load,** because the file holds them: `--seats`, `--map`, `--seed`, `--ai-doctrines`, `--sight-cues` and every message, agreement and battle option. The console ends with the usage line and exit code 2. In the client, `match`, `map`, `select`, `battle`, `busy`, `sides`, `observe`, `seed`, `ai-only-battles` and `battles` are a problem and are ignored, and `recording=` wins over `load=`.
+- **Offer tactical battles is the exception.** The file holds each seat's setting, and the console uses it. The client sends the player's own setting of the game menu with the first view, as the reference keeps it in the browser and not in the save ([ux/game-menu.md](ux/game-menu.md)).
 - **Seat lists.** A seat that neither list names stays what the file says. `--human-seats` works only for a seat that a person held before. A seat that cannot change hands, a seat in both lists, and a list for a finished match end the load with one sentence.
 - **A list that is not seat numbers from 1 to 6,** such as `ai-seats=x`, is a bad option. The console ends with the usage line. The client notes the problem, ignores the list and goes on with the load.
 - **The end of a console run.** The last line is `The run ended after turn N of the match`, because turns count from the start of the match.
@@ -289,7 +290,6 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 - **The screens** for saving and loading, Continue and the list of recent games. They come with G4.3 ([ux/title-screen.md](ux/title-screen.md), [ux/game-menu.md](ux/game-menu.md)).
 - **The replay of the port's own matches,** also with G4.3. No message sends a recorded row to a client yet. The replay will use the controls of [ux/replay-panel.md](ux/replay-panel.md).
 - **A screen for handing over a seat.** Only the options and the request exist.
-- **Battle orders in the client (G5).** A person whose seat is a party of a loaded battle can only ready a beat with no orders or leave the battle.
 
 ## Related Documents
 

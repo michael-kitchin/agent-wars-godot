@@ -13,7 +13,7 @@ Shown in a match, docked on the right, with 320 px of content and a 56 px tab ra
 ## Information Displayed
 
 - **Tab rail** on the outer edge. Each tab is 56 by 58 px, an icon above a 9 px label. The tabs are Orders, Reports, Command, Build, Players and Forces. A tab whose content is not built is shown disabled. Orders, Reports, Command, Build and Forces are built. While observing, Orders, Build and Forces are disabled too, and a console on any of them moves to Command.
-- **Header** with the selected tab's name and a subtitle. On Orders the subtitle reads "N queued for turn T", where N counts every row of the four order groups. On Reports it reads "this match", on Command "{n} opponents", or "{n} sides, observing" when no human plays, on Build "{n} build hexes", and on Forces "{n} units" or "{n} + {m} mercenaries".
+- **Header** with the selected tab's name and a subtitle. On Orders the subtitle reads "N queued for turn T", or "N queued for beat B" inside a battle, where N counts every row of the four order groups. On Reports it reads "this match", on Command "{n} opponents", or "{n} sides, observing" when no human plays, on Build "{n} build hexes", and on Forces "{n} units" or "{n} + {m} mercenaries".
 - **A count** on the Orders tab in the rail: the same N, hidden at zero. The Reports tab has one too, for the reports filed while it was not shown.
 - **Tab content.** The Orders tab is in [orders-tab.md](orders-tab.md), the Reports tab in [reports-tab.md](reports-tab.md), the Commanders tab, with Start or Stop and one card for each AI commander, in [opponent-tab-commander.md](opponent-tab-commander.md), the Build tab in [build-tab.md](build-tab.md), and the Forces tab in [forces-tab.md](forces-tab.md).
 - **Footer** under the content. It holds the commander status line, then, while observing, the checkbox "Start the next turn when every commander is ready", then the Ready button (see [console-command-bar.md](console-command-bar.md)).
@@ -41,7 +41,7 @@ Folded and open. The state lasts until the client closes and is not saved. A mat
 
 ## Strategic and Tactical Differences
 
-While a battle is on screen, the Ready button presses the battle's beat, and shows what the commanders of the two parties do. The other tabs keep the world match. The Orders tab follows the battle's theater with the battles that humans fight.
+While a battle is on screen, the Ready button presses the battle's beat, and shows what the commanders of the two parties do. The other tabs keep the world match. In a battle that the player fights, the Orders tab lists the orders of the beat ([orders-tab.md](orders-tab.md)).
 
 ## Several Humans
 

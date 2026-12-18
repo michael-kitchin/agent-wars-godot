@@ -60,7 +60,13 @@ Hidden, compact, expanded, one hex, several hexes, resized, and Dismiss pending 
 
 ## Strategic and Tactical Differences
 
-Strategic only.
+In a battle that the player fights, the panel describes the selected sub-units, with these differences:
+
+- The code is that of the battle's cell, the only chip is its terrain, and there is no line that names the place.
+- The orders are the battle's, and no row has Dismiss.
+- Infantry can aim a ranged attack. With a missile selected the aim button is off, with the reason "Missiles cannot fire or launch during a battle."
+
+A battle that an observer watches has no selection.
 
 ## Several Humans
 

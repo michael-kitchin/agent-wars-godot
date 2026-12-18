@@ -113,5 +113,6 @@ public sealed record ConsoleState
     /// </remarks>
     /// <param name="queued">The number of queued orders.</param>
     /// <param name="turn">The current turn.</param>
-    public static string OrdersSubtitle(int queued, int turn) => string.Create(CultureInfo.InvariantCulture, $"{queued} queued for turn {turn}");
+    /// <param name="beat">The beat of the battle on screen, or null on the world map, where the subtitle names the turn as the reference does ("2 queued for beat 3" during a battle).</param>
+    public static string OrdersSubtitle(int queued, int turn, int? beat = null) => beat is { } inBattle ? string.Create(CultureInfo.InvariantCulture, $"{queued} queued for beat {inBattle}") : string.Create(CultureInfo.InvariantCulture, $"{queued} queued for turn {turn}");
 }

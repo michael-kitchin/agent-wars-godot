@@ -87,7 +87,9 @@ Escape never closes the new-game screen unless it floats over a match, and never
 
 ## Strategic and Tactical Differences
 
-Escape does not press Exit Battle and does not close the battle's result window ([tactical-battle-controls.md](tactical-battle-controls.md)). The camera keys act on the battle's own camera while a battle is on screen, and the world map's camera keeps its place.
+Escape on the Tactical Battles list answers Ignore and does nothing else ([tactical-battles-list.md](tactical-battles-list.md)). Escape does not press Exit Battle and does not close the battle's result window ([tactical-battle-controls.md](tactical-battle-controls.md)).
+
+T, held, hides the terrain fill and the fortification ticks of a battle. The camera keys act on the battle's own camera while a battle is on screen, and the world map's camera keeps its place.
 
 ## Several Humans
 
@@ -105,7 +107,6 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 - **The keys zoom on the middle of the view.** Only the wheel zooms toward the pointer, as the reference's map does.
 - **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
 - **T is polled,** so a release can never be missed. It works with no modifier key down and while no line or text editor has the focus.
-- **Not built yet.** Escape for Ignore on the battles list comes with G5.
 - **In the map proof,** Escape closes a battle.
 
 ## Open Questions

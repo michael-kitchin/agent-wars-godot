@@ -139,7 +139,7 @@ internal sealed partial class ReplayScreen : Node
         _map.WarmUp(loaded.Map.Profile.MaxSides);
         _chrome = new MatchChrome { Name = "ReplayChrome", IsReplay = true, Preferences = Settings };
         InterfaceRoot.AddChild(_chrome);
-        _chrome.Attach(_map.Input);
+        _chrome.Attach(_map.Input, new PlayTheater(_map.Input));
         _tips = new HexTips(() => _map.Input.PointerHex, () => default, () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
         if (Tips is not null)
         {

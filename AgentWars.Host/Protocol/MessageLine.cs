@@ -13,4 +13,14 @@ namespace AgentWars.Host.Protocol;
 /// <param name="To">The side it is for, or null for Public.</param>
 /// <param name="Text">The text.</param>
 /// <param name="TurnNumber">The turn it was sent in.</param>
-public sealed record MessageLine(SeatId From, SeatId? To, string Text, int TurnNumber);
+public sealed record MessageLine(SeatId From, SeatId? To, string Text, int TurnNumber)
+{
+    /// <summary>Tells whether the message was written during a tactical battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the chat and the reports mark such a message. It names no battle and no beat, because a client without sight of the hex must not learn them.</para>
+    /// <para>When to use: Read by a client that gets the message itself.</para>
+    /// <para>Expected outcome: False for a message of a turn, and for a line from a host that does not send it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool InBattle { get; init; }
+}

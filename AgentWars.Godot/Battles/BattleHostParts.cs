@@ -54,6 +54,42 @@ internal sealed record BattleHostParts
     /// <summary>Gives a held view back to the playback queue.</summary>
     public required Action<PlaybackRunner.PendingView> Release { get; init; }
 
+    /// <summary>Says which map the panels, the callout and the Orders tab belong to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that the player fights becomes the active map while it is on screen.</para>
+    /// <para>When to use: Read by the wiring.</para>
+    /// <para>Expected outcome: The match's theater.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlayTheater Theater { get; init; }
+
+    /// <summary>Whether the match ended or the connection to the host closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that has not opened must not open over a finished match.</para>
+    /// <para>When to use: Read each frame while a battle waits to open.</para>
+    /// <para>Expected outcome: True after the match ends or the connection closes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<bool> MatchOver { get; init; }
+
+    /// <summary>Tells whether the player still wants battles offered.</summary>
+    /// <remarks>
+    /// <para>Purpose: With the tick off, an offer is answered with Ignore at once.</para>
+    /// <para>When to use: When an offer arrives.</para>
+    /// <para>Expected outcome: True while the game menu's "Offer tactical battles" is ticked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<bool> OfferOn { get; init; }
+
+    /// <summary>Says that a battle that the player fought has closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Arms the Ready that the game presses when the world map is back.</para>
+    /// <para>When to use: Called once when such a battle closes, never for an observer's battle or one that could not be shown.</para>
+    /// <para>Expected outcome: The match arms its automatic Ready.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Action PartyBattleClosed { get; init; }
+
     /// <summary>Gives the relief that applies now.</summary>
     public ReliefExaggeration Relief => Options.ReliefGiven ? MapLoader.ParseRelief(Options.Relief) : Settings.Relief;
 

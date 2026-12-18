@@ -73,6 +73,15 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture Check => Of("check", "<path d=\"M3 8.5l3.2 3.2L13 4.8\"/>");
 
+    /// <summary>A magnifying glass.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's tactical entry button shows a magnifying glass on a contested hex.</para>
+    /// <para>When to use: On the battle markers of the map.</para>
+    /// <para>Expected outcome: A white ring with a handle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Magnifier => Of("magnifier", "<circle cx=\"6.8\" cy=\"6.8\" r=\"4.3\"/><path d=\"M10 10l4 4\"/>");
+
     /// <summary>A target reticle.</summary>
     /// <remarks>
     /// <para>Purpose: The aim button shows a reticle and no text, as the reference's does.</para>
@@ -352,10 +361,10 @@ internal static class ChromeIcons
         return texture;
     }
 
-    /// <summary>The picture of a radio mark in a menu.</summary>
+    /// <summary>The picture of a radio mark in a menu or a list.</summary>
     /// <remarks>
-    /// <para>Purpose: The built-in radio marks nearly vanish on the dark menus. This one is a light ring, with a gold dot when chosen.</para>
-    /// <para>When to use: As the radio icons of the theme's popup menu.</para>
+    /// <para>Purpose: The built-in radio marks nearly vanish on the dark menus and panels. This one is a light ring, with a gold dot when chosen.</para>
+    /// <para>When to use: As the radio icons of the theme's popup menu and of check boxes in a group.</para>
     /// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

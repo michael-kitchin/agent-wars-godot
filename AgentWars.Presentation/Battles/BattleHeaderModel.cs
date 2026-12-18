@@ -44,6 +44,15 @@ public sealed record BattleHeaderModel(
     string OpposingCount,
     double LeadShare)
 {
+    /// <summary>The tip of the header's Exit button.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party's Exit leaves its own battle and brings the world map's orders back, so it has the reference's own sentence.</para>
+    /// <para>When to use: When the header is drawn.</para>
+    /// <para>Expected outcome: The observer's sentence, or <see cref="Tooltips.BattleControlTips.HumanExit"/> for a party.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string ExitTip { get; init; } = Tooltips.BattleControlTips.ObserverExit;
+
     /// <summary>The caption of the force bar.</summary>
     public const string ForceBarCaption = "Sub-units in battle";
 
@@ -61,9 +70,9 @@ public sealed record BattleHeaderModel(
     public static BattleHeaderModel Create(BattleHeaderInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        int? left = input.AiOnly ? AiOnlyBeatLimit.BeatsLeft(input.Beat, input.BeatLimit) : null;
+        int? left = input.AiOnly && !input.IsParty ? AiOnlyBeatLimit.BeatsLeft(input.Beat, input.BeatLimit) : null;
         string after = input.Playing ? " · Tactical resolution" : " · Tactical planning";
-        if (input.QuietStreak >= 1 && !input.Ended)
+        if (input.QuietStreak >= 1 && !input.Ended && !input.IsParty)
         {
             after += string.Create(CultureInfo.InvariantCulture, $" · Holding fire ({input.QuietStreak} of {QuietBeats.ToEnd} quiet beats)");
         }
@@ -99,6 +108,9 @@ public sealed record BattleHeaderModel(
             input.OpposingName,
             input.LeadCount.ToString("N0", CultureInfo.InvariantCulture),
             input.OpposingCount.ToString("N0", CultureInfo.InvariantCulture),
-            total == 0 ? 0.5 : (double)input.LeadCount / total);
+            total == 0 ? 0.5 : (double)input.LeadCount / total)
+        {
+            ExitTip = input.IsParty ? Tooltips.BattleControlTips.HumanExit : Tooltips.BattleControlTips.ObserverExit,
+        };
     }
 }

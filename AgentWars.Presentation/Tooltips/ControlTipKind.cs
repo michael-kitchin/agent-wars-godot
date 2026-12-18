@@ -574,41 +574,5 @@ public enum ControlTipKind
     /// <para>Expected outcome: One kind.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    ChatGrip,
-
-    /// <summary>The tip of the battle header's Exit Battle button.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's sentence without its words on world-map orders, which an observer has none of.</para>
-    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
-    /// <para>Expected outcome: One kind.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    ExitBattle,
-
-    /// <summary>The tip of the Ok button of an AI-only battle's result.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's own sentence.</para>
-    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
-    /// <para>Expected outcome: One kind.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    BattleResultOk,
-
-    /// <summary>The tip of the Ok button of a timed result notice.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's own sentence.</para>
-    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
-    /// <para>Expected outcome: One kind.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    BattleResultTimedOk,
-
-    /// <summary>The tip of the battle header's force bar.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's sentence with its claim about fog of war left out, because a side with fog counts only the sub-units that it sees.</para>
-    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
-    /// <para>Expected outcome: One kind.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    BattleForceBar
+    ChatGrip
 }

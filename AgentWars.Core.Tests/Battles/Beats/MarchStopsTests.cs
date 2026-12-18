@@ -107,6 +107,7 @@ public sealed class MarchStopsTests
         Assert.NotEqual(far, stop.Stop);
         Assert.False(stop.ConsumedFullPath);
         Assert.Contains(stop.Stop, HexGrid.Disk(center, 2));
+        Assert.Equal([stop.Stop, far], stop.Rest);
     }
 
     /// <summary>First stop reaches the goal within the budget and gives nothing for an empty budget.</summary>
@@ -131,6 +132,7 @@ public sealed class MarchStopsTests
         Assert.Equal(neighbor, reached.Stop);
         Assert.True(reached.ConsumedFullPath);
         Assert.Equal([center, neighbor], reached.Prefix);
+        Assert.Null(reached.Rest);
         Assert.Equal(center, none.Stop);
         Assert.False(none.ConsumedFullPath);
         Assert.Null(none.Prefix);

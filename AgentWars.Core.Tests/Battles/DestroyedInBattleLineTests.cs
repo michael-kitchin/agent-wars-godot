@@ -3,6 +3,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
+using AgentWars.Core.Views;
 
 namespace AgentWars.Core.Tests.Battles;
 
@@ -128,5 +129,22 @@ public sealed class DestroyedInBattleLineTests
         DestroyedBattleParent unseen = Parent(3, Opponent, UnitType.Naval, "I Naval", hidden);
         Assert.Equal([own.Id, seen.Id, unseen.Id], DestroyedInBattleLine.Visible([own, seen, unseen], null, new HashSet<HexCell>()).Select(row => row.Id));
         Assert.Equal([own.Id, seen.Id], DestroyedInBattleLine.Visible([own, seen, unseen], new SeatId(1), new HashSet<HexCell> { visible }).Select(row => row.Id));
+    }
+
+    /// <summary>The sentence from the facts a client holds equals the sentence from the parents.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client writes the line from <see cref="DestroyedBattleUnit"/> rows, and it must read as the host's own.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Equal sentences and owner groups for the same units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheSentenceFromClientFactsEqualsTheSentenceFromParents()
+    {
+        DestroyedBattleParent[] parents = [.. Run(1, UnitType.Infantry, "III Infantry"), .. Run(10, UnitType.Armor, "0 Armored", "1 Armored", "2 Armored", "3 Armored"), Parent(30, Opponent, UnitType.Naval, "Cruiser", default)];
+        DestroyedBattleUnit[] facts = [.. parents.Select(parent => new DestroyedBattleUnit(parent.Id, parent.Owner, parent.Unit.Type, parent.DisplayName))];
+
+        Assert.Equal(DestroyedInBattleLine.ByOwner(parents), DestroyedInBattleLine.ByOwner(facts));
+        Assert.Empty(DestroyedInBattleLine.ByOwner(Array.Empty<DestroyedBattleUnit>()));
     }
 }

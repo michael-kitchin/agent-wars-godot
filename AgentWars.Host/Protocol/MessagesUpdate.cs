@@ -11,4 +11,14 @@ namespace AgentWars.Host.Protocol;
 /// </remarks>
 /// <param name="IsRestart">True on the first part of a history, which replaces what the client had.</param>
 /// <param name="Messages">The lines, oldest first.</param>
-public sealed record MessagesUpdate(bool IsRestart, ImmutableArray<MessageLine> Messages) : HostMessage;
+public sealed record MessagesUpdate(bool IsRestart, ImmutableArray<MessageLine> Messages) : HostMessage
+{
+    /// <summary>The most lines in one part.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps one message under the size limit of the wire, and tells a client that a shorter part ends the history.</para>
+    /// <para>When to use: When a history or new lines are cut into parts, and when a client reads them.</para>
+    /// <para>Expected outcome: 200.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int PartSize = 200;
+}

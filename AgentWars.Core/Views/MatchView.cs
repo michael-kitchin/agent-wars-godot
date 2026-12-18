@@ -126,7 +126,17 @@ public sealed record OwnView(
     ImmutableArray<HexBuildPlan> Queues,
     int Credits,
     ImmutableArray<HireOrder> HireOrders,
-    TurnReport? LastTurn);
+    TurnReport? LastTurn)
+{
+    /// <summary>Tells whether the seat has fought a tactical battle this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the client show no battle marker for a seat that has had its one battle of the turn.</para>
+    /// <para>When to use: Read in a planning view.</para>
+    /// <para>Expected outcome: True from the end of the seat's first battle until the turn resolves. A seat that never fights has it false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FoughtThisTurn { get; init; }
+}
 
 /// <summary>One of the viewing seat's units.</summary>
 /// <remarks>

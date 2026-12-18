@@ -60,6 +60,11 @@ public static class TurnSummary
             extra[owner] = [.. extra.GetValueOrDefault(owner, []), .. lines];
         }
 
+        foreach ((Owner owner, string line) in context.DestroyedInBattle)
+        {
+            extra[owner] = [.. extra.GetValueOrDefault(owner, []), ReportLine.Of(line)];
+        }
+
         ImmutableArray<ReportSection>.Builder sections = ImmutableArray.CreateBuilder<ReportSection>();
         sections.AddRange(TurnLossSections.Build(summaries, context.Viewer, context.SeatOrder, context.SideName, extra));
         List<ReportLine> head = [.. UpdateLines.Primary(report, own)];

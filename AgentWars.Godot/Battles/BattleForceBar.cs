@@ -65,7 +65,7 @@ internal sealed partial class BattleForceBar : VBoxContainer
     {
         Name = "ForceBar";
         AddThemeConstantOverride("separation", 5);
-        this.SetTip(ControlTipKind.BattleForceBar);
+        this.SetTip(BattleControlTips.ForceBar);
         _caption.AddThemeFontSizeOverride("font_size", 10);
         _caption.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         _caption.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));

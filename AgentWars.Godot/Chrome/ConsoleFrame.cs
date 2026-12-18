@@ -374,10 +374,11 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <param name="turn">The turn number.</param>
     /// <param name="ready">How many commanders are ready.</param>
     /// <param name="active">How many commanders are active.</param>
-    public void Show(bool observing, int queued, int turn, int ready, int active)
+    /// <param name="beat">The beat of the battle on screen, or null on the world map.</param>
+    public void Show(bool observing, int queued, int turn, int ready, int active, int? beat = null)
     {
         _observing = observing;
-        _ordersSubtitle = ConsoleState.OrdersSubtitle(queued, turn);
+        _ordersSubtitle = ConsoleState.OrdersSubtitle(queued, turn, beat);
         _state = _state.Observing(observing);
         _readySeats = ready;
         _activeSeats = active;

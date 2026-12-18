@@ -52,6 +52,41 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
         await harness.WaitUntilAsync(() => harness.Match.State.Battle?.Hex == BattleScenes.Hex(maps.Map));
     }
 
+    /// <summary>The offer holds the chooser's own units, and the hexes that only the world map can resolve.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list shows a Yours column and a part for hexes that cannot be fought, as the reference does, and nothing that the chooser cannot see.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The fought hex has Yours. A hex of three sides is in the world map part. A hex between two other sides that the seat does not see is in neither.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The transport.</param>
+    [Theory]
+    [MemberData(nameof(Topologies))]
+    public async Task TheOfferHoldsYoursAndTheHexesForTheWorldMap(string name)
+    {
+        HexCell three = BattleScenes.OtherHex(maps.Map);
+        HexCell unseen = maps.Map.Hexes.Values.Where(hex => hex.Terrain == Core.Terrain.TerrainKind.Plains).Select(hex => hex.Cell).Order().Last();
+        await using var harness = new SessionTestHarness(maps.Map, "HHH", turnLimit: 3, topology: TopologyOf(name), prepare: opening =>
+            BattleScenes.ContestedOn(BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every), 1, 2), three, 1, 2, 3), unseen, 2, 3));
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+        TestClient third = await harness.ConnectSeatedClientAsync(3);
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await third.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+
+        BattleOfferUpdate offer = await client.WaitForAsync<BattleOfferUpdate>(_ => true);
+        await client.SendAsync(new BattleChoiceRequest(1, null));
+
+        Assert.Equal(BattleScenes.Hex(maps.Map), Assert.Single(offer.Offered).Hex);
+        Assert.False(string.IsNullOrEmpty(offer.Offered[0].Yours));
+        OfferedHex world = Assert.Single(offer.WorldMapOnly);
+        Assert.Equal(three, world.Hex);
+        Assert.Equal(2, world.Others.Length);
+        Assert.False(string.IsNullOrEmpty(world.Yours));
+        Assert.DoesNotContain(offer.WorldMapOnly, row => row.Hex == unseen);
+    }
+
     /// <summary>Ignoring an offer lets the turn go on with no battle.</summary>
     /// <remarks>
     /// <para>Purpose: A null choice is Ignore.</para>

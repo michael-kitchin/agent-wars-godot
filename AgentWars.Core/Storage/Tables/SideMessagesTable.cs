@@ -11,7 +11,7 @@ namespace AgentWars.Core.Storage.Tables;
 /// <remarks>
 /// <para>Purpose: Stores <see cref="MatchDiplomacy.Messages"/> and <see cref="MatchDiplomacy.Drafts"/> in the reference's <c>side_messages</c> table. A sent message has the status <c>sent</c>, and a draft the status <c>staged</c>, the turn being played and a number after the last message. The whole table is written again each time, so a draft's number means nothing. A message to Public has the recipient <c>public</c>.</para>
 /// <para>When to use: Listed in <see cref="MatchTables.All"/>.</para>
-/// <para>Expected outcome: The messages and drafts come back in order. Until battles are ported, the scope is <c>strategic</c>, the battle is empty and the beat is 0.</para>
+/// <para>Expected outcome: The messages and drafts come back in order. A message written in a battle has the scope <c>tactical</c> with its battle and beat, and any other has <c>strategic</c>, an empty battle and beat 0.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class SideMessagesTable : IMatchTable

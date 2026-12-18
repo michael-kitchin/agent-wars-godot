@@ -24,6 +24,15 @@ public static class GameMenuModel
     /// <summary>The tip of Quit.</summary>
     public const string QuitTip = "Close Agent Wars.";
 
+    /// <summary>The tip of the "Offer tactical battles" tick, from the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what unticking does.</para>
+    /// <para>When to use: On the entry while it can be used.</para>
+    /// <para>Expected outcome: The reference's sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string OfferTip = "Leave this checked if you want Ready to let you fight one melee. Uncheck it to skip that list and resolve melee as Ignore.";
+
     /// <summary>The tip of the Charts entry.</summary>
     /// <remarks>
     /// <para>Purpose: Says what the entry opens.</para>
@@ -60,7 +69,9 @@ public static class GameMenuModel
                 ? new GameMenuItem(GameMenuAction.Charts, "Charts…", "C", true, state.ChartsOpen, true) { Tip = ChartsTip }
                 : Waiting(GameMenuAction.Charts, "Charts…", "C", true),
             Line(),
-            Waiting(GameMenuAction.OfferBattles, "Offer tactical battles", null, true),
+            state.OfferAvailable
+                ? new GameMenuItem(GameMenuAction.OfferBattles, "Offer tactical battles", null, true, state.OfferOn, true) { Tip = OfferTip }
+                : Waiting(GameMenuAction.OfferBattles, "Offer tactical battles", null, true),
             Waiting(GameMenuAction.HowToPlay, "How to play", null, false),
             Line(),
             new(GameMenuAction.LeaveMatch, "Leave match", null, false, false, !state.NewGameScreenOpen) { Tip = LeaveTip },

@@ -51,4 +51,25 @@ public sealed class BattleViewerTests
         Assert.True(BattleExit.IsEnabled(BattleStage.Planning));
         Assert.False(BattleAutoAdvance.ShouldPress(BattleReady.Of(watcher), true, false, "tb-1", 1, null));
     }
+
+    /// <summary>A change of a party within a beat is a handover, and nothing else is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host takes back the beat's plans at a handover only, so the buttons come back only then.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: True for another lead or shape on the same beat. False for the first view, the same parties, a new beat and another battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyAChangedPartyOfTheSameBeatIsAHandover()
+    {
+        var shown = BattleSamples.View(1);
+        var swapped = shown with { Lead = shown.Opposing, Opposing = shown.Lead };
+
+        Assert.True(BattleViewer.ChangedHands(shown, swapped));
+        Assert.True(BattleViewer.ChangedHands(shown, shown with { Shape = shown.Shape == AgentWars.Core.Battles.BattleShape.TwoParty ? AgentWars.Core.Battles.BattleShape.WithHuman : AgentWars.Core.Battles.BattleShape.TwoParty }));
+        Assert.False(BattleViewer.ChangedHands(null, shown));
+        Assert.False(BattleViewer.ChangedHands(shown, shown with { Units = [] }));
+        Assert.False(BattleViewer.ChangedHands(shown, swapped with { Beat = 2 }));
+        Assert.False(BattleViewer.ChangedHands(shown, swapped with { Id = "another" }));
+    }
 }

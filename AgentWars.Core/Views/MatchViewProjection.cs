@@ -98,7 +98,10 @@ public static class MatchViewProjection
             [.. state.Production.Where(pair => state.Control.GetValueOrDefault(pair.Key) == viewer).Select(pair => new HexBuildPlan(pair.Key, pair.Value.Queue, pair.Value.StoredPoints, pair.Value.KeepBuilding))],
             own.Credits,
             own.HireOrders,
-            own.LastTurn);
+            own.LastTurn)
+        {
+            FoughtThisTurn = state.FoughtThisTurn.Contains(own.Id),
+        };
 
     /// <summary>Lists the hexes a seat has seen, with its offered hexes seen now.</summary>
     /// <remarks>

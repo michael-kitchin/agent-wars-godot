@@ -94,7 +94,7 @@ internal sealed partial class BattleHeader : HBoxContainer
         }
 
         _exit.AddThemeStyleboxOverride("hover", ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, 12, 0));
-        _exit.SetTip(ControlTipKind.ExitBattle);
+        _exit.SetTip(BattleControlTips.ObserverExit);
         _exit.Pressed += () => ExitPressed?.Invoke();
         _exitBlock.AddChild(_exit);
         AddChild(_exitBlock);
@@ -167,4 +167,14 @@ internal sealed partial class BattleHeader : HBoxContainer
         block.AddThemeStyleboxOverride("panel", box);
         return block;
     }
+
+    /// <summary>Chooses the Exit button's tip for the kind of battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that the player fights brings back the world-map orders, and the tip says so.</para>
+    /// <para>When to use: Each time the header is shown.</para>
+    /// <para>Expected outcome: The tip of the party's or the observer's button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="party">Whether the client is a party of the battle.</param>
+    public void SetParty(bool party) => _exit.SetTip(party ? BattleControlTips.HumanExit : BattleControlTips.ObserverExit);
 }

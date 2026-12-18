@@ -45,4 +45,14 @@ public sealed record BattleHeaderInput(
     string LeadName,
     string OpposingName,
     int LeadCount,
-    int OpposingCount);
+    int OpposingCount)
+{
+    /// <summary>Whether this client plays one of the battle's two parties.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party's header has no beats left, no "Holding fire", and its own Exit tip.</para>
+    /// <para>When to use: Fill it from <see cref="Planning.BattleParty.Of"/> with the newest view.</para>
+    /// <para>Expected outcome: False for an observer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsParty { get; init; }
+}

@@ -1,5 +1,8 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Edits;
+using AgentWars.Core.Losses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
@@ -7,6 +10,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
+using AgentWars.Presentation.Battles.Planning;
 
 namespace AgentWars.Presentation.Panels;
 
@@ -95,6 +99,44 @@ public sealed class TransportTabModel
         foreach (UnitId plane in planes)
         {
             rows.Add(RowOf(state, plane, true, land.Where(id => id.Type == UnitType.Infantry).ToArray(), false, true, reason));
+        }
+
+        return new TransportTabModel(rows.ToImmutable());
+    }
+
+    /// <summary>Builds the model of a stack's carriers inside a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle's stack of the player's own units, read from the rules' own carrier layout. Ships load only at a port, and a ship cannot unload in a battle, so no landing is offered for one. An air unit can unload.</para>
+    /// <para>When to use: When the callout of a battle's stack opens.</para>
+    /// <para>Expected outcome: The model, or null when the stack has no carrier with a unit to load or aboard.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null planning.</para>
+    /// </remarks>
+    /// <param name="planning">The battle as the rules see it.</param>
+    /// <param name="cell">The stack's hex.</param>
+    public static TransportTabModel? ForBattle(BattlePlanning planning, HexCell cell)
+    {
+        ArgumentNullException.ThrowIfNull(planning);
+        CellCarriers stack = CellCarriers.Of(planning.Battle, planning.Player, cell);
+        bool anyAboard = stack.Carriers.Any(row => !row.Cargo.IsEmpty);
+        if (stack.Carriers.IsEmpty || (stack.LandOptions.Length == 0 && !anyAboard))
+        {
+            return null;
+        }
+
+        bool canBoard = TransportHexes.CanBoard(planning.Context.Map, planning.Context.State, planning.Player, planning.Battle.Hex);
+        string reason = planning.Context.Terrain.KindAt(cell) == TerrainKind.Water ? BoardingRules.AtSea : BoardingRules.NeedsPort;
+        ImmutableArray<TransportRow>.Builder rows = ImmutableArray.CreateBuilder<TransportRow>();
+        foreach ((SubUnit carrier, ImmutableArray<SubUnitId> cargo) in stack.Carriers)
+        {
+            bool air = carrier.Type == UnitType.Air;
+            UnitId[] options = [.. stack.LandOptions.Where(option => !air || option.Type == UnitType.Infantry).Select(option => TacticalLossIds.Encode(option.Id))];
+            bool listsOff = !air && !canBoard;
+            ImmutableArray<CargoSlot> layout = CargoSlots.Layout(carrier.Type, cargo.Select(TacticalLossIds.Encode));
+            ImmutableArray<TransportSlotRow> slots =
+            [
+                .. layout.Select((slot, index) => new TransportSlotRow(index + 1, slot.Unit, slot.CoveredBy, listsOff || slot.CoveredBy is not null, air && slot.Unit is not null, slot.CoveredBy is null ? [.. options] : [])),
+            ];
+            rows.Add(new TransportRow(TacticalLossIds.Encode(carrier.Id), air, slots, listsOff ? reason : null));
         }
 
         return new TransportTabModel(rows.ToImmutable());

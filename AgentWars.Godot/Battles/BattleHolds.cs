@@ -69,6 +69,18 @@ internal sealed class BattleHolds(GameMap map, Action<PlaybackRunner.PendingView
             _reports.Release(held);
         }
 
+        DrainViews();
+    }
+
+    /// <summary>Releases the views that are held, in their order.</summary>
+    /// <remarks>
+    /// <para>Purpose: While a battle waits for its turn, a view that passes must not overtake the ones before it.</para>
+    /// <para>When to use: Before a view passes, and when the battle closes.</para>
+    /// <para>Expected outcome: Every held view reaches the screen's queue, oldest first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void DrainViews()
+    {
         foreach (PlaybackRunner.PendingView view in _views.Drain())
         {
             release(view);

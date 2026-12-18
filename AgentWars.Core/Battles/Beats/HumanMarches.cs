@@ -17,7 +17,17 @@ namespace AgentWars.Core.Battles.Beats;
 /// <param name="From">The cell it starts on.</param>
 /// <param name="Stop">The cell it stops on, which is the ordered cell when it has no budget.</param>
 /// <param name="Path">The cells from the start to the stop, or null when none is known.</param>
-public readonly record struct MarchLeg(SubUnitId Unit, HexCell From, HexCell Stop, ImmutableArray<HexCell>? Path);
+public readonly record struct MarchLeg(SubUnitId Unit, HexCell From, HexCell Stop, ImmutableArray<HexCell>? Path)
+{
+    /// <summary>Gets the cells from the stop to the ordered cell, or null when the march ends this beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map draws the beats after this one along the planned path.</para>
+    /// <para>When to use: For drawing only. No rule and no playback reads it.</para>
+    /// <para>Expected outcome: The stop first and the ordered cell last, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexCell>? Rest { get; init; }
+}
 
 /// <summary>The marches of a human party, checked and trimmed to this beat.</summary>
 /// <remarks>
@@ -121,7 +131,7 @@ public static class HumanMarches
             if (stop.Stop != unit.Cell)
             {
                 applied.Add(order with { To = stop.Stop });
-                legs.Add(new MarchLeg(order.Unit, unit.Cell, stop.Stop, stop.Prefix));
+                legs.Add(new MarchLeg(order.Unit, unit.Cell, stop.Stop, stop.Prefix) { Rest = stop.Rest });
             }
 
             if (!stop.ConsumedFullPath && order.To != stop.Stop)

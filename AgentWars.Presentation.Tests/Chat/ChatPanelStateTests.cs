@@ -200,6 +200,24 @@ public sealed class ChatPanelStateTests
         Assert.Equal(["b-c", "c-b-late", "c-d"], groups[0].Rows.Select(row => row.Text));
     }
 
+    /// <summary>A line written during a battle is marked, and a line of the turn in the same history is not.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's history marks a battle's messages "(battle)".</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The marked row has the flag, the other has none, and a staged row never has one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARowWrittenInABattleIsMarked()
+    {
+        ChatPanelState state = Start().Take(false, [Line(Three, Two, 2, "in battle") with { InBattle = true }, Line(Three, Two, 2, "of the turn")]);
+
+        ChatTurnGroup group = Assert.Single(state.Choose(ChatTabKey.Of(Three)).History());
+
+        Assert.Equal(new Dictionary<string, bool> { ["in battle"] = true, ["of the turn"] = false }, group.Rows.ToDictionary(row => row.Text, row => row.InBattle));
+        Assert.Equal(" (battle)", ChatTexts.BattleMark);
+    }
+
     /// <summary>An observer gets a tab per seat, cannot send, and gets Public once a Public line exists.</summary>
     /// <remarks>
     /// <para>Purpose: Watchers read, but never write.</para>

@@ -1,0 +1,152 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Losses;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Units;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Battles.Planning;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Orders;
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Selection;
+using AgentWars.Presentation.Tests.Surface;
+
+namespace AgentWars.Presentation.Tests.Battles.Planning;
+
+/// <summary>Tests the models behind a battle's panel, callout, cargo tab and Ready button.</summary>
+/// <remarks>
+/// <para>Purpose: A battle's controls read from the battle as the rules see it, so each model must name hexes with the battle's codes, give the battle's aim buttons and leave the world map's models unchanged.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: All tests pass.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+[Collection(LoadedMapsGroup.Name)]
+public sealed class BattlePanelModelTests(MapFixture maps)
+{
+    private (MatchState State, BattlePlanning Planning, BattleUnitBoard Board) Open(bool port)
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, port);
+        BattlePlanning planning = PlanningBattles.Rebuild(map, state);
+        return (state, planning, BattleUnitBoard.Create(planning.View, PlanningBattles.One, new HashSet<SeatId>()));
+    }
+
+    private static BattleSelectionInput InputFor(BattlePlanning planning, BattleUnitBoard board, BattleDrafts drafts, params SubUnit[] units) =>
+        new() { Planning = planning, Board = board, Drafts = drafts, Selection = UnitSelection.Of(units.Select(unit => TacticalLossIds.Encode(unit.Id))) };
+
+    /// <summary>The panel names the hex with the battle's code, says "No orders" and shows the order of a draft.</summary>
+    [Fact]
+    public void ThePanelUsesTheBattlesCodesAndShowsOrders()
+    {
+        (_, BattlePlanning planning, BattleUnitBoard board) = Open(false);
+        SubUnit unit = planning.Own.First(row => row.Type == UnitType.Infantry);
+        HexCell to = planning.Context.Cells.First(cell => cell != unit.Cell);
+
+        SelectionPanelModel plain = SelectionPanelModel.ForBattle(InputFor(planning, board, BattleDrafts.Empty, unit))!;
+        SelectionPanelModel ordered = SelectionPanelModel.ForBattle(InputFor(planning, board, BattleDrafts.Empty.With(new BeatMove(unit.Id, to)), unit))!;
+
+        Assert.Equal(planning.Context.Area.TryCode(unit.Cell), plain.HexCode);
+        Assert.False(plain.Rows[0].HasOrder);
+        Assert.Equal("No orders", plain.Rows[0].OrderText);
+        Assert.Contains("→ " + planning.Context.Area.TryCode(to), ordered.Rows[0].OrderText, StringComparison.Ordinal);
+        Assert.True(plain.Support is { IsVisible: true, IsEnabled: true, Kind: AimMode.Ranged });
+        Assert.All(plain.Rows, row => Assert.Equal(DismissStep.None, row.Dismiss));
+        Assert.Single(plain.Chips);
+        Assert.Null(SelectionPanelModel.ForBattle(InputFor(planning, board, BattleDrafts.Empty)));
+    }
+
+    /// <summary>A battle's aim buttons let infantry fire and never let a missile aim.</summary>
+    [Fact]
+    public void InfantryMayFireAndMissilesMayNot()
+    {
+        Assert.True(AimButton.InBattle([UnitType.Infantry]) is { IsEnabled: true, Kind: AimMode.Ranged });
+        Assert.True(AimButton.InBattle([UnitType.Air, UnitType.Air]) is { IsEnabled: true, Kind: AimMode.Strike });
+        AimButton missile = AimButton.InBattle([UnitType.Missile]);
+        Assert.False(missile.IsEnabled);
+        Assert.Equal(AimButton.MissilesCannotFireInBattle, missile.Reason);
+        Assert.Equal(AimButton.StrikeNeedsAirOnly, AimButton.InBattle([UnitType.Air, UnitType.Infantry]).Reason);
+        Assert.False(AimButton.InBattle([]).IsVisible);
+    }
+
+    /// <summary>The callout names sides through the function it is given.</summary>
+    [Fact]
+    public void TheCalloutNamesSidesThroughAFunction()
+    {
+        (_, BattlePlanning planning, BattleUnitBoard board) = Open(false);
+        UnitPile pile = board.Piles.First(candidate => candidate.Units.Any(unit => unit.Owner != planning.Player));
+
+        StackCalloutModel model = StackCalloutModel.Create(owner => "Foe", true, pile, UnitSelection.Empty, PlanningBattles.One);
+
+        Assert.All(model.Rows.Where(row => row.Unit.Owner != planning.Player), row => Assert.StartsWith("Foe · ", row.Text, StringComparison.Ordinal));
+        Assert.DoesNotContain("-i", string.Concat(model.Rows.Select(row => row.Text)), StringComparison.Ordinal);
+    }
+
+    /// <summary>A ship's stack offers loading, never landing, and the unit it carries is named without a stand-in ID.</summary>
+    [Fact]
+    public void AShipOffersLoadingAndNoLanding()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, true);
+        SubUnit ship = state.Battle!.SubUnits.First(unit => unit.Type == UnitType.Naval && unit.Owner == Owner.Of(PlanningBattles.One));
+        SubUnit land = state.Battle.SubUnits.First(unit => unit.Type == UnitType.Infantry && unit.Owner == ship.Owner);
+        Battle stacked = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Select(unit => unit.Id == land.Id ? unit with { Cell = ship.Cell } : unit)] };
+        BattlePlanning planning = PlanningBattles.Rebuild(map, state with { Battle = stacked });
+
+        TransportTabModel model = TransportTabModel.ForBattle(planning, ship.Cell)!;
+
+        TransportRow row = Assert.Single(model.Rows);
+        Assert.False(row.IsAir);
+        Assert.All(row.Slots, slot => Assert.False(slot.DebarkEnabled));
+        Assert.Contains(TacticalLossIds.Encode(land.Id), row.Slots[0].Options);
+        Assert.Null(TransportTabModel.ForBattle(planning, planning.Own.First(unit => unit.Type == UnitType.Armor).Cell));
+    }
+
+    /// <summary>A party that pressed Ready waits with no wait text, and an observer shows the commanders' wait.</summary>
+    [Fact]
+    public void APartyWaitsAfterItsPressAndAnObserverShowsTheWait()
+    {
+        var party = new BattleReadyInput(BattleStage.Planning, 0, true, 3) { IsParty = true };
+        var observer = new BattleReadyInput(BattleStage.Planning, 0, true, 3);
+        var idle = new BattleReadyInput(BattleStage.Planning, 0, false, 0) { IsParty = true };
+        var opponentPlans = new BattleReadyInput(BattleStage.Planning, 1, false, 4) { IsParty = true };
+
+        Assert.False(BattleReady.Of(party).IsEnabled);
+        Assert.Equal(ReadyMode.Playback, BattleReady.Of(party).Mode);
+        Assert.Equal(ReadyMode.AiThinking, BattleReady.Of(observer).Mode);
+        Assert.True(BattleReady.Of(idle).IsEnabled);
+        Assert.False(BattleReady.Of(opponentPlans).IsEnabled);
+        Assert.Equal(ReadyMode.AiThinking, BattleReady.Of(opponentPlans).Mode);
+    }
+
+    /// <summary>The checkbox never presses for a party.</summary>
+    [Fact]
+    public void TheCheckboxNeverPressesForAParty()
+    {
+        ReadyState ready = BattleReady.Of(new BattleReadyInput(BattleStage.Planning, 0, false, 0));
+
+        Assert.True(BattleAutoAdvance.ShouldPress(ready, true, false, false, ("b", 1), null));
+        Assert.False(BattleAutoAdvance.ShouldPress(ready, true, false, true, ("b", 1), null));
+    }
+
+    /// <summary>A party's header has no countdown and no holding-fire note, and its own Exit tip.</summary>
+    [Fact]
+    public void APartysHeaderHasNoCountdownAndItsOwnExitTip()
+    {
+        BattleHeaderInput input = new(null, "Paris", 2, 30, true, false, 2, false, "April", false, null, null, BattleSamples.Lead, BattleSamples.Opposing, "Gaul", "Rome", 3, 1);
+
+        BattleHeaderModel watcher = BattleHeaderModel.Create(input);
+        BattleHeaderModel party = BattleHeaderModel.Create(input with { IsParty = true });
+
+        Assert.NotNull(watcher.BeatsLeft);
+        Assert.Null(party.BeatsLeft);
+        Assert.DoesNotContain("Holding fire", party.Status, StringComparison.Ordinal);
+        Assert.Contains("Holding fire", watcher.Status, StringComparison.Ordinal);
+        Assert.Equal(AgentWars.Presentation.Tooltips.BattleControlTips.HumanExit, party.ExitTip);
+        Assert.NotEqual(party.ExitTip, watcher.ExitTip);
+    }
+}

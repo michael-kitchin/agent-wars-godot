@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Seats;
 using AgentWars.Presentation.Messages;
 
@@ -144,5 +145,42 @@ public sealed class CommanderSpeechTests
 
         Assert.Equal([(4, 2), (5, 3)], taken.Changed.Select(dispatch => (dispatch.Turn, dispatch.Seat.Number)));
         Assert.Equal(2, taken.Changed[1].Lines.Length);
+    }
+
+    /// <summary>A battle's lines are kept apart by battle and beat, and the turn's dispatch has none of them.</summary>
+    [Fact]
+    public void ABattlesLinesAreKeptApartByBattleAndBeat()
+    {
+        CommanderSpeech speech = CommanderSpeech.Empty
+            .TakeWords(false, [new SpokenWords(Seat(2), 4, "hear", null)]).Speech
+            .TakeMessages(false,
+            [
+                new SpokenMessage(Seat(2), Seat(3), 4, "turn line"),
+                new SpokenMessage(Seat(2), Seat(3), 4, "beat one") { InBattle = true, BattleId = "a", Beat = 1 },
+                new SpokenMessage(Seat(2), Seat(3), 4, "beat two") { InBattle = true, BattleId = "a", Beat = 2 },
+                new SpokenMessage(Seat(2), Seat(3), 4, "beat two of b") { InBattle = true, BattleId = "b", Beat = 2 },
+                new SpokenMessage(Seat(2), Seat(3), 4, "unknown") { InBattle = true },
+            ]).Speech;
+
+        ImmutableArray<CommanderDispatch> all = speech.All();
+
+        Assert.Equal(5, all.Length);
+        Assert.Equal("turn line", Assert.Single(speech.Dispatch(Seat(2), 4).Lines).Text);
+        Assert.False(speech.Dispatch(Seat(2), 4).InBattle);
+        Assert.Single(all, dispatch => dispatch.BattlePart == "a#2");
+        Assert.Single(all, dispatch => dispatch.BattlePart == "b#2" && dispatch.Beat == 2);
+        Assert.Single(all, dispatch => dispatch.BattlePart == "?" && dispatch.Beat is null);
+    }
+
+    /// <summary>A match without battles files exactly what it filed before.</summary>
+    [Fact]
+    public void AMatchWithoutBattlesFilesWhatItFiledBefore()
+    {
+        CommanderSpeech speech = CommanderSpeech.Empty.TakeMessages(false, [new SpokenMessage(Seat(2), Seat(3), 4, "a"), new SpokenMessage(Seat(2), Seat(3), 4, "b")]).Speech;
+
+        CommanderDispatch only = Assert.Single(speech.All());
+
+        Assert.Null(only.BattlePart);
+        Assert.Equal(2, only.Lines.Length);
     }
 }

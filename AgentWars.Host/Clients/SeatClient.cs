@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
@@ -194,13 +195,47 @@ public sealed class SeatClient : IAsyncDisposable
 
     /// <summary>Marks the beat of the battle in progress as ready.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the beat resolve once every other party is ready. Orders come with battle interaction, so none are sent.</para>
-    /// <para>When to use: While watching a battle, for the beat on screen.</para>
-    /// <para>Expected outcome: The next beat arrives, or the request is refused.</para>
+    /// <para>Purpose: Lets the beat resolve once every other party is ready. A party sends its orders with it, and an observer none.</para>
+    /// <para>When to use: For the beat on screen.</para>
+    /// <para>Expected outcome: The next beat arrives, or the request is refused. The host checks the orders as a whole.</para>
     /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
     /// </remarks>
     /// <param name="beat">The beat on screen.</param>
-    public Task ReadyBeatAsync(int beat) => SendAsync(new BeatReadyRequest(beat, BeatOrders.None));
+    /// <param name="orders">The party's orders for the beat, or null for none.</param>
+    public Task ReadyBeatAsync(int beat, BeatOrders? orders = null) => SendAsync(new BeatReadyRequest(beat, orders ?? BeatOrders.None));
+
+    /// <summary>Starts a battle on a contested hex during planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player fight a hex they see where two sides meet, from its marker on the map.</para>
+    /// <para>When to use: While planning, with the seat not Ready.</para>
+    /// <para>Expected outcome: The battle arrives, or the request is refused with a reason.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    /// <param name="cell">The contested hex.</param>
+    public Task StartBattleAsync(HexCell cell) => SendAsync(new StartBattleRequest(cell));
+
+    /// <summary>Sets whether the seat is offered tactical battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the "Offer tactical battles" setting of the player to the host.</para>
+    /// <para>When to use: When the first view of the seat is shown and at each change.</para>
+    /// <para>Expected outcome: The host stops or starts asking the seat about contested hexes from the next turn.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    /// <param name="offer">Whether battles are offered.</param>
+    public Task OfferBattlesAsync(bool offer) => SendAsync(new OfferBattlesRequest(offer));
+
+    /// <summary>Edits a cargo slot in the battle in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: Boarding, unloading and moving cargo in a battle go through the host at once, never with a beat's orders.</para>
+    /// <para>When to use: While planning a beat of a battle the seat fights.</para>
+    /// <para>Expected outcome: The same beat arrives again with the new cargo and no playback, or the edit is refused.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    /// <param name="cell">The battle cell of the carrier.</param>
+    /// <param name="carrier">The carrier.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="unit">The unit to put in the slot, or null to empty it.</param>
+    public Task EditBattleCargoAsync(HexCell cell, SubUnitId carrier, int slot, SubUnitId? unit) => SendAsync(new BattleCargoSlotRequest(cell, carrier, slot, unit));
 
     /// <summary>Leaves the battle in progress.</summary>
     /// <remarks>

@@ -27,6 +27,15 @@ internal sealed class BattleWorld(bool observing)
     /// <summary>Whether a seat of the newest view is in a battle.</summary>
     public bool InBattle { get; private set; }
 
+    /// <summary>The births of the units, for the origin of a sub-unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle's planning reads where a unit came from.</para>
+    /// <para>When to use: Read when a battle view is shown.</para>
+    /// <para>Expected outcome: The births of the newest world view, or default when it had none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitBirth> Births { get; private set; }
+
     /// <summary>The newest seats of the match.</summary>
     private ImmutableArray<SeatStatus> _seats = [];
 
@@ -50,8 +59,10 @@ internal sealed class BattleWorld(bool observing)
     /// <param name="seats">The seats' statuses, or default for a result.</param>
     /// <param name="viewer">The seat that looks, or null.</param>
     /// <param name="observing">Whether the client only watches.</param>
-    public void Note(MatchView view, ImmutableArray<SeatStatus> seats, SeatId? viewer, bool observing)
+    /// <param name="births">The births of the units in the view.</param>
+    public void Note(MatchView view, ImmutableArray<SeatStatus> seats, SeatId? viewer, bool observing, ImmutableArray<UnitBirth> births)
     {
+        Births = births;
         View = view;
         Viewer = viewer;
         Observing = observing;

@@ -106,6 +106,26 @@ public sealed class BattleEndNoticeTests(MapFixture maps) : IClassFixture<MapFix
         Assert.Equal(beats, observer.Received.OfType<BattleUpdate>().Count(update => update.Playback is not null));
     }
 
+    /// <summary>The end tells a viewer that sees the hex of every destroyed unit, and tells a second battle only of its own.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list of destroyed strategic units goes out with the end of the battle that destroyed them, to a viewer who may know them.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The ending notice holds the units that the runner's last end names, and a viewer without sight holds none of another side's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheEndNamesTheDestroyedUnitsForWhoMayKnowThem()
+    {
+        await using SessionTestHarness harness = Harness("AAA");
+        TestClient watcher = await OpenAsync(harness);
+        BattleUpdate end = await PlayOutAsync(watcher);
+        var (battle, destroyed) = harness.Match.Battles.LastEnd!.Value;
+
+        Assert.Equal([.. destroyed.Select(unit => unit.Id)], end.Notice!.Destroyed.Select(unit => unit.Id));
+        Assert.All(end.Notice.Destroyed, unit => Assert.Contains(destroyed, parent => parent.Id == unit.Id && parent.DisplayName == unit.Name));
+        Assert.NotEqual(battle, harness.Match.State.Battle?.Id);
+    }
+
     /// <summary>A watcher that does not see the hex learns nothing from the end.</summary>
     [Fact]
     public async Task AWatcherWithoutSightGetsTheEndWithNoPlaybackReasonOrWinner()
@@ -142,6 +162,10 @@ public sealed class BattleEndNoticeTests(MapFixture maps) : IClassFixture<MapFix
             Assert.Equal(notice.EndReason, decoded.Notice!.EndReason);
             Assert.Equal(notice.Winner, decoded.Notice.Winner);
         }
+
+        BattleNotice named = plain with { Destroyed = [new DestroyedBattleUnit(new Core.Units.UnitId(new SideCode(SeatKind.Ai, 1), Core.Units.UnitType.Infantry, 3), Core.State.Owner.Of(new SeatId(1)), Core.Units.UnitType.Infantry, "III Infantry")] };
+        BattleUpdate again = Assert.IsType<BattleUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new BattleUpdate(null, named, null))));
+        Assert.Equal(named.Destroyed, again.Notice!.Destroyed);
     }
 
     /// <summary>The winner is the one side left after an elimination, and nothing else gives one.</summary>

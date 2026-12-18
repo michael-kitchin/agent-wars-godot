@@ -63,7 +63,7 @@ The tab shows no path, because the folder's path holds the player's user name, a
 
 ## States
 
-Closed and open. The values last in `user://settings.cfg`: `[display] relief, window`, `[camera] rotation, rotation_speed`, `[sound] ready_chime, end_chime, volume`.
+Closed and open. The values last in `user://settings.cfg`: `[display] relief, window`, `[camera] rotation, rotation_speed`, `[sound] ready_chime, end_chime, volume`. The same file holds the game menu's Offer tactical battles as `[battles] offer` ([game-menu.md](game-menu.md)).
 
 ## Invariants
 
@@ -85,6 +85,7 @@ Every player has their own file. Nothing is shared.
 
 ## Known Deviations
 
+- **AI-only battles and Beat limit are read-only during a match,** by the user's decision. The reference lets its player change them.
 - **The Electron game has no About tab.** Board 13 shows one, and its rows are the user's choice.
 - **The Electron game has no This computer tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
 - **Only the host seat changes options.** The reference has one human, who does. With several humans the options hold for everyone, so every other player sees them locked, with a note that names the host seat ([../multiplayer-v1.md](../multiplayer-v1.md)). The observer of a match with no human counts as the host.

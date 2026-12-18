@@ -134,16 +134,17 @@ internal sealed partial class ChatHistoryView : ScrollContainer
         HFlowContainer flow = FlagWords.Flow();
         FlagWords.AddSide(flow, row.FromSeat.Number, row.FromName, row.IsOwn);
         FlagWords.AddWords(flow, ChatTexts.Arrow, row.IsOwn, false);
+        string mark = row.InBattle ? ChatTexts.BattleMark : string.Empty;
         if (row.ToSeat is { } to)
         {
             FlagWords.AddSide(flow, to.Number, row.ToName, row.IsOwn);
+            FlagWords.AddWords(flow, mark + ": " + row.Text, row.IsOwn, false);
         }
         else
         {
-            FlagWords.AddWords(flow, row.ToName + ":", row.IsOwn, false);
+            FlagWords.AddWords(flow, row.ToName + mark + ": " + row.Text, row.IsOwn, false);
         }
 
-        FlagWords.AddWords(flow, (row.ToSeat is null ? " " : ": ") + row.Text, row.IsOwn, false);
         if (row.OriginalText is { } original)
         {
             flow.SetTip(original);

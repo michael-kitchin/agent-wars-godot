@@ -36,7 +36,7 @@ Empty group, group with rows, and row selected.
 
 ## Strategic and Tactical Differences
 
-Strategic only.
+In a battle that the player fights, the tab lists the battle's own orders in the same four groups, with the codes of the battle's cells. Cancelling works as on the world map, and is off from the press of Ready until the next beat. The world map's orders come back when the battle closes.
 
 ## Several Humans
 
@@ -51,6 +51,7 @@ Only this seat's orders are listed.
 
 ## Known Deviations
 
+None.
 
 ## Open Questions
 

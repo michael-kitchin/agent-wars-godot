@@ -70,8 +70,10 @@ public sealed class BattleUnitBoard : IUnitBoard
         for (int index = 0; index < view.Units.Length; index++)
         {
             BattleUnitView row = view.Units[index];
-            units.Add(new BoardUnit(StandIn(row.Id), row.Owner, row.Cell, index)
+            UnitId standIn = StandIn(row.Id);
+            units.Add(new BoardUnit(standIn, row.Owner, row.Cell, index)
             {
+                Label = Planning.BattleNames.Of(standIn),
                 IsMercenary = row.IsMercenary,
                 Carrier = row.EmbarkedOn is null ? null : StandIn(row.EmbarkedOn),
             });

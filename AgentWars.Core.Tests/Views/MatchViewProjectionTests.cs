@@ -243,6 +243,23 @@ public sealed class MatchViewProjectionTests
         Assert.DoesNotContain("Sevastopol", row, StringComparison.Ordinal);
     }
 
+    /// <summary>A seat's view says whether it fought a battle this turn, and no other seat's view does.</summary>
+    /// <remarks>
+    /// <para>Purpose: The marker of a battle must go away for a seat that has had its one battle of the turn.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: True for the seat that fought, false in every other seat's view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AViewSaysWhetherTheSeatFoughtThisTurn()
+    {
+        MatchState state = Start(3, SeatKind.Human, fog: false) with { FoughtThisTurn = [new SeatId(1)] };
+
+        Assert.True(MatchViewProjection.For(FogFixture.Map, state, new SeatId(1)).Own.FoughtThisTurn);
+        Assert.False(MatchViewProjection.For(FogFixture.Map, state, new SeatId(2)).Own.FoughtThisTurn);
+        Assert.False(MatchViewProjection.For(FogFixture.Map, state with { FoughtThisTurn = [] }, new SeatId(1)).Own.FoughtThisTurn);
+    }
+
     /// <summary>City counts show with a turn limit and once a match has ended, and not otherwise.</summary>
     /// <remarks>
     /// <para>Purpose: The counts are public in a match with a limit and in any finished match, and absent while a match without a limit goes on.</para>

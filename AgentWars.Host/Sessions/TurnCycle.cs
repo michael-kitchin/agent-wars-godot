@@ -286,6 +286,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return moved;
         }
 
+        SeatId[] humansWithPlan = [.. battles.Parties.Where(seat => !IsAi(seat) && battles.HasPlan(seat))];
         int beat = parts.Match.State.Battle?.Beat ?? 0;
         StepKey beatKey = StepKey.Of(parts.Match.State);
         var plans = battles.Plans;
@@ -302,6 +303,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             parts.Keeper.KeepStep();
         }
         SendViews();
+        BeatRefusals.Send(parts.Claims, battles, humansWithPlan, step);
         return true;
     }
 

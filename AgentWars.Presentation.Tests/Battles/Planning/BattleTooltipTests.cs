@@ -1,0 +1,129 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Briefing;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Losses;
+using AgentWars.Core.Maps;
+using AgentWars.Core.State;
+using AgentWars.Core.Units;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Battles.Planning;
+using AgentWars.Presentation.Orders;
+using AgentWars.Presentation.Tests.Surface;
+using AgentWars.Presentation.Tooltips;
+
+namespace AgentWars.Presentation.Tests.Battles.Planning;
+
+/// <summary>Tests the tooltips of a hex in a battle and of the order a double-click would give.</summary>
+/// <remarks>
+/// <para>Purpose: Hovering must tell what the reference tells, and the odds of a shot must be the ones an AI commander reads for the same shot.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: All tests pass.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+[Collection(LoadedMapsGroup.Name)]
+public sealed class BattleTooltipTests(MapFixture maps)
+{
+    private static string TextOf(TipText tip) => string.Join("\n", tip.Lines.Select(line => string.Concat(line.Select(run => run.Text))));
+
+    private static ImmutableArray<UnitId> Standing(params SubUnit[] units) => [.. units.Select(unit => TacticalLossIds.Encode(unit.Id))];
+
+    private BattlePlanning Open(bool port = false) => PlanningBattles.Rebuild(maps.Map("western_europe"), PlanningBattles.Start(maps.Map("western_europe"), false, port));
+
+    /// <summary>A hex tip has the code, Terrain and no Control, Production or Tech, and a lone token adds its bonuses.</summary>
+    [Fact]
+    public void AHexTipHasItsCodeAndTerrainAndALoneTokenAddsBonuses()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        HexCell empty = PlanningBattles.Rebuild(map, state).Context.Cells.First(cell => state.Battle!.SubUnits.All(other => other.Cell != cell));
+        SubUnit lone = state.Battle!.SubUnits.First(row => row.Owner == Owner.Of(PlanningBattles.One) && row.Type == UnitType.Infantry);
+        Battle spread = state.Battle with { SubUnits = [.. state.Battle!.SubUnits.Select(row => row.Id == lone.Id ? row with { Cell = empty } : row)] };
+        BattlePlanning planning = PlanningBattles.Rebuild(map, state with { Battle = spread });
+        HexCell bare = planning.Context.Cells.First(cell => planning.Battle.SubUnits.All(other => other.Cell != cell));
+
+        string plain = TextOf(BattleHexTooltip.Build(planning, bare)!);
+        string token = TextOf(BattleHexTooltip.Build(planning, empty,
+            _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null)))!);
+
+        Assert.StartsWith($"({HexCodes.For(map)[planning.Battle.Hex]}.{planning.Context.Area.TryCode(bare)})", plain, StringComparison.Ordinal);
+        Assert.Contains("Terrain:", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("Control", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("Production", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tech", plain, StringComparison.Ordinal);
+        Assert.Contains("Unit: Test Unit", token, StringComparison.Ordinal);
+        Assert.Contains("Bonuses:", token, StringComparison.Ordinal);
+        Assert.Null(BattleHexTooltip.Build(planning, HexGrid.Disk(planning.Battle.Hex, 12).First(cell => !planning.Context.Area.Contains(cell))));
+    }
+
+    /// <summary>Urban, Rubble and a fortification belong to the Terrain line, and Features names Airport, Seaport, Road and Rail, as the reference does.</summary>
+    [Fact]
+    public void FeaturesNameRoadsAndTheTerrainLineHoldsTheUrbanVariants()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        AgentWars.Core.Views.BattleView view = BattleViews.For(map, state, PlanningBattles.One)!.View!;
+        ImmutableArray<UnitBirth> births = [];
+        BattleCellView first = view.Cells[0];
+        BattleCellView second = view.Cells[1];
+        ImmutableArray<bool> sides = [true, false, false, false, false, false];
+        AgentWars.Core.Views.BattleView changed = view with
+        {
+            Cells =
+            [
+                first with { Urban = true, Airport = true, Road = sides },
+                second with { Rubble = true, Urban = true, Seaport = true },
+                .. view.Cells.Skip(2),
+            ],
+        };
+        BattlePlanning planning = BattlePlanning.From(map, MatchViewProjection.For(map, state, PlanningBattles.One), changed, births, PlanningBattles.One);
+
+        string urban = TextOf(BattleHexTooltip.Build(planning, first.Cell)!);
+        string rubble = TextOf(BattleHexTooltip.Build(planning, second.Cell)!);
+
+        Assert.Contains("Features: Airport, Road", urban, StringComparison.Ordinal);
+        Assert.Contains("Effects: All Range, All Movement, Ground & Naval Cover", urban, StringComparison.Ordinal);
+        Assert.Matches(@"Terrain: \w+, Urban", urban);
+        Assert.Contains("Features: Seaport", rubble, StringComparison.Ordinal);
+        Assert.Matches(@"Terrain: \w+, Rubble", rubble);
+        Assert.DoesNotContain("Urban", rubble, StringComparison.Ordinal);
+        Assert.Contains("Effects: All Movement, All Range, Ground & Naval Cover", rubble, StringComparison.Ordinal);
+    }
+
+    /// <summary>A shot in range shows the enemy roster and the odds an AI commander reads, and one out of range is blocked.</summary>
+    [Fact]
+    public void AShotShowsTheRosterAndTheSameOddsAnAiReads()
+    {
+        BattlePlanning planning = Open();
+        SubUnit unit = planning.Own.First(row => row.Type == UnitType.Infantry);
+        HexCell[] enemyCells = [.. planning.Battle.SubUnits.Where(other => other.Owner != planning.Player).Select(other => other.Cell).Distinct().OrderBy(cell => HexLines.Distance(unit.Cell, cell) ?? 0)];
+        PlanRequest Shot(HexCell target) => new() { Selection = Standing(unit), Target = target, Mode = AimMode.Ranged };
+
+        OrderTip near = BattleOrderTips.Build(planning, BattleDrafts.Empty, Shot(enemyCells[0]), _ => "Foe")!;
+        OrderTip far = BattleOrderTips.Build(planning, BattleDrafts.Empty, Shot(enemyCells[^1]), _ => "Foe")!;
+        string expected = new BattleOdds(new AgentWars.Core.Battles.Tools.BattleView(planning.Context, PlanningBattles.One)).Resolve("ranged", [unit.Id.ToString()], enemyCells[0]);
+
+        Assert.False(near.Transient);
+        Assert.Contains("Foe:", TextOf(near.Text), StringComparison.Ordinal);
+        Assert.Contains(expected, TextOf(near.Text), StringComparison.Ordinal);
+        Assert.True(far.Transient);
+        Assert.StartsWith("Blocked:", TextOf(far.Text), StringComparison.Ordinal);
+        Assert.Contains("Range", TextOf(far.Text), StringComparison.Ordinal);
+    }
+
+    /// <summary>No selection gives no tip, and every refused drop reads "Cannot strike here".</summary>
+    [Fact]
+    public void ARefusedDropIsCannotStrikeHereAndNoSelectionGivesNothing()
+    {
+        BattlePlanning planning = Open(port: true);
+        SubUnit air = planning.Own.First(row => row.Type == UnitType.Air);
+        HexCell cell = planning.Context.Cells.First(candidate => candidate != air.Cell);
+
+        OrderTip drop = BattleOrderTips.Build(planning, BattleDrafts.Empty, new PlanRequest { Selection = Standing(air), Target = cell, Mode = AimMode.Drop }, _ => "Foe")!;
+        OrderTip? none = BattleOrderTips.Build(planning, BattleDrafts.Empty, new PlanRequest { Selection = [], Target = cell }, _ => "Foe");
+
+        Assert.Contains(BattleOrderTips.CannotStrikeHere, TextOf(drop.Text), StringComparison.Ordinal);
+        Assert.True(drop.Transient);
+        Assert.Null(none);
+    }
+}

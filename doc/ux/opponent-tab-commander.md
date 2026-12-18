@@ -73,7 +73,7 @@ The tab is shown while the console's Command tab is selected and the console is 
 
 ## Strategic and Tactical Differences
 
-None. The client has no battle screen before G5.
+None. The tab shows the world match's commanders, and a tactical consultation adds no line to it.
 
 ## Several Humans
 

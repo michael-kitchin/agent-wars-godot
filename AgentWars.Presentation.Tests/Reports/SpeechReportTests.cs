@@ -266,4 +266,32 @@ public sealed class SpeechReportTests
 
         Assert.Equal("Borea\nStrategy: Hold", report.AsText());
     }
+
+    /// <summary>A turn and two beats of one commander give three entries, and a line of the same beat replaces its own entry only.</summary>
+    [Fact]
+    public void ATurnAndTwoBeatsGiveThreeEntriesAndACommandersLineReplacesItsOwn()
+    {
+        ReportLog log = ReportLog.Empty
+            .FileSpeech("T4", Said(2, "plan"), 4, null)
+            .FileSpeech("B1", Said(2, "one"), 4, null, "tb#1")
+            .FileSpeech("B2", Said(2, "two"), 4, null, "tb#2")
+            .FileSpeech("B2", Said(2, "two again"), 4, null, "tb#2");
+
+        Assert.Equal(["B2", "B1", "T4"], log.Entries.Select(entry => entry.Tag));
+        Assert.Equal(ReportLog.BeatTag(2), log.Entries[0].Tag);
+        Assert.Contains("two again", log.Entries[0].Speech!.AsText(), StringComparison.Ordinal);
+    }
+
+    /// <summary>Two battles of one turn that both reach beat 2 keep an entry each, and an unknown battle has its own entry.</summary>
+    [Fact]
+    public void TwoBattlesOfOneTurnKeepAnEntryEachAndAnUnknownBattleHasItsOwn()
+    {
+        ReportLog log = ReportLog.Empty
+            .FileSpeech("B2", Said(2, "first"), 4, null, "a#2")
+            .FileSpeech("B2", Said(2, "second"), 4, null, "b#2")
+            .FileSpeech("T4", Said(2, "unknown"), 4, null, "?")
+            .FileSpeech("T4", Said(2, "turn"), 4, null);
+
+        Assert.Equal(4, log.Entries.Length);
+    }
 }

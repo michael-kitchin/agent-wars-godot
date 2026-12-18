@@ -1,0 +1,168 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Fire;
+using AgentWars.Core.Bonuses;
+using AgentWars.Core.Briefings;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Terrain;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Tooltips;
+
+namespace AgentWars.Presentation.Battles.Planning;
+
+/// <summary>Builds the tooltip of a hex inside a battle.</summary>
+/// <remarks>
+/// <para>Purpose: Names the cell with the code of the battle's hex and its own, as in <c>(E8.AB)</c>, then Features (Airport, Seaport, Road, Rail), Terrain (with Urban, Rubble or Fortified urban after the kind), Weather and Effects. A hex that holds exactly one unit adds that unit's Unit, DOB and Mercenary lines and its Bonuses. A battle's hex has no Control, Production or Tech line.</para>
+/// <para>When to use: When the pointer rests on a hex of the battle and no order tip replaces it.</para>
+/// <para>Expected outcome: The tip, or null when the hex is outside the battle.</para>
+/// <para>Exceptions: <see cref="ArgumentNullException"/> for a null planning.</para>
+/// </remarks>
+public static class BattleHexTooltip
+{
+    /// <summary>Builds the tip of one hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: One place for the order and wording of the lines.</para>
+    /// <para>When to use: Each time the hovered hex or the battle changes.</para>
+    /// <para>Expected outcome: A tip with a heading line and the lines that apply.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="planning">The battle as the rules see it.</param>
+    /// <param name="cell">The hovered hex.</param>
+    /// <param name="identityOf">Gives the Unit, DOB and Mercenary lines and the birth facts of a unit's tip, or null when the unit has none.</param>
+    public static TipText? Build(BattlePlanning planning, HexCell cell, Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? identityOf = null)
+    {
+        ArgumentNullException.ThrowIfNull(planning);
+        if (!planning.Context.Area.Contains(cell))
+        {
+            return null;
+        }
+
+        BattleCellView? row = planning.View.Cells.FirstOrDefault(candidate => candidate.Cell == cell);
+        TerrainKind kind = planning.Context.Terrain.KindAt(cell);
+        List<ImmutableArray<TipRun>> lines =
+        [
+            [new TipRun($"({MapCodes.For(planning.Context.Map).TryCode(planning.Battle.Hex) ?? "?"}.{planning.Context.Area.TryCode(cell) ?? "?"})", TipRunStyle.Bold)],
+        ];
+        List<string> features = [];
+        if (row is not null)
+        {
+            AddFeature(features, row.Airport, "Airport");
+            AddFeature(features, row.Seaport, "Seaport");
+            AddFeature(features, HasLine(row.Road), "Road");
+            AddFeature(features, HasLine(row.Rail), "Rail");
+        }
+
+        if (features.Count > 0)
+        {
+            lines.Add(HexTooltipLine.Labeled("Features", string.Join(", ", features)));
+        }
+
+        lines.Add(HexTooltipLine.Labeled("Terrain", HexTooltipLine.Joined(TerrainGroups(kind, row))));
+        if (planning.Battle.WeatherLevel != BonusLevel.Off && planning.Battle.Weather is { } weather)
+        {
+            lines.Add(HexTooltipLine.Labeled("Weather", [new TipRun(weather.ToString(), Icon: HexTooltipTerrain.WeatherIcon(weather))]));
+        }
+
+        if (EffectsOf(planning, cell, row) is { } effects)
+        {
+            lines.Add(effects);
+        }
+
+        TipText hex = HexTooltipLine.Stack(lines);
+        SubUnit[] here = [.. planning.Battle.SubUnits.Where(unit => unit.Cell == cell && unit.EmbarkedOn is null)];
+        if (here.Length == 1 && identityOf?.Invoke(here[0]) is { } token
+            && BonusesTip.Describe(token.Birth, planning.Context.State.Settings.Bonuses, token.Identity) is { } bonuses)
+        {
+            return new TipText([.. hex.Lines, [new TipRun(string.Empty, TipRunStyle.SectionGap)], .. bonuses.Lines]);
+        }
+
+        return hex;
+    }
+
+    /// <summary>Gives the items of the Terrain line: the kind, then one variant of the cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference keeps Urban, Rubble and Fortified on the Terrain line and not on Features. Rubble wins over a fortification, which wins over Urban.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The kind with its chip, and the variant with its swatch when the cell has one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The terrain kind.</param>
+    /// <param name="row">The cell's row, or null.</param>
+    private static IEnumerable<IEnumerable<TipRun>> TerrainGroups(TerrainKind kind, BattleCellView? row)
+    {
+        yield return [new TipRun(TerrainWord(kind), Icon: HexTooltipTerrain.Swatch(kind))];
+        if (row is null)
+        {
+            yield break;
+        }
+
+        if (row.Rubble)
+        {
+            yield return [new TipRun("Rubble", Icon: TipIcon.SwatchRubble)];
+        }
+        else if (row.Fortified is not null)
+        {
+            yield return [new TipRun("Fortified urban", Icon: TipIcon.SwatchUrban)];
+        }
+        else if (row.Urban)
+        {
+            yield return [new TipRun("Urban", Icon: TipIcon.SwatchUrban)];
+        }
+    }
+
+    /// <summary>Names a terrain kind as the reference does.</summary>
+    /// <param name="kind">The kind.</param>
+    internal static string TerrainWord(TerrainKind kind)
+    {
+        string name = TerrainKindNames.Of(kind);
+        return string.Concat(char.ToUpperInvariant(name[0]).ToString(), name.AsSpan(1));
+    }
+
+    /// <summary>Gives the Effects line of a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: What the ground does to movement and range, then the cover that the hex gives to a surface and an air target, as in the reference.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The line, or null when the hex has no effect.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="planning">The battle.</param>
+    /// <param name="cell">The hex.</param>
+    /// <param name="row">The cell's row, or null.</param>
+    private static ImmutableArray<TipRun>? EffectsOf(BattlePlanning planning, HexCell cell, BattleCellView? row)
+    {
+        var ground = new BattleGround(planning.Context.Terrain.KindAt(cell), row?.Urban == true, row?.Rubble == true, row is not null && (HasLine(row.Road) || HasLine(row.Rail)));
+        TerrainCoverPair pair = TerrainCoverRules.PairFor(BattleCover.PlaceOf(planning.Context.Terrain, cell));
+        List<IEnumerable<TipRun>> clauses = [.. BattleTerrainEffects.Clauses(ground).Select(clause => new[] { clause })];
+        AddCover(clauses, pair.Surface, "Ground & Naval Cover");
+        AddCover(clauses, pair.Air, "Air Cover");
+        return clauses.Count == 0 ? null : HexTooltipLine.Labeled("Effects", HexTooltipLine.Joined(clauses));
+    }
+
+    /// <summary>Adds a cover clause with its arrow.</summary>
+    /// <param name="clauses">The clauses.</param>
+    /// <param name="value">The cover value.</param>
+    /// <param name="label">The clause's label.</param>
+    private static void AddCover(List<IEnumerable<TipRun>> clauses, int value, string label)
+    {
+        if (value > 0)
+        {
+            clauses.Add([new TipRun(label, Icon: value >= 2 ? TipIcon.DoubleUp : TipIcon.Up)]);
+        }
+    }
+
+    /// <summary>Tells whether a road or a railway touches a cell.</summary>
+    /// <param name="sides">The sides that the line crosses, which can be missing.</param>
+    private static bool HasLine(ImmutableArray<bool> sides) => !sides.IsDefaultOrEmpty && sides.Any(side => side);
+
+    /// <summary>Adds a feature name when it applies.</summary>
+    /// <param name="features">The names.</param>
+    /// <param name="applies">Whether it applies.</param>
+    /// <param name="name">The name.</param>
+    private static void AddFeature(List<string> features, bool applies, string name)
+    {
+        if (applies)
+        {
+            features.Add(name);
+        }
+    }
+}

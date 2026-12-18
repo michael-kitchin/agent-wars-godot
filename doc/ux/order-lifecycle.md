@@ -82,7 +82,9 @@ A refused order shows its reason in the map toast, marked as an error. The reaso
 
 ## Strategic and Tactical Differences
 
-Only strategic orders are built. Loading and unloading cargo are not drafts: a cargo slot edit from the stack callout's Transport tab applies at once, and a refusal shows as the toast of any other edit.
+Loading and unloading cargo are not drafts: a cargo slot edit from the stack callout's Transport tab applies at once, and a refusal shows as the toast of any other edit. This holds in a battle too.
+
+In a battle that the player fights, orders are drafted on the battle's map and sent with the beat's Ready. They leave the Orders tab when the beat starts to play. A march that needs more beats goes on as an order that the player can cancel, as long as its unit is still in the battle. See [tactical-battle-controls.md](tactical-battle-controls.md).
 
 ## Several Humans
 
@@ -99,7 +101,6 @@ Another human's orders and drafts are never drawn. Un-ready is the only way to c
 
 - **Boarding orders.** A unit is loaded from the Transport tab of the stack callout, not by a boarding order. The client sends no boarding order.
 - **Build queues** are not drafts: each change from the build popup applies at once ([build-popup.md](build-popup.md)). Hire orders are not drafts either: a hire order is placed and removed at once from the hire panel, and the host takes its credits when it is placed and gives them back when it is removed.
-- **Tactical orders and beats** come with the battle milestone (G5).
 
 ## Open Questions
 

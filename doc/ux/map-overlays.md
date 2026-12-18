@@ -63,7 +63,9 @@ None. The map surface receives the pointer. See [input-map.md](input-map.md).
 
 ## Strategic and Tactical Differences
 
-Only strategic overlays are built.
+A battle that the player fights draws the same overlays on its own map: the lines of the orders, the hover preview, the reach outline while aiming, and the mark on a cell that a march cannot reach.
+
+A march shows a solid line for this beat and a dashed one, along the planned way, for the beats after it. Units of one stack that march to different cells each show their own line.
 
 ## Several Humans
 
@@ -83,7 +85,7 @@ Only this seat's drafts and orders are drawn. Enemy fire from a hidden hex draws
 - **Flowing lines.** The reference's lines are still. A march line's dashes flow toward the target at 1.5 world units a second, half the reach outline's speed, and its solid part and a ferry's carry a pale band, 1.2 units long every 6, that flows the same way. Electron shows each order as one static stroke, and the flow shows at a glance which lines are live orders and which direction they run. Hover previews, ranged attacks and playback shots stay still. `effects-off=routeflow` stops the new flow.
 - **Arcs.** Electron draws flights, strikes and missiles as flat lines on a flat map. On the raised map a line along the ground would hide behind hills and look like a march, so these lines rise in an arc, and their coins follow it during playback. An air unit's glide in the movement stage stays on the ground, because playback draws no line for it.
 - **Marks.** The lightning bolt and the X are pictures that face the camera, 0.36 and 0.42 of a hex wide, where the reference's are 35.2 and 41.6 px at every zoom.
-- **Later milestones.** The march path of a battle comes with the battle milestone (G5). The city, airport and seaport marks and the city names are drawn with the map surface ([map-surface.md](map-surface.md)). Sight cue lines are the first stage of a turn's playback ([resolution-playback.md](resolution-playback.md)).
+- **Later milestones.** The city, airport and seaport marks and the city names are drawn with the map surface ([map-surface.md](map-surface.md)). Sight cue lines are the first stage of a turn's playback ([resolution-playback.md](resolution-playback.md)).
 
 ## Open Questions
 

@@ -39,7 +39,13 @@ Folded or unfolded with another tab, and the tab showing. The log lasts the matc
 
 ## Strategic and Tactical Differences
 
-Strategic only. The client has no battle screen before G5.
+A battle adds entries with the tag "B" and the beat, such as "B2", in place of the turn:
+
+- **Each beat's losses by cause,** as a turn report, for a player who fights. A beat without losses adds none.
+- **The battle summary,** as a notice, when the player's battle ends ([tactical-battle-controls.md](tactical-battle-controls.md)).
+- **What a commander wrote in a battle between two AI sides,** as a message, one entry for each commander and beat. An AI commander writes nothing in a battle against a human. The client knows the beat only while the battle is open, so after a load, or when an observer changes the side, the battle messages written earlier show with the turn's tag, one entry for each commander and turn.
+
+The next turn report names the strategic units that the battle destroyed: "{units} destroyed in battle."
 
 ## Several Humans
 
@@ -56,7 +62,7 @@ Each client has its own log, made from its own seat's view. The filter lists eve
 
 - **No side flags.** The reference puts a flag with the side's number before an opponent's name in a section title and in a hex sentence. Here the name is plain text, because a name in a line of text cannot hold a control, and the title already carries it.
 - **Hex sentences name only what the viewer lost.** A seat's report says who took the hexes that seat lost, but not who held the hexes it gained, and not what the other sides traded. The reference lists every change that the viewer could see. The report was not widened for this.
-- **No destroyed-in-battle line,** because the client has no battle screen before G5.
+- **A battle dropped before it opened adds no destroyed-in-battle line,** because the client never showed it.
 - **Messages are the commanders' words only.** A Message entry holds what one commander said in one turn, as the reference's `messageReportBody` draws it: the sender with its number flag and name, the broadcast in italics after the megaphone, one `To {name}: {text}` line for each message in side order (`You` for the viewer, with no flag), and the strategy note, muted, with the commander's model at the right of the head. Side codes in the texts are replaced by names, and a replaced text has its original as a tooltip. The entry keeps the names in use when it was filed. Later words of the same commander and turn update the entry, which moves to the top and counts once as unread; the same words again, as after a restart of the feed, change nothing. A reason for silence makes no entry. The filter finds the entries by their sender. Messages between humans show in the chat panel.
 - **One toast for a turn and a knockout.** The reference shows the knockout notice as a second toast that replaces the summary. Here both are on one toast, so the summary is not hidden at once. The entries are separate, as in the reference.
 - **Neutral hexes.** Strikes on hexes that nobody holds are one sentence, and strikes on hexes that Neutral holds are another, where the reference joins them.

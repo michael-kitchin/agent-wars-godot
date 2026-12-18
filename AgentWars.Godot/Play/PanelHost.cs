@@ -5,6 +5,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
+using AgentWars.Presentation.Battles.Planning;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
@@ -36,7 +37,7 @@ internal sealed record PanelContext
     public required UnitFlags Atlas { get; init; }
 
     /// <summary>The map input that holds the selection.</summary>
-    public required MapInput Input { get; init; }
+    public required PlayTheater Input { get; init; }
 
     /// <summary>Whether a playback is on the map.</summary>
     public required bool Playing { get; init; }
@@ -60,6 +61,9 @@ internal sealed class PanelHost
     /// <summary>Gives the facts to draw, or null before the first view.</summary>
     private readonly Func<PanelContext?> _context;
 
+    /// <summary>The theater that says which map the panel belongs to, set once by <see cref="Attach"/>.</summary>
+    private PlayTheater? _theater;
+
     /// <summary>The view that <see cref="_tipContext"/> was made from.</summary>
     private MatchView? _tipView;
 
@@ -74,6 +78,9 @@ internal sealed class PanelHost
 
     /// <summary>The drafts last given.</summary>
     private OrderDrafts _drafts = OrderDrafts.Empty;
+
+    /// <summary>Whether the order rows last marked belong to a battle.</summary>
+    private bool _rowsOfBattle;
 
     /// <summary>The order rows last shown.</summary>
     private ImmutableArray<ImmutableArray<OrderRow>> _groups = [];
@@ -94,7 +101,7 @@ internal sealed class PanelHost
         _console = console;
         _context = context;
         _panel.DismissPressed += OnDismissPressed;
-        _panel.OrderCancelRequested += unit => OrderCancelled?.Invoke(unit, _drafts.Has(unit));
+        _panel.OrderCancelRequested += unit => OrderCancelled?.Invoke(unit, _theater?.InBattle == true || _drafts.Has(unit));
     }
 
     /// <summary>Raised when a cancel control of the selection panel is pressed.</summary>
@@ -167,12 +174,22 @@ internal sealed class PanelHost
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="input">The map input.</param>
-    public void Attach(MapInput input)
+    public void Attach(PlayTheater input)
     {
+        _theater = input;
         input.Changed += RefreshPanel;
         input.Changed += RefreshOrderSelection;
+        input.Changed += MarkBattleRows;
         _panel.CloseRequested += input.Clear;
         _panel.AimPressed += input.ToggleAim;
+    }
+
+    /// <summary>Marks the order rows for a new layout on each change of a battle, and on the change that leaves it.</summary>
+    private void MarkBattleRows()
+    {
+        bool inBattle = _theater?.InBattle == true;
+        RowsDirty |= inBattle || _rowsOfBattle;
+        _rowsOfBattle = inBattle;
     }
 
     /// <summary>Forgets a Dismiss that waits, for a new view or a refusal.</summary>
@@ -199,12 +216,12 @@ internal sealed class PanelHost
     /// <param name="view">The view on screen.</param>
     /// <param name="atlas">The index of the flag picture.</param>
     /// <param name="input">The map input, or null.</param>
-    public void ShowRows(GameMap map, MatchView view, FlagAtlas atlas, MapInput? input)
+    public void ShowRows(GameMap map, MatchView view, FlagAtlas atlas, PlayTheater? input)
     {
         if (RowsDirty || _groups.IsDefault)
         {
             RowsDirty = false;
-            _groups = OrderRows.Of(map, view, _drafts);
+            _groups = input?.Battle is { } face ? BattleOrderRows.Of(face.Planning, face.Drafts) : OrderRows.Of(map, view, _drafts);
             _console.Orders.Show(_groups, atlas, input?.Selection ?? UnitSelection.Empty);
         }
     }
@@ -238,7 +255,7 @@ internal sealed class PanelHost
             return;
         }
 
-        SelectionPanelModel? model = SelectionPanelModel.Create(new SelectionPanelInput
+        SelectionPanelModel? model = context.Input.Battle is { } face ? BattleModel(face, context) : SelectionPanelModel.Create(new SelectionPanelInput
         {
             Map = context.Map,
             View = context.View,
@@ -259,6 +276,26 @@ internal sealed class PanelHost
 
         _panel.Show(model, context.Atlas, context.Input.Aim, _dismissSent);
     }
+
+    /// <summary>Makes the panel's model for a battle that the player fights.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle's selection panel reads the battle as the rules see it, never the world's view.</para>
+    /// <para>When to use: When the theater is in a battle.</para>
+    /// <para>Expected outcome: The model, or null when nothing is selected or picked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="face">The battle.</param>
+    /// <param name="context">The facts of the world, for the selection and aim.</param>
+    private static SelectionPanelModel? BattleModel(BattleFace face, PanelContext context) =>
+        SelectionPanelModel.ForBattle(new BattleSelectionInput
+        {
+            Planning = face.Planning,
+            Board = face.Board,
+            Selection = context.Input.Selection,
+            Drafts = face.Drafts,
+            Aim = context.Input.Aim,
+            PlaybackRunning = face.Playing,
+        });
 
     /// <summary>Gives the facts that hex tooltips read, for the view on screen.</summary>
     /// <remarks>

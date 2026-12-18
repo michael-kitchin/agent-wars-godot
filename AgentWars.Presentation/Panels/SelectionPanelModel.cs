@@ -6,6 +6,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Presentation.Battles.Planning;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Tooltips;
@@ -237,6 +238,55 @@ public sealed class SelectionPanelModel
             Support = Selection.AimButton.Support(types),
             Drop = Selection.AimButton.Drop([.. selected.Select(unit => (unit.Type, input.Board.PileAt(unit.Cell)?.Units.Any(other => other.Carrier == unit.Id) ?? false))]),
             ShowsStrikeTargets = strike,
+            AimOn = input.Aim != AimMode.None,
+        };
+    }
+
+    /// <summary>Builds the model of a selection inside a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same panel as the world map's, with the battle's own hex codes ("(E8.K3)"), each row's order or "No orders", the battle's aim buttons and no Dismiss.</para>
+    /// <para>When to use: When the selection, the battle, the drafts or the aim changes in a battle.</para>
+    /// <para>Expected outcome: The model, or null when none of the selected units is on the battle's board.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The facts.</param>
+    public static SelectionPanelModel? ForBattle(BattleSelectionInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        Dictionary<UnitId, BoardUnit> byId = input.Board.Piles.SelectMany(pile => pile.Units).ToDictionary(unit => unit.Id);
+        BoardUnit[] selected = [.. input.Selection.Units.Where(byId.ContainsKey).Select(id => byId[id])];
+        if (selected.Length == 0)
+        {
+            return null;
+        }
+
+        HexCell cell = selected[0].Cell;
+        int here = selected.Count(unit => unit.Cell == cell);
+        int selectableHere = input.Board.PileAt(cell)?.Units.Count(unit => unit.Owner.Seat == input.Board.Viewer && unit.Carrier is null) ?? here;
+        Dictionary<UnitId, string> orders = [];
+        foreach (OrderRow row in BattleOrderRows.Of(input.Planning, input.Drafts).SelectMany(rows => rows))
+        {
+            orders.TryAdd(row.Unit, row.Detail);
+        }
+
+        string CodeOf(HexCell at) => input.Planning.Context.Area.TryCode(at) ?? "?";
+        UnitType[] types = [.. selected.Select(unit => unit.Type)];
+        ImmutableArray<PanelChip> chips = input.Planning.View.Cells.FirstOrDefault(row => row.Cell == cell) is { } cellRow
+            ? [new PanelChip("terrain", cellRow.Terrain.ToString(), HexTooltipTerrain.Swatch(cellRow.Terrain))]
+            : [];
+        return new SelectionPanelModel
+        {
+            HexCode = CodeOf(cell),
+            Cell = cell,
+            CountText = selected.Length == 1 ? null : string.Create(CultureInfo.InvariantCulture, $"{here} selected of {Math.Max(selectableHere, here)}"),
+            OnlyUnit = selected.Length == 1 ? selected[0] : null,
+            ElsewhereText = selected.Count(unit => unit.Cell != cell) is var elsewhere and > 0 ? string.Create(CultureInfo.InvariantCulture, $"+{elsewhere} elsewhere") : null,
+            Hint = HintFor(input.PlaybackRunning, input.Aim != AimMode.None, types),
+            Chips = chips,
+            Rows = [.. selected.Select(unit => new SelectionPanelRow(unit, unit.Cell == cell ? null : CodeOf(unit.Cell), orders.GetValueOrDefault(unit.Id, "No orders"), orders.ContainsKey(unit.Id), DismissStep.None))],
+            Support = Selection.AimButton.InBattle(types),
+            Drop = Selection.AimButton.Drop([.. selected.Select(unit => (unit.Type, input.Board.PileAt(unit.Cell)?.Units.Any(other => other.Carrier == unit.Id) ?? false))]),
+            ShowsStrikeTargets = input.Aim == AimMode.Strike,
             AimOn = input.Aim != AimMode.None,
         };
     }

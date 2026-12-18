@@ -117,6 +117,16 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         return [.. hexes.Select(hex => _paused!.Candidates.FirstOrDefault(row => row.Cell == hex)).OfType<MeleeCandidate>()];
     }
 
+    /// <summary>The seat's rows of the offer that waits, eligible or not.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host tell the chooser which contested hexes can only be resolved on the world map.</para>
+    /// <para>When to use: To announce an offer.</para>
+    /// <para>Expected outcome: Every contested hex the seat sees, in candidate order. Empty when no offer is open or the seat has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The human seat.</param>
+    internal ImmutableArray<OfferRow> RowsFor(SeatId seat) => OffersOpen ? _offers.Seats.FirstOrDefault(offer => offer.Seat == seat)?.Rows ?? [] : [];
+
     /// <summary>Sets whether a seat is offered tactical battles.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the reference's "Offer tactical battles" preference as a setting of the seat.</para>
@@ -231,14 +241,23 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
             BattleLog.Ended(finishing);
         }
 
+        BattleId? endingId = match.State.Battle?.Id;
         BattleEnd ended = BattleSession.End(map, match.State, mode);
-        _plans.Clear();
-        _exiting.Clear();
-        ObserverReady = false;
+        LastEnd = endingId is { } id ? (id, ended.Destroyed) : LastEnd;
+        Reshaped();
         match.Adopt(ended.State);
         _queue.StartNext();
         return ended;
     }
+
+    /// <summary>The battle that ended last, with the strategic units it destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The broadcast tells each client which units the battle destroyed, whether it ended with a beat or was left at once.</para>
+    /// <para>When to use: After <see cref="End"/>.</para>
+    /// <para>Expected outcome: Null until a battle has ended. After a load it is null too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal (BattleId Battle, ImmutableArray<DestroyedBattleParent> Destroyed)? LastEnd { get; private set; }
 
     /// <summary>The beat that resolved last, with its battle, playback, end reason and winner.</summary>
     /// <remarks>
@@ -329,7 +348,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
             return new BeatStep($"{seat} is not a party to a battle.", null, null);
         }
 
-        if (!_plans.Keys.Any(IsHuman))
+        if (!_plans.Keys.Any(seat => match.State.IsHuman(Owner.Of(seat))))
         {
             return new BeatStep(null, null, End(BattleEndings.ModeOf(match.State.Battle)));
         }
@@ -402,15 +421,6 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         return null;
     }
 
-    /// <summary>Says whether a person plays a seat in the state.</summary>
-    /// <remarks>
-    /// <para>Purpose: A battle waits for the people who fight in it.</para>
-    /// <para>When to use: By the runner.</para>
-    /// <para>Expected outcome: False for a seat that the state does not hold.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private bool IsHuman(SeatId seat) => match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Human);
-
     /// <summary>Resolves the beat of the active battle.</summary>
     /// <remarks>
     /// <para>Purpose: Plays the committed orders of the parties, keeps the new state and ends the battle when it is over. A party with no orders gives none, so a vacant seat misses its beat.</para>
@@ -444,9 +454,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         LastBeat = ResolvedBeat.Of(battle, result.Battle, playback);
         match.Adopt(result.State with { Battle = result.Battle });
         bool ended = result.Battle.EndReason is not null || _exiting.Count > 0 || BattleEndings.WipedOut(result.Battle);
-        _plans.Clear();
-        _exiting.Clear();
-        ObserverReady = false;
+        Reshaped();
         return new BeatStep(null, result, ended ? End(BattleEndings.ModeOf(result.Battle)) : null, playback);
     }
 
@@ -483,9 +491,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
             return started.Refusal ?? BattleSession.CouldNotStart;
         }
 
-        _plans.Clear();
-        _exiting.Clear();
-        ObserverReady = false;
+        Reshaped();
         match.Adopt(state);
         GameLog.Info("Battle {0} started", state.Battle?.Id);
         return null;
@@ -564,7 +570,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         _queue.StartNext();
     }
 
-    /// <summary>Forgets what the parties of the open battle planned, after a seat changed hands.</summary>
+    /// <summary>Forgets what the parties of the open battle planned.</summary>
     /// <remarks>
     /// <para>Purpose: A seat handed to an AI commander may change who the parties are, so the plans of the beat, a party's wish to leave and the observer's Ready no longer stand.</para>
     /// <para>When to use: After the state took the handover of a party.</para>

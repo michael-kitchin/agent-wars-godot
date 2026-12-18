@@ -1,4 +1,5 @@
 using AgentWars.Core.Battles;
+using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 
 namespace AgentWars.Presentation.Tests.Map;
@@ -158,6 +159,7 @@ public sealed class BattleLaunchOptionsTests
     [Theory]
     [InlineData("measure=m.json")]
     [InlineData("recording=r.agentwars")]
+    [InlineData("load=saved.db")]
     public void TheModeClashes(string clash)
     {
         MapLaunchOptions options = Parse("ai-only-battles=balanced", clash);
@@ -181,4 +183,78 @@ public sealed class BattleLaunchOptionsTests
         Assert.Equal(new BattleSettings(AiOnlyBattles.Unbalanced, null, HumanBattles.Off), settings);
         Assert.Same(model, Parse().Battles.Applied(model));
     }
+
+    private static LobbyOptions Humans(params string[] arguments) =>
+        MapLaunchOptions.Parse(arguments).Battles.Applied(LobbyModel.Create([], "x")).Options;
+
+    /// <summary>The battles option reads on and off, and an unknown value is a problem.</summary>
+    /// <remarks>
+    /// <para>Purpose: Unattended runs switch the list off with <c>battles=off</c>.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: On and off reach the lobby options, and an unknown value is ignored with its text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBattlesOptionReadsOnAndOff()
+    {
+        Assert.Equal(HumanBattles.Off, Humans("match=western_europe", "battles=off").WithHumans);
+        Assert.Equal(HumanBattles.HumanAgainstAi, Humans("match=western_europe", "battles=on").WithHumans);
+        MapLaunchOptions bad = MapLaunchOptions.Parse(["match=western_europe", "battles=x"]);
+        Assert.Equal(["Bad option 'battles=x'. Use on or off. It is ignored."], bad.Problems);
+        Assert.Null(bad.Battles.Humans);
+    }
+
+    /// <summary>The battles option clashes with a recording, a saved match, no match and an observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each clash is a problem with its text, and the option is ignored.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem that names the option, and no setting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="first">The first argument.</param>
+    /// <param name="second">The second argument.</param>
+    /// <param name="text">The part of the problem that is expected.</param>
+    [Theory]
+    [InlineData("match=western_europe", "recording=r.agentwars", "It cannot be used with recording=.")]
+    [InlineData("match=western_europe", "load=saved.db", "It cannot be used with load=, because a saved match keeps its own battle settings. It is ignored.")]
+    [InlineData("sides=3", "observe=off", "It needs match=<map>.")]
+    [InlineData("match=western_europe", "observe=on", "It cannot be used with observe=on")]
+    public void TheBattlesOptionClashes(string first, string second, string text)
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse([first, second, "battles=off"]);
+        Assert.Contains(options.Problems, problem => problem.StartsWith("Bad option 'battles'.", StringComparison.Ordinal) && problem.Contains(text, StringComparison.Ordinal));
+        Assert.Null(options.Battles.Humans);
+    }
+
+    /// <summary>Measuring always switches the list off.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle would cover the views that are measured. <c>battles=off</c> is allowed with measure=, <c>on</c> is a problem, and no option gives the same result.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: Off in all three cases, with a problem only for on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MeasuringSwitchesTheListOff()
+    {
+        MapLaunchOptions off = MapLaunchOptions.Parse(["match=western_europe", "measure=m.json", "battles=off"]);
+        MapLaunchOptions on = MapLaunchOptions.Parse(["match=western_europe", "measure=m.json", "battles=on"]);
+        MapLaunchOptions none = MapLaunchOptions.Parse(["match=western_europe", "measure=m.json"]);
+
+        Assert.Empty(off.Problems);
+        Assert.Single(on.Problems);
+        Assert.Contains("cannot be on with measure=", on.Problems[0], StringComparison.Ordinal);
+        Assert.Empty(none.Problems);
+        Assert.All(new[] { off, on, none }, options => Assert.Equal(HumanBattles.Off, options.Battles.Applied(LobbyModel.Create([], "x")).Options.WithHumans));
+    }
+
+    /// <summary>A launch without the option leaves the default offer on.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match with a human seat offers its battles unless the launch says otherwise.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void WithoutTheOptionTheOfferStaysOn() =>
+        Assert.Equal(HumanBattles.HumanAgainstAi, Humans("match=western_europe").WithHumans);
 }

@@ -103,6 +103,15 @@ internal sealed class OrderInput
     /// </remarks>
     public event Action? DraftsChanged;
 
+    /// <summary>Raised when the player gives or cancels an order on the map, not when a view changes the drafts.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Ready that the game presses after a battle leaves a player alone who took over.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: One event for each gesture or cancel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? Gestured;
+
     /// <summary>Takes a new view.</summary>
     /// <remarks>
     /// <para>Purpose: A resolved turn clears the drafts, any other view keeps those whose units still exist, and the planner is built again for the new state.</para>
@@ -143,6 +152,7 @@ internal sealed class OrderInput
     /// <param name="isDraft">Whether the row is a draft.</param>
     public void Cancel(UnitId unit, bool isDraft)
     {
+        Gestured?.Invoke();
         if (isDraft)
         {
             Drafts = Drafts.Without(unit);
@@ -170,6 +180,7 @@ internal sealed class OrderInput
             return false;
         }
 
+        Gestured?.Invoke();
         OrderPlan plan = _planner.Plan(Drafts, new PlanRequest { Selection = click.Selection, Target = click.Cell, Mode = _input.Aim, StrikeTarget = _strikeTarget(), OnCoin = click.OnCoin });
         switch (plan.Kind)
         {

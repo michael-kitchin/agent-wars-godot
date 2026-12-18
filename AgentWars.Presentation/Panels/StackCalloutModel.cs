@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
@@ -80,9 +81,26 @@ public sealed class StackCalloutModel
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
+        return Create(owner => SideNames.Of(map, view, owner), view.Seats.Length >= 3, pile, selection, viewer);
+    }
+
+    /// <summary>Builds the model of a stack from a way to name sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle has no map and match view of this kind, so the names of its sides come from a function.</para>
+    /// <para>When to use: By the battle's callout, and by the overload above.</para>
+    /// <para>Expected outcome: One row per unit, in the order of the world map's list.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="sideName">Names the side of an owner.</param>
+    /// <param name="named">Whether another side's units carry its name, as with three or more sides.</param>
+    /// <param name="pile">The stack.</param>
+    /// <param name="selection">The selection.</param>
+    /// <param name="viewer">The viewing seat.</param>
+    public static StackCalloutModel Create(Func<Owner, string> sideName, bool named, UnitPile pile, UnitSelection selection, SeatId? viewer)
+    {
+        ArgumentNullException.ThrowIfNull(sideName);
         ArgumentNullException.ThrowIfNull(pile);
         ArgumentNullException.ThrowIfNull(selection);
-        bool named = view.Seats.Length >= 3;
         ImmutableArray<CalloutRow> rows =
         [
             .. pile.Units
@@ -93,7 +111,7 @@ public sealed class StackCalloutModel
             {
                 bool own = viewer is { } seat && unit.Owner.Seat == seat;
                 bool prefixed = named && !own && unit.Owner.Seat is not null;
-                string text = prefixed ? $"{SideNames.Of(map, view, unit.Owner)} · {unit.Name}" : unit.Name;
+                string text = prefixed ? $"{sideName(unit.Owner)} · {unit.Name}" : unit.Name;
                 return new CalloutRow(unit, text, prefixed ? unit.Owner.Seat : null, own && unit.Carrier is null, selection.Contains(unit.Id));
             }),
         ];

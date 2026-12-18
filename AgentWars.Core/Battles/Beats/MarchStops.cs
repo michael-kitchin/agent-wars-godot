@@ -17,7 +17,17 @@ namespace AgentWars.Core.Battles.Beats;
 /// <param name="Stop">The cell where the march ends this beat.</param>
 /// <param name="ConsumedFullPath">Whether the stop is the goal.</param>
 /// <param name="Prefix">The cells from the start to the stop, or null when there is no path of two cells.</param>
-public readonly record struct MarchStop(HexCell Stop, bool ConsumedFullPath, ImmutableArray<HexCell>? Prefix);
+public readonly record struct MarchStop(HexCell Stop, bool ConsumedFullPath, ImmutableArray<HexCell>? Prefix)
+{
+    /// <summary>Gets the cells from the stop to the goal, or null when the march does not go on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map draws the way of the beats after this one along the same path that the rules planned.</para>
+    /// <para>When to use: For drawing only. No rule reads it.</para>
+    /// <para>Expected outcome: At least two cells, the stop first and the goal last, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexCell>? Rest { get; init; }
+}
 
 /// <summary>The helpers the strategic rules use to read battle cells.</summary>
 /// <remarks>
@@ -92,11 +102,13 @@ public static class MarchStops
         }
 
         ImmutableArray<HexCell>? prefix = null;
+        ImmutableArray<HexCell>? rest = null;
         if (plan.Path is { Length: >= 2 } path && path.IndexOf(plan.StopCell) is var stopIndex and >= 0)
         {
             prefix = path[..(stopIndex + 1)];
+            rest = stopIndex < path.Length - 1 ? path[stopIndex..] : null;
         }
 
-        return new MarchStop(plan.StopCell, plan.ConsumedFullPath, prefix);
+        return new MarchStop(plan.StopCell, plan.ConsumedFullPath, prefix) { Rest = rest };
     }
 }

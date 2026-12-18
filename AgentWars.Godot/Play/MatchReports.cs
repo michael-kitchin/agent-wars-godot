@@ -7,6 +7,7 @@ using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
+using AgentWars.Presentation.Battles.Reports;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Messages;
 using AgentWars.Presentation.Reports;
@@ -38,6 +39,9 @@ internal sealed class MatchReports
 
     /// <summary>The turn that was last reported, so a view that comes again adds nothing.</summary>
     private int _reportedTurn;
+
+    /// <summary>The strategic units that battles destroyed, until a turn's report names them.</summary>
+    private readonly PendingDestroyed _destroyed = new();
 
     /// <summary>The flags of the map.</summary>
     private FlagAtlas? _atlas;
@@ -93,7 +97,7 @@ internal sealed class MatchReports
         if ((report is not null || !reports.IsDefaultOrEmpty) && view.TurnNumber > _reportedTurn && before is not null)
         {
             _reportedTurn = view.TurnNumber;
-            TurnSummaryContext context = Context(map, view, viewer) with { UnseenBattles = UnknownBattleSentence.Of(playback?.UnseenBattles ?? []) };
+            TurnSummaryContext context = Context(map, view, viewer) with { UnseenBattles = UnknownBattleSentence.Of(playback?.UnseenBattles ?? []), DestroyedInBattle = _destroyed.Take() };
             ReportText? summary = (report is not null ? TurnSummary.Build(report, context) : ObserverTurnSummary.Build(reports, context))?.WithOrigins(unit => _origins.GetValueOrDefault(unit));
             if (summary is not null)
             {
@@ -132,7 +136,7 @@ internal sealed class MatchReports
         ReportLog log = _log;
         foreach (CommanderDispatch dispatch in dispatches.Where(dispatch => dispatch.HasProse))
         {
-            log = log.FileSpeech(ReportLog.Tag(dispatch.Turn), SpeechReport.Build(dispatch, context.NameOf, context.Codes, context.Viewer), dispatch.Turn, context.ModelOf(dispatch.Seat));
+            log = log.FileSpeech(dispatch.Beat is { } beat ? ReportLog.BeatTag(beat) : ReportLog.Tag(dispatch.Turn), SpeechReport.Build(dispatch, context.NameOf, context.Codes, context.Viewer), dispatch.Turn, context.ModelOf(dispatch.Seat), dispatch.BattlePart);
         }
 
         if (!ReferenceEquals(log, _log) && _map is not null && _before is not null)
@@ -142,6 +146,42 @@ internal sealed class MatchReports
         else
         {
             _log = log;
+        }
+    }
+
+    /// <summary>Notes the strategic units that a battle destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: After a Fight battle the held report of that turn names them. After a battle from a marker the next turn's report does.</para>
+    /// <para>When to use: When a battle's end notice arrives.</para>
+    /// <para>Expected outcome: The next turn report that is built says so in each owner's section, once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The units that the notice names.</param>
+    public void AddDestroyed(IEnumerable<DestroyedBattleUnit> units) => _destroyed.Add(units);
+
+    /// <summary>Files the report or the notice of a battle's beat, and shows it as a toast when asked.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat's losses and a battle's summary belong in the Reports tab under the beat's tag, as a turn's report does under the turn's.</para>
+    /// <para>When to use: When a beat's playback starts, and when a battle that the player fought ends.</para>
+    /// <para>Expected outcome: The entry is on top of the log. Nothing happens before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of entry.</param>
+    /// <param name="tag">The beat's tag.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="toast">Whether to show the text as a toast too.</param>
+    public void FileBeat(ReportKind kind, string tag, ReportText text, bool toast)
+    {
+        if (_map is null || _atlas is null)
+        {
+            return;
+        }
+
+        Change(_log.File(kind, tag, text));
+        if (toast)
+        {
+            _chrome.ReportToast.ShowReport(text, _atlas);
+            Toasted?.Invoke(string.Join(" ", text.Sections.SelectMany(section => (section.Title.Length > 0 ? new[] { section.Title } : []).Concat(section.Lines.Select(line => line.Text)))));
         }
     }
 

@@ -151,14 +151,14 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     private ForcesTabHost? _forcesTab;
 
-    /// <summary>The agreements, stances and postures of the AI commanders that the host has sent.</summary>
+    /// <summary>The data that the charts dialog draws.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the records for the charts, which draw them turn by turn. No screen shows them yet.</para>
-    /// <para>When to use: Read by the charts when they are built. Changed only when a relations update arrives.</para>
+    /// <para>Purpose: Keeps the statistics, relations, seats, viewer and turn apart from the rest of the match.</para>
+    /// <para>When to use: Updates and shown views go to it, and the charts dialog reads its snapshot.</para>
     /// <para>Expected outcome: Empty until the host sends the first part.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private RelationsRecord _relations = RelationsRecord.Empty;
+    private readonly MatchCharts _chartData = new();
 
     /// <summary>The agreements, stances and postures of the AI commanders, as the host has sent them.</summary>
     /// <remarks>
@@ -167,25 +167,7 @@ internal sealed partial class PlayedMatch : Node
     /// <para>Expected outcome: The records so far.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public RelationsRecord Relations => _relations;
-
-    /// <summary>The side statistics that the host has sent.</summary>
-    /// <remarks>
-    /// <para>Purpose: The charts dialog reads them. The record keeps only what the seat may see.</para>
-    /// <para>When to use: Read when a snapshot of the charts is built. Changed only when a statistics update arrives.</para>
-    /// <para>Expected outcome: Empty until the host sends the first part.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private StatisticsRecord _statistics = StatisticsRecord.Empty;
-
-    /// <summary>The seats of the latest view shown, as the charts name them.</summary>
-    private ImmutableArray<ChartSeat> _chartSeats = [];
-
-    /// <summary>The seat that looks at the latest view, or null for an observer.</summary>
-    private SeatId? _chartViewer;
-
-    /// <summary>The turn of the latest view shown.</summary>
-    private int _shownTurn = 1;
+    public RelationsRecord Relations => _chartData.Relations;
 
     /// <summary>Opens the charts and keeps them current.</summary>
     private ChartsHost? _charts;
@@ -205,6 +187,9 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The battles that the match tells this client about.</summary>
     private BattleHost? _battles;
 
+    /// <summary>The match's battle state apart from the battle host: the theater and the newest battle view.</summary>
+    private MatchBattles? _matchBattles;
+
     /// <summary>The seats of the newest view that has arrived, whether or not it is shown yet.</summary>
     private ImmutableArray<SeatStatus> _queuedSeats = [];
 
@@ -213,6 +198,9 @@ internal sealed partial class PlayedMatch : Node
 
     /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
     private bool _matchEnded;
+
+    /// <summary>Whether the connection to the host closed.</summary>
+    private bool _connectionClosed;
 
     /// <summary>Whether the result of the match has been shown.</summary>
     private bool _resultShown;
@@ -279,15 +267,17 @@ internal sealed partial class PlayedMatch : Node
         _commanders = new MatchCommanders(_session, _chrome.Console, settings);
         settings?.Seed(CommanderSeeds);
         _reports.Toasted += _commanders.NoteToast;
-        _messages = new MatchMessages(_chrome, _commanders, _reports);
+        _matchBattles = new MatchBattles(_map.Input);
+        _matchBattles.UseOffer(Settings, _session);
+        _messages = new MatchMessages(_chrome, _commanders, _reports, () => _matchBattles.Newest);
         _chat = new MatchChat(_chrome, _session, () => _chrome.Ends.IsOpen || _resultShown);
-        _charts = new ChartsHost(InterfaceRoot, ChartsNow, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartViewer);
+        _charts = new ChartsHost(InterfaceRoot, _chartData.Now, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartData.Viewer);
         _chrome.AddChild(_charts);
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
-        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts));
+        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer });
         _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
         _chrome.AddChild(_forcesTab);
-        _chrome.Attach(_map.Input);
+        _chrome.Attach(_map.Input, _matchBattles.Theater);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
         _buildTab = new BuildTabHost(_chrome, _map, (edit, turn) => _session?.Edit(turn, edit));
         _tips = new HexTips(() => _battles?.Active == true ? null : _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
@@ -296,14 +286,29 @@ internal sealed partial class PlayedMatch : Node
             Tips.Hex = _tips;
         }
 
+        _matchBattles.Theater.UseTips(Tips, _tips);
+        _matchBattles.UseReady(new AutomaticReadySources(() => _matchEnded || _connectionClosed, () => _battles?.Active == true || _runner?.Busy == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
+        _session.Acted += _matchBattles.TakeOver;
+
         _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
+        _orders.Gestured += _matchBattles.TakeOver;
         _orders.DraftsChanged += () =>
         {
             _chrome.Drafts = _orders.Drafts;
             _chrome.RefreshPanel();
         };
-        _chrome.OrderCancelled += (unit, isDraft) => _orders.Cancel(unit, isDraft);
+        _chrome.OrderCancelled += (unit, isDraft) =>
+        {
+            if (_matchBattles.Theater.InBattle)
+            {
+                _matchBattles.Theater.CancelOrder(unit);
+            }
+            else
+            {
+                _orders.Cancel(unit, isDraft);
+            }
+        };
         _chrome.Options.Send = (draft, rules, talk) => _session?.ChangeOptions(draft, rules, talk);
         _chrome.Options.Planning = () => _session?.PlanningOn == true;
         _chrome.ShowRelief(MapLoader.ParseRelief(Relief));
@@ -330,7 +335,7 @@ internal sealed partial class PlayedMatch : Node
         };
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
-        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view) });
+        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _matchEnded || _connectionClosed });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 
@@ -361,6 +366,7 @@ internal sealed partial class PlayedMatch : Node
         ReadUpdates();
         _runner?.Process(delta);
         _battles?.Process(delta);
+        _matchBattles?.Process();
         _commanders?.Process(delta);
         _messages?.Process(delta, _runner?.Busy == true || _battles?.Busy == true);
         _chat?.Process(_runner?.Busy == true || _battles?.Busy == true);
@@ -395,6 +401,8 @@ internal sealed partial class PlayedMatch : Node
 
         _runner = null;
         _battles?.Dispose();
+        _matchBattles?.Dispose();
+        _matchBattles = null;
         _orders = null;
         if (Tips is not null && IsInstanceValid(Tips) && ReferenceEquals(Tips.Hex, _tips))
         {
@@ -446,23 +454,23 @@ internal sealed partial class PlayedMatch : Node
             {
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
-                    _battles?.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving);
+                    _messages?.EndHistory();
+                    _matchBattles?.NoteArrived(arrived.View.TurnNumber);
+                    _battles?.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving, arrived.Births);
                     _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights });
                     break;
                 case MatchFinished finished:
                     _matchEnded = true;
-                    _battles?.Note(finished.View, default, finished.Viewer, finished.IsObserving);
+                    _battles?.Note(finished.View, default, finished.Viewer, finished.IsObserving, finished.Births);
                     _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
                     break;
-                case RelationsArrived relations:
-                    _relations = _relations.Apply(relations.IsRestart, relations.Records);
-                    _charts?.MarkChanged();
-                    break;
-                case StatisticsArrived statistics:
-                    _statistics = _statistics.Apply(statistics.IsRestart, statistics.Records);
+                case RelationsArrived or StatisticsArrived:
+                    _chartData.Take(update);
                     _charts?.MarkChanged();
                     break;
                 case BattleOffered or BattleArrived:
+                    _messages?.EndHistory();
+                    _matchBattles?.Take(update);
                     _battles?.Take(update);
                     break;
                 case RequestRefused refused:
@@ -475,6 +483,7 @@ internal sealed partial class PlayedMatch : Node
                     break;
                 case ConnectionClosed:
                     GameLog.Info("The match connection closed");
+                    _connectionClosed = true;
                     if (!_matchEnded)
                     {
                         _chrome?.Ends.ShowStopped();
@@ -488,15 +497,6 @@ internal sealed partial class PlayedMatch : Node
             }
         }
     }
-
-    /// <summary>Builds the snapshot that the charts dialog shows.</summary>
-    /// <remarks>
-    /// <para>Purpose: Joins the statistics, the relations and the seats of the latest view.</para>
-    /// <para>When to use: When the dialog opens or refreshes.</para>
-    /// <para>Expected outcome: An empty snapshot until the first statistics arrive.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private ChartsSnapshot ChartsNow() => ChartsSnapshotBuilder.Build(_chartSeats, _statistics, _relations, _shownTurn);
 
     /// <summary>Names the units that the host says are hired.</summary>
     /// <remarks>
@@ -524,6 +524,7 @@ internal sealed partial class PlayedMatch : Node
         _map.Inspection.SetView(Start.Loaded.Map, view.View, player);
         _orders?.SetView(view.View, view.Board, player);
         _tips?.SetView(Start.Loaded.Map, view.View, player, view.Births);
+        _matchBattles?.NoteShown(view.View, view.Viewer, view.Board.IsObserving);
         if (_chrome is not null)
         {
             _chrome.Options.CanChange = view.CanChangeOptions;
@@ -541,9 +542,7 @@ internal sealed partial class PlayedMatch : Node
         _buildTab?.OnView(Start.Loaded.Map, view.View, player);
         _forcesTab?.OnView(Start.Loaded.Map, view.View, player);
         _chrome?.ViewShown(view.View.Result is not null);
-        _chartSeats = [.. view.View.Seats.Select(seat => ChartSeat.From(Start.Loaded.Map, seat))];
-        _shownTurn = view.View.TurnNumber;
-        _chartViewer = player;
+        _chartData.OnView(Start.Loaded.Map, view.View, player);
         _charts?.MarkChanged();
         _resultShown = view.View.Result is not null;
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);

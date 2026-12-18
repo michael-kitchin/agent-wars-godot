@@ -79,6 +79,9 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The map input that holds the selection.</summary>
     private MapInput? _input;
 
+    /// <summary>Says which map the panels, the callout and the Orders tab belong to.</summary>
+    private PlayTheater? _theater;
+
     /// <summary>The stack callout's host.</summary>
     private CalloutHost _callouts = null!;
 
@@ -237,7 +240,7 @@ internal sealed partial class MatchChrome : Control
         _builds.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
         _panels.OrderCancelled += (unit, isDraft) => OrderCancelled?.Invoke(unit, isDraft);
         _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
-        _console.Orders.RowPressed += (unit, shift) => _input?.Select(_input.Selection.PressRow(unit, shift));
+        _console.Orders.RowPressed += (unit, shift) => _theater?.Select(_theater.Selection.PressRow(unit, shift));
         _console.ReadyControl.PressedWith += press =>
         {
             if (_view is not null)
@@ -255,11 +258,13 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="input">The map input.</param>
-    public void Attach(MapInput input)
+    /// <param name="theater">The theater that forwards the events of the active map.</param>
+    public void Attach(MapInput input, PlayTheater theater)
     {
         _input = input;
-        _callouts.Attach(input);
-        _panels.Attach(input);
+        _theater = theater;
+        _callouts.Attach(theater);
+        _panels.Attach(theater);
     }
 
     /// <summary>Counts the seconds that a time on screen runs.</summary>
@@ -530,8 +535,8 @@ internal sealed partial class MatchChrome : Control
         }
 
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
-        _panels.ShowRows(_map, _view, _atlas ?? FlagAtlas.Load(_map), _input);
-        _console.Show(_viewer is null, OrderRows.CountOf(_panels.Groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+        _panels.ShowRows(_map, _view, _atlas ?? FlagAtlas.Load(_map), _theater);
+        _console.Show(_viewer is null, OrderRows.CountOf(_panels.Groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length, _theater?.Battle?.Planning.View.Beat);
         if (IsReplay)
         {
             _console.AutoAdvance.Visible = false;
@@ -586,7 +591,7 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private PanelContext? Context() =>
-        _map is null || _view is null || _board is null || _flags is null || _input is null
+        _map is null || _view is null || _board is null || _flags is null || _theater is null
             ? null
-            : new PanelContext { Map = _map, View = _view, Board = _board, Atlas = _flags, Input = _input, Playing = _playing };
+            : new PanelContext { Map = _map, View = _view, Board = _board, Atlas = _flags, Input = _theater, Playing = _playing };
 }
