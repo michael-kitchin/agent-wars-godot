@@ -131,7 +131,6 @@ This only shows when the tick assigned an order to a unit of that seat, and the 
 #### What Is Not Ported Yet
 
 - **Battles for a human (G5).** The rules, the host and the protocol of a tactical battle are built (G3.7), and the client shows a battle between AI sides to an observer. It has no battle orders yet, so every match starts with Offer tactical battles unchecked and AI-only battles set to None, and every melee and siege is rolled strategically unless the observer's new-game screen or the console turns AI-only battles on ([multiplayer-v1.md](multiplayer-v1.md), Tactical Battles).
-- **Built since:** the beat notes of an open battle are in the match file (G3.8), so a loaded battle goes on with them. A battle between an AI side and Neutral exists only after a handover, because an AI side never starts one ([save-files.md](save-files.md), A Battle After a Handover).
 - **The reason for a beat refused as it resolves.** When the host refuses a beat as it plays it, for example a boarding whose unit the beat's fire destroyed, it keeps what the fire did and takes the refusing party's orders back, but sends that human no refusal text, because no host message carries one yet. A refusal at commit is answered with its reason.
 - **Battle messages in the client (G5).** The Godot client answers a `battleOffer` for an observer and shows each beat and the end of the battle. It sends no battle orders, shows no offer to a human and shows no battle talk, and it needs a human battle screen to do so.
 
@@ -190,7 +189,7 @@ The rules of §12 are the reference's. These are the places where the port diffe
 - **Everyone sees the sides.** The sides of a running battle and who fights are public to every seat, and what happens inside it goes to the parties and to the seats that see its hex. A seat that sees the hex but is not a party sees the battle through its own strategic fog, so §12.7's universal visibility holds for the parties only ([multiplayer-v1.md](multiplayer-v1.md), Tactical Battles). A seat that is not a party is shown as waiting.
 - **AI seats plan again after a planning battle.** A battle that a human starts during planning withdraws every AI commitment and stops its consultations. They run again once the last battle has ended, where the reference stores the plan and applies it later.
 - **Watchers.** A local observer of an all-AI match readies each beat and may exit the battle with the two-party mapping.
-- **Beat notes in memory.** See What Is Not Ported Yet.
+- **An AI side against Neutral.** An AI side never starts such a battle. One exists only when a human who fights Neutral is handed to an AI commander after a load. No model is asked for orders there, and the sweep fires for the AI side's units ([save-files.md](save-files.md), A Battle After a Handover).
 - **Defaults until human battles.** Battles are off in every match the client starts, unless the observer's new-game screen or `ai-only-battles=` turns AI-only battles on. The console's `--battles`, `--ai-only-battles` and `--beat-limit` turn them on, and the host seat may change all three during a match ([multiplayer-v1.md](multiplayer-v1.md), Match Options and Commanders).
 
 ### Determinism
@@ -1032,7 +1031,7 @@ Standing orders do not move sub-units. Each commander in an AI-only battle is co
 
 During the resolution phase, the client animates so that combat and death overlays stay on the correct units. Each stage lasts `RESOLUTION_STAGE_MS` (1.5 s).
 
-While observing, with Sight cues and fog of war both on, a sight-cue stage plays before the air strike flights. It draws a line from each active AI seat's units to the hexes holding another owner's units that those units could see when the seat planned, using the vision radii in §6 (`VISION_RANGE_BY_UNIT_TYPE`). It is display only and changes no outcome (`buildSightCuesForReady` in `src/main/sightCues/sightCueReadyStage.ts`). The port builds it in `SightCueStage`, keeps the units each seat saw the turn before in `MatchState.SightCueMemory`, and sends the lines in `TurnPlayed.Sights` to an observer of every side only. The client draws them with the option's check in the game options ([save-files.md](save-files.md)).
+While observing, with Sight cues and fog of war both on, a sight-cue stage plays before the air strike flights. It draws a line from each active AI seat's units to the hexes holding another owner's units that those units could see when the seat planned, using the vision radii in §6 (`VISION_RANGE_BY_UNIT_TYPE`). It is display only and changes no outcome (`buildSightCuesForReady` in `src/main/sightCues/sightCueReadyStage.ts`). The port builds it in `SightCueStage`, keeps the units each seat saw the turn before in `MatchState.SightCueMemory`, and sends the lines in `TurnPlayed.Sights` to an observer. An observer who views as one seat gets that seat's lines only, and nobody gets any while a human still plays. The option is in Game Options and on the Match tab of Settings ([ux/new-game-dialog.md](ux/new-game-dialog.md), [ux/settings.md](ux/settings.md)).
 
 The port draws this stage only in the replay of an Electron recording ([ux/replay-panel.md](ux/replay-panel.md)).
 

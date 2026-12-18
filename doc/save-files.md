@@ -2,37 +2,51 @@
 
 How the host writes a match to a file, what the file holds and leaves out, what a load brings back, and how the recorder adds the history that a later replay will read.
 
+**Match files are private.** Every file holds what each side knows, plans and says, with no fog: units, orders, messages, strategies and reports. A file written with full detail also holds every prompt and every reply of the AI commanders. Share one only with people who may read all of it.
+
 The code is the authority. The symbols named below are the ones to check when this page and the code disagree. For the reference's own format, read `doc/save-files.md` and `doc/match-recording.md` at `v3.10.3`. The port's files are not compatible with them.
 
 ## What a Match File Is
 
 One SQLite file holds one match, from its first turn on. `MatchDatabase` (in `AgentWars.Core/Storage`) writes it on a background loop while the match runs, and nothing else touches its connection.
 
-- **Where it goes.** The folder of `--matches` or `matches=`, or `AgentWars/matches` under the local application data folder (`MatchesFolder.Default`). The name is `match-YYYYMMDDTHHMMSSZ-<id>.sqlite`, with the time in UTC and the match's ID (`MatchFileSettings.FileName`).
+- **Where it goes.** The folder of `--matches` or `matches=`, or `AgentWars/matches` under the local application data folder (`MatchesFolder.Default`), which is `%LOCALAPPDATA%\AgentWars\matches` on Windows. The log names the file in the line `Match database: <path>`. The name is `match-YYYYMMDDTHHMMSSZ-<id>.sqlite`, with the time in UTC and the match's ID (`MatchFileSettings.FileName`).
 - **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 8 today. A file of any other version is refused and never upgraded. Raise the version whenever a table or a stored value changes.
 - **One program at a time.** The file is locked exclusively while it is open. `SaveCopyAsync` copies it with SQLite's online backup, so a copy can be made during a match.
-- **No save screen yet.** The host writes every match it hosts, and the client's `load=` option and the console's `--load` open one. The screens for saving, loading and the list of recent games come with G4.3.
+- **Nobody has to save.** The host writes every match it hosts by itself. The client's `load=` option and the console's `--load` open one.
+- **No screens yet.** The screens for saving and loading come with G4.3. Until then no menu of the client saves or loads a match.
+
+### How to Load a Match
+
+Run these from the repository root, in PowerShell. The first plays on in the client, and the second plays ten more turns in the console:
+
+```powershell
+& $env:GODOT_PATH --path AgentWars.Godot -- "load=<match file>"
+dotnet run --project AgentWars.Host -- local --load <match file> --turns 10
+```
+
+To let the AI play a seat that a person held, add `ai-seats=2` in the client or `--ai-seats 2` in the console. To give that seat back at a later load, use `human-seats=2` or `--human-seats 2`. The sections below say what each choice changes.
 
 ## What the File Holds
 
 Everything that a load needs to go on with the turn or the battle it finds:
 
 - **The state tables,** with the reference's names and columns where it has them ([architecture-v1.md](architecture-v1.md), Storage as Built, lists them). They include the seats with their side codes, the units, orders that were accepted this turn, build queues, messages, stances and agreements, the commanders' memory, the history for the charts, and an open battle with its notes and the battles that wait after it.
-- **Each AI seat's model settings,** the model's ID, the reasoning effort and the provider sort, and its tally: the cost, the number of consultations and the thinking time. **A key is never stored.**
+- **Each AI seat's model settings,** the model's ID, the reasoning effort and the provider sort, and its tally: the cost, the number of consultations and the thinking time.
 - **Who held a seat.** A seat that was handed to the AI keeps that a person held it and their nickname. The file never sends either to a client.
 - **The options of the match,** including Sight cues and the units that each seat saw the turn before (`sight_cues` and `sight_cue_seen_units` in `game_config`), so an old contact is not new again after a load.
 - **The recorder's table,** `match_records` (see The Recorder).
 
 ## What the File Leaves Out
 
-- **A key.** Not in any table, record, log line or copy. A made-up key is searched for in the file's bytes and in its decompressed records by the tests.
+- **A model key.** It is never in a table, a record, a log line or a copy. The tests search the file's bytes and its decompressed records for a made-up key.
 - **Orders that were not accepted.** A human's moves and attacks that were drafted or committed in the unresolved turn, and everything that the AI sides did in it: their talks, their plans and their consultations. The host writes only between whole steps, so a load restarts the turn or the beat, as the reference does.
-- **The text of consultations,** unless full detail is on. The file keeps a summary of each consultation with no free text.
+- **The text of consultations,** unless full detail is on. The file keeps a summary of each consultation with no free text. The strategy notes, broadcasts and messages that came out of a consultation are part of the match, so they are always stored.
 - **Connections and claims.** Which client holds which seat, whether planning is on, and the client's own choices.
 
 ## What a Load Brings Back
 
-A load restarts the turn or the beat that it finds.
+A load restarts the turn or the beat that it finds. Every human seat is open again, and any client may claim it.
 
 | Comes back | Is lost |
 |---|---|
@@ -40,15 +54,19 @@ A load restarts the turn or the beat that it finds.
 | Unsent messages and their cancellation, the options and the rules, and the commanders' names, doctrines, models and efforts as changed in the turn | Everything the AI sides did in the turn. Their talks and consultations start again |
 | An open battle at its stored beat, with its notes, its slot edits and the battles that wait after it | Plans already given for that beat. Every model-led party is asked again |
 
-- **How the file shows the turn.** While the AI sides plan, the live state already holds half of their work, and writing it would give them a different turn. The keeper (`SessionKeeper`) therefore keeps a copy of the state from just before the consultations start, applies every accepted change of a human or of the host to the copy too, and writes the copy during planning. The results of the AI plans reach the file with the resolved turn. While a battle is open the live state is written.
+- **How the file shows the turn.** While the AI sides plan, the live state already holds half of their work, and writing it would give them a different turn. The keeper (`SessionKeeper`) therefore keeps a copy of the state from just before the consultations start. It applies every accepted change of a human or of the host to the copy too, and writes the copy during planning. The results of the AI plans reach the file with the resolved turn. While a battle is open the live state is written.
 - **A battle that does not fit** is dropped by `RestoreIfConsistent`, and the next chosen battle starts. The first battle update after a load has no playback and can have a beat above 1.
 - **The first turn after a load** has no figures for what was lost in the turn before, because the file holds none ([match-statistics.md](match-statistics.md)).
-- **A finished match** can be opened but not played on. The session sends its result to the first client that claims a seat or observes, refuses every request that would change the match with "The match is over.", and writes nothing. The file's bytes stay the same.
+- **A finished match** can be opened but not played on. The session sends its result to the first client that claims a seat or observes, refuses every request that would change the match with "The match is over.", ignores every command for a commander, and writes nothing. The file's bytes stay the same, and no seat is shown as planning. The console logs `The match is finished and cannot be played on` and exits with 0.
 - **A match that the console's `--turns` stopped** is not finished. The last thing written is the open state of the next turn, with any battle that had started, so a later load plays on. Only a match that its own victory rule ended is stored as finished.
 
 ## Where a Loaded Match Writes
 
-A file directly in the matches folder is opened where it is, and the match goes on writing to it. A file from anywhere else is copied into the matches folder first, with its journal, checked, and given a new file name and a new match ID, so an original is never opened for writing and the original and the copy go on as two matches (`MatchFileCopy.PrepareAsync`). An automatic save is such a file, so loading one leaves it unchanged.
+A file directly in the matches folder is opened where it is, and the match goes on writing to it.
+
+A file from anywhere else is copied into the matches folder first, with its journal, checked, and given a new file name and a new match ID (`MatchFileCopy.PrepareAsync`). An original is never opened for writing, and the original and the copy go on as two matches. The copy can be written also when the original is marked as read-only, such as a file from a backup. An automatic save is such a file, because it lies in a folder below, so loading one leaves it unchanged.
+
+A load that is refused or canceled after the copy was made, such as one with a wrong model list, deletes the copy again (`OpenedMatch.DiscardAsync`).
 
 ## When a File Is Refused
 
@@ -64,7 +82,13 @@ A file directly in the matches folder is opened where it is, and the match goes 
 | `InUse` | This match is already open in another window or program. |
 | `Damaged` | This match file is damaged and cannot be loaded. |
 
-A file that asks for recovery is inspected in a temporary copy of it and its journal, and the original is left alone. A failure of the disk has no problem. Neither these sentences nor the exceptions and log lines of the load hold a path that the player gave, because a folder name can hold a person's name. The log names the turn, the map and the kind of problem.
+The first 100 bytes are read before SQLite opens a file (`MatchFileChecks.CheckFirstBytes`). A database of another program is refused there, so SQLite never undoes a journal in it or leaves its own files beside it.
+
+A file that asks for recovery is inspected in a temporary copy of it and its journal, and the original is left alone.
+
+A failure of the disk has no row in the table. Its exception has no `Problem`, the console ends with exit code 1, and the client shows the last sentence of the list below.
+
+Neither these sentences nor the exceptions and log lines of the load hold a path that the player gave, because a folder name can hold a person's name. The log names the turn, the map and the kind of problem. The console logs a refusal as `The match cannot be loaded: <sentence>`, then the usage line, and exits with 2. The client shows the sentence on its loading screen.
 
 The client adds three sentences, which `FailureTexts.ForLoad` chooses:
 
@@ -79,25 +103,36 @@ The client adds three sentences, which `FailureTexts.ForLoad` chooses:
 | Load | `local\|host --load <file>` | `load=<file>` |
 | Turn a human seat over to the AI | `--ai-seats 2,3` | `ai-seats=2,3` |
 | Give a seat back to a person | `--human-seats 2` | `human-seats=2` |
-| Keep every prompt, reply and random draw | `--full-detail on` | `full-detail=on` |
-| Sight cues, for a new match | `--sight-cues on\|off` | The Sight cues check |
+| Keep every prompt, reply and random draw | `--full-detail on\|off`, off by default | `full-detail=on\|off`, off by default |
+| Sight cues, for a new match only | `--sight-cues on\|off`, on by default | The Sight cues check of Game Options |
 
-- **Allowed with a load:** `--turns` (which counts from the loaded turn), `--data`, `--matches`, `--port`, `--log-level`, `--ai-models`, `--ai-efforts`, `--ai-sorts`, `--consult` and `--full-detail`. In the client, `matches`, `models`, `full-detail`, `screenshot`, `measure`, `view`, `look`, `turn` and `relief`.
+Full detail also works for a new match, in the console and with `match=` or the new-game screen of the client.
+
+- **Allowed with a load:** `--turns` (10 by default, counted from the loaded turn), `--data`, `--matches`, `--port` (in `host` mode), `--log-level`, `--ai-models`, `--ai-efforts`, `--ai-sorts`, `--consult` and `--full-detail`. In the client, `matches`, `models`, `full-detail`, `screenshot`, `measure`, `view`, `look`, `turn` and `relief`.
 - **Refused with a load,** because the file holds them: `--seats`, `--map`, `--seed`, `--ai-doctrines`, `--sight-cues` and every message, agreement and battle option. The console ends with the usage line and exit code 2. In the client, `match`, `map`, `select`, `battle`, `busy`, `sides`, `observe`, `seed` and `ai-only-battles` are a problem and are ignored, and `recording=` wins over `load=`.
-- **Seat lists.** A seat that neither list names stays what the file says. `--human-seats` works only for a seat that a person held before. A bad seat, a seat in both lists, and a list for a finished match end the load with one sentence.
+- **Seat lists.** A seat that neither list names stays what the file says. `--human-seats` works only for a seat that a person held before. A seat that cannot change hands, a seat in both lists, and a list for a finished match end the load with one sentence.
+- **A list that is not seat numbers from 1 to 6,** such as `ai-seats=x`, is a bad option. The console ends with the usage line. The client notes the problem, ignores the list and goes on with the load.
+- **The end of a console run.** The last line is `The run ended after turn N of the match`, because turns count from the start of the match.
 - **The client plays one human seat.** A file with another active human seat needs `ai-seats=` for it. A human seat that is knocked out and that nobody claims does not hold the match.
 
 ## Who Leads the AI Seats After a Load
 
-The stored settings count when a key is there.
+A stored model leads its seat when a key is there. Without one, the built-in scripted commander plays the seat, and the stored model stays in the file for a later load.
 
-- **The console** reads the key from `AGENT_WARS_OPENROUTER_KEY`, and the stored models play at once. `--ai-models scripted` says scripted for every AI seat, and a list names each seat. The host logs one line for each AI seat, for example `seat2 will be led by the model openai/gpt-4o, as the match file says`, and never quotes the key. A key that is set but cannot be used, such as one with a space in it, counts as no key for a stored model. A model that plays scripted only because the key is missing stays stored.
+- **The console** reads the key from `AGENT_WARS_OPENROUTER_KEY`, and the stored models play at once. `--ai-models scripted` says scripted for every AI seat, and a list names each seat. The host logs one line for each AI seat, for example `seat2 will be led by the model openai/gpt-4o, as the match file says`, and never quotes the key. A key that is set but cannot be used, such as one with a space in it, counts as no key for a stored model.
 - **The client** uses the key that it remembers. **Planning is off after a load until the player presses Start**, as in the reference. Until then the AI sides with a model follow their standing orders, also inside a battle, and no model is called. The commander cards show the stored model, effort, provider and cost, and the Start button looks as it does after Stop. This holds also for a match that the client observes. Loading does not change the remembered last game.
 - **An override is stored** as the seat's new setting. `--ai-efforts` and `--ai-sorts` without `--ai-models` change only those values.
 
 ## Handing Over a Seat and Giving It Back
 
-The host can turn an active human seat into an AI seat while it loads (`--ai-seats`, `ai-seats=`), and on request while a loaded match waits for its players: `HandSeatToAiRequest`, from the host seat only, when some human seat has never been claimed and the named seat is human, active and itself never claimed. No screen sends the request yet. A later load can turn the seat back (`--human-seats`, `human-seats=`). Nothing turns a seat back in a running match.
+The host can turn an active human seat into an AI seat at two moments:
+
+- **While it loads,** with `--ai-seats` or `ai-seats=`.
+- **While the loaded match waits for its players,** when the host seat sends `HandSeatToAiRequest`. Some human seat must not have been claimed since the load, and the named seat must be human, active and itself never claimed. No screen sends the request yet.
+
+Only a later load can turn the seat back, with `--human-seats` or `human-seats=`. Nothing turns a seat back in a running match.
+
+This is what happens to each part of the seat:
 
 | | Human to AI | Back to human, at a load only |
 |---|---|---|
@@ -128,14 +163,17 @@ The AI fights on in an open battle. The parties are worked out again from the ne
 - A scripted party commits empty orders and the sweep fires for it. A model-led party is not asked for orders in a battle against Neutral.
 - **How the beats advance.** With an observer, each beat waits for the observer's Ready. Without one, in the console, the beats play by themselves. While another human seat plays, nobody may observe, so the beats play by themselves once every human seat has claimed. This is the one case where a battle between AI sides runs while a human plays ([multiplayer-v1.md](multiplayer-v1.md)).
 - A battle that was chosen and has not started when its human side is handed over starts as a battle of two AI sides. Against Neutral it cannot start, and the next one in the queue does.
-- A handover while the match waits clears the plans given for the open beat, so a second human party readies it again, and each client gets the battle again in the same beat. A person who only watches the battle gets Ready and Exit Battle disabled, because the host refuses both from a seat that is no party.
+- A handover of a party while the match waits takes back the plans given for the open beat and a wish to leave, so a second human party readies the beat again. Each client gets the battle again in the same beat. A handover of any other seat leaves the battle's plans alone.
+- A person who only watches the battle gets Ready and Exit Battle disabled, because the host refuses both from a seat that is no party.
 
 ## Automatic Saves
 
-A match that the client starts or loads keeps the newest five automatic saves in the folder `autosaves` inside the matches folder. The console writes none.
+A match that the client starts or loads keeps the newest five automatic saves in the folder `autosaves` inside the matches folder. All matches of that folder share the five, so a new match replaces the saves of the one before. The console writes none.
+
+An automatic save is a whole copy of the match file, so it is as private as the file. It holds the prompts and replies when the match was recorded with full detail.
 
 - **The name** is `autosave-YYYYMMDD-HHMMSS-mmm-turn-N.sqlite`, with `-battle-turn-T` before the extension inside a battle. The reference names its files with local time. The port uses UTC, because old files are deleted by name order and a change of the clock in local time would break that order (`AutosaveFolder`).
-- **When.** After the writer has written the waiting steps, it copies the file once for the newest step, with the same code as `SaveCopyAsync`, and prunes. A step that was saved or loaded is not saved again, so a load alone writes no automatic save (`Autosaver`).
+- **When.** After the writer has written the waiting steps, it copies the file once for the newest step, with the same code as `SaveCopyAsync`, and prunes. This makes one save for each turn and each beat while the file keeps up with the match. A step that was saved or loaded is not saved again, so a load alone writes no automatic save (`Autosaver`).
 - **Pruning** keeps the file just written and the newest others by name in ordinal order, five in all, and deletes nothing else: only a file whose whole name has the form above can go. It never deletes the file just written, also when the computer's clock went back.
 - **A failed automatic save** is logged and changes nothing else. It never fails a step, a flush or a close.
 
@@ -159,6 +197,8 @@ CREATE TABLE match_records (
 )
 ```
 
+A payload is JSON, compressed with Deflate (`RecordPayload`). `record_version` is the version of that form, 1 today.
+
 ### Steps and Frames
 
 - **The step key** is `s{turn}`, or `s{turn}-b{battle}-t{beat}` inside a battle (`StepKey`), as in the reference.
@@ -168,7 +208,12 @@ CREATE TABLE match_records (
 
 ### The Queue
 
-`MatchDatabase.Store` keeps only the newest state, so it can skip a turn, which is right for changes inside a turn. A whole step goes through `Append` instead (`IMatchStore.Append`, `StoreQueue`). Steps wait in an ordered list that only a successful write shortens. A failed write leaves the step at the head, and the next wake, flush, copy or close tries it again, so a turn is never dropped. When more than 50 steps wait, the host logs one error with the count. Steps that still wait when the file closes are tried once more, and what is left is logged with its turns. A step's state replaces a waiting loose state, and a state stored after it is written after it.
+`MatchDatabase.Store` keeps only the newest state, so it can skip a turn, which is right for changes inside a turn. A whole step goes through `Append` instead (`IMatchStore.Append`, `StoreQueue`).
+
+- **Order.** Steps wait in an ordered list that only a successful write shortens. A step's state replaces a waiting loose state, and a state stored after it is written after it.
+- **A failed write** leaves the step at the head, and the next wake, flush, copy or close tries it again. Steps that still wait when the file closes are tried once more, and what is left is logged with its turns.
+- **A match that plays faster than its file is written waits for it.** The session starts no new turn or beat while more than four steps wait (`IMatchStore.WaitForRoomAsync`), so a crash costs about five steps at most. A match of scripted sides can wait. One at a person's pace hardly ever does.
+- **While a write fails the match does not wait,** so a full disk never holds it. When more than 50 steps wait, the host logs one error with the count.
 
 ### The Events
 
@@ -177,7 +222,7 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 | `record_type` | When | Seat | Holds |
 |---|---|---|---|
 | `match_started` | With the first frame of a new match | None | The program's version, the map, whether full detail is on |
-| `match_loaded` | At the start of a loaded match | None | The same, and the seats that changed hands |
+| `match_loaded` | At the start of a loaded match, with a frame only when seats changed hands | None | The same, and the seats that changed hands |
 | `orders_committed` | With the turn, for each seat that committed | The seat | Its orders |
 | `strategic_resolution` | With the turn | None | The playback with its dice, every report and the spent missiles |
 | `seat_playback` | With the turn, for each seat | The seat | Its playback and report |
@@ -189,7 +234,7 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 | `tactical_resolution` | With the beat | None | The beat's playback with its dice |
 | `battle_ended` | With the step that ended the battle, once for each battle | None | The battle's id, the reason, who won an elimination, and the destroyed parents |
 | `match_ended` | With the last frame of a match that its victory rule ended, and never for a run limit | None | The result, and each seat's place and tally |
-| `consultation_exchange` | Full detail only | The seat | The request and the reply, the status and the time |
+| `consultation_exchange` | Full detail only, for each model call | The seat | The request and the reply, the status and the time |
 | `random_draws` | Full detail only | None | The streams and the draws since the last step |
 | `record_failed` | In place of a record that cannot be written | As the record | The record's type |
 
@@ -199,12 +244,16 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 
 ### Full Detail
 
-> Off by default. When it is on, the match file also holds every prompt that was sent to a model, every reply, and every random draw. The file grows much larger and holds everything that every commander was told, so share it only with people who may read all of it. A key is never stored.
+Off by default, and turned on with `--full-detail on` or `full-detail=on`:
 
-It counts for one run, is not stored as a setting, and has no row in Settings. `match_started` and `match_loaded` say whether it was on, and the host logs once `Full detail is on: this match file will hold every prompt, reply and random draw`.
+> When it is on, the match file also holds every prompt that was sent to a model, every reply, and every random draw. The file grows much larger and holds everything that every commander was told, so share it only with people who may read all of it. A key is never stored.
+
+It counts for one run, is not stored as a setting, and has no row in Settings. A later load without it adds no more detail, but what the file already holds stays in it, and in every copy and automatic save made from it.
+
+`match_started` and `match_loaded` say whether it was on, and the host logs once `Full detail is on: this match file will hold every prompt, reply and random draw`.
 
 - **The draws** come from a `RecordingRandomSources` around the sources, made before the match opens so that the opening draws count too. With the switch off nothing is wrapped. The draws played back through `ReplayRandomSources` resolve the same turn to the same state.
-- **Every string of an exchange** goes through `ApiKey.Redact` after it is decoded, also strings of JSON inside a reply, such as a tool call's arguments. The finished payload is searched for the key and for its JSON-escaped form, and one that still holds either is not written: a `record_failed` takes its place. The request never includes headers. A failed call keeps its status and its time and not its body.
+- **Every string of an exchange** goes through `ApiKey.Redact` after it is decoded, also strings of JSON inside a reply, such as a tool call's arguments. The finished payload is searched for the key and for its JSON-escaped form, and one that still holds either is not written: a `record_failed` takes its place. The request never includes headers. A failed call keeps its status and its time and not its body. Arguments that cannot be read as JSON are kept as plain text, also without the key, and a fault while the record is made never fails the call. The key is also taken out of the model ID and the effort in the summary, because a person types them beside the key.
 
 ### Reference Records Without a Counterpart
 
@@ -224,6 +273,27 @@ The reference's table has types that the port does not write. Each fact is somew
 
 The recorder takes a beat from what `ResolveBeat` returns and never from `LastBeat`. A beat that is refused records nothing, and a battle that ends without a beat is noticed by the keeper's comparison of the state before and after each event of the session loop, and has no reason. A run limit and a handover end no battle in the file.
 
-### What Is Not Built
+## Differences From the Reference
 
-The recorder's replay, the screens that list and open matches, and any message that sends a recorded row to a client. [ux/replay-panel.md](ux/replay-panel.md) says what the replay of the port's own matches still needs.
+- **Its own format.** The reference writes `.agentwars` files with another `application_id` and other columns. Neither program loads the other's matches. The port only replays Electron recordings ([ux/replay-panel.md](ux/replay-panel.md)).
+- **The match file is the save.** The reference plays in one database and saves a copy of it when the player asks. The port gives each match a file of its own and goes on writing to it.
+- **A load from the matches folder goes on in that file.** The reference always loads a copy. The port copies only a file from outside the folder, by the user's decision.
+- **Seats can change hands.** The reference has one human seat and no such choice. With several humans, a person may not come back ([multiplayer-v1.md](multiplayer-v1.md), Save and Load).
+- **Nothing has to be removed from a save.** The reference removes keys and other settings of the computer from each save. The port never writes them to a match file.
+- **Automatic saves are named in UTC,** for the reason given in Automatic Saves.
+- **Fewer recorded events.** Other tables hold the same facts, and a replay will rebuild the views (Reference Records Without a Counterpart).
+- **Full detail is an option of one run.** The reference reads the environment variable `AGENT_WARS_RECORD_FULL_DETAIL`. An option is easier to see, and a person should choose it on purpose each time.
+
+## What Is Not Built
+
+- **The screens** for saving and loading, Continue and the list of recent games. They come with G4.3 ([ux/title-screen.md](ux/title-screen.md), [ux/game-menu.md](ux/game-menu.md)).
+- **The replay of the port's own matches,** also with G4.3. No message sends a recorded row to a client yet. The replay will use the controls of [ux/replay-panel.md](ux/replay-panel.md).
+- **A screen for handing over a seat.** Only the options and the request exist.
+- **Battle orders in the client (G5).** A person whose seat is a party of a loaded battle can only ready a beat with no orders or leave the battle.
+
+## Related Documents
+
+- [architecture-v1.md](architecture-v1.md), Storage as Built
+- [multiplayer-v1.md](multiplayer-v1.md), Save and Load
+- [commander-messages.md](commander-messages.md), The Match File
+- [match-statistics.md](match-statistics.md)

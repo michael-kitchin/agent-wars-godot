@@ -38,6 +38,7 @@ The tab is shown while the console's Command tab is selected and the console is 
 
 - Start turns planning on for every model-led seat, so that each plans from its next consultation, and folds the console with the Command tab still selected. Stop turns planning off, cancels every running model call and leaves the console as it is. The turn still resolves, and a cancelled call stores no orders. Both ask the host, which owns the switch, and the tab reads the host's answer on the next frame, so a press never blocks a frame.
 - A match that starts with a model-led seat and planning on shows the button as Stop at once, with the console folded, because the console starts folded.
+- **A loaded match starts with planning off,** as in the reference, so a remembered key calls no model by itself. The cards show the stored models, and the button reads Start. Without a remembered key, the built-in commander plays the AI sides ([../save-files.md](../save-files.md), Who Leads the AI Seats After a Load).
 
 ### The Popover, Mouse
 

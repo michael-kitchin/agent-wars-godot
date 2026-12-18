@@ -8,7 +8,7 @@ Let an observer leave a battle between AI commanders, and show how a battle ende
 
 ## Availability
 
-Exit Battle sits in the battle header, the top bar's form during a battle, beside Settings. See [top-bar.md](top-bar.md). It is shown from the moment the battle's scene is on screen until the result window opens, and hidden when no battle is on screen. It is enabled during tactical planning and disabled while a beat plays back. The result window opens when a battle that an observer watches has ended and the rules below ask for it. This version shows battles only to an observer of a match with AI-only battles on ([new-game-dialog.md](new-game-dialog.md), [modes-and-transitions.md](modes-and-transitions.md)).
+Exit Battle sits in the battle header, the top bar's form during a battle, beside Settings. See [top-bar.md](top-bar.md). It is shown from the moment the battle's scene is on screen until the result window opens, and hidden when no battle is on screen. It is enabled during tactical planning and disabled while a beat plays back. The result window opens when a battle that an observer watches has ended and the rules below ask for it. A match that starts in this version shows battles only to an observer, with AI-only battles on ([new-game-dialog.md](new-game-dialog.md), [modes-and-transitions.md](modes-and-transitions.md)). A loaded match can hold a battle that a player sees (Several Humans, below).
 
 ## Information Displayed
 
@@ -40,7 +40,7 @@ Exit Battle sits in the battle header, the top bar's form during a battle, besid
 
 - Hidden: no battle on screen, or the result window open.
 - Enabled: tactical planning.
-- Disabled: a beat plays back, or the scene is opening.
+- Disabled: a beat plays back, the scene is opening, or this client plays a seat that is not a party of the battle.
 - Result: the window is open and Exit Battle is hidden.
 
 ## Invariants
@@ -56,7 +56,9 @@ These controls exist only in a battle. During a world-map playback they are hidd
 
 ## Several Humans
 
-Battles of AI commanders are seen only by an observer, and the host answers every offer for the observer, so no other seat waits for it ([../multiplayer-v1.md](../multiplayer-v1.md)). A seat that is not the observer sees no battle. The "Watching" tag and "World map (view only)" for watchers come with the battles that humans fight.
+Battles of AI commanders are seen only by an observer, and the host answers every offer for the observer, so no other seat waits for it ([../multiplayer-v1.md](../multiplayer-v1.md)). In a match that started in this client, a seat that is not the observer sees no battle.
+
+**A loaded match** can be in a battle while a person plays ([../save-files.md](../save-files.md), A Battle After a Handover). A player who sees the hex but does not fight has Ready and Exit Battle disabled (`BattleViewer.Watches`), and the beats play by themselves. A player who is a party can ready a beat with no orders, or leave. The "Watching" tag and "World map (view only)" for watchers come with the battles that humans fight.
 
 ## Related Documents
 

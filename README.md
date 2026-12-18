@@ -20,13 +20,13 @@ The first download is the preview, `0.1.0-preview.1`, for Windows. It is playabl
 
 **What works.** You can start a match on any of the 24 maps against scripted commanders or commanders led by a model that you give a key. You can give every kind of order, watch each turn's dice, read what the commanders say and agree on, write to them from the chat panel, see the result when a match ends, observe an all-AI match, and open a recording of the Electron game and replay it on the same map.
 
-**Coming soon.** Battles that a human fights, with their orders, saving and loading a match, replay of the port's own matches, matches over a network between several people, the fixes to the bugs copied from the Electron game, and the Linux and macOS downloads. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
+**Coming soon.** Battles that a human fights, with their orders, the screens for saving and loading a match, replay of the port's own matches, matches over a network between several people, the fixes to the bugs copied from the Electron game, and the Linux and macOS downloads. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
 
 **Known issues.**
 
 - On the wide global view, the Production layer is a little slower than the rest of the map, and the first time you show it one frame stalls while its labels are made.
 - Ferry routes are drawn as roads, also across the sea. The Electron game draws the same rows.
-- A match that you leave, or that is open when the client closes, can't be opened again yet. The match is written to a file, but nothing reads it back until saving and loading exist.
+- A match that you leave, or that is open when the client closes, can't be opened again from the menus yet. It is written to a file in `%LOCALAPPDATA%\AgentWars\matches`, and you can play it on from a command line with `AgentWars.exe -- "load=<match file>"`. A match file holds what every side did and said, so share one only with people who may read all of it.
 
 **Installing.**
 

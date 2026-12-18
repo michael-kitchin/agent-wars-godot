@@ -8,7 +8,7 @@ Let the player choose what to do: start a game, watch a recording, change Settin
 
 ## Availability
 
-Shown when the client starts without `match=` or `recording=`, and when the new-game screen goes Back. It is a screen of its own, outside the match modes ([modes-and-transitions.md](modes-and-transitions.md)).
+Shown when the client starts without `match=`, `load=` or `recording=`, and when the new-game screen goes Back. It is a screen of its own, outside the match modes ([modes-and-transitions.md](modes-and-transitions.md)).
 
 ## Information Displayed
 
@@ -29,7 +29,7 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 
 ## States
 
-One state. The launch options `match=` and `recording=` skip the screen. `screenshot=` with `sides=` or `observe=` and no map option saves the new-game screen, as tools used it before the title existed.
+One state. The launch options `match=`, `load=` and `recording=` skip the screen. `screenshot=` with `sides=` or `observe=` and no map option saves the new-game screen, as tools used it before the title existed.
 
 ## Invariants
 
