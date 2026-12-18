@@ -174,7 +174,7 @@ public sealed partial class GameClient : Node
         _lobby.SavedNickname = _settings.Current.Nickname;
         _commanders.Attach(_lobby);
         _lobby.NicknameKept += _settings.SaveNickname;
-        bool titleFirst = _options.Match is null && _options.Recording is null && !_options.NewGameScreenRequested;
+        bool titleFirst = _options.Match is null && _options.Recording is null && _options.Load is null && !_options.NewGameScreenRequested;
         _lobby.Visible = !titleFirst;
         _title.Visible = titleFirst;
         root.AddChild(_title);
@@ -207,7 +207,7 @@ public sealed partial class GameClient : Node
 
         if (_options.Screenshot is string picture)
         {
-            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && (_lobby.Visible || _title.Visible) && _maps.Length > 0), HasFailed = () => HasFailed });
+            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _options.Load is null && (_lobby.Visible || _title.Visible) && _maps.Length > 0), HasFailed = () => HasFailed });
         }
     }
 
@@ -280,6 +280,12 @@ public sealed partial class GameClient : Node
             return;
         }
 
+        if (_options.Load is not null)
+        {
+            BeginLoad();
+            return;
+        }
+
         if (_options.Match is not string id)
         {
             return;
@@ -305,6 +311,23 @@ public sealed partial class GameClient : Node
         }
 
         BeginStart(_options.Battles.Applied(_options.Observe ? model.WithObserveOnly(true) : model));
+    }
+
+    /// <summary>Loads the saved match of <c>load=</c> in the background.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the loading screen and starts <see cref="SavedMatchStarter"/>. Planning stays off until the player presses Start.</para>
+    /// <para>When to use: When the worker's read of the maps has finished and <c>load=</c> was given.</para>
+    /// <para>Expected outcome: The loading screen shows until <see cref="FinishStart"/> runs. The remembered last game does not change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void BeginLoad()
+    {
+        _lobby.Visible = false;
+        _loading.Visible = true;
+        _loading.Begin("the saved game");
+        var plan = new SavedMatchPlan(_packs, _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, _commanders.List.Shelf, _commanders.Keys.Remembered);
+        EngineGate gate = _gate;
+        _start.Begin("Reading the saved game", (token, step) => SavedMatchStarter.RunAsync(plan, gate, step, token));
     }
 
     /// <summary>Reports a launch option that cannot be carried out.</summary>
@@ -501,8 +524,20 @@ public sealed partial class GameClient : Node
         if (start.IsFaulted)
         {
             Exception error = start.Exception?.GetBaseException() ?? new InvalidOperationException("The start failed");
-            GameLog.Error(error, "The match could not be started");
-            _loading.Fail(Presentation.Diagnostics.FailureTexts.ForStart(start.Exception));
+            string sentence;
+            if (_options.Load is null)
+            {
+                GameLog.Error(error, "The match could not be started");
+                sentence = Presentation.Diagnostics.FailureTexts.ForStart(start.Exception);
+            }
+            else
+            {
+                // The load's own sentences name no path, and neither does the log.
+                sentence = Presentation.Diagnostics.FailureTexts.ForLoad(start.Exception);
+                GameLog.Error(new InvalidOperationException(sentence), "The saved match could not be loaded ({0})", error.GetType().Name);
+            }
+
+            _loading.Fail(sentence);
             _failed = true;
             return;
         }
@@ -523,7 +558,7 @@ public sealed partial class GameClient : Node
             InterfaceRoot = _lobbyRoot,
             Look = _options.Look is string look ? HexCell.TryParse(look) : null,
             Desk = _commanders,
-            CommanderSeeds = _chosen is not null && _options.Match is null ? _commanders.SeedsOf(_chosen) : default,
+            CommanderSeeds = !started.Seeds.IsDefault ? started.Seeds : _chosen is not null && _options.Match is null ? _commanders.SeedsOf(_chosen) : default,
             RememberCommanders = (last, key) => _commanders.Remember(last, key, _lobby),
             Tips = _tips,
             NewGameIsOpen = () => _lobby.Visible && _lobby.OverMatch,

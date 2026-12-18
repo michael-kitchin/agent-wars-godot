@@ -174,6 +174,33 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public bool FullDetail { get; init; }
 
+    /// <summary>The saved match to open at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>load=</c> loads a match file and skips the new-game screen. <c>recording=</c> wins over it, and the options that start a new match are a problem beside it and are ignored.</para>
+    /// <para>When to use: By the client's start-up code.</para>
+    /// <para>Expected outcome: A file name, or null. The name is never put in a problem text, because a folder name can hold a person's name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Load { get; init; }
+
+    /// <summary>The seats of a saved match that go to an AI commander, as numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>ai-seats=</c> means the same as the console's option: a human seat that the player no longer plays.</para>
+    /// <para>When to use: With <see cref="Load"/>. The client plays one active human seat, so a file with another one needs this.</para>
+    /// <para>Expected outcome: Seat numbers from 1 to 6 with no repeat, or empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<int> AiSeats { get; init; } = [];
+
+    /// <summary>The seats of a saved match that go back to a person, as numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>human-seats=</c> means the same as the console's option: an AI seat that a person played before.</para>
+    /// <para>When to use: With <see cref="Load"/>.</para>
+    /// <para>Expected outcome: Seat numbers from 1 to 6 with no repeat, or empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<int> HumanSeats { get; init; } = [];
+
     /// <summary>The recording to open at once.</summary>
     /// <remarks>
     /// <para>Purpose: <c>recording=</c> opens an Electron recording and skips the new-game screen. A match option given with it is a problem and is ignored.</para>
@@ -226,7 +253,7 @@ public sealed record MapLaunchOptions
     /// <para>Expected outcome: True when a proof option was given and neither a match nor a recording was asked for.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool OpensMapProof => ProofRequested && Match is null && Recording is null;
+    public bool OpensMapProof => ProofRequested && Match is null && Recording is null && Load is null;
 
     /// <summary>The effects that <c>effects-off=</c> switched off.</summary>
     /// <remarks>
@@ -260,7 +287,7 @@ public sealed record MapLaunchOptions
         ImmutableArray<string>.Builder problems = ImmutableArray.CreateBuilder<string>();
         HashSet<string> given = [];
         (options, List<string> list) = BattleLaunchOptions.Take(options, arguments, problems);
-        bool hasRecording = list.Any(argument => argument.StartsWith("recording=", StringComparison.OrdinalIgnoreCase));
+        bool hasRecording = list.Any(argument => argument.StartsWith("recording=", StringComparison.OrdinalIgnoreCase) || argument.StartsWith("load=", StringComparison.OrdinalIgnoreCase));
         foreach (string argument in list)
         {
             int equals = argument.IndexOf('=', StringComparison.Ordinal);
@@ -284,7 +311,16 @@ public sealed record MapLaunchOptions
                 problems.Add($"Bad option '{clash}'. It cannot be used with recording=. The recording is opened and it is ignored.");
             }
 
-            options = options with { Match = null, Select = null, Battle = null, Busy = null };
+            options = options with { Match = null, Select = null, Battle = null, Busy = null, Load = null, AiSeats = [], HumanSeats = [] };
+        }
+        else if (options.Load is not null)
+        {
+            foreach (string clash in Clashes(given, LoadClashes))
+            {
+                problems.Add($"Bad option '{clash}'. It cannot be used with load=. The saved match is loaded and it is ignored.");
+            }
+
+            options = options with { Match = null, Select = null, Battle = null, Busy = null, Sides = 2, Observe = false, Seed = null, MapId = "global", ProofRequested = options.ProofRequested && !given.Overlaps(["map", "select", "battle", "busy"]) };
         }
         else if (options.Match is not null)
         {
@@ -292,6 +328,11 @@ public sealed record MapLaunchOptions
             {
                 problems.Add($"Bad option '{clash}'. It cannot be used with match=. The match is started and it is ignored.");
             }
+        }
+
+        foreach (string seats in SeatListOptions.Where(name => given.Contains(name) && options.Load is null && options.Recording is null))
+        {
+            problems.Add($"Bad option '{seats}'. It needs load=<file>. It is ignored.");
         }
 
         if (options.RecordingTurn is not null && options.Recording is null)
@@ -321,7 +362,11 @@ public sealed record MapLaunchOptions
     private static readonly string[] MatchClashes = ["map", "select", "battle", "busy"];
 
     /// <summary>The options that cannot be given with <c>recording=</c>.</summary>
-    private static readonly string[] RecordingClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches", "full-detail"];
+    private static readonly string[] RecordingClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches", "full-detail", "load", "ai-seats", "human-seats"];
+
+    private static readonly string[] SeatListOptions = ["ai-seats", "human-seats"];
+
+    private static readonly string[] LoadClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed"];
 
     /// <summary>Lists the given options that clash with a mode.</summary>
     /// <remarks>
@@ -344,6 +389,30 @@ public sealed record MapLaunchOptions
     /// </remarks>
     /// <param name="value">The comma-separated names.</param>
     /// <param name="problems">Receives a message for each unknown name.</param>
+    /// <summary>Reads a list of seat numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same lists as the console's <c>--ai-seats</c>: numbers from 1 to 6, separated by commas, with no repeat.</para>
+    /// <para>When to use: For <c>ai-seats=</c> and <c>human-seats=</c>.</para>
+    /// <para>Expected outcome: The numbers, or null when the text is not such a list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="value">The text.</param>
+    private static ImmutableArray<int>? ReadSeats(string value)
+    {
+        List<int> seats = [];
+        foreach (string part in value.Split(',').Select(part => part.Trim()))
+        {
+            if (!int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out int number) || number is < 1 or > 6 || seats.Contains(number))
+            {
+                return null;
+            }
+
+            seats.Add(number);
+        }
+
+        return [.. seats];
+    }
+
     private static ImmutableHashSet<LookEffect> ParseEffects(string value, ImmutableArray<string>.Builder problems)
     {
         ImmutableHashSet<LookEffect>.Builder effects = ImmutableHashSet.CreateBuilder<LookEffect>();
@@ -390,6 +459,12 @@ public sealed record MapLaunchOptions
                 return options with { Matches = value };
             case "full-detail" when value is "on" or "off":
                 return options with { FullDetail = value == "on" };
+            case "load" when value.Length > 0:
+                return options with { Load = value };
+            case "ai-seats" when ReadSeats(value) is { } aiSeats:
+                return options with { AiSeats = aiSeats };
+            case "human-seats" when ReadSeats(value) is { } humanSeats:
+                return options with { HumanSeats = humanSeats };
             case "recording" when value.Length > 0:
                 return options with { Recording = value };
             case "recording-turn" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int recordedTurn) && recordedTurn >= 1:
@@ -420,7 +495,7 @@ public sealed record MapLaunchOptions
                 return options with { Models = service };
             default:
                 // The value of recording= is a path, so it never enters a message.
-                problems.Add(name == "recording" ? "Bad option 'recording'. The file name is empty. It is ignored." : $"Bad option '{name}={value}'. The default is used.");
+                problems.Add(name is "recording" or "load" ? $"Bad option '{name}'. The file name is empty. It is ignored." : name is "ai-seats" or "human-seats" ? $"Bad option '{name}={value}'. Use seat numbers from 1 to 6, such as 2,3. It is ignored." : $"Bad option '{name}={value}'. The default is used.");
                 return options;
         }
     }

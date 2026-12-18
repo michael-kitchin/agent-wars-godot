@@ -89,6 +89,40 @@ internal sealed class MatchSession
     /// <para>Expected outcome: True while the models do not plan and some side has a key and a model.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>Goes on with a saved match and takes its seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Loads the match, then claims the seat of its human player. A match with no human seat is observed.</para>
+    /// <para>When to use: In the background, after the file was opened.</para>
+    /// <para>Expected outcome: A running session. The match owns the database and disposes it, also when this call fails.</para>
+    /// <para>Exceptions: The load's exceptions, such as an argument exception for more than one active human seat.</para>
+    /// </remarks>
+    /// <param name="load">The opened match and its commanders.</param>
+    /// <param name="cancellationToken">Cancels the start.</param>
+    public static async Task<MatchSession> LoadAsync(LocalMatchLoad load, CancellationToken cancellationToken)
+    {
+        LocalMatch match = await LocalMatch.LoadAsync(load, cancellationToken).ConfigureAwait(false);
+        var client = new SeatClient(match.Client);
+        try
+        {
+            if (match.HumanSeat is { } seat)
+            {
+                await client.ClaimAsync(seat).ConfigureAwait(false);
+            }
+            else
+            {
+                await client.ObserveAsync(null).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+            await match.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        return new MatchSession(match, client);
+    }
+
     public bool CommandersWait => !_match.Commanders.PlanningOn && _match.Commanders.AnySideHasModel;
 
     /// <summary>Whether planning is on for the models.</summary>

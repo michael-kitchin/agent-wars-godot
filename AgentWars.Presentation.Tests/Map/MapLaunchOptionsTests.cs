@@ -379,4 +379,72 @@ public sealed class MapLaunchOptionsTests
         Assert.False(alone.NewGameScreenRequested);
         Assert.True(MapLaunchOptions.Parse(["effects-off=haze", "screenshot=a.png", "sides=3"]).NewGameScreenRequested);
     }
+
+    /// <summary>A saved match is read with its seats, and it works with the display options.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>load=</c>, <c>ai-seats=</c> and <c>human-seats=</c> are read, and <c>matches</c>, <c>models</c>, <c>full-detail</c>, <c>screenshot</c>, <c>measure</c>, <c>view</c>, <c>look</c>, <c>turn</c> and <c>relief</c> stay allowed with them.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: No problem, the seat numbers kept in order, and no map proof.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ASavedMatchIsReadWithItsSeats()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["load=c:/x/a.sqlite", "ai-seats=3, 2", "human-seats=4", "matches=m", "models=http://127.0.0.1:1", "full-detail=on", "screenshot=a.png", "measure=m.json", "view=close", "look=831f9dfffffffff", "turn=30", "relief=off"]);
+        Assert.Empty(options.Problems);
+        Assert.Equal("c:/x/a.sqlite", options.Load);
+        Assert.Equal([3, 2], options.AiSeats);
+        Assert.Equal([4], options.HumanSeats);
+        Assert.False(options.OpensMapProof);
+        Assert.True(options.FullDetail);
+    }
+
+    /// <summary>Every option that starts a new match is a problem beside load, and none shows the path.</summary>
+    /// <remarks>
+    /// <para>Purpose: The saved match is loaded and the clashing option is dropped, in a fixed order, and no message holds the file name, also when an unquoted path with spaces arrives in pieces.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem for each clashing option, and the match options back at their defaults.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NewMatchOptionsClashWithALoad()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["load=secret-name.sqlite", "match=global", "map=global", "select=831969fffffffff", "battle=831f9dfffffffff", "busy=http://127.0.0.1:1", "measure=m.json", "sides=3", "observe=on", "seed=1", "ai-only-battles=balanced", "My", "Games/secret.sqlite"]);
+        Assert.Equal(["Unknown option. Use name=value, and put a path with spaces in quotes.", "Unknown option. Use name=value, and put a path with spaces in quotes."], options.Problems.Where(problem => problem.StartsWith("Unknown", StringComparison.Ordinal)));
+        Assert.Equal(["match", "map", "select", "battle", "busy", "sides", "observe", "seed"], options.Problems.Where(problem => problem.Contains("load=", StringComparison.Ordinal) && !problem.Contains("ai-only", StringComparison.Ordinal)).Select(problem => problem.Split('\'')[1]));
+        Assert.Contains(options.Problems, problem => problem.Contains("'ai-only-battles'", StringComparison.Ordinal) && problem.Contains("load=", StringComparison.Ordinal));
+        Assert.All(options.Problems, problem => Assert.DoesNotContain("secret", problem, StringComparison.Ordinal));
+        Assert.Null(options.Match);
+        Assert.Equal((2, false, (uint?)null), (options.Sides, options.Observe, options.Seed));
+        Assert.Equal("secret-name.sqlite", options.Load);
+        Assert.False(options.OpensMapProof);
+        Assert.Equal(AgentWars.Core.Battles.AiOnlyBattles.None, options.Battles.Mode);
+    }
+
+    /// <summary>A recording wins over a load, and the seat lists need a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>recording=</c> opens and the load is a problem. A seat list without a load is a problem, and a bad one is too.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The recording kept, the load and the lists dropped, and no problem text with a file name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARecordingWinsAndTheSeatListsNeedALoad()
+    {
+        MapLaunchOptions both = MapLaunchOptions.Parse(["recording=secret-rec.agentwars", "load=secret-save.sqlite", "ai-seats=2"]);
+        Assert.Equal(["load", "ai-seats"], both.Problems.Select(problem => problem.Split('\'')[1]));
+        Assert.Null(both.Load);
+        Assert.Empty(both.AiSeats);
+        Assert.Equal("secret-rec.agentwars", both.Recording);
+        Assert.All(both.Problems, problem => Assert.DoesNotContain("secret", problem, StringComparison.Ordinal));
+
+        MapLaunchOptions alone = MapLaunchOptions.Parse(["ai-seats=2", "human-seats=3"]);
+        Assert.Equal(["ai-seats", "human-seats"], alone.Problems.Select(problem => problem.Split('\'')[1]));
+
+        MapLaunchOptions bad = MapLaunchOptions.Parse(["load=a.sqlite", "ai-seats=0", "ai-seats=7", "ai-seats=2,2", "human-seats=x", "load="]);
+        Assert.Equal(5, bad.Problems.Length);
+        Assert.Empty(bad.AiSeats);
+        Assert.Empty(bad.HumanSeats);
+        Assert.Contains("Bad option 'load'. The file name is empty. It is ignored.", bad.Problems);
+    }
 }

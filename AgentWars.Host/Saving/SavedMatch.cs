@@ -56,6 +56,16 @@ public static class SavedMatch
         }
     }
 
+    /// <summary>Gives the folder that a match's files go to.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client names a folder with <c>matches=</c> or uses the default one, and a load needs the same folder as a new match.</para>
+    /// <para>When to use: Before a load by the client.</para>
+    /// <para>Expected outcome: The chosen folder, or the default one under the local application data folder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chosen">The folder that the player named, or null.</param>
+    public static string FolderOf(string? chosen) => chosen ?? Runner.MatchesFolder.Default();
+
     private static GameMap LoadMap(MatchLoadRequest request, string mapId)
     {
         try

@@ -69,4 +69,29 @@ public sealed class FailureTextsTests
         Assert.DoesNotContain("log", FailureTexts.StartCancelled, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("Something went wrong. The log has the details.", FailureTexts.Unexpected);
     }
+
+
+    /// <summary>A load names its problem, and none of the sentences names a path.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player can act on a refused file, a seat list that does not fit, or a file with more than one player.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The sentence of the file problem, the two seat sentences, the cancel sentence, and the general one for anything else.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALoadGivesTheSentenceOfItsProblem()
+    {
+        foreach (MatchFileProblem problem in Enum.GetValues<MatchFileProblem>())
+        {
+            Assert.Equal(MatchFileMessages.For(problem), FailureTexts.ForLoad(new AggregateException(new MatchStorageException("C:/private/save.sqlite", problem))));
+        }
+
+        Assert.Equal("This match has more than one player. Choose the seats for the AI with ai-seats=.", FailureTexts.ForLoad(new ArgumentException("x", "load")));
+        Assert.Equal("The seats named for this match do not fit it.", FailureTexts.ForLoad(new ArgumentException("x", "seat")));
+        Assert.Equal("The seats named for this match do not fit it.", FailureTexts.ForLoad(new InvalidOperationException("o", new ArgumentException("x", "aiSeats"))));
+        Assert.Equal(FailureTexts.StartCancelled, FailureTexts.ForLoad(new OperationCanceledException()));
+        Assert.Equal("The saved game could not be loaded. The log has the details.", FailureTexts.ForLoad(new IOException("C:/private/save.sqlite")));
+        Assert.Equal(FailureTexts.LoadProblem, FailureTexts.ForLoad(null));
+        Assert.Equal(FailureTexts.LoadProblem, FailureTexts.ForLoad(new MatchStorageException("C:/private/save.sqlite")));
+    }
 }

@@ -295,7 +295,7 @@ internal sealed class BattleHost : IDisposable
         _lastReady = now;
         if (_map is not null && _shown is { } view && _world.View is { } world)
         {
-            _wiring.ShowHeader(BattleHeaderFacts.Of(_parts.Map, world, view, new BattleMoment(_player.Playing, view.Beat)), Stage);
+            _wiring.ShowHeader(BattleHeaderFacts.Of(_parts.Map, world, view, new BattleMoment(_player.Playing, view.Beat)), Stage, BattleViewer.Watches(_world.Observing, _world.Viewer, view));
         }
     }
 
@@ -329,7 +329,7 @@ internal sealed class BattleHost : IDisposable
             planning = _parts.Cards().Count(card => card.Phase == CommanderPhase.Planning && (card.Seat == view.Lead.Seat || card.Seat == view.Opposing.Seat));
         }
 
-        return BattleReady.Of(new BattleReadyInput(Stage, planning, _pressed, (int)_planning));
+        return BattleReady.Of(new BattleReadyInput(Stage, planning, _pressed, (int)_planning) { Watching = BattleViewer.Watches(_world.Observing, _world.Viewer, _shown) });
     }
 
     /// <summary>Presses Ready for the beat on screen.</summary>

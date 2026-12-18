@@ -117,7 +117,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// </remarks>
     /// <param name="input">The facts.</param>
     /// <param name="stage">The battle's stage.</param>
-    public void ShowHeader(BattleHeaderInput input, BattleStage stage)
+    /// <param name="watching">Whether the viewer only watches, so Exit Battle is disabled.</param>
+    public void ShowHeader(BattleHeaderInput input, BattleStage stage, bool watching = false)
     {
         BattleHeaderModel model = BattleHeaderModel.Create(input);
         if (model != _shown)
@@ -126,7 +127,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
             _header.Show(model);
         }
 
-        _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage));
+        _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage, watching));
     }
 
     /// <summary>Lets go of what outlives the match.</summary>
