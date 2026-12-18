@@ -93,16 +93,6 @@ internal sealed partial class BattleMarkerLayer : Control
         Follow();
     }
 
-    /// <summary>Tells whether a screen point is on a button.</summary>
-    /// <remarks>
-    /// <para>Purpose: A click on a button must not close the build popup twice or select a unit.</para>
-    /// <para>When to use: By the click routing.</para>
-    /// <para>Expected outcome: True on a visible button.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="point">The point.</param>
-    public bool HoldsPoint(Vector2 point) => _pool.Any(button => button.Visible && button.GetGlobalRect().HasPoint(point));
-
     /// <summary>Keeps the buttons on their hexes.</summary>
     /// <remarks>
     /// <para>Purpose: The camera moves.</para>
@@ -146,9 +136,9 @@ internal sealed partial class BattleMarkerLayer : Control
         }
     }
 
-    private Button NewButton()
+    private BattleMarkerButton NewButton()
     {
-        var button = new Button { Icon = ChromeIcons.Magnifier, FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BattleMarker" };
+        var button = new BattleMarkerButton { Icon = ChromeIcons.Magnifier, FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BattleMarker" };
         button.SetTip(BattleControlTips.TacticalEntry);
         Color face = ChromeTheme.ToColor(ChromeColors.ButtonFace);
         Color rim = ChromeTheme.ToColor(ChromeColors.ButtonBorder);

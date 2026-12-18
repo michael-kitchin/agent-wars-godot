@@ -36,6 +36,12 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
 
     private BattlePlanning? _planning;
 
+    /// <summary>The battle after the beat that plays back, or null when none plays. Only the lines of the marches that go on are drawn from it.</summary>
+    private BattlePlanning? _after;
+
+    /// <summary>What the last shown view came with.</summary>
+    private BattleViewContext? _request;
+
     private IUnitBoard? _board;
 
     private SeatId? _seat;
@@ -105,6 +111,28 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
     /// <param name="continuations">The continuing marches.</param>
     public void Carry(ImmutableArray<BeatMove> continuations) => _continuations = continuations;
 
+    /// <summary>Clears the orders of the beat that was just resolved.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference clears them before the beat plays back, so the Orders tab and its count do not show orders that are done, on the last beat either.</para>
+    /// <para>When to use: When the playback of a beat starts.</para>
+    /// <para>Expected outcome: Only the marches that go on are left, drawn from where their units stop.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="after">The battle after the beat.</param>
+    public void Resolved(BattleView after)
+    {
+        if (_planning is null || _request is not { Viewer: { } seat } request)
+        {
+            return;
+        }
+
+        Drafts = HumanBattleSteps.AfterBeat(_continuations, after);
+        _continuations = [];
+        _beat = after.Beat;
+        _after = BattlePlanning.From(request.Map, request.World, after, request.Births, seat);
+        Changed();
+    }
+
     /// <summary>Takes the view that is shown now.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the scene's input the first time the client is a party, and switches it off with its drafts, selection, lines and hover when a later view no longer makes the client a party.</para>
@@ -119,6 +147,8 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
     {
         _board = board;
         _seat = request.Viewer;
+        _request = request;
+        _after = null;
         if (!BattleParty.Of(view, request.Viewer, request.Observing) || request.Viewer is not { } seat)
         {
             Stop();
@@ -140,11 +170,14 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
         }
 
         Drafts = HumanBattleSteps.NextDrafts(Drafts, _continuations, _beat, view);
-        _continuations = [];
-        _beat = view.Beat;
-        DraftsChanged?.Invoke();
-        theater.FaceChanged();
-        Redraw();
+        if (view.Beat != _beat)
+        {
+            // The same beat again, as after a cargo edit that crossed Ready, must not lose the marches that Ready kept.
+            _continuations = [];
+            _beat = view.Beat;
+        }
+
+        Changed();
     }
 
     /// <summary>Takes a drafted order away, or cancels a row of the Orders tab.</summary>
@@ -163,9 +196,7 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
         }
 
         Drafts = Drafts.Without(sub);
-        DraftsChanged?.Invoke();
-        theater.FaceChanged();
-        Redraw();
+        Changed();
     }
 
     /// <summary>Puts a unit into a cargo slot or takes it out.</summary>
@@ -195,6 +226,12 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
 
         Drafts = Drafts.WithoutMarches(plan.Moved);
         editCargo(ship.Cell, carrier, slot, cargo);
+        Changed();
+    }
+
+    /// <summary>Tells the panels and the map that the drafts changed.</summary>
+    private void Changed()
+    {
         DraftsChanged?.Invoke();
         theater.FaceChanged();
         Redraw();
@@ -205,6 +242,8 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
     private void Stop()
     {
         _planning = null;
+        _after = null;
+        _continuations = [];
         Drafts = BattleDrafts.Empty;
         _preview = HoverRoute.None;
         if (_input is not null)
@@ -242,9 +281,7 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
             case PlanKind.March or PlanKind.Drafts:
                 Drafts = plan.Drafts ?? Drafts;
                 _input.Select(UnitSelection.Empty);
-                DraftsChanged?.Invoke();
-                theater.FaceChanged();
-                Redraw();
+                Changed();
                 return true;
             default:
                 return false;
@@ -259,7 +296,7 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
         }
 
         _preview = HoverPreview(planning);
-        ImmutableArray<OrderLineSpec> lines = [.. BattleOrderLines.Of(planning, Drafts), .. _preview.Lines];
+        ImmutableArray<OrderLineSpec> lines = [.. BattleOrderLines.Of(_after ?? planning, Drafts), .. _preview.Lines];
         map.Orders.Show(_seat, lines, ReachLoops(planning), _preview.InvalidAt);
     }
 

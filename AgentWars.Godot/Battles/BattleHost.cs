@@ -244,9 +244,9 @@ internal sealed class BattleHost : IDisposable
         {
             Release(view);
         }
-        else if (_items.Count > 0 && !_loading.Running && _items[0].View is { } head && BattleOpening.Passes(_opener.Input(head), view.View.TurnNumber))
+        else if (_map is null && _opener.LetsPass(view.View.TurnNumber))
         {
-            // The battle waits for its turn, so the turn plays first, after the views that are held.
+            // The battle waits for its turn, or is not seen here, so the turn plays first, after the views that are held.
             _holds.DrainViews();
             Release(view);
         }

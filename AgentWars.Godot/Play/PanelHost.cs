@@ -79,6 +79,9 @@ internal sealed class PanelHost
     /// <summary>The drafts last given.</summary>
     private OrderDrafts _drafts = OrderDrafts.Empty;
 
+    /// <summary>Whether the order rows last marked belong to a battle.</summary>
+    private bool _rowsOfBattle;
+
     /// <summary>The order rows last shown.</summary>
     private ImmutableArray<ImmutableArray<OrderRow>> _groups = [];
 
@@ -181,12 +184,12 @@ internal sealed class PanelHost
         _panel.AimPressed += input.ToggleAim;
     }
 
+    /// <summary>Marks the order rows for a new layout on each change of a battle, and on the change that leaves it.</summary>
     private void MarkBattleRows()
     {
-        if (_theater?.InBattle == true)
-        {
-            RowsDirty = true;
-        }
+        bool inBattle = _theater?.InBattle == true;
+        RowsDirty |= inBattle || _rowsOfBattle;
+        _rowsOfBattle = inBattle;
     }
 
     /// <summary>Forgets a Dismiss that waits, for a new view or a refusal.</summary>

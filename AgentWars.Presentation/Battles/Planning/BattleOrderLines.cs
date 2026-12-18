@@ -10,7 +10,7 @@ namespace AgentWars.Presentation.Battles.Planning;
 /// <remarks>
 /// <para>Purpose: Gives the same line specs as the world map, so one drawing layer serves both: a solid march for this beat, a dashed one for the beats after it, and shots, strikes, drops and ferries.</para>
 /// <para>When to use: Every time the drafts or the selection of a battle change.</para>
-/// <para>Expected outcome: One march route for each origin stack, and one line for each other order.</para>
+/// <para>Expected outcome: One march route for each different way a drafted march takes, and one line for each other order.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class BattleOrderLines
@@ -55,10 +55,12 @@ public static class BattleOrderLines
         return lines.ToImmutable();
     }
 
-    /// <summary>Gives the march routes of some moves, one for each origin stack.</summary>
+    /// <summary>Gives the march routes of some moves.</summary>
     /// <remarks>
-    /// <para>Purpose: Plans the moves as Ready would. The way to the first stop is solid. The rest, when a march needs more beats, is dashed and straight, because the core keeps no more of the way.</para>
-    /// <para>Expected outcome: The refusal text and no lines when a move is illegal.</para>
+    /// <para>Purpose: Plans the moves as Ready would. The way to the first stop is solid, and the planned way of the beats after it is dashed.</para>
+    /// <para>When to use: For the drafts, and for the hover preview of a selection.</para>
+    /// <para>Expected outcome: A preview has one route for each origin cell, the longest. Drafts have every route, because units of one stack may march to different cells, and units that share a way share its line. The refusal text and no lines when a move is illegal.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="planning">The battle.</param>
     /// <param name="moves">The moves.</param>
@@ -73,21 +75,23 @@ public static class BattleOrderLines
             return ([], failure);
         }
 
-        Dictionary<SubUnitId, BeatMove> ordered = moves.ToDictionary(move => move.Unit);
-        HashSet<SubUnitId> later = [.. plan.Continuations.Select(move => move.Unit)];
-        List<OrderLineSpec> lines = [];
-        foreach (IGrouping<HexCell, MarchLeg> origin in plan.Legs.GroupBy(leg => leg.From))
+        IEnumerable<MarchLeg> legs = preview
+            ? plan.Legs.GroupBy(leg => leg.From).Select(origin => origin.OrderByDescending(leg => leg.Path?.Length ?? 2).First())
+            : plan.Legs.DistinctBy(leg => string.Join(' ', WayOf(leg).Concat(leg.Rest ?? [])));
+        ImmutableArray<OrderLineSpec>.Builder lines = ImmutableArray.CreateBuilder<OrderLineSpec>();
+        foreach (MarchLeg leg in legs)
         {
-            MarchLeg longest = origin.OrderByDescending(leg => leg.Path?.Length ?? 2).First();
-            ImmutableArray<HexCell> way = longest.Path is { Length: >= 2 } path ? path : [longest.From, longest.Stop];
-            bool goesOn = later.Contains(longest.Unit) && ordered[longest.Unit].To != longest.Stop;
-            lines.Add(new OrderLineSpec(OrderLineStyle.MovementSolid, way, !goesOn, preview, Flows: !preview));
-            if (goesOn)
+            lines.Add(new OrderLineSpec(OrderLineStyle.MovementSolid, WayOf(leg), leg.Rest is null, preview, Flows: !preview));
+            if (leg.Rest is { } rest)
             {
-                lines.Add(new OrderLineSpec(OrderLineStyle.MovementDashed, [longest.Stop, ordered[longest.Unit].To], true, preview, Flows: !preview));
+                lines.Add(new OrderLineSpec(OrderLineStyle.MovementDashed, rest, true, preview, Flows: !preview));
             }
         }
 
-        return ([.. lines], null);
+        return (lines.ToImmutable(), null);
     }
+
+    /// <summary>Gives the cells of this beat's part of a march.</summary>
+    /// <param name="leg">The march.</param>
+    private static ImmutableArray<HexCell> WayOf(MarchLeg leg) => leg.Path is { Length: >= 2 } path ? path : [leg.From, leg.Stop];
 }

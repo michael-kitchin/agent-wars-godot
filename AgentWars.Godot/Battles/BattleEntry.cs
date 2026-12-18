@@ -137,7 +137,8 @@ internal sealed class BattleEntry : IDisposable
         }
 
         OfferHex Row(OfferedHex hex) => new(hex.Hex, hex.Yours, [.. hex.Others.Select(party => BattleListModel.SideOf(_parts.Map, view, party.Side, party.Units))]);
-        string own = _world.Viewer is { } seat && view.Seats.FirstOrDefault(row => row.Id == seat) is { } summary ? SideNames.Of(_parts.Map, summary) : SideNames.HumanName;
+        string name = _world.Viewer is { } seat && view.Seats.FirstOrDefault(row => row.Id == seat) is { } summary ? SideNames.Of(_parts.Map, summary) : SideNames.HumanName;
+        var own = new OfferSide(name, string.Empty, _world.Viewer is { } viewer ? AgentWars.Core.State.Owner.Of(viewer) : null);
         BattleListModel model = BattleListModel.Of([.. offer.Offered.Select(Row)], [.. offer.WorldMapOnly.Select(Row)], hex => _codes.GetValueOrDefault(hex, "?"), own);
         _parts.Chrome.Ends.BattleList.Offer(model);
     }

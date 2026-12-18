@@ -57,13 +57,24 @@ internal sealed class BattleOpener(BattleHostParts parts, BattleLoading loading,
     /// <summary>Gives the facts that decide whether a battle may open.</summary>
     /// <remarks>
     /// <para>Purpose: Feeds <see cref="BattleOpening"/>.</para>
-    /// <para>When to use: By the host's queue and by <see cref="Step"/>.</para>
+    /// <para>When to use: By <see cref="LetsPass"/> and <see cref="Step"/>.</para>
     /// <para>Expected outcome: The facts for the battle.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The battle's first view.</param>
-    public BattleOpeningInput Input(BattleView view) =>
+    private BattleOpeningInput Input(BattleView view) =>
         new(view.StrategicTurn, _newestReleased, parts.WorldBusy(), parts.MatchOver(), items.Any(item => item.Notice is { Ended: true }));
+
+    /// <summary>Tells whether a world view that arrives now goes straight to the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn that leads to a battle plays before the battle opens, and a notice of a battle that this client does not see holds nothing back. A view kept behind such a notice would stay behind it, because no battle closes to release it.</para>
+    /// <para>When to use: By the host's queue, while no battle is on screen.</para>
+    /// <para>Expected outcome: False while a scene loads or could not be shown, and for a view of a later turn than the battle that waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn of the view.</param>
+    public bool LetsPass(int turn) =>
+        !Failed && !loading.Running && items.Count > 0 && (items.Select(item => item.View).FirstOrDefault(view => view is not null) is not { } waiting || BattleOpening.Passes(Input(waiting), turn));
 
     /// <summary>Clears the failure when the battle closes.</summary>
     /// <remarks>

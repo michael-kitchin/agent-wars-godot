@@ -26,10 +26,4 @@ public static class BattleOrderTexts
 
     /// <summary>A drop aimed with a unit that is not an aircraft in the selection.</summary>
     public const string DropNeedsAir = "Air drop needs a selection of air units only.";
-
-    /// <summary>A selection with no unit of the player's in the battle.</summary>
-    public const string NoUnits = "No selected units for this battle.";
-
-    /// <summary>The reason of a strike that is not allowed on a hex.</summary>
-    public const string CannotStrikeHere = "Cannot strike here";
 }

@@ -140,6 +140,36 @@ public sealed class BattleOrderPlannerTests(MapFixture maps)
         Assert.Equal(BattleOrderTexts.MissileFire, BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(cell, AimMode.Launch, units: infantry)).Refusal);
     }
 
+    /// <summary>A missile in a marching group is refused, and missiles alone are only deselected.</summary>
+    [Fact]
+    public void AMissileInAMarchIsRefusedAndMissilesAloneAreDeselected()
+    {
+        (GameMap map, MatchState state, BattlePlanning planning) = Open();
+        SubUnit infantry = planning.Own.First(row => row.Type == UnitType.Infantry);
+        SubUnit missile = infantry with { Id = new SubUnitId(new UnitId(infantry.Id.Parent.Side, UnitType.Missile, 999), 1), Type = UnitType.Missile };
+        BattlePlanning armed = PlanningBattles.Rebuild(map, state with { Battle = state.Battle! with { SubUnits = [.. state.Battle!.SubUnits, missile] } });
+        HexCell to = OtherCell(planning, infantry);
+
+        Assert.Equal(BattleOrderTexts.MissileMarch, BattleOrderPlanner.Plan(armed, BattleDrafts.Empty, At(to, units: [infantry, missile])).Refusal);
+        Assert.Equal(PlanKind.Deselect, BattleOrderPlanner.Plan(armed, BattleDrafts.Empty, At(to, units: missile)).Kind);
+        Assert.Equal(BattleOrderTexts.MissileFire, BattleOrderPlanner.Plan(armed, BattleDrafts.Empty, At(to, AimMode.Ranged, units: missile)).Refusal);
+    }
+
+    /// <summary>A drop needs aircraft only, and a refused ferry says why on a unit's coin and deselects elsewhere.</summary>
+    [Fact]
+    public void ADropNeedsAircraftAndARefusedFerrySpeaksOnlyOnACoin()
+    {
+        (_, _, BattlePlanning planning) = Open(port: true);
+        SubUnit air = planning.Own.First(row => row.Type == UnitType.Air);
+        SubUnit infantry = planning.Own.First(row => row.Type == UnitType.Infantry);
+        HexCell bare = planning.Context.Cells.First(cell => cell != air.Cell && !planning.Battle.Airports.Contains(cell));
+
+        Assert.Equal(BattleOrderTexts.DropNeedsAir, BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(bare, AimMode.Drop, units: [air, infantry])).Refusal);
+        Assert.Equal("Air drop needs infantry aboard.", BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(bare, AimMode.Drop, units: air)).Refusal);
+        Assert.False(string.IsNullOrEmpty(BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(bare, onCoin: true, units: air)).Refusal));
+        Assert.Equal(PlanKind.Deselect, BattleOrderPlanner.Plan(planning, BattleDrafts.Empty, At(bare, units: air)).Kind);
+    }
+
     /// <summary>A march that needs more beats stays as an order for the rest of its way.</summary>
     [Fact]
     public void ALongMarchStaysAnOrderForTheBeatsItNeeds()

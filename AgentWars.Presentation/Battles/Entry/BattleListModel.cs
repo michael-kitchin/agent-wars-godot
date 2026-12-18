@@ -61,8 +61,30 @@ public sealed record BattleListRow(HexCell Hex, string Code, string Yours, strin
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Code">The hex's code in parentheses.</param>
-/// <param name="Text">Who meets there.</param>
-public sealed record WorldMapLine(string Code, string Text);
+/// <param name="Sides">Who meets there, in order.</param>
+public sealed record WorldMapLine(string Code, ImmutableArray<WorldMapSide> Sides)
+{
+    /// <summary>Gets the line without its dots.</summary>
+    /// <remarks>
+    /// <para>Purpose: The whole sentence in one piece.</para>
+    /// <para>When to use: Where the line is read as text.</para>
+    /// <para>Expected outcome: For example "Three sides: you, Borea, Cinder".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Text => string.Concat(Sides.Select(side => side.Before + side.Name));
+}
+
+/// <summary>One side of a world-map line.</summary>
+/// <remarks>
+/// <para>Purpose: The reference draws a dot in the owner's color between the words before a side and its name.</para>
+/// <para>When to use: In <see cref="WorldMapLine.Sides"/>.</para>
+/// <para>Expected outcome: Plain values.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Before">The words before the dot, such as " vs ", or empty.</param>
+/// <param name="Name">The side's display name.</param>
+/// <param name="Owner">The owner for the dot, or null when none was found.</param>
+public sealed record WorldMapSide(string Before, string Name, Owner? Owner);
 
 /// <summary>The model of the Tactical Battles list.</summary>
 /// <remarks>
@@ -97,11 +119,13 @@ public sealed record BattleListModel(string Title, string Intro, ImmutableArray<
     /// <param name="offered">The hexes that can be fought.</param>
     /// <param name="worldMapOnly">The hexes that resolve on the world map.</param>
     /// <param name="code">Gives the code of a hex, without parentheses.</param>
-    /// <param name="ownName">The player's own display name.</param>
-    public static BattleListModel Of(ImmutableArray<OfferHex> offered, ImmutableArray<OfferHex> worldMapOnly, Func<HexCell, string> code, string ownName)
+    /// <param name="own">The player's own side. Its units are not read, because each hex holds its own summary.</param>
+    public static BattleListModel Of(ImmutableArray<OfferHex> offered, ImmutableArray<OfferHex> worldMapOnly, Func<HexCell, string> code, OfferSide own)
     {
         ArgumentNullException.ThrowIfNull(code);
-        ArgumentNullException.ThrowIfNull(ownName);
+        ArgumentNullException.ThrowIfNull(own);
+        offered = offered.IsDefault ? [] : offered;
+        worldMapOnly = worldMapOnly.IsDefault ? [] : worldMapOnly;
         ImmutableArray<BattleListRow> rows =
         [
             .. offered.Select(hex =>
@@ -111,7 +135,7 @@ public sealed record BattleListModel(string Title, string Intro, ImmutableArray<
                 return new BattleListRow(hex.Hex, "(" + code(hex.Hex) + ")", string.IsNullOrEmpty(hex.Yours) ? Dash : hex.Yours, enemy?.Name ?? Dash, summary, enemy?.Owner);
             }),
         ];
-        ImmutableArray<WorldMapLine> world = [.. worldMapOnly.Select(hex => new WorldMapLine("(" + code(hex.Hex) + ")", Parties(hex, ownName)))];
+        ImmutableArray<WorldMapLine> world = [.. worldMapOnly.Select(hex => new WorldMapLine("(" + code(hex.Hex) + ")", Parties(hex, own)))];
         return new BattleListModel($"Tactical Battles ({offered.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)})", IntroText, rows, world.IsEmpty ? null : WorldHeading, world);
     }
 
@@ -148,19 +172,18 @@ public sealed record BattleListModel(string Title, string Intro, ImmutableArray<
         return new OfferSide(offeredName, units, null);
     }
 
-    private static string Parties(OfferHex hex, string ownName)
+    /// <summary>Gives the sides of a world-map line with the words between them.</summary>
+    /// <param name="hex">The hex.</param>
+    /// <param name="own">The player's own side.</param>
+    private static ImmutableArray<WorldMapSide> Parties(OfferHex hex, OfferSide own)
     {
         ImmutableArray<OfferSide> others = hex.Others.IsDefault ? [] : hex.Others;
         if (hex.Yours is not null && others.Length >= 2)
         {
-            return "Three sides: you, " + string.Join(", ", others.Select(side => side.Name));
+            return [.. others.Select((side, index) => new WorldMapSide(index == 0 ? "Three sides: you, " : ", ", side.Name, side.Owner))];
         }
 
-        if (hex.Yours is not null)
-        {
-            return string.Join(" vs ", new[] { ownName }.Concat(others.Select(side => side.Name)));
-        }
-
-        return string.Join(" vs ", others.Select(side => side.Name));
+        ImmutableArray<OfferSide> sides = hex.Yours is null ? others : [own, .. others];
+        return [.. sides.Select((side, index) => new WorldMapSide(index == 0 ? string.Empty : " vs ", side.Name, side.Owner))];
     }
 }

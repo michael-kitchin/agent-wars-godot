@@ -57,8 +57,17 @@ public sealed record BoardUnit(UnitId Id, Owner Owner, HexCell Cell, int Display
     /// <remarks>
     /// <para>Purpose: Rows and tooltips name units the same way as the host's reports.</para>
     /// <para>When to use: When a row shows the unit.</para>
-    /// <para>Expected outcome: The label from <see cref="UnitLabels.Of"/>.</para>
+    /// <para>Expected outcome: The battle's label when it has one, else the label from <see cref="UnitLabels.Of"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public string Name => Battles.Planning.BattleNames.Of(Id);
+    public string Name => Label ?? UnitLabels.Of(Id);
+
+    /// <summary>The name that a battle gives its sub-unit, or null for a unit of the world map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's stand-in ID holds the slot in its ordinal, so only the battle's own board may read it that way. A world unit with a high ordinal must keep its plain name.</para>
+    /// <para>When to use: Set by the battle's board.</para>
+    /// <para>Expected outcome: Null on the world map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Label { get; init; }
 }

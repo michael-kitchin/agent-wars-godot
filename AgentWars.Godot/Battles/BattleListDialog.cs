@@ -28,8 +28,6 @@ internal sealed partial class BattleListDialog : ModalDialog
 
     private readonly Button _ignore = DialogButton("Ignore", "Ignore");
 
-    private BattleListModel? _model;
-
     private HexCell? _picked;
 
     private bool _answered = true;
@@ -81,7 +79,6 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <param name="model">The model.</param>
     public void Offer(BattleListModel model)
     {
-        _model = model;
         _picked = null;
         _answered = false;
         _title.Text = model.Title;
@@ -102,6 +99,7 @@ internal sealed partial class BattleListDialog : ModalDialog
         }
 
         var group = new ButtonGroup();
+        CheckBox? first = null;
         foreach (BattleListRow row in model.Rows)
         {
             var radio = new CheckBox { ButtonGroup = group, FocusMode = FocusModeEnum.All };
@@ -113,6 +111,7 @@ internal sealed partial class BattleListDialog : ModalDialog
                     _fight.Disabled = false;
                 }
             };
+            first ??= radio;
             _table.AddChild(radio);
             _table.AddChild(new Label { Text = row.Code });
             _table.AddChild(new Label { Text = row.Yours });
@@ -124,18 +123,20 @@ internal sealed partial class BattleListDialog : ModalDialog
             _world.AddChild(new Label { Text = heading });
             foreach (WorldMapLine line in model.WorldMap)
             {
-                _world.AddChild(new Label { Text = line.Code + " " + line.Text });
+                _world.AddChild(WorldRow(line));
             }
         }
 
         _fight.Disabled = true;
         Open();
-        _ignore.GrabFocus();
+
+        // The first row has the focus as in the reference, so that Enter or Space cannot ignore the list by accident.
+        ((Control?)first ?? _ignore).GrabFocus();
     }
 
     /// <summary>Builds the Enemy cell: the owner's colored dot, the name and the unit summary.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's list shows a dot in the owner's map color before the enemy's name. A side with no known owner gets the reference's fallback color.</para>
+    /// <para>Purpose: The reference's list shows a dot in the owner's map color before the enemy's name.</para>
     /// <para>When to use: For each row of <see cref="Offer"/>.</para>
     /// <para>Expected outcome: A cell with the dot and name on one line and the summary under it.</para>
     /// <para>Exceptions: None.</para>
@@ -143,18 +144,46 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <param name="row">The row.</param>
     private static VBoxContainer EnemyCell(BattleListRow row)
     {
+        var cell = new VBoxContainer();
+        cell.AddChild(NamedSide(row.Enemy, row.EnemyOwner));
+        cell.AddChild(new Label { Text = row.EnemySummary });
+        return cell;
+    }
+
+    /// <summary>Builds one line of the world-map part: the hex's code, and each side with its colored dot.</summary>
+    /// <param name="line">The line.</param>
+    private static HBoxContainer WorldRow(WorldMapLine line)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 0);
+        row.AddChild(new Label { Text = line.Code + " " });
+        foreach (WorldMapSide side in line.Sides)
+        {
+            if (side.Before.Length > 0)
+            {
+                row.AddChild(new Label { Text = side.Before });
+            }
+
+            row.AddChild(NamedSide(side.Name, side.Owner));
+        }
+
+        return row;
+    }
+
+    /// <summary>Builds a side's colored dot and its name. A side with no known owner gets the reference's fallback color.</summary>
+    /// <param name="name">The name.</param>
+    /// <param name="owner">The owner, or null.</param>
+    private static HBoxContainer NamedSide(string name, AgentWars.Core.State.Owner? owner)
+    {
         var dot = new Panel { CustomMinimumSize = new Vector2(10f, 10f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        var box = new StyleBoxFlat { BgColor = row.EnemyOwner is { } owner ? ChromeTheme.ToColor(SeatPalettes.Of(owner).Map) : new Color("9D174D") };
+        var box = new StyleBoxFlat { BgColor = owner is { } known ? ChromeTheme.ToColor(SeatPalettes.Of(known).Map) : new Color("9D174D") };
         box.SetCornerRadiusAll(5);
         dot.AddThemeStyleboxOverride("panel", box);
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 6);
         line.AddChild(dot);
-        line.AddChild(new Label { Text = row.Enemy });
-        var cell = new VBoxContainer();
-        cell.AddChild(line);
-        cell.AddChild(new Label { Text = row.EnemySummary });
-        return cell;
+        line.AddChild(new Label { Text = name });
+        return line;
     }
 
     /// <summary>Whether a list is open and waits for an answer.</summary>

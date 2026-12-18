@@ -6,6 +6,7 @@ using AgentWars.Core.Losses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
+using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles.Planning;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Tests.Surface;
@@ -53,6 +54,38 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.Contains("Unit: Test Unit", token, StringComparison.Ordinal);
         Assert.Contains("Bonuses:", token, StringComparison.Ordinal);
         Assert.Null(BattleHexTooltip.Build(planning, HexGrid.Disk(planning.Battle.Hex, 12).First(cell => !planning.Context.Area.Contains(cell))));
+    }
+
+    /// <summary>Urban, Rubble and a fortification belong to the Terrain line, and Features names Airport, Seaport, Road and Rail, as the reference does.</summary>
+    [Fact]
+    public void FeaturesNameRoadsAndTheTerrainLineHoldsTheUrbanVariants()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        AgentWars.Core.Views.BattleView view = BattleViews.For(map, state, PlanningBattles.One)!.View!;
+        ImmutableArray<UnitBirth> births = [];
+        BattleCellView first = view.Cells[0];
+        BattleCellView second = view.Cells[1];
+        ImmutableArray<bool> sides = [true, false, false, false, false, false];
+        AgentWars.Core.Views.BattleView changed = view with
+        {
+            Cells =
+            [
+                first with { Urban = true, Airport = true, Road = sides },
+                second with { Rubble = true, Urban = true, Seaport = true },
+                .. view.Cells.Skip(2),
+            ],
+        };
+        BattlePlanning planning = BattlePlanning.From(map, MatchViewProjection.For(map, state, PlanningBattles.One), changed, births, PlanningBattles.One);
+
+        string urban = TextOf(BattleHexTooltip.Build(planning, first.Cell)!);
+        string rubble = TextOf(BattleHexTooltip.Build(planning, second.Cell)!);
+
+        Assert.Contains("Features: Airport, Road", urban, StringComparison.Ordinal);
+        Assert.Matches(@"Terrain: \w+, Urban", urban);
+        Assert.Contains("Features: Seaport", rubble, StringComparison.Ordinal);
+        Assert.Matches(@"Terrain: \w+, Rubble", rubble);
+        Assert.DoesNotContain("Urban", rubble, StringComparison.Ordinal);
     }
 
     /// <summary>A shot in range shows the enemy roster and the odds an AI commander reads, and one out of range is blocked.</summary>

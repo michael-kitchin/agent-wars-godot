@@ -28,13 +28,15 @@ public sealed class BattleListModelTests(MapFixture maps)
 
     private static OfferSide Seat(string name, string units) => new(name, units, Owner.Of(new SeatId(2)));
 
+    private static OfferSide Own => new("Aurora", string.Empty, Owner.Of(new SeatId(1)));
+
     private static OfferSide Garrison(string units) => new("Neutral", units, Owner.Neutral);
 
     /// <summary>A row has the code, both columns and the enemy's name and summary, with a dash for nothing.</summary>
     [Fact]
     public void ARowHasBothColumnsAndADashForNothing()
     {
-        BattleListModel model = BattleListModel.Of([new OfferHex(First, "3 Infantry", [Seat("Borea", "2 Armored")]), new OfferHex(Second, null, [Seat("Borea", string.Empty)])], [], Code, "Aurora");
+        BattleListModel model = BattleListModel.Of([new OfferHex(First, "3 Infantry", [Seat("Borea", "2 Armored")]), new OfferHex(Second, null, [Seat("Borea", string.Empty)])], [], Code, Own);
 
         Assert.Equal("Tactical Battles (2)", model.Title);
         Assert.Equal("Choose one battle to fight. The others resolve on the world map.", model.Intro);
@@ -49,7 +51,7 @@ public sealed class BattleListModelTests(MapFixture maps)
     [Fact]
     public void ANeutralGarrisonDefendsInPlace()
     {
-        BattleListModel model = BattleListModel.Of([new OfferHex(First, "1 Infantry", [Garrison("4 Infantry")])], [], Code, "Aurora");
+        BattleListModel model = BattleListModel.Of([new OfferHex(First, "1 Infantry", [Garrison("4 Infantry")])], [], Code, Own);
 
         Assert.Equal("Neutral", model.Rows[0].Enemy);
         Assert.Equal("4 Infantry, defends in place", model.Rows[0].EnemySummary);
@@ -67,13 +69,15 @@ public sealed class BattleListModelTests(MapFixture maps)
                 new OfferHex(Second, "1 Infantry", [Seat("Cinder", "y")]),
             ],
             Code,
-            "Aurora");
+            Own);
 
         Assert.Equal("Resolve on the world map this turn", model.WorldMapHeading);
         Assert.Equal("Three sides: you, Borea, Cinder", model.WorldMap[0].Text);
         Assert.Equal("Borea vs Cinder", model.WorldMap[1].Text);
         Assert.Equal("Aurora vs Cinder", model.WorldMap[2].Text);
         Assert.Equal("(AA)", model.WorldMap[0].Code);
+        Assert.Equal([new WorldMapSide("Three sides: you, ", "Borea", Owner.Of(new SeatId(2))), new WorldMapSide(", ", "Cinder", Owner.Of(new SeatId(2)))], model.WorldMap[0].Sides);
+        Assert.Equal([new WorldMapSide(string.Empty, "Aurora", Owner.Of(new SeatId(1))), new WorldMapSide(" vs ", "Cinder", Owner.Of(new SeatId(2)))], model.WorldMap[2].Sides);
     }
 
     /// <summary>A side is found by its home's name, shown with its nickname, and the garrison is Neutral.</summary>

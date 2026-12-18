@@ -36,6 +36,30 @@ public sealed class BattleOrderLinesTests(MapFixture maps)
         Assert.Contains(lines, line => line.Style == OrderLineStyle.AttackSolid && line.Hexes[^1] == enemy);
     }
 
+    /// <summary>A march of several beats follows its planned way, and two units of one stack each show theirs.</summary>
+    /// <remarks>
+    /// <para>Purpose: The dashed part must be the way the unit will take and not a straight line, and a stack that splits must show both marches.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Passes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALongMarchFollowsItsWayAndASplitStackShowsBoth()
+    {
+        BattlePlanning planning = PlanningBattles.Rebuild(maps.Map("western_europe"), PlanningBattles.Start(maps.Map("western_europe"), false, false));
+        SubUnit[] stack = [.. planning.Own.Where(row => row.Type == UnitType.Infantry).GroupBy(row => row.Cell).First(cell => cell.Count() >= 2).Take(2)];
+        HexCell from = stack[0].Cell;
+        HexCell[] far = [.. planning.Context.Cells.Order().Where(cell => HexRange.Distance(from, cell) >= 5 && BattleOrderLines.Marches(planning, [new BeatMove(stack[0].Id, cell)], preview: false).Lines.Length == 2).Take(2)];
+        Assert.Equal(2, far.Length);
+
+        ImmutableArray<OrderLineSpec> lines = BattleOrderLines.Of(planning, BattleDrafts.Empty.With(new BeatMove(stack[0].Id, far[0])).With(new BeatMove(stack[1].Id, far[1])));
+
+        OrderLineSpec[] later = [.. lines.Where(line => line.Style == OrderLineStyle.MovementDashed)];
+        Assert.Equal(far.ToHashSet(), later.Select(line => line.Hexes[^1]).ToHashSet());
+        Assert.All(later, line => Assert.Contains(lines, first => first.Style == OrderLineStyle.MovementSolid && first.Hexes[0] == from && first.Hexes[^1] == line.Hexes[0]));
+        Assert.All(later, line => Assert.All(line.Hexes.Zip(line.Hexes.Skip(1)), step => Assert.Equal(1, HexRange.Distance(step.First, step.Second))));
+    }
+
     /// <summary>An illegal march gives no line and its reason.</summary>
     [Fact]
     public void AnIllegalMarchGivesItsReasonAndNoLine()

@@ -77,7 +77,7 @@ internal sealed class HumanBattle(BattleHostParts parts, BattleWiring wiring, Ba
 
     /// <summary>Counts and reports a beat when its playback starts.</summary>
     /// <remarks>
-    /// <para>Purpose: Files the beat's losses under its own number and counts them for the summary.</para>
+    /// <para>Purpose: Clears the orders that the beat used, files its losses under its own number and counts them for the summary.</para>
     /// <para>When to use: When the playback of a beat starts, for a battle that the player fights.</para>
     /// <para>Expected outcome: The Reports tab and a toast show the losses of the beat that was just resolved. Nothing is filed for a beat that cost nothing.</para>
     /// <para>Exceptions: None.</para>
@@ -88,6 +88,7 @@ internal sealed class HumanBattle(BattleHostParts parts, BattleWiring wiring, Ba
     public void BeatStarts(BattleView before, BattleView after, BeatPlayback playback)
     {
         _tally = _tally.Fought(before, playback);
+        wiring.Orders?.Resolved(after);
         if (world.View is not { } strategic)
         {
             return;

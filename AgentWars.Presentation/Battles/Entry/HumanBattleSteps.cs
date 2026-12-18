@@ -35,7 +35,7 @@ public static class HumanBattleSteps
 {
     /// <summary>Gives the drafts after a view arrives.</summary>
     /// <remarks>
-    /// <para>Purpose: A new beat starts from the marches that go on beyond the beat that was sent. The same beat again, as after a cargo edit, keeps the drafts of units that are still there.</para>
+    /// <para>Purpose: A new beat starts from the marches that go on beyond the beat that was sent, as <see cref="AfterBeat"/> gives them. The same beat again, as after a cargo edit, keeps the drafts of units that are still there.</para>
     /// <para>When to use: When a battle view is shown.</para>
     /// <para>Expected outcome: The new drafts.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
@@ -48,8 +48,20 @@ public static class HumanBattleSteps
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(view);
-        return view.Beat != shownBeat ? BattleDrafts.AfterBeat(carried.IsDefault ? [] : carried) : current.Pruned(view);
+        return view.Beat != shownBeat ? AfterBeat(carried, view) : current.Pruned(view);
     }
+
+    /// <summary>Gives the drafts that a resolved beat leaves.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference clears the orders as soon as the beat is resolved, and keeps only the marches that go on, of units that are still in the battle. A march of a destroyed unit would make the planner refuse the whole next beat.</para>
+    /// <para>When to use: When a beat's playback starts, and when a new beat is shown without one.</para>
+    /// <para>Expected outcome: The continuing marches of the units that are left.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null view.</para>
+    /// </remarks>
+    /// <param name="carried">The continuing marches that Ready kept.</param>
+    /// <param name="after">The battle after the beat.</param>
+    public static BattleDrafts AfterBeat(ImmutableArray<BeatMove> carried, BattleView after) =>
+        BattleDrafts.AfterBeat(carried.IsDefault ? [] : carried).Pruned(after);
 
     /// <summary>Chooses how a battle that the player fought ends.</summary>
     /// <remarks>

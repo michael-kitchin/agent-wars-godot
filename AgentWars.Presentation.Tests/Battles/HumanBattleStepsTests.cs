@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
@@ -26,18 +28,30 @@ public sealed class HumanBattleStepsTests(MapFixture maps)
 {
     private BattleView View() => BattleViews.For(maps.Map("western_europe"), PlanningBattles.Start(maps.Map("western_europe"), false, false), PlanningBattles.One)!.View!;
 
-    /// <summary>A new beat starts from the carried marches, and the same beat keeps the drafts of units that are there.</summary>
+    /// <summary>A new beat starts from the carried marches of the units that are left, and the same beat keeps the drafts.</summary>
+    /// <remarks>
+    /// <para>Purpose: A march of a unit that the beat destroyed would make the planner refuse every order of the next beat.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Passes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
-    public void ANewBeatCarriesMarchesAndTheSameBeatKeepsDrafts()
+    public void ANewBeatCarriesTheMarchesOfLivingUnitsAndTheSameBeatKeepsDrafts()
     {
         BattleView view = View();
-        BattleDrafts held = BattleDrafts.Empty;
+        HexCell goal = view.Hex;
+        var living = new BeatMove(SubUnitId.TryParse(view.Units[0].Id)!.Value, goal);
+        var destroyed = new BeatMove(SubUnitId.TryParse(view.Units[1].Id)!.Value, goal);
+        BattleView after = view with { Units = view.Units.RemoveAt(1) };
+        BattleDrafts held = BattleDrafts.Empty.With(new BeatFire(living.Unit, goal));
 
-        BattleDrafts sameBeat = HumanBattleSteps.NextDrafts(held, [], view.Beat, view);
-        BattleDrafts newBeat = HumanBattleSteps.NextDrafts(held, [], view.Beat - 1, view);
+        BattleDrafts sameBeat = HumanBattleSteps.NextDrafts(held, [living], after.Beat, after);
+        BattleDrafts newBeat = HumanBattleSteps.NextDrafts(held, [living, destroyed], after.Beat - 1, after);
 
-        Assert.Equal(0, sameBeat.Count);
-        Assert.Equal(0, newBeat.Count);
+        Assert.Equal(living.Unit, Assert.Single(sameBeat.Ranged).Unit);
+        Assert.Empty(sameBeat.Moves);
+        Assert.Equal(living, Assert.Single(newBeat.Moves));
+        Assert.Empty(newBeat.Ranged);
     }
 
     /// <summary>The player's own Exit leaves with no dialog, a wipe-out shows the dialog, and no sentence leaves at once.</summary>

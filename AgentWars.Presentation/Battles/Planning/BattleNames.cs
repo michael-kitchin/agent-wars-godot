@@ -16,7 +16,7 @@ public static class BattleNames
     /// <summary>Names a unit of the board.</summary>
     /// <remarks>
     /// <para>Purpose: The one place that decides which name a board unit shows.</para>
-    /// <para>When to use: By <see cref="Board.BoardUnit.Name"/> and by the panels of a battle.</para>
+    /// <para>When to use: By the battle's board, which sets <see cref="Board.BoardUnit.Label"/>, and by the panels of a battle.</para>
     /// <para>Expected outcome: The sub-unit's label for a stand-in, or the strategic unit's label.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

@@ -11,7 +11,7 @@ namespace AgentWars.Presentation.Battles.Planning;
 
 /// <summary>Builds the tooltip of a hex inside a battle.</summary>
 /// <remarks>
-/// <para>Purpose: Names the hex with its battle code, then Features, Terrain, Weather and Effects. A hex that holds exactly one unit adds that unit's Unit, DOB and Mercenary lines and its Bonuses. A battle's hex has no Control, Production or Tech line.</para>
+/// <para>Purpose: Names the hex with its battle code, then Features (Airport, Seaport, Road, Rail), Terrain (with Urban, Rubble or Fortified urban after the kind), Weather and Effects. A hex that holds exactly one unit adds that unit's Unit, DOB and Mercenary lines and its Bonuses. A battle's hex has no Control, Production or Tech line.</para>
 /// <para>When to use: When the pointer rests on a hex of the battle and no order tip replaces it.</para>
 /// <para>Expected outcome: The tip, or null when the hex is outside the battle.</para>
 /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null planning.</para>
@@ -45,11 +45,10 @@ public static class BattleHexTooltip
         List<string> features = [];
         if (row is not null)
         {
-            AddFeature(features, row.Urban, "Urban");
-            AddFeature(features, row.Seaport, "Seaport");
             AddFeature(features, row.Airport, "Airport");
-            AddFeature(features, row.Fortified is not null, "Fortified");
-            AddFeature(features, row.Rubble, "Rubble");
+            AddFeature(features, row.Seaport, "Seaport");
+            AddFeature(features, !row.Road.IsDefaultOrEmpty && row.Road.Any(side => side), "Road");
+            AddFeature(features, !row.Rail.IsDefaultOrEmpty && row.Rail.Any(side => side), "Rail");
         }
 
         if (features.Count > 0)
@@ -57,7 +56,7 @@ public static class BattleHexTooltip
             lines.Add(HexTooltipLine.Labeled("Features", string.Join(", ", features)));
         }
 
-        lines.Add(HexTooltipLine.Labeled("Terrain", [new TipRun(TerrainWord(kind), Icon: HexTooltipTerrain.Swatch(kind))]));
+        lines.Add(HexTooltipLine.Labeled("Terrain", HexTooltipLine.Joined(TerrainGroups(kind, row))));
         if (planning.Battle.WeatherLevel != BonusLevel.Off && planning.Battle.Weather is { } weather)
         {
             lines.Add(HexTooltipLine.Labeled("Weather", [new TipRun(weather.ToString(), Icon: HexTooltipTerrain.WeatherIcon(weather))]));
@@ -77,6 +76,37 @@ public static class BattleHexTooltip
         }
 
         return hex;
+    }
+
+    /// <summary>Gives the items of the Terrain line: the kind, then one variant of the cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference keeps Urban, Rubble and Fortified on the Terrain line and not on Features. Rubble wins over a fortification, which wins over Urban.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The kind with its chip, and the variant with its swatch when the cell has one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The terrain kind.</param>
+    /// <param name="row">The cell's row, or null.</param>
+    private static IEnumerable<IEnumerable<TipRun>> TerrainGroups(TerrainKind kind, BattleCellView? row)
+    {
+        yield return [new TipRun(TerrainWord(kind), Icon: HexTooltipTerrain.Swatch(kind))];
+        if (row is null)
+        {
+            yield break;
+        }
+
+        if (row.Rubble)
+        {
+            yield return [new TipRun("Rubble", Icon: TipIcon.SwatchRubble)];
+        }
+        else if (row.Fortified is not null)
+        {
+            yield return [new TipRun("Fortified urban", Icon: TipIcon.SwatchUrban)];
+        }
+        else if (row.Urban)
+        {
+            yield return [new TipRun("Urban", Icon: TipIcon.SwatchUrban)];
+        }
     }
 
     /// <summary>Names a terrain kind as the reference does.</summary>

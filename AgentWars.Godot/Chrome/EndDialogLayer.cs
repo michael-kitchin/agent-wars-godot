@@ -79,6 +79,9 @@ internal sealed partial class EndDialogLayer : Control
     public void ShowStopped()
     {
         _knockedOut.Close();
+
+        // A list that waits for an answer has no host to answer any more.
+        BattleList.Close();
         _stopped.Open();
     }
 

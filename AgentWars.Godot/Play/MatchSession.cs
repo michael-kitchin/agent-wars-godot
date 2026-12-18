@@ -34,7 +34,7 @@ internal sealed class MatchSession
     /// <summary>Whether <see cref="Close"/> was called.</summary>
     private int _closed;
 
-    /// <summary>The battle requests, which keep their order.</summary>
+    /// <summary>The requests of the player's own and of a battle, which keep their order.</summary>
     private readonly RequestLine _line = new(exception => GameLog.Error(exception, "A request to the match failed"));
 
     /// <summary>Wraps a started match.</summary>
@@ -370,8 +370,8 @@ internal sealed class MatchSession
 
     /// <summary>Puts a send at the end of the line of battle requests.</summary>
     /// <remarks>
-    /// <para>Purpose: A cargo edit must reach the host before the Ready that follows it, so these requests keep their order.</para>
-    /// <para>When to use: By the battle request methods.</para>
+    /// <para>Purpose: A cargo edit must reach the host before the Ready that follows it, and an order before a marker's click, so these requests and the player's own edits, messages and Ready keep their order.</para>
+    /// <para>When to use: By the battle request methods and by <see cref="Act"/>.</para>
     /// <para>Expected outcome: The send starts when the earlier ones have finished. A failure is logged and does not block the next.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -397,7 +397,7 @@ internal sealed class MatchSession
 
     /// <summary>Sends one of the player's own requests and says so.</summary>
     /// <remarks>
-    /// <para>Purpose: Raises <see cref="Acted"/> and then sends the request as <see cref="Send"/> does.</para>
+    /// <para>Purpose: Raises <see cref="Acted"/> and then sends the request in the order of <see cref="Line"/>.</para>
     /// <para>When to use: For a request that the player made on purpose.</para>
     /// <para>Expected outcome: The request is sent.</para>
     /// <para>Exceptions: None.</para>
@@ -406,13 +406,13 @@ internal sealed class MatchSession
     private void Act(Func<Task> send)
     {
         Acted?.Invoke();
-        Send(send);
+        Line(send);
     }
 
     /// <summary>Starts a request that needs no order.</summary>
     /// <remarks>
-    /// <para>Purpose: The ordinary requests go out at once on the thread pool and are not held behind a battle request.</para>
-    /// <para>When to use: By the request methods that are not part of a battle.</para>
+    /// <para>Purpose: The requests whose order does not matter go out at once on the thread pool.</para>
+    /// <para>When to use: By the request methods that need no order.</para>
     /// <para>Expected outcome: The request is on its way. A failure is logged.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

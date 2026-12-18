@@ -53,7 +53,7 @@ public sealed record CommanderSpeech
     {
         ArgumentNullException.ThrowIfNull(words);
         ImmutableDictionary<(SeatId Seat, int Turn), SpokenWords> kept = isRestart ? Words.Clear() : Words;
-        SortedSet<(int Turn, int Seat, string Part)> touched = [];
+        SortedSet<(int Turn, int Seat, string Part)> touched = new(PartOrder);
         foreach (SpokenWords part in words)
         {
             kept = kept.SetItem((part.From, part.Turn), part);
@@ -77,7 +77,7 @@ public sealed record CommanderSpeech
     {
         ArgumentNullException.ThrowIfNull(messages);
         ImmutableDictionary<(SeatId Seat, int Turn, string Part), ImmutableArray<SpokenMessage>> kept = isRestart ? Lines.Clear() : Lines;
-        SortedSet<(int Turn, int Seat, string Part)> touched = [];
+        SortedSet<(int Turn, int Seat, string Part)> touched = new(PartOrder);
         foreach (SpokenMessage message in messages)
         {
             string part = PartOf(message);
@@ -142,16 +142,28 @@ public sealed record CommanderSpeech
     /// </remarks>
     public ImmutableArray<CommanderDispatch> All()
     {
-        SortedSet<(int Turn, int Seat, string Part)> keys =
-        [
-            .. Words.Keys.Select(key => (key.Turn, key.Seat.Number, string.Empty)),
-            .. Lines.Keys.Select(key => (key.Turn, key.Seat.Number, key.Part)),
-        ];
+        SortedSet<(int Turn, int Seat, string Part)> keys = new(PartOrder);
+        keys.UnionWith(Words.Keys.Select(key => (key.Turn, key.Seat.Number, string.Empty)));
+        keys.UnionWith(Lines.Keys.Select(key => (key.Turn, key.Seat.Number, key.Part)));
         return [.. keys.Select(key => Dispatch(new SeatId(key.Seat), key.Turn, key.Part)).Where(dispatch => dispatch.HasProse)];
     }
 
+    /// <summary>Orders turns, then seats, then parts by ordinal comparison, so that the order never depends on the culture.</summary>
+    private static readonly Comparer<(int Turn, int Seat, string Part)> PartOrder = Comparer<(int Turn, int Seat, string Part)>.Create((left, right) =>
+    {
+        int byTurn = left.Turn.CompareTo(right.Turn);
+        int bySeat = byTurn != 0 ? byTurn : left.Seat.CompareTo(right.Seat);
+        return bySeat != 0 ? bySeat : string.CompareOrdinal(left.Part, right.Part);
+    });
+
+    /// <summary>Gives the key of the part that a message belongs to: empty for a turn, else the battle and beat.</summary>
+    /// <param name="message">The message.</param>
     private static string PartOf(SpokenMessage message) =>
         !message.InBattle ? string.Empty : message.BattleId is null || message.Beat is null ? "?" : string.Concat(message.BattleId, "#", message.Beat.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+    /// <summary>Builds a result for the touched parts: news is what changed, never the history that a restart brings.</summary>
+    /// <param name="next">The new store.</param>
+    /// <param name="isRestart">Whether the part was a restart.</param>
+    /// <param name="touched">The turns, sides and parts that the part touched.</param>
     private static SpeechTaken Taken(CommanderSpeech next, bool isRestart, SortedSet<(int Turn, int Seat, string Part)> touched) => new(next, isRestart ? [] : [.. touched.Select(key => next.Dispatch(new SeatId(key.Seat), key.Turn, key.Part))]);
 }
