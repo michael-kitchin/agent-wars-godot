@@ -56,6 +56,9 @@ internal sealed class MatchMessages : IDisposable
     /// </remarks>
     private readonly MatchReports _reports;
 
+    /// <summary>Reads the ID and beat of the newest battle view that arrived, or null.</summary>
+    private readonly Func<(string Battle, int Beat)?> _battle;
+
     /// <summary>The side that looks at the log.</summary>
     /// <remarks>
     /// <para>Purpose: Its own lines read `To You`.</para>
@@ -147,8 +150,10 @@ internal sealed class MatchMessages : IDisposable
     /// <param name="chrome">The match screen.</param>
     /// <param name="commanders">The commanders' state.</param>
     /// <param name="reports">The Reports log.</param>
-    public MatchMessages(MatchChrome chrome, MatchCommanders commanders, MatchReports reports)
+    /// <param name="battle">Reads the newest battle that arrived, for the tag of a battle message.</param>
+    public MatchMessages(MatchChrome chrome, MatchCommanders commanders, MatchReports reports, Func<(string Battle, int Beat)?> battle)
     {
+        _battle = battle;
         _chrome = chrome;
         _reports = reports;
         _commanders = commanders;
@@ -202,7 +207,7 @@ internal sealed class MatchMessages : IDisposable
                 taken = Speech.TakeWords(words.IsRestart, words.Lines.Select(line => new SpokenWords(line.From, line.TurnNumber, line.Broadcast, line.Strategy)));
                 break;
             case MessagesArrived messages:
-                taken = Speech.TakeMessages(messages.IsRestart, messages.Messages.Where(line => line.To is not null).Select(line => new SpokenMessage(line.From, line.To!.Value, line.TurnNumber, line.Text) { InBattle = line.InBattle }));
+                taken = Speech.TakeMessages(messages.IsRestart, messages.Messages.Where(line => line.To is not null).Select(line => new SpokenMessage(line.From, line.To!.Value, line.TurnNumber, line.Text) { InBattle = line.InBattle, BattleId = line.InBattle ? _battle()?.Battle : null, Beat = line.InBattle ? _battle()?.Beat : null }));
                 break;
             default:
                 return;

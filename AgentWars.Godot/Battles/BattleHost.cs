@@ -161,7 +161,8 @@ internal sealed class BattleHost : IDisposable
     /// <param name="seats">The seats' statuses, or default for a result.</param>
     /// <param name="viewer">The seat that looks, or null.</param>
     /// <param name="observing">Whether the client only watches.</param>
-    public void Note(MatchView view, ImmutableArray<SeatStatus> seats, SeatId? viewer, bool observing) => _world.Note(view, seats, viewer, observing);
+    /// <param name="births">The births of the units in the view.</param>
+    public void Note(MatchView view, ImmutableArray<SeatStatus> seats, SeatId? viewer, bool observing, ImmutableArray<UnitBirth> births) => _world.Note(view, seats, viewer, observing, births);
 
     /// <summary>Takes an offer or a battle update.</summary>
     /// <remarks>
@@ -558,6 +559,7 @@ internal sealed class BattleHost : IDisposable
         _shown = view;
         _board = BoardOf(view);
         _map!.Show(_board, view);
+        _wiring.ShowView(_map, view, _board, _world);
         if (_parts.Chrome.AutoAdvanceTicked)
         {
             _map.FitUnits(_board);

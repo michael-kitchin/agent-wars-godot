@@ -55,7 +55,7 @@ internal sealed partial class MapInput : Node
     private readonly UnitLayer _units;
 
     /// <summary>The board on screen, or null before the first view.</summary>
-    private MapBoard? _board;
+    private IUnitBoard? _board;
 
     /// <summary>Follows the pointer over the ground.</summary>
     private readonly MapHover _hover;
@@ -258,7 +258,7 @@ internal sealed partial class MapInput : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="board">The board of the new view.</param>
-    public void SetBoard(MapBoard board)
+    public void SetBoard(IUnitBoard board)
     {
         bool sameViewer = _board is not null && _board.Viewer == board.Viewer;
         _board = board;

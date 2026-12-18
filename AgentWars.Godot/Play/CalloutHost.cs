@@ -32,7 +32,7 @@ internal sealed class CalloutHost
     private (Vector2 At, bool Shift) _opening;
 
     /// <summary>The map input that holds the selection.</summary>
-    private MapInput? _input;
+    private PlayTheater? _input;
 
     /// <summary>The map of the match.</summary>
     private GameMap? _map;
@@ -86,7 +86,7 @@ internal sealed class CalloutHost
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="input">The map input.</param>
-    public void Attach(MapInput input)
+    public void Attach(PlayTheater input)
     {
         _input = input;
         input.CalloutRequested += Open;
@@ -149,16 +149,27 @@ internal sealed class CalloutHost
             return;
         }
 
-        StackCalloutModel model = StackCalloutModel.Create(_map, _view, pile, _input.Selection, _viewer);
+        BattleFace? face = _input.Battle;
+        StackCalloutModel model = face is null ? StackCalloutModel.Create(_map, _view, pile, _input.Selection, _viewer) : StackCalloutModel.Create(owner => SideNames.Of(_map, _view, owner), _view.Seats.Length >= 3, pile, _input.Selection, _viewer);
         _planned ??= PlanningState.From(_map, _view);
-        TransportTabModel? transport = TransportTabModel.Create(_map, _planned, _viewer, pile.Cell);
+        TransportTabModel? transport = face is null ? TransportTabModel.Create(_map, _planned, _viewer, pile.Cell) : TransportTabModel.ForBattle(face.Planning, pile.Cell);
         var callout = new StackCallout(model, _atlas, transport, _tabs.For(pile.Cell));
         callout.TabChosen += tab =>
         {
             _tabs.Remember(pile.Cell, tab);
             Show(pile);
         };
-        callout.SlotChosen += (row, slot, unit) => EditChosen?.Invoke(TransportTabModel.EditFor(row, slot, unit), _view.TurnNumber);
+        callout.SlotChosen += (row, slot, unit) =>
+        {
+            if (_input.InBattle)
+            {
+                _input.ChooseSlot(row, slot, unit);
+            }
+            else
+            {
+                EditChosen?.Invoke(TransportTabModel.EditFor(row, slot, unit), _view.TurnNumber);
+            }
+        };
         callout.RowPressed += (row, shift) => Apply(model.PressToggle(row, shift));
         callout.AllPressed += shift => Apply(model.PressAll(shift));
         callout.RemoveAllPressed += () => Apply(model.PressRemoveAll());
@@ -198,7 +209,7 @@ internal sealed class CalloutHost
             return;
         }
 
-        if (_board?.PileAt(pile.Cell) is not { } current)
+        if ((_input?.Battle?.Board ?? _board)?.PileAt(pile.Cell) is not { } current)
         {
             _popups.Close();
             return;

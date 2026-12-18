@@ -1,4 +1,5 @@
 using AgentWars.Godot.Play;
+using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
@@ -29,6 +30,18 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
     /// <summary>The model that the header shows now.</summary>
     private BattleHeaderModel? _shown;
+
+    /// <summary>The order input of the battle on screen, made when a shown view makes the client a party.</summary>
+    private BattleOrderInput? _orders;
+
+    /// <summary>The order input of the battle on screen, or null for an observer's battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The human battle reads the drafts and locks the input.</para>
+    /// <para>When to use: After a view is shown.</para>
+    /// <para>Expected outcome: Null until the first view shows, and for a client that is not a party.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleOrderInput? Orders => _orders;
 
     /// <summary>Listens to the Ready button once.</summary>
     /// <remarks>
@@ -101,11 +114,58 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     public void Leave(BattleMap map)
     {
         StopFollowing();
+        ReleaseOrders();
         parts.World.SetCovered(false);
         parts.Chrome.Bar.SetBattle(null);
         parts.Chrome.Markers.Visible = true;
         parts.Chrome.ScaleBar.Attach(() => parts.World.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
         map.QueueFree();
+    }
+
+    /// <summary>Gives the shown view to the battle's order input.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first view that makes the client a party gives the scene its input, and a later one that does not takes it away.</para>
+    /// <para>When to use: Each time a battle view is shown.</para>
+    /// <para>Expected outcome: A party's scene takes orders and an observer's does not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The battle's scene.</param>
+    /// <param name="view">The view shown.</param>
+    /// <param name="board">The board of the view.</param>
+    /// <param name="world">What the match knows around the battle.</param>
+    public void ShowView(BattleMap map, BattleView view, BattleUnitBoard board, BattleWorld world)
+    {
+        if (world.View is not { } strategic)
+        {
+            return;
+        }
+
+        if (_orders is null)
+        {
+            _orders = new BattleOrderInput(map, parts.Theater, parts.Chrome.Toast, () => parts.Chrome.StrikeTarget, parts.Session.EditBattleCargo);
+            parts.Theater.CargoChosen += _orders.ChooseSlot;
+            parts.Theater.OrderCancelled += _orders.Cancel;
+        }
+
+        _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
+    }
+
+    /// <summary>Releases the order input of the battle that closes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The theater goes back to the world and every event of the battle is released.</para>
+    /// <para>When to use: When the battle's scene is left.</para>
+    /// <para>Expected outcome: No event of the battle is subscribed any more.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ReleaseOrders()
+    {
+        parts.Theater.LeaveBattle();
+        if (_orders is not null)
+        {
+            parts.Theater.CargoChosen -= _orders.ChooseSlot;
+            parts.Theater.OrderCancelled -= _orders.Cancel;
+            _orders = null;
+        }
     }
 
     /// <summary>Shows the facts of the battle in the header.</summary>
@@ -127,6 +187,10 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         }
 
         _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage));
+        if (_orders is not null)
+        {
+            _orders.Locked = stage != BattleStage.Planning;
+        }
     }
 
     /// <summary>Lets go of what outlives the match.</summary>
@@ -139,6 +203,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     public void Detach()
     {
         StopFollowing();
+        ReleaseOrders();
         if (GodotObject.IsInstanceValid(_header) && _header.GetParent() is null)
         {
             _header.Free();

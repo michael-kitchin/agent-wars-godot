@@ -54,6 +54,15 @@ internal sealed record BattleHostParts
     /// <summary>Gives a held view back to the playback queue.</summary>
     public required Action<PlaybackRunner.PendingView> Release { get; init; }
 
+    /// <summary>Says which map the panels, the callout and the Orders tab belong to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that the player fights becomes the active map while it is on screen.</para>
+    /// <para>When to use: Read by the wiring.</para>
+    /// <para>Expected outcome: The match's theater.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlayTheater Theater { get; init; }
+
     /// <summary>Gives the relief that applies now.</summary>
     public ReliefExaggeration Relief => Options.ReliefGiven ? MapLoader.ParseRelief(Options.Relief) : Settings.Relief;
 
