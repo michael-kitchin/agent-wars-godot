@@ -60,5 +60,5 @@ public sealed record BoardUnit(UnitId Id, Owner Owner, HexCell Cell, int Display
     /// <para>Expected outcome: The label from <see cref="UnitLabels.Of"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public string Name => UnitLabels.Of(Id);
+    public string Name => Battles.Planning.BattleNames.Of(Id);
 }
