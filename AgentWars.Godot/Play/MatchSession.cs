@@ -220,7 +220,7 @@ internal sealed class MatchSession
     /// </remarks>
     /// <param name="turnNumber">The turn the orders are for.</param>
     /// <param name="orders">The drafts.</param>
-    public void Ready(int turnNumber, OrderSet orders) => Send(() => _client.ReadyAsync(turnNumber, orders));
+    public void Ready(int turnNumber, OrderSet orders) => Act(() => _client.ReadyAsync(turnNumber, orders));
 
     /// <summary>Takes Ready back.</summary>
     /// <remarks>
@@ -230,7 +230,7 @@ internal sealed class MatchSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="turnNumber">The turn.</param>
-    public void Unready(int turnNumber) => Send(() => _client.UnreadyAsync(turnNumber));
+    public void Unready(int turnNumber) => Act(() => _client.UnreadyAsync(turnNumber));
 
     /// <summary>Sends one edit of the seat's orders.</summary>
     /// <remarks>
@@ -241,7 +241,7 @@ internal sealed class MatchSession
     /// </remarks>
     /// <param name="turnNumber">The turn.</param>
     /// <param name="edit">The edit.</param>
-    public void Edit(int turnNumber, SeatEdit edit) => Send(() => _client.EditAsync(turnNumber, edit));
+    public void Edit(int turnNumber, SeatEdit edit) => Act(() => _client.EditAsync(turnNumber, edit));
 
     /// <summary>Stages a message to a side or to Public.</summary>
     /// <remarks>
@@ -253,7 +253,7 @@ internal sealed class MatchSession
     /// <param name="turnNumber">The turn.</param>
     /// <param name="to">The recipient, or null for Public.</param>
     /// <param name="text">The text.</param>
-    public void StageMessage(int turnNumber, SeatId? to, string text) => Send(() => _client.StageMessageAsync(turnNumber, to, text));
+    public void StageMessage(int turnNumber, SeatId? to, string text) => Act(() => _client.StageMessageAsync(turnNumber, to, text));
 
     /// <summary>Takes back a staged message.</summary>
     /// <remarks>
@@ -264,7 +264,7 @@ internal sealed class MatchSession
     /// </remarks>
     /// <param name="turnNumber">The turn.</param>
     /// <param name="to">The recipient, or null for Public.</param>
-    public void CancelMessage(int turnNumber, SeatId? to) => Send(() => _client.CancelMessageAsync(turnNumber, to));
+    public void CancelMessage(int turnNumber, SeatId? to) => Act(() => _client.CancelMessageAsync(turnNumber, to));
 
     /// <summary>Asks to observe, from every side or from one seat.</summary>
     /// <remarks>
@@ -384,6 +384,29 @@ internal sealed class MatchSession
         }
 
         _ = _line.Enqueue(send);
+    }
+
+    /// <summary>Raised when the player's own request is sent: an order or other edit, a message, Ready or Un-ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Ready that the game presses after a battle leaves a player alone who took over.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: One event for each such request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? Acted;
+
+    /// <summary>Sends one of the player's own requests and says so.</summary>
+    /// <remarks>
+    /// <para>Purpose: Raises <see cref="Acted"/> and then sends the request as <see cref="Send"/> does.</para>
+    /// <para>When to use: For a request that the player made on purpose.</para>
+    /// <para>Expected outcome: The request is sent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="send">Sends the request.</param>
+    private void Act(Func<Task> send)
+    {
+        Acted?.Invoke();
+        Send(send);
     }
 
     /// <summary>Starts a request that needs no order.</summary>

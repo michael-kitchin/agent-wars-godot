@@ -182,6 +182,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     public void ShowHeader(BattleHeaderInput input, BattleStage stage)
     {
         BattleHeaderModel model = BattleHeaderModel.Create(input);
+        _header.SetParty(input.IsParty);
         if (model != _shown)
         {
             _shown = model;
@@ -189,10 +190,6 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         }
 
         _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage));
-        if (_orders is not null)
-        {
-            _orders.Locked = stage != BattleStage.Planning;
-        }
     }
 
     /// <summary>Lets go of what outlives the match.</summary>
@@ -211,6 +208,15 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
             _header.Free();
         }
     }
+
+    /// <summary>Disables the header's Exit while a press of Ready waits.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference disables Exit after Ready until the next beat or a refusal. The button keeps its visibility.</para>
+    /// <para>When to use: Right after <see cref="ShowHeader"/> while that holds.</para>
+    /// <para>Expected outcome: The button is disabled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void DisableExit() => _header.DisableExit();
 
     /// <summary>Takes the battle scene's handlers off the settings and the relief choice.</summary>
     private void StopFollowing()

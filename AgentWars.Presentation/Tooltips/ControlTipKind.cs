@@ -603,6 +603,24 @@ public enum ControlTipKind
     /// </remarks>
     BattleResultTimedOk,
 
+    /// <summary>The tip of the Exit Battle button of a result that a player fought.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence for a wiped-out human battle.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    BattleResultExit,
+
+    /// <summary>The tip of the header's Exit button when the player fights the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence: the world-map orders come back and the turn plays.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    HumanExitBattle,
+
     /// <summary>The tip of the battle header's force bar.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's sentence with its claim about fog of war left out, because a side with fog counts only the sub-units that it sees.</para>

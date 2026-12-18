@@ -63,6 +63,24 @@ internal sealed record BattleHostParts
     /// </remarks>
     public required PlayTheater Theater { get; init; }
 
+    /// <summary>Whether the match ended or the connection to the host closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that has not opened must not open over a finished match.</para>
+    /// <para>When to use: Read each frame while a battle waits to open.</para>
+    /// <para>Expected outcome: True after the match ends or the connection closes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<bool> MatchOver { get; init; }
+
+    /// <summary>Says that a battle that the player fought has closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Arms the Ready that the game presses when the world map is back.</para>
+    /// <para>When to use: Called once when such a battle closes, never for an observer's battle or one that could not be shown.</para>
+    /// <para>Expected outcome: The match arms its automatic Ready.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Action PartyBattleClosed { get; init; }
+
     /// <summary>Gives the relief that applies now.</summary>
     public ReliefExaggeration Relief => Options.ReliefGiven ? MapLoader.ParseRelief(Options.Relief) : Settings.Relief;
 

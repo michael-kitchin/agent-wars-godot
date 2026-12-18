@@ -199,6 +199,9 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
     private bool _matchEnded;
 
+    /// <summary>Whether the connection to the host closed.</summary>
+    private bool _connectionClosed;
+
     /// <summary>Whether the result of the match has been shown.</summary>
     private bool _resultShown;
 
@@ -283,9 +286,12 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _matchBattles.Theater.UseTips(Tips, _tips);
+        _matchBattles.UseReady(new AutomaticReadySources(() => _matchEnded || _connectionClosed, () => _battles?.Active == true || _runner?.Busy == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast));
+        _session.Acted += _matchBattles.TakeOver;
 
         _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
+        _orders.Gestured += _matchBattles.TakeOver;
         _orders.DraftsChanged += () =>
         {
             _chrome.Drafts = _orders.Drafts;
@@ -328,7 +334,7 @@ internal sealed partial class PlayedMatch : Node
         };
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
-        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater });
+        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, MatchOver = () => _matchEnded || _connectionClosed });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 
@@ -359,6 +365,7 @@ internal sealed partial class PlayedMatch : Node
         ReadUpdates();
         _runner?.Process(delta);
         _battles?.Process(delta);
+        _matchBattles?.Process();
         _commanders?.Process(delta);
         _messages?.Process(delta, _runner?.Busy == true || _battles?.Busy == true);
         _chat?.Process(_runner?.Busy == true || _battles?.Busy == true);
@@ -446,6 +453,7 @@ internal sealed partial class PlayedMatch : Node
             {
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
+                    _matchBattles?.NoteArrived(arrived.View.TurnNumber);
                     _battles?.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving, arrived.Births);
                     _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions });
                     break;
@@ -472,6 +480,7 @@ internal sealed partial class PlayedMatch : Node
                     break;
                 case ConnectionClosed:
                     GameLog.Info("The match connection closed");
+                    _connectionClosed = true;
                     if (!_matchEnded)
                     {
                         _chrome?.Ends.ShowStopped();
@@ -512,6 +521,7 @@ internal sealed partial class PlayedMatch : Node
         _map.Inspection.SetView(Start.Loaded.Map, view.View, player);
         _orders?.SetView(view.View, view.Board, player);
         _tips?.SetView(Start.Loaded.Map, view.View, player, view.Births);
+        _matchBattles?.NoteShown(view.View, view.Viewer, view.Board.IsObserving);
         if (_chrome is not null)
         {
             _chrome.Options.CanChange = view.CanChangeOptions;

@@ -49,17 +49,7 @@ internal sealed class BattleEnding(BattleHostParts parts, Action finish)
             return false;
         }
 
-        if (!_wired)
-        {
-            parts.Chrome.Ends.BattleResult.OkPressed += () =>
-            {
-                if (Showing)
-                {
-                    finish();
-                }
-            };
-            _wired = true;
-        }
+        Wire();
 
         parts.Chrome.Options.Dialog.Close();
         parts.Chrome.Ends.BattleResult.Ask(sentence, step == BattleEndStep.TimedNotice);
@@ -99,5 +89,39 @@ internal sealed class BattleEnding(BattleHostParts parts, Action finish)
         _clock.Stop();
         Showing = false;
         parts.Chrome.Ends.BattleResult.Close();
+    }
+
+    /// <summary>Shows the result of a battle that the player fought.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's human form: the sentence, the summary and one Exit Battle button. There is no timer, whatever the "Start the next turn…" box says, and nothing but the button closes it.</para>
+    /// <para>When to use: After the last beat of a battle that the player fought was wiped out.</para>
+    /// <para>Expected outcome: The dialog shows until the player presses its button, which finishes the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sentence">The result sentence.</param>
+    /// <param name="summary">The summary lines joined with line feeds.</param>
+    public void BeginHuman(string sentence, string summary)
+    {
+        Wire();
+        parts.Chrome.Options.Dialog.Close();
+        parts.Chrome.Ends.BattleResult.AskHuman(sentence, summary);
+        Showing = true;
+    }
+
+    private void Wire()
+    {
+        if (_wired)
+        {
+            return;
+        }
+
+        parts.Chrome.Ends.BattleResult.OkPressed += () =>
+        {
+            if (Showing)
+            {
+                finish();
+            }
+        };
+        _wired = true;
     }
 }

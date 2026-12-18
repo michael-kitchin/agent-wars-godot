@@ -10,6 +10,7 @@ using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Play;
 using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Battles.Entry;
 using AgentWars.Presentation.Battles.Planning;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Orders;
@@ -138,7 +139,7 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
             _input.Enabled = true;
         }
 
-        Drafts = view.Beat != _beat ? BattleDrafts.AfterBeat(_continuations) : Drafts.Pruned(view);
+        Drafts = HumanBattleSteps.NextDrafts(Drafts, _continuations, _beat, view);
         _continuations = [];
         _beat = view.Beat;
         DraftsChanged?.Invoke();

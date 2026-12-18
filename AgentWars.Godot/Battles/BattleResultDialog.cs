@@ -19,6 +19,9 @@ internal sealed partial class BattleResultDialog : ModalDialog
     /// <summary>The Ok button.</summary>
     private readonly Button _ok = DialogButton("Ok", "Ok");
 
+    /// <summary>The summary of a battle that the player fought, hidden for an observer's result.</summary>
+    private readonly Label _summary = Copy();
+
     /// <summary>Raised when Ok is pressed.</summary>
     public event Action? OkPressed;
 
@@ -33,6 +36,8 @@ internal sealed partial class BattleResultDialog : ModalDialog
     {
         Name = "BattleResult";
         Body.AddChild(_copy);
+        _summary.Visible = false;
+        Body.AddChild(_summary);
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         row.AddChild(_ok);
         Body.AddChild(row);
@@ -51,7 +56,29 @@ internal sealed partial class BattleResultDialog : ModalDialog
     public void Ask(string sentence, bool timed)
     {
         _copy.Text = sentence;
+        _summary.Visible = false;
+        _ok.Text = "Ok";
         _ok.SetTip(timed ? ControlTipKind.BattleResultTimedOk : ControlTipKind.BattleResultOk);
+        Open();
+        _ok.GrabFocus();
+    }
+
+    /// <summary>Asks the player who fought the battle to leave it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's human form: the sentence, the battle's summary and one Exit Battle button. Nothing closes it but that button, and there is no timer.</para>
+    /// <para>When to use: When the last beat of a battle that the player fought has played.</para>
+    /// <para>Expected outcome: The dialog shows. Its button raises <see cref="OkPressed"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sentence">The result sentence.</param>
+    /// <param name="summary">The summary lines, joined with line feeds.</param>
+    public void AskHuman(string sentence, string summary)
+    {
+        _copy.Text = sentence;
+        _summary.Text = summary;
+        _summary.Visible = summary.Length > 0;
+        _ok.Text = "Exit Battle";
+        _ok.SetTip(ControlTipKind.BattleResultExit);
         Open();
         _ok.GrabFocus();
     }

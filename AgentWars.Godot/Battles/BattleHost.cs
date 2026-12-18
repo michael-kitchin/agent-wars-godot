@@ -10,6 +10,7 @@ using AgentWars.Godot.Terrain;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Battles.Entry;
 using AgentWars.Presentation.Commanders;
 using AgentWars.Presentation.Lines;
 using AgentWars.Presentation.Panels;
@@ -66,7 +67,13 @@ internal sealed class BattleHost : IDisposable
     private readonly BattleEnding _ending;
 
     /// <summary>Whether the scene could not be shown, so the battle is only waited out.</summary>
-    private bool _failed;
+    private readonly BattleOpener _opener;
+
+    /// <summary>The part of the battle that belongs to a player who fights it.</summary>
+    private readonly HumanBattle _human;
+
+    /// <summary>The turn of the newest world view that was released to the screen, or null when none was.</summary>
+    private int? _newestReleased;
 
     /// <summary>Whether this client sent Exit Battle.</summary>
     private bool _exitSent;
@@ -94,13 +101,15 @@ internal sealed class BattleHost : IDisposable
     public BattleHost(BattleHostParts parts)
     {
         _parts = parts;
-        _holds = new BattleHolds(parts.Map, parts.Release, parts.Reports);
+        _holds = new BattleHolds(parts.Map, Release, parts.Reports);
         _world = new BattleWorld(parts.Options.Observe);
         _picture = new BattlePicture(parts.Options);
         _loading = new BattleLoading(parts);
         _player = new BattlePlayer(parts);
         _ending = new BattleEnding(parts, Close);
         _wiring = new BattleWiring(parts, PressBeat, Exit);
+        _opener = new BattleOpener(parts, _loading, _items, new BattleOpenerHooks(OpeningInput, Enter, Abort, Close, Exit));
+        _human = new HumanBattle(parts, _wiring, _world);
         _wiring.Listen();
         _wiring.SetReady(ReadyNow);
     }
@@ -112,7 +121,7 @@ internal sealed class BattleHost : IDisposable
     /// <para>Expected outcome: True from the first battle update until the battle has closed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool Active => _items.Count > 0 || _map is not null || _loading.Running || _failed;
+    public bool Active => _items.Count > 0 || _map is not null || _loading.Running || _opener.Failed;
 
     /// <summary>Whether the screen is busy with a battle that opens or plays a beat.</summary>
     /// <remarks>
@@ -202,13 +211,19 @@ internal sealed class BattleHost : IDisposable
     /// <param name="view">The view.</param>
     public void Queue(PlaybackRunner.PendingView view)
     {
-        if (Active)
+        if (!Active)
         {
-            _holds.Add(view);
+            Release(view);
+        }
+        else if (_items.Count > 0 && !_loading.Running && _items[0].View is { } head && BattleOpening.Passes(OpeningInput(head), view.View.TurnNumber))
+        {
+            // The battle waits for its turn, so the turn plays first, after the views that are held.
+            _holds.DrainViews();
+            Release(view);
         }
         else
         {
-            _parts.Release(view);
+            _holds.Add(view);
         }
     }
 
@@ -243,7 +258,16 @@ internal sealed class BattleHost : IDisposable
             _pressed = false;
         }
 
-        return refused.Reason == RejectionReason.NotInBattle && (_exitSent || _items.Any(item => item.Notice is { Ended: true }));
+        bool ended = _items.Any(item => item.Notice is { Ended: true });
+        if (_exitSent && _map is not null && !ended && refused.Reason != RejectionReason.NotInBattle)
+        {
+            // A refusal that did not cross the battle's end is a real refusal of Exit, so the button works again.
+            _exitSent = false;
+            _parts.Chrome.Toast("Could not exit tactical battle.");
+            return true;
+        }
+
+        return refused.Reason == RejectionReason.NotInBattle && (_exitSent || ended);
     }
 
     /// <summary>Leaves the battle on screen.</summary>
@@ -280,7 +304,7 @@ internal sealed class BattleHost : IDisposable
         }
         else if (_map is null)
         {
-            OpenStep(delta);
+            _opener.Step(delta);
         }
         else
         {
@@ -296,7 +320,17 @@ internal sealed class BattleHost : IDisposable
         _lastReady = now;
         if (_map is not null && _shown is { } view && _world.View is { } world)
         {
-            _wiring.ShowHeader(BattleHeaderFacts.Of(_parts.Map, world, view, new BattleMoment(_player.Playing, view.Beat)), Stage);
+            bool party = _human.IsParty(view);
+            _wiring.ShowHeader(BattleHeaderFacts.Of(_parts.Map, world, view, new BattleMoment(_player.Playing, view.Beat), party ? _world.Viewer : null), Stage);
+            if (party && _pressed)
+            {
+                _wiring.DisableExit();
+            }
+
+            if (_wiring.Orders is { } orders)
+            {
+                orders.Locked = Stage != BattleStage.Planning || _pressed;
+            }
         }
     }
 
@@ -311,6 +345,69 @@ internal sealed class BattleHost : IDisposable
     {
         _wiring.Detach();
         _loading.Dispose();
+    }
+
+    /// <summary>Sends a world view to the screen and notes its turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle waits until the view of its turn was released.</para>
+    /// <para>When to use: For every view that leaves the queue and the holds.</para>
+    /// <para>Expected outcome: The view is queued for the world map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view.</param>
+    private void Release(PlaybackRunner.PendingView view)
+    {
+        _newestReleased = view.View.TurnNumber;
+        _parts.Release(view);
+    }
+
+    /// <summary>Gives the facts that decide whether a battle may open.</summary>
+    /// <remarks>
+    /// <para>Purpose: Feeds <see cref="BattleOpening"/>.</para>
+    /// <para>When to use: By the opener.</para>
+    /// <para>Expected outcome: The facts for the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The battle's first view.</param>
+    private BattleOpeningInput OpeningInput(BattleView view) =>
+        new(view.StrategicTurn, _newestReleased, _parts.WorldBusy(), _parts.MatchOver(), _items.Any(item => item.Notice is { Ended: true }));
+
+    /// <summary>Takes the made scene and shows the first view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The scene becomes the battle's map.</para>
+    /// <para>When to use: By the opener.</para>
+    /// <para>Expected outcome: The battle is on screen.</para>
+    /// <para>Exceptions: Whatever entering throws, which the opener handles.</para>
+    /// </remarks>
+    /// <param name="map">The scene.</param>
+    /// <param name="first">The first view.</param>
+    private void Enter(BattleMap map, BattleView first)
+    {
+        _map = map;
+        _wiring.Enter(map);
+        Present(first);
+    }
+
+    /// <summary>Undoes the entry of a scene that could not be shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: The world map, the header and the handlers go back as they do when a battle closes.</para>
+    /// <para>When to use: By the opener, after a failure.</para>
+    /// <para>Expected outcome: No scene is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="made">The scene that was made, or null.</param>
+    private void Abort(BattleMap? made)
+    {
+        if (_map is not null)
+        {
+            _wiring.Leave(_map);
+        }
+        else
+        {
+            made?.QueueFree();
+        }
+
+        _map = null;
     }
 
     /// <summary>Gives the stage that the battle is in.</summary>
@@ -330,7 +427,7 @@ internal sealed class BattleHost : IDisposable
             planning = _parts.Cards().Count(card => card.Phase == CommanderPhase.Planning && (card.Seat == view.Lead.Seat || card.Seat == view.Opposing.Seat));
         }
 
-        return BattleReady.Of(new BattleReadyInput(Stage, planning, _pressed, (int)_planning));
+        return BattleReady.Of(new BattleReadyInput(Stage, planning, _pressed, (int)_planning) { IsParty = _human.IsParty(_shown) });
     }
 
     /// <summary>Presses Ready for the beat on screen.</summary>
@@ -341,127 +438,18 @@ internal sealed class BattleHost : IDisposable
             return;
         }
 
+        bool party = _human.IsParty(view);
+        if (party && !_human.Press(view))
+        {
+            return;
+        }
+
         _asked = (view.Id, view.Beat);
         _pressed = true;
-        _parts.Session.ReadyBeat(view.Beat);
-    }
-
-    /// <summary>Waits for the world map and the load, and opens the scene.</summary>
-    /// <param name="delta">The seconds since the last frame.</param>
-    private void OpenStep(double delta)
-    {
-        if (_failed)
+        if (!party)
         {
-            // A scene that could not be shown only waits for the battle to end. A next battle behind the end stays queued, because the host waits for it.
-            int end = _items.FindIndex(item => item.Notice is { Ended: true });
-            _items.RemoveRange(0, end < 0 ? _items.Count : end + 1);
-            if (end >= 0)
-            {
-                Close();
-            }
-
-            return;
+            _parts.Session.ReadyBeat(view.Beat);
         }
-
-        if (!_loading.Running)
-        {
-            if (_items.Count == 0)
-            {
-                return;
-            }
-
-            BattleArrived head = _items[0];
-            if (head.View is not { } view)
-            {
-                _items.RemoveAt(0);
-                if (head.Notice is { Ended: true })
-                {
-                    Close();
-                }
-
-                return;
-            }
-
-            if (!_parts.WorldBusy())
-            {
-                _loading.Begin(view);
-            }
-
-            return;
-        }
-
-        if (_items.Any(item => item.Notice is { Ended: true } || (item.View is { } other && other.Id != _loading.BattleId)))
-        {
-            AbandonLoad();
-            return;
-        }
-
-        if (_loading.Done(delta))
-        {
-            FinishOpen();
-        }
-    }
-
-    /// <summary>Builds the scene from the finished load and shows the first view.</summary>
-    private void FinishOpen()
-    {
-        SceneContent? content = _loading.Finish();
-        BattleView first = _items[0].View!;
-        BattleMap? map = null;
-        try
-        {
-            if (content is null)
-            {
-                throw new InvalidOperationException("The battle scene was not made.");
-            }
-
-            map = new BattleMap { Name = "Battle" };
-            _parts.Parent.AddChild(map);
-            map.Build(content, _parts.World.Bands, 0.0);
-            _items.RemoveAt(0);
-            _map = map;
-            _wiring.Enter(map);
-            Present(first);
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            GameLog.Error(exception, "The battle {0} could not be shown", first.Id);
-            if (_map is not null)
-            {
-                // The scene was entered, so the world map, the header and the handlers go back as they do when a battle closes.
-                _wiring.Leave(_map);
-            }
-            else
-            {
-                map?.QueueFree();
-            }
-
-            _map = null;
-            _parts.Chrome.Toast("The battle could not be shown.");
-            _loading.RestoreCamera();
-            _failed = true;
-            Exit();
-        }
-    }
-
-    /// <summary>Stops a load whose battle ended or was replaced before the scene opened.</summary>
-    private void AbandonLoad()
-    {
-        // Drop the updates of the battle that was loading, through its end, and keep a next battle's, because the host waits for it.
-        string? loading = _loading.BattleId;
-        _loading.Abandon();
-        int cut = 0;
-        while (cut < _items.Count && !(_items[cut].View is { } next && next.Id != loading))
-        {
-            cut++;
-            if (_items[cut - 1].Notice is { Ended: true })
-            {
-                break;
-            }
-        }
-
-        _items.RemoveRange(0, cut);
-        Close();
     }
 
     /// <summary>Takes the update that waits, while a battle is on screen, and plays the autoplay press.</summary>
@@ -489,7 +477,7 @@ internal sealed class BattleHost : IDisposable
         }
 
         bool hold = _picture.HoldsPresses(view);
-        if (!hold && BattleAutoAdvance.ShouldPress(ready, _parts.Chrome.AutoAdvanceTicked, _parts.Chrome.Console.AutoAdvanceHeld, view.Id, view.Beat, _asked))
+        if (!hold && BattleAutoAdvance.ShouldPress(ready, _parts.Chrome.AutoAdvanceTicked, _parts.Chrome.Console.AutoAdvanceHeld, _human.IsParty(view), (view.Id, view.Beat), _asked))
         {
             PressBeat();
         }
@@ -511,6 +499,11 @@ internal sealed class BattleHost : IDisposable
             bool newBeat = _shown is null || view.Beat != _shown.Beat;
             if (item.Playback is { } playback && _shown is { } before && view.Beat > before.Beat)
             {
+                if (_human.IsParty(view))
+                {
+                    _human.BeatStarts(before, view, playback);
+                }
+
                 _player.Start(_map!, _board!, BoardOf(view), playback, view.Beat - 1, () => Present(view));
             }
             else
@@ -532,6 +525,11 @@ internal sealed class BattleHost : IDisposable
             if (item.Playback is { } last && _shown is { } onScreen)
             {
                 BattleView over = BattleOutcome.After(onScreen, last, notice.EndReason);
+                if (_human.IsParty(onScreen))
+                {
+                    _human.BeatStarts(onScreen, over, last);
+                }
+
                 _player.Start(_map!, _board!, BoardOf(over), last, onScreen.Beat, () => Conclude(notice, over));
             }
             else
@@ -546,6 +544,17 @@ internal sealed class BattleHost : IDisposable
     /// <param name="last">The battle's last view, or null when none was shown.</param>
     private void Conclude(BattleNotice notice, BattleView? last)
     {
+        if (last is not null && _human.IsParty(last))
+        {
+            if (!_human.Conclude(notice, last, _exitSent, _ending))
+            {
+                Close();
+            }
+
+            return;
+        }
+
+        _parts.Reports()?.AddDestroyed(notice.Destroyed);
         if (last is null || !_ending.Begin(notice, last, _world.View, _exitSent))
         {
             Close();
@@ -560,7 +569,8 @@ internal sealed class BattleHost : IDisposable
         _board = BoardOf(view);
         _map!.Show(_board, view);
         _wiring.ShowView(_map, view, _board, _world);
-        if (_parts.Chrome.AutoAdvanceTicked)
+        _human.Shown(view);
+        if (_parts.Chrome.AutoAdvanceTicked && !_human.IsParty(view))
         {
             _map.FitUnits(_board);
         }
@@ -574,6 +584,7 @@ internal sealed class BattleHost : IDisposable
     /// <summary>Closes the battle, gives the world map back and releases what was held.</summary>
     private void Close()
     {
+        bool fought = _map is not null && !_opener.Failed && _human.IsParty(_shown);
         _player.Stop();
         _ending.Reset();
         if (_map is not null)
@@ -585,7 +596,7 @@ internal sealed class BattleHost : IDisposable
         _loading.RestoreCamera();
         _shown = null;
         _board = null;
-        _failed = false;
+        _opener.Reset();
         _exitSent = false;
         _pressed = false;
         _asked = null;
@@ -594,6 +605,11 @@ internal sealed class BattleHost : IDisposable
             _parts.Session.Observe(seat);
         }
 
+        _human.Reset();
         _holds.Release(_world.InBattle);
+        if (fought)
+        {
+            _parts.PartyBattleClosed();
+        }
     }
 }

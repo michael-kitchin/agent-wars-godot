@@ -167,4 +167,23 @@ internal sealed partial class BattleHeader : HBoxContainer
         block.AddThemeStyleboxOverride("panel", box);
         return block;
     }
+
+    /// <summary>Chooses the Exit button's tip for the kind of battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that the player fights brings back the world-map orders, and the tip says so.</para>
+    /// <para>When to use: Each time the header is shown.</para>
+    /// <para>Expected outcome: The tip of the party's or the observer's button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="party">Whether the client is a party of the battle.</param>
+    public void SetParty(bool party) => _exit.SetTip(party ? ControlTipKind.HumanExitBattle : ControlTipKind.ExitBattle);
+
+    /// <summary>Disables the Exit button and keeps its visibility.</summary>
+    /// <remarks>
+    /// <para>Purpose: After a press of Ready and until the next beat or a refusal, Exit does nothing, as in the reference.</para>
+    /// <para>When to use: Right after <see cref="SetExit"/> while that holds.</para>
+    /// <para>Expected outcome: The button stays as it is shown, but disabled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void DisableExit() => _exit.Disabled = true;
 }
