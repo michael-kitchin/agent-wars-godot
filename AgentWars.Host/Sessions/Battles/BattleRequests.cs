@@ -266,7 +266,8 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
         }
 
         _announced = key;
-        var update = new BattleOfferUpdate(match.State.TurnNumber, [.. rows.Select(row => Offered(row, asking))]);
+        ImmutableArray<OfferedHex> worldMapOnly = asking is { } own ? [.. battles.RowsFor(own).Where(row => !row.Eligible).Select(row => Offered(row.Candidate, asking))] : [];
+        var update = new BattleOfferUpdate(match.State.TurnNumber, [.. rows.Select(row => Offered(row, asking))]) { WorldMapOnly = worldMapOnly };
         if (asking is { } chooser)
         {
             claims.Holders.FirstOrDefault(pair => pair.Key == chooser).Value?.Send(update);
@@ -286,13 +287,16 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     /// <remarks>
     /// <para>Purpose: Names the other sides on the hex and their units.</para>
     /// <para>When to use: When an offer is sent.</para>
-    /// <para>Expected outcome: The hex with every side but the chooser's.</para>
+    /// <para>Expected outcome: The hex with every side but the chooser's, and the chooser's own units there when it has some.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="candidate">The contested hex.</param>
     /// <param name="chooser">The chooser's seat, or null for the offer between AI seats.</param>
     private OfferedHex Offered(MeleeCandidate candidate, SeatId? chooser) =>
-        new(candidate.Cell, [.. candidate.Parties.Where(party => chooser is null || party.Owner.Seat != chooser).Select(party => new OfferedParty(NameOf(party.Owner), party.Summary))]);
+        new(candidate.Cell, [.. candidate.Parties.Where(party => chooser is null || party.Owner.Seat != chooser).Select(party => new OfferedParty(NameOf(party.Owner), party.Summary))])
+        {
+            Yours = chooser is null ? null : candidate.Parties.FirstOrDefault(party => party.Owner.Seat == chooser)?.Summary,
+        };
 
     /// <summary>Names a side.</summary>
     /// <remarks>

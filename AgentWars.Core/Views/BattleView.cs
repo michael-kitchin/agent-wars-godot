@@ -113,7 +113,29 @@ public sealed record BattleNotice(Owner Lead, Owner Opposing, ImmutableArray<str
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public Owner? Winner { get; init; }
+
+    /// <summary>The strategic units the battle destroyed, as far as the viewer may be told.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a client write the turn report's "destroyed in battle" line. A viewer that sees the hex gets every unit, any other viewer only its own.</para>
+    /// <para>When to use: Read on a notice with <see cref="Ended"/> set.</para>
+    /// <para>Expected outcome: Empty until the battle ends, and empty when it destroyed nothing that the viewer may know.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<DestroyedBattleUnit> Destroyed { get; init; } = [];
 }
+
+/// <summary>A strategic unit that a tactical battle destroyed, as a client is told of it.</summary>
+/// <remarks>
+/// <para>Purpose: The facts the client needs to write the reference's "destroyed in battle" sentence, with no unit state.</para>
+/// <para>When to use: In <see cref="BattleNotice.Destroyed"/>.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The strategic unit's id.</param>
+/// <param name="Owner">The side that owned it.</param>
+/// <param name="Type">Its type.</param>
+/// <param name="Name">Its base display name, with no side prefix.</param>
+public sealed record DestroyedBattleUnit(UnitId Id, Owner Owner, UnitType Type, string Name);
 
 /// <summary>What the match view says of the battle in progress.</summary>
 /// <remarks>

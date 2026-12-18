@@ -134,11 +134,15 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         // beat resolved is the one that was last told as planned. A battle that was left, or ended by the host, gives none of the three.
         ResolvedBeat? last = match.Battles.LastBeat is { } beat && beat.Battle == passed.Id && beat.Beat == passed.Beat ? beat : null;
         BattleNotice notice = BattleViews.Notice(match.Map, passed, true);
+        ImmutableArray<DestroyedBattleParent> destroyed = match.Battles.LastEnd is { } ended && ended.Battle == passed.Id ? ended.Destroyed : [];
         foreach ((SeatId? viewer, ClientConnection client) in Audience())
         {
-            BattleNotice sent = last is not null && BattleViews.Sees(match.Map, match.State, passed, viewer)
+            bool sees = BattleViews.Sees(match.Map, match.State, passed, viewer);
+            BattleNotice sent = last is not null && sees
                 ? notice with { EndReason = last.EndReason, Winner = last.Winner }
                 : notice;
+            // A viewer that sees the hex is told of every unit, which includes any party. Another viewer is told only of its own.
+            sent = sent with { Destroyed = [.. destroyed.Where(unit => sees || (viewer is { } seat && unit.Owner == Owner.Of(seat))).Select(unit => new DestroyedBattleUnit(unit.Id, unit.Owner, unit.Unit.Type, unit.DisplayName))] };
             client.Send(new BattleUpdate(null, sent, BattleViews.PlaybackFor(match.Map, match.State, passed, viewer, last?.Playback)));
         }
     }

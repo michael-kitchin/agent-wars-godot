@@ -191,6 +191,29 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Contains("\"to\":null", Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)), StringComparison.Ordinal);
     }
 
+    /// <summary>A line written in a battle keeps its mark, and a line from a host that does not send it is not marked.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chat and the reports mark a battle's messages, and an older line has no such field.</para>
+    /// <para>When to use: Run it after a change to the line or to the codec.</para>
+    /// <para>Expected outcome: The marked line decodes marked, an unmarked line decodes unmarked, and the text of a line holds no battle or beat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMarkedMessageLineRoundTripsAndAnOldLineIsNotMarked()
+    {
+        var update = new MessagesUpdate(false, [new MessageLine(new SeatId(2), new SeatId(1), "In the thick of it.", 4) { InBattle = true }, new MessageLine(new SeatId(3), null, "Plain.", 5)]);
+
+        var decoded = Assert.IsType<MessagesUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(update)));
+        string text = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update));
+        string oldText = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(new MessagesUpdate(false, [new MessageLine(new SeatId(2), new SeatId(1), "Old.", 3)]))).Replace(",\"inBattle\":false", string.Empty, StringComparison.Ordinal);
+        var old = Assert.IsType<MessagesUpdate>(MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(oldText)));
+
+        Assert.Equal([true, false], decoded.Messages.Select(line => line.InBattle));
+        Assert.DoesNotContain("beat", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("battleId", text, StringComparison.OrdinalIgnoreCase);
+        Assert.False(Assert.Single(old.Messages).InBattle);
+    }
+
     /// <summary>A request to change the options survives a round trip, and the options fixed at the start cannot ride on it.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the wire form of the request, that a field the request does not have is ignored, and that a missing or unknown value makes the line unreadable, so a socket never carries invalid options.</para>

@@ -95,6 +95,33 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
         Assert.Equal(["to-two", "to-all"], two[0].Messages.Select(line => line.Text));
     }
 
+    /// <summary>A line written in a battle reaches a player with its mark, and a line of a turn has none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chat marks such a line "(battle)", so the host must send the fact, and only the fact.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: The player's history holds the two lines, the one written in a battle marked and the other not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ALineWrittenInABattleIsMarkedForItsReader()
+    {
+        static MatchState Prepare(MatchState state)
+        {
+            MatchDiplomacy diplomacy = MessageRules.AddSent(state.Diplomacy, new SeatId(3), null, "of the turn", 1).Diplomacy;
+            diplomacy = MessageRules.AddSent(diplomacy, new SeatId(3), null, "of the battle", 1, (new Core.Battles.BattleId("b1"), 2)).Diplomacy;
+            return state with { Diplomacy = diplomacy };
+        }
+
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", prepare: Prepare);
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        await BarrierAsync(first);
+
+        MessageLine[] lines = [.. Updates(first).SelectMany(update => update.Messages)];
+
+        Assert.Equal(["of the turn", "of the battle"], lines.Select(line => line.Text));
+        Assert.Equal([false, true], lines.Select(line => line.InBattle));
+    }
+
     /// <summary>An empty history is sent as one empty part, and a client with no role gets nothing.</summary>
     /// <remarks>
     /// <para>Purpose: A client must know that it has everything even when there is nothing, and a client that holds no seat and does not observe must learn nothing.</para>

@@ -264,12 +264,14 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return moved;
         }
 
+        SeatId[] humansWithPlan = [.. battles.Parties.Where(seat => !IsAi(seat) && battles.HasPlan(seat))];
         int beat = parts.Match.State.Battle?.Beat ?? 0;
         BeatStep step = battles.ResolveBeat();
         parts.Battling.Resolved(beat, step);
         GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
         parts.Store.Store(parts.Match.State);
         SendViews();
+        BeatRefusals.Send(parts.Claims, battles, humansWithPlan, step);
         return true;
     }
 

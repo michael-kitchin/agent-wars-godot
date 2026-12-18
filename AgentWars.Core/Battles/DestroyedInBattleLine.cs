@@ -1,6 +1,7 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Views;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Battles;
@@ -65,8 +66,35 @@ public static class DestroyedInBattleLine
             return string.Empty;
         }
 
-        Dictionary<UnitType, int> counts = units.GroupBy(unit => unit.Unit.Type).ToDictionary(group => group.Key, group => group.Count());
-        List<string> parts = [.. units.Where(unit => counts[unit.Unit.Type] <= NameListMax).Select(unit => unit.DisplayName)];
+        return Sentence([.. units.Select(unit => (unit.Unit.Type, unit.DisplayName))]);
+    }
+
+    /// <summary>Writes one sentence for each owner that lost units, from what a client was told.</summary>
+    /// <remarks>
+    /// <para>Purpose: The owner by owner sentences for a client that holds <see cref="DestroyedBattleUnit"/> rows.</para>
+    /// <para>When to use: When a client files a finished battle in its turn report.</para>
+    /// <para>Expected outcome: A sentence for each owner, in the order the owners first appear.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null list.</para>
+    /// </remarks>
+    /// <param name="units">The destroyed units.</param>
+    public static IReadOnlyList<(Owner Owner, string Line)> ByOwner(IEnumerable<DestroyedBattleUnit> units)
+    {
+        ArgumentNullException.ThrowIfNull(units);
+        return [.. units.GroupBy(unit => unit.Owner).Select(group => (group.Key, Sentence([.. group.Select(unit => (unit.Type, unit.Name))]))).Where(row => row.Item2.Length > 0)];
+    }
+
+    /// <summary>Joins the names and the collapsed groups into the sentence.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one formatter that both kinds of list share.</para>
+    /// <para>When to use: By the public formatters, with a non-empty list.</para>
+    /// <para>Expected outcome: The sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The type and name of each unit.</param>
+    private static string Sentence(IReadOnlyList<(UnitType Type, string Name)> units)
+    {
+        Dictionary<UnitType, int> counts = units.GroupBy(unit => unit.Type).ToDictionary(group => group.Key, group => group.Count());
+        List<string> parts = [.. units.Where(unit => counts[unit.Type] <= NameListMax).Select(unit => unit.Name)];
         parts.AddRange(GroupOrder.Where(type => counts.GetValueOrDefault(type) > NameListMax).Select(type => $"{counts[type].ToString(System.Globalization.CultureInfo.InvariantCulture)}x {Label(type)}"));
         return $"{string.Join(", ", parts)} destroyed in battle.";
     }

@@ -117,6 +117,16 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         return [.. hexes.Select(hex => _paused!.Candidates.FirstOrDefault(row => row.Cell == hex)).OfType<MeleeCandidate>()];
     }
 
+    /// <summary>The seat's rows of the offer that waits, eligible or not.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host tell the chooser which contested hexes can only be resolved on the world map.</para>
+    /// <para>When to use: To announce an offer.</para>
+    /// <para>Expected outcome: Every contested hex the seat sees, in candidate order. Empty when no offer is open or the seat has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The human seat.</param>
+    internal ImmutableArray<OfferRow> RowsFor(SeatId seat) => OffersOpen ? _offers.Seats.FirstOrDefault(offer => offer.Seat == seat)?.Rows ?? [] : [];
+
     /// <summary>Sets whether a seat is offered tactical battles.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the reference's "Offer tactical battles" preference as a setting of the seat.</para>
@@ -231,7 +241,9 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
             BattleLog.Ended(finishing);
         }
 
+        BattleId? endingId = match.State.Battle?.Id;
         BattleEnd ended = BattleSession.End(map, match.State, mode);
+        LastEnd = endingId is { } id ? (id, ended.Destroyed) : LastEnd;
         _plans.Clear();
         _exiting.Clear();
         ObserverReady = false;
@@ -239,6 +251,15 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         StartNext();
         return ended;
     }
+
+    /// <summary>The battle that ended last, with the strategic units it destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The broadcast tells each client which units the battle destroyed, whether it ended with a beat or was left at once.</para>
+    /// <para>When to use: After <see cref="End"/>.</para>
+    /// <para>Expected outcome: Null until a battle has ended. After a load it is null too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal (BattleId Battle, ImmutableArray<DestroyedBattleParent> Destroyed)? LastEnd { get; private set; }
 
     /// <summary>The beat that resolved last, with its battle, playback, end reason and winner.</summary>
     /// <remarks>

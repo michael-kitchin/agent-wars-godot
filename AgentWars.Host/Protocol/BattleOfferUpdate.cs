@@ -23,7 +23,17 @@ public sealed record OfferedParty(string Side, string Units);
 /// </remarks>
 /// <param name="Hex">The hex.</param>
 /// <param name="Others">The other sides on it.</param>
-public sealed record OfferedHex(HexCell Hex, ImmutableArray<OfferedParty> Others);
+public sealed record OfferedHex(HexCell Hex, ImmutableArray<OfferedParty> Others)
+{
+    /// <summary>The chooser's own units on the hex by category, or null when it has none there.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list's Yours column.</para>
+    /// <para>When to use: Read on an offer to a seated human.</para>
+    /// <para>Expected outcome: Null for an observer's offer and for a hex where the chooser has no unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Yours { get; init; }
+}
 
 /// <summary>An offer of tactical battles to one human, or to a local observer.</summary>
 /// <remarks>
@@ -34,4 +44,14 @@ public sealed record OfferedHex(HexCell Hex, ImmutableArray<OfferedParty> Others
 /// </remarks>
 /// <param name="TurnNumber">The turn the offer is for.</param>
 /// <param name="Offered">The hexes that may be fought.</param>
-public sealed record BattleOfferUpdate(int TurnNumber, ImmutableArray<OfferedHex> Offered) : HostMessage;
+public sealed record BattleOfferUpdate(int TurnNumber, ImmutableArray<OfferedHex> Offered) : HostMessage
+{
+    /// <summary>The contested hexes the seat sees that cannot be fought and are resolved on the world map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list's "Resolve on the world map this turn" part.</para>
+    /// <para>When to use: Read on an offer to a seated human.</para>
+    /// <para>Expected outcome: Hexes with three or more sides, hexes between two other sides, and hexes of the chooser's whose battle could not be placed. Empty for an observer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<OfferedHex> WorldMapOnly { get; init; } = [];
+}
