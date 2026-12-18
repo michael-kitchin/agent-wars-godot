@@ -13,10 +13,13 @@ namespace AgentWars.Host.Recording;
 /// <param name="keepsExchanges">Whether every request and reply is kept too.</param>
 internal sealed class ConsultRecords(bool keepsExchanges = false) : IConsultLog
 {
+    /// <summary>Guards both lists, because model runs end on any thread.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>The summaries that wait to be recorded.</summary>
     private readonly List<ConsultSummary> _summaries = [];
 
+    /// <summary>The exchanges that wait to be recorded.</summary>
     private readonly List<ModelExchange> _exchanges = [];
 
     /// <inheritdoc />

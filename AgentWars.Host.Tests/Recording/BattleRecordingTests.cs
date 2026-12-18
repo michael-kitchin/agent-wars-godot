@@ -27,8 +27,10 @@ namespace AgentWars.Host.Tests.Recording;
 /// <param name="maps">The shared map.</param>
 public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Settings that offer every battle with a human.</summary>
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
+    /// <summary>Makes a state with an open battle, against Neutral or between two sides.</summary>
     private MatchState Fighting(MatchState opening, bool against)
     {
         HexCell hex = BattleScenes.Hex(maps.Map);
@@ -38,6 +40,7 @@ public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFix
         return BattleSession.Start(maps.Map, contested, hex, new SeededRandomSources()).State ?? throw new InvalidOperationException("The battle did not start.");
     }
 
+    /// <summary>Lists the step and type of every recorded event.</summary>
     private static IEnumerable<(StepKey Key, string Type)> Events(RecordingMatchStore store) =>
         store.Steps.SelectMany(step => step.Records.Select(record => (record.Step, record.Type)));
 
@@ -58,7 +61,9 @@ public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFix
         await host.SendAsync(new BeatReadyRequest(first.View!.Beat, BeatOrders.None));
         await host.WaitForAsync<BattleUpdate>(update => update.View?.Beat == first.View.Beat + 1);
         await host.SendAsync(new ExitBattleRequest());
-        await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
+
+        // The state loses the battle before the step is written, so the test waits for the step.
+        await harness.WaitUntilAsync(() => harness.Store.Steps is [.., { WithFrame: true } newest] && StepKey.Of(newest.State).Battle is null);
 
         var events = Events(harness.Store).ToArray();
         Assert.Single(events, row => row.Type == RecordTypes.TacticalResolution);
@@ -184,7 +189,8 @@ public sealed class BattleRecordingTests(MapFixture maps) : IClassFixture<MapFix
             await harness.WaitUntilAsync(() => harness.Match.State.Battle?.Hex != hex);
         }
 
-        await harness.WaitUntilAsync(() => harness.Match.State.TurnNumber == 2 && harness.Match.State.Battle is null);
+        // The state moves on before the step is written, so the test waits for the step.
+        await harness.WaitUntilAsync(() => harness.Store.Steps is [.., { WithFrame: true } newest] && newest.State.TurnNumber == 2 && StepKey.Of(newest.State).Battle is null);
         string[] types = [.. harness.Store.Steps.SelectMany(step => step.Records).Select(record => record.Type)];
         int resolution = Array.IndexOf(types, RecordTypes.StrategicResolution);
         int[] starts = [.. types.Select((type, index) => (type, index)).Where(row => row.type == RecordTypes.BattleStarted).Select(row => row.index)];

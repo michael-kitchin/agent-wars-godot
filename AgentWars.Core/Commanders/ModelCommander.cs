@@ -31,6 +31,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     /// <summary>The settings behind <see cref="Settings"/>, which <see cref="Use"/> can replace from another thread between consultations.</summary>
     private volatile ConsultSettings _settings = settings;
 
+    /// <summary>The log behind <see cref="Log"/>, which the session sets from its own thread.</summary>
     private volatile IConsultLog? _log = log;
 
     /// <summary>The log that takes the summary of each run.</summary>
@@ -282,14 +283,6 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
         }
     }
 
-    /// <summary>Finds the activity line for a talk that ended without a say.</summary>
-    /// <remarks>
-    /// <para>Purpose: A paid call that came to nothing should show in the activity log, with a fixed sentence and no text of the reply.</para>
-    /// <para>When to use: After a talk, when a watcher listens.</para>
-    /// <para>Expected outcome: A sentence for a talk that failed, ran out of time, could not be read or was cancelled, and null for the others.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="result">The talk's result.</param>
     /// <summary>Starts counting one model run.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the run its counted calls, and a summary that is reported however the run ends.</para>
@@ -304,6 +297,14 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     private ModelRunLog Begin(SeatId seat, ConsultKind kind, ConsultPlace place, IModelCalls inner) =>
         new(_log, inner, model, (seat, kind, place), time ?? TimeProvider.System);
 
+    /// <summary>Finds the activity line for a talk that ended without a say.</summary>
+    /// <remarks>
+    /// <para>Purpose: A paid call that came to nothing should show in the activity log, with a fixed sentence and no text of the reply.</para>
+    /// <para>When to use: After a talk, when a watcher listens.</para>
+    /// <para>Expected outcome: A sentence for a talk that failed, ran out of time, could not be read or was cancelled, and null for the others.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="result">The talk's result.</param>
     private static string? SilenceLine(TalkResult result) => result.Silence switch
     {
         TalkSilence.Failed => "Talk failed; no messages this turn.",

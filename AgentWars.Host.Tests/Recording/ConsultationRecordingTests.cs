@@ -21,22 +21,51 @@ namespace AgentWars.Host.Tests.Recording;
 /// <param name="maps">The shared map.</param>
 public sealed class ConsultationRecordingTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Stands in the model's reply, and must appear in no record.</summary>
     private const string Marker = "SECRET-MARKER-91";
 
+    /// <summary>A valid reply with the marker as its strategy.</summary>
     private const string Reply = $$"""{"strategy":"{{Marker}}","propaganda":"","orders":[]}""";
 
+    /// <summary>Writes every recorded payload as one text.</summary>
     private static string AllPayloads(RecordingMatchStore store) =>
         string.Concat(store.Steps.SelectMany(step => step.Records).Select(record => JsonSerializer.Serialize(record.Payload, record.Payload.GetType(), ViewJson.Options)));
 
+    /// <summary>Lists the recorded summaries.</summary>
     private static ConsultSummary[] Summaries(RecordingMatchStore store) =>
         [.. store.Steps.SelectMany(step => step.Records).Where(record => record.Type == RecordTypes.Consultation).Select(record => (ConsultSummary)record.Payload)];
 
+    /// <summary>Readies the first turn for each client.</summary>
     private static async Task ReadyBothAsync(params TestClient[] clients)
     {
         foreach (TestClient client in clients)
         {
             await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         }
+    }
+
+    /// <summary>Says whether a summary belongs to the orders run of turn 1. The next turn has a run of its own.</summary>
+    private static bool IsFirstOrders(ConsultSummary summary) => summary.Kind == ConsultKind.Orders && summary.Place.Turn == 1;
+
+    /// <summary>Waits for the summary of a run that was stopped.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn goes on without a stopped run, so its summary can come after the turn's step and then waits for the next write. The notes cause such writes.</para>
+    /// <para>When to use: On turn 2, after the run of turn 1 was stopped.</para>
+    /// <para>Expected outcome: The only summary of that run.</para>
+    /// <para>Exceptions: Fails when the run left no summary or more than one.</para>
+    /// </remarks>
+    /// <param name="harness">The running session.</param>
+    /// <param name="writer">The client of seat 1.</param>
+    private static async Task<ConsultSummary> StoppedRunAsync(ModelSessionHarness harness, TestClient writer)
+    {
+        for (int note = 1; !Summaries(harness.Store).Any(IsFirstOrders); note++)
+        {
+            string text = $"Note {note}.";
+            await writer.SendAsync(new StageMessageRequest(2, new SeatId(2), text));
+            await harness.WaitUntilAsync(() => harness.Store.States[^1].Diplomacy.Drafts.Any(draft => draft.Text == text));
+        }
+
+        return Assert.Single(Summaries(harness.Store), IsFirstOrders);
     }
 
     /// <summary>A finished run has its counts, and the file holds no reply text and no prompt line.</summary>
@@ -57,7 +86,7 @@ public sealed class ConsultationRecordingTests(MapFixture maps) : IClassFixture<
         await ReadyBothAsync(first, second);
         await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
 
-        ConsultSummary summary = Assert.Single(Summaries(harness.Store), candidate => candidate.Kind == ConsultKind.Orders);
+        ConsultSummary summary = Assert.Single(Summaries(harness.Store), IsFirstOrders);
 
         Assert.Equal(new SeatId(3), summary.Seat);
         Assert.Equal("Finished", summary.End.Outcome);
@@ -88,7 +117,7 @@ public sealed class ConsultationRecordingTests(MapFixture maps) : IClassFixture<
         await ReadyBothAsync(first, second);
         await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
 
-        ConsultSummary summary = Assert.Single(Summaries(harness.Store), candidate => candidate.Kind == ConsultKind.Orders);
+        ConsultSummary summary = Assert.Single(Summaries(harness.Store), IsFirstOrders);
 
         Assert.Equal(401, summary.End.HttpStatus);
         Assert.NotEqual("Finished", summary.End.Outcome);
@@ -119,7 +148,7 @@ public sealed class ConsultationRecordingTests(MapFixture maps) : IClassFixture<
         await ReadyBothAsync(first, second);
         await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
 
-        ConsultSummary summary = Assert.Single(Summaries(harness.Store), candidate => candidate.Kind == ConsultKind.Orders);
+        ConsultSummary summary = await StoppedRunAsync(harness, first);
         Assert.Equal("Cancelled", summary.End.Outcome);
     }
 
@@ -149,7 +178,7 @@ public sealed class ConsultationRecordingTests(MapFixture maps) : IClassFixture<
         await ReadyBothAsync(first, second);
         await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
 
-        ConsultSummary summary = Assert.Single(Summaries(harness.Store), candidate => candidate.Kind == ConsultKind.Orders);
+        ConsultSummary summary = await StoppedRunAsync(harness, first);
         Assert.Equal(new SeatId(3), summary.Seat);
         Assert.NotEqual("Finished", summary.End.Outcome);
         Assert.DoesNotContain("unreachable", AllPayloads(harness.Store), StringComparison.Ordinal);

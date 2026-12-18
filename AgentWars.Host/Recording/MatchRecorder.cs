@@ -16,14 +16,19 @@ namespace AgentWars.Host.Recording;
 /// </remarks>
 internal sealed class MatchRecorder
 {
+    /// <summary>The events that wait for the next step.</summary>
     private readonly List<MatchRecord> _events = [];
 
+    /// <summary>Whether the next step needs a frame.</summary>
     private bool _frame;
 
+    /// <summary>The battle that was open at the last write, or null.</summary>
     private AgentWars.Core.Battles.BattleId? _open;
 
+    /// <summary>That battle as it was then, so that an end without a beat can still name its losses.</summary>
     private AgentWars.Core.Battles.Battle? _last;
 
+    /// <summary>The battles whose last beat recorded their end already.</summary>
     private readonly HashSet<AgentWars.Core.Battles.BattleId> _ended = [];
 
     /// <summary>Starts with the battle that is open in the first state.</summary>
@@ -94,6 +99,13 @@ internal sealed class MatchRecorder
         }
     }
 
+    /// <summary>Turns a kept exchange into an event.</summary>
+    /// <remarks>
+    /// <para>Purpose: A text that still held the key is not written.</para>
+    /// <para>When to use: By <see cref="Take"/>.</para>
+    /// <para>Expected outcome: An exchange event, or a failed record in its place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void AddExchange(ModelExchange exchange, MatchState state)
     {
         ConsultPlace place = exchange.Place ?? new ConsultPlace(state.TurnNumber, null, 0);

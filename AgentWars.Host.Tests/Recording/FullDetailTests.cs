@@ -28,21 +28,27 @@ namespace AgentWars.Host.Tests.Recording;
 public sealed class FullDetailTests(MapFixture maps) : IClassFixture<MapFixture>, IDisposable
 {
     // The plus sign is written as \u002B in JSON, so the plain and the escaped forms differ.
+    /// <summary>A made-up key for these tests only.</summary>
     private const string Key = "made+up/key-4477";
 
+    /// <summary>The made-up key as JSON writes it.</summary>
     private const string Escaped = "made\\u002Bup/key-4477";
 
+    /// <summary>Keeps the log lines of a test.</summary>
     private readonly Sink _sink = new();
 
     /// <inheritdoc />
     public void Dispose() => GameLog.Configure(LogLevel.Info, null);
 
+    /// <summary>Writes every recorded payload as one text.</summary>
     private static string Everything(RecordingMatchStore store) =>
         string.Concat(store.Steps.SelectMany(step => step.Records).Select(record => JsonSerializer.Serialize(record.Payload, record.Payload.GetType(), ViewJson.Options)));
 
+    /// <summary>Lists the records of one type.</summary>
     private static IEnumerable<MatchRecord> Of(RecordingMatchStore store, string type) =>
         store.Steps.SelectMany(step => step.Records).Where(record => record.Type == type);
 
+    /// <summary>Readies the first turn for each client.</summary>
     private static async Task ReadyBothAsync(params TestClient[] clients)
     {
         foreach (TestClient client in clients)
@@ -51,6 +57,7 @@ public sealed class FullDetailTests(MapFixture maps) : IClassFixture<MapFixture>
         }
     }
 
+    /// <summary>Plays the first turn with a model-led third seat, and leaves the session running.</summary>
     private async Task<ModelSessionHarness> PlayAsync(FakeModelCalls calls, FullDetail? detail)
     {
         GameLog.Configure(LogLevel.Trace, _sink);
@@ -63,6 +70,7 @@ public sealed class FullDetailTests(MapFixture maps) : IClassFixture<MapFixture>
         return harness;
     }
 
+    /// <summary>Makes a model that repeats the key in both of its forms.</summary>
     private static FakeModelCalls Leaking() => new((_, _, _) => Task.FromResult(FakeModelCalls.Text(
         $$"""{"strategy":"Fine.","propaganda":"","orders":[],"note":"The key {{Key}} and {{Escaped}} again"}""")));
 
@@ -288,12 +296,16 @@ public sealed class FullDetailTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Equal(0, second.Draws[0][0]);
     }
 
+    /// <summary>A log that keeps its lines.</summary>
     private sealed class Sink : ILogSink
     {
+        /// <summary>The lines.</summary>
         private readonly ConcurrentQueue<string> _lines = new();
 
+        /// <summary>A copy of the lines so far.</summary>
         public IReadOnlyList<string> Lines => [.. _lines];
 
+        /// <summary>Keeps a line.</summary>
         public void Write(LogLevel level, string line) => _lines.Enqueue(line);
     }
 }

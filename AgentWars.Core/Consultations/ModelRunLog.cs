@@ -13,26 +13,37 @@ namespace AgentWars.Core.Consultations;
 /// </remarks>
 internal sealed class ModelRunLog : IDisposable
 {
+    /// <summary>The log that gets the summary, or null when nothing is counted.</summary>
     private readonly IConsultLog? _log;
 
+    /// <summary>The counting calls, or null when there is no log.</summary>
     private readonly LoggedModelCalls? _logged;
 
+    /// <summary>The model that leads the seat.</summary>
     private readonly SeatModel _model;
 
+    /// <summary>The seat.</summary>
     private readonly SeatId _seat;
 
+    /// <summary>The job of the run.</summary>
     private readonly ConsultKind _kind;
 
+    /// <summary>The turn, battle and beat that the run started in.</summary>
     private readonly ConsultPlace _place;
 
+    /// <summary>The clock that measures the run.</summary>
     private readonly TimeProvider _time;
 
+    /// <summary>The clock's mark at the start of the run.</summary>
     private readonly long _start;
 
+    /// <summary>How the run ended. A run that never says so ended by a fault.</summary>
     private string _outcome = "Faulted";
 
+    /// <summary>What the consultation gave, or null for a talk and for a run that gave nothing.</summary>
     private ConsultResult? _result;
 
+    /// <summary>How many orders of each kind the run gave.</summary>
     private ImmutableDictionary<string, int> _orders = ImmutableDictionary<string, int>.Empty;
 
     /// <summary>Starts counting a run.</summary>

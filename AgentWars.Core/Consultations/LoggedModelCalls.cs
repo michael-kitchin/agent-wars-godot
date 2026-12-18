@@ -17,10 +17,13 @@ namespace AgentWars.Core.Consultations;
 /// <param name="time">The clock for the elapsed time of each call.</param>
 internal sealed class LoggedModelCalls(IModelCalls inner, IConsultLog? log, (SeatId Seat, ConsultPlace Place) run, TimeProvider time) : IModelCalls
 {
+    /// <summary>Guards the counts, because calls can end on any thread.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>How many calls were made.</summary>
     private int _calls;
 
+    /// <summary>The HTTP status of the newest failed call, or null.</summary>
     private int? _status;
 
     /// <summary>What the calls used so far.</summary>

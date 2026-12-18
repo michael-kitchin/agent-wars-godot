@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Seats;
 
@@ -40,9 +41,9 @@ internal static class ExchangeBuilder
 
             return new ModelExchange(seat, asked, answered, status, elapsed);
         }
-        catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            // The text is not logged: it can quote the payload.
+            // Whatever a reply holds, keeping it must never fail the call that it answers. The text is not logged: it can quote the payload.
             return new ModelExchange(seat, string.Empty, null, status, elapsed) { Withheld = true };
         }
     }
@@ -73,8 +74,22 @@ internal static class ExchangeBuilder
         return node;
     }
 
+    /// <summary>Writes a node as JSON without the key.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every text of an exchange passes here before it is kept.</para>
+    /// <para>When to use: For a request and for a reply.</para>
+    /// <para>Expected outcome: The JSON text, or <c>null</c> for no node. The node is changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string Clean(JsonNode? node, ApiKey key) => Walk(node, key)?.ToJsonString(AgentWars.Core.Views.ViewJson.Options) ?? "null";
 
+    /// <summary>Replaces the key in every string below a node.</summary>
+    /// <remarks>
+    /// <para>Purpose: A key can stand at any depth, also inside the arguments of a tool call.</para>
+    /// <para>When to use: By <see cref="Clean"/>.</para>
+    /// <para>Expected outcome: The same object or array with its strings replaced, or a new value for a single string.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonNode? Walk(JsonNode? node, ApiKey key)
     {
         switch (node)
@@ -114,9 +129,23 @@ internal static class ExchangeBuilder
         }
     }
 
+    /// <summary>Replaces the key in one value.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a string can hold the key, so numbers and flags are copied.</para>
+    /// <para>When to use: By <see cref="Walk"/>.</para>
+    /// <para>Expected outcome: A new node that has no parent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonNode? Leaf(JsonNode? node, ApiKey key) =>
         node is JsonValue value && value.TryGetValue(out string? text) ? JsonValue.Create(Redacted(text, key)) : node?.DeepClone();
 
+    /// <summary>Replaces the key in a text.</summary>
+    /// <remarks>
+    /// <para>Purpose: A text can itself be JSON, where the key is written with escapes, so such a text is cleaned as JSON too.</para>
+    /// <para>When to use: By <see cref="Leaf"/>.</para>
+    /// <para>Expected outcome: The text with the placeholder in place of the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string Redacted(string text, ApiKey key)
     {
         string trimmed = text.TrimStart();
@@ -126,17 +155,32 @@ internal static class ExchangeBuilder
             {
                 // JSON inside a string, such as a tool call's arguments, is redacted on its decoded strings and written back.
                 JsonNode? inner = Walk(JsonNode.Parse(text), key);
-                return key.Redact(inner?.ToJsonString() ?? text);
+                string rewritten = key.Redact(inner?.ToJsonString() ?? text);
+                if (rewritten.Contains(ApiKey.Placeholder, StringComparison.Ordinal))
+                {
+                    return rewritten;
+                }
+
+                // Without a key in it, the text stays as the model wrote it.
             }
-            catch (JsonException)
+            catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
             {
-                // Not JSON after all, so it is plain text.
+                // Not JSON after all, or an object that names a member twice, so it is plain text.
+                GameLog.Trace("A text in an exchange is kept as plain text ({0})", exception.GetType().Name);
             }
         }
 
-        return key.Redact(text);
+        // A key that JSON escaped is looked for too, because a text that does not parse was not decoded.
+        return key.Redact(text).Replace(JsonEncodedText.Encode(key.Value).ToString(), ApiKey.Placeholder, StringComparison.Ordinal);
     }
 
+    /// <summary>Says whether a finished text still holds the key.</summary>
+    /// <remarks>
+    /// <para>Purpose: The last check before an exchange is kept, in the plain and in the escaped form.</para>
+    /// <para>When to use: On the finished request and reply.</para>
+    /// <para>Expected outcome: True when the exchange must be withheld.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static bool Holds(string json, ApiKey key) =>
         json.Contains(key.Value, StringComparison.Ordinal) || json.Contains(JsonEncodedText.Encode(key.Value).ToString(), StringComparison.Ordinal);
 }

@@ -14,15 +14,17 @@ namespace AgentWars.Host.Recording;
 /// <param name="inner">The sources that give the numbers.</param>
 internal sealed class RecordingRandomSources(IRandomSources inner) : IRandomSources
 {
+    /// <summary>Guards the lists, because the sources can be used from any thread.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>Every stream that was opened in this run, in order.</summary>
     private readonly List<RandomSequence> _streams = [];
 
+    /// <summary>The draws since the last <see cref="Take"/>, with the place of their stream.</summary>
     private readonly List<(int Stream, double Value)> _draws = [];
 
+    /// <summary>The place of the first stream that was opened since the last <see cref="Take"/>.</summary>
     private int _first;
-
-    private int _taken;
 
     /// <inheritdoc />
     public IRandomSource Open(RandomSequence stream)
@@ -46,27 +48,41 @@ internal sealed class RecordingRandomSources(IRandomSources inner) : IRandomSour
     {
         lock (_gate)
         {
-            if (_streams.Count == _first && _draws.Count == _taken)
+            if (_streams.Count == _first && _draws.Count == 0)
             {
                 return null;
             }
 
-            SortedSet<int> used = [.. Enumerable.Range(_first, _streams.Count - _first), .. _draws.Skip(_taken).Select(draw => draw.Stream)];
+            SortedSet<int> used = [.. Enumerable.Range(_first, _streams.Count - _first), .. _draws.Select(draw => draw.Stream)];
             Dictionary<int, int> renumbered = used.Select((global, local) => (global, local)).ToDictionary(pair => pair.global, pair => pair.local);
             ImmutableArray<RandomStreamFacts> streams = [.. used.Select(global => Describe(_streams[global]))];
-            ImmutableArray<double[]> draws = [.. _draws.Skip(_taken).Select(draw => new[] { renumbered[draw.Stream], draw.Value })];
+            ImmutableArray<double[]> draws = [.. _draws.Select(draw => new[] { renumbered[draw.Stream], draw.Value })];
             _first = _streams.Count;
-            _taken = _draws.Count;
+            _draws.Clear();
             return new RandomDrawsFacts(streams, draws);
         }
     }
 
+    /// <summary>Names a stream in the form of the replay log.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay log starts a purpose with a small letter.</para>
+    /// <para>When to use: By <see cref="Take"/>.</para>
+    /// <para>Expected outcome: The purpose, the seed and the skipped draws.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static RandomStreamFacts Describe(RandomSequence stream)
     {
         string name = stream.Purpose.ToString();
         return new RandomStreamFacts(char.ToLower(name[0], CultureInfo.InvariantCulture) + name[1..], stream.Seed, stream.SkippedDraws);
     }
 
+    /// <summary>Keeps one draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order of the list is the order of the draws.</para>
+    /// <para>When to use: By the wrapped sources.</para>
+    /// <para>Expected outcome: The draw waits for the next <see cref="Take"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Record(int stream, double value)
     {
         lock (_gate)
@@ -75,8 +91,22 @@ internal sealed class RecordingRandomSources(IRandomSources inner) : IRandomSour
         }
     }
 
+    /// <summary>A source that passes its numbers on and keeps them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match draws through it without noticing.</para>
+    /// <para>When to use: One for each opened stream.</para>
+    /// <para>Expected outcome: The numbers of the source it wraps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class Tap(RecordingRandomSources owner, IRandomSource source, int index) : IRandomSource
     {
+        /// <summary>Draws the next number.</summary>
+        /// <remarks>
+        /// <para>Purpose: Keeps the number after the wrapped source gave it.</para>
+        /// <para>When to use: By the rules of the game.</para>
+        /// <para>Expected outcome: The wrapped source's number, unchanged.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public double NextDouble()
         {
             double value = source.NextDouble();

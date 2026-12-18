@@ -52,7 +52,7 @@ internal static class ConsultSummaries
             seat,
             kind,
             place,
-            new ConsultModelFacts(model.ModelId, model.Effort, model.Sort),
+            new ConsultModelFacts(model.Key.Redact(model.ModelId), model.Effort is { } effort ? model.Key.Redact(effort) : null, model.Sort),
             new ConsultSpend(logged.Calls, attempts, usage.InputTokens, usage.OutputTokens, usage.CachedTokens, usage.Cost, result?.ToolCounts ?? ImmutableDictionary<string, int>.Empty, orders),
             end with { HttpStatus = end.HttpStatus ?? logged.LastFailureStatus });
     }

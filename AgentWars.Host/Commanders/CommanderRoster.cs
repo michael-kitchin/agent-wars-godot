@@ -382,14 +382,6 @@ internal sealed class CommanderRoster
         }
     }
 
-    /// <summary>Gives a commander the tool groups that the player chose.</summary>
-    /// <remarks>
-    /// <para>Purpose: The Precomputation cell is the rule that precomputed answers replace the assessment and estimation tools.</para>
-    /// <para>When to use: When a seat is made and when the groups change.</para>
-    /// <para>Expected outcome: Nothing changes before the player has chosen.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="commander">The commander.</param>
     /// <summary>The consultation log that every model commander of the roster reports to.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the session keep what each model run cost and how it ended.</para>
@@ -413,8 +405,17 @@ internal sealed class CommanderRoster
         }
     }
 
+    /// <summary>The log behind <see cref="Log"/>, kept for the commanders that are made later.</summary>
     private IConsultLog? _log;
 
+    /// <summary>Gives a commander the tool groups that the player chose.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Precomputation cell is the rule that precomputed answers replace the assessment and estimation tools.</para>
+    /// <para>When to use: When a seat is made and when the groups change.</para>
+    /// <para>Expected outcome: Nothing changes before the player has chosen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="commander">The commander.</param>
     private void Retool(ModelCommander commander)
     {
         commander.Log = _log;

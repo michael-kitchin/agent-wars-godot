@@ -12,6 +12,13 @@ namespace AgentWars.Host.Recording;
 /// </remarks>
 internal sealed class FullDetail
 {
+    /// <summary>Makes the recording sources.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only <see cref="When"/> makes the choice, so it is always logged.</para>
+    /// <para>When to use: By <see cref="When"/>.</para>
+    /// <para>Expected outcome: Sources that give the numbers of a seeded source.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private FullDetail()
     {
         Sources = new RecordingRandomSources(new SeededRandomSources());
