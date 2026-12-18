@@ -371,7 +371,7 @@ public sealed partial class GameClient : Node
         _loading.Visible = true;
         _loading.Begin(summary.DisplayName);
         MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
-        LocalMatchRequest request = _commanders.Equip(new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches) { Settings = model.Options.ToMatchSettings() }, model);
+        LocalMatchRequest request = _commanders.Equip(new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches) { Settings = model.Options.ToMatchSettings(), FullDetail = _options.FullDetail }, model);
         var plan = new StartPlan(_packs, options, request, model.ObserveOnly, take);
         EngineGate gate = _gate;
         _start.Begin("Reading the map data", (token, step) => MatchStarter.RunAsync(plan, gate, step, token));

@@ -132,6 +132,8 @@ public sealed class HostSession
 
     private readonly bool _isLoaded;
 
+    private readonly bool _fullDetail;
+
     private readonly System.Collections.Immutable.ImmutableArray<SeatId> _handed;
 
     /// <summary>Sends views, playbacks and the end of the match to the clients.</summary>
@@ -237,9 +239,8 @@ public sealed class HostSession
         _consultations = new AiConsultations(commanders, match, _queue.PostAsync, roster, options.Time);
         _battling = new BattleConsultations(match, roster, _queue.PostAsync, CommanderPool.ModelDeadline, options.Time);
         _keeper = new SessionKeeper(match, roster, _battling, store);
-        var consultRecords = new ConsultRecords();
-        roster.Log = consultRecords;
-        _keeper.Recorder.Consults = consultRecords;
+        SessionRecording.Attach(_keeper, roster, options.Detail);
+        _fullDetail = options.Detail is not null;
         SessionRestore.Apply(match, roster, _battling);
         var optionRequests = new OptionRequests(match, options.HostSeat, _keeper);
         _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
@@ -412,7 +413,7 @@ public sealed class HostSession
     /// </remarks>
     private void RecordStart()
     {
-        var facts = new MatchStartedFacts(typeof(HostSession).Assembly.GetName().Version?.ToString() ?? "unknown", _match.Map.Profile.Id, false, [.. _handed.Select(seat => seat.Number)]);
+        var facts = new MatchStartedFacts(typeof(HostSession).Assembly.GetName().Version?.ToString() ?? "unknown", _match.Map.Profile.Id, _fullDetail, [.. _handed.Select(seat => seat.Number)]);
         var step = AgentWars.Core.Storage.Records.StepKey.Of(_match.State);
         _keeper.Recorder.Add(step, _isLoaded ? RecordTypes.MatchLoaded : RecordTypes.MatchStarted, null, facts);
         if (!_isLoaded || !_handed.IsEmpty)

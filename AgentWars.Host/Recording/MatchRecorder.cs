@@ -59,6 +59,15 @@ internal sealed class MatchRecorder
     /// </remarks>
     public ConsultRecords? Consults { get; set; }
 
+    /// <summary>The random sources that keep their draws, in a full-detail match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a write take the draws made since the last step.</para>
+    /// <para>When to use: Set once by the session, only when full detail is on.</para>
+    /// <para>Expected outcome: Null when off, and then nothing is wrapped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal RecordingRandomSources? Draws { get; set; }
+
     /// <summary>Adds an event.</summary>
     /// <remarks>
     /// <para>Purpose: Records a fact of the step that is being written.</para>
@@ -83,6 +92,20 @@ internal sealed class MatchRecorder
         {
             _events.Add(record);
         }
+    }
+
+    private void AddExchange(ModelExchange exchange, MatchState state)
+    {
+        ConsultPlace place = exchange.Place ?? new ConsultPlace(state.TurnNumber, null, 0);
+        var step = new StepKey(place.Turn, place.Battle, place.Beat);
+        if (exchange.Withheld)
+        {
+            // A text that still held the key is not written, and a failed record takes its place.
+            Add(step, RecordTypes.RecordFailed, exchange.Seat, new LostRecordFacts(RecordTypes.ConsultationExchange));
+            return;
+        }
+
+        Add(step, RecordTypes.ConsultationExchange, exchange.Seat, new ConsultationExchangeFacts(place, exchange.Request, exchange.Reply, exchange.HttpStatus, exchange.Elapsed.TotalSeconds));
     }
 
     /// <summary>Asks for a frame in the next step.</summary>
@@ -153,6 +176,16 @@ internal sealed class MatchRecorder
             {
                 Add(new StepKey(summary.Place.Turn, summary.Place.Battle, summary.Place.Beat), RecordTypes.Consultation, summary.Seat, summary);
             }
+
+            foreach (ModelExchange exchange in taken.Exchanges)
+            {
+                AddExchange(exchange, state);
+            }
+        }
+
+        if (Draws?.Take() is { } draws)
+        {
+            Add(_events.FirstOrDefault()?.Step ?? StepKey.Of(state), RecordTypes.RandomDraws, null, draws);
         }
 
         var step = new MatchStep(state, [.. _events], withFrame || _frame);

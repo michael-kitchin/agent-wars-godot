@@ -67,11 +67,12 @@ internal static class LoadedRun
             ModelWiring wiring = await ModelWiring.CreateLoadedAsync(setups, ai.Consult, options.ModelServiceAddress, cancellationToken).ConfigureAwait(false);
             try
             {
-                var match = new HostedMatch(opened.Map, state, new SeededRandomSources());
+                AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(options.FullDetail);
+                var match = new HostedMatch(opened.Map, state, AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
                 SeatId? host = state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive)?.Id;
                 var commanders = new CommanderOptions { Calls = wiring.Calls, Setups = wiring.Setups, Board = wiring.Board };
                 int limit = state.TurnNumber + options.Turns - 1;
-                var session = new HostSession(seats, new SessionOptions(limit, wiring.Led) { HostSeat = host, Commanders = commanders, IsLoaded = true, HandedSeats = opened.Handed }, MatchRunner.CreateCommanderPool(), match, opened.Database);
+                var session = new HostSession(seats, new SessionOptions(limit, wiring.Led) { HostSeat = host, Commanders = commanders, IsLoaded = true, HandedSeats = opened.Handed, Detail = detail }, MatchRunner.CreateCommanderPool(), match, opened.Database);
                 GameLog.Info("Loaded the match at turn {0}", state.TurnNumber);
                 GameLog.Info("Match database: {0}", opened.Database.FilePath);
                 return new LoadedParts(opened, seats, wiring, session, match);

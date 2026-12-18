@@ -61,6 +61,17 @@ public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint S
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool AutoStartAi { get; init; } = true;
+
+    /// <summary>Whether the match file keeps every prompt, reply and random draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client's <c>full-detail=on</c> option, for one run.</para>
+    /// <para>When to use: Set before <see cref="LocalMatch.StartAsync"/>.</para>
+    /// <para>Expected outcome: False by default. It is not stored as a setting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FullDetail { get; init; }
+
+    internal AgentWars.Host.Recording.FullDetail? Detail { get; init; }
 }
 
 /// <summary>A match that runs inside the client's process, and the one connection to it.</summary>
@@ -178,7 +189,9 @@ public sealed class LocalMatch : IAsyncDisposable
         }
 
         SeatList seats = SeatList.Create(request.Seats.Select(seat => seat.Kind));
-        HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), new SeededRandomSources());
+        AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(request.FullDetail);
+        request = request with { Detail = detail };
+        HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
         MatchDatabase database = await MatchDatabase.CreateAsync(request.MatchesFolder ?? MatchesFolder.Default(), map, cancellationToken).ConfigureAwait(false);
         return await LaunchAsync(request, seats, match, database, null, MatchRunner.FirstHuman(seats)).ConfigureAwait(false);
     }
@@ -213,8 +226,9 @@ public sealed class LocalMatch : IAsyncDisposable
                     ? new CommanderSetup(load.KeyOf(seat.Id), commander.ModelId, commander.Effort, commander.Sort)
                     : null),
             ];
-            var request = new LocalMatchRequest([], state.Seed, null) { Commanders = setups, Models = load.Models, AutoStartAi = load.AutoStartAi };
-            HostedMatch match = new(opened.Map, state, new SeededRandomSources());
+            AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(load.FullDetail);
+            var request = new LocalMatchRequest([], state.Seed, null) { Commanders = setups, Models = load.Models, AutoStartAi = load.AutoStartAi, Detail = detail };
+            HostedMatch match = new(opened.Map, state, AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
             SeatId? human = (state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive) ?? state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human))?.Id;
             return await LaunchAsync(request, seats, match, opened.Database, opened.Handed, human).ConfigureAwait(false);
         }
@@ -246,7 +260,7 @@ public sealed class LocalMatch : IAsyncDisposable
         try
         {
             GameLog.Info("Match database: {0}", database.FilePath);
-            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats, board), WaitsForObserver: true) { HostSeat = humanSeat, Commanders = CommanderOptionsOf(request, seats, board), IsLoaded = loadedHanded is not null, HandedSeats = loadedHanded ?? [] }, MatchRunner.CreateCommanderPool(), match, database);
+            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats, board), WaitsForObserver: true) { HostSeat = humanSeat, Commanders = CommanderOptionsOf(request, seats, board), IsLoaded = loadedHanded is not null, HandedSeats = loadedHanded ?? [], Detail = request.Detail }, MatchRunner.CreateCommanderPool(), match, database);
             InProcessConnection connection = InProcessConnection.Create();
             await session.AttachAsync(connection.HostEnd, stop.Token, true).ConfigureAwait(false);
             return new LocalMatch(session, connection.ClientEnd, database, stop, news, humanSeat);

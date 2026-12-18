@@ -52,6 +52,15 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// </remarks>
     public bool IsLoaded { get; init; }
 
+    /// <summary>The choice to keep every prompt, reply and random draw, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the session that its match file holds full detail.</para>
+    /// <para>When to use: Set by the entry points when full detail was asked for.</para>
+    /// <para>Expected outcome: Null by default, and then nothing is wrapped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal AgentWars.Host.Recording.FullDetail? Detail { get; init; }
+
     /// <summary>The seats that the load itself handed over.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the recorder say in <c>match_loaded</c> which seats changed hands, and write a frame when any did.</para>

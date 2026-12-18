@@ -165,6 +165,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public string? Matches { get; init; }
 
+    /// <summary>Whether the match file keeps every prompt, reply and random draw for this run.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>full-detail=on|off</c>. It has no Settings row and is not stored.</para>
+    /// <para>When to use: Read when a match starts or a saved match loads.</para>
+    /// <para>Expected outcome: False by default. When on, the file grows much larger and holds everything that every commander was told.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FullDetail { get; init; }
+
     /// <summary>The recording to open at once.</summary>
     /// <remarks>
     /// <para>Purpose: <c>recording=</c> opens an Electron recording and skips the new-game screen. A match option given with it is a problem and is ignored.</para>
@@ -370,6 +379,8 @@ public sealed record MapLaunchOptions
                 return options with { Seed = seed };
             case "matches" when value.Length > 0:
                 return options with { Matches = value };
+            case "full-detail" when value is "on" or "off":
+                return options with { FullDetail = value == "on" };
             case "recording" when value.Length > 0:
                 return options with { Recording = value };
             case "recording-turn" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int recordedTurn) && recordedTurn >= 1:

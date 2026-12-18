@@ -155,6 +155,26 @@ public sealed class MapLaunchOptionsTests
         Assert.True(MapLaunchOptions.Parse(["measure=m.json"]).OpensMapProof);
     }
 
+    /// <summary>Full detail is off unless asked for, and does not open the map proof.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>full-detail=on|off</c> counts for one run, and a bad value is a problem that is ignored.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: Off by default, on for <c>on</c>, one problem for another value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void FullDetailIsOffUnlessAskedForAndDoesNotOpenTheMapProof()
+    {
+        Assert.False(MapLaunchOptions.Parse([]).FullDetail);
+        MapLaunchOptions on = MapLaunchOptions.Parse(["match=western_europe", "full-detail=on"]);
+        Assert.True(on.FullDetail);
+        Assert.False(on.OpensMapProof);
+        Assert.False(MapLaunchOptions.Parse(["full-detail=off"]).FullDetail);
+        MapLaunchOptions bad = MapLaunchOptions.Parse(["full-detail=yes"]);
+        Assert.False(bad.FullDetail);
+        Assert.Single(bad.Problems);
+    }
+
     /// <summary>Bad match options are problems, and proof options clash with a match.</summary>
     /// <remarks>
     /// <para>Purpose: A side count outside 2 to 6, a bad seed or switch, and <c>map=</c>, <c>select=</c>, <c>battle=</c> or <c>busy=</c> with <c>match=</c> each give a message.</para>

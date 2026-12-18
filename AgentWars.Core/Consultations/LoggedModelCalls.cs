@@ -13,9 +13,9 @@ namespace AgentWars.Core.Consultations;
 /// </remarks>
 /// <param name="inner">The calls to count.</param>
 /// <param name="log">The log, or null when nothing is kept.</param>
-/// <param name="seat">The seat that is consulted.</param>
+/// <param name="run">The seat that is consulted and where the run happens.</param>
 /// <param name="time">The clock for the elapsed time of each call.</param>
-internal sealed class LoggedModelCalls(IModelCalls inner, IConsultLog? log, SeatId seat, TimeProvider time) : IModelCalls
+internal sealed class LoggedModelCalls(IModelCalls inner, IConsultLog? log, (SeatId Seat, ConsultPlace Place) run, TimeProvider time) : IModelCalls
 {
     private readonly Lock _gate = new();
 
@@ -89,7 +89,7 @@ internal sealed class LoggedModelCalls(IModelCalls inner, IConsultLog? log, Seat
 
         if (log is { KeepsExchanges: true })
         {
-            log.Exchanged(ExchangeBuilder.Make(seat, request, result, time.GetElapsedTime(start)));
+            log.Exchanged(ExchangeBuilder.Make((run.Seat, model.Key), request, result, time.GetElapsedTime(start)) with { Place = run.Place });
         }
 
         return result;

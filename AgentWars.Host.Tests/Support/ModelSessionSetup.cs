@@ -102,6 +102,24 @@ internal sealed record ModelSessionSetup
     /// </remarks>
     public bool PlanningOn { get; init; } = true;
 
+    /// <summary>The full-detail choice, or null for a match that keeps none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test play a match whose file holds every prompt, reply and draw.</para>
+    /// <para>When to use: In tests of full detail.</para>
+    /// <para>Expected outcome: Null by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal AgentWars.Host.Recording.FullDetail? Detail { get; init; }
+
+    /// <summary>The made-up key that the seats' models use, or null for the default one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test choose a key whose JSON form differs from its plain form.</para>
+    /// <para>When to use: In tests of redaction.</para>
+    /// <para>Expected outcome: A made-up text. Never a real key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Key { get; init; }
+
     /// <summary>Whether an all-AI session waits for an observer, or null to follow the seats.</summary>
     /// <remarks>
     /// <para>Purpose: A battle between model-led seats runs on its own only when no observer is awaited.</para>

@@ -85,11 +85,12 @@ public static class MatchRunner
     /// <exception cref="ArgumentOutOfRangeException">The options hold a turn count below 1.</exception>
     internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store, ModelWiring? wiring = null)
     {
-        var random = new SeededRandomSources();
+        AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(options.FullDetail);
+        var random = AgentWars.Host.Recording.FullDetail.SourcesFor(detail);
         var match = new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default, options.Diplomacy);
         match.Adopt(match.State with { Settings = match.State.Settings with { Battles = options.Battles } });
         var commanders = new CommanderOptions { Calls = wiring?.Calls, Setups = wiring?.Setups, Board = wiring?.Board ?? new CommanderStatusBoard(null, TimeProvider.System) };
-        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats), Commanders = commanders }, CreateCommanderPool(), match, store);
+        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats), Commanders = commanders, Detail = detail }, CreateCommanderPool(), match, store);
     }
 
     /// <summary>Names the seat whose holder may change the options during the match.</summary>

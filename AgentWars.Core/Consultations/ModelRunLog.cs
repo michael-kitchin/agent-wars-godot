@@ -54,7 +54,7 @@ internal sealed class ModelRunLog : IDisposable
         (_seat, _kind, _place) = run;
         _time = time;
         _start = time.GetTimestamp();
-        _logged = log is null ? null : new LoggedModelCalls(inner, log, run.Seat, time);
+        _logged = log is null ? null : new LoggedModelCalls(inner, log, (run.Seat, run.Place), time);
         Calls = (IModelCalls?)_logged ?? inner;
     }
 

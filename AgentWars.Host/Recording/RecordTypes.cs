@@ -81,6 +81,33 @@ public static class RecordTypes
     /// </remarks>
     public const string Consultation = "consultation";
 
+    /// <summary>A record that could not be written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the place of a record that must not be written, such as an exchange that still held the key.</para>
+    /// <para>When to use: When it is written or searched for.</para>
+    /// <para>Expected outcome: <c>record_failed</c>, as the storage's own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string RecordFailed = "record_failed";
+
+    /// <summary>A request and reply, kept only in full-detail mode.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps every prompt and reply of a full-detail match, with the key taken out.</para>
+    /// <para>When to use: When it is written or searched for.</para>
+    /// <para>Expected outcome: <c>consultation_exchange</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string ConsultationExchange = "consultation_exchange";
+
+    /// <summary>The random draws since the last step, kept only in full-detail mode.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a step be played again with the same dice.</para>
+    /// <para>When to use: When it is written or searched for.</para>
+    /// <para>Expected outcome: <c>random_draws</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string RandomDraws = "random_draws";
+
     /// <summary>A match ended by its victory rule.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the result with each seat's place and tally.</para>

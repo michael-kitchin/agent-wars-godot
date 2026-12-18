@@ -16,4 +16,14 @@ namespace AgentWars.Host.Runner;
 /// <param name="KeyOf">Gives the key for a seat, or null when there is none.</param>
 /// <param name="Models">The shelf of the models' client, or null when no model plays.</param>
 /// <param name="AutoStartAi">Whether the models plan at once. A client load sets it to false.</param>
-public sealed record LocalMatchLoad(OpenedMatch Opened, Func<SeatId, ApiKey?> KeyOf, ModelShelf? Models, bool AutoStartAi);
+public sealed record LocalMatchLoad(OpenedMatch Opened, Func<SeatId, ApiKey?> KeyOf, ModelShelf? Models, bool AutoStartAi)
+{
+    /// <summary>Whether the match file keeps every prompt, reply and random draw from here on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client's <c>full-detail=on</c> option, for one run.</para>
+    /// <para>When to use: Set before <see cref="LocalMatch.LoadAsync"/>.</para>
+    /// <para>Expected outcome: False by default. It is not stored as a setting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FullDetail { get; init; }
+}
