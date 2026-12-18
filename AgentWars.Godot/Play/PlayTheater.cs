@@ -1,6 +1,7 @@
 using AgentWars.Core.Geometry;
 using Godot;
 using AgentWars.Core.Units;
+using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Battles.Planning;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Orders;
@@ -36,6 +37,12 @@ internal sealed class PlayTheater : IDisposable
     private MapInput? _battleInput;
 
     private Func<BattleFace?>? _face;
+
+    /// <summary>The layer whose hex tips follow the active map, or null.</summary>
+    private TooltipLayer? _tipLayer;
+
+    /// <summary>The world's hex tips, put back when a battle closes.</summary>
+    private IHexTipSource? _worldTips;
 
     /// <summary>Makes the theater of a match, on the world map.</summary>
     /// <remarks>
@@ -222,6 +229,21 @@ internal sealed class PlayTheater : IDisposable
     /// </remarks>
     public bool CancelScheduledCallout() => Input.CancelScheduledCallout();
 
+    /// <summary>Tells the theater which tooltip layer and which world tips to switch.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle's tips replace the world's in the layer while a battle is on screen, and the world's come back after it.</para>
+    /// <para>When to use: Once, when the match is built.</para>
+    /// <para>Expected outcome: Later entries and exits switch the layer's hex tips.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="layer">The tooltip layer, or null when the match has none.</param>
+    /// <param name="world">The world's hex tips.</param>
+    public void UseTips(TooltipLayer? layer, IHexTipSource? world)
+    {
+        _tipLayer = layer;
+        _worldTips = world;
+    }
+
     /// <summary>Makes a battle's input the active map.</summary>
     /// <remarks>
     /// <para>Purpose: The panels, the callout and the Orders tab now belong to the battle.</para>
@@ -231,9 +253,15 @@ internal sealed class PlayTheater : IDisposable
     /// </remarks>
     /// <param name="input">The battle's input.</param>
     /// <param name="face">Reads the battle as the panels need it.</param>
-    public void EnterBattle(MapInput input, Func<BattleFace?> face)
+    /// <param name="tips">The battle's hex tips, or null to leave the layer as it is.</param>
+    public void EnterBattle(MapInput input, Func<BattleFace?> face, IHexTipSource? tips = null)
     {
         LeaveBattle();
+        if (_tipLayer is not null && tips is not null)
+        {
+            _tipLayer.Hex = tips;
+        }
+
         _battleInput = input;
         _face = face;
         input.Changed += OnBattleChanged;
@@ -265,6 +293,11 @@ internal sealed class PlayTheater : IDisposable
 
         _battleInput = null;
         _face = null;
+        if (_tipLayer is not null && GodotObject.IsInstanceValid(_tipLayer))
+        {
+            _tipLayer.Hex = _worldTips;
+        }
+
         CalloutCancelled?.Invoke();
         Changed?.Invoke();
     }

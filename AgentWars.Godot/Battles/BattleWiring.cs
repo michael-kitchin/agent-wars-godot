@@ -1,6 +1,7 @@
 using AgentWars.Godot.Play;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Surface;
@@ -142,7 +143,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         if (_orders is null)
         {
-            _orders = new BattleOrderInput(map, parts.Theater, parts.Chrome.Toast, () => parts.Chrome.StrikeTarget, parts.Session.EditBattleCargo);
+            var tips = new BattleTips(map, parts.Theater, parts.Map, owner => SideNames.Of(parts.Map, world.View ?? strategic, owner), () => parts.Chrome.StrikeTarget, () => parts.Chrome.PopupOpen);
+            _orders = new BattleOrderInput(map, parts.Theater, new BattleOrderHooks(parts.Chrome.Toast, () => parts.Chrome.StrikeTarget, tips), parts.Session.EditBattleCargo);
             parts.Theater.CargoChosen += _orders.ChooseSlot;
             parts.Theater.OrderCancelled += _orders.Cancel;
         }

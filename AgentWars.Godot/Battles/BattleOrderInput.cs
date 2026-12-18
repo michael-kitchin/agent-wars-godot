@@ -27,10 +27,9 @@ namespace AgentWars.Godot.Battles;
 /// </remarks>
 /// <param name="map">The battle's scene.</param>
 /// <param name="theater">Says which map the panels belong to.</param>
-/// <param name="toast">Shows a refusal.</param>
-/// <param name="strikeTarget">Reads what an air strike aims at.</param>
+/// <param name="hooks">What the order input asks of the screen.</param>
 /// <param name="editCargo">Sends a cargo edit of the battle.</param>
-internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Action<string> toast, Func<StrikeTarget> strikeTarget, Action<HexCell, SubUnitId, int, SubUnitId?> editCargo)
+internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, BattleOrderHooks hooks, Action<HexCell, SubUnitId, int, SubUnitId?> editCargo)
 {
     private MapInput? _input;
 
@@ -132,7 +131,7 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Actio
             _input.DoubleClickHandler = OnDoubleClick;
             _input.HoverChanged += _ => Redraw();
             _input.Changed += Redraw;
-            theater.EnterBattle(_input, Face);
+            theater.EnterBattle(_input, Face, hooks.Tips);
         }
         else
         {
@@ -189,7 +188,7 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Actio
         BattleCargoPlan plan = BattleCargo.Check(planning, ship.Cell, carrier, slot, cargo);
         if (plan.Refusal is { } refusal)
         {
-            toast(refusal);
+            hooks.Toast(refusal);
             return;
         }
 
@@ -230,11 +229,11 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Actio
             return true;
         }
 
-        BattlePlanResult plan = BattleOrderPlanner.Plan(planning, Drafts, new PlanRequest { Selection = click.Selection, Target = click.Cell, Mode = _input.Aim, StrikeTarget = strikeTarget(), OnCoin = click.OnCoin });
+        BattlePlanResult plan = BattleOrderPlanner.Plan(planning, Drafts, new PlanRequest { Selection = click.Selection, Target = click.Cell, Mode = _input.Aim, StrikeTarget = hooks.StrikeTarget(), OnCoin = click.OnCoin });
         switch (plan.Kind)
         {
             case PlanKind.Refused:
-                toast(plan.Refusal ?? "The order was refused.");
+                hooks.Toast(plan.Refusal ?? "The order was refused.");
                 return true;
             case PlanKind.Deselect:
                 _input.Select(UnitSelection.Empty);
@@ -293,3 +292,15 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Actio
 /// <param name="Viewer">This client's seat, or null.</param>
 /// <param name="Observing">Whether the client observes.</param>
 internal sealed record BattleViewContext(GameMap Map, MatchView World, ImmutableArray<UnitBirth> Births, SeatId? Viewer, bool Observing);
+
+/// <summary>What the battle's order input asks of the screen around it.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps <see cref="BattleOrderInput"/> within the argument limit.</para>
+/// <para>When to use: Made by the wiring once for a battle's scene.</para>
+/// <para>Expected outcome: Plain delegates.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Toast">Shows a refusal.</param>
+/// <param name="StrikeTarget">Reads what an air strike aims at.</param>
+/// <param name="Tips">The battle's hex tips, or null.</param>
+internal sealed record BattleOrderHooks(Action<string> Toast, Func<AgentWars.Core.Orders.StrikeTarget> StrikeTarget, AgentWars.Godot.Chrome.IHexTipSource? Tips);

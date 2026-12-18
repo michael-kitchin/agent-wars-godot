@@ -282,6 +282,8 @@ internal sealed partial class PlayedMatch : Node
             Tips.Hex = _tips;
         }
 
+        _matchBattles.Theater.UseTips(Tips, _tips);
+
         _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
         _orders.DraftsChanged += () =>

@@ -139,6 +139,24 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     private BattleUnitBoard? _board;
 
+    /// <summary>The battle view that is drawn now.</summary>
+    /// <remarks>
+    /// <para>Purpose: The T key redraws the terrain fill and the ticks of this view.</para>
+    /// <para>When to use: Set by <see cref="Show"/>.</para>
+    /// <para>Expected outcome: Null before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private BattleView? _view;
+
+    /// <summary>Whether the T key is held.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holding T hides the terrain fill and the fortification ticks, as in the world map, so the units and the lines read clearly.</para>
+    /// <para>When to use: Polled each frame.</para>
+    /// <para>Expected outcome: True only while T is down.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _held;
+
     /// <summary>The input of a battle that the player fights, or null while none is wanted.</summary>
     /// <remarks>
     /// <para>Purpose: Clicks on the battle's ground select units and give orders only for a party.</para>
@@ -296,6 +314,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         }
 
         FollowConsole();
+        ShowFill(InspectionKey.IsHeld(_rig.GetViewport()));
         double height = Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y);
         _scene.Terrain.PlaceColumns(0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
@@ -322,9 +341,10 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     public void Show(BattleUnitBoard board, BattleView view)
     {
         _board = board;
+        _view = view;
         _units.Show(board);
         _input?.SetBoard(board);
-        _marks.Show(BattleGround.Ticks(view));
+        _marks.Show(_held ? [] : BattleGround.Ticks(view));
         _infra.ShowClose(BattleGround.Infrastructure(view, _named));
         ShowBlocks(BattleGround.UrbanSpots(view, _scene.Ground.Surface, _named));
     }
@@ -347,6 +367,27 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
         _rig.FitTo(fit);
         _shiftedPixels = 0f;
+    }
+
+    /// <summary>Hides or shows the terrain fill and the fortification ticks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holding T hides them, and other layer keys do nothing in a battle.</para>
+    /// <para>When to use: Each frame, with the key's state.</para>
+    /// <para>Expected outcome: The ground and the ticks change only when the key changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="held">Whether T is held.</param>
+    private void ShowFill(bool held)
+    {
+        if (held == _held || _view is not { } view)
+        {
+            return;
+        }
+
+        _held = held;
+        ImmutableArray<CellLook> looks = BattleGround.Looks(view, _scene.Cells);
+        _scene.ApplyLooks(held ? [.. looks.Select(look => look with { Ground = TerrainPalette.Unexplored, Terrain = null })] : looks);
+        _marks.Show(held ? [] : BattleGround.Ticks(view));
     }
 
     /// <summary>Changes the relief setting of the ground.</summary>
