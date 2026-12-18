@@ -179,7 +179,7 @@ Turning AI messages off keeps every stored message, stance and agreement untouch
 - `commander_propaganda` holds the broadcasts.
 - `game_config` holds the eight options, under `ai_messages`, `side_agreement_options`, `knocked_out_messages` and `reveal_direct_messages`. It also holds the notes of the agreements that a limit left out of a commander's latest talk, under `side_agreement_limit_note_` and the seat.
 
-The host writes the file at the start and after each resolved turn, so a draft or a changed option reaches it with the next resolution. The file holds no unfinished turn, so a later load starts that turn again, with its talks. It holds neither the host seat nor what each client has already received. The host cannot load a file yet (G3.8). `DiplomacyLog` writes the options at the start and the counts after each turn to the log, and never a message text.
+The host writes the file at the start and after each resolved turn, and a draft or a changed option reaches it at once. The file holds no unfinished plan of the AI sides, so a later load starts that turn again, with its talks. It holds neither the host seat nor what each client has already received ([save-files.md](save-files.md)). `DiplomacyLog` writes the options at the start and the counts after each turn to the log, and never a message text.
 
 ## Differences From the Reference
 

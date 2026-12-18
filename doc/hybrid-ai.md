@@ -149,7 +149,7 @@ These are described elsewhere:
 
 - **Dismissing a loaded ship.** An AI may not, and a human may, as in the reference ([multiplayer-v1.md](multiplayer-v1.md), Mercenaries and Hires).
 - **Routes and weather tags.** The reference can plan an AI seat's routes without them, and the port never does ([combat-rules-v4.md](combat-rules-v4.md), A Reference Bug the Port Does Not Copy).
-- **Battle notes stay in memory.** A battle consultation's strategy and broadcast, the beat notes it reads and the messages of a battle's talk are kept in the host's memory and not in the match file until saving and loading arrive (G3.8). The reference stores them ([commander-messages.md](commander-messages.md); [combat-rules-v4.md](combat-rules-v4.md), What Is Not Ported Yet).
+- **Battle notes are stored.** The beat notes of an open battle are in the match file, so a load goes on with them, and the file's consultation summaries hold no text ([save-files.md](save-files.md)). The reference stores more of them ([commander-messages.md](commander-messages.md); [combat-rules-v4.md](combat-rules-v4.md), What Is Not Ported Yet).
 
 ## Bounds
 

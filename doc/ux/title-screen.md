@@ -52,7 +52,7 @@ The mockup's Host multiplayer and Join multiplayer come with the multiplayer mil
 
 ## Known Deviations
 
-- **Not built yet.** Continue, Host multiplayer, Join multiplayer, Load game, the list of recent games and the faint map behind the screen. Load game and Continue wait for saving and loading (G3.8 and G4.3).
+- **Not built yet.** Continue, Host multiplayer, Join multiplayer, Load game, the list of recent games and the faint map behind the screen. Load game and Continue wait for the screens for loading (G4.3). The host loads a match already, and `load=` opens one.
 - **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
 - **The footer says "Development build"** until the build tools give a version.

@@ -297,7 +297,7 @@ A second request, `changeRules`, changes the victory rule, the turn limit and th
 
 Only the host saves. In a match hosted from a player's game, the host seat saves. A dedicated host saves by itself, and no client can ask it to. A save holds every seat's units, orders and messages, so it is never sent to a client. Decided December 12, 2026: this holds for the first release, and letting other players ask the host to save waits until playtesters want it.
 
-Nothing is saved or loaded yet. Until G3.8 builds saving and G4.3 its screens, a match that a player leaves, or that is open when the client closes, cannot be opened again, and the client says so before it ends a running match.
+The host saves every match and loads one ([save-files.md](save-files.md)), and the client opens one with `load=`. Until G4.3 builds the screens for it, a player cannot open a match from the client's menus, and the client says so before it ends a running match. The client plays one human seat of a loaded match, so a file with another active human seat needs that seat given to the AI.
 
 A saved match records which seats are human. When it loads, each human seat starts vacant and is reclaimed by a client. The save format must allow a seat to be reclaimed by a different person, and say whether a human seat may be turned into an AI seat on load.
 
@@ -364,4 +364,4 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | How many sides a match may have | Decided December 12, 2026 | Each map sets its maximum: six on the global map, and one for each home region on a regional map, three to six today. An experiment, to be judged by playtests |
 | Who can save a match | Decided December 12, 2026 | Only the host. The file never goes to a client |
 | Side codes in unit IDs and AI prompts | Decided December 12, 2026 | The reference has `h1` for its one human and `a1` to `a4` for AIs, and unit IDs start with them. The port uses `h1` to `h6` and `a1` to `a6`, each numbered in seat order, so a match the reference can play keeps its exact codes. A handed-over seat keeps its `h` code. Players see the numbered flag and name, not the code |
-| Reclaiming or converting seats on load | Start of G3.8 | Any client may reclaim a vacant human seat; the host seat may convert it to AI |
+| Reclaiming or converting seats on load | Start of G3.8 | Decided and built: any client may reclaim a vacant human seat, and the host seat may convert it to AI at the load or while the match waits. A seat that a person held can be given back at a later load ([save-files.md](save-files.md)) |
