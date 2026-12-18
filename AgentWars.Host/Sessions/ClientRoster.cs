@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Host.Protocol;
 
 namespace AgentWars.Host.Sessions;
 
@@ -46,7 +47,7 @@ internal sealed class ClientRoster(SeatClaims claims, Observers observers, Messa
             // The seat changed hands in this one step, so nobody sees it vacant. The old connection's drop finds no seat to free.
             observers.Replace(previous, client);
             feed.Forget(previous);
-            previous.Retire();
+            previous.Retire(new Goodbye(GoodbyeReason.Replaced));
         }
 
         GameLog.Info("{0} is held again by its returning player", returned.Seat);
@@ -63,7 +64,12 @@ internal sealed class ClientRoster(SeatClaims claims, Observers observers, Messa
     /// <param name="client">The client that left.</param>
     public async Task DropAsync(ClientConnection client)
     {
-        Clients.Remove(client);
+        if (!Clients.Remove(client))
+        {
+            // A client that left on purpose was dropped already, and its connection reports the end a second time.
+            return;
+        }
+
         observers.Remove(client);
         feed.Forget(client);
         if (claims.Release(client) is { } seat)

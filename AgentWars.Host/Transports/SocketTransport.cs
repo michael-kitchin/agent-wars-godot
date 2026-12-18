@@ -66,6 +66,15 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// </remarks>
     public int LastReceivedBytes => _line.LastReceivedBytes;
 
+    /// <summary>Whether this connection crosses a network.</summary>
+    /// <remarks>
+    /// <para>Purpose: A socket can die without an error reaching either side, so it needs a heartbeat.</para>
+    /// <para>When to use: By the host and the client when they set up a connection.</para>
+    /// <para>Expected outcome: Always true.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsRemote => true;
+
     /// <summary>Raises the line limit to the maximum.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a connection that has signed in send the long lines of a match. It can only rise.</para>

@@ -58,6 +58,24 @@ public sealed class SeatClient : IAsyncDisposable
     /// </remarks>
     private readonly Task _reading;
 
+    /// <summary>The heartbeat of a connection over a network, or null for one inside the process.</summary>
+    /// <remarks>
+    /// <para>Purpose: Notices a host that has gone silent, and measures the round trip.</para>
+    /// <para>When to use: Fed by the reading loop and run by its own task.</para>
+    /// <para>Expected outcome: Null for a connection inside the process.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Heartbeat? _heartbeat;
+
+    /// <summary>The heartbeat task.</summary>
+    /// <remarks>
+    /// <para>Purpose: Disposing waits for it.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: A completed task for a connection with no heartbeat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Task _beating = Task.CompletedTask;
+
     /// <summary>Starts reading from a connection.</summary>
     /// <remarks>
     /// <para>Purpose: Takes over the connection and begins queueing updates.</para>
@@ -66,12 +84,28 @@ public sealed class SeatClient : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="transport">The client's end of the connection.</param>
-    public SeatClient(ITransport<ClientMessage, HostMessage> transport)
+    /// <param name="time">The clock of the heartbeat, or null for the system clock.</param>
+    public SeatClient(ITransport<ClientMessage, HostMessage> transport, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(transport);
         _transport = transport;
+        if (transport.IsRemote)
+        {
+            _heartbeat = new Heartbeat(time ?? TimeProvider.System);
+            _beating = Task.Run(() => _heartbeat.RunAsync(sequence => _ = SendAsync(new ClientPing(sequence)), () => _stop.Cancel(), _stop.Token));
+        }
+
         _reading = Task.Run(() => ReadAsync(_stop.Token));
     }
+
+    /// <summary>The latest round trip to the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows how good the connection is.</para>
+    /// <para>When to use: From any thread.</para>
+    /// <para>Expected outcome: Null for a connection inside the process, and until the host has answered a ping.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TimeSpan? RoundTrip => _heartbeat?.RoundTrip;
 
     /// <summary>Takes the next update, if there is one.</summary>
     /// <remarks>
@@ -246,6 +280,15 @@ public sealed class SeatClient : IAsyncDisposable
     /// </remarks>
     public Task ExitBattleAsync() => SendAsync(new ExitBattleRequest());
 
+    /// <summary>Tells the host that the player is leaving.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host sees at once that the player has gone, with no wait for the heartbeat. The seat and the token are kept, so the player can come back.</para>
+    /// <para>When to use: When the player leaves the match on purpose, just before the client is disposed.</para>
+    /// <para>Expected outcome: The host handles it as a drop. Nothing is sent when the connection has closed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task LeaveAsync() => SendAsync(new LeaveRequest());
+
     /// <summary>Stops reading and closes the connection.</summary>
     /// <remarks>
     /// <para>Purpose: Releases the reading loop and the transport.</para>
@@ -259,6 +302,7 @@ public sealed class SeatClient : IAsyncDisposable
         await _stop.CancelAsync().ConfigureAwait(false);
         await _transport.DisposeAsync().ConfigureAwait(false);
         await _reading.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await _beating.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _stop.Dispose();
     }
 
@@ -283,6 +327,30 @@ public sealed class SeatClient : IAsyncDisposable
         }
     }
 
+    /// <summary>Handles a ping or a pong at once, from the reading loop.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's silence clock must not depend on how fast the screen takes its updates, so the answer goes out from the reading loop and the screen never sees these messages.</para>
+    /// <para>When to use: By the reading loop for each message.</para>
+    /// <para>Expected outcome: True for a ping or a pong.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="message">The message that was read.</param>
+    private bool AnswerHeartbeat(HostMessage message)
+    {
+        switch (message)
+        {
+            case HostPing ping:
+                // The send fails quietly when the connection is closed, so nothing waits for it here.
+                _ = SendAsync(new ClientPong(ping.Sequence));
+                return true;
+            case HostPong pong:
+                _heartbeat?.Ponged(pong.Sequence);
+                return true;
+            default:
+                return false;
+        }
+    }
+
     /// <summary>Reads messages until the connection closes.</summary>
     /// <remarks>
     /// <para>Purpose: Queues one update at the most for each message, and a last one when the connection ends.</para>
@@ -298,6 +366,12 @@ public sealed class SeatClient : IAsyncDisposable
         {
             while (await _transport.ReceiveAsync(token).ConfigureAwait(false) is { } message)
             {
+                _heartbeat?.Heard();
+                if (AnswerHeartbeat(message))
+                {
+                    continue;
+                }
+
                 if (pairing.Accept(message) is { } update)
                 {
                     _updates.Enqueue(update);

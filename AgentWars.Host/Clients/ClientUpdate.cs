@@ -210,6 +210,16 @@ public sealed record BattleArrived(BattleView? View, BattleNotice? Notice, BeatP
 /// <param name="Token">The 32 bytes of the token.</param>
 public sealed record SeatTokenArrived(SeatId Seat, byte[] Token) : ClientUpdate;
 
+/// <summary>The host said why it ends the connection.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the screen show the reason, and tells it not to try again when the host chose to end the connection.</para>
+/// <para>When to use: Handle it when it is read. It comes just before <see cref="ConnectionClosed"/>.</para>
+/// <para>Expected outcome: The connection closes after it. A screen that does not know it can ignore it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Reason">Why the host ended the connection.</param>
+public sealed record GoodbyeArrived(GoodbyeReason Reason) : ClientUpdate;
+
 /// <summary>The connection to the host has closed.</summary>
 /// <remarks>
 /// <para>Purpose: Tells the screen that nothing more will arrive.</para>

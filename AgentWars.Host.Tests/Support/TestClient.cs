@@ -173,7 +173,7 @@ internal sealed class TestClient : IAsyncDisposable
 
     /// <summary>Reads messages until the connection ends.</summary>
     /// <remarks>
-    /// <para>Purpose: Records and queues everything the host sends.</para>
+    /// <para>Purpose: Records and queues everything the host sends, except pings, which it answers with a pong as a real client does.</para>
     /// <para>When to use: Once, from the constructor.</para>
     /// <para>Expected outcome: The queue is completed at the end, so waits fail instead of hanging.</para>
     /// <para>Exceptions: None.</para>
@@ -184,6 +184,13 @@ internal sealed class TestClient : IAsyncDisposable
         {
             while (await _transport.ReceiveAsync(_cancellationToken) is { } message)
             {
+                if (message is HostPing ping)
+                {
+                    // A real client answers from its read loop, and a test that moves the clock fast would otherwise lose its connection to the heartbeat.
+                    await _transport.SendAsync(new ClientPong(ping.Sequence), _cancellationToken);
+                    continue;
+                }
+
                 Received.Enqueue(message);
                 await _unread.Writer.WriteAsync(message, CancellationToken.None);
             }

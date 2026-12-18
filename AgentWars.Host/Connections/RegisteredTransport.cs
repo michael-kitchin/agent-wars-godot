@@ -43,6 +43,15 @@ internal sealed class RegisteredTransport(ITransport<HostMessage, ClientMessage>
     /// </remarks>
     public int LastReceivedBytes => inner.LastReceivedBytes;
 
+    /// <summary>Whether the inner connection crosses a network.</summary>
+    /// <remarks>
+    /// <para>Purpose: Forwards the answer, so that a signed-in socket still gets its heartbeat.</para>
+    /// <para>When to use: When the session attaches the connection.</para>
+    /// <para>Expected outcome: As the inner transport.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsRemote => inner.IsRemote;
+
     /// <summary>Closes the transport and tells the register.</summary>
     /// <remarks>
     /// <para>Purpose: Ends the connection.</para>

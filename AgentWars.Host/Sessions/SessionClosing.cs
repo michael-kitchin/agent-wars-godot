@@ -1,3 +1,4 @@
+using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions.Battles;
 
 namespace AgentWars.Host.Sessions;
@@ -13,7 +14,7 @@ internal static class SessionClosing
 {
     /// <summary>Ends the session.</summary>
     /// <remarks>
-    /// <para>Purpose: Closes the queue, adopts clients that attached too late to be started, then flushes every client after a normal end, disposes them all and waits for the consultations and the battle consultations.</para>
+    /// <para>Purpose: Closes the queue, adopts clients that attached too late to be started, says goodbye to every client and lets the last messages go out, disposes them all and waits for the consultations and the battle consultations. A normal end waits for slow clients. A close that was asked for, a cancelled match or a failed one gives all clients together two seconds.</para>
     /// <para>When to use: Once, when the loop ends for any reason.</para>
     /// <para>Expected outcome: No client task or consultation of this session is left running.</para>
     /// <para>Exceptions: None.</para>
@@ -23,8 +24,8 @@ internal static class SessionClosing
     /// <param name="time">The clock of the limits.</param>
     /// <param name="consultations">The consultations to wait for.</param>
     /// <param name="battling">The battle consultations to wait for.</param>
-    /// <param name="endedNormally">Whether the match ended. A cancelled or failed one does not wait for its clients.</param>
-    internal static async Task CloseAsync(SessionQueue queue, List<ClientConnection> clients, TimeProvider time, AiConsultations consultations, BattleConsultations battling, bool endedNormally)
+    /// <param name="end">How the session ended.</param>
+    internal static async Task CloseAsync(SessionQueue queue, List<ClientConnection> clients, TimeProvider time, AiConsultations consultations, BattleConsultations battling, SessionEnd end)
     {
         foreach (SessionEvent pending in queue.CompleteAndDrain())
         {
@@ -34,13 +35,18 @@ internal static class SessionClosing
             }
         }
 
+        // A match that did not end by its own rules is over for the clients already, so their wait starts out as the short one.
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(end.Leaving);
+        if (!end.EndedNormally)
+        {
+            await leaving.CancelAsync().ConfigureAwait(false);
+        }
+
+        var goodbye = new Goodbye(end.EndedNormally ? GoodbyeReason.MatchOver : GoodbyeReason.HostStopped);
         await Task.WhenAll(clients.Select(async client =>
         {
-            if (endedNormally)
-            {
-                await client.FlushAsync(time).ConfigureAwait(false);
-            }
-
+            client.Send(goodbye);
+            await client.FlushAsync(time, leaving.Token).ConfigureAwait(false);
             await client.DisposeAsync().ConfigureAwait(false);
         })).ConfigureAwait(false);
         await consultations.WhenAllAsync().ConfigureAwait(false);

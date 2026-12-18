@@ -113,7 +113,7 @@ internal sealed class PlayerRequests(SeatClaims claims, Observers observers, Mes
         {
             observers.Remove(holder);
             feed.Forget(holder);
-            holder.Retire();
+            holder.Retire(new Goodbye(GoodbyeReason.Removed));
         }
     }
 }

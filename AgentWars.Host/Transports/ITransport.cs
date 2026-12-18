@@ -45,4 +45,12 @@ public interface ITransport<in TOutgoing, TIncoming> : IAsyncDisposable
     /// <para>Expected outcome: The bytes on the wire, including the newline of a socket line.</para>
     /// </remarks>
     int LastReceivedBytes => 0;
+
+    /// <summary>Whether this connection crosses a network.</summary>
+    /// <remarks>
+    /// <para>Contract: True for a socket and false for a connection inside the process. Fixed for the life of the connection.</para>
+    /// <para>When to use: By the host and the client, to decide whether the connection needs a heartbeat. A connection inside the process cannot fail silently.</para>
+    /// <para>Expected outcome: False unless the transport says otherwise.</para>
+    /// </remarks>
+    bool IsRemote => false;
 }

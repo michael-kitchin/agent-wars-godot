@@ -173,7 +173,8 @@ public sealed class HostSessionKnockedOutMessageTests(MapFixture maps) : IClassF
             await client.WaitForAsync<MatchEnded>(_ => true);
         }
 
-        HostMessage[] third = [.. clients[2].Received];
+        // The goodbye that follows the end of the match may or may not have arrived yet.
+        HostMessage[] third = [.. clients[2].Received.Where(message => message is not Goodbye)];
         int lastHistory = Array.FindLastIndex(third, message => message is MessagesUpdate);
         Assert.IsType<MatchEnded>(third[^1]);
         Assert.True(lastHistory < third.Length - 1);

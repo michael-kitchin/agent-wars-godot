@@ -373,7 +373,7 @@ public sealed class HostSession
         finally
         {
             await stop.CancelAsync().ConfigureAwait(false);
-            await SessionClosing.CloseAsync(_queue, _roster.Clients, _time, _consultations, _battling, endedNormally).ConfigureAwait(false);
+            await SessionClosing.CloseAsync(_queue, _roster.Clients, _time, _consultations, _battling, new SessionEnd(endedNormally, cancellationToken)).ConfigureAwait(false);
         }
     }
 
@@ -419,6 +419,10 @@ public sealed class HostSession
         {
             case ClientAttached attached:
                 _roster.Attach(attached.Client);
+                break;
+            case RequestReceived { Request: LeaveRequest } left:
+                // The player leaves on purpose, so the seat is vacant at once with no wait for a heartbeat. The token stays valid.
+                await _roster.DropAsync(left.Client).ConfigureAwait(false);
                 break;
             case RequestReceived received:
                 MatchState before = _match.State;

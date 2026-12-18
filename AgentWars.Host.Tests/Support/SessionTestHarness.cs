@@ -74,6 +74,15 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// </remarks>
     private readonly CancellationTokenSource _sessionStop;
 
+    /// <summary>The session's clock, when the test gave one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A session that is cancelled gives its socket clients a short grace period on this clock, and a manual clock never ends it by itself.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Null when the session runs on the real clock.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TimeProvider? _time;
+
     /// <summary>Starts a session for the seat code and runs it.</summary>
     /// <remarks>
     /// <para>Purpose: Gives a test a running match with its own store, clients and limits.</para>
@@ -107,6 +116,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         Session = new HostSession(Seats, configure?.Invoke(options) ?? options, pool, Match, store ?? Store);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        _time = time;
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));
     }
 
@@ -293,6 +303,13 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _sessionStop.CancelAsync();
+        while (_time is AgentWars.Core.Tests.Support.ManualTimeProvider clock && !Running.IsCompleted)
+        {
+            // The close of a cancelled session waits on its own clock for a client that has not closed, so a manual clock is moved until the session is done.
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await Task.WhenAny(Running, Task.Delay(TimeSpan.FromMilliseconds(20)));
+        }
+
         await ((Task)Running).WaitAsync(StopLimit).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         bool stopped = Running.IsCompleted;
         await _topology.DisposeAsync();

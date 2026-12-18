@@ -71,6 +71,7 @@ internal sealed class UpdatePairing
             StatisticsUpdate statistics => new StatisticsArrived(statistics.IsRestart, statistics.Records()),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             SeatToken token => new SeatTokenArrived(token.Seat, token.Token),
+            Goodbye goodbye => new GoodbyeArrived(goodbye.Reason),
             _ => null,
         };
     }
