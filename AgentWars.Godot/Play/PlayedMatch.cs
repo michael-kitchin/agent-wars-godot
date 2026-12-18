@@ -268,6 +268,7 @@ internal sealed partial class PlayedMatch : Node
         settings?.Seed(CommanderSeeds);
         _reports.Toasted += _commanders.NoteToast;
         _matchBattles = new MatchBattles(_map.Input);
+        _matchBattles.UseOffer(Settings, _session);
         _messages = new MatchMessages(_chrome, _commanders, _reports, () => _matchBattles.Newest);
         _chat = new MatchChat(_chrome, _session, () => _chrome.Ends.IsOpen || _resultShown);
         _charts = new ChartsHost(InterfaceRoot, _chartData.Now, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartData.Viewer);
@@ -288,7 +289,6 @@ internal sealed partial class PlayedMatch : Node
         _matchBattles.Theater.UseTips(Tips, _tips);
         _matchBattles.UseReady(new AutomaticReadySources(() => _matchEnded || _connectionClosed, () => _battles?.Active == true || _runner?.Busy == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
         _session.Acted += _matchBattles.TakeOver;
-        _matchBattles.UseOffer(Settings, _session);
 
         _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
