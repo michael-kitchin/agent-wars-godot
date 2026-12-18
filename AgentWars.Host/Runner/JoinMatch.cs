@@ -1,5 +1,6 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
+using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
 
@@ -40,7 +41,20 @@ internal static class JoinMatch
     {
         GameLog.Debug("Joining port {0} as {1}", options.Port, options.JoinSeat);
         SeatId seat = options.JoinSeat ?? throw new InvalidOperationException("The join mode needs a seat.");
-        ITransport<ClientMessage, HostMessage> transport = await SocketConnector.ConnectAsync(options.Port, ConnectTimeout, cancellationToken).ConfigureAwait(false);
+        HostAddress address = options.Network.Address ?? new HostAddress("127.0.0.1", options.Port);
+        SocketTransport<SignInClientMessage, SignInHostMessage> connected = await SocketConnector.ConnectSecureAsync(address, ConnectTimeout, cancellationToken).ConfigureAwait(false);
+        var attempt = new SignInAttempt($"Seat {seat.Number}", options.Network.Password, PackFolders.InstalledMapIds(options), null);
+        ITransport<ClientMessage, HostMessage> transport;
+        try
+        {
+            transport = await SocketConnector.SignInAsync(connected, attempt, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SignInRefusedException exception)
+        {
+            // The sentence names no address and nothing that the host sent, so it can be shown as it is.
+            throw new IOException(exception.Message, exception);
+        }
+
         return await LoggedPlayer.PlayAsync(transport, seat, mapId => PackFolders.Load(options, mapId), cancellationToken).ConfigureAwait(false);
     }
 }

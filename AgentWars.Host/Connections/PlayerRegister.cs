@@ -1,0 +1,238 @@
+using System.Security.Cryptography;
+using AgentWars.Core.Logging;
+
+namespace AgentWars.Host.Connections;
+
+/// <summary>Knows the players of one run of the host.</summary>
+/// <remarks>
+/// <para>Purpose: Holds each player's ID, name, token and the order in which they signed in, and whether each is connected or away. The token is kept itself and not a hash, because it is the key of the proof that lets its player rejoin. Everything is in memory and ends with the run.</para>
+/// <para>When to use: One for each run of a host. The gate and the sessions' loops both use it, so it guards its state with a lock and never waits for anything inside it.</para>
+/// <para>Expected outcome: A player without a token is forgotten when their connection ends, so a stranger who signs in again and again cannot make it grow.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class PlayerRegister
+{
+    /// <summary>Guards every field.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the gate and a session's loop share the register.</para>
+    /// <para>When to use: Around every read and write of the fields below, for no longer than a lookup.</para>
+    /// <para>Expected outcome: Never held while waiting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly object _gate = new();
+
+    /// <summary>The players, by ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Finds a player.</para>
+    /// <para>When to use: Under <see cref="_gate"/>.</para>
+    /// <para>Expected outcome: Compared by ordinal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<string, Entry> _players = new(StringComparer.Ordinal);
+
+    /// <summary>The order number of the next player.</summary>
+    /// <remarks>
+    /// <para>Purpose: Remembers who signed in first.</para>
+    /// <para>When to use: Under <see cref="_gate"/>.</para>
+    /// <para>Expected outcome: Rises by one for each new player.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private long _nextOrder = 1;
+
+    /// <summary>The number of the next connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a new connection of a player from an old one.</para>
+    /// <para>When to use: Under <see cref="_gate"/>.</para>
+    /// <para>Expected outcome: Rises by one for each connection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private long _nextConnection = 1;
+
+    /// <summary>How many players are connected.</summary>
+    /// <remarks>
+    /// <para>Purpose: The count that the limit of signed-in connections reads.</para>
+    /// <para>When to use: Read at any time.</para>
+    /// <para>Expected outcome: The number of players with a connection now.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int ConnectedCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _players.Values.Count(player => player.ConnectionId is not null);
+            }
+        }
+    }
+
+    /// <summary>Adds a new player who is connected, unless too many are.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the limit and adds in one step, so two sign-ins at once cannot both take the last place.</para>
+    /// <para>When to use: By the gate for a player who has no token.</para>
+    /// <para>Expected outcome: The new connection, or null when <paramref name="maxConnected"/> players are connected already.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The player's cleaned name.</param>
+    /// <param name="maxConnected">The most connected players that are allowed.</param>
+    public PlayerConnection? TryAdd(string name, int maxConnected)
+    {
+        lock (_gate)
+        {
+            if (_players.Values.Count(player => player.ConnectionId is not null) >= maxConnected)
+            {
+                return null;
+            }
+
+            string id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+            long connection = _nextConnection++;
+            _players[id] = new Entry(id, name, _nextOrder++) { ConnectionId = connection };
+            return new PlayerConnection(id, connection);
+        }
+    }
+
+    /// <summary>Gives a player a new random token.</summary>
+    /// <remarks>
+    /// <para>Purpose: The token is what lets a player who holds a seat rejoin without the password. A new one replaces the old one.</para>
+    /// <para>When to use: When a player gets a seat.</para>
+    /// <para>Expected outcome: The 32 bytes of the token, or null when the player is not known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playerId">The player's ID.</param>
+    public byte[]? IssueToken(string playerId)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(playerId, out Entry? player))
+            {
+                return null;
+            }
+
+            player.Token = RandomNumberGenerator.GetBytes(32);
+            return [.. player.Token];
+        }
+    }
+
+    /// <summary>Ends a player's token.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player who gives up the seat or is removed can no longer rejoin with the token. A player who is away and has no token is forgotten.</para>
+    /// <para>When to use: When a seat is released, left or removed.</para>
+    /// <para>Expected outcome: The token is gone. A player who is not connected is forgotten.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playerId">The player's ID.</param>
+    public void EndToken(string playerId)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(playerId, out Entry? player))
+            {
+                return;
+            }
+
+            player.Token = null;
+            if (player.ConnectionId is null)
+            {
+                _players.Remove(playerId);
+            }
+        }
+    }
+
+    /// <summary>Reads a player's token.</summary>
+    /// <remarks>
+    /// <para>Purpose: The gate makes the proof again from it and compares.</para>
+    /// <para>When to use: Only to check or make a proof. Never log or send it.</para>
+    /// <para>Expected outcome: A copy of the token, or null when the player is unknown or has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playerId">The player's ID.</param>
+    public byte[]? TokenOf(string playerId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetValue(playerId, out Entry? player) && player.Token is { } token ? [.. token] : null;
+        }
+    }
+
+    /// <summary>Connects a player who holds a token.</summary>
+    /// <remarks>
+    /// <para>Purpose: A rejoin. The player's old connection, if the host still counts it, stays until a later change replaces it.</para>
+    /// <para>When to use: By the gate once the token's proof is right.</para>
+    /// <para>Expected outcome: The new connection, or null when the player is not known or has no token any more.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playerId">The player's ID.</param>
+    public PlayerConnection? TryRejoin(string playerId)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(playerId, out Entry? player) || player.Token is null)
+            {
+                return null;
+            }
+
+            player.ConnectionId = _nextConnection++;
+            return new PlayerConnection(playerId, player.ConnectionId.Value);
+        }
+    }
+
+    /// <summary>Marks a connection as ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a player with a token away, and forgets one without. A connection that a newer one replaced changes nothing.</para>
+    /// <para>When to use: When a connection that the gate admitted ends, however it ends.</para>
+    /// <para>Expected outcome: The register no longer counts the connection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="connection">The connection that ended.</param>
+    public void Disconnect(PlayerConnection connection)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(connection.PlayerId, out Entry? player) || player.ConnectionId != connection.ConnectionId)
+            {
+                return;
+            }
+
+            player.ConnectionId = null;
+            if (player.Token is null)
+            {
+                _players.Remove(connection.PlayerId);
+                GameLog.Debug("A player without a seat was forgotten");
+            }
+        }
+    }
+
+    /// <summary>Lists the players in the order they signed in.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host name the first connected player, and lets tests see the register.</para>
+    /// <para>When to use: By the sessions and by tests.</para>
+    /// <para>Expected outcome: A copy.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyList<PlayerSnapshot> Players()
+    {
+        lock (_gate)
+        {
+            return [.. _players.Values.OrderBy(player => player.Order).Select(player => new PlayerSnapshot(player.Id, player.Name, player.Order, player.ConnectionId is not null, player.Token is not null))];
+        }
+    }
+
+    /// <summary>One player.</summary>
+    /// <remarks>
+    /// <para>Purpose: The register's own record, changed only under its lock.</para>
+    /// <para>When to use: Only inside <see cref="PlayerRegister"/>.</para>
+    /// <para>Expected outcome: Never leaves the register.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Id">The player's ID.</param>
+    /// <param name="Name">The cleaned name.</param>
+    /// <param name="Order">The place in the order of sign-in.</param>
+    private sealed record Entry(string Id, string Name, long Order)
+    {
+        /// <summary>The token, or null for a player without a seat.</summary>
+        public byte[]? Token { get; set; }
+
+        /// <summary>The number of the current connection, or null while away.</summary>
+        public long? ConnectionId { get; set; }
+    }
+}

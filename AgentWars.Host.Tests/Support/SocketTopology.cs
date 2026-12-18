@@ -1,3 +1,4 @@
+using AgentWars.Host.Connections;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Runner;
 using AgentWars.Host.Sessions;
@@ -80,7 +81,8 @@ internal sealed class SocketTopology : ITestTopology
     public void Start(HostSession session, CancellationToken cancellationToken)
     {
         _linked = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, cancellationToken);
-        _accepting = Task.Run(() => SocketAccepting.AcceptAllAsync(_listener, _certificate, session, _linked), CancellationToken.None);
+        var gate = new ConnectionGate(new SignInSecrets(null), new PlayerRegister(), null, new RefusalLog(TimeProvider.System), TimeProvider.System);
+        _accepting = Task.Run(() => SocketAccepting.AcceptAllAsync(_listener, _certificate, gate, session, _linked), CancellationToken.None);
     }
 
     /// <summary>Connects a new client socket.</summary>

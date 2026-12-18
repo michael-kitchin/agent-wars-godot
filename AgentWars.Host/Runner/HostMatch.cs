@@ -2,6 +2,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Connections;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
 
@@ -39,15 +40,16 @@ internal static class HostMatch
 
         SeatList seats = SeatList.Create(options.Seats);
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
-        using var listener = new SocketListener(options.Port);
+        using var listener = new SocketListener(options.Port, options.Network.Listen);
         using var certificate = HostCertificate.Create(TimeProvider.System);
+        ConnectionGate gate = HostGates.Create(options, map.Profile.Id);
         GameLog.Info("Listening on port {0}", listener.Port);
         // The listener comes first, so a busy port leaves no empty match file.
         await using MatchDatabase database = await MatchRunner.CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
         using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
         HostSession session = MatchRunner.CreateSession(options, seats, map, database, wiring);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, session, stop);
+        Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, session, stop);
         try
         {
             return await MatchRunner.PlayAsync(session, seats.Seats.Where(seat => seat.Kind == SeatKind.Human).Take(1), map, stop).ConfigureAwait(false);
@@ -71,7 +73,7 @@ internal static class HostMatch
     /// <param name="cancellationToken">Cancels the run.</param>
     private static async Task<int> RunLoadedAsync(RunnerOptions options, CancellationToken cancellationToken)
     {
-        using var listener = new SocketListener(options.Port);
+        using var listener = new SocketListener(options.Port, options.Network.Listen);
         using var certificate = HostCertificate.Create(TimeProvider.System);
         GameLog.Info("Listening on port {0}", listener.Port);
         await using LoadedParts parts = await LoadedRun.OpenAsync(options, cancellationToken).ConfigureAwait(false);
@@ -81,7 +83,8 @@ internal static class HostMatch
         }
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, session, stop);
+        ConnectionGate gate = HostGates.Create(options, parts.Opened.Map.Profile.Id);
+        Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, session, stop);
         try
         {
             int turns = await MatchRunner.PlayAsync(session, parts.ActiveHumans.Take(1), parts.Opened.Map, stop).ConfigureAwait(false);

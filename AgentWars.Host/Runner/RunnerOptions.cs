@@ -26,7 +26,7 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--turn-timer off] [--player-drops standing-orders] [--pause-on-disconnect any] [--knocked-out-see own] [--human-beat-limit 50] [--sight-cues on] [--full-detail off] (host also takes [--port 47800]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement, battle or human option), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--turn-timer off] [--player-drops standing-orders] [--pause-on-disconnect any] [--knocked-out-see own] [--human-beat-limit 50] [--sight-cues on] [--full-detail off] (host also takes [--port 47800] [--listen this-computer]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement, battle or human option), or AgentWars.Host join --seat 2 [--port 47800] [--address <host name or address>] [--data <pack folder>] [--log-level info] (host and join read a password from the environment variable AGENT_WARS_MATCH_PASSWORD)";
 
     /// <summary>The environment variable that holds the key of the model service.</summary>
     /// <remarks>
@@ -217,6 +217,15 @@ public sealed record RunnerOptions
     /// </remarks>
     public bool SightCues { get; init; } = true;
 
+    /// <summary>Where a host listens, which host a joiner connects to, and the password.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the options for playing between computers.</para>
+    /// <para>When to use: By the host and join modes.</para>
+    /// <para>Expected outcome: This computer only, with no password, unless the options say otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public NetworkOptions Network { get; init; } = NetworkOptions.None;
+
     /// <summary>Reads an environment variable.</summary>
     /// <remarks>
     /// <para>Purpose: A load reads the key only once it knows that a model would lead a seat, so it keeps the reader that the command line was parsed with.</para>
@@ -281,6 +290,7 @@ public sealed record RunnerOptions
             Load = load,
             FullDetail = SwitchOption.Parse(values, "--full-detail", false),
             SightCues = SwitchOption.Parse(values, "--sight-cues", true),
+            Network = NetworkOptions.Parse(values, mode, values.TryGetValue("--port", out string? networkPort) ? ParsePort(networkPort, mode == RunnerMode.Join ? 1 : 0) : DefaultPort, environment),
             EnvironmentReader = environment,
             AiKey = ai.UsesModel ? ReadKey(environment) : null,
             Mode = mode,
@@ -310,8 +320,8 @@ public sealed record RunnerOptions
         string[] allowed = mode switch
         {
             RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames],
-            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames],
-            _ => ["--seat", "--port", "--data", "--log-level"],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames, .. NetworkOptions.OptionNames],
+            _ => ["--seat", "--port", "--data", "--log-level", .. NetworkOptions.OptionNames],
         };
         Dictionary<string, string> values = new(StringComparer.Ordinal);
         for (int index = 1; index < args.Count; index += 2)

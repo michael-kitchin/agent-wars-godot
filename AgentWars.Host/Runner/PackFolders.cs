@@ -114,4 +114,27 @@ internal static class PackFolders
     /// <exception cref="DirectoryNotFoundException">The pack folder was not found.</exception>
     /// <exception cref="InvalidDataException">A pack is missing or fails its checks.</exception>
     public static Task<GameMap> LoadAsync(RunnerOptions options, string mapId) => Task.Run(() => Load(options, mapId));
+
+    /// <summary>Lists the maps whose packs are in the folder.</summary>
+    /// <remarks>
+    /// <para>Purpose: A joiner tells the host which maps it has, so a host can refuse a player who lacks its map in one sentence.</para>
+    /// <para>When to use: By the join mode, before it signs in.</para>
+    /// <para>Expected outcome: The IDs of the catalog whose main pack is there. An unreadable folder gives an empty list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="options">The parsed options.</param>
+    public static IReadOnlyList<string> InstalledMapIds(RunnerOptions options)
+    {
+        try
+        {
+            string folder = Find(options);
+            return [.. MapCatalog.Ids.Where(id => File.Exists(string.Equals(id, MapCatalog.GlobalId, StringComparison.Ordinal)
+                ? Path.Combine(folder, "terrain_res1_naming.json.zip")
+                : Path.Combine(folder, "regions", id, "region_manifest.json.zip")))];
+        }
+        catch (Exception exception) when (exception is DirectoryNotFoundException or IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
 }

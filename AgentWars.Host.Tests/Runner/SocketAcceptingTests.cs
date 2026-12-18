@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using AgentWars.Core.Logging;
+using AgentWars.Host.Connections;
 using AgentWars.Host.Runner;
 using AgentWars.Host.Tests.Support;
 using AgentWars.Host.Transports;
@@ -32,7 +33,8 @@ public sealed class SocketAcceptingTests(MapFixture maps) : IClassFixture<MapFix
         using var listener = new SocketListener(0);
         using HostCertificate certificate = HostCertificate.Create(TimeProvider.System);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, harness.Session, stop);
+        var gate = new ConnectionGate(new SignInSecrets(null), new PlayerRegister(), null, new RefusalLog(TimeProvider.System), TimeProvider.System);
+        Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, harness.Session, stop);
 
         listener.Dispose();
 

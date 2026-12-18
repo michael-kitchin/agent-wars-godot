@@ -32,6 +32,8 @@ public sealed class SecureTransportTests
     /// </remarks>
     private const string TransportFile = "AgentWars.Host/Transports/SocketTransport.cs";
 
+    private const string LineFile = "AgentWars.Host/Transports/SocketLine.cs";
+
     /// <summary>Finds the calls of <c>GetStream</c> in one source.</summary>
     /// <remarks>
     /// <para>Purpose: Reads names with Roslyn, so comments and text never count.</para>
@@ -90,9 +92,12 @@ public sealed class SecureTransportTests
     public void TheSocketTransportHasOneConstructorOverASecureConnection()
     {
         string source = File.ReadAllText(RepositoryFiles.SourceFiles().Single(file => string.Equals(file.Relative, TransportFile, StringComparison.Ordinal)).Absolute);
+        string line = File.ReadAllText(RepositoryFiles.SourceFiles().Single(file => string.Equals(file.Relative, LineFile, StringComparison.Ordinal)).Absolute);
 
-        // The second parameter is the first line limit of a connection that has not signed in, so it is still one constructor over a secure connection.
-        Assert.Equal(["SecureConnection,int"], Constructors(source, "SocketTransport"));
+        // The second parameter is the first line limit of a connection that has not signed in. The private constructor that takes the lines
+        // of a connection exists only so that a signed-in connection can carry other messages, and the lines themselves are made over a secure connection only.
+        Assert.Equal(["SecureConnection,int", "SocketLine"], Constructors(source, "SocketTransport"));
+        Assert.Equal(["SecureConnection,int"], Constructors(line, "SocketLine"));
     }
 
     /// <summary>Checks the checks themselves.</summary>

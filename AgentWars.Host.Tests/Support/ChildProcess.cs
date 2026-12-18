@@ -82,7 +82,19 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <param name="arguments">The program's arguments, mode first.</param>
     /// <exception cref="InvalidOperationException">The process did not start.</exception>
     /// <exception cref="System.ComponentModel.Win32Exception">The dotnet command was not found.</exception>
-    public static ChildProcess Start(params string[] arguments)
+    public static ChildProcess Start(params string[] arguments) => StartWith(null, arguments);
+
+    /// <summary>Starts the host program with arguments and one more environment variable.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test give the program a password through its environment, the only way the console takes one.</para>
+    /// <para>When to use: Once for the host and once for each joiner that needs the variable.</para>
+    /// <para>Expected outcome: A running child process whose environment holds the variable.</para>
+    /// </remarks>
+    /// <param name="variable">The name and value of the variable, or null for none.</param>
+    /// <param name="arguments">The program's arguments, mode first.</param>
+    /// <exception cref="InvalidOperationException">The process did not start.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">The dotnet command was not found.</exception>
+    public static ChildProcess StartWith((string Name, string Value)? variable, params string[] arguments)
     {
         var startInfo = new ProcessStartInfo("dotnet")
         {
@@ -92,6 +104,11 @@ internal sealed class ChildProcess : IAsyncDisposable
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
+        if (variable is { } extra)
+        {
+            startInfo.Environment[extra.Name] = extra.Value;
+        }
+
         startInfo.ArgumentList.Add("AgentWars.Host.dll");
         foreach (string argument in arguments)
         {

@@ -67,7 +67,10 @@ public sealed class HostSessionSocketTests(MapFixture maps) : IClassFixture<MapF
         using var plain = new TcpClient();
         await plain.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
         await using SecureConnection raw = await SecureChannel.ConnectAsync(plain, TimeProvider.System, harness.Token);
-        await raw.Stream.WriteAsync(Encoding.UTF8.GetBytes("{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\nthis is not json\n"), harness.Token);
+        // The sign-in is sent without waiting for the greeting, which is enough when no password is asked for.
+        byte[] signIn = MessageCodec.Encode<SignInClientMessage>(new SignInRequest(SignInProtocol.Number, SignInProtocol.GameVersion, "Garbage", new byte[32], [], null, null, null));
+        byte[] rest = Encoding.UTF8.GetBytes("\n{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\nthis is not json\n");
+        await raw.Stream.WriteAsync(signIn.Concat(rest).ToArray(), harness.Token);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
 
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
