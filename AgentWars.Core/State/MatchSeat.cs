@@ -208,4 +208,13 @@ public sealed record MatchSeat(SeatId Id, SeatKind Kind, SideCode Code, HomeRegi
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool OffersBattles { get; init; } = true;
+
+    /// <summary>Whether the stand-in commander plays this seat for a person who has dropped.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stand-in seat has kind AI so that consultations and orders work, and this mark says that it belongs to a person.</para>
+    /// <para>When to use: Set when a human seat is handed to the stand-in, and cleared when it returns.</para>
+    /// <para>Expected outcome: False for every other seat. A load turns a marked seat back into a vacant human seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsStandIn { get; init; }
 }

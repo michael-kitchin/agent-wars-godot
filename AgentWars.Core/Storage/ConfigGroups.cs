@@ -30,6 +30,7 @@ internal static class ConfigGroups
         new TurnReportConfig(),
         new CommanderConfig(),
         new DiplomacyConfig(),
+        new HumanOptionsConfig(),
         new AgreementLimitNoteConfig(),
         new BattleConfig(),
         new ChosenBattlesConfig(),

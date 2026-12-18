@@ -34,4 +34,22 @@ public sealed record SideMessage(int Id, SeatId From, SeatId? To, string Text, i
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int Beat { get; init; }
+
+    /// <summary>Whether the stand-in commander wrote the message for its player.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the rules of reading tell the words of a person from the words of the commander that played for them.</para>
+    /// <para>When to use: Set when the message is stored, from who played the sender then.</para>
+    /// <para>Expected outcome: False for every message that a person or an ordinary AI commander wrote.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FromStandIn { get; init; }
+
+    /// <summary>Whether the stand-in commander held the recipient seat when the message arrived.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a message that the stand-in received apart from one that the player received.</para>
+    /// <para>When to use: Set when the message is stored, from who played the recipient then.</para>
+    /// <para>Expected outcome: False for a message to Public and for every message that a person or an ordinary AI commander received.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ToStandIn { get; init; }
 }

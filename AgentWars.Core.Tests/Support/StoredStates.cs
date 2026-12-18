@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Campaigns;
 using AgentWars.Core.Diplomacy;
@@ -118,7 +119,7 @@ public static class StoredStates
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static MatchState TwoSeats() => Start(
-        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12), Diplomacy = new DiplomacySettings { AiMessages = false, Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Exclusive, AgreementAllowance.Unlimited, AgreementAllowance.Off, AgreementAllowance.Exclusive), KnockedOutMayMessage = true, RevealDirectMessages = true } }, uint.MaxValue - 5,
+        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12), Diplomacy = new DiplomacySettings { AiMessages = false, Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Exclusive, AgreementAllowance.Unlimited, AgreementAllowance.Off, AgreementAllowance.Exclusive), KnockedOutMayMessage = true, RevealDirectMessages = true }, Humans = new HumanSettings(10, PlayerDrops.AskHost, PauseOnDisconnect.AllHumanOnly, KnockedOutSee.EverySide), Battles = BattleSettings.Off with { HumanBeatLimit = null } }, uint.MaxValue - 5,
         new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai));
 
     /// <summary>A state with a knocked-out seat, paused queues, a kept item and stored points.</summary>
@@ -329,6 +330,7 @@ public static class StoredStates
     public static MatchState Ended() => SixSeats() with
     {
         Settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 100), false) { Bonuses = new MatchBonuses(BonusLevel.Low, BonusLevel.High, BonusLevel.Off, BonusLevel.High, 7), SightCues = false },
+        Seats = SixSeats().Seats.SetItem(1, SixSeats().Seats[1] with { IsStandIn = true }),
         TurnNumber = 31,
         SightCueMemory = ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>>.Empty.Add(new SeatId(2), [new UnitId(new SideCode(SeatKind.Ai, 1), UnitType.Infantry, 1), new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Armor, 2)]).Add(new SeatId(5), []),
         Phase = MatchPhase.Ended,
@@ -349,8 +351,8 @@ public static class StoredStates
     {
         Messages =
         [
-            new SideMessage(2, new SeatId(1), new SeatId(2), "We offer peace.", 3, true),
-            new SideMessage(5, new SeatId(2), null, "To everyone: hold your ships.", 4, false),
+            new SideMessage(2, new SeatId(1), new SeatId(2), "We offer peace.", 3, true) { ToStandIn = true },
+            new SideMessage(5, new SeatId(2), null, "To everyone: hold your ships.", 4, false) { FromStandIn = true },
             new SideMessage(9, new SeatId(4), new SeatId(1), "A line\nbreak and a quote \" and \u00e9.", 30, false),
         ],
         Drafts = [new MessageDraft(new SeatId(1), new SeatId(4), "Draft for a seat."), new MessageDraft(new SeatId(3), null, "Draft for Public.")],

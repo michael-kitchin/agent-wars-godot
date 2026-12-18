@@ -11,7 +11,7 @@ The code is the authority. The symbols named below are the ones to check when th
 One SQLite file holds one match, from its first turn on. `MatchDatabase` (in `AgentWars.Core/Storage`) writes it on a background loop while the match runs, and nothing else touches its connection.
 
 - **Where it goes.** The folder of `--matches` or `matches=`, or `AgentWars/matches` under the local application data folder (`MatchesFolder.Default`), which is `%LOCALAPPDATA%\AgentWars\matches` on Windows. The log names the file in the line `Match database: <path>`. The name is `match-YYYYMMDDTHHMMSSZ-<id>.sqlite`, with the time in UTC and the match's ID (`MatchFileSettings.FileName`).
-- **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 8 today. A file of any other version is refused and never upgraded. Raise the version whenever a table or a stored value changes.
+- **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 9 today. A file of version 8 is upgraded once, in place, when a load opens it for writing (`MatchFileUpgrade`): one transaction adds the three columns of version 9 and sets the version, so a failure leaves version 8 untouched, and no row changes. **An upgraded file no longer opens in an earlier build.** A file outside the matches folder is copied first, so its original stays version 8, and inspecting a file never changes it. Every other version, older or newer, is refused. Raise the version whenever a table or a stored value changes, and add the upgrade from the version before it.
 - **One program at a time.** The file is locked exclusively while it is open. `SaveCopyAsync` copies it with SQLite's online backup, so a copy can be made during a match.
 - **Nobody has to save.** The host writes every match it hosts by itself. The client's `load=` option and the console's `--load` open one.
 - **No screens yet.** The screens for saving and loading come with G4.3. Until then no menu of the client saves or loads a match.
@@ -35,6 +35,7 @@ Everything that a load needs to go on with the turn or the battle it finds:
 - **Each AI seat's model settings,** the model's ID, the reasoning effort and the provider sort, and its tally: the cost, the number of consultations and the thinking time.
 - **Who held a seat.** A seat that was handed to the AI keeps that a person held it and their nickname. The file never sends either to a client.
 - **The options of the match,** including Sight cues and the units that each seat saw the turn before (`sight_cues` and `sight_cue_seen_units` in `game_config`), so an old contact is not new again after a load.
+- **The options for several people and the stand-in marks.** The turn timer, what a drop does, when the match pauses, what a knocked-out player sees and the beat limit of a battle between two humans are `game_config` keys, and a missing key reads as its default. A seat that the stand-in commander plays, and a message that it wrote or received, carry a mark. Nothing writes the marks yet.
 - **The recorder's table,** `match_records` (see The Recorder).
 
 ## What the File Leaves Out
@@ -62,7 +63,7 @@ A load restarts the turn or the beat that it finds. Every human seat is open aga
 
 ## Where a Loaded Match Writes
 
-A file directly in the matches folder is opened where it is, and the match goes on writing to it.
+A file directly in the matches folder is opened where it is, and the match goes on writing to it. A file of version 8 there is upgraded in place first (see Its own format), so it no longer opens in an earlier build.
 
 A file from anywhere else is copied into the matches folder first, with its journal, checked, and given a new file name and a new match ID (`MatchFileCopy.PrepareAsync`). An original is never opened for writing, and the original and the copy go on as two matches. The copy can be written also when the original is marked as read-only, such as a file from a backup. An automatic save is such a file, because it lies in a folder below, so loading one leaves it unchanged.
 

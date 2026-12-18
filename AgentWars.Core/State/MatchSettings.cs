@@ -53,4 +53,13 @@ public sealed record MatchSettings(GameSize Size, VictorySettings Victory, bool 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public BattleSettings Battles { get; init; } = BattleSettings.Off;
+
+    /// <summary>The options that matter when several people play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the turn timer, what happens when a player drops, when the match pauses and what a knocked-out player sees with the other options of the match.</para>
+    /// <para>When to use: By the host when it decides a timer, a drop, a pause or a view.</para>
+    /// <para>Expected outcome: <see cref="HumanSettings.Default"/> for a match that names none, which changes nothing for a match with one person.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HumanSettings Humans { get; init; } = HumanSettings.Default;
 }
