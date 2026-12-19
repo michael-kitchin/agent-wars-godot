@@ -216,7 +216,7 @@ internal sealed class ConnectionGate(SignInSecrets secrets, PlayerRegister regis
 
         PlayerConnection? connection = rejoining is not null
             ? register.TryRejoin(rejoining)
-            : register.TryAdd(Cleaned(request.Name), SignInLimits.MaxSignedIn);
+            : register.TryAdd(Cleaned(request.Name), SignInLimits.MaxSignedIn, [.. KnownMaps(request)]);
         return connection is { } admitted
             ? new Verdict(null, admitted, hostProof)
             : Verdict.Refuse(rejoining is not null ? RefusalReason.SeatNotKept : RefusalReason.Full);

@@ -127,6 +127,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (BeatReadyRequest or BeatUnreadyRequest or ExitBattleRequest or BattleCargoSlotRequest, _) when observers.Contains(client) => cycle.Offers.AsObserver(client.IsLocal, request),
             (ChangeOptionsRequest change, var held) => options.Change(held, IsLocalObserver(client), change),
             (HandSeatToAiRequest hand, var held) => Handovers.Handle(Control.Controls(client, held, IsLocalObserver(client)), hand, cycle.SeatHandedToAi),
+            (LobbyRequest, _) => new RequestRejected(RejectionReason.NotInLobby, "There is no lobby now."),
             (ReleaseSeatRequest release, var held) => Players.Release(client, held, release),
             (RemovePlayerRequest remove, var held) => Players.Remove(client, held, remove),
             (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),

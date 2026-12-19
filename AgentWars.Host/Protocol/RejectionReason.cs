@@ -226,4 +226,16 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     NoStandIn,
+
+    /// <summary>The request belongs to the lobby, and no lobby is open.</summary>
+    NotInLobby,
+
+    /// <summary>The lobby refused the request, and the text says why.</summary>
+    LobbyRefused,
+
+    /// <summary>The request would take a seat from a player, and the sender has not confirmed it.</summary>
+    NeedsConfirmation,
+
+    /// <summary>The request came too fast.</summary>
+    TooFast,
 }

@@ -76,7 +76,8 @@ public sealed class PlayerRegister
     /// </remarks>
     /// <param name="name">The player's cleaned name.</param>
     /// <param name="maxConnected">The most connected players that are allowed.</param>
-    public PlayerConnection? TryAdd(string name, int maxConnected)
+    /// <param name="maps">The IDs of the maps that the player has, or null when not known.</param>
+    public PlayerConnection? TryAdd(string name, int maxConnected, IReadOnlyList<string>? maps = null)
     {
         lock (_gate)
         {
@@ -87,8 +88,45 @@ public sealed class PlayerRegister
 
             string id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
             long connection = _nextConnection++;
-            _players[id] = new Entry(id, name, _nextOrder++) { ConnectionId = connection };
+            _players[id] = new Entry(id, name, _nextOrder++) { ConnectionId = connection, Maps = maps ?? [] };
             return new PlayerConnection(id, connection);
+        }
+    }
+
+    /// <summary>Changes the name that a player is shown with.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player may change their name in the lobby.</para>
+    /// <para>When to use: By the lobby, with a name that was cleaned.</para>
+    /// <para>Expected outcome: The player has the new name. An unknown player changes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playerId">The player's ID.</param>
+    /// <param name="name">The cleaned name.</param>
+    public void Rename(string playerId, string name)
+    {
+        lock (_gate)
+        {
+            if (_players.TryGetValue(playerId, out Entry? player))
+            {
+                player.Name = name;
+            }
+        }
+    }
+
+    /// <summary>Tells whether a player has a map installed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change of map must not leave out a player who cannot load it.</para>
+    /// <para>When to use: By the lobby, before it changes the map.</para>
+    /// <para>Expected outcome: True when the player named the map at sign-in, or when nothing is known about the player's maps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playerId">The player's ID.</param>
+    /// <param name="mapId">The map.</param>
+    public bool HasMap(string playerId, string mapId)
+    {
+        lock (_gate)
+        {
+            return !_players.TryGetValue(playerId, out Entry? player) || player.Maps.Count == 0 || player.Maps.Contains(mapId, StringComparer.Ordinal);
         }
     }
 
@@ -291,10 +329,16 @@ public sealed class PlayerRegister
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="Id">The player's ID.</param>
-    /// <param name="Name">The cleaned name.</param>
+    /// <param name="FirstName">The cleaned name that the player signed in with.</param>
     /// <param name="Order">The place in the order of sign-in.</param>
-    private sealed record Entry(string Id, string Name, long Order)
+    private sealed record Entry(string Id, string FirstName, long Order)
     {
+        /// <summary>The name that the player is shown with, which the player may change.</summary>
+        public string Name { get; set; } = FirstName;
+
+        /// <summary>The IDs of the maps that the player has installed.</summary>
+        public IReadOnlyList<string> Maps { get; set; } = [];
+
         /// <summary>The token, or null for a player without a seat.</summary>
         public byte[]? Token { get; set; }
 
