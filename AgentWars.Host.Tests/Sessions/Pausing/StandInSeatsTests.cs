@@ -207,4 +207,37 @@ public sealed class StandInSeatsTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Empty(calls.Calls);
         Assert.Equal("No stand-in commander is set up.", refused.Detail);
     }
+
+    /// <summary>An observer is refused while the stand-in plays a seat, and a client that watches nothing is sent none of the stand-in's notes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stand-in's seat still counts as a human seat that plays, so no observer of every side can read its private records during the match. A client that is not seated gets no words at all.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The request is refused with the sentence for a playing human seat, and nothing the client received holds the stand-in's strategy.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AnObserverIsRefusedWhileTheStandInPlaysAndReadsNoNote()
+    {
+        var calls = new StandInModelCalls();
+        calls.Held[2] = true;
+        await using ModelSessionHarness harness = Start("HH", calls, turnLimit: 30);
+        TestClient host = await harness.ConnectSeatedClientAsync(1);
+        TestClient other = await harness.ConnectSeatedClientAsync(2);
+        await host.WaitForViewAsync(update => update.Seats.Length == 2);
+        await other.DisposeAsync();
+        await ClockTestKit.ReceivedAsync<PauseUpdate>(host, update => update.Paused && update.QuestionOpen);
+        await host.SendAsync(new AnswerDropRequest(new SeatId(2), DropAnswer.StandIn));
+        await host.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await harness.WaitUntilAsync(() => calls.Of(StandInModel).Length > 0);
+        TestClient observer = await harness.ConnectClientAsync();
+
+        await observer.SendAsync(new ObserveRequest(null));
+        RequestRejected refused = await observer.WaitForAsync<RequestRejected>(rejected => rejected.Reason == RejectionReason.ObserveRefused);
+        calls.Release(2);
+        await ClockTestKit.ReceivedAsync<CommanderWordsUpdate>(host, update => update.Lines.Any(line => line.Broadcast == StandInModelCalls.BroadcastOf(2)));
+        await RoundTripAsync(host);
+
+        Assert.Equal("A human seat is still playing.", refused.Detail);
+        Assert.DoesNotContain(observer.Received, message => message is CommanderWordsUpdate or ObserverViewUpdate or RelationsUpdate);
+    }
 }

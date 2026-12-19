@@ -119,4 +119,51 @@ public sealed class HumanBattleEndTests
     [Fact]
     public void ExitComesBeforeTheLimitOnTheLimitBeat() =>
         Assert.Equal(BattleEndReason.Exit, Play(Start(20, 0, null, 20, Apart()), Leave(), Leave()).Battle.EndReason);
+
+    /// <summary>Makes the seats of some owners stand-ins, the model-led seats that a battle still counts as human.</summary>
+    private static BattleContext WithStandIns(BattleContext context, params Owner[] owners) =>
+        context with { State = owners.Aggregate(context.State, (state, owner) => state.WithSeat(owner.Seat!.Value, seat => seat with { Kind = SeatKind.Ai, IsStandIn = true })) };
+
+    /// <summary>A stand-in's exit does not end the battle of the person it plays against.</summary>
+    [Fact]
+    public void AnOpposingStandInLeavingDoesNotEndTheBattleOfAPerson() =>
+        Assert.Null(Play(WithStandIns(Start(1, 0, 30, 50, Apart()), World.Ai), BeatOrders.None, Leave()).Battle.EndReason);
+
+    /// <summary>The same holds when the stand-in leads.</summary>
+    [Fact]
+    public void ALeadStandInLeavingDoesNotEndTheBattleOfAPerson() =>
+        Assert.Null(Play(WithStandIns(Start(1, 0, 30, 50, Apart()), World.Human), Leave(), BeatOrders.None).Battle.EndReason);
+
+    /// <summary>A person's exit ends the battle at once, though the stand-in stays.</summary>
+    [Fact]
+    public void APersonLeavingAStandInEndsTheBattle() =>
+        Assert.Equal(BattleEndReason.Exit, Play(WithStandIns(Start(1, 0, 30, 50, Apart()), World.Ai), Leave(), BeatOrders.None).Battle.EndReason);
+
+    /// <summary>A person on the opposing side ends it as well.</summary>
+    [Fact]
+    public void AnOpposingPersonLeavingALeadStandInEndsTheBattle() =>
+        Assert.Equal(BattleEndReason.Exit, Play(WithStandIns(Start(1, 0, 30, 50, Apart()), World.Human), BeatOrders.None, Leave()).Battle.EndReason);
+
+    /// <summary>One of two stand-ins leaving does not end it.</summary>
+    [Fact]
+    public void OneOfTwoStandInsLeavingDoesNotEndTheBattle() =>
+        Assert.Null(Play(WithStandIns(Start(1, 0, 30, 50, Apart()), World.Human, World.Ai), Leave(), BeatOrders.None).Battle.EndReason);
+
+    /// <summary>Two stand-ins leaving together end it, as two AI sides do.</summary>
+    [Fact]
+    public void TwoStandInsLeavingTogetherEndTheBattle() =>
+        Assert.Equal(BattleEndReason.Exit, Play(WithStandIns(Start(1, 0, 30, 50, Apart()), World.Human, World.Ai), Leave(), Leave()).Battle.EndReason);
+
+    /// <summary>A stand-in is not offered the exit against a person, and every other party is.</summary>
+    [Fact]
+    public void AStandInIsNotOfferedTheExitAgainstAPerson()
+    {
+        BattleContext people = Start(1, 0, 30, 50, Apart());
+        BattleContext mixed = WithStandIns(people, World.Ai);
+        BattleContext both = WithStandIns(people, World.Human, World.Ai);
+        Assert.False(BattleExitRule.MayOffer(mixed.State, mixed.Battle, World.Ai));
+        Assert.True(BattleExitRule.MayOffer(people.State, people.Battle, World.Human));
+        Assert.True(BattleExitRule.MayOffer(both.State, both.Battle, World.Ai));
+        Assert.True(BattleExitRule.MayOffer(both.State, both.Battle, World.Human));
+    }
 }

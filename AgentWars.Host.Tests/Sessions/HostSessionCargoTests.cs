@@ -32,14 +32,7 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     /// <para>Expected outcome: The harbor and a land hex next to it, the same for every call.</para>
     /// <para>Exceptions: <see cref="InvalidOperationException"/> when the map has none.</para>
     /// </remarks>
-    private (HexCell Harbor, HexCell Land) Harbor()
-    {
-        bool IsWater(HexCell cell) => maps.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain == TerrainKind.Water;
-        bool IsLand(HexCell cell) => maps.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain != TerrainKind.Water;
-        HexCell harbor = maps.Map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Coastal).Select(hex => hex.Cell).Order()
-            .First(cell => HexGrid.Disk(cell, 1).Any(IsWater) && HexGrid.Disk(cell, 1).Any(other => other != cell && IsLand(other)));
-        return (harbor, HexGrid.Disk(harbor, 1).First(other => other != harbor && IsLand(other)));
-    }
+    private (HexCell Harbor, HexCell Land) Harbor() => CargoScenes.Harbor(maps.Map);
 
     /// <summary>Names the ship that the scene gives a seat.</summary>
     /// <remarks>
@@ -50,7 +43,7 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     /// </remarks>
     /// <param name="state">The state.</param>
     /// <param name="seat">The index of the seat.</param>
-    private static UnitId ShipOf(MatchState state, int seat) => new(state.Seats[seat].Code, UnitType.Naval, 90 + seat);
+    private static UnitId ShipOf(MatchState state, int seat) => CargoScenes.ShipOf(state, seat);
 
     /// <summary>Names the infantry that the scene puts aboard a seat's ship.</summary>
     /// <remarks>
@@ -61,7 +54,7 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     /// </remarks>
     /// <param name="state">The state.</param>
     /// <param name="seat">The index of the seat.</param>
-    private static UnitId PassengerOf(MatchState state, int seat) => new(state.Seats[seat].Code, UnitType.Infantry, 80 + seat);
+    private static UnitId PassengerOf(MatchState state, int seat) => CargoScenes.PassengerOf(state, seat);
 
     /// <summary>Puts a ship with one passenger aboard on a hex.</summary>
     /// <remarks>
@@ -74,13 +67,7 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     /// <param name="seat">The index of the seat.</param>
     /// <param name="cell">The hex.</param>
     /// <param name="aboard">Whether the infantry is already aboard.</param>
-    private static MatchState WithLoadedShip(MatchState state, int seat, HexCell cell, bool aboard = true)
-    {
-        MatchUnit home = state.Units.First(unit => unit.Owner == Owner.Of(state.Seats[seat].Id));
-        var ship = new MatchUnit(ShipOf(state, seat), home.Owner, cell, home.Origin, 90 + seat);
-        MatchUnit passenger = new MatchUnit(PassengerOf(state, seat), home.Owner, cell, home.Origin, 80 + seat) with { Carrier = aboard ? ship.Id : null };
-        return state with { Units = [.. state.Units, ship, passenger] };
-    }
+    private static MatchState WithLoadedShip(MatchState state, int seat, HexCell cell, bool aboard = true) => CargoScenes.WithLoadedShip(state, seat, cell, aboard);
 
     /// <summary>An AI seat's passenger goes ashore in one order.</summary>
     /// <remarks>

@@ -44,6 +44,24 @@ internal sealed class StandInModelCalls : IModelCalls
     /// <param name="seat">The seat.</param>
     public static string BroadcastOf(int seat) => $"BROADCAST-OF-SEAT-{seat}";
 
+    /// <summary>Whether the answers for a battle beat carry the exit flag, as a model that ignores its prompt would send it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test prove that a stand-in's exit flag changes nothing.</para>
+    /// <para>When to use: Set before the battle's first beat.</para>
+    /// <para>Expected outcome: Answers to battle prompts hold <c>"exitBattle":true</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ExitInBattle { get; set; }
+
+    /// <summary>The order rows that an answer for a seat holds, written as the model would write them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test have the stand-in give a particular order, such as a boarding.</para>
+    /// <para>When to use: Set before the seat's first consultation. A seat with no entry answers with no rows.</para>
+    /// <para>Expected outcome: The text goes between the brackets of <c>"orders"</c> in every order answer for the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConcurrentDictionary<int, string> Rows { get; } = [];
+
     /// <summary>One request that was sent.</summary>
     /// <param name="ModelId">The model that was asked.</param>
     /// <param name="Seat">The seat that the prompt is for, or 0 when it names none.</param>
@@ -97,7 +115,7 @@ internal sealed class StandInModelCalls : IModelCalls
             return await gate.Task.WaitAsync(cancellationToken);
         }
 
-        return Reply(seat);
+        return prompt.Contains("tactical beat:", StringComparison.Ordinal) && ExitInBattle ? Reply(seat, true) : Reply(seat);
     }
 
     /// <inheritdoc />
@@ -111,6 +129,11 @@ internal sealed class StandInModelCalls : IModelCalls
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
-    private static ChatResult Reply(int seat) =>
-        ChatResult.Success(new ChatCompletion { Content = $$"""{"strategy":"{{StrategyOf(seat)}}","propaganda":"{{BroadcastOf(seat)}}","orders":[]}""", HasMessage = true });
+    /// <param name="exit">Whether the answer sets the exit flag.</param>
+    private ChatResult Reply(int seat, bool exit = false)
+    {
+        string flag = exit ? ",\"exitBattle\":true" : string.Empty;
+        string rows = exit ? string.Empty : Rows.GetValueOrDefault(seat, string.Empty);
+        return ChatResult.Success(new ChatCompletion { Content = $$"""{"strategy":"{{StrategyOf(seat)}}","propaganda":"{{BroadcastOf(seat)}}","orders":[{{rows}}]{{flag}} }""", HasMessage = true });
+    }
 }
