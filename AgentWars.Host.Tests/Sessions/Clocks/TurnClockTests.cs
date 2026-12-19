@@ -121,10 +121,12 @@ public sealed class TurnClockTests(MapFixture maps) : IClassFixture<MapFixture>
         var time = new ManualTimeProvider();
         await using SessionTestHarness harness = Harness(time);
         (TestClient first, TestClient second) = await StartedAsync(harness);
-        UnitMove good = TestPlans.FirstMove((await first.WaitForViewAsync(_ => true)).View, maps.Map);
+        // The seats' view is already here. Waiting for another one would hang when none follows.
+        UnitMove good = TestPlans.FirstMove(first.Received.OfType<SeatViewUpdate>().Last().View, maps.Map);
         await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await ClockTestKit.ReceivedAsync<SeatViewUpdate>(first, update => SessionTestHarness.PhaseOf(update, 2) == SeatPhase.Ready);
-        await ClockTestKit.AdvanceUntilAsync(time, () => first.Received.OfType<SendNow>().Any(), stepSeconds: 15);
+        // One second at a time, so that the five seconds to answer cannot pass between the zero and this test's answer.
+        await ClockTestKit.AdvanceUntilAsync(time, () => first.Received.OfType<SendNow>().Any());
 
         await first.SendAsync(new TimedReadyRequest(1, OrderSet.Empty with { Moves = [good, good] }));
 

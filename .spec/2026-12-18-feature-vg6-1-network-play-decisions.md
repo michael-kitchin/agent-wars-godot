@@ -142,3 +142,4 @@
 | Complete the plan | Agent (sonnet) | A match with no active human seat left never pauses for nobody connected, even when a knocked-out watcher has gone. | Nobody could answer or return to play, and the AI sides would wait for ever. |
 | Complete the plan | Agent (sonnet) | The answer stand-in is accepted by the protocol and refused with "No stand-in commander is set up" until the stand-in is built. | The stand-in belongs to the next part, and no other commander's key may stand in for it. |
 | Complete the plan | Agent (sonnet) | The waitForPlayer switch is kept for a seat until it is turned off, also when the player returns. | The switch belongs to the Players tab and should not reset itself. |
+| Complete the plan | Agent (sonnet) | A seat handed to the AI while the match is paused is consulted when the pause ends, and not before. | No consultation starts while the match holds, and a call that started then would run against a state that waits for a person. |

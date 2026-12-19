@@ -186,6 +186,14 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return false;
         }
 
+        if (_handedDuringPause.Count > 0)
+        {
+            SeatId[] handed = [.. _handedDuringPause];
+            _handedDuringPause.Clear();
+            handed.ToList().ForEach(SeatHandedToAi);
+            return true;
+        }
+
         if (parts.Offers.Announce())
         {
             return true;
@@ -436,11 +444,21 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     public void SeatHandedToAi(SeatId seat)
     {
         Commitments.Withdraw(seat);
+        if (parts.Pause.Holds)
+        {
+            // No consultation starts while the match is paused, so the seat starts when the pause ends.
+            _handedDuringPause.Add(seat);
+            return;
+        }
+
         if (!_consultationsWait && !parts.Match.Battles.Busy && !Held)
         {
             parts.Consultations.StartSeat(seat);
         }
     }
+
+    /// <summary>The seats that were handed to an AI commander during a pause and wait for it to end.</summary>
+    private readonly List<SeatId> _handedDuringPause = [];
 
     /// <summary>The number of the turn that resolved last, which keys its events. The state already counts the next turn.</summary>
     private int _resolvedTurn;
