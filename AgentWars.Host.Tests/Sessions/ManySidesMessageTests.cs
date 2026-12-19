@@ -171,7 +171,7 @@ public sealed class ManySidesMessageTests
         Assert.DoesNotContain(final.Diplomacy.Messages, message => message.To?.Number == 6);
         Assert.Contains(harness.Store.States, state => !state.Settings.Diplomacy.AiMessages);
         Assert.True(final.Settings.Diplomacy.AiMessages);
-        Assert.IsType<MatchEnded>(host.Received.Last());
-        Assert.IsType<MatchEnded>(lastSecond.Received.Last());
+        Assert.IsType<MatchEnded>(host.Received.Last(message => message is not Goodbye));
+        Assert.IsType<MatchEnded>(lastSecond.Received.Last(message => message is not Goodbye));
     }
 }

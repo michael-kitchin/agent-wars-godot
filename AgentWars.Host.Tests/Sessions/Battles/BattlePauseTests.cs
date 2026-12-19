@@ -3,7 +3,6 @@ using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
-using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
 
@@ -33,30 +32,6 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
     /// <param name="seats">The seat code.</param>
     private SessionTestHarness Harness(ITestTopology topology, string seats) =>
         new(maps.Map, seats, turnLimit: 3, topology: topology, prepare: opening => BattleScenes.Contested(maps.Map, opening, Every, 1, 2));
-
-    /// <summary>Brings a dropped player back to their seat the way a real client does.</summary>
-    /// <remarks>
-    /// <para>Purpose: Over a socket the seat is kept for the player who took it, so only a rejoin with that player's token gets it back, and a new player is refused.</para>
-    /// <para>When to use: After the player's first client was disposed.</para>
-    /// <para>Expected outcome: A client that holds the seat. In process, a new claim does the same.</para>
-    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the host refuses the return, so a case fails at once and does not wait.</para>
-    /// </remarks>
-    /// <param name="harness">The session's harness.</param>
-    /// <param name="topology">The topology.</param>
-    /// <param name="dropped">The first client of the player, which holds the token that the host sent.</param>
-    /// <param name="seat">The seat.</param>
-    private static async Task<TestClient> ReturnAsync(SessionTestHarness harness, ITestTopology topology, TestClient dropped, int seat)
-    {
-        if (topology is not GateTopology gate)
-        {
-            return await harness.ConnectSeatedClientAsync(seat);
-        }
-
-        SeatToken token = dropped.Received.OfType<SeatToken>().Single();
-        string player = gate.Register.HolderOf(new SeatId(seat)) ?? throw new InvalidOperationException("The register keeps no player for the seat.");
-        gate.Attempt = new SignInAttempt("Player", null, [], new RejoinToken(gate.Secrets.RunId, player, token.Token));
-        return await harness.ConnectClientAsync();
-    }
 
     /// <summary>Waits for the battle to reach a client, and fails when the host refuses the client instead.</summary>
     /// <param name="client">The returned client.</param>
@@ -115,7 +90,7 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
         Assert.Equal(start.Beat, harness.Match.State.Battle?.Beat);
         Assert.Equal(stored, harness.Store.States.Count);
 
-        await using TestClient back = await ReturnAsync(harness, topology, fighter, 1);
+        await using TestClient back = await SeatReturn.Async(harness, topology, fighter, 1);
         BattleUpdate rejoined = await BattleOrRefusalAsync(back, update => update.View is not null);
         await bystander.WaitForViewAsync(view => !view.BattlePaused && view.Seats.Single(seat => seat.Seat == new SeatId(1)).Phase == SeatPhase.InBattle);
         await back.SendAsync(new BeatReadyRequest(start.Beat, BeatOrders.None));
@@ -153,7 +128,7 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
         await RoundTripAsync(bystander);
         Assert.Equal(start.Beat, harness.Match.State.Battle?.Beat);
 
-        await using TestClient back = await ReturnAsync(harness, topology, second, 2);
+        await using TestClient back = await SeatReturn.Async(harness, topology, second, 2);
         await BattleOrRefusalAsync(back, update => update.View is not null);
         await back.SendAsync(new BeatReadyRequest(start.Beat, BeatOrders.None));
 
