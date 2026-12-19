@@ -73,6 +73,15 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// </remarks>
     public ConcurrentQueue<string> Output { get; } = new();
 
+    /// <summary>The system's ID of the program.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test that sends a stop signal needs it.</para>
+    /// <para>When to use: While the program runs.</para>
+    /// <para>Expected outcome: The ID of the started program.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int ProcessId => _process.Id;
+
     /// <summary>Starts the host program with arguments.</summary>
     /// <remarks>
     /// <para>Purpose: Runs <c>dotnet AgentWars.Host.dll</c> from the test's own folder, where the build copied it.</para>

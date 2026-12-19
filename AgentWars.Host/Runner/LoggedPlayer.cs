@@ -39,4 +39,25 @@ internal static class LoggedPlayer
         GameLog.Info("{0} finished {1} turns", seat, turns);
         return turns;
     }
+
+    /// <summary>Plays a joined seat through a connection that comes back by itself, and logs the result.</summary>
+    /// <remarks>
+    /// <para>Purpose: The console's join mode takes a seat in a lobby or a match and logs how many turns it played.</para>
+    /// <para>When to use: By the join mode, after the connection signed in.</para>
+    /// <para>Expected outcome: The number of turns that were played, and the line "seatN finished T turns".</para>
+    /// <para>Exceptions: <see cref="IOException"/> when the connection ended before the match did, <see cref="InvalidOperationException"/> for a request that the host rejected.</para>
+    /// </remarks>
+    /// <param name="connection">The signed-in connection.</param>
+    /// <param name="seat">The seat to take or to claim.</param>
+    /// <param name="loadMap">Loads a map by its ID.</param>
+    /// <param name="homeFor">Gives the home that the seat asks for on a map.</param>
+    /// <param name="cancellationToken">Ends the play.</param>
+    public static async Task<int> PlayAsync(RemoteConnection connection, SeatId seat, Func<string, GameMap> loadMap, Func<string, SeatId, string?> homeFor, CancellationToken cancellationToken)
+    {
+        GameLog.Debug("Playing {0} over a connection", seat);
+        MatchView final = await ScriptedClientPlayer.PlayAsync(connection, seat, loadMap, homeFor, cancellationToken).ConfigureAwait(false);
+        int turns = final.TurnNumber - 1;
+        GameLog.Info("{0} finished {1} turns", seat, turns);
+        return turns;
+    }
 }

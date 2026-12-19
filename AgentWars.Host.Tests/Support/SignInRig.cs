@@ -36,6 +36,15 @@ internal sealed class SignInRig : IAsyncDisposable
     /// </remarks>
     private readonly SocketListener _listener = new(0);
 
+    /// <summary>Whether the certificate belongs to another rig, so this one must not dispose it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test of a host that was replaced uses two rigs with one certificate.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: False when the rig made its own certificate.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly bool _sharesCertificate;
+
     /// <summary>Makes a rig.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the gate with the given password and map.</para>
@@ -44,8 +53,10 @@ internal sealed class SignInRig : IAsyncDisposable
     /// </remarks>
     /// <param name="password">The password of the host, or null for none.</param>
     /// <param name="mapId">The map that players must have, or null.</param>
-    public SignInRig(string? password = null, string? mapId = null)
+    public SignInRig(string? password = null, string? mapId = null, HostCertificate? certificate = null)
     {
+        _sharesCertificate = certificate is not null;
+        Certificate = certificate ?? HostCertificate.Create(TimeProvider.System);
         Secrets = new SignInSecrets(password);
         Gate = new ConnectionGate(Secrets, Register, mapId, new RefusalLog(Clock), Clock);
     }
@@ -93,7 +104,7 @@ internal sealed class SignInRig : IAsyncDisposable
     /// <para>Expected outcome: A certificate made for this rig.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public HostCertificate Certificate { get; } = HostCertificate.Create(TimeProvider.System);
+    public HostCertificate Certificate { get; }
 
     /// <summary>The port of the listener.</summary>
     /// <remarks>
@@ -240,7 +251,11 @@ internal sealed class SignInRig : IAsyncDisposable
     public ValueTask DisposeAsync()
     {
         _listener.Dispose();
-        Certificate.Dispose();
+        if (!_sharesCertificate)
+        {
+            Certificate.Dispose();
+        }
+
         return ValueTask.CompletedTask;
     }
 }

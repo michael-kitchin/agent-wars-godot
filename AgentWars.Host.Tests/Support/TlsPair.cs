@@ -44,8 +44,9 @@ internal sealed class TlsPair : IAsyncDisposable
     /// <param name="host">The host's transport.</param>
     /// <param name="client">The client's transport.</param>
     /// <param name="raw">The client's connection under <paramref name="client"/>.</param>
-    private TlsPair(SocketListener listener, HostCertificate certificate, SocketTransport<HostMessage, ClientMessage> host, SocketTransport<ClientMessage, HostMessage> client, SecureConnection raw)
+    private TlsPair(SocketListener listener, HostCertificate certificate, SocketTransport<HostMessage, ClientMessage> host, SocketTransport<ClientMessage, HostMessage> client, SecureConnection raw, SecureConnection hostRaw)
     {
+        HostRaw = hostRaw;
         _listener = listener;
         _certificate = certificate;
         Host = host;
@@ -80,6 +81,9 @@ internal sealed class TlsPair : IAsyncDisposable
     /// </remarks>
     public SecureConnection Raw { get; }
 
+    /// <summary>The host's end of the secure connection, for a test that writes bytes as a hostile host would.</summary>
+    public SecureConnection HostRaw { get; }
+
     /// <summary>The port of the listener.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test connect another socket.</para>
@@ -108,7 +112,7 @@ internal sealed class TlsPair : IAsyncDisposable
         Task<SecureConnection> hosting = SecureChannel.AcceptAsync(accepted, certificate, TimeProvider.System, cancellationToken);
         SecureConnection raw = await SecureChannel.ConnectAsync(client, TimeProvider.System, cancellationToken);
         SecureConnection hostSide = await hosting;
-        return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide, hostLineLimit), new SocketTransport<ClientMessage, HostMessage>(raw), raw);
+        return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide, hostLineLimit), new SocketTransport<ClientMessage, HostMessage>(raw), raw, hostSide);
     }
 
     /// <summary>Closes both ends, the listener and the certificate.</summary>

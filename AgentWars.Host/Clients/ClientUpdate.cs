@@ -245,6 +245,68 @@ public sealed record SendNowArrived(ClockKind Kind, int Number) : ClientUpdate;
 /// <param name="Problems">The reasons.</param>
 public sealed record OrdersDroppedArrived(ClockKind Kind, ImmutableArray<string> Problems) : ClientUpdate;
 
+/// <summary>The lobby's state changed.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the host and join screens the seats, the options and what this player may do, as the host sent them.</para>
+/// <para>When to use: Handle it when it is read, while the stage is the lobby.</para>
+/// <para>Expected outcome: The newest state; an older one is never read after it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="State">The state as the host sent it.</param>
+public sealed record LobbyChanged(LobbyStateUpdate State) : ClientUpdate;
+
+/// <summary>Lines of the lobby's chat arrived.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the chat panel the lines it has not seen.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: At most the last hundred lines. A restart replaces the panel's lines instead of adding to them.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="IsRestart">Whether the lines replace what the panel holds.</param>
+/// <param name="Lines">The lines.</param>
+public sealed record LobbyChatArrived(bool IsRestart, ImmutableArray<LobbyChatLine> Lines) : ClientUpdate;
+
+/// <summary>The lobby is about to become a match.</summary>
+/// <remarks>
+/// <para>Purpose: Tells the client to load the map and wait for its first view.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: Followed by the first view of the match, or by the lobby's state again when the start failed.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="MapId">The map to load.</param>
+/// <param name="Seat">The seat this player holds in the match, from 1, or null for a player who watches.</param>
+public sealed record MatchStarted(string MapId, int? Seat) : ClientUpdate;
+
+/// <summary>The match was held or let go.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the banner and the Players tab the reason, the seats that are waited for and the open question.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: The newest pause state.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Pause">The state as the host sent it.</param>
+public sealed record PauseChanged(PauseUpdate Pause) : ClientUpdate;
+
+/// <summary>The players of the match changed.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the Players tab a row for each seat with the name, presence and round trip.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: The newest list.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Players">The list as the host sent it.</param>
+public sealed record PlayersChanged(PlayersUpdate Players) : ClientUpdate;
+
+/// <summary>The commanders' status changed.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the Command tab the state, cost and think time of each commander.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: The newest rows, for the sides this seat may see.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Rows">The rows as the host sent them.</param>
+public sealed record CommanderStatusArrived(ImmutableArray<CommanderStatusRow> Rows) : ClientUpdate;
+
 /// <summary>The host said why it ends the connection.</summary>
 /// <remarks>
 /// <para>Purpose: Lets the screen show the reason, and tells it not to try again when the host chose to end the connection.</para>

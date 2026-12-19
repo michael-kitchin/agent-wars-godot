@@ -138,7 +138,7 @@ public static class SignInClient
                 }
 
                 transport.RaiseLineLimit();
-                return new SignInResult(SignInOutcome.SignedIn, string.Empty, transport.Reframe<ClientMessage, HostMessage>(), welcome, null);
+                return new SignInResult(SignInOutcome.SignedIn, string.Empty, transport.Reframe<ClientMessage, HostMessage>(), welcome, null) { RunId = greeting.RunId };
             default:
                 return NotAHost();
         }

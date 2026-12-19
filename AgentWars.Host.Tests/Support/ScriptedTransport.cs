@@ -76,6 +76,15 @@ internal sealed class ScriptedTransport<TOutgoing, TIncoming>(bool isRemote = tr
     /// <param name="message">The message.</param>
     public void Feed(TIncoming message) => _incoming.Writer.TryWrite(message);
 
+    /// <summary>The messages that were fed and not yet read.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test of a client that stops reading counts what is left.</para>
+    /// <para>When to use: After feeding.</para>
+    /// <para>Expected outcome: The count at this moment.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int PendingCount => _incoming.Reader.Count;
+
     /// <summary>Ends the input, as an orderly close by the other end does.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test close the connection from the other end.</para>

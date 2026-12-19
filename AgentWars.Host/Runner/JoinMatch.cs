@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
@@ -42,19 +43,39 @@ internal static class JoinMatch
         GameLog.Debug("Joining port {0} as {1}", options.Port, options.JoinSeat);
         SeatId seat = options.JoinSeat ?? throw new InvalidOperationException("The join mode needs a seat.");
         HostAddress address = options.Network.Address ?? new HostAddress("127.0.0.1", options.Port);
-        SocketTransport<SignInClientMessage, SignInHostMessage> connected = await SocketConnector.ConnectSecureAsync(address, ConnectTimeout, cancellationToken).ConfigureAwait(false);
         var attempt = new SignInAttempt($"Seat {seat.Number}", options.Network.Password, PackFolders.InstalledMapIds(options), null);
-        ITransport<ClientMessage, HostMessage> transport;
-        try
-        {
-            transport = await SocketConnector.SignInAsync(connected, attempt, cancellationToken).ConfigureAwait(false);
-        }
-        catch (SignInRefusedException exception)
+        await using var connection = new RemoteConnection(address, attempt, new RemoteConnectionOptions { FirstConnectTimeout = ConnectTimeout });
+        RemoteState state = await connection.ConnectAsync(cancellationToken).ConfigureAwait(false);
+        if (state.Stage == RemoteStage.Ended)
         {
             // The sentence names no address and nothing that the host sent, so it can be shown as it is.
-            throw new IOException(exception.Message, exception);
+            throw new IOException(state.Message);
         }
 
-        return await LoggedPlayer.PlayAsync(transport, seat, mapId => PackFolders.Load(options, mapId), cancellationToken).ConfigureAwait(false);
+        return await LoggedPlayer.PlayAsync(connection, seat, mapId => PackFolders.Load(options, mapId), (mapId, homeSeat) => HomeFor(options, mapId, homeSeat), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Gives the home that a seat asks for in a lobby.</summary>
+    /// <remarks>
+    /// <para>Purpose: A scripted player that sits in a lobby takes the home with the seat's own number, as the tests of the lobby do.</para>
+    /// <para>When to use: When the lobby shows a seat without a home.</para>
+    /// <para>Expected outcome: The home's ID, or null when the map's summary cannot be read or has no such home, so that the host decides.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="options">The options, for the pack folder.</param>
+    /// <param name="mapId">The map.</param>
+    /// <param name="seat">The seat.</param>
+    private static string? HomeFor(RunnerOptions options, string mapId, SeatId seat)
+    {
+        try
+        {
+            MapSummary summary = GameMapLoader.ReadSummary(PackFolders.Find(options), mapId);
+            return seat.Number >= 1 && seat.Number <= summary.Homes.Length ? summary.Homes[seat.Number - 1].Id : null;
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        {
+            GameLog.Info("The homes of the map could not be read ({0})", exception.GetType().Name);
+            return null;
+        }
     }
 }
