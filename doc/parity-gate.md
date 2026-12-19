@@ -9,7 +9,7 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 | Criterion | What is missing |
 |---|---|
 | 3. AI-only matches | The whole matrix of maps and sides with scripted commanders, a match that ends by a victory rule, and the run with a real model, which waits for the user's go-ahead |
-| 4. Save, load and finish | A comparison of final states from every saved turn and beat, with and without replies replayed from the consultation log |
+| 4. Save, load and finish | A turn that skips a consultation in events mode, and a message draft written during planning, are not played in the comparison yet |
 | 5. All-human matches | Two to six seats on the global map and on one region that takes six, with a check that no model was called |
 | 6. Hidden state over sockets | A match with real orders, fights and losses over sockets, and a comparison of two runs that differ only in hidden facts |
 
@@ -47,7 +47,15 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 **Proven by:** `SavedMatchTests`, `HumanBattleLoadTests`, `LoadedModelMatchTests`, `SessionKeeperTests`, `PlanningBaseTests`, `BattlePlanningTests`, `LoadRunTests`, `HandoverLoadTests`, `FullDetailTests.RecordedDrawsPlayBackToTheSameState`, and for the kept plans `TurnPlansTests`, `TurnPlansLoadTests` and `TurnPlansPrivacyTests`.
 
-**Latest result:** the tests of the kept plans passed on December 18, 2026. The comparison from every saved point is still to come.
+**The comparison from every saved point:** `ResumedMatchTests`, `ResumedBattleTests` and `ResumedModelMatchTests` play a match once with every random draw kept, write its file as it stood after each stored write, load that file, play on with the same player and the same draws, and compare the final state, every state table and the random draws that the loaded run took. Scripted commanders, a human match with queue, hire and standing-order edits, an AI-only battle, a human battle (from the offer and from a battle that the player starts from the map), a file that a loaded run wrote and that is loaded again inside a battle, and led seats that a replaying call answers from the consultation log are covered. The replaying calls (`ReplayedModelCalls`) answer a request only when it is word for word in the log, report the seat, label, line and column of the first difference, and report every logged exchange of the open turn or beat that was not asked. `ResumeDifferences.Allowed` lists, with a reason, each difference that loading causes on purpose: the match id, the lost-unit and taken-hex counts of the first statistics record after a load, one more load record, and the surrogate row numbers of four tables.
+
+**Found and fixed by the comparison:** a loaded match kept its waiting battles and the notes of an open battle in its state as well as in the host's queue and notes, so its state differed from a match that was never loaded. `SessionRestore` now hands both to the host only.
+
+**Left out on purpose:** the client keeps planning off after a load, so the criterion holds in the client once Start is pressed and before any order is given (`LoadedModelMatchTests` covers the off state). A seat that changes hands at a load is not compared. A human's message draft written during planning is not compared, because an AI prompt could differ from it by design.
+
+**Open in this criterion:** the led seats of the model-led tests give no orders, so every seat is idle and the consultation mode that waits for events consults it on every turn. A turn that skips a consultation, and a draft written during planning, are not played yet. The console's `--load` of a model-led match is covered by `LoadRunTests`, not by a replayed log.
+
+**Latest result:** the tests of the kept plans passed on December 18, 2026. The comparisons above passed on December 19, 2026 (`ResumedModelMatchTests`, `ResumedBattleTests`, `ResumedMatchTests`, `LoadedModelMatchTests`, `FullDetailTests`: 22 tests).
 
 ### 5. All-Human Matches
 

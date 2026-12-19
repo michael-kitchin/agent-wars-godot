@@ -94,8 +94,9 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <param name="store">A store to use in place of <see cref="Store"/>, or null.</param>
     /// <param name="detail">The full detail choice, or null. With it the run keeps every random draw, and the opening is made from sources of its own.</param>
     /// <param name="loaded">The state of a match that was loaded from a file, which is used as it is without making an opening first, or null.</param>
+    /// <param name="models">The seats that a model leads and the calls that answer for them, or null for scripted commanders only.</param>
     /// <param name="commanderDeadline">How long a commander may take, or null for a limit that should never pass. Give a short one only to test a commander that is late.</param>
-    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false, int? hostSeat = null, bool isLoaded = false, AgentWars.Core.Storage.IMatchStore? store = null, AgentWars.Host.Recording.FullDetail? detail = null, MatchState? loaded = null)
+    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false, int? hostSeat = null, bool isLoaded = false, AgentWars.Core.Storage.IMatchStore? store = null, AgentWars.Host.Recording.FullDetail? detail = null, MatchState? loaded = null, ModelPlay? models = null)
     {
         Map = map;
         Seats = SeatsFor(seatCode);
@@ -105,7 +106,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         // With full detail the opening is made from sources of its own, so that its draws are not kept as the first draws of the run.
         MatchState opening = loaded ?? new HostedMatch(map, Seats, seed, detail is null ? random : new SeededRandomSources()).State;
         Match = new HostedMatch(map, loaded is null ? prepare?.Invoke(opening) ?? opening : opening, random);
-        Session = new HostSession(Seats, new SessionOptions(turnLimit, WaitsForObserver: waitsForObserver) { HostSeat = hostSeat is { } host ? new SeatId(host) : null, IsLoaded = isLoaded, Detail = detail }, pool, Match, store ?? Store);
+        Session = new HostSession(Seats, new SessionOptions(turnLimit, models?.Seats(Seats), waitsForObserver) { Commanders = models?.Options() ?? new AgentWars.Host.Commanders.CommanderOptions(), HostSeat = hostSeat is { } host ? new SeatId(host) : null, IsLoaded = isLoaded, Detail = detail }, pool, Match, store ?? Store);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));

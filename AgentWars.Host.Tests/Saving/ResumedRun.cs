@@ -58,6 +58,15 @@ internal sealed record RunScript(GameMap Map, string SeatCode, int TurnLimit)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public PlayerOptions? Battles { get; init; }
+
+    /// <summary>Gets the model-led seats of the match and the calls of the first run, or null for scripted commanders only.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the run model-led. The loaded runs swap the calls for the replies that the first run logged.</para>
+    /// <para>When to use: For the model-led match tests.</para>
+    /// <para>Expected outcome: Every loaded run asks exactly the logged requests from its open point on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ModelPlay? Models { get; init; }
 }
 
 /// <summary>The result of one loaded run.</summary>
@@ -177,7 +186,7 @@ internal sealed class ResumedRun : IDisposable
     {
         ArgumentNullException.ThrowIfNull(script);
         FullDetail detail = FullDetail.Over(new SeededRandomSources());
-        await using var harness = new SessionTestHarness(script.Map, script.SeatCode, script.TurnLimit, script.Seed, prepare: script.Prepare, commanderDeadline: Deadline, detail: detail);
+        await using var harness = new SessionTestHarness(script.Map, script.SeatCode, script.TurnLimit, script.Seed, prepare: script.Prepare, commanderDeadline: Deadline, detail: detail, models: script.Models);
         MatchState final = await PlayAsync(harness, script, cancellationToken).ConfigureAwait(false);
         var run = new ResumedRun(script, harness.Store.Operations, final);
         run.FinalFile = await run.WriteFileAsync("first", run.Operations, cancellationToken).ConfigureAwait(false);
@@ -195,7 +204,7 @@ internal sealed class ResumedRun : IDisposable
     /// <param name="point">The number of the write to stop at, counting from 0.</param>
     /// <param name="cancellationToken">Stops the run.</param>
     public async Task<ResumeOutcome> ResumeAsync(int point, CancellationToken cancellationToken) =>
-        (await ResumeFromAsync($"point-{point}", [.. Operations.Take(point + 1)], [], cancellationToken).ConfigureAwait(false)).Outcome(point);
+        (await ResumeFromAsync($"point-{point}", [.. Operations.Take(point + 1)], [], Operations, cancellationToken).ConfigureAwait(false)).Outcome(point);
 
     /// <summary>Loads a match, plays on until a later write, loads that file as well, and compares the end.</summary>
     /// <remarks>
@@ -211,7 +220,7 @@ internal sealed class ResumedRun : IDisposable
     {
         ArgumentNullException.ThrowIfNull(secondPoint);
         StoredOperation[] firstPrefix = [.. Operations.Take(firstPoint + 1)];
-        LoadedRun first = await ResumeFromAsync("first-load", firstPrefix, [], cancellationToken).ConfigureAwait(false);
+        LoadedRun first = await ResumeFromAsync("first-load", firstPrefix, [], Operations, cancellationToken).ConfigureAwait(false);
         int later = first.Written.ToList().FindIndex(operation => secondPoint(operation.State));
         if (later < 0)
         {
@@ -219,7 +228,7 @@ internal sealed class ResumedRun : IDisposable
         }
 
         StoredOperation[] secondPrefix = [.. firstPrefix, .. first.Written.Take(later + 1)];
-        LoadedRun second = await ResumeFromAsync("second-load", secondPrefix, first.OpenTurns, cancellationToken).ConfigureAwait(false);
+        LoadedRun second = await ResumeFromAsync("second-load", secondPrefix, first.OpenTurns, first.Written, cancellationToken).ConfigureAwait(false);
         ResumeOutcome outcome = second.Outcome(firstPoint);
         return outcome with { Differences = [.. first.Outcome(firstPoint).Differences.Select(text => "First load: " + text), .. outcome.Differences] };
     }
@@ -234,8 +243,9 @@ internal sealed class ResumedRun : IDisposable
     /// <param name="name">The name of the folder of the file.</param>
     /// <param name="prefix">The writes that the file holds.</param>
     /// <param name="earlierLoads">The turns that earlier loads of this file's history opened on.</param>
+    /// <param name="replies">The writes of a run that logged the exchanges. A model-led match is answered from the exchanges of its open turn or beat on.</param>
     /// <param name="cancellationToken">Stops the run.</param>
-    private async Task<LoadedRun> ResumeFromAsync(string name, IReadOnlyList<StoredOperation> prefix, IReadOnlyList<int> earlierLoads, CancellationToken cancellationToken)
+    private async Task<LoadedRun> ResumeFromAsync(string name, IReadOnlyList<StoredOperation> prefix, IReadOnlyList<int> earlierLoads, IReadOnlyList<StoredOperation> replies, CancellationToken cancellationToken)
     {
         string file = await WriteFileAsync(name, prefix, cancellationToken).ConfigureAwait(false);
         long last = ResumedFiles.LastSequence(file);
@@ -244,16 +254,17 @@ internal sealed class ResumedRun : IDisposable
         OpenedMatch opened = await SavedMatch.OpenAsync(request, cancellationToken).ConfigureAwait(false);
         var logged = new LoggedDrawSources(ResumedFiles.AgreementLimitDraws(FinalFile!, lastInFirstFile));
         var tracing = new TracingStore(opened.Database);
+        ReplayedModelCalls? replayed = Script.Models is null ? null : new ReplayedModelCalls(ReplayedModelCalls.ExchangesFrom(replies, opened.State));
         MatchState final;
         await using (opened.Database.ConfigureAwait(false))
         {
-            await using var harness = new SessionTestHarness(Script.Map, Script.SeatCode, Script.TurnLimit, Script.Seed, commanderDeadline: Deadline, isLoaded: true, store: tracing, detail: FullDetail.Over(logged), loaded: opened.State);
+            await using var harness = new SessionTestHarness(Script.Map, Script.SeatCode, Script.TurnLimit, Script.Seed, commanderDeadline: Deadline, isLoaded: true, store: tracing, detail: FullDetail.Over(logged), loaded: opened.State, models: replayed is null ? null : Script.Models! with { Calls = replayed });
             final = await PlayAsync(harness, Script, cancellationToken).ConfigureAwait(false);
         }
 
         logged.AssertUsedUp();
         int[] openTurns = [.. earlierLoads, opened.State.TurnNumber];
-        List<string> differences = [];
+        List<string> differences = [.. replayed?.Problems ?? []];
         if (ResumeDifferences.Compare(Final, final, openTurns) is { } state)
         {
             differences.Add("State: " + state);
