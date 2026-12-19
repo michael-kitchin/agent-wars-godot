@@ -100,6 +100,10 @@ python -m unittest tools.tests.test_chimes
 python -m tools.measure_busy_map
 python -m tools.measure_busy_map --program dist/windows/AgentWars.exe
 python -m unittest tools.tests.test_measure_busy_map
+python -m tools.play_matrix ai
+python -m tools.play_matrix humans
+python -m tools.play_matrix figures <match file> [<match file> ...]
+python -m unittest tools.tests.test_play_matrix
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
 python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
