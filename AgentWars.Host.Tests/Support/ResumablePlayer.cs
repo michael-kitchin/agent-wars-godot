@@ -97,6 +97,11 @@ internal static class ResumablePlayer
                             await transport.SendAsync(new StartBattleRequest(hex), cancellationToken).ConfigureAwait(false);
                         }
 
+                        if (options?.Word is { } word && options.WriteTo is { } partner)
+                        {
+                            await transport.SendAsync(new StageMessageRequest(plannedTurn, partner, word), cancellationToken).ConfigureAwait(false);
+                        }
+
                         await transport.SendAsync(new ReadyRequest(plannedTurn, ScriptedPlay.Plan(update.View, map).Orders), cancellationToken).ConfigureAwait(false);
                     }
 
@@ -212,4 +217,6 @@ internal static class ResumablePlayer
 /// </remarks>
 /// <param name="Fights">Whether to fight the first battle of each offer.</param>
 /// <param name="StartBattleOn">The hex to start a battle on during the first planning, or null.</param>
-internal sealed record PlayerOptions(bool Fights, HexCell? StartBattleOn = null);
+/// <param name="Word">A line to write to another seat each turn before Ready, or null.</param>
+/// <param name="WriteTo">The seat that the line is written to.</param>
+internal sealed record PlayerOptions(bool Fights, HexCell? StartBattleOn = null, string? Word = null, SeatId? WriteTo = null);
