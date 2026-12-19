@@ -8,7 +8,7 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 | Criterion | What is missing |
 |---|---|
-| 3. AI-only matches | The run with a real model, which waits for the user's go-ahead |
+| 3. AI-only matches | Nothing. The run with a real model is recorded below, and the gate waits for the user to look at its result |
 | 4. Save, load and finish | A message draft written during planning is not compared, because an AI prompt could differ from it by design |
 | 5. All-human matches | Nothing. The matrix and `ManySeatRunTests` hold the evidence |
 | 6. Hidden state over sockets | The rows for facts about a known unit, turn playback, battle messages and statistics, a match with a model-led seat, and the battle, build queue, hire, standing order and memory cases of the comparison of two runs that differ only in hidden facts |
@@ -39,7 +39,7 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 **Proven by:** `MatchRunnerTests.LocalModePlaysTenTurns`, `HostSessionSeatListTests`, `ModelMatchTests` and `ManySidesSessionTests`. The matrix itself, and the run with a real model, are still to come.
 
-**Latest result:** `python -m tools.play_matrix ai` on December 19, 2026 at commit `26cfb75`: 50 runs, 50 passed, 0 failed, 80 tactical battles fought. Every run played 20 turns with scripted commanders, `--ai-only-battles random`, seeds 1 and 2, with no model option and no key in the environment, and ended with a file that holds the next turn's open state and no consultation record. The global map ran with two to six seats, and Western Europe, the Caribbean, Eastern Asia, Southern Africa and Western Asia North with two to four. Southern Europe, which takes six, ran with two to six. A match that ends by a victory rule is played by `ManySeatRunTests.AMatchEndsByItsVictoryRule`. The run with a real model waits for the user's go-ahead.
+**Latest result:** `python -m tools.play_matrix ai` on December 19, 2026 at commit `26cfb75`: 50 runs, 50 passed, 0 failed, 80 tactical battles fought. Every run played 20 turns with scripted commanders, `--ai-only-battles random`, seeds 1 and 2, with no model option and no key in the environment, and ended with a file that holds the next turn's open state and no consultation record. The global map ran with two to six seats, and Western Europe, the Caribbean, Eastern Asia, Southern Africa and Western Asia North with two to four. Southern Europe, which takes six, ran with two to six. A match that ends by a victory rule is played by `ManySeatRunTests.AMatchEndsByItsVictoryRule`. The run with a real model is recorded below.
 
 | Map | Seats | Seed | Turns | Battles | Seconds | Result |
 |---|---|---|---|---|---|---|
@@ -93,6 +93,28 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 | southern_europe | 4 | 2 | 20 | 6 | 52 | pass |
 | southern_europe | 5 | 2 | 20 | 3 | 32 | pass |
 | southern_europe | 6 | 2 | 20 | 2 | 26 | pass |
+
+#### The Run With a Real Model
+
+Played on December 19, 2026 at commit `05d9071` (the program was copied to a scratch folder first, so nothing built during a match), with the model `google/gemini-3.5-flash-lite` on the cheapest provider sort, `--full-detail on` and every seat an AI seat. Its price was the one the plan used: $0.30 for a million tokens in and $2.50 for a million out. Every match is a new start with seed 1, and none was played twice. Match 3 ran in the default consultation mode, and the others with `--consult every-turn`.
+
+| # | Map | Sides | Turns | Options | Calls | Tokens in | Tokens out | Cost (USD) | Wall time (s) | Outcomes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | maghreb | 2 | 4 | every-turn | 16 | 162,810 | 5,400 | 0.0365 | not timed (30 s of calls) | 8 of 8 orders and 8 of 8 talks finished |
+| 2 | western_europe | 3 | 6 | every-turn, AI-only battles balanced, beat limit 20 | 152 | 1,157,600 | 40,032 | 0.2848 | 124 | 76 of 76 orders and 76 of 76 talks finished (18 strategic and 58 in battles) |
+| 3 | global | 6 | 6 | events (default) | 72 | 867,040 | 37,569 | 0.2349 | 51 | 36 of 36 orders and 36 of 36 talks finished |
+| 4 | global | 4 | 4 | every-turn | 32 | 334,122 | 14,167 | 0.0823 | 30 | 16 and 16 finished |
+| 5 | eastern_asia | 4 | 4 | every-turn | 32 | 390,958 | 23,966 | 0.1231 | 33 | 16 and 16 finished |
+| 6 | caribbean | 3 | 4 | every-turn | 24 | 239,412 | 8,221 | 0.0477 | 22 | 12 and 12 finished |
+| 7 | southern_africa | 3 | 4 | every-turn | 24 | 247,692 | 12,777 | 0.0674 | 27 | 12 and 12 finished |
+| | Total | | | | 352 | 3,399,634 | 142,132 | 0.8767 | | |
+
+- **Spending.** The key's own usage rose by $0.8767 over the seven matches, and the match files add up to $0.8767. The plan's estimate was about $1.50 for 380 calls.
+- **Each run** exited with 0 and played all its turns. `figures` shows a consultation of every living seat on every turn, in match 3 as well. Every consultation ended as finished, so the share is 100 percent, and no consultation timed out, failed or used a tool round: each took one round and no tool call.
+- **A battle led by a model.** Match 2 played three battles of 11, 12 and 8 beats, and a fourth that was offered as the run ended and was left with no beat. The two led parties of the three were consulted 58 times, each with its talk.
+- **Nothing private.** The console logs hold no key, prompt or reply (their longest line is 206 characters), and a search of every match file for the start of an OpenRouter key found none. Each file holds `consultation_exchange` records, one for each consultation: 16, 152, 72, 32, 32, 24 and 24. The match files stay on the owner's computer.
+- **Against the recorded matches** (another model led them): strategic orders took 17,000 to 21,000 tokens in on average for each match, against 13,200 to 14,500. The prompt grows by about 700 to 1,000 tokens a turn (18,056 on turn 1 to 21,807 on turn 6 in match 3), and the largest ones (23,000 and more) came on turns 5 and 6, so they are over half as large again as the recorded ones only late in a match. There were no tool rounds to add to them, so the size comes from the prompt, which the prompt tests compare with the reference's one for one, and from the content of these maps and turns. That the content explains all of the difference is not proven here. Talk took 1,500 to 3,900 tokens in (recorded: 3,400 to 3,500), and a battle's orders about 9,800 (recorded: about 6,700, one and a half times as large). Costs and times depend on the model, so they are recorded without judgment: a call took 1.4 to 2.6 seconds on average.
+- **What this proves.** A real model can lead every side of a short match on these maps, the host and the consultation loop handle its replies without a fault, and a model can lead the parties of a tactical battle. It doesn't prove that a match with it ends in a victory, or that it plays well.
 
 ### 4. Save, Load and Finish
 
