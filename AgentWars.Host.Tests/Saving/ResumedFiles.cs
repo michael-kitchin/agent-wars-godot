@@ -87,6 +87,23 @@ internal static class ResumedFiles
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Counts the load records of a file.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file that was loaded has one more record for each load than the uninterrupted file, so its record numbers shift by that many.</para>
+    /// <para>When to use: On the file that a load starts from, to find the same place in the uninterrupted file.</para>
+    /// <para>Expected outcome: The number of <c>match_loaded</c> records.</para>
+    /// <para>Exceptions: <see cref="SqliteException"/> for a file that does not open.</para>
+    /// </remarks>
+    /// <param name="path">The match file.</param>
+    public static long Loads(string path)
+    {
+        using SqliteConnection connection = Open(path);
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM match_records WHERE record_type = $type";
+        command.Parameters.AddWithValue("$type", RecordTypes.MatchLoaded);
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Reads the draws that a file kept after a record, stream by stream.</summary>
     /// <remarks>
     /// <para>Purpose: A loaded run must draw what the uninterrupted run drew from the same moment. Steps may differ, and sides draw on any thread, so the draws are grouped by stream and compared in order within each stream.</para>

@@ -62,17 +62,17 @@ internal static partial class ResumeDifferences
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The final state.</param>
-    /// <param name="openTurn">The turn that the load opened on. Its record is the one for the next turn.</param>
-    public static MatchState Normalize(MatchState state, int openTurn)
+    /// <param name="openTurns">The turn that each load opened on. The record of each is the one for the next turn.</param>
+    public static MatchState Normalize(MatchState state, IReadOnlyCollection<int> openTurns)
     {
         ArgumentNullException.ThrowIfNull(state);
-        int record = openTurn + 1;
+        HashSet<int> records = [.. openTurns.Select(turn => turn + 1)];
         return state with
         {
             Statistics = state.Statistics with
             {
-                Sides = [.. state.Statistics.Sides.Select(side => side.TurnNumber == record ? side with { UnitsLost = null } : side)],
-                Taken = [.. state.Statistics.Taken.Where(taken => taken.TurnNumber != record)],
+                Sides = [.. state.Statistics.Sides.Select(side => records.Contains(side.TurnNumber) ? side with { UnitsLost = null } : side)],
+                Taken = [.. state.Statistics.Taken.Where(taken => !records.Contains(taken.TurnNumber))],
             },
         };
     }
@@ -86,9 +86,9 @@ internal static partial class ResumeDifferences
     /// </remarks>
     /// <param name="expected">The final state of the uninterrupted run.</param>
     /// <param name="actual">The final state of the loaded run.</param>
-    /// <param name="openTurn">The turn that the load opened on.</param>
-    public static string? Compare(MatchState expected, MatchState actual, int openTurn) =>
-        StateWalker.FirstDifference(Normalize(expected, openTurn), Normalize(actual, openTurn));
+    /// <param name="openTurns">The turn that each load opened on.</param>
+    public static string? Compare(MatchState expected, MatchState actual, IReadOnlyCollection<int> openTurns) =>
+        StateWalker.FirstDifference(Normalize(expected, openTurns), Normalize(actual, openTurns));
 
     /// <summary>Compares the tables of two files.</summary>
     /// <remarks>
@@ -99,14 +99,14 @@ internal static partial class ResumeDifferences
     /// </remarks>
     /// <param name="expected">The tables of the uninterrupted run's file.</param>
     /// <param name="actual">The tables of the loaded run's file.</param>
-    /// <param name="openTurn">The turn that the load opened on.</param>
-    public static IReadOnlyList<string> CompareTables(SortedDictionary<string, List<string>> expected, SortedDictionary<string, List<string>> actual, int openTurn)
+    /// <param name="openTurns">The turn that each load opened on.</param>
+    public static IReadOnlyList<string> CompareTables(SortedDictionary<string, List<string>> expected, SortedDictionary<string, List<string>> actual, IReadOnlyCollection<int> openTurns)
     {
         List<string> problems = [];
         foreach (string name in expected.Keys.Union(actual.Keys).Order(StringComparer.Ordinal))
         {
-            ImmutableArray<string> left = Rows(expected, name, openTurn);
-            ImmutableArray<string> right = Rows(actual, name, openTurn);
+            ImmutableArray<string> left = Rows(expected, name, openTurns);
+            ImmutableArray<string> right = Rows(actual, name, openTurns);
             if (!left.SequenceEqual(right, StringComparer.Ordinal))
             {
                 string first = left.Except(right).Concat(right.Except(left)).FirstOrDefault() ?? $"{left.Length} rows against {right.Length}";
@@ -126,8 +126,8 @@ internal static partial class ResumeDifferences
     /// </remarks>
     /// <param name="tables">The tables of a file.</param>
     /// <param name="name">The table.</param>
-    /// <param name="openTurn">The turn that the load opened on.</param>
-    private static ImmutableArray<string> Rows(SortedDictionary<string, List<string>> tables, string name, int openTurn)
+    /// <param name="openTurns">The turn that each load opened on.</param>
+    private static ImmutableArray<string> Rows(SortedDictionary<string, List<string>> tables, string name, IReadOnlyCollection<int> openTurns)
     {
         IEnumerable<string> rows = tables.TryGetValue(name, out List<string>? found) ? found : [];
         if (RowNumberColumns.TryGetValue(name, out string? column))
@@ -140,7 +140,7 @@ internal static partial class ResumeDifferences
             rows = rows.Where(row => !row.StartsWith("key=match_id|", StringComparison.Ordinal));
         }
 
-        return [.. rows.Select(row => name == "statistics_history" ? Statistics(row, openTurn + 1) : row).Where(row => row.Length > 0)];
+        return [.. rows.Select(row => name == "statistics_history" ? Statistics(row, openTurns) : row).Where(row => row.Length > 0)];
     }
 
     /// <summary>Takes the allowed members out of one statistics row.</summary>
@@ -151,10 +151,10 @@ internal static partial class ResumeDifferences
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row text.</param>
-    /// <param name="record">The turn number of the first record after the load.</param>
-    private static string Statistics(string row, int record)
+    /// <param name="openTurns">The turn that each load opened on.</param>
+    private static string Statistics(string row, IReadOnlyCollection<int> openTurns)
     {
-        if (!row.Contains($"turn_number={record}|", StringComparison.Ordinal))
+        if (!openTurns.Any(turn => row.Contains($"turn_number={turn + 1}|", StringComparison.Ordinal)))
         {
             return row;
         }

@@ -49,6 +49,15 @@ internal sealed record RunScript(GameMap Map, string SeatCode, int TurnLimit)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public Func<ITransport<ClientMessage, HostMessage>, SeatId, CancellationToken, Task>? Player { get; init; }
+
+    /// <summary>What the default player does about battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test have its human seats fight, or start a battle during planning, without a player of its own.</para>
+    /// <para>When to use: In matches with battles.</para>
+    /// <para>Expected outcome: Null ignores every offer. It is not used when <see cref="Player"/> is set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PlayerOptions? Battles { get; init; }
 }
 
 /// <summary>The result of one loaded run.</summary>
@@ -63,7 +72,8 @@ internal sealed record RunScript(GameMap Map, string SeatCode, int TurnLimit)
 /// <param name="Final">The final state of the loaded run.</param>
 /// <param name="Differences">Every difference that is not allowed, as text.</param>
 /// <param name="Compared">How much was compared: table rows plus random draws. A test asserts that it is not zero, so that a check of nothing cannot pass.</param>
-internal sealed record ResumeOutcome(int Point, int OpenTurn, MatchState Final, IReadOnlyList<string> Differences, int Compared);
+/// <param name="Trace">One line for each write that the loaded run made, to explain a difference.</param>
+internal sealed record ResumeOutcome(int Point, int OpenTurn, MatchState Final, IReadOnlyList<string> Differences, int Compared, IReadOnlyList<string> Trace);
 
 /// <summary>A match that is played once, and then loaded again from any of its saved moments.</summary>
 /// <remarks>
@@ -170,7 +180,7 @@ internal sealed class ResumedRun : IDisposable
         await using var harness = new SessionTestHarness(script.Map, script.SeatCode, script.TurnLimit, script.Seed, prepare: script.Prepare, commanderDeadline: Deadline, detail: detail);
         MatchState final = await PlayAsync(harness, script, cancellationToken).ConfigureAwait(false);
         var run = new ResumedRun(script, harness.Store.Operations, final);
-        run.FinalFile = await run.WriteFileAsync("first", run.Operations.Count - 1, cancellationToken).ConfigureAwait(false);
+        run.FinalFile = await run.WriteFileAsync("first", run.Operations, cancellationToken).ConfigureAwait(false);
         run._finalTables = ResumedFiles.Tables(run.FinalFile);
         return run;
     }
@@ -184,31 +194,74 @@ internal sealed class ResumedRun : IDisposable
     /// </remarks>
     /// <param name="point">The number of the write to stop at, counting from 0.</param>
     /// <param name="cancellationToken">Stops the run.</param>
-    public async Task<ResumeOutcome> ResumeAsync(int point, CancellationToken cancellationToken)
+    public async Task<ResumeOutcome> ResumeAsync(int point, CancellationToken cancellationToken) =>
+        (await ResumeFromAsync($"point-{point}", [.. Operations.Take(point + 1)], [], cancellationToken).ConfigureAwait(false)).Outcome(point);
+
+    /// <summary>Loads a match, plays on until a later write, loads that file as well, and compares the end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that a file written by a loaded run loads again, which a person does when they save, quit and come back twice.</para>
+    /// <para>When to use: Once for the test of two loads.</para>
+    /// <para>Expected outcome: The outcome of the second load, compared with the uninterrupted run. The first loaded run is also compared, and its differences are in the outcome.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the first loaded run never wrote a state that the second point accepts.</para>
+    /// </remarks>
+    /// <param name="firstPoint">The number of the write of the uninterrupted run to load first.</param>
+    /// <param name="secondPoint">Chooses the state of the first loaded run's writes to load second. The first state that it accepts is used.</param>
+    /// <param name="cancellationToken">Stops the runs.</param>
+    public async Task<ResumeOutcome> ResumeTwiceAsync(int firstPoint, Func<MatchState, bool> secondPoint, CancellationToken cancellationToken)
     {
-        string file = await WriteFileAsync($"point-{point}", point, cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(secondPoint);
+        StoredOperation[] firstPrefix = [.. Operations.Take(firstPoint + 1)];
+        LoadedRun first = await ResumeFromAsync("first-load", firstPrefix, [], cancellationToken).ConfigureAwait(false);
+        int later = first.Written.ToList().FindIndex(operation => secondPoint(operation.State));
+        if (later < 0)
+        {
+            throw new InvalidOperationException("The first loaded run never wrote a state that the second load asked for.");
+        }
+
+        StoredOperation[] secondPrefix = [.. firstPrefix, .. first.Written.Take(later + 1)];
+        LoadedRun second = await ResumeFromAsync("second-load", secondPrefix, first.OpenTurns, cancellationToken).ConfigureAwait(false);
+        ResumeOutcome outcome = second.Outcome(firstPoint);
+        return outcome with { Differences = [.. first.Outcome(firstPoint).Differences.Select(text => "First load: " + text), .. outcome.Differences] };
+    }
+
+    /// <summary>Writes a file from the given writes, loads it, plays on, and compares with the uninterrupted run.</summary>
+    /// <remarks>
+    /// <para>Purpose: The work that every load shares.</para>
+    /// <para>When to use: By <see cref="ResumeAsync"/> and <see cref="ResumeTwiceAsync"/>.</para>
+    /// <para>Expected outcome: The loaded run's final state, its writes, and the differences.</para>
+    /// <para>Exceptions: Whatever the session or a player throws.</para>
+    /// </remarks>
+    /// <param name="name">The name of the folder of the file.</param>
+    /// <param name="prefix">The writes that the file holds.</param>
+    /// <param name="earlierLoads">The turns that earlier loads of this file's history opened on.</param>
+    /// <param name="cancellationToken">Stops the run.</param>
+    private async Task<LoadedRun> ResumeFromAsync(string name, IReadOnlyList<StoredOperation> prefix, IReadOnlyList<int> earlierLoads, CancellationToken cancellationToken)
+    {
+        string file = await WriteFileAsync(name, prefix, cancellationToken).ConfigureAwait(false);
         long last = ResumedFiles.LastSequence(file);
+        long lastInFirstFile = last - ResumedFiles.Loads(file);
         var request = new MatchLoadRequest(file, Path.GetDirectoryName(file)!, [], [], _ => Script.Map);
         OpenedMatch opened = await SavedMatch.OpenAsync(request, cancellationToken).ConfigureAwait(false);
-        var logged = new LoggedDrawSources(ResumedFiles.AgreementLimitDraws(FinalFile!, last));
+        var logged = new LoggedDrawSources(ResumedFiles.AgreementLimitDraws(FinalFile!, lastInFirstFile));
+        var tracing = new TracingStore(opened.Database);
         MatchState final;
         await using (opened.Database.ConfigureAwait(false))
         {
-            await using var harness = new SessionTestHarness(Script.Map, Script.SeatCode, Script.TurnLimit, Script.Seed, prepare: _ => opened.State, commanderDeadline: Deadline, isLoaded: true, store: opened.Database, detail: FullDetail.Over(logged));
+            await using var harness = new SessionTestHarness(Script.Map, Script.SeatCode, Script.TurnLimit, Script.Seed, commanderDeadline: Deadline, isLoaded: true, store: tracing, detail: FullDetail.Over(logged), loaded: opened.State);
             final = await PlayAsync(harness, Script, cancellationToken).ConfigureAwait(false);
         }
 
         logged.AssertUsedUp();
-        int openTurn = opened.State.TurnNumber;
+        int[] openTurns = [.. earlierLoads, opened.State.TurnNumber];
         List<string> differences = [];
-        if (ResumeDifferences.Compare(Final, final, openTurn) is { } state)
+        if (ResumeDifferences.Compare(Final, final, openTurns) is { } state)
         {
             differences.Add("State: " + state);
         }
 
-        differences.AddRange(ResumeDifferences.CompareTables(_finalTables!, ResumedFiles.Tables(file), openTurn));
+        differences.AddRange(ResumeDifferences.CompareTables(_finalTables!, ResumedFiles.Tables(file), openTurns));
         int compared = ResumedFiles.Tables(file).Sum(table => table.Value.Count);
-        SortedDictionary<string, List<string>> expectedDraws = ResumedFiles.Draws(FinalFile!, last);
+        SortedDictionary<string, List<string>> expectedDraws = ResumedFiles.Draws(FinalFile!, lastInFirstFile);
         SortedDictionary<string, List<string>> actualDraws = ResumedFiles.Draws(file, last);
         foreach (string stream in expectedDraws.Keys.Union(actualDraws.Keys).Order(StringComparer.Ordinal))
         {
@@ -221,7 +274,26 @@ internal sealed class ResumedRun : IDisposable
             }
         }
 
-        return new ResumeOutcome(point, openTurn, final, differences, compared);
+        return new LoadedRun(final, openTurns, differences, compared, tracing.Lines, tracing.Operations);
+    }
+
+    /// <summary>Loads every given point, a few at a time, and lists the ones that differ.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shares the loop of the tests. The loaded runs do not depend on each other, so they run side by side to keep the tests short.</para>
+    /// <para>When to use: After <see cref="RecordAsync"/> and the choice of points.</para>
+    /// <para>Expected outcome: An empty list when every point ended equal and compared something. Otherwise one text for each point that did not, with its differences and the writes of the loaded run.</para>
+    /// <para>Exceptions: Whatever a loaded run throws.</para>
+    /// </remarks>
+    /// <param name="points">The numbers of the writes to load.</param>
+    /// <param name="cancellationToken">Stops the runs.</param>
+    public async Task<IReadOnlyList<string>> ResumeAllAsync(IReadOnlyList<int> points, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        ResumeOutcome[] outcomes = new ResumeOutcome[points.Count];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount / 2), CancellationToken = cancellationToken };
+        await Parallel.ForEachAsync(Enumerable.Range(0, points.Count), options, async (index, token) => outcomes[index] = await ResumeAsync(points[index], token).ConfigureAwait(false)).ConfigureAwait(false);
+        return [.. outcomes.Where(outcome => outcome.Differences.Count > 0 || outcome.Compared == 0).Select(outcome =>
+            $"Loaded after write {outcome.Point} on turn {outcome.OpenTurn}: {(outcome.Compared == 0 ? "nothing was compared; " : string.Empty)}{string.Join("; ", outcome.Differences)} | loaded run: {string.Join(" / ", outcome.Trace)}")];
     }
 
     /// <summary>Lists the writes that begin a turn.</summary>
@@ -272,7 +344,7 @@ internal sealed class ResumedRun : IDisposable
         {
             ITransport<ClientMessage, HostMessage> transport = await harness.ConnectAsync().ConfigureAwait(false);
             SeatId id = seat.Id;
-            players.Add(Task.Run(() => script.Player is { } own ? own(transport, id, linked.Token) : ResumablePlayer.PlayAsync(transport, id, script.Map, linked.Token), linked.Token));
+            players.Add(Task.Run(() => script.Player is { } own ? own(transport, id, linked.Token) : ResumablePlayer.PlayAsync(transport, id, script.Map, linked.Token, script.Battles), linked.Token));
         }
 
         MatchState final = await harness.Running.ConfigureAwait(false);
@@ -288,18 +360,17 @@ internal sealed class ResumedRun : IDisposable
     /// <para>Exceptions: Whatever the database throws.</para>
     /// </remarks>
     /// <param name="name">The name of the folder.</param>
-    /// <param name="last">The number of the last operation to write.</param>
+    /// <param name="operations">The writes to make, in order.</param>
     /// <param name="cancellationToken">Stops the write.</param>
-    private async Task<string> WriteFileAsync(string name, int last, CancellationToken cancellationToken)
+    private async Task<string> WriteFileAsync(string name, IReadOnlyList<StoredOperation> operations, CancellationToken cancellationToken)
     {
         string folder = Path.Combine(_folder.Path, name);
         Directory.CreateDirectory(folder);
         MatchDatabase database = await MatchDatabase.CreateAsync(folder, Script.Map, cancellationToken).ConfigureAwait(false);
         await using (database.ConfigureAwait(false))
         {
-            for (int index = 0; index <= last; index++)
+            foreach (StoredOperation operation in operations)
             {
-                StoredOperation operation = Operations[index];
                 if (operation.Step is { } step)
                 {
                     database.Append(step);
@@ -317,4 +388,30 @@ internal sealed class ResumedRun : IDisposable
 
         return database.FilePath;
     }
+}
+
+/// <summary>What one loaded run left.</summary>
+/// <remarks>
+/// <para>Purpose: Carries the result of a load to the outcome, and the writes of the run to a second load.</para>
+/// <para>When to use: Returned by the private load of <see cref="ResumedRun"/>.</para>
+/// <para>Expected outcome: The final state, the turns that loads opened on, the differences, how much was compared, and what the run wrote.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Final">The final state of the loaded run.</param>
+/// <param name="OpenTurns">The turn that each load of the file's history opened on.</param>
+/// <param name="Differences">The differences that are not allowed.</param>
+/// <param name="Compared">How much was compared.</param>
+/// <param name="Trace">A line for each write.</param>
+/// <param name="Written">The writes of the run.</param>
+internal sealed record LoadedRun(MatchState Final, IReadOnlyList<int> OpenTurns, IReadOnlyList<string> Differences, int Compared, IReadOnlyList<string> Trace, IReadOnlyList<StoredOperation> Written)
+{
+    /// <summary>Makes the outcome that a test reads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the point and the last load's turn.</para>
+    /// <para>When to use: By <see cref="ResumedRun"/>.</para>
+    /// <para>Expected outcome: The outcome of the run.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="point">The number of the write of the uninterrupted run that the first load stopped at.</param>
+    public ResumeOutcome Outcome(int point) => new(point, OpenTurns[^1], Final, Differences, Compared, Trace);
 }

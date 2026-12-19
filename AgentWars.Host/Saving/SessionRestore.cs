@@ -40,6 +40,8 @@ internal static class SessionRestore
             battling.Restore(battle.Id, state.Seats.Where(seat => !seat.BattleNotes.IsDefaultOrEmpty).ToDictionary(seat => seat.Id, seat => seat.BattleNotes));
         }
 
+        // The queue of the runner holds the waiting battles from here on, and the state only carries them in a file, as it does in a run that was never loaded.
+        match.Adopt(state with { ChosenBattles = [] });
         match.Battles.Restore(state.ChosenBattles);
     }
 }

@@ -27,12 +27,7 @@ public sealed class ResumedMatchTests(MapFixture maps) : IClassFixture<MapFixtur
         IReadOnlyList<int> points = run.TurnOpenings();
 
         Assert.Equal(6, points.Count);
-        foreach (int point in points)
-        {
-            ResumeOutcome outcome = await run.ResumeAsync(point, TestContext.Current.CancellationToken);
-            Assert.True(outcome.Differences.Count == 0, $"Loaded after write {point} on turn {outcome.OpenTurn}: {string.Join("; ", outcome.Differences)}");
-            Assert.NotEqual(0, outcome.Compared);
-        }
+        Assert.Empty(await run.ResumeAllAsync(points, TestContext.Current.CancellationToken));
     }
 
     /// <summary>A human, an AI and a human are loaded after every write of the match, mid-planning included.</summary>
@@ -51,12 +46,7 @@ public sealed class ResumedMatchTests(MapFixture maps) : IClassFixture<MapFixtur
 
         Assert.True(points.Count > run.TurnOpenings().Count, "The match stored nothing between its turn openings.");
         Assert.Contains(points, point => run.Operations[point].Step is null);
-        foreach (int point in points)
-        {
-            ResumeOutcome outcome = await run.ResumeAsync(point, TestContext.Current.CancellationToken);
-            Assert.True(outcome.Differences.Count == 0, $"Loaded after write {point} on turn {outcome.OpenTurn}: {string.Join("; ", outcome.Differences)}");
-            Assert.NotEqual(0, outcome.Compared);
-        }
+        Assert.Empty(await run.ResumeAllAsync(points, TestContext.Current.CancellationToken));
     }
 
     /// <summary>A changed credit, standing order or statistic is reported, and the allowed statistic is not.</summary>
@@ -71,7 +61,7 @@ public sealed class ResumedMatchTests(MapFixture maps) : IClassFixture<MapFixtur
     {
         using ResumedRun run = await ResumedRun.RecordAsync(new RunScript(maps.Map, "HA", 3), TestContext.Current.CancellationToken);
         MatchState final = run.Final;
-        const int openTurn = 2;
+        int[] openTurn = [2];
         MatchState withOrder = run.Operations.Select(operation => operation.State).First(state => !state.StandingOrders.IsEmpty);
 
         Assert.Null(ResumeDifferences.Compare(final, final, openTurn));
@@ -79,7 +69,7 @@ public sealed class ResumedMatchTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Contains("StandingOrders", ResumeDifferences.Compare(final, final with { StandingOrders = final.StandingOrders.IsEmpty ? withOrder.StandingOrders : final.StandingOrders.Clear() }, openTurn));
         MatchState earlier = final with { Statistics = final.Statistics with { Sides = [.. final.Statistics.Sides.Select(side => side.TurnNumber == 2 ? side with { Hexes = side.Hexes + 1 } : side)] } };
         Assert.Contains("Statistics", ResumeDifferences.Compare(final, earlier, openTurn));
-        MatchState allowed = final with { Statistics = final.Statistics with { Sides = [.. final.Statistics.Sides.Select(side => side.TurnNumber == openTurn + 1 ? side with { UnitsLost = 99 } : side)] } };
+        MatchState allowed = final with { Statistics = final.Statistics with { Sides = [.. final.Statistics.Sides.Select(side => side.TurnNumber == openTurn[0] + 1 ? side with { UnitsLost = 99 } : side)] } };
         Assert.Null(ResumeDifferences.Compare(final, allowed, openTurn));
 
         SortedDictionary<string, List<string>> tables = ResumedFiles.Tables(run.FinalFile!);
