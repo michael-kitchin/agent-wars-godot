@@ -367,7 +367,7 @@ An observer gets the playback of every side, or that of the seat it watches as. 
 
 ### The End of a Match
 
-Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen, with the standings of every side and the doctrine that each AI seat drew. A client that joined a match another process hosts gets no commander news yet, so its standings show no commander lines and a model cost of $0.00 ([ux/new-game-dialog.md](ux/new-game-dialog.md), Known Deviations).
+Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen, with the standings of every side and the doctrine that each AI seat drew. A client that joined a match another process hosts gets the status of each AI commander (its model, state and cost) while the match runs, at most twice a second, and the last costs before the end of the match. It still gets no activity log, so its standings show no commander lines ([ux/new-game-dialog.md](ux/new-game-dialog.md), Known Deviations).
 
 Once the match ends, the recording opens with fog lifted to everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private unless the match option to reveal them is on, and then they are revealed too. The host sends every client its history, restarted for this row of the table, before it sends the end of the match.
 
@@ -375,6 +375,7 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 
 ## Cost and Trust
 
+- **Every client sees what the models cost.** The host tells each client that holds a seat or watches the model, state, number of consultations and cost of each AI seat. It never sends a key, a prompt, a reply or the set-up of a stand-in. It also sends every joined client the list of human seats, with each player's name, whether they are connected or away, whether a stand-in plays the seat and the round trip, at most every five seconds for round trips alone.
 - **The host pays for every model.** All AI consultations run on the host with each AI seat's key. Say this plainly when a match is created.
 - **Keys stay on the host.** Keys are only ever entered on the host's machine: in the host player's own game, or in a dedicated host's environment. No key is sent over a socket, in either direction. A key typed in the game is encrypted for the current Windows user and kept in a file of its own, and on Linux and macOS it stays in memory only until those versions ship (decided December 14, 2026).
 - **Clients are not trusted.** The host validates every request against the requesting seat, as the reference validates IPC payloads.

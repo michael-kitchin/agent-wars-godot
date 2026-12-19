@@ -68,6 +68,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         Match = new HostedMatch(map, chosen.Prepare?.Invoke(opening) ?? opening, random);
         var settings = new ConsultSettings(Messages: chosen.Messages);
         var board = chosen.News is null ? null : new AgentWars.Host.Commanders.CommanderStatusBoard(chosen.News, chosen.Time ?? TimeProvider.System);
+        Board = board;
         var model = new SeatModel(new ApiKey(chosen.Key ?? "test-key-not-real"), "test/model", null, ProviderSort.Throughput);
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && (chosen.LedSeats is null || chosen.LedSeats.Contains(seat.Id.Number)))
             .ToDictionary(seat => seat.Id, seat => new ModelSeat(new ModelCommander(calls, model, settings, null, board is null ? null : new AgentWars.Host.Commanders.SeatWatcher(seat.Id, board)), chosen.Mode));
@@ -77,6 +78,15 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));
     }
+
+    /// <summary>The commanders' status board, or null when the setup gave no news queue.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test change a status, as a consultation does, and see what the clients are told.</para>
+    /// <para>When to use: Read by the tests of the status feed.</para>
+    /// <para>Expected outcome: The board that the session reads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal AgentWars.Host.Commanders.CommanderStatusBoard? Board { get; }
 
     /// <summary>The seats of the match.</summary>
     /// <remarks>

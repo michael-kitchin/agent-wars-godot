@@ -274,7 +274,13 @@ public sealed class HostSession
         _seatRequests = new SeatRequests(match, _keeper);
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests, _keeper);
         Commanders = new CommanderControls(_queue, roster);
-        _feed = new MessageFeed(match, _claims, _observers);
+        var status = new CommanderStatusFeed(match, _claims, _observers, options.Commanders.Board, options.Time, () => _queue.TryPostNow(new FeedWake()));
+        if (options.Commanders.Board is { } statusBoard)
+        {
+            statusBoard.Changed = status.Wake;
+        }
+
+        _feed = new MessageFeed(match, _claims, _observers) { Live = new LiveFeeds(status, new PlayersFeed(match, new PlayersFeedParts { Claims = _claims, Observers = _observers, Players = Players, Control = control, Time = options.Time, Clients = () => _roster?.Clients ?? [], Wake = () => _queue.TryPostNow(new FeedWake()) })) };
         var standIns = new StandIns.StandInSeats(new StandIns.StandInParts { Setup = options.StandIn, Match = match, Seating = _seating, Roster = roster, Keeper = _keeper, Consultations = _consultations, Claims = _claims, Commitments = () => _cycle!.Commitments });
         _pause = new Pausing.MatchPause(new Pausing.PauseParts { StandIns = standIns, Match = match, Seating = _seating, Claims = _claims, Control = control, Keeper = _keeper, Time = options.Time, Post = _queue.PostAsync });
         _cycle = new TurnCycle(new TurnCycleParts { StandIns = standIns, Pause = _pause, Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
@@ -370,6 +376,7 @@ public sealed class HostSession
 
                 SessionEvent next = await _queue.ReadAsync(stop.Token).ConfigureAwait(false);
                 await HandleAsync(next).ConfigureAwait(false);
+                _feed.FlushLive();
                 if (next is RequestReceived done)
                 {
                     done.Client.Handled(done);
@@ -377,6 +384,7 @@ public sealed class HostSession
             }
 
             _feed.Flush();
+            _feed.Live?.Final();
             _broadcast.SendEnd();
             GameLog.Info("Match ended on turn {0}", _match.State.TurnNumber);
             endedNormally = true;
@@ -438,6 +446,9 @@ public sealed class HostSession
             case ClientAttached attached:
                 _roster.Attach(attached.Client);
                 _requests.Clocks.SendCurrent(attached.Client);
+                break;
+            case FeedWake:
+                _feed.Live?.Woken();
                 break;
             case ClockElapsed elapsed:
                 _requests.Clocks.Take(elapsed);

@@ -74,6 +74,37 @@ internal sealed class MessageFeed(HostedMatch match, SeatClaims claims, Observer
     /// </remarks>
     public void Flush()
     {
+        FlushRecords();
+        FlushLive();
+    }
+
+    /// <summary>Sends the status of the commanders and the list of players, when they changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The two feeds that are sent on a change and on a timer, and not with each view.</para>
+    /// <para>When to use: After each event of the loop, and by <see cref="Flush"/>.</para>
+    /// <para>Expected outcome: Nothing when nothing changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void FlushLive() => Live?.Poll();
+
+    /// <summary>The feeds that are sent on a change and on a timer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session add the status and players feeds, which need more of the session than the others.</para>
+    /// <para>When to use: Set when the feed is made.</para>
+    /// <para>Expected outcome: Null in a feed that has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LiveFeeds? Live { get; init; }
+
+    /// <summary>Sends the messages, words, relations and statistics that a client has not had.</summary>
+    /// <remarks>
+    /// <para>Purpose: The part of <see cref="Flush"/> that follows the state of the match.</para>
+    /// <para>When to use: By <see cref="Flush"/> only.</para>
+    /// <para>Expected outcome: Each client has every record it may read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void FlushRecords()
+    {
         MatchState state = match.State;
         foreach ((SeatId seat, ClientConnection client) in claims.Holders.ToArray())
         {
@@ -107,6 +138,7 @@ internal sealed class MessageFeed(HostedMatch match, SeatClaims claims, Observer
         _words.Forget(client);
         _relations.Forget(client);
         _statistics.Forget(client);
+        Live?.Forget(client);
     }
 
     /// <summary>Sends one client its history or its new lines.</summary>
