@@ -118,6 +118,32 @@ public sealed class ExportedAiTurnTests
         Assert.Equal(before.Seats.Select(seat => seat.Memory), result.State.Seats.Select(seat => seat.Memory));
     }
 
+    /// <summary>Plays one exported turn of a match with battles from a state that the port made, and lists what differs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gathers the orders of each led seat from its kept plan, resolves the turn and compares, without reading the state before the turn from the file.</para>
+    /// <para>When to use: By the test that plays a match with battles on from its own states.</para>
+    /// <para>Expected outcome: The differences of tables and draws, and the turn's result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="start">The opening state.</param>
+    /// <param name="names">The seat names.</param>
+    /// <param name="step">The turn step.</param>
+    /// <param name="gather">The step that holds the orders.</param>
+    /// <param name="given">The state that the gather starts from, with the script's meeting already made.</param>
+    internal static (List<string> Differences, TurnResult Result, MatchState Before) PlayChained(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, MatchState given)
+    {
+        Dictionary<SeatId, OrderSet> humans = [];
+        UnitMove[] humanMoves = [.. gather.Json.GetProperty("humanMoves").EnumerateArray().Select(row => new UnitMove(CombatStates.Id(row[0]), HexCell.Parse(row[1].GetString() ?? string.Empty)))];
+        if (humanMoves.Length > 0)
+        {
+            humans[given.Seats.First(seat => seat.Kind == SeatKind.Human).Id] = new OrderSet { Moves = [.. humanMoves] };
+        }
+
+        string label = $"{step.Match} turn {step.Json.GetProperty("turn").GetInt32()}";
+        return PlayLed(map, start, names, step, gather, humans, new RememberingRandomSources(new SeededRandomSources()), label, given);
+    }
+
     /// <summary>Plays one exported turn and lists what differs.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the state before the turn, merges the complete orders of each AI seat with the standing orders of Neutral and the human seats, resolves the turn and compares.</para>
@@ -177,13 +203,13 @@ public sealed class ExportedAiTurnTests
     /// <param name="humans">The explicit orders of the human seats.</param>
     /// <param name="random">The random sources, which remember each draw.</param>
     /// <param name="label">The match and turn.</param>
-    private static (List<string> Differences, TurnResult Result, MatchState Before) PlayLed(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, Dictionary<SeatId, OrderSet> humans, RememberingRandomSources random, string label)
+    private static (List<string> Differences, TurnResult Result, MatchState Before) PlayLed(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, Dictionary<SeatId, OrderSet> humans, RememberingRandomSources random, string label, MatchState? given = null)
     {
         int turn = step.Json.GetProperty("turn").GetInt32();
         // The script of a match with battles moves units onto a hex after the commanders have planned, and takes their moves out of the plans, so the turn starts from the state after the gather.
         bool met = gather.Json.TryGetProperty("meet", out JsonElement meeting) && meeting.ValueKind == JsonValueKind.Object;
         HashSet<UnitId> kept = met ? [.. meeting.GetProperty("ids").EnumerateArray().Select(CombatStates.Id)] : [];
-        MatchState state = AiStates.Build(map, start, names, met ? gather.After : gather.Before);
+        MatchState state = given ?? AiStates.Build(map, start, names, met ? gather.After : gather.Before);
         Dictionary<SeatId, OrderSet> orders = new(humans);
         List<string> orderDifferences = [];
         foreach (JsonElement row in gather.Json.GetProperty("orders").EnumerateArray())
@@ -215,7 +241,7 @@ public sealed class ExportedAiTurnTests
         }
 
         bool talk = ExportedTalk.MatchNames.Contains(step.Match) || ExportedBattleMatch.MatchNames.Contains(step.Match);
-        if (talk)
+        if (talk && given is null)
         {
             state = AiDiplomacyStates.With(map, state, names, step.Before);
         }

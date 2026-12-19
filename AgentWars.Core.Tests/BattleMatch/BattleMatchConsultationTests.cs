@@ -103,6 +103,6 @@ public sealed class BattleMatchConsultationTests
     {
         MatchState state = BattleMatchStates.Build(replay.Map, replay.Start, replay.Match, step.Before);
         Battle battle = state.Battle ?? throw new InvalidDataException($"{replay.Name}: no open battle before a battle consultation.");
-        return await BattleConsultationReplayTests.ReplayAsync(replay, step, (state, battle), ExportedBattleMatch.Text, true);
+        return await BattleConsultationReplayTests.ReplayAsync(replay, step, (state, battle), ExportedBattleMatch.Text, (true, null));
     }
 }

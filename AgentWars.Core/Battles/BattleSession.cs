@@ -83,6 +83,8 @@ public static class BattleSession
         HashSet<UnitId> parents = [.. battle.SubUnits.Select(unit => unit.Id.Parent)];
         MatchState started = state with
         {
+            // The reference clears every tactical turn note when a battle starts, so a commander's strategy of an earlier battle is gone, and only the broadcasts stay.
+            Seats = [.. state.Seats.Select(seat => seat.Memory.BattleBeats.Any(entry => entry.Strategy is not null) ? seat with { Memory = seat.Memory with { BattleBeats = [.. seat.Memory.BattleBeats.Select(entry => entry with { Strategy = null }).Where(entry => entry.Propaganda.Length > 0)] } } : seat)],
             Battle = battle,
             BattlesThisTurn = state.BattlesThisTurn + 1,
             FoughtThisTurn = state.FoughtThisTurn.Union(new[] { battle.Parties.Lead, battle.Parties.Opposing }.Where(state.IsHuman).Select(owner => owner.Seat ?? default)),

@@ -278,6 +278,12 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         if (settled.Plan.Planning is { } planning)
         {
             match.Adopt(planning.PutInto(match.Map, match.State));
+
+            // The reference clears a seat's combat marks only when the consultation that the policy asked for after a beat succeeds, and not for the consultation of a planning beat.
+            if (settled.Plan.Outcome == ConsultOutcomeKind.Finished && _decided is { } decided && decided.Battle == settled.Battle && decided.Beat == settled.Beat && decided.Asked.Contains(settled.Seat))
+            {
+                match.Adopt(match.State.WithSeat(settled.Seat, own => own with { Memory = own.Memory with { CombatSinceConsultation = [] } }));
+            }
         }
 
         return settled.Plan.Orders ?? BeatOrders.None;

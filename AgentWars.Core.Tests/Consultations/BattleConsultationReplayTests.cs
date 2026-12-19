@@ -82,7 +82,7 @@ public sealed class BattleConsultationReplayTests
         MatchState state = AiStates.Build(map, start, names, step.Before);
         using JsonDocument snapshot = ReferenceBattleSnapshots.ToExported(step.Before.Of("game_config").First(row => AiStates.Text(row, "key") == "tactical_battle_snapshot_json_v1").GetProperty("value").GetString() ?? string.Empty);
         Battle battle = ExportedBattleSnapshots.WithOrigins(ExportedBattleSnapshots.Read(snapshot.RootElement, start, names), state, snapshot.RootElement, map);
-        return await ReplayAsync(new ReplayMatch(name, map, start, names, match), step, (state, battle), ExportedBattleAi.Text, false);
+        return await ReplayAsync(new ReplayMatch(name, map, start, names, match), step, (state, battle), ExportedBattleAi.Text, (false, null));
     }
 
     /// <summary>Replays one consultation from a state and the battle that was open before it.</summary>
@@ -96,9 +96,10 @@ public sealed class BattleConsultationReplayTests
     /// <param name="step">The recorded consultation.</param>
     /// <param name="before">The state before the consultation and the battle that was open.</param>
     /// <param name="text">Reads the text of an exported message.</param>
-    /// <param name="aimAgain">Whether a change of the seat's spared sides aims its kept plan again, as the host does after a battle answer.</param>
-    internal static async Task<List<string>> ReplayAsync(ReplayMatch replay, ExportedAiStep step, (MatchState State, Battle Battle) before, Func<JsonElement, string> text, bool aimAgain)
+    /// <param name="options">Whether a change of the seat's spared sides aims its kept plan again, as the host does after a battle answer, and what receives the state that the consultation leaves.</param>
+    internal static async Task<List<string>> ReplayAsync(ReplayMatch replay, ExportedAiStep step, (MatchState State, Battle Battle) before, Func<JsonElement, string> text, (bool AimAgain, Action<MatchState>? Capture) options)
     {
+        (bool aimAgain, Action<MatchState>? capture) = options;
         (string name, GameMap map, _, string[] names, ExportedAiMatch match) = replay;
         (MatchState state, Battle battle) = before;
         string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
@@ -137,6 +138,7 @@ public sealed class BattleConsultationReplayTests
         MatchState finished = aimAgain ? AimedAgain(replay, step, before.State, workspace.State, seat) : workspace.State;
         found.AddRange(AiComparison.Differences(label, map, finished, names, step.After, AiComparison.TalkTables));
 
+        capture?.Invoke(finished);
         return found;
     }
 

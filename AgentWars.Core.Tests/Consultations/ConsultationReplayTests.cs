@@ -99,7 +99,8 @@ public sealed partial class ConsultationReplayTests
     /// <param name="replay">The match: its name, map, opening state and seat names.</param>
     /// <param name="step">The exported consultation step.</param>
     /// <param name="kind">How the exported text is read, whether messages are on, and which tables are compared.</param>
-    internal static async Task<List<string>> ReplayAsync(ReplayMatch replay, ExportedAiStep step, ReplayKind kind)
+    /// <param name="capture">Receives the state that the consultation leaves, for a test that plays a match on from its own states.</param>
+    internal static async Task<List<string>> ReplayAsync(ReplayMatch replay, ExportedAiStep step, ReplayKind kind, Action<MatchState>? capture = null)
     {
         (string name, GameMap map, MatchState start, string[] names, _) = replay;
         int turn = step.Json.GetProperty("turn").GetInt32();
@@ -142,11 +143,18 @@ public sealed partial class ConsultationReplayTests
         if (result.Outcome is not null)
         {
             found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, kind.Tables));
+            capture?.Invoke(workspace.State);
         }
         else if (result.Kind == ConsultOutcomeKind.Failed)
         {
             // A failed call applies no answer and does not clear the combat marks that the event evaluation adds, so the evaluation runs first, as it does in the reference before it asks.
-            found.AddRange(AiComparison.Differences(label, map, EvaluatedBefore(replay, step, workspace.State, seat, flags), names, step.After, kind.Tables));
+            MatchState evaluated = EvaluatedBefore(replay, step, workspace.State, seat, flags);
+            found.AddRange(AiComparison.Differences(label, map, evaluated, names, step.After, kind.Tables));
+            capture?.Invoke(evaluated);
+        }
+        else
+        {
+            capture?.Invoke(workspace.State);
         }
 
         return found;

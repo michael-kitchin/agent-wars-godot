@@ -23,6 +23,17 @@ namespace AgentWars.Core.Tests.BattleMatch;
 /// </remarks>
 public sealed class BattleMatchBattleTests
 {
+    /// <summary>The state that a chained step starts from, and what receives the state that it leaves.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test play a match on from the port's own states, so a small error shows as it grows.</para>
+    /// <para>When to use: Pass one to a start, beat or end comparison, in place of the state that the file's tables describe.</para>
+    /// <para>Expected outcome: The comparison runs from <see cref="Before"/> and hands its result to <see cref="Capture"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Before">The state to start from.</param>
+    /// <param name="Capture">Receives the state that the step leaves.</param>
+    internal sealed record Chained(MatchState Before, Action<MatchState> Capture);
+
     private static readonly string[] AfterTables = [.. AiComparison.TurnTables, "ai_callbacks", "turn_notes", "ai_losses"];
 
     /// <summary>The starts.</summary>
@@ -130,12 +141,12 @@ public sealed class BattleMatchBattleTests
         return (compared, differences);
     }
 
-    private static List<string> StartDifferences(string name, ExportedAiMatch match, int index, GameMap map, MatchState start)
+    internal static List<string> StartDifferences(string name, ExportedAiMatch match, int index, GameMap map, MatchState start, Chained? chain = null)
     {
         ExportedAiStep step = match.Steps[index];
         string label = $"{name} start {step.Json.GetProperty("battle").GetString()}";
         string[] names = AiStates.NamesOf(match);
-        MatchState before = BattleMatchStates.Build(map, start, match, step.Before);
+        MatchState before = chain?.Before ?? BattleMatchStates.Build(map, start, match, step.Before);
         MatchState after = BattleMatchStates.Build(map, start, match, step.After);
         BattleStartResult started = BattleSession.Start(map, before, HexCell.Parse(step.Json.GetProperty("hex").GetString() ?? string.Empty), new SeededRandomSources(), false, new BattleId(step.Json.GetProperty("battle").GetString() ?? string.Empty));
         List<string> found = [];
@@ -158,18 +169,19 @@ public sealed class BattleMatchBattleTests
             found.Add($"{label}: the stash and baseline differ: port [{string.Join("; ", gotLines)}] reference [{string.Join("; ", wantLines)}]");
         }
 
+        chain?.Capture(started.State);
         found.AddRange(AiComparison.Differences(label, map, started.State, names, step.After, ["ai_callbacks", "units", "cargo"]));
         return found;
     }
 
-    private static List<string> BeatDifferences(string name, ExportedAiMatch match, int index, GameMap map, MatchState start)
+    internal static List<string> BeatDifferences(string name, ExportedAiMatch match, int index, GameMap map, MatchState start, Chained? chain = null)
     {
         ExportedAiStep step = match.Steps[index];
         JsonElement json = step.Json;
         string label = $"{name} {json.GetProperty("battle").GetString()} beat {json.GetProperty("beat").GetInt32()}";
         string[] names = AiStates.NamesOf(match);
         var random = new RememberingRandomSources(new SeededRandomSources());
-        (MatchState before, BeatAttempt attempt) = PlayBeat(match, index, map, start, names, random);
+        (MatchState before, BeatAttempt attempt) = PlayBeat(match, index, map, names, (random, chain?.Before ?? BattleMatchStates.Build(map, start, match, match.Steps[index].Before)));
         JsonElement facts = json.GetProperty("facts");
         List<string> found = [];
         if (facts.GetProperty("success").GetBoolean() != (attempt.Result is not null))
@@ -179,6 +191,7 @@ public sealed class BattleMatchBattleTests
 
         if (attempt.Result is not { } result)
         {
+            chain?.Capture(before);
             return found;
         }
 
@@ -235,28 +248,29 @@ public sealed class BattleMatchBattleTests
             found.Add($"{label}: the battle ends with {reason ?? "nothing"}, the reference with {facts.GetProperty("endReason").GetString() ?? "nothing"}");
         }
 
+        chain?.Capture(result.State with { Battle = result.Battle });
         found.AddRange(AiComparison.Differences(label, map, result.State, names, step.After, AfterTables));
         return found;
     }
 
-    private static List<string> EndDifferences(string name, ExportedAiMatch match, int index, GameMap map, MatchState start)
+    internal static List<string> EndDifferences(string name, ExportedAiMatch match, int index, GameMap map, MatchState start, Chained? chain = null)
     {
         ExportedAiStep step = match.Steps[index];
         string label = $"{name} {step.Json.GetProperty("battle").GetString()} end";
         string[] names = AiStates.NamesOf(match);
-        MatchState before = BattleMatchStates.Build(map, start, match, step.Before);
+        MatchState before = chain?.Before ?? BattleMatchStates.Build(map, start, match, step.Before);
         string battleId = step.Json.GetProperty("battle").GetString() ?? string.Empty;
         ImmutableArray<DestroyedBattleParent> played = [];
         for (int earlier = 0; earlier < index; earlier++)
         {
             if (match.Steps[earlier].Kind == "beat" && match.Steps[earlier].Json.GetProperty("battle").GetString() == battleId
-                && PlayBeat(match, earlier, map, start with { PreviousHexes = BattleMatchHistory.Of(name).Previous[earlier] }, names, new SeededRandomSources()).Attempt.Result is { } beat)
+                && chain is null && PlayBeat(match, earlier, map, names, (new SeededRandomSources(), BattleMatchStates.Build(map, start with { PreviousHexes = BattleMatchHistory.Of(name).Previous[earlier] }, match, match.Steps[earlier].Before))).Attempt.Result is { } beat)
             {
                 played = [.. played, .. beat.Battle.DestroyedParents.Where(parent => played.All(known => known.Id != parent.Id))];
             }
         }
 
-        before = before with { Battle = before.Battle is { } open ? open with { DestroyedParents = played } : null };
+        before = chain is null ? before with { Battle = before.Battle is { } open ? open with { DestroyedParents = played } : null } : before;
         BattleEndMode mode = step.Json.GetProperty("mode").GetString() switch
         {
             "human" => BattleEndMode.Human,
@@ -273,15 +287,16 @@ public sealed class BattleMatchBattleTests
             found.Add($"{label}: destroyed parents: port [{string.Join("; ", got.Except(wanted).Take(3))}] reference [{string.Join("; ", wanted.Except(got).Take(3))}]");
         }
 
+        chain?.Capture(ended.State);
         found.AddRange(AiComparison.Differences(label, map, ended.State, names, step.After, AfterTables));
         return found;
     }
 
-    private static (MatchState Before, BeatAttempt Attempt) PlayBeat(ExportedAiMatch match, int index, GameMap map, MatchState start, string[] names, IRandomSources random)
+    private static (MatchState Before, BeatAttempt Attempt) PlayBeat(ExportedAiMatch match, int index, GameMap map, string[] names, (IRandomSources Random, MatchState Before) given)
     {
         ExportedAiStep step = match.Steps[index];
         JsonElement json = step.Json;
-        MatchState before = BattleMatchStates.Build(map, start, match, step.Before);
+        (IRandomSources random, MatchState before) = given;
         Battle battle = before.Battle ?? throw new InvalidDataException($"No open battle at step {index}.");
         List<(SeatId Seat, BeatOrders Orders)> plans = [.. json.GetProperty("drafts").EnumerateArray().Select(draft => (SeatOf(before, names, draft.GetProperty("seat").GetString()), ExportedBeatOrders.Read(draft.GetProperty("plan"))))];
         if (json.GetProperty("human").ValueKind == JsonValueKind.Object)
