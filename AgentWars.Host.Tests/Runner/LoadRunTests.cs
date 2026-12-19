@@ -183,7 +183,7 @@ public sealed class LoadRunTests : IDisposable
         using var folder = new TemporaryFolder();
         string other = Path.Combine(folder.Path, "private-marker-77c1.txt");
         await File.WriteAllTextAsync(other, "not a database", TestContext.Current.CancellationToken);
-        RunnerOptions options = new() { Mode = RunnerMode.Local, Seats = [], Turns = 1, Seed = 1, MatchesFolder = folder.Path, LogLevel = LogLevel.Trace, Load = new LoadOptions(other, [], [], ImmutableDictionary<string, string>.Empty) };
+        RunnerOptions options = new() { Mode = RunnerMode.Local, Seats = [], Turns = 1, Seed = 1, MatchesFolder = folder.Path, LogLevel = LogLevel.Trace, Load = new LoadOptions(other, [], [], ImmutableDictionary<string, string>.Empty), EnvironmentReader = _ => null };
 
         LoadRefusedException refused = await Assert.ThrowsAsync<LoadRefusedException>(() => MatchRunner.RunAsync(options, TestContext.Current.CancellationToken));
 
