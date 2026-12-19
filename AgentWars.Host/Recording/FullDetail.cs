@@ -14,14 +14,29 @@ internal sealed class FullDetail
 {
     /// <summary>Makes the recording sources.</summary>
     /// <remarks>
-    /// <para>Purpose: Only <see cref="When"/> makes the choice, so it is always logged.</para>
-    /// <para>When to use: By <see cref="When"/>.</para>
-    /// <para>Expected outcome: Sources that give the numbers of a seeded source.</para>
+    /// <para>Purpose: Only <see cref="When"/> and <see cref="Over"/> make the choice.</para>
+    /// <para>When to use: By <see cref="When"/> and <see cref="Over"/>.</para>
+    /// <para>Expected outcome: Sources that give the numbers of the inner sources and keep them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private FullDetail()
+    /// <param name="inner">The sources that give the numbers.</param>
+    private FullDetail(IRandomSources inner)
     {
-        Sources = new RecordingRandomSources(new SeededRandomSources());
+        Sources = new RecordingRandomSources(inner);
+    }
+
+    /// <summary>Makes the choice over sources that are not the seeded ones.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test keep the draws of a run whose unseeded purposes take their numbers from a log.</para>
+    /// <para>When to use: Only in tests. The host's entry points use <see cref="When"/>.</para>
+    /// <para>Expected outcome: A choice that records the draws of the inner sources. It logs nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="inner">The sources that give the numbers.</param>
+    internal static FullDetail Over(IRandomSources inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        return new FullDetail(inner);
     }
 
     /// <summary>The random sources that keep their draws.</summary>
@@ -49,7 +64,7 @@ internal sealed class FullDetail
         }
 
         GameLog.Info("Full detail is on: this match file will hold every prompt, reply and random draw");
-        return new FullDetail();
+        return new FullDetail(new SeededRandomSources());
     }
 
     /// <summary>Gives the sources that the match should draw from.</summary>
