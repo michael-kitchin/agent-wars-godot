@@ -136,7 +136,7 @@ public sealed class ConsultEventsTests
     /// <param name="FailedCalls">How many of them had a failed call.</param>
     /// <param name="Evaluations">How many evaluations of talk steps were compared.</param>
     /// <param name="Differences">The differences found.</param>
-    private sealed record EventsRun(int Consultations, int FailedCalls, int Evaluations, List<string> Differences);
+    internal sealed record EventsRun(int Consultations, int FailedCalls, int Evaluations, List<string> Differences, int InBattle = 0, int BattleTalks = 0);
 
     /// <summary>What a run over an export remembers from one step to the next.</summary>
     /// <remarks>
@@ -185,15 +185,17 @@ public sealed class ConsultEventsTests
     /// <param name="names">The names of the exported matches.</param>
     /// <param name="load">Reads one exported match.</param>
     /// <param name="messages">Whether the talk stage is on in these matches.</param>
-    private static EventsRun Run(IEnumerable<string> names, Func<string, ExportedAiMatch> load, bool messages)
+    internal static EventsRun Run(IEnumerable<string> names, Func<string, ExportedAiMatch> load, bool messages, bool withBattles = false)
     {
         List<string> differences = [];
         int consultations = 0;
         int failedCalls = 0;
         int evaluations = 0;
+        int inBattle = 0;
+        int battleTalks = 0;
         foreach (string name in names)
         {
-            ReplayMatch replay = ReplayMatch.Of(load(name));
+            ReplayMatch replay = ReplayMatch.Of(load(name), withBattles);
             var memory = new EventsMemory();
             foreach (ExportedAiStep step in replay.Match.Steps)
             {
@@ -201,11 +203,21 @@ public sealed class ConsultEventsTests
                 {
                     memory.Facts = step.Json.GetProperty("facts");
                 }
+                else if (step.Kind == "consult" && withBattles && step.Json.TryGetProperty("beat", out _))
+                {
+                    // A consultation inside a battle has no triggers to evaluate: the seat is asked at every beat, and BattleMatchConsultationTests replays it.
+                    inBattle++;
+                }
                 else if (step.Kind == "consult")
                 {
                     consultations++;
                     failedCalls += ConsultationReplayTests.FailedCall(step) ? 1 : 0;
                     CheckConsultation(replay, step, memory, messages, differences);
+                }
+                else if (step.Kind == "talk" && !step.Json.TryGetProperty("evaluations", out _))
+                {
+                    // A talk inside a battle evaluates no trigger, and BattleMatchPromptTests compares what it says.
+                    battleTalks++;
                 }
                 else if (step.Kind == "talk")
                 {
@@ -214,7 +226,7 @@ public sealed class ConsultEventsTests
             }
         }
 
-        return new EventsRun(consultations, failedCalls, evaluations, differences);
+        return new EventsRun(consultations, failedCalls, evaluations, differences, inBattle, battleTalks);
     }
 
     /// <summary>Evaluates the events of one exported consultation and compares the decision with the export.</summary>
@@ -234,7 +246,7 @@ public sealed class ConsultEventsTests
         (JsonElement? facts, Dictionary<SeatId, AttackMix> mixes, Dictionary<SeatId, ConsultDecision> evaluated) = (memory.Facts, memory.Mixes, memory.Evaluated);
         string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
         int turn = step.Json.GetProperty("turn").GetInt32();
-        MatchState state = AiStates.Build(replay.Map, replay.Start, replay.Names, step.Before);
+        MatchState state = replay.StateOf(step.Before);
         SeatId seat = state.Seats[Array.IndexOf(replay.Names, seatName)].Id;
         state = WithMix(state, seat, mixes);
         var settings = new ConsultSettings(
@@ -299,7 +311,7 @@ public sealed class ConsultEventsTests
     private static int CheckEvaluations(ReplayMatch replay, ExportedAiStep step, EventsMemory memory, List<string> differences)
     {
         (JsonElement? facts, Dictionary<SeatId, AttackMix> mixes) = (memory.Facts, memory.Mixes);
-        MatchState state = AiStates.Build(replay.Map, replay.Start, replay.Names, step.Before);
+        MatchState state = replay.StateOf(step.Before);
         int turn = state.TurnNumber;
         int compared = 0;
         foreach (JsonElement evaluation in step.Json.GetProperty("evaluations").EnumerateArray())
