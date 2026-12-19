@@ -32,7 +32,7 @@ internal static class StatisticsVisibility
             return state.Statistics;
         }
 
-        HashSet<SeatId> visible = [.. state.Seats.Where(seat => seat.Kind == SeatKind.Ai || seat.Id == own).Select(seat => seat.Id)];
+        HashSet<SeatId> visible = [.. state.Seats.Where(seat => !seat.CountsAsHuman || seat.Id == own).Select(seat => seat.Id)];
         return new StatisticsHistory
         {
             Sides = [.. state.Statistics.Sides.Where(row => visible.Contains(row.Seat))],

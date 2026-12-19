@@ -14,7 +14,8 @@ namespace AgentWars.Host.Sessions;
 /// <param name="observers">The observing clients.</param>
 /// <param name="feed">What each client has been sent of the messages.</param>
 /// <param name="cycle">Sends the views that follow a change of seats.</param>
-internal sealed class ClientRoster(SeatClaims claims, Observers observers, MessageFeed feed, TurnCycle cycle)
+/// <param name="standIns">The seats that the stand-in commander plays, which a returning player takes back.</param>
+internal sealed class ClientRoster(SeatClaims claims, Observers observers, MessageFeed feed, TurnCycle cycle, StandIns.StandInSeats standIns)
 {
     /// <summary>The attached clients.</summary>
     /// <remarks>
@@ -50,6 +51,7 @@ internal sealed class ClientRoster(SeatClaims claims, Observers observers, Messa
             previous.Retire(new Goodbye(GoodbyeReason.Replaced));
         }
 
+        standIns.Returned(returned.Seat);
         GameLog.Info("{0} is held again by its returning player", returned.Seat);
         cycle.SendViews();
     }

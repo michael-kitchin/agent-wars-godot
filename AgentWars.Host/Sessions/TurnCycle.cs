@@ -75,6 +75,15 @@ internal sealed class TurnCycleParts
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required Pausing.MatchPause Pause { get; init; }
+
+    /// <summary>The seats that the stand-in commander plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stand-in takes over just before the consultations of a turn start.</para>
+    /// <para>When to use: By the cycle when it starts a turn's consultations.</para>
+    /// <para>Expected outcome: The session's stand-in seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required StandIns.StandInSeats StandIns { get; init; }
 }
 
 /// <summary>The turn's readiness rules and its resolution.</summary>
@@ -145,7 +154,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Expected outcome: True when some human seat has not been knocked out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool AnyHumanPlays() => parts.Seats.Seats.Any(seat => seat.Kind == SeatKind.Human && parts.Match.IsActive(seat.Id));
+    public bool AnyHumanPlays() => parts.Seating.Humans.Any(seat => parts.Match.IsActive(seat.Id));
 
     /// <summary>Resolves the turn and starts the next one.</summary>
     /// <remarks>
@@ -372,7 +381,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="settled">The event.</param>
     public void BattleConsulted(BattleConsultationSettled settled)
     {
-        if (parts.Battling.Take(settled) is { } orders)
+        if (parts.Battling.Take(settled) is { } orders && IsAi(settled.Seat))
         {
             parts.Match.Battles.CommitBeat(settled.Seat, orders);
             SendViews();
@@ -528,6 +537,9 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     private void BeginConsultations(CancellationToken stop)
     {
         _stop = stop;
+
+        // A stand-in that was chosen for a dropped player takes the seat here, after the person's orders for the last turn were resolved.
+        parts.StandIns.Apply();
         parts.Keeper.BeginPlanning();
         parts.Consultations.Start(parts.Seats, stop);
     }

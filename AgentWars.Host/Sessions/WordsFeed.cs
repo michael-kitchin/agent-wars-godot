@@ -41,7 +41,7 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     private readonly Dictionary<ClientConnection, Dictionary<(SeatId From, int Turn), CommanderWords>> _sent = [];
 
     /// <summary>The lines last read from each commander's memory, kept with that memory so they are read again only when it changes.</summary>
-    private readonly Dictionary<SeatId, (CommanderMemory Memory, ImmutableArray<CommanderWords> Lines)> _read = [];
+    private readonly Dictionary<SeatId, (CommanderMemory Memory, bool Hidden, ImmutableArray<CommanderWords> Lines)> _read = [];
 
     /// <summary>Sends each client what it has not had.</summary>
     /// <remarks>
@@ -82,11 +82,12 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     private ImmutableArray<CommanderWords> Read(MatchState state)
     {
         ImmutableArray<CommanderWords>.Builder lines = ImmutableArray.CreateBuilder<CommanderWords>();
-        foreach (MatchSeat seat in state.Seats.Where(candidate => candidate.Kind == SeatKind.Ai))
+        foreach (MatchSeat seat in state.Seats)
         {
-            if (!_read.TryGetValue(seat.Id, out (CommanderMemory Memory, ImmutableArray<CommanderWords> Lines) known) || !ReferenceEquals(known.Memory, seat.Memory))
+            bool hidden = StandIns.StandInPrivacy.Hides(state, seat);
+            if (!_read.TryGetValue(seat.Id, out (CommanderMemory Memory, bool Hidden, ImmutableArray<CommanderWords> Lines) known) || !ReferenceEquals(known.Memory, seat.Memory) || known.Hidden != hidden)
             {
-                known = (seat.Memory, Lines(seat));
+                known = (seat.Memory, hidden, Lines(seat, hidden));
                 _read[seat.Id] = known;
             }
 
@@ -104,11 +105,12 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The commander's seat.</param>
+    /// <param name="hidden">Whether the seat belongs to a person, so that its strategy notes stay unread until the match ends.</param>
     /// <returns>The lines.</returns>
-    private static ImmutableArray<CommanderWords> Lines(MatchSeat seat)
+    private static ImmutableArray<CommanderWords> Lines(MatchSeat seat, bool hidden)
     {
         Dictionary<int, string> strategies = [];
-        foreach (TurnNote note in seat.Memory.TurnNotes.Where(candidate => !string.IsNullOrWhiteSpace(candidate.StrategyText)))
+        foreach (TurnNote note in seat.Memory.TurnNotes.Where(candidate => !hidden && !string.IsNullOrWhiteSpace(candidate.StrategyText)))
         {
             strategies[note.TurnNumber] = note.StrategyText!;
         }

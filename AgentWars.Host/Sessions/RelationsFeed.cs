@@ -38,7 +38,7 @@ internal sealed class RelationsFeed(HostedMatch match, SeatClaims claims, Observ
     /// </remarks>
     public void Flush()
     {
-        RelationsHistory current = match.State.Relations;
+        RelationsHistory current = Visible();
         HashSet<ClientConnection> clients = [.. claims.Holders.Select(holder => holder.Value), .. observers.Watching.Select(entry => entry.Client)];
         foreach (ClientConnection client in clients)
         {
@@ -69,6 +69,31 @@ internal sealed class RelationsFeed(HostedMatch match, SeatClaims claims, Observ
     /// </remarks>
     /// <param name="client">The client that left.</param>
     public void Forget(ClientConnection client) => _sent.Remove(client);
+
+    /// <summary>The history that was read last, and what it came from, so that an unchanged state gives the same object.</summary>
+    private (RelationsHistory Whole, bool Ended, int Hidden, RelationsHistory Shown)? _shown;
+
+    /// <summary>Reads the history that clients may see now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves out what the stand-in commander recorded for a person until the match has ended, and keeps the same object while nothing changed, so that the feed can skip its comparison.</para>
+    /// <para>When to use: At each flush.</para>
+    /// <para>Expected outcome: The visible history.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private RelationsHistory Visible()
+    {
+        AgentWars.Core.State.MatchState state = match.State;
+        bool ended = state.Phase == AgentWars.Core.State.MatchPhase.Ended;
+        int hidden = state.Seats.Count(seat => StandIns.StandInPrivacy.Hides(state, seat));
+        if (_shown is { } known && ReferenceEquals(known.Whole, state.Relations) && known.Ended == ended && known.Hidden == hidden)
+        {
+            return known.Shown;
+        }
+
+        RelationsHistory shown = StandIns.StandInPrivacy.Visible(state, state.Relations);
+        _shown = (state.Relations, ended, hidden, shown);
+        return shown;
+    }
 
     /// <summary>Finds the records that are new or changed.</summary>
     /// <remarks>

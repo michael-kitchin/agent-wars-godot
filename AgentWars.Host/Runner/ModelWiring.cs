@@ -113,7 +113,7 @@ internal sealed class ModelWiring : IDisposable
         if (!ai.UsesModel || options.AiKey is not { } key)
         {
             ApplyDoctrines(seats, ai, doctrines, led);
-            return new ModelWiring(null, led, [.. doctrines], setups, board);
+            return new ModelWiring(await StandInClientAsync(options.StandInKey, options.ModelServiceAddress, cancellationToken).ConfigureAwait(false), led, [.. doctrines], setups, board);
         }
 
         var client = new OpenRouterClient(options.ModelServiceAddress);
@@ -155,7 +155,7 @@ internal sealed class ModelWiring : IDisposable
     /// <param name="mode">When the models are consulted.</param>
     /// <param name="address">The model service's address, or null for the real one.</param>
     /// <param name="cancellationToken">Cancels the model list's load.</param>
-    public static async Task<ModelWiring> CreateLoadedAsync(IReadOnlyDictionary<SeatId, CommanderSetup> setups, ConsultMode mode, Uri? address, CancellationToken cancellationToken)
+    public static async Task<ModelWiring> CreateLoadedAsync(IReadOnlyDictionary<SeatId, CommanderSetup> setups, ConsultMode mode, Uri? address, CancellationToken cancellationToken, ApiKey? standInKey = null)
     {
         ArgumentNullException.ThrowIfNull(setups);
         var board = new CommanderStatusBoard(null, TimeProvider.System);
@@ -163,7 +163,7 @@ internal sealed class ModelWiring : IDisposable
         KeyValuePair<SeatId, CommanderSetup>[] able = [.. setups.Where(pair => pair.Value.CanPlan)];
         if (able.Length == 0)
         {
-            return new ModelWiring(null, led, [], setups, board);
+            return new ModelWiring(await StandInClientAsync(standInKey, address, cancellationToken).ConfigureAwait(false), led, [], setups, board);
         }
 
         var client = new OpenRouterClient(address);
@@ -191,6 +191,36 @@ internal sealed class ModelWiring : IDisposable
     /// <para>Expected outcome: No more calls can be made. Does nothing when there is no client.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>Makes the model client that only the stand-in commander needs, when a stand-in model is named.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no AI seat led by a model, the stand-in still needs a client to call its model.</para>
+    /// <para>When to use: When no seat is led by a model at the start.</para>
+    /// <para>Expected outcome: Null when there is no stand-in key, otherwise a client whose model list was asked for with that key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="key">The stand-in's key, or null.</param>
+    /// <param name="address">The address of a model server for a test, or null.</param>
+    /// <param name="cancellationToken">Cancels the request for the model list.</param>
+    private static async Task<OpenRouterClient?> StandInClientAsync(ApiKey? key, Uri? address, CancellationToken cancellationToken)
+    {
+        if (key is null)
+        {
+            return null;
+        }
+
+        var client = new OpenRouterClient(address);
+        try
+        {
+            await LoadModelsAsync(client, key, cancellationToken).ConfigureAwait(false);
+            return client;
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
     public void Dispose() => _client?.Dispose();
 
     /// <summary>Loads the model list.</summary>

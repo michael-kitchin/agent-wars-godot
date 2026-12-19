@@ -87,4 +87,13 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public System.Collections.Immutable.ImmutableArray<AgentWars.Core.Seats.SeatId> HandedSeats { get; init; } = [];
+
+    /// <summary>How the stand-in commander is set up, or null when none is.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host answer "stand-in" for a player who dropped. Without it the answer is refused and nothing else's key stands in.</para>
+    /// <para>When to use: Set by the host program when it is given the stand-in options.</para>
+    /// <para>Expected outcome: Null by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Host.Sessions.StandIns.StandInSetup? StandIn { get; init; }
 }

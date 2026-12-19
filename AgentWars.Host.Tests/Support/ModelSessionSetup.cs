@@ -137,4 +137,13 @@ internal sealed record ModelSessionSetup
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlyDictionary<AgentWars.Core.Seats.SeatId, AgentWars.Host.Commanders.CommanderSetup>? Setups { get; init; }
+
+    /// <summary>How the stand-in commander is set up, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test answer "stand-in" for a player who dropped.</para>
+    /// <para>When to use: Set by the tests of the stand-in commander.</para>
+    /// <para>Expected outcome: Null by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Host.Sessions.StandIns.StandInSetup? StandIn { get; init; }
 }

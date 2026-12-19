@@ -63,7 +63,7 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
     /// <para>Expected outcome: True when no active human seat is still waiting for its first client. Nothing differs in a new match, where no seat is out before the first turn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool EveryHumanSeatWasClaimed => Roster.Seats.Where(seat => seat.Kind == SeatKind.Human && (isActive?.Invoke(seat.Id) ?? true)).All(seat => _everClaimed.Contains(seat.Id));
+    public bool EveryHumanSeatWasClaimed => seating.Humans.Where(seat => isActive?.Invoke(seat.Id) ?? true).All(seat => _everClaimed.Contains(seat.Id));
 
     /// <summary>Whether any seat has been claimed since the session began.</summary>
     /// <remarks>
@@ -114,7 +114,7 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
         {
             case null:
                 return RejectionReason.UnknownSeat;
-            case { Kind: not SeatKind.Human }:
+            case { } row when !seating.CountsAsHuman(row):
                 return RejectionReason.SeatNotHuman;
         }
 
@@ -155,7 +155,7 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
             return null;
         }
 
-        if (Roster.Find(seat) is not { Kind: SeatKind.Human })
+        if (Roster.Find(seat) is not { } row || !seating.CountsAsHuman(row))
         {
             players.EndToken(player);
             return null;
@@ -241,6 +241,20 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
         return seat.Kind == SeatKind.Human && !_holders.ContainsKey(seat.Id);
     }
 
+    /// <summary>Tells whether the player of a seat is away, also when the stand-in commander plays the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pause asks whose seat it is: a seat that the stand-in plays has no client and still belongs to a person. <see cref="IsVacant"/> stays false for it, so that the turn waits for the stand-in's plan.</para>
+    /// <para>When to use: By the pause.</para>
+    /// <para>Expected outcome: True for a human seat or a stand-in seat that no client holds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public bool IsAway(Seat seat)
+    {
+        GameLog.Trace("Checking whether the player of {0} is away", seat.Id);
+        return seating.CountsAsHuman(seat) && !_holders.ContainsKey(seat.Id);
+    }
+
     /// <summary>Tells whether a battle waits for one of its human parties to come back.</summary>
     /// <remarks>
     /// <para>Purpose: A battle with a human party pauses while every human party's seat is vacant, so that a player who dropped can reclaim the seat and carry on. A vacant party beside a seated human party misses its beats instead.</para>
@@ -273,7 +287,7 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
     public ImmutableArray<SeatStatus> Statuses(TurnCommitments commitments, Battle? battle = null)
     {
         GameLog.Trace("Listing the status of every seat");
-        return [.. Roster.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, PhaseOf(seat, commitments, battle)))];
+        return [.. Roster.Seats.Select(seat => new SeatStatus(seat.Id, seating.CountsAsHuman(seat) ? SeatKind.Human : SeatKind.Ai, seat.Nickname, PhaseOf(seat, commitments, battle)) { IsStandIn = seating.IsStandIn(seat.Id) })];
     }
 
     /// <summary>Finds the public phase of one seat.</summary>

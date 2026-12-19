@@ -227,7 +227,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool AllAi(Battle battle) =>
-        new[] { battle.Parties.Lead, battle.Parties.Opposing }.All(owner => owner.Seat is { } seat && match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Ai));
+        new[] { battle.Parties.Lead, battle.Parties.Opposing }.All(owner => owner.Seat is { } seat && match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Ai && !row.IsStandIn));
 
     /// <summary>Checks that a seat is a party to the open battle and that its request names the open beat.</summary>
     /// <remarks>

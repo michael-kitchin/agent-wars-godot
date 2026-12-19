@@ -194,7 +194,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// </remarks>
     /// <param name="viewAs">The seat the observer views as, or null for the whole match.</param>
     private System.Collections.Immutable.ImmutableArray<AgentWars.Core.Recordings.SightBeam> SightsFor(SeatId? viewAs) =>
-        match.State.Seats.Any(seat => seat.Kind == SeatKind.Human && seat.IsActive) ? [] : [.. match.LastSights.Where(beam => viewAs is null || beam.Seat == viewAs)];
+        match.State.Seats.Any(seat => seat.CountsAsHuman && seat.IsActive) ? [] : [.. match.LastSights.Where(beam => viewAs is null || beam.Seat == viewAs)];
 
     /// <summary>Sends the end of the match to each client.</summary>
     /// <remarks>

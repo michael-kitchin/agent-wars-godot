@@ -133,7 +133,7 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
     {
         ArgumentNullException.ThrowIfNull(settled);
         GameLog.Debug("Committing the plan of {0} for turn {1}", settled.Seat, settled.TurnNumber);
-        if (settled.TurnNumber != match.State.TurnNumber || !match.IsActive(settled.Seat) || commitments.HasCommitted(settled.Seat))
+        if (settled.TurnNumber != match.State.TurnNumber || !match.IsActive(settled.Seat) || commitments.HasCommitted(settled.Seat) || !match.State.Seats.Any(row => row.Id == settled.Seat && row.Kind == SeatKind.Ai))
         {
             GameLog.Trace("Ignored a late plan of {0} for turn {1}", settled.Seat, settled.TurnNumber);
             return;

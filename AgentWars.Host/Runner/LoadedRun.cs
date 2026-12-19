@@ -64,7 +64,7 @@ internal static class LoadedRun
                 .Where(seat => seat.Kind == SeatKind.Ai && seat.Commander?.ModelId is not null)
                 .ToDictionary(seat => seat.Id, seat => new CommanderSetup(key, seat.Commander!.ModelId, seat.Commander.Effort, seat.Commander.Sort));
             LogSeats(state, ai, key is not null, keyProblem);
-            ModelWiring wiring = await ModelWiring.CreateLoadedAsync(setups, ai.Consult, options.ModelServiceAddress, cancellationToken).ConfigureAwait(false);
+            ModelWiring wiring = await ModelWiring.CreateLoadedAsync(setups, ai.Consult, options.ModelServiceAddress, cancellationToken, options.StandInKey).ConfigureAwait(false);
             try
             {
                 AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(options.FullDetail);
@@ -72,7 +72,7 @@ internal static class LoadedRun
                 SeatId? host = state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive)?.Id;
                 var commanders = new CommanderOptions { Calls = wiring.Calls, Setups = wiring.Setups, Board = wiring.Board };
                 int limit = state.TurnNumber + options.Turns - 1;
-                var session = new HostSession(seats, new SessionOptions(limit, wiring.Led) { HostSeat = host, Commanders = commanders, IsLoaded = true, HandedSeats = opened.Handed, Detail = detail }, MatchRunner.CreateCommanderPool(), match, opened.Database);
+                var session = new HostSession(seats, new SessionOptions(limit, wiring.Led) { HostSeat = host, Commanders = commanders, StandIn = options.StandIn.SetupFor(options.StandInKey), IsLoaded = true, HandedSeats = opened.Handed, Detail = detail }, MatchRunner.CreateCommanderPool(), match, opened.Database);
                 GameLog.Info("Loaded the match at turn {0}", state.TurnNumber);
                 GameLog.Info("Match database: {0}", opened.Database.FilePath);
                 return new LoadedParts(opened, seats, wiring, session, match);

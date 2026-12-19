@@ -150,7 +150,7 @@ internal sealed class MatchPause(PauseParts parts)
     {
         DateTimeOffset now = parts.Time.GetUtcNow();
         MatchState state = parts.Match.State;
-        Seat[] humans = [.. parts.Seating.Current.Seats.Where(seat => seat.Kind == SeatKind.Human)];
+        Seat[] humans = [.. parts.Seating.Humans];
         Refresh(humans, now);
         bool ask = state.Settings.Humans.PlayerDrops == PlayerDrops.AskHost;
         List<SeatId> waiting = [];
@@ -169,7 +169,7 @@ internal sealed class MatchPause(PauseParts parts)
             }
         }
 
-        ImmutableArray<SeatId> battleSeats = BattleSeats(humans);
+        ImmutableArray<SeatId> battleSeats = BattleSeats([.. humans.Where(seat => seat.Kind == SeatKind.Human)]);
         questions.AddRange(battleSeats.Where(seat => _dropped.ContainsKey(seat) && AnswerOf(seat) is null && !questions.Contains(seat)));
         bool left = LeaveBattle(battleSeats);
         bool nobody = NobodyConnected(humans);
@@ -231,14 +231,19 @@ internal sealed class MatchPause(PauseParts parts)
     /// <param name="request">The request.</param>
     private RequestRejected? Answer(AnswerDropRequest request)
     {
-        if (request.Answer == DropAnswer.StandIn)
+        if (request.Answer == DropAnswer.StandIn && !parts.StandIns.IsSetUp)
         {
             return new RequestRejected(RejectionReason.NoStandIn, "No stand-in commander is set up.");
         }
 
-        if (!_dropped.ContainsKey(request.Seat))
+        if (!_dropped.ContainsKey(request.Seat) || parts.Seating.IsStandIn(request.Seat))
         {
             return new RequestRejected(RejectionReason.NoQuestion, $"Nothing waits for {request.Seat}.");
+        }
+
+        if (request.Answer == DropAnswer.StandIn && parts.StandIns.Choose(request.Seat) is { } refused)
+        {
+            return refused;
         }
 
         _answers[request.Seat] = request.Answer;
@@ -256,7 +261,7 @@ internal sealed class MatchPause(PauseParts parts)
     /// <param name="request">The request.</param>
     private RequestRejected? Switch(WaitForPlayerRequest request)
     {
-        if (parts.Seating.Current.Find(request.Seat) is not { Kind: SeatKind.Human } || !parts.Match.IsActive(request.Seat))
+        if (parts.Seating.Current.Find(request.Seat) is not { } row || !parts.Seating.CountsAsHuman(row) || !parts.Match.IsActive(request.Seat))
         {
             return new RequestRejected(RejectionReason.NoQuestion, $"{request.Seat} is not a seat that a player holds.");
         }
@@ -318,7 +323,7 @@ internal sealed class MatchPause(PauseParts parts)
         foreach (Seat seat in humans)
         {
             bool active = parts.Match.IsActive(seat.Id);
-            if (!parts.Claims.IsVacant(seat) || !active)
+            if (!parts.Claims.IsAway(seat) || !active)
             {
                 _answers.Remove(seat.Id);
                 _opened.Remove(seat.Id);
@@ -403,7 +408,7 @@ internal sealed class MatchPause(PauseParts parts)
             return false;
         }
 
-        return parts.Match.State.Settings.Humans.PauseOnDisconnect == PauseOnDisconnect.AnyMatch || parts.Seating.Current.Seats.All(seat => seat.Kind == SeatKind.Human);
+        return parts.Match.State.Settings.Humans.PauseOnDisconnect == PauseOnDisconnect.AnyMatch || parts.Seating.Current.Seats.All(parts.Seating.CountsAsHuman);
     }
 
     /// <summary>Starts the two minutes again when a new question opened, and stops them when none is open.</summary>

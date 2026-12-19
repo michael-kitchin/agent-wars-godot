@@ -58,7 +58,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <param name="seatCode">One letter for each seat, as <see cref="SessionTestHarness"/> reads it. A match without a human seat waits for an observer, as the client's own matches do.</param>
     /// <param name="calls">The fake service that answers the model.</param>
     /// <param name="setup">What differs from the usual session, or none to keep the defaults.</param>
-    public ModelSessionHarness(GameMap map, string seatCode, FakeModelCalls calls, ModelSessionSetup? setup = null)
+    public ModelSessionHarness(GameMap map, string seatCode, AgentWars.Core.Consultations.IModelCalls calls, ModelSessionSetup? setup = null)
     {
         ModelSessionSetup chosen = setup ?? new ModelSessionSetup();
         _topology = chosen.Topology ?? new InProcessTopology();
@@ -72,7 +72,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && (chosen.LedSeats is null || chosen.LedSeats.Contains(seat.Id.Number)))
             .ToDictionary(seat => seat.Id, seat => new ModelSeat(new ModelCommander(calls, model, settings, null, board is null ? null : new AgentWars.Host.Commanders.SeatWatcher(seat.Id, board)), chosen.Mode));
         var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
-        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, chosen.WaitsForObserver ?? Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Detail = chosen.Detail, Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Calls = calls, PlanningOn = chosen.PlanningOn, Board = board, Setups = chosen.Setups } }, pool, Match, Store);
+        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, chosen.WaitsForObserver ?? Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { StandIn = chosen.StandIn, Detail = chosen.Detail, Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Mode = chosen.Mode, Calls = calls, PlanningOn = chosen.PlanningOn, Board = board, Setups = chosen.Setups } }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));

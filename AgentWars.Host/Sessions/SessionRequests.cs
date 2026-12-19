@@ -68,6 +68,15 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// </remarks>
     public required Pausing.MatchPause Pause { get; init; }
 
+    /// <summary>The seats that the stand-in commander plays, which a claim takes back.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player who claims the seat of a stand-in gets it back at once.</para>
+    /// <para>When to use: By the claim request.</para>
+    /// <para>Expected outcome: The session's stand-in seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required StandIns.StandInSeats StandIns { get; init; }
+
     /// <summary>Answers observer requests.</summary>
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
@@ -121,7 +130,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (ReleaseSeatRequest release, var held) => Players.Release(client, held, release),
             (RemovePlayerRequest remove, var held) => Players.Remove(client, held, remove),
             (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
-            (ClaimSeatRequest claim, _) => claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
+            (ClaimSeatRequest claim, _) => Claim(client, claim),
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
             (UnreadyRequest or StartBattleRequest, _) when Clocks.TurnTimeIsUp => HostClocks.TimeIsUpRefusal(),
             (BeatUnreadyRequest, _) when Clocks.BeatTimeIsUp => HostClocks.TimeIsUpRefusal(),
@@ -165,6 +174,26 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         {
             Clocks.SendCurrent(client);
         }
+    }
+
+    /// <summary>Seats a client, and takes the seat back from the stand-in commander when it played it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place where a claim changes who plays a seat.</para>
+    /// <para>When to use: For a <see cref="ClaimSeatRequest"/>.</para>
+    /// <para>Expected outcome: Null when the seat was claimed, otherwise the refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    /// <param name="claim">The request.</param>
+    private RequestRejected? Claim(ClientConnection client, ClaimSeatRequest claim)
+    {
+        if (claims.TryClaim(client, claim.Seat) is { } reason)
+        {
+            return new RequestRejected(reason, $"{claim.Seat} cannot be claimed.");
+        }
+
+        StandIns.Returned(claim.Seat);
+        return null;
     }
 
     /// <summary>Tells whether a connection is the host's own observer.</summary>

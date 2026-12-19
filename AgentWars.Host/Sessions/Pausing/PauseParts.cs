@@ -20,6 +20,15 @@ internal sealed class PauseParts
     /// </remarks>
     public required HostedMatch Match { get; init; }
 
+    /// <summary>The seats that the stand-in commander plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: The answer "stand-in" is handed to it.</para>
+    /// <para>When to use: By the answer of the pause.</para>
+    /// <para>Expected outcome: The session's stand-in seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required StandIns.StandInSeats StandIns { get; init; }
+
     /// <summary>The seats of the session as they are now.</summary>
     /// <remarks>
     /// <para>Purpose: Tells the human seats, also after a handover changed one.</para>
