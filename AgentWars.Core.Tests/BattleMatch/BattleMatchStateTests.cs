@@ -73,6 +73,7 @@ public sealed class BattleMatchStateTests
 
         Assert.NotEmpty(AiComparison.Differences("campaign", map, state, names, Changed(tables, "commander_propaganda", row => !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id")), "body"), ["propaganda"]));
         Assert.NotEmpty(AiComparison.Differences("campaign", map, state, names, Changed(tables, "turn_notes_history", row => AiStates.Text(row, "scope") == "strategic" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id")), "own_loss_json"), ["turn_notes"]));
+        Assert.NotEmpty(AiComparison.Differences("campaign", map, state, names, Changed(tables, "turn_notes_history", row => AiStates.Text(row, "scope") == "tactical" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "strategy_text")), "strategy_text"), ["turn_notes"]));
     }
 
     /// <summary>Copies the tables with one text column of the first matching row changed.</summary>

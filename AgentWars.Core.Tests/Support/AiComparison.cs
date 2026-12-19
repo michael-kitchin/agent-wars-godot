@@ -277,8 +277,13 @@ internal static class AiComparison
                 [.. wanted.Of("ai_loss_events_since_consultation").Select(row => $"{AiStates.Text(row, "player_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "victim_unit_id")}|{AiStates.Text(row, "victim_player")}|{AiStates.Text(row, "cause")}|{AiStates.Text(row, "killer_ids_json")}")],
                 false),
             "turn_notes" => (
-                [.. state.Seats.SelectMany((seat, index) => seat.Memory.TurnNotes.Select(note => $"{names[index]}|{note.TurnNumber}|{note.StrategyText ?? "-"}|{note.MessageText ?? "-"}|{Renamed(state, names, note.OwnLossJson)}|{Renamed(state, names, note.EnemyLossJson)}"))],
-                [.. wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{Optional(row, "strategy_text")}|{Optional(row, "message_text")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}")],
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.TurnNotes.Select(note => $"{names[index]}|{note.TurnNumber}|{note.StrategyText ?? "-"}|{note.MessageText ?? "-"}|{Renamed(state, names, note.OwnLossJson)}|{Renamed(state, names, note.EnemyLossJson)}")
+                    .Concat(seat.Memory.BattleLosses.Select(loss => $"loss|{names[index]}|{loss.Battle.Value}|{loss.TurnNumber}|{Renamed(state, names, loss.OwnLossJson)}|{Renamed(state, names, loss.OtherLossJson)}"))
+                    .Concat(seat.Memory.BattleBeats.Where(entry => entry.Strategy is not null).Select(entry => $"beat|{names[index]}|{entry.Battle.Value}|{entry.Beat}|{entry.Strategy}").Distinct(StringComparer.Ordinal)))],
+                [.. wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic" && string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{Optional(row, "strategy_text")}|{Optional(row, "message_text")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}")
+                    .Concat(wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => $"loss|{AiStates.Text(row, "seat_id")}|{AiStates.Text(row, "battle_id")}|{Number(row, "turn_number")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}"))
+                    // The beat's own note (the strategy with the beat's losses) lives only in memory while a battle is open and only its strategy is kept after it, so the strategy is what is compared.
+                    .Concat(wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "tactical" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "strategy_text"))).Select(row => $"beat|{AiStates.Text(row, "seat_id")}|{AiStates.Text(row, "battle_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "strategy_text")}").Distinct(StringComparer.Ordinal))],
                 false),
             "contacts" => (
                 [.. state.Seats.Select((seat, index) => (seat, index)).Where(pair => !pair.seat.Memory.NewContacts.IsDefaultOrEmpty).Select(pair => $"{names[pair.index]}|{StoredJson.Write(pair.seat.Memory.NewContacts.Select(unit => unit.ToString()).ToArray())}")],
@@ -286,7 +291,7 @@ internal static class AiComparison
                 false),
             "propaganda" => (
                 [.. state.Seats.SelectMany((seat, index) => seat.Memory.Broadcasts.Select(broadcast => $"{names[index]}|{broadcast.TurnNumber}||{broadcast.Body}")
-                    .Concat(seat.Memory.BattleBeats.Select(beat => $"{names[index]}|{beat.StrategicTurn}|{beat.Battle}|{beat.Propaganda}"))).Order(StringComparer.Ordinal)],
+                    .Concat(seat.Memory.BattleBeats.Where(beat => beat.Propaganda.Length > 0).Select(beat => $"{names[index]}|{beat.StrategicTurn}|{beat.Battle}|{beat.Propaganda}"))).Order(StringComparer.Ordinal)],
                 [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.OptionalText(row, "battle_id") ?? string.Empty}|{AiStates.Text(row, "body")}").Order(StringComparer.Ordinal)],
                 false),
             "commander_config" => (
