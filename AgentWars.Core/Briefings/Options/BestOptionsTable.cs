@@ -234,7 +234,37 @@ public static class BestOptionsTable
         }
 
         int byAction = string.CompareOrdinal(left.Actions, right.Actions);
-        return byAction != 0 ? byAction : HexPartition.CompareLocation(left.Target, right.Target);
+        return byAction != 0 ? byAction : CompareRoundedLocation(left.Target, right.Target);
+    }
+
+    /// <summary>Compares two target hexes by their centers rounded to two decimals, then by their text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference breaks a tie of two rows with its coordinate map, whose centers are rounded to two decimals with <c>Math.round</c>, so two nearby hexes can share a latitude and a longitude and then compare by their text. Tactical cells are small enough for that to happen often.</para>
+    /// <para>When to use: By <see cref="Compare"/> as the last key.</para>
+    /// <para>Expected outcome: A negative number when the left hex sorts first, a positive number when the right one does, zero for the same hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The first hex.</param>
+    /// <param name="right">The second hex.</param>
+    private static int CompareRoundedLocation(HexCell left, HexCell right)
+    {
+        LatLng a = HexGrid.Center(left);
+        LatLng b = HexGrid.Center(right);
+        double latA = Math.Floor((a.Latitude * 100) + 0.5);
+        double latB = Math.Floor((b.Latitude * 100) + 0.5);
+        if (latA != latB)
+        {
+            return latA < latB ? -1 : 1;
+        }
+
+        double lngA = Math.Floor((a.Longitude * 100) + 0.5);
+        double lngB = Math.Floor((b.Longitude * 100) + 0.5);
+        if (lngA != lngB)
+        {
+            return lngA < lngB ? -1 : 1;
+        }
+
+        return string.CompareOrdinal(left.ToString(), right.ToString());
     }
 
     /// <summary>Gives the city cell count that counts for ranking a row.</summary>
