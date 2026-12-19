@@ -1,6 +1,8 @@
 using System.Text;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Memories;
+using AgentWars.Core.Production;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -30,38 +32,56 @@ public sealed class HiddenStateDifferenceTests(MapFixture maps) : IClassFixture<
     /// </remarks>
     public static TheoryData<bool, bool> Runs => new() { { true, false }, { true, true }, { false, false }, { false, true } };
 
-    /// <summary>Changes only what seat 3 holds that nobody else may know.</summary>
+    /// <summary>Changes only what belongs to seat 3, in the state that the second run starts from.</summary>
     /// <remarks>
-    /// <para>Purpose: The second run's opening.</para>
+    /// <para>Purpose: Gives the second run everything that seat 3 alone may know: its credits, a message draft, a doctrine, a memory entry and, with fog on, one more unit on its own hex with a standing order, and stored points of its home hex. With fog off the unit is public, so it, the queue and the standing order are left out, as the doc says which of seat 3's things stay hidden.</para>
     /// <para>When to use: In the preparation of the second run.</para>
-    /// <para>Expected outcome: Other credits and doctrine, a draft to seat 1, and, when fog is on, one more unit on seat 3's own hex.</para>
+    /// <para>Expected outcome: The state with those changes, and no unit of seat 3 on a hex where it could fight.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="state">The opening of the first run.</param>
-    /// <param name="fogOn">Whether fog is on, which keeps the extra unit unseen.</param>
-    private static MatchState ChangeSeatThree(MatchState state, bool fogOn)
+    /// <param name="state">The opening state.</param>
+    /// <param name="fogOn">Whether fog of war is on.</param>
+    internal static MatchState ChangeSeatThree(MatchState state, bool fogOn)
     {
-        MatchState changed = state.WithSeat(new SeatId(3), seat => seat with { Credits = seat.Credits + 987_654 });
+        MatchState changed = state.WithSeat(new SeatId(3), seat => seat with
+        {
+            Credits = seat.Credits + 987_654,
+            Doctrine = new SeatDoctrine(DoctrineChoice.Aggressive, Doctrine.Aggressive),
+            Memory = seat.Memory with { Entries = [new MemoryEntry("seat_three_note", "THEMEMORYOFTHREE", MemoryTier.Persistent, 1)] },
+        });
         changed = changed with { Diplomacy = changed.Diplomacy with { Drafts = [new MessageDraft(new SeatId(3), new SeatId(1), "THEDRAFTOFTHREE")] } };
         if (fogOn)
         {
             HexCell home = state.Units.First(unit => unit.Owner == Owner.Of(new SeatId(3))).Cell;
             changed = BattleScenes.With(changed, home, 3, UnitType.Infantry);
+            MatchUnit extra = changed.Units[^1];
+            changed = changed with
+            {
+                Production = changed.Production.SetItem(home, (changed.Production.GetValueOrDefault(home) ?? new HexProduction([], 0, null)) with { StoredPoints = 4321 }),
+                StandingOrders = changed.StandingOrders.SetItem(extra.Id, new StandingOrder
+                {
+                    Unit = extra.Id,
+                    Owner = extra.Owner,
+                    Type = StandingOrderType.Defend,
+                    Status = StandingOrderStatus.Holding,
+                    Origin = extra.Cell,
+                    CreatedTurn = 1,
+                    Target = extra.Cell,
+                    TargetUnit = null,
+                    MaxDistance = null,
+                    AvoidsEnemies = false,
+                    Waypoints = [],
+                    WaypointIndex = 0,
+                    TurnEnds = [],
+                    TurnsRemaining = 0,
+                    NextMove = null,
+                }),
+            };
         }
 
         return changed;
     }
 
-    /// <summary>Plays the first turn with one seat acting at a time, and returns what seats 1 and 2 received, and seat 3 for the proof that its change took effect.</summary>
-    /// <remarks>
-    /// <para>Purpose: A fixed order of actions makes the messages of one run the same as those of the other.</para>
-    /// <para>When to use: Twice for each case.</para>
-    /// <para>Expected outcome: The encoded messages of seats 1 and 2 up to the view of the second turn.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="changed">Whether seat 3's hidden things are changed.</param>
-    /// <param name="fogOn">Whether fog is on.</param>
-    /// <param name="overSockets">Whether the clients connect over sockets.</param>
     private async Task<string[][]> PlayAsync(bool changed, bool fogOn, bool overSockets)
     {
         MatchState Prepare(MatchState opening)
