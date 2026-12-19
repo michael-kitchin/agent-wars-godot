@@ -67,7 +67,7 @@ public sealed class RecordedMoveTests
             }
         }
 
-        Assert.True(checkedMoves > 500, $"{name}: only {checkedMoves} moves were checked.");
+        Assert.Equal(name == "fog-off" ? 818 : 809, checkedMoves);
         Assert.True(refused.Count == 0, $"{name}: {refused.Count} of {checkedMoves} moves refused. First: " + string.Join("; ", refused.Take(5)));
     }
 }

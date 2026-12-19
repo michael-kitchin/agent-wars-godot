@@ -148,7 +148,7 @@ public sealed class RecordedBeatTests
                     BattleEndReason.Mutual => "mutual",
                     BattleEndReason other => other.ToString(),
                 };
-                if (recordedReason != "unknown" && recordedReason != reason)
+                if (recordedReason != reason)
                 {
                     differences.Add($"{where}: ended as {reason}, recorded {recordedReason}");
                 }
@@ -197,8 +197,8 @@ public sealed class RecordedBeatTests
             beats += Play(recorded, differences).Beats;
         }
 
-        Assert.True(battles >= 20, "Too few battles were played: " + battles);
-        Assert.True(beats >= 170, "Too few beats were played: " + beats);
+        Assert.Equal(20, battles);
+        Assert.Equal(173, beats);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {beats} beats of {battles} battles. First: {string.Join(" | ", differences.Take(8))}");
     }
 

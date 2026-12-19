@@ -70,7 +70,7 @@ public sealed class RoadRailSidesTests
             }
         }
 
-        Assert.True(checkedCells > 1000, $"Only {checkedCells} cells were compared.");
+        Assert.Equal(9162, checkedCells);
     }
 
     /// <summary>A map without the pack loads with no sides.</summary>

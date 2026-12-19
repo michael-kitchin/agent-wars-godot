@@ -32,7 +32,7 @@ public sealed class ExportedHumanMarchTests
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
-            if (answer.GetProperty("failure").ValueKind != JsonValueKind.Null || answer.GetProperty("edits").GetArrayLength() > 0)
+            if (answer.GetProperty("failure").ValueKind != JsonValueKind.Null)
             {
                 continue;
             }
@@ -65,7 +65,7 @@ public sealed class ExportedHumanMarchTests
             }
         }
 
-        Assert.True(compared >= 10, "Too few beats were compared: " + compared);
+        Assert.Equal(131, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} beats differ. First: {string.Join(" | ", differences.Take(6))}");
     }
 }

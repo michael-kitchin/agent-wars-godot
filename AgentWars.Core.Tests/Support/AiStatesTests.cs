@@ -38,7 +38,7 @@ public sealed class AiStatesTests
             }
         }
 
-        Assert.True(checkedSteps > 100);
+        Assert.Equal(242, checkedSteps);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(5)));
     }
 

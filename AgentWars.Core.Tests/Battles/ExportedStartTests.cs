@@ -53,7 +53,7 @@ public sealed class ExportedStartTests
             }
         }
 
-        Assert.True(compared >= 60, "Too few starts were compared: " + compared);
+        Assert.Equal(72, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} starts differ. First: {string.Join(" | ", differences.Take(3))}");
     }
 

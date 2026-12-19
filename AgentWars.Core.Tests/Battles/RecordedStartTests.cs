@@ -62,7 +62,7 @@ public sealed class RecordedStartTests
             }
         }
 
-        Assert.True(compared >= 20, "Too few battles were compared: " + compared);
+        Assert.Equal(20, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} battles differ. First: {string.Join(" | ", differences.Take(3))}");
     }
 

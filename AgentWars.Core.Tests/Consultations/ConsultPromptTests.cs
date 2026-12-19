@@ -137,7 +137,8 @@ public sealed class ConsultPromptTests
             }
         }
 
-        Assert.True(withFog > 0 && hiddenUnits > 0, $"Nothing was checked: {withFog} consultations with fog, {hiddenUnits} hidden units.");
+        Assert.Equal(76, withFog);
+        Assert.Equal(2128, hiddenUnits);
         Assert.True(leaks.Count == 0, $"{leaks.Count} leaks. First: " + string.Join(", ", leaks.Take(5)));
     }
 

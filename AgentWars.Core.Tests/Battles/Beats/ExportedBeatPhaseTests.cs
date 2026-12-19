@@ -72,7 +72,7 @@ public sealed class ExportedBeatPhaseTests
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
-            if (answer.GetProperty("failure").ValueKind != JsonValueKind.Null || answer.GetProperty("edits").GetArrayLength() > 0)
+            if (answer.GetProperty("failure").ValueKind != JsonValueKind.Null)
             {
                 continue;
             }
@@ -129,7 +129,7 @@ public sealed class ExportedBeatPhaseTests
         }
 
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared}: " + string.Join(" | ", differences.Take(8)));
-        Assert.True(compared > 100);
+        Assert.Equal(164, compared);
     }
 
     /// <summary>Keeps the marches that the reference carried out, each to the cell where it stopped.</summary>

@@ -26,7 +26,7 @@ public sealed class CampaignSectionsTests
     public void CampaignObjectiveIsEqual()
     {
         List<string> differences = SituationSections.Differences(SectionHeadings.CampaignObjective, situation => situation.Plan is { } plan ? HeadingText.ShiftHeadings(CampaignObjectiveSection.Build(situation.Workspace.View, plan), 1) : string.Empty, out int compared);
-        Assert.True(compared > 100);
+        Assert.Equal(140, compared);
         SituationSections.AssertNone(differences);
     }
 

@@ -80,7 +80,7 @@ public sealed class ExportedBeatTests
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
-            if (answer.GetProperty("edits").GetArrayLength() > 0 || answer.GetProperty("failure").ValueKind != JsonValueKind.Null || answer.GetProperty("battle").GetProperty("leadPartyId").ValueKind != JsonValueKind.Null)
+            if (answer.GetProperty("failure").ValueKind != JsonValueKind.Null || answer.GetProperty("battle").GetProperty("leadPartyId").ValueKind != JsonValueKind.Null)
             {
                 continue;
             }
@@ -113,7 +113,7 @@ public sealed class ExportedBeatTests
             }
         }
 
-        Assert.True(compared >= 100, "Too few marches were compared: " + compared);
+        Assert.Equal(1622, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} marches differ. First: {string.Join(" | ", differences.Take(5))}");
     }
 
@@ -134,7 +134,7 @@ public sealed class ExportedBeatTests
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
-            if (answer.GetProperty("edits").GetArrayLength() > 0 || answer.GetProperty("battle").GetProperty("leadPartyId").ValueKind != JsonValueKind.Null)
+            if (answer.GetProperty("battle").GetProperty("leadPartyId").ValueKind != JsonValueKind.Null)
             {
                 continue;
             }
@@ -215,9 +215,9 @@ public sealed class ExportedBeatTests
             }
         }
 
-        Assert.True(refused >= 5, "Too few refusals were compared: " + refused);
-        Assert.True(changedWhenRefused >= 3, "Too few refusals that changed the match were compared: " + changedWhenRefused);
-        Assert.True(compared >= 100, "Too few beats were compared: " + compared);
+        Assert.Equal(13, refused);
+        Assert.Equal(3, changedWhenRefused);
+        Assert.Equal(150, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} beats differ. First: {string.Join(" | ", differences.Take(6))}");
     }
 
