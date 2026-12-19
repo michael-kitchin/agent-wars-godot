@@ -8,9 +8,9 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 | Criterion | What is missing |
 |---|---|
-| 3. AI-only matches | The whole matrix of maps and sides with scripted commanders, a match that ends by a victory rule, and the run with a real model, which waits for the user's go-ahead |
+| 3. AI-only matches | The run with a real model, which waits for the user's go-ahead |
 | 4. Save, load and finish | A turn that skips a consultation in events mode, and a message draft written during planning, are not played in the comparison yet |
-| 5. All-human matches | Two to six seats on the global map and on one region that takes six, with a check that no model was called |
+| 5. All-human matches | Nothing. The matrix and `ManySeatRunTests` hold the evidence |
 | 6. Hidden state over sockets | The rows for facts about a known unit, turn playback, battle messages and statistics, a match with a model-led seat, and the battle, build queue, hire, standing order and memory cases of the comparison of two runs that differ only in hidden facts |
 
 ## Criteria
@@ -23,7 +23,7 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 **What the consultation and turn comparisons cover, and what they leave out:** every exported consultation is replayed from the exported tables, and the port's prompt, tool results, parsed answer and tables after it are compared with the reference's; the whole turns of `ai-rules` and `talk-rules` are compared on every table of `AiComparison`, in both directions, with the standing orders (including each route's waypoint index, turns remaining and next move), the commander config (every key is compared or named in a list of exclusions that has a reason) and the seat facts (knockout reason, doctrine, nickname and phase). The sight cue memory is compared on every turn: an earlier gap of one turn was the test's own, because the state it built from the exported tables read the option `sight_cues` as off, so the port's stage did nothing. The battle consultation replay compares every table, the battle broadcasts of `propaganda` and the tables after the one failed call included: two exclusions that it had turned out to hide nothing, and were removed. Every comparison function has a test that changes one value and shows that the difference is reported: `ExportedExitTests`, `ExportedBeatAfterTests`, `ExportedSlotEditTests`, `AiComparisonCanFailTests` and `BattleConsultationReplayTests`.
 
-**Latest result:** not yet run for this document. Phase 19 of the work records the full run with its date and commit.
+**Latest result:** `WholeRecordingTests` read every turn of both private recordings (fog off and fog on) on December 19, 2026 at commit `26cfb75`: 2 passed, 0 failed, 25 seconds. The golden suites over `reference/` were not run again in this round, which ran targeted checks only; the full run of the solution is still to be recorded here.
 
 ### 2. H3 Against h3-js
 
@@ -39,7 +39,60 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 **Proven by:** `MatchRunnerTests.LocalModePlaysTenTurns`, `HostSessionSeatListTests`, `ModelMatchTests` and `ManySidesSessionTests`. The matrix itself, and the run with a real model, are still to come.
 
-**Latest result:** none yet.
+**Latest result:** `python -m tools.play_matrix ai` on December 19, 2026 at commit `26cfb75`: 50 runs, 50 passed, 0 failed, 80 tactical battles fought. Every run played 20 turns with scripted commanders, `--ai-only-battles random`, seeds 1 and 2, with no model option and no key in the environment, and ended with a file that holds the next turn's open state and no consultation record. The global map ran with two to six seats, and Western Europe, the Caribbean, Eastern Asia, Southern Africa and Western Asia North with two to four. Southern Europe, which takes six, ran with two to six. A match that ends by a victory rule is played by `ManySeatRunTests.AMatchEndsByItsVictoryRule`. The run with a real model waits for the user's go-ahead.
+
+| Map | Seats | Seed | Turns | Battles | Seconds | Result |
+|---|---|---|---|---|---|---|
+| global | 2 | 1 | 20 | 0 | 34 | pass |
+| global | 3 | 1 | 20 | 0 | 36 | pass |
+| global | 4 | 1 | 20 | 0 | 30 | pass |
+| global | 5 | 1 | 20 | 11 | 67 | pass |
+| global | 6 | 1 | 20 | 11 | 75 | pass |
+| western_europe | 2 | 1 | 20 | 1 | 45 | pass |
+| western_europe | 3 | 1 | 20 | 0 | 43 | pass |
+| western_europe | 4 | 1 | 20 | 0 | 30 | pass |
+| caribbean | 2 | 1 | 20 | 0 | 17 | pass |
+| caribbean | 3 | 1 | 20 | 0 | 19 | pass |
+| caribbean | 4 | 1 | 20 | 0 | 20 | pass |
+| eastern_asia | 2 | 1 | 20 | 0 | 22 | pass |
+| eastern_asia | 3 | 1 | 20 | 1 | 28 | pass |
+| eastern_asia | 4 | 1 | 20 | 0 | 25 | pass |
+| southern_africa | 2 | 1 | 20 | 1 | 28 | pass |
+| southern_africa | 3 | 1 | 20 | 1 | 27 | pass |
+| southern_africa | 4 | 1 | 20 | 1 | 28 | pass |
+| western_asia_north | 2 | 1 | 20 | 0 | 25 | pass |
+| western_asia_north | 3 | 1 | 20 | 0 | 24 | pass |
+| western_asia_north | 4 | 1 | 20 | 0 | 23 | pass |
+| southern_europe | 2 | 1 | 20 | 0 | 19 | pass |
+| southern_europe | 3 | 1 | 20 | 0 | 23 | pass |
+| southern_europe | 4 | 1 | 20 | 2 | 42 | pass |
+| southern_europe | 5 | 1 | 20 | 5 | 45 | pass |
+| southern_europe | 6 | 1 | 20 | 5 | 44 | pass |
+| global | 2 | 2 | 20 | 0 | 41 | pass |
+| global | 3 | 2 | 20 | 0 | 37 | pass |
+| global | 4 | 2 | 20 | 0 | 36 | pass |
+| global | 5 | 2 | 20 | 11 | 62 | pass |
+| global | 6 | 2 | 20 | 11 | 63 | pass |
+| western_europe | 2 | 2 | 20 | 0 | 34 | pass |
+| western_europe | 3 | 2 | 20 | 0 | 35 | pass |
+| western_europe | 4 | 2 | 20 | 0 | 37 | pass |
+| caribbean | 2 | 2 | 20 | 0 | 22 | pass |
+| caribbean | 3 | 2 | 20 | 0 | 27 | pass |
+| caribbean | 4 | 2 | 20 | 0 | 27 | pass |
+| eastern_asia | 2 | 2 | 20 | 0 | 29 | pass |
+| eastern_asia | 3 | 2 | 20 | 1 | 33 | pass |
+| eastern_asia | 4 | 2 | 20 | 2 | 40 | pass |
+| southern_africa | 2 | 2 | 20 | 1 | 37 | pass |
+| southern_africa | 3 | 2 | 20 | 1 | 32 | pass |
+| southern_africa | 4 | 2 | 20 | 1 | 33 | pass |
+| western_asia_north | 2 | 2 | 20 | 0 | 26 | pass |
+| western_asia_north | 3 | 2 | 20 | 0 | 28 | pass |
+| western_asia_north | 4 | 2 | 20 | 0 | 19 | pass |
+| southern_europe | 2 | 2 | 20 | 1 | 25 | pass |
+| southern_europe | 3 | 2 | 20 | 1 | 27 | pass |
+| southern_europe | 4 | 2 | 20 | 6 | 52 | pass |
+| southern_europe | 5 | 2 | 20 | 3 | 32 | pass |
+| southern_europe | 6 | 2 | 20 | 2 | 26 | pass |
 
 ### 4. Save, Load and Finish
 
@@ -63,7 +116,12 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 **Proven by:** `LocalModePlaysTenTurns("hh")` and `ModelMatchTests.AMatchOfHumansOnlyMakesNoRequestEvenWithAKey`, on one map with two seats so far.
 
-**Latest result:** none yet for the full set.
+**Latest result:** `python -m tools.play_matrix humans` on December 19, 2026 at commit `26cfb75`: 10 runs, 10 passed, 0 failed. Every run played 10 turns with scripted human players on the global map and on Southern Europe with two to six seats, with no key and no model call. `ManySeatRunTests` plays the same with a server that must receive no request.
+
+| Map | Seats | Seconds |
+|---|---|---|
+| global | 2 to 6 | 20 to 24 |
+| southern_europe | 2 to 6 | 14 to 16 |
 
 ### 6. Hidden State Over Sockets
 
@@ -113,7 +171,13 @@ A search of `AgentWars.Core.Tests` for other places where a comparison leaves ca
 
 ## Checks Run by Hand
 
-None yet. Each long check will be listed here with its exact command, what it proves and its last result, with no machine path and no path of a private file.
+| Command | What it proves | Last result |
+|---|---|---|
+| `python -m tools.play_matrix ai` | Criterion 3: the host plays 50 AI-only matches of 20 turns over the maps and seat counts listed there | December 19, 2026, commit `26cfb75`: 50 of 50 passed |
+| `python -m tools.play_matrix humans` | Criterion 5: ten matches of scripted human players, two to six seats | December 19, 2026, commit `26cfb75`: 10 of 10 passed |
+| `dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~WholeRecordingTests"` with the two variables set | Criterion 1: every turn of both private recordings reads | December 19, 2026, commit `26cfb75`: 2 passed |
+
+The new ordinary test classes of this round ran as targeted checks only (`ResumedMatchTests`, `ResumedBattleTests`, `ResumedModelMatchTests`, `HiddenStatePlayTests`, `HiddenStateDifferenceTests`, `ManySeatRunTests`). Their total in the ordinary suite was not measured against the five-minute budget, because no full suite was run.
 
 ### Whole Recordings
 
