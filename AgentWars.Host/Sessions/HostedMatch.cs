@@ -203,7 +203,7 @@ internal sealed class HostedMatch
     /// <para>Expected outcome: The facts of the turn that was resolved last.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public TurnFacts? LastFacts { get; private set; }
+    public TurnFacts? LastFacts { get; internal set; }
 
     /// <summary>Names the seats that models lead.</summary>
     /// <remarks>

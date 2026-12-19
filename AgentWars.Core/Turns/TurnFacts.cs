@@ -8,7 +8,7 @@ namespace AgentWars.Core.Turns;
 /// <summary>The facts of a turn that a commander's events read.</summary>
 /// <remarks>
 /// <para>Purpose: Ported from the fields that the reference puts on the result of a turn and that its consultation policy and after-turn rules read: who fought, who lost units, every unit removed, infrastructure destroyed and who marched. Only seats that a model leads have rows.</para>
-/// <para>When to use: Returned with every resolved turn. It is not stored and never reaches a client.</para>
+/// <para>When to use: Returned with every resolved turn. The match file keeps it as <c>consult_basis</c>, and it never reaches a client.</para>
 /// <para>Expected outcome: An immutable value. A seat with nothing to report still has an entry.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>

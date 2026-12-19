@@ -53,58 +53,78 @@ public sealed class ResumedModelMatchTests(MapFixture maps) : IClassFixture<MapF
     /// <remarks>
     /// <para>Purpose: In this mode what decides a consultation is part of the state, so a load must keep it: a seat that was not consulted on a turn must not be asked after the load, and one that was due must be. The replies give every unit a standing order, and one seat moves by hand, so a seat that marched is not idle and the mode can skip it.</para>
     /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: The first run skipped at least one led seat on a turn after the first and consulted at least one other. No load on a turn where every seat was asked differs or asks for a request that is not logged. A load on a turn where a seat was skipped is the known difference of <see cref="ALoadOnATurnWhereASeatWasSkippedAsksItAnyway"/>.</para>
+    /// <para>Expected outcome: The first run skipped at least one led seat on a turn after the first and consulted at least one other. No load, also not on a turn where a seat was skipped, differs or asks for a request that is not logged.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task AnEventsOnlyMatchResumesWithItsLoggedReplies()
     {
-        var calls = new FakeModelCalls((_, request, _) => Task.FromResult(ModelReplies.Answer(request, ModelReplies.WorldPlay.StandingOrders, faults: false, builds: false, marcher: "a1")));
-        HashSet<int> led = [2, 3];
-        var script = new RunScript(maps.Map, "HAA", 4) { Prepare = Funded, Models = new ModelPlay(calls, led, ConsultMode.Events, false, ["planning", "memory", "production"]), Battles = new PlayerOptions(false, Passive: true) };
-        using ResumedRun run = await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken);
+        (ResumedRun recorded, HashSet<int> led) = await EventsRunAsync();
+        using ResumedRun run = recorded;
 
         Assert.Empty(ModelRunFacts.Missing(run, led, faults: false, talks: false, builds: false, moves: false));
         IReadOnlyList<(int Seat, int Turn, bool Asked)> turns = ModelRunFacts.Consultations(run, led, 4);
         Assert.Contains(turns, turn => !turn.Asked);
         Assert.Contains(turns, turn => turn.Asked);
 
-        // The facts of the last turn are in memory only, so a load asks every led seat on the open turn. The turns where the first run skipped a seat are the known difference that the next test pins.
-        HashSet<int> skippedTurns = [.. turns.Where(turn => !turn.Asked).Select(turn => turn.Turn)];
-        int[] whole = [.. run.StoredStates().Where(point => !skippedTurns.Contains(run.Operations[point].State.TurnNumber))];
-        Assert.NotEmpty(whole);
-        IReadOnlyList<string> problems = await run.ResumeAllAsync(whole, TestContext.Current.CancellationToken);
+        // The facts of the last turn are in the file, so a load on a turn where a seat was skipped skips it too, and every stored state loads with the questions that the log holds.
+        IReadOnlyList<string> problems = await run.ResumeAllAsync(run.StoredStates(), TestContext.Current.CancellationToken);
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    /// <summary>A match that consults its seats only when something happens is loaded on a turn where a seat was skipped.</summary>
+    /// <summary>Plays the match that consults its seats only for events.</summary>
     /// <remarks>
-    /// <para>Purpose: Pins a known difference. The facts that decide whether a seat is consulted (who marched, fought or was observed last turn) are not in the match file, so the first turn after a load consults every led seat, and a seat that the uninterrupted match skipped is asked.</para>
-    /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: Every load on such a turn reports that a seat asked for a request that the log does not hold, and the end state is the same. When the facts are stored, this test fails and is replaced by a check that no load differs.</para>
+    /// <para>Purpose: The tests of this mode share one run.</para>
+    /// <para>When to use: By the events-only tests.</para>
+    /// <para>Expected outcome: The run, and its led seats.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public async Task ALoadOnATurnWhereASeatWasSkippedAsksItAnyway()
+    private async Task<(ResumedRun Run, HashSet<int> Led)> EventsRunAsync()
     {
         var calls = new FakeModelCalls((_, request, _) => Task.FromResult(ModelReplies.Answer(request, ModelReplies.WorldPlay.StandingOrders, faults: false, builds: false, marcher: "a1")));
         HashSet<int> led = [2, 3];
         var script = new RunScript(maps.Map, "HAA", 4) { Prepare = Funded, Models = new ModelPlay(calls, led, ConsultMode.Events, false, ["planning", "memory", "production"]), Battles = new PlayerOptions(false, Passive: true) };
-        using ResumedRun run = await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken);
+        return (await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken), led);
+    }
 
-        IReadOnlyList<(int Seat, int Turn, bool Asked)> turns = ModelRunFacts.Consultations(run, led, 4);
-        (int Seat, int Turn, bool Asked)[] skipped = [.. turns.Where(turn => !turn.Asked)];
-        Assert.NotEmpty(skipped);
-        foreach (int point in run.StoredStates())
-        {
-            foreach ((int seat, int turn, _) in skipped.Where(row => row.Turn == run.Operations[point].State.TurnNumber))
-            {
-                ResumeOutcome outcome = await run.ResumeAsync(point, TestContext.Current.CancellationToken);
-                Assert.Contains(outcome.Differences, difference => difference.Contains($"Seat {seat.ToString(System.Globalization.CultureInfo.InvariantCulture)} asked for a requestOrders", StringComparison.Ordinal));
-                Assert.DoesNotContain(outcome.Differences, difference => difference.StartsWith("State:", StringComparison.Ordinal));
-                Assert.Equal(turn, run.Operations[point].State.TurnNumber);
-            }
-        }
+    /// <summary>A file that a loaded run wrote loads again on the same turn, where a seat was skipped.</summary>
+    /// <remarks>
+    /// <para>Purpose: The loaded session writes the facts again, so a second load still skips the same seat.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The first run skipped a seat, and neither load differs from it or asks for a request that is not logged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TwoLoadsInARowSkipTheSameSeat()
+    {
+        (ResumedRun run, HashSet<int> led) = await EventsRunAsync();
+        using ResumedRun owned = run;
+        HashSet<int> skippedTurns = [.. ModelRunFacts.Consultations(run, led, 4).Where(turn => !turn.Asked).Select(turn => turn.Turn)];
+        int first = run.StoredStates().First(point => skippedTurns.Contains(run.Operations[point].State.TurnNumber) && run.Operations[point].State.ConsultBasis is not null);
+        int turn = run.Operations[first].State.TurnNumber;
+
+        ResumeOutcome outcome = await run.ResumeTwiceAsync(first, state => state.TurnNumber == turn && state.ConsultBasis is not null, TestContext.Current.CancellationToken);
+
+        Assert.True(outcome.Differences.Count == 0, string.Join("\n", outcome.Differences));
+    }
+
+    /// <summary>The state where a run stopped at its turn limit loads and plays on.</summary>
+    /// <remarks>
+    /// <para>Purpose: A run that the console's turn limit stopped keeps the open state of the next turn, with the facts of the turn that ended.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The last write holds the facts of both led seats for the open turn. Its load is not compared, because the first run never played that turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ARunStoppedByItsTurnLimitKeepsTheFacts()
+    {
+        (ResumedRun run, _) = await EventsRunAsync();
+        using ResumedRun owned = run;
+        int last = run.Operations.Count - 1;
+
+        Assert.Equal(run.Script.TurnLimit + 1, run.Operations[last].State.TurnNumber);
+        Assert.Equal(run.Script.TurnLimit + 1, run.Operations[last].State.ConsultBasis?.Turn);
+        Assert.Equal([2, 3], run.Operations[last].State.ConsultBasis!.Seats.Select(entry => entry.Seat.Number));
     }
 
     /// <summary>A human writes a message draft while the led seats plan, and the match is loaded from every stored state.</summary>
@@ -169,55 +189,52 @@ public sealed class ResumedModelMatchTests(MapFixture maps) : IClassFixture<MapF
     /// <remarks>
     /// <para>Purpose: The consultations of the turn and of each beat are asked again from the log only for the open turn or beat: a load at a later beat must not ask for the turn again. The led seats move and fire in the battle, call a tool, answer unreadably once and fail once.</para>
     /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: The first run logged exchanges of a battle. Every fourth stored state is loaded, the first one of the battle and the last included, to keep the test short. A load at a beat where the first run asked both parties asks the same questions as the first run. A load at a beat where it skipped a party is the known difference of <see cref="ALoadAtABeatWhereAPartyWasSkippedAsksItAnyway"/>.</para>
+    /// <para>Expected outcome: The first run logged exchanges of a battle. Every fourth stored state is loaded, the first one of the battle and the last included, to keep the test short. Every one of them asks the same questions as the first run, also at a beat where the first run left a party alone.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task AModelLedBattleResumesWithItsLoggedReplies()
     {
-        (ResumedRun run, IReadOnlyList<int> whole, _) = await BattleRunAsync();
+        (ResumedRun run, IReadOnlyList<int> whole, IReadOnlyList<(int Point, int Seat)> skipped) = await BattleRunAsync(ConsultMode.EveryTurn, ModelReplies.WorldPlay.Idle);
+        using ResumedRun owned = run;
+        Assert.NotEmpty(skipped);
+
+        IReadOnlyList<string> problems = await run.ResumeAllAsync(whole, TestContext.Current.CancellationToken);
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    /// <summary>The same battle match, with a turn that opens with it, is loaded from its stored states when the seats are consulted only for events.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn opens with a battle, so the file keeps the plans and the facts together, and the turn after the battle is asked from the facts.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: No loaded run differs from the first run.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ABattleOpeningTheTurnResumesWhenSeatsAreConsultedForEvents()
+    {
+        (ResumedRun run, IReadOnlyList<int> whole, _) = await BattleRunAsync(ConsultMode.Events, ModelReplies.WorldPlay.StandingOrders);
         using ResumedRun owned = run;
 
         IReadOnlyList<string> problems = await run.ResumeAllAsync(whole, TestContext.Current.CancellationToken);
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    /// <summary>A load inside a battle at a beat where the first run did not consult a party consults that party.</summary>
+    /// <summary>Plays the battle match and lists its load points and the beats where the first run left a party alone.</summary>
     /// <remarks>
-    /// <para>Purpose: Pins a difference that the loaded-match comparison found. After a beat the host decides which led parties the next beat consults (<c>BattleConsults.Decide</c>, kept as <c>_decided</c> in <c>BattleConsultations</c>), and a party whose units did nothing new is skipped. The decision lives in memory and is not in the match file, so a loaded match consults every led party at its first beat. Keeping the decision would need a new key in the match file, which this work does not change.</para>
-    /// <para>When to use: Runs with the host tests. When the host starts to keep the decision, this test fails, and the loaded-battle comparison should then load at every point.</para>
-    /// <para>Expected outcome: Every load at such a beat reports that the skipped party asked for orders that the log does not hold, and at least one such beat exists.</para>
+    /// <para>Purpose: Keeps the test's own checks beside the run.</para>
+    /// <para>When to use: By the battle test.</para>
+    /// <para>Expected outcome: The run, the points to load, and the points where a party was skipped, with the party.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public async Task ALoadAtABeatWhereAPartyWasSkippedAsksItAnyway()
+    private async Task<(ResumedRun Run, IReadOnlyList<int> Whole, IReadOnlyList<(int Point, int Seat)> Skipped)> BattleRunAsync(ConsultMode mode, ModelReplies.WorldPlay world)
     {
-        (ResumedRun run, _, IReadOnlyList<(int Point, int Seat)> skipped) = await BattleRunAsync();
-        using ResumedRun owned = run;
-
-        Assert.NotEmpty(skipped);
-        foreach ((int point, int seat) in skipped)
-        {
-            ResumeOutcome outcome = await run.ResumeAsync(point, TestContext.Current.CancellationToken);
-            Assert.Contains(outcome.Differences, difference => difference.Contains($"Seat {seat.ToString(System.Globalization.CultureInfo.InvariantCulture)} asked for a requestOrders", StringComparison.Ordinal));
-        }
-    }
-
-    /// <summary>Plays the battle match and splits its load points by whether the first run asked every party at the open beat.</summary>
-    /// <remarks>
-    /// <para>Purpose: Both battle tests need the same run and the same split.</para>
-    /// <para>When to use: By the two battle tests.</para>
-    /// <para>Expected outcome: The run, the points whose open beat asked both parties (or that have no open battle), and the points where a party was skipped, with the party.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private async Task<(ResumedRun Run, IReadOnlyList<int> Whole, IReadOnlyList<(int Point, int Seat)> Skipped)> BattleRunAsync()
-    {
-        var calls = new FakeModelCalls((_, request, _) => Task.FromResult(ModelReplies.Answer(request, world: ModelReplies.WorldPlay.Idle)));
+        var calls = new FakeModelCalls((_, request, _) => Task.FromResult(ModelReplies.Answer(request, world)));
         HashSet<int> led = [1, 2];
         var script = new RunScript(maps.Map, "AAA", 2)
         {
             Prepare = opening => Sessions.Battles.BattleScenes.Contested(maps.Map, Funded(opening), new BattleSettings(AiOnlyBattles.Balanced, 20, HumanBattles.Off), 1, 2),
-            Models = new ModelPlay(calls, led, ConsultMode.EveryTurn, true),
+            Models = new ModelPlay(calls, led, mode, true),
         };
         ResumedRun run = await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken);
 
@@ -246,6 +263,7 @@ public sealed class ResumedModelMatchTests(MapFixture maps) : IClassFixture<MapF
             else
             {
                 skipped.AddRange(left.Select(seat => (point, seat)));
+                whole.Add(point);
             }
         }
 

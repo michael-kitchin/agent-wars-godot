@@ -34,6 +34,7 @@ internal static class ConfigGroups
         new BattleConfig(),
         new ChosenBattlesConfig(),
         new TurnPlansConfig(),
+        new ConsultBasisConfig(),
         new SightCueConfig(),
     ];
 }

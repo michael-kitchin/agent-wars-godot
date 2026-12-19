@@ -244,6 +244,15 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// </remarks>
     public TurnPlans? TurnPlans { get; init; }
 
+    /// <summary>What decides which AI sides a load asks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a load skip the same sides as the match that was stopped, at its open turn or battle beat.</para>
+    /// <para>When to use: Written by the host's keeper just before a write, and read and cleared by a load. Never shown to a client.</para>
+    /// <para>Expected outcome: Null in a match that is being played, and in a file from before the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConsultBasis? ConsultBasis { get; init; }
+
     /// <summary>The units that each active AI seat saw at the last planning.</summary>
     /// <remarks>
     /// <para>Purpose: A sight line is a new contact only when a unit on its target is not in this list. It survives a save and a load.</para>

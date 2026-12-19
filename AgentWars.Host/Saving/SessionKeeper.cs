@@ -176,7 +176,7 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
 
         Recorder.Observe(match.State);
         TurnPlans? plans = PlansToWrite();
-        MatchState built = Build(_base ?? match.State) with { TurnPlans = plans };
+        MatchState built = Build(_base ?? match.State) with { TurnPlans = plans, ConsultBasis = ConsultBasisToWrite() };
         if (step || Recorder.Pending)
         {
             store.Append(Recorder.Take(built, step));
@@ -185,6 +185,19 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
         {
             store.Store(built);
         }
+    }
+
+    /// <summary>Gives what decides which AI sides a load asks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The facts of the last turn and the verdict on the open battle's beat live in memory, and the file keeps them so that a load skips the same sides.</para>
+    /// <para>When to use: By <see cref="Write"/>.</para>
+    /// <para>Expected outcome: Null when there is nothing to keep.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ConsultBasis? ConsultBasisToWrite()
+    {
+        ConsultBasis basis = ConsultBasis.Of((_base ?? match.State).TurnNumber, match.LastFacts, battling.Skips());
+        return basis.IsEmpty ? null : basis;
     }
 
     /// <summary>Decides what a write holds of the AI sides' plans, and whether the base is still the state to write.</summary>

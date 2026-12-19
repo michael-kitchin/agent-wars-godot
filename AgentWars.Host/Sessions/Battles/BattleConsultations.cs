@@ -37,8 +37,8 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <summary>The strategy text each seat wrote for the beat in progress.</summary>
     private readonly Dictionary<SeatId, string?> _strategies = [];
 
-    /// <summary>The beat that the consult policy has decided for, and the seats it asks.</summary>
-    private (BattleId Battle, int Beat, HashSet<SeatId> Asked)? _decided;
+    /// <summary>The beat that the consult policy has decided for, and the led seats it leaves alone.</summary>
+    private (BattleId Battle, int Beat, HashSet<SeatId> Skipped)? _decided;
 
     /// <summary>The battle whose notes are kept, so that a battle that ended without a beat leaves none to the next.</summary>
     private BattleId? _notesBattle;
@@ -77,7 +77,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// </remarks>
     /// <param name="seat">The seat.</param>
     public bool Wants(SeatId seat) =>
-        Leads(seat) && roster.PlanningOn && (match.State.Battle is not { } battle || (battle.Parties.Opposing.Seat is not null && battle.Parties.Lead.Seat is not null && (_decided is not { } decided || decided.Battle != battle.Id || decided.Beat != battle.Beat || decided.Asked.Contains(seat))));
+        Leads(seat) && roster.PlanningOn && (match.State.Battle is not { } battle || (battle.Parties.Opposing.Seat is not null && battle.Parties.Lead.Seat is not null && (_decided is not { } decided || decided.Battle != battle.Id || decided.Beat != battle.Beat || !decided.Skipped.Contains(seat))));
 
     /// <summary>Takes back the plans of the led parties that were not asked, when planning is started during a battle.</summary>
     /// <remarks>
@@ -280,7 +280,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
             match.Adopt(planning.PutInto(match.Map, match.State));
 
             // The reference clears a seat's combat marks only when the consultation that the policy asked for after a beat succeeds, and not for the consultation of a planning beat.
-            if (settled.Plan.Outcome == ConsultOutcomeKind.Finished && _decided is { } decided && decided.Battle == settled.Battle && decided.Beat == settled.Beat && decided.Asked.Contains(settled.Seat))
+            if (settled.Plan.Outcome == ConsultOutcomeKind.Finished && _decided is { } decided && decided.Battle == settled.Battle && decided.Beat == settled.Beat && !decided.Skipped.Contains(settled.Seat))
             {
                 match.Adopt(match.State.WithSeat(settled.Seat, own => own with { Memory = own.Memory with { CombatSinceConsultation = [] } }));
             }
@@ -388,18 +388,54 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         HashSet<SeatId> asked = [];
+        List<SeatId> ledSeats = [];
         foreach (SeatId seat in BattleConsults.Seats(match.State, battle))
         {
             bool led = roster.SeatOf(seat) is not null;
             BattleConsultDecision decision = BattleConsults.Evaluate(match.State, battle, playback, seat, led);
             decision = BattleConsults.WithUnreadMessages(match.State, decision, led && roster.SeatOf(seat)!.Commander.Settings.Messages);
+            if (led)
+            {
+                ledSeats.Add(seat);
+            }
+
             if (decision.Status == BattleConsultStatus.Consult)
             {
                 asked.Add(decision.Seat ?? seat);
             }
         }
 
-        _decided = (battle.Id, battle.Beat, asked);
+        // Only a seat that a model led and the policy left alone is kept, so a seat that a load hands to a model is asked.
+        _decided = (battle.Id, battle.Beat, [.. ledSeats.Where(seat => !asked.Contains(seat))]);
+    }
+
+    /// <summary>Gives the led seats that the next beat leaves alone, for the match file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the keeper write the verdict, so that a load asks the same parties.</para>
+    /// <para>When to use: Just before the match is written.</para>
+    /// <para>Expected outcome: The verdict for the open battle's beat, or null when none was made for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleSkips? Skips() =>
+        match.State.Battle is { } battle && _decided is { } decided && decided.Battle == battle.Id && decided.Beat == battle.Beat
+            ? new BattleSkips(battle.Id.Value, battle.Beat, [.. decided.Skipped.OrderBy(seat => seat.Number)])
+            : null;
+
+    /// <summary>Puts the verdict of a loaded battle back.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loaded battle leaves alone the parties that the stopped match would have left alone at the open beat.</para>
+    /// <para>When to use: Before the first consultation of the session.</para>
+    /// <para>Expected outcome: The verdict holds for the beat that it names. A verdict for another battle or beat is ignored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="skips">The stored verdict.</param>
+    public void RestoreSkips(BattleSkips skips)
+    {
+        ArgumentNullException.ThrowIfNull(skips);
+        if (match.State.Battle is { } battle && battle.Id.Value == skips.Battle && battle.Beat == skips.Beat)
+        {
+            _decided = (battle.Id, battle.Beat, [.. skips.Skipped]);
+        }
     }
 
     /// <summary>Waits for the consultations that still run.</summary>

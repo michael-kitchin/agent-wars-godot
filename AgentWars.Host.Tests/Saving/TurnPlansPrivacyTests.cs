@@ -7,7 +7,7 @@ using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Saving;
 
-/// <summary>Tests that the AI sides' stored plans reach no client and no log line.</summary>
+/// <summary>Tests that the AI sides' stored plans reach no client and no log line, and neither does the key of whom a load asks.</summary>
 /// <remarks>
 /// <para>Purpose: The key holds every plan of the turn, so a client or a log that held it would show the sides' moves before the turn resolves.</para>
 /// <para>When to use: Runs with the host tests, alone, because it sets the log's sink.</para>
@@ -78,5 +78,9 @@ public sealed class TurnPlansPrivacyTests(MapFixture maps) : IClassFixture<MapFi
         Assert.DoesNotContain("turnplans", log, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("turn_plans", log, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("engineAttacks", wire, StringComparison.Ordinal);
+        Assert.DoesNotContain("consultbasis", wire, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("consult_basis", wire, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("consultbasis", log, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("consult_basis", log, StringComparison.OrdinalIgnoreCase);
     }
 }
