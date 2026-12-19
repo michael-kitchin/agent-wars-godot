@@ -11,7 +11,7 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 | 3. AI-only matches | The whole matrix of maps and sides with scripted commanders, a match that ends by a victory rule, and the run with a real model, which waits for the user's go-ahead |
 | 4. Save, load and finish | A turn that skips a consultation in events mode, and a message draft written during planning, are not played in the comparison yet |
 | 5. All-human matches | Two to six seats on the global map and on one region that takes six, with a check that no model was called |
-| 6. Hidden state over sockets | The rows for facts about a known unit, turn playback, battle messages and statistics, a match with a model-led seat, and the comparison of two runs that differ only in hidden facts |
+| 6. Hidden state over sockets | The rows for facts about a known unit, turn playback, battle messages and statistics, a match with a model-led seat, and the battle, build queue, hire, standing order and memory cases of the comparison of two runs that differ only in hidden facts |
 
 ## Criteria
 
@@ -73,9 +73,13 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 **Checks with real play:** `HiddenStatePlayTests` plays three human seats on Western Europe for eight turns with real orders, a battle between two seats, build queues, hires, a standing order and a direct message from each seat to another, with fog on and off, in process and over sockets (through `ITestTopology`). `HiddenStateCheck` reads every message that each client received as encoded text, without cutting sections out, and takes the allowed unit IDs from the host's own stored states (the seat's intel and the losses of its reports). It finds the ID of another seat's unit that the seat may not know, the credits of another human (each seat starts with an amount that no other has, and every later value is followed through the states), and a direct message that a third seat received. Every message before the whole history of the numbers is sent again at the end counts. `HiddenStateCheck.PublicFields` lists the fields of `SeatSummary` and `SeatCityCount` that go to every client, and a reflection test fails with the exact edit when a field is added. Each of the three rules has a test with a made-up message that breaks it.
 
-**Open in this criterion:** the rows of the plan for facts about a known unit, the turn playback, the messages of a battle, and the statistics are not checked beyond the rules above, and the match with an AI seat led by a model is not run. The comparison of two runs that differ only in hidden things is not written.
+**Open in this criterion:** the rows of the plan for facts about a known unit, the turn playback, the messages of a battle, and the statistics are not checked beyond the rules above, and the match with an AI seat led by a model is not run. 
 
-**Latest result:** `HiddenStatePlayTests` passed on December 19, 2026 (six tests, about 27 seconds).
+**Two runs that differ only in hidden things:** `HiddenStateDifferenceTests` plays the same match twice from the same opening and seed with three human seats, one seat acting at a time with seat 3 first. In the second run only seat 3's credits, a message draft to seat 1 and, with fog on, one more unit on its own hex differ. Seats 1 and 2 must receive exactly the same text until the view of the second turn, with fog on and off, in process and over sockets, and seat 3's own text must differ, which proves the change took effect. A test puts one extra field into a copy of a message and expects the comparison to name it.
+
+**Open in the comparison:** the battle cases (a battle between seats 1 and 2, and seat 3 as a party giving other orders for the same beat), the build queue, hire order, standing order and memory of seat 3, are not changed or compared yet.
+
+**Latest result:** `HiddenStatePlayTests` and `HiddenStateDifferenceTests` passed on December 19, 2026 (eleven tests, about 35 seconds together).
 
 ## Known Mismatches
 
