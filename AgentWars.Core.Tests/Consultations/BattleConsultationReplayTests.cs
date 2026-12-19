@@ -177,4 +177,28 @@ public sealed class BattleConsultationReplayTests
             found.Add($"{label}: the beat entry differs from the strategy and broadcast of the answer");
         }
     }
+
+    /// <summary>A changed row of the tables after a consultation is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the replay can fail: the same consultation that matches is replayed against tables in which one callback row has another turn, and the difference must show.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: No difference for the recorded tables, and at least one for the changed ones.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AChangedRowAfterAConsultationIsReported()
+    {
+        ExportedAiMatch match = ExportedBattleAi.Match("truce");
+        (GameMap map, MatchState start) = CombatStates.Start(match.Setup, match.Setup.GetProperty("seed").GetUInt32());
+        string[] names = AiStates.NamesOf(match);
+        ExportedAiStep step = match.Steps.First(candidate => candidate.Kind == "consult" && !ConsultationReplayTests.FailedCall(candidate) && candidate.After.Of("ai_callback_subscriptions").Length > 0);
+        Assert.Empty(await ReplayAsync("truce", map, start, names, step));
+
+        System.Text.Json.Nodes.JsonObject row = System.Text.Json.Nodes.JsonNode.Parse(step.After.Of("ai_callback_subscriptions")[0].GetRawText())?.AsObject() ?? throw new InvalidOperationException("No callback row.");
+        row["subscribed_turn"] = (row["subscribed_turn"]?.GetValue<int>() ?? 0) + 7;
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(row.ToJsonString());
+        ExportedAiStep changed = step with { After = step.After with { Rows = step.After.Rows.SetItem("ai_callback_subscriptions", step.After.Of("ai_callback_subscriptions").SetItem(0, document.RootElement.Clone())) } };
+
+        Assert.NotEmpty(await ReplayAsync("truce", map, start, names, changed));
+    }
 }
