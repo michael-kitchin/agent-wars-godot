@@ -41,6 +41,25 @@ internal static class TurnMemoryWrites
         };
     }
 
+    /// <summary>Writes the new contacts of the seats that no commander leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference keeps the list of the units a side newly saw for every side, a player's too, and a seat that is handed to a commander afterwards starts from it. The notes and loss events stay with the led seats.</para>
+    /// <para>When to use: Once for each resolved turn, for the human seats that are still in the match.</para>
+    /// <para>Expected outcome: The state with the contacts of those seats set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state after the turn.</param>
+    /// <param name="contacts">The new contacts of each such seat.</param>
+    public static MatchState WithContacts(MatchState state, IReadOnlyDictionary<SeatId, ImmutableArray<UnitId>> contacts)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(contacts);
+        return state with
+        {
+            Seats = [.. state.Seats.Select(seat => contacts.TryGetValue(seat.Id, out ImmutableArray<UnitId> found) ? seat with { Memory = seat.Memory with { NewContacts = found } } : seat)],
+        };
+    }
+
     /// <summary>Changes the memory of one seat.</summary>
     /// <remarks>
     /// <para>Purpose: Adds its loss events, upserts its loss note and replaces its new contacts.</para>
