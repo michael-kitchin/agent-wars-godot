@@ -303,6 +303,9 @@ public sealed class ExportedAiTurnTests
             Check("removed by " + property.Name, got.RemovedBySeat.GetValueOrDefault(seat).IsDefault ? ["missing"] : got.RemovedBySeat[seat].Select(id => id.ToString()), Ids(property.Value));
         }
 
+        string NameOf(SeatId seat) => names[state.Seats.ToList().FindIndex(row => row.Id == seat)];
+        Check("seats with removed units", got.RemovedBySeat.Where(pair => !pair.Value.IsDefaultOrEmpty).Select(pair => NameOf(pair.Key)).Order(StringComparer.Ordinal), wanted.GetProperty("removedBySeat").EnumerateObject().Where(property => property.Value.GetArrayLength() > 0).Select(property => property.Name).Order(StringComparer.Ordinal));
+        Check("seats that marched or not", got.Marched.Keys.Select(NameOf).Order(StringComparer.Ordinal), wanted.GetProperty("marched").EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Check("destroyed", got.Destroyed.Select(row => $"{row.Cell}|{row.Type.ToString().ToLowerInvariant()}|{row.Rubble}|{row.AirUnits}"), wanted.GetProperty("destroyed").EnumerateArray().Select(row => $"{row.GetProperty("h3Index").GetString()}|{row.GetProperty("targetType").GetString()}|{row.GetProperty("changedRubbleCount").GetInt32()}|{row.GetProperty("destroyedAirUnitsCount").GetInt32()}"));
         foreach (JsonProperty property in wanted.GetProperty("marched").EnumerateObject())
         {

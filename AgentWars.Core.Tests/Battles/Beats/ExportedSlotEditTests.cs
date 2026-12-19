@@ -96,9 +96,9 @@ public sealed class ExportedSlotEditTests
                 SlotEditResult result = SlotEdits.Apply(BattleContext.Of(map, state, battle), battle.Parties.Lead, port);
                 compared++;
                 string? wanted = edit.GetProperty("refused").GetString();
-                if (wanted != result.Refusal)
+                if (RefusalDifference($"{beat.Args[2].GetString()} slot {port.Slot} of {port.Carrier}", wanted, result.Refusal) is { } refusalDifference)
                 {
-                    differences.Add($"{beat.Args[2].GetString()} slot {port.Slot} of {port.Carrier}: wanted refusal '{wanted}', got '{result.Refusal}'");
+                    differences.Add(refusalDifference);
                 }
 
                 if (wanted is not null)
@@ -116,9 +116,9 @@ public sealed class ExportedSlotEditTests
                 Battle wantedBattle = ExportedBattleSnapshots.Read(edit.GetProperty("battle"), opening, names);
                 string[] want = [.. wantedBattle.SubUnits.Select(sub => $"{sub.Id}|{sub.Cell}|{sub.EmbarkedOn}").Order(StringComparer.Ordinal)];
                 string[] have = [.. editedBattle.SubUnits.Select(sub => $"{sub.Id}|{sub.Cell}|{sub.EmbarkedOn}").Order(StringComparer.Ordinal)];
-                if (!want.SequenceEqual(have))
+                if (SubUnitDifference($"{beat.Args[2].GetString()} slot {port.Slot} of {port.Carrier}", want, have) is { } subUnitDifference)
                 {
-                    differences.Add($"{beat.Args[2].GetString()} slot {port.Slot} of {port.Carrier}: wanted only {string.Join(",", want.Except(have).Take(3))}, got only {string.Join(",", have.Except(want).Take(3))}");
+                    differences.Add(subUnitDifference);
                 }
 
                 state = edited with { Battle = editedBattle };
@@ -131,5 +131,51 @@ public sealed class ExportedSlotEditTests
         Console.WriteLine($"Slot edits: {compared} compared, {refused} refused, {leftOut} first edits left out for want of an earlier recorded beat.");
         Assert.Equal(ExpectedLeftOut, leftOut);
         Assert.Equal(ExpectedCompared, compared);
+    }
+
+    /// <summary>Compares the refusal of an edit with the reference's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the comparison of refusals, so that a test can prove that it fails.</para>
+    /// <para>When to use: By the replay of every edit and by <see cref="AChangedEditResultIsReported"/>.</para>
+    /// <para>Expected outcome: Null when both refused for the same reason or both accepted, else a line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The beat, slot and carrier.</param>
+    /// <param name="wanted">The reference's refusal, or null.</param>
+    /// <param name="got">The port's refusal, or null.</param>
+    private static string? RefusalDifference(string label, string? wanted, string? got) =>
+        wanted == got ? null : $"{label}: wanted refusal '{wanted}', got '{got}'";
+
+    /// <summary>Compares the sub-units after an accepted edit with the reference's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the comparison of the cargo after an edit, so that a test can prove that it fails.</para>
+    /// <para>When to use: By the replay of every accepted edit and by <see cref="AChangedEditResultIsReported"/>.</para>
+    /// <para>Expected outcome: Null when the rows are equal, else a line with the rows that only one side has.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The beat, slot and carrier.</param>
+    /// <param name="want">The reference's rows.</param>
+    /// <param name="have">The port's rows.</param>
+    private static string? SubUnitDifference(string label, string[] want, string[] have) =>
+        want.SequenceEqual(have) ? null : $"{label}: wanted only {string.Join(",", want.Except(have).Take(3))}, got only {string.Join(",", have.Except(want).Take(3))}";
+
+    /// <summary>A refusal that differs, or a sub-unit that only one side has, is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the comparisons can fail: a refusal where the reference accepted, an acceptance where it refused, another reason, and a changed or missing row each give a line.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: A line for each change and none for equal values.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AChangedEditResultIsReported()
+    {
+        Assert.Null(RefusalDifference("b", null, null));
+        Assert.Null(RefusalDifference("b", "Full.", "Full."));
+        Assert.NotNull(RefusalDifference("b", null, "Full."));
+        Assert.NotNull(RefusalDifference("b", "Full.", null));
+        Assert.NotNull(RefusalDifference("b", "Full.", "Wrong cell."));
+        Assert.Null(SubUnitDifference("b", ["a|1|x"], ["a|1|x"]));
+        Assert.Contains("got only a|2|x", SubUnitDifference("b", ["a|1|x"], ["a|2|x"]), StringComparison.Ordinal);
+        Assert.Contains("wanted only c|3|y", SubUnitDifference("b", ["a|1|x", "c|3|y"], ["a|1|x"]), StringComparison.Ordinal);
     }
 }

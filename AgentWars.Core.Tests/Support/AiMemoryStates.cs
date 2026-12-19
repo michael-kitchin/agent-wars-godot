@@ -73,7 +73,9 @@ internal static class AiMemoryStates
         filled = new Core.Storage.Tables.CommanderConfig().Read(values, map, filled);
         filled = new Core.Storage.Tables.UnitSequenceConfig().Read(values, map, filled);
         filled = new Core.Storage.Tables.QueuePauseConfig().Read(values, map, filled);
-        return new Core.Storage.Tables.SightCueConfig().Read(values, map, filled);
+        // The option is a setting, so it is not among the commander values, and a missing row would read as off.
+        string cues = tables.Of("game_config").Where(row => AiStates.Text(row, "key") == "sight_cues").Select(row => AiStates.Text(row, "value")).FirstOrDefault() ?? "0";
+        return new Core.Storage.Tables.SightCueConfig().Read(new SortedDictionary<string, string>(values, StringComparer.Ordinal) { ["sight_cues"] = cues }, map, filled);
     }
 
     /// <summary>Lists the commander config values of the tables in the port's seat names.</summary>

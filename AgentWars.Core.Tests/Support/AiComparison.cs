@@ -161,16 +161,6 @@ internal static class AiComparison
     /// </remarks>
     private static readonly HashSet<string> KnownRouteCaches = ["world turn 3|a2-n1", "world turn 4|a2-n1", "world turn 10|a1-n1", "islands turn 4 opponent2|a2-t5", "islands turn 4 opponent2|a2-t6"];
 
-    /// <summary>Tells whether a label names a whole strategic turn of an export.</summary>
-    /// <remarks>
-    /// <para>Purpose: After a whole turn, the units that the port's memory holds as seen by sight cues equal what the reference held after the turn before. The cause is not found, and the difference is a known mismatch in <c>doc/parity-gate.md</c>. The labels of the turn exports are a map or match name, the word turn and a number, so a consultation, a gather or a replay keeps the comparison.</para>
-    /// <para>When to use: By the commander config rows.</para>
-    /// <para>Expected outcome: True for a label such as <c>europe turn 3</c>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="label">The label of the comparison.</param>
-    private static bool SightCuesLag(string label) => System.Text.RegularExpressions.Regex.IsMatch(label, "^[a-z-]+ turn [0-9]+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-
     /// <summary>Shortens a row to 900 characters for a failure message.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps long rows readable when a difference is reported.</para>
@@ -299,8 +289,8 @@ internal static class AiComparison
                 [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "body")}")],
                 false),
             "commander_config" => (
-                [.. new Core.Storage.Tables.CommanderConfig().Write(map, state).Concat(new Core.Storage.Tables.UnitSequenceConfig().Write(map, state)).Concat(new Core.Storage.Tables.QueuePauseConfig().Write(map, state)).Concat(new Core.Storage.Tables.SightCueConfig().Write(map, state)).Where(pair => pair.Key is not "sight_cues" && !(pair.Key is "queue_paused_hexes" or "sight_cue_seen_units" && pair.Value == "{}") && !(pair.Key == "sight_cue_seen_units" && SightCuesLag(label))).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
-                [.. AiMemoryStates.Config(wanted, names, state).Where(pair => !(pair.Key == "sight_cue_seen_units" && SightCuesLag(label))).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
+                [.. new Core.Storage.Tables.CommanderConfig().Write(map, state).Concat(new Core.Storage.Tables.UnitSequenceConfig().Write(map, state)).Concat(new Core.Storage.Tables.QueuePauseConfig().Write(map, state)).Concat(new Core.Storage.Tables.SightCueConfig().Write(map, state)).Where(pair => pair.Key is not "sight_cues" && !(pair.Key is "queue_paused_hexes" or "sight_cue_seen_units" && pair.Value == "{}")).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
+                [.. AiMemoryStates.Config(wanted, names, state).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
                 true),
             _ when AiDiplomacyStates.Tables.Contains(table) => AiDiplomacyStates.Rows(table, map, state, names, wanted),
             _ => throw new ArgumentException("Unknown table " + table, nameof(table)),

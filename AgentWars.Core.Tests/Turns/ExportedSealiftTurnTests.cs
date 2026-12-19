@@ -16,7 +16,7 @@ namespace AgentWars.Core.Tests.Turns;
 /// <remarks>
 /// <para>Purpose: Proves boarding, the rules for going ashore of each kind of seat, the drop of an AI move to the unit's own hex and Neutral's transports together, as one whole turn.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: The kept moves, the cargo after the AI plans, every table at the end of the turn and Neutral's standing orders equal the reference's.</para>
+/// <para>Expected outcome: The kept moves, the cargo after the AI plans, every table at the end of the turn and every standing order equal the reference's.</para>
 /// <para>Exceptions: None. These turns hold one human seat, with fog and bonuses off, and are single turns.</para>
 /// </remarks>
 public sealed class ExportedSealiftTurnTests
@@ -110,13 +110,12 @@ public sealed class ExportedSealiftTurnTests
                 }
             }
 
-            HashSet<string> neutral = [.. entry.Answer.GetProperty("before").GetProperty("units").EnumerateArray().Where(row => row[1].GetString() == "neutral").Select(row => row[0].GetString() ?? string.Empty)];
-            string[] standing = [.. after.StandingOrders.Values.Where(order => order.Owner == Owner.Neutral).Select(order => $"{order.Unit} {order.Type.ToString().ToLowerInvariant()} {order.Target?.ToString() ?? "-"} {(order.AvoidsEnemies ? 1 : 0)} {(order.EngagesEnRoute ? 1 : 0)}").Order(StringComparer.Ordinal)];
-            string[] wantedStanding = [.. wanted.GetProperty("standing").EnumerateArray().Where(row => neutral.Contains(row[0].GetString() ?? string.Empty))
+            string[] standing = [.. after.StandingOrders.Values.Select(order => $"{order.Unit} {order.Type.ToString().ToLowerInvariant()} {order.Target?.ToString() ?? "-"} {(order.AvoidsEnemies ? 1 : 0)} {(order.EngagesEnRoute ? 1 : 0)}").Order(StringComparer.Ordinal)];
+            string[] wantedStanding = [.. wanted.GetProperty("standing").EnumerateArray()
                 .Select(row => $"{row[0].GetString()} {row[1].GetString()} {row[2].GetString() ?? "-"} {row[3].GetInt32()} {row[4].GetInt32()}").Order(StringComparer.Ordinal)];
             if (!standing.SequenceEqual(wantedStanding, StringComparer.Ordinal))
             {
-                differences.Add($"turn {number}: Neutral's orders: only the port {string.Join("; ", standing.Except(wantedStanding).Take(2))}, only the reference {string.Join("; ", wantedStanding.Except(standing).Take(2))}");
+                differences.Add($"turn {number}: standing orders: only the port {string.Join("; ", standing.Except(wantedStanding).Take(2))}, only the reference {string.Join("; ", wantedStanding.Except(standing).Take(2))}");
             }
         }
 

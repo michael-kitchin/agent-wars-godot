@@ -157,13 +157,28 @@ public sealed class ExportedBeatAfterTests
     /// <param name="label">What is compared.</param>
     /// <param name="wanted">The reference's rows.</param>
     /// <param name="got">The port's rows.</param>
-    private static void Same(List<string> differences, Context context, string label, IEnumerable<string> wanted, IEnumerable<string> got)
+    private static void Same(List<string> differences, Context context, string label, IEnumerable<string> wanted, IEnumerable<string> got) =>
+        Same(differences, context.Battle.Id.ToString(), label, wanted, got);
+
+    /// <summary>Reports what one fact of a beat is in each version, for a battle that is named by its ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the comparison itself, so that a test can prove that it fails.</para>
+    /// <para>When to use: By the overload above and by <see cref="AChangedFactIsReportedInEitherDirection"/>.</para>
+    /// <para>Expected outcome: A line in the differences when the lists differ in order or in a row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">Where a difference is noted.</param>
+    /// <param name="battleId">The battle's ID.</param>
+    /// <param name="label">What is compared.</param>
+    /// <param name="wanted">The reference's rows.</param>
+    /// <param name="got">The port's rows.</param>
+    private static void Same(List<string> differences, string battleId, string label, IEnumerable<string> wanted, IEnumerable<string> got)
     {
         string[] want = [.. wanted];
         string[] have = [.. got];
         if (!want.SequenceEqual(have))
         {
-            differences.Add($"{context.Battle.Id} {label}: want-only {string.Join(",", want.Except(have).Take(3))} got-only {string.Join(",", have.Except(want).Take(3))}; wanted {string.Join(",", want.Take(6))}; got {string.Join(",", have.Take(6))}");
+            differences.Add($"{battleId} {label}: want-only {string.Join(",", want.Except(have).Take(3))} got-only {string.Join(",", have.Except(want).Take(3))}; wanted {string.Join(",", want.Take(6))}; got {string.Join(",", have.Take(6))}");
         }
     }
 
@@ -300,5 +315,26 @@ public sealed class ExportedBeatAfterTests
             }
         });
         Assert.True(found.Differences.Count == 0, $"{found.Differences.Count} of {found.Beats} beats differ. First: {string.Join(" | ", found.Differences.Take(5))}");
+    }
+
+    /// <summary>A row that differs, that is missing, or that only the port has, is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the comparison can fail: a changed row, a row only the reference has, a row only the port has and a changed order each give a line.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One line for each changed list, none for equal lists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AChangedFactIsReportedInEitherDirection()
+    {
+        List<string> found = [];
+        Same(found, "tb-1", "ranged losses", ["a|1", "b|2"], ["a|1", "b|2"]);
+        Assert.Empty(found);
+        Same(found, "tb-1", "ranged losses", ["a|1"], ["a|2"]);
+        Same(found, "tb-1", "ranged losses", ["a|1", "c|3"], ["a|1"]);
+        Same(found, "tb-1", "ranged losses", ["a|1"], ["a|1", "d|4"]);
+        Same(found, "tb-1", "ranged losses", ["a|1", "b|2"], ["b|2", "a|1"]);
+        Assert.Equal(4, found.Count);
+        Assert.Contains("got-only d|4", found[2], StringComparison.Ordinal);
     }
 }
