@@ -199,4 +199,31 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     TimeIsUp,
+
+    /// <summary>The match is paused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a player that nobody can start a battle while the match waits for a dropped player.</para>
+    /// <para>When to use: For a start of a battle during a pause.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    MatchPaused,
+
+    /// <summary>Nothing waits for that seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the person in control that the seat has no dropped player to answer for.</para>
+    /// <para>When to use: For an answer or a switch about a seat whose player is connected, is out of the match, or whose seat was opened to anyone.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NoQuestion,
+
+    /// <summary>No stand-in commander is set up.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the person in control that the host holds no stand-in commander, and no other commander's key stands in for one.</para>
+    /// <para>When to use: For the answer that hands a dropped seat to the stand-in.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NoStandIn,
 }

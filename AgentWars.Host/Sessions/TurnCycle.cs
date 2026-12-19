@@ -66,6 +66,15 @@ internal sealed class TurnCycleParts
 
     /// <summary>Says whose request for the next turn counts when only watchers are left.</summary>
     public required HostControl Control { get; init; }
+
+    /// <summary>The pause that holds the match while it waits for a dropped player.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cycle resolves nothing, starts no consultation and no battle while it holds.</para>
+    /// <para>When to use: By the cycle's checks.</para>
+    /// <para>Expected outcome: The session's pause.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Pausing.MatchPause Pause { get; init; }
 }
 
 /// <summary>The turn's readiness rules and its resolution.</summary>
@@ -113,7 +122,8 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanResolve() =>
-        !parts.Match.Battles.Busy
+        !parts.Pause.Holds
+        && !parts.Match.Battles.Busy
         && parts.Claims.EveryHumanSeatWasClaimed
         && parts.Seats.Seats.All(seat => Commitments.HasCommitted(seat.Id) || parts.Claims.IsVacant(seat) || !parts.Match.IsActive(seat.Id))
         && ObserversAllow();
@@ -170,6 +180,12 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     public bool Resume(CancellationToken stop)
     {
+        if (parts.Pause.Holds)
+        {
+            // Nothing starts while the match waits for a player: no beat, no offer to an absent seat and no consultation.
+            return false;
+        }
+
         if (parts.Offers.Announce())
         {
             return true;
@@ -210,6 +226,11 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="ready">Whether the seat is Ready.</param>
     public RequestRejected? StartBattle(SeatId seat, StartBattleRequest request, bool ready)
     {
+        if (parts.Pause.Holds)
+        {
+            return new RequestRejected(RejectionReason.MatchPaused, "The match is paused.");
+        }
+
         if (parts.Offers.Start(seat, request, ready) is { } rejection)
         {
             return rejection;
@@ -254,7 +275,8 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
 
         bool moved = false;
-        foreach (SeatId seat in battles.Parties.Where(IsAi))
+        bool waiting = Paused();
+        foreach (SeatId seat in battles.Parties.Where(party => !waiting && IsAi(party)))
         {
             if (parts.Battling.Wants(seat))
             {
@@ -267,7 +289,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             }
         }
 
-        if (Paused())
+        if (waiting)
         {
             // No beat is played until a human party reclaims its seat, and the loop reads its queue meanwhile.
             return moved;
@@ -369,7 +391,16 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Expected outcome: True from the opening of planning until the turn resolves, except while a battle holds the turn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool PlanningOpen => !Held && !parts.Match.Battles.Busy && !_consultationsWait;
+    public bool PlanningOpen => !Held && !parts.Match.Battles.Busy && !_consultationsWait && !parts.Pause.Holds;
+
+    /// <summary>Whether the match is paused for a dropped player.</summary>
+    /// <remarks>
+    /// <para>Purpose: The beat and offer clocks stop while the pause holds, as the turn clock does through <see cref="PlanningOpen"/>.</para>
+    /// <para>When to use: By the clocks.</para>
+    /// <para>Expected outcome: True while the pause holds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PauseHolds => parts.Pause.Holds;
 
     /// <summary>Gets whether the turn is held for its battle offers.</summary>
     /// <remarks>

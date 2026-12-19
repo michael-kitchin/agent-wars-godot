@@ -65,6 +65,15 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
     /// </remarks>
     public bool EveryHumanSeatWasClaimed => Roster.Seats.Where(seat => seat.Kind == SeatKind.Human && (isActive?.Invoke(seat.Id) ?? true)).All(seat => _everClaimed.Contains(seat.Id));
 
+    /// <summary>Whether any seat has been claimed since the session began.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match whose first player has not come yet is not paused for want of players, so a pause needs a connection that once existed.</para>
+    /// <para>When to use: By the pause rule for a match with nobody connected.</para>
+    /// <para>Expected outcome: True once any client held any seat, even if it left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AnyClaimed => _everClaimed.Count > 0;
+
     /// <summary>Tells whether a seat has been claimed since the session began.</summary>
     /// <remarks>
     /// <para>Purpose: A seat that someone claimed cannot be handed to an AI commander.</para>

@@ -102,6 +102,15 @@ internal sealed class OfferClock
     /// </remarks>
     public void Reconcile()
     {
+        if (_parts.Cycle.PauseHolds)
+        {
+            // The match waits for a player, so the offer's time stands still.
+            _clock.Stop();
+            _report.Publish(Audience);
+            return;
+        }
+
+        _clock.Resume();
         var battles = _parts.Match.Battles;
         (int, SeatId)? key = null;
         if (_turn.Minutes is not null && battles.OffersOpen && battles.Asking is { } seat

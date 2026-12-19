@@ -25,6 +25,15 @@ internal sealed class HostControl(SeatId? hostSeat, bool dedicated, PlayerRegist
     /// </remarks>
     public SeatId? HostSeat => hostSeat;
 
+    /// <summary>Whether the match runs on a dedicated host.</summary>
+    /// <remarks>
+    /// <para>Purpose: On a dedicated host nobody plays for the host, so a question that the person in control leaves unanswered may be answered by the other seated players.</para>
+    /// <para>When to use: By the pause rule for who may answer a dropped player's question.</para>
+    /// <para>Expected outcome: True for a dedicated host, false for a match that a player hosts and for solo play.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Dedicated => dedicated;
+
     /// <summary>Tells whether a seat may change the options and the commanders.</summary>
     /// <remarks>
     /// <para>Purpose: Only the host seat does, or, with none, the host's own observer. A dedicated host has no one who does.</para>

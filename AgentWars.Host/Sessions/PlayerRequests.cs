@@ -15,7 +15,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="observers">The observing clients.</param>
 /// <param name="feed">What each client has been sent of the messages.</param>
 /// <param name="control">Says who has control of the host.</param>
-internal sealed class PlayerRequests(SeatClaims claims, Observers observers, MessageFeed feed, HostControl control)
+internal sealed class PlayerRequests(SeatClaims claims, Observers observers, MessageFeed feed, HostControl control, Pausing.MatchPause pause)
 {
     /// <summary>Opens the seat of a player who is away.</summary>
     /// <remarks>
@@ -108,6 +108,7 @@ internal sealed class PlayerRequests(SeatClaims claims, Observers observers, Mes
     private void Open(SeatId seat, string player)
     {
         ClientConnection? holder = claims.Vacate(seat);
+        pause.Opened(seat);
         claims.Players!.EndToken(player);
         if (holder is not null)
         {

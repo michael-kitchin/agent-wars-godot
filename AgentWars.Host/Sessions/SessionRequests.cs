@@ -59,6 +59,15 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// </remarks>
     public required HostClocks Clocks { get; init; }
 
+    /// <summary>The pause that answers for dropped players.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes <see cref="AnswerDropRequest"/> and <see cref="WaitForPlayerRequest"/>.</para>
+    /// <para>When to use: By <see cref="Handle"/>.</para>
+    /// <para>Expected outcome: The session's pause.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Pausing.MatchPause Pause { get; init; }
+
     /// <summary>Answers observer requests.</summary>
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
@@ -82,6 +91,16 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         if (request is PlaybackFinishedRequest or TimedReadyRequest or TimedBeatReadyRequest)
         {
             Clocks.Handle(client, request);
+            return;
+        }
+
+        if (request is AnswerDropRequest or WaitForPlayerRequest)
+        {
+            if (Pause.Handle(client, request) is { } refused)
+            {
+                client.Send(refused);
+            }
+
             return;
         }
 

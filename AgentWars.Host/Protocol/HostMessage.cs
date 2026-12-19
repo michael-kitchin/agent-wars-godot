@@ -26,6 +26,7 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(ClockUpdate), "clock")]
 [JsonDerivedType(typeof(SendNow), "sendNow")]
 [JsonDerivedType(typeof(OrdersDropped), "ordersDropped")]
+[JsonDerivedType(typeof(PauseUpdate), "matchPause")]
 [JsonDerivedType(typeof(HostPing), "ping")]
 [JsonDerivedType(typeof(HostPong), "pong")]
 public abstract record HostMessage;

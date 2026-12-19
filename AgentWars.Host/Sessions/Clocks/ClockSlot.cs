@@ -26,4 +26,7 @@ internal enum ClockSlot
 
     /// <summary>The time to answer a battle offer.</summary>
     Offer,
+
+    /// <summary>The two minutes after a question about a dropped player opened, before other seated players may answer it on a dedicated host.</summary>
+    AnswerWindow,
 }

@@ -169,6 +169,15 @@ public sealed class HostSession
     /// </remarks>
     private readonly TurnCycle _cycle;
 
+    /// <summary>The pause that holds the match while it waits for a dropped player.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides each pass whether the match may go on.</para>
+    /// <para>When to use: By the loop.</para>
+    /// <para>Expected outcome: Made with the session.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Pausing.MatchPause _pause;
+
     /// <summary>Handles the requests of the clients.</summary>
     /// <remarks>
     /// <para>Purpose: Decides what each request from a client does.</para>
@@ -266,9 +275,10 @@ public sealed class HostSession
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests, _keeper);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
+        _pause = new Pausing.MatchPause(new Pausing.PauseParts { Match = match, Seating = _seating, Claims = _claims, Control = control, Keeper = _keeper, Time = options.Time, Post = _queue.PostAsync });
+        _cycle = new TurnCycle(new TurnCycleParts { Pause = _pause, Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
         _roster = new ClientRoster(_claims, _observers, _feed, _cycle);
-        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Players = new PlayerRequests(_claims, _observers, _feed, control), Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
+        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause), Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -340,6 +350,11 @@ public sealed class HostSession
                 stop.Token.ThrowIfCancellationRequested();
                 // A match that plays faster than the disk writes would run far ahead of its file, and lose those turns if the program stopped.
                 await _store.WaitForRoomAsync(stop.Token).ConfigureAwait(false);
+                if (_pause.Reconcile())
+                {
+                    _cycle.SendViews();
+                }
+
                 _requests.Clocks.Reconcile();
                 if (_cycle.Resume(stop.Token))
                 {
@@ -425,6 +440,7 @@ public sealed class HostSession
                 break;
             case ClockElapsed elapsed:
                 _requests.Clocks.Take(elapsed);
+                _pause.Take(elapsed);
                 break;
             case RequestReceived { Request: LeaveRequest } left:
                 // The player leaves on purpose, so the seat is vacant at once with no wait for a heartbeat. The token stays valid.

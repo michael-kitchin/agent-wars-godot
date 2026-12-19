@@ -157,8 +157,16 @@ internal sealed class BeatClock
             _key = key;
         }
 
-        if (battle is not null && _turn.Minutes is { } minutes)
+        if (battle is not null && _parts.Cycle.PauseHolds)
         {
+            // The match waits for a player, so the beat's time stands still.
+            _clock.Stop();
+            _drafts.Stop();
+        }
+        else if (battle is not null && _turn.Minutes is { } minutes)
+        {
+            _clock.Resume();
+            _drafts.Resume();
             List<(SeatId Seat, ClientConnection Client)> parties = Parties();
             if (!_started && parties.Count > 0)
             {
