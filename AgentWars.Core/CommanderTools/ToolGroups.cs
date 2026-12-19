@@ -121,6 +121,15 @@ public static class ToolGroups
     /// </remarks>
     public static readonly ImmutableArray<string> Mercenary = ["query_mercenaries", "hire_mercenaries"];
 
+    /// <summary>The id of the precomputation group.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation counts its precomputed assessments under this group, which has no tools.</para>
+    /// <para>When to use: By the registry and by the consultation's counts.</para>
+    /// <para>Expected outcome: The text precomputation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string PrecomputationId = "precomputation";
+
     /// <summary>The registry.</summary>
     /// <remarks>
     /// <para>Purpose: Lists the groups in the reference's order.</para>
@@ -130,7 +139,7 @@ public static class ToolGroups
     /// </remarks>
     public static readonly ImmutableArray<ToolGroup> Registry =
     [
-        new("precomputation", "Precomputation", []),
+        new(PrecomputationId, "Precomputation", []),
         new("planning", "Planning", [.. Pathfinding, .. Reference]),
         new("assessment", "Assessment", Assessment),
         new("estimation", "Estimation", Estimation),

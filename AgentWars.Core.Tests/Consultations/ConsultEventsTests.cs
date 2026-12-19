@@ -89,106 +89,251 @@ public sealed class ConsultEventsTests
         return Canonical(record);
     }
 
-    /// <summary>Builds the facts of the previous turn from the facts row of an exported turn step.</summary>
-    /// <remarks>
-    /// <para>Purpose: The event rules read what happened last turn (who fought, what was removed or destroyed, who marched). The export names seats by the reference's names and keeps the ids as text.</para>
-    /// <para>When to use: Once for each exported consultation after the first turn.</para>
-    /// <para>Expected outcome: Turn facts with the seat names mapped to seat ids by their position in the names. The table of seats that observed an enemy is left empty.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The state that gives the seat ids.</param>
-    /// <param name="names">The reference's seat names in the order of the seats.</param>
-    /// <param name="facts">The exported facts row.</param>
-    private static TurnFacts FactsOf(MatchState state, string[] names, JsonElement facts)
-    {
-        ImmutableDictionary<SeatId, ImmutableArray<UnitId>> Table(string property) => facts.GetProperty(property).EnumerateObject()
-            .ToImmutableDictionary(row => state.Seats[Array.IndexOf(names, row.Name)].Id, row => row.Value.EnumerateArray().Select(id => UnitId.TryParse(id.GetString() ?? string.Empty)!.Value).ToImmutableArray());
-        return new TurnFacts(
-            Table("combatants"),
-            [.. facts.GetProperty("removed").EnumerateArray().Select(id => UnitId.TryParse(id.GetString() ?? string.Empty)!.Value)],
-            Table("removedBySeat"),
-            [.. facts.GetProperty("destroyed").EnumerateArray().Select(row => new AgentWars.Core.Losses.InfrastructureEvent(AiStates.Cell(row, "h3Index"), RecordedOrderSets.TargetOf(AiStates.Text(row, "targetType")), row.GetProperty("changedRubbleCount").GetInt32(), row.GetProperty("destroyedAirUnitsCount").GetInt32()))],
-            facts.GetProperty("marched").EnumerateObject().ToImmutableDictionary(row => state.Seats[Array.IndexOf(names, row.Name)].Id, row => row.Value.GetBoolean()),
-            ImmutableDictionary<SeatId, bool>.Empty);
-    }
-
     /// <summary>Evaluates the consultation events for every exported consultation and compares them with the export.</summary>
     /// <remarks>
-    /// <para>Purpose: Guards the event rules of the reference: which overrides and subscriptions fire, in what order, and what the evaluation changes in the seat's memory.</para>
+    /// <para>Purpose: Guards the event rules of the reference: which overrides and subscriptions fire, in what order, whether the seat is consulted, and what the evaluation changes in the seat's memory.</para>
     /// <para>When to use: Run with the Core tests.</para>
-    /// <para>Expected outcome: More than 100 consultations are checked, and none differs in its overrides, its subscriptions or its tables after the evaluation (the combat memory included).</para>
+    /// <para>Expected outcome: 140 consultations are checked, 7 of them with a failed call, and none differs in its overrides, its subscriptions, its decision to consult or its tables after the evaluation.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void EveryExportedConsultationFiresTheSameEventsInTheSameOrder()
     {
+        EventsRun run = Run(ExportedAi.MatchNames, ExportedAi.Match, false);
+
+        Assert.Equal(140, run.Consultations);
+        Assert.Equal(7, run.FailedCalls);
+        Assert.Equal(0, run.Evaluations);
+        Assert.True(run.Differences.Count == 0, $"{run.Differences.Count} differences in {run.Consultations} consultations:\n{string.Join("\n", run.Differences.Take(20))}");
+    }
+
+    /// <summary>Evaluates the events of the four talk matches, at each consultation and at each talk step.</summary>
+    /// <remarks>
+    /// <para>Purpose: With messages on, an unread message also calls for a consultation, so the decision comes from the consultation opening. The talk steps hold an evaluation for every seat, which the other exports lack.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: 106 consultations and the 106 evaluations of the 36 talk steps are checked, and none differs in its overrides, its subscriptions, its decision to consult or its tables after the evaluation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryTalkConsultationAndEvaluationFiresTheSameEvents()
+    {
+        EventsRun run = Run(ExportedTalk.MatchNames, ExportedTalk.Match, true);
+
+        Assert.Equal(106, run.Consultations);
+        Assert.Equal(7, run.FailedCalls);
+        Assert.Equal(106, run.Evaluations);
+        Assert.True(run.Differences.Count == 0, $"{run.Differences.Count} differences in {run.Consultations} consultations and {run.Evaluations} evaluations:\n{string.Join("\n", run.Differences.Take(20))}");
+    }
+
+    /// <summary>What a run over exported matches checked and found.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the tests assert the exact number of cases that were compared.</para>
+    /// <para>When to use: Returned by <see cref="Run"/>.</para>
+    /// <para>Expected outcome: An immutable value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Consultations">How many consultation steps were evaluated.</param>
+    /// <param name="FailedCalls">How many of them had a failed call.</param>
+    /// <param name="Evaluations">How many evaluations of talk steps were compared.</param>
+    /// <param name="Differences">The differences found.</param>
+    private sealed record EventsRun(int Consultations, int FailedCalls, int Evaluations, List<string> Differences);
+
+    /// <summary>What a run over an export remembers from one step to the next.</summary>
+    /// <remarks>
+    /// <para>Purpose: The event rules read the facts of the last turn and the attack mix of the evaluation before, and a consultation of a talk match reads the decision that its talk step made.</para>
+    /// <para>When to use: One for each exported match, made by <see cref="Run"/>.</para>
+    /// <para>Expected outcome: A mutable holder that only the run changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private sealed class EventsMemory
+    {
+        /// <summary>The facts row of the last turn step, or null before the first.</summary>
+        /// <remarks>
+        /// <para>Purpose: What the evaluation reads about the turn before.</para>
+        /// <para>When to use: Read by every evaluation, written at each turn step.</para>
+        /// <para>Expected outcome: The exported row.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public JsonElement? Facts { get; set; }
+
+        /// <summary>The attack mix of each seat at its last evaluation.</summary>
+        /// <remarks>
+        /// <para>Purpose: The tables do not hold the mix, and the mix override compares it with the earlier one.</para>
+        /// <para>When to use: Read before and written after each evaluation.</para>
+        /// <para>Expected outcome: One mix for each evaluated seat.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public Dictionary<SeatId, AttackMix> Mixes { get; } = [];
+
+        /// <summary>The decision of each seat at the last talk step.</summary>
+        /// <remarks>
+        /// <para>Purpose: A consultation of a talk match reads the decision that its talk step made.</para>
+        /// <para>When to use: Written at each talk step, read at each consultation step.</para>
+        /// <para>Expected outcome: One decision for each seat that the talk step evaluated.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public Dictionary<SeatId, ConsultDecision> Evaluated { get; } = [];
+    }
+
+    /// <summary>Evaluates the events at every consultation step, and at every evaluation of a talk step.</summary>
+    /// <remarks>
+    /// <para>Purpose: One loop for both kinds of export. A consultation counts as asked when the reference marked it consulted or sent a request, because a failed call is exported as not consulted. With messages on the decision comes from <see cref="ConsultOpening"/>, which adds the unread messages.</para>
+    /// <para>When to use: By the two tests that compare the events.</para>
+    /// <para>Expected outcome: The counts and the differences. The attack mix of each seat is carried from one evaluation to the next, because the tables do not hold it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="names">The names of the exported matches.</param>
+    /// <param name="load">Reads one exported match.</param>
+    /// <param name="messages">Whether the talk stage is on in these matches.</param>
+    private static EventsRun Run(IEnumerable<string> names, Func<string, ExportedAiMatch> load, bool messages)
+    {
         List<string> differences = [];
-        int checkedCount = 0;
-        foreach (string name in ExportedAi.MatchNames)
+        int consultations = 0;
+        int failedCalls = 0;
+        int evaluations = 0;
+        foreach (string name in names)
         {
-            ExportedAiMatch match = ExportedAi.Match(name);
-            (GameMap map, MatchState start) = AiStates.Start(match);
-            string[] names = AiStates.NamesOf(match);
-            JsonElement? lastFacts = null;
-            JsonElement? factsBefore = null;
-            ExportedAiStep? lastTurn = null;
-            Dictionary<SeatId, AttackMix> mixes = [];
-            foreach (ExportedAiStep step in match.Steps)
+            ReplayMatch replay = ReplayMatch.Of(load(name));
+            var memory = new EventsMemory();
+            foreach (ExportedAiStep step in replay.Match.Steps)
             {
                 if (step.Kind == "turn")
                 {
-                    lastFacts = step.Json.GetProperty("facts");
-                    lastTurn = step;
-                    continue;
+                    memory.Facts = step.Json.GetProperty("facts");
                 }
-
-                if (step.Kind != "consult")
+                else if (step.Kind == "consult")
                 {
-                    continue;
+                    consultations++;
+                    failedCalls += ConsultationReplayTests.FailedCall(step) ? 1 : 0;
+                    CheckConsultation(replay, step, memory, messages, differences);
                 }
-
-                factsBefore = lastFacts;
-                string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
-                int turn = step.Json.GetProperty("turn").GetInt32();
-                MatchState state = AiStates.Build(map, start, names, step.Before);
-                SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
-                if (mixes.TryGetValue(seat, out AttackMix? remembered))
+                else if (step.Kind == "talk")
                 {
-                    state = state.WithSeat(seat, own => own with { Memory = own.Memory with { LastAttackMix = remembered } });
+                    evaluations += CheckEvaluations(replay, step, memory, differences);
                 }
-
-                TurnFacts? facts = turn <= 1 || factsBefore is null ? null : FactsOf(state, names, factsBefore.Value);
-                bool ordersEnabled = Tools(step).OrdersEnabled;
-                ConsultDecision decision = ConsultEvents.Evaluate(map, state, seat, facts, ConsultMode.Events, ordersEnabled);
-                checkedCount++;
-                mixes[seat] = decision.State.Seats.First(row => row.Id == seat).Memory.LastAttackMix!;
-                MatchState after = step.Json.GetProperty("consulted").GetBoolean()
-                    ? decision.State.WithSeat(seat, own => own with { Memory = own.Memory with { CombatSinceConsultation = [] } })
-                    : decision.State;
-                string label = $"{name} turn {turn} {seatName}";
-                string[] wantedOverrides = [.. step.Json.GetProperty("overrides").EnumerateArray().Select(row => Canonical(JsonNode.Parse(row.GetRawText())))];
-                string[] wantedSubscriptions = [.. step.Json.GetProperty("subscriptions").EnumerateArray().Select(row => Canonical(JsonNode.Parse(row.GetRawText())))];
-                Compare(differences, label, "overrides", [.. decision.Overrides.Select(Of)], wantedOverrides);
-                Compare(differences, label, "subscriptions", [.. decision.Subscriptions.Select(Of)], wantedSubscriptions);
-                differences.AddRange(AiComparison.Differences(label, map, after, names, step.After, ["ai_combat"]));
             }
-
-            _ = lastTurn;
         }
 
-        Assert.True(checkedCount > 100);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences in {checkedCount} consultations:\n{string.Join("\n", differences.Take(20))}");
+        return new EventsRun(consultations, failedCalls, evaluations, differences);
     }
 
-    /// <summary>Reads the tool flags that an exported consultation had.</summary>
+    /// <summary>Evaluates the events of one exported consultation and compares the decision with the export.</summary>
     /// <remarks>
-    /// <para>Purpose: Whether orders were enabled decides which events can fire, and the export lists only tool groups.</para>
-    /// <para>When to use: By the replay of the exported consultations.</para>
-    /// <para>Expected outcome: The flags of the tools that the step's groups name.</para>
+    /// <para>Purpose: Compares the overrides, the subscriptions, whether the seat was consulted, and the combat and contacts tables after the evaluation.</para>
+    /// <para>When to use: By <see cref="Run"/>, once for each consultation step.</para>
+    /// <para>Expected outcome: Lines added to the differences. The seat's attack mix is stored for the next evaluation.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="step">The exported consultation step.</param>
-    private static AgentWars.Core.CommanderTools.ToolFlags Tools(ExportedAiStep step) => AgentWars.Core.CommanderTools.ToolGroups.FlagsFor(AgentWars.Core.CommanderTools.ToolGroups.NamesForGroups(step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)));
+    /// <param name="replay">The match.</param>
+    /// <param name="step">The consultation step.</param>
+    /// <param name="memory">What the run remembers between steps.</param>
+    /// <param name="messages">Whether the talk stage is on.</param>
+    /// <param name="differences">The list that receives the lines.</param>
+    private static void CheckConsultation(ReplayMatch replay, ExportedAiStep step, EventsMemory memory, bool messages, List<string> differences)
+    {
+        (JsonElement? facts, Dictionary<SeatId, AttackMix> mixes, Dictionary<SeatId, ConsultDecision> evaluated) = (memory.Facts, memory.Mixes, memory.Evaluated);
+        string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
+        int turn = step.Json.GetProperty("turn").GetInt32();
+        MatchState state = AiStates.Build(replay.Map, replay.Start, replay.Names, step.Before);
+        SeatId seat = state.Seats[Array.IndexOf(replay.Names, seatName)].Id;
+        state = WithMix(state, seat, mixes);
+        var settings = new ConsultSettings(
+            [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)],
+            step.Json.GetProperty("usePrecomputation").GetBoolean(),
+            Messages: messages);
+        string label = $"{replay.Name} turn {turn} {seatName}";
+
+        // With messages on, the reference evaluates every seat once, in the talk step, and the consultation that follows reads that decision. The state of the consultation already holds its outcome, and the messages that were written since decide whether an unread one calls for a consultation.
+        ConsultDecision decision;
+        if (messages)
+        {
+            if (!evaluated.TryGetValue(seat, out ConsultDecision? stored))
+            {
+                differences.Add($"{label}: no talk evaluation came before the consultation");
+                return;
+            }
+
+            decision = stored with { State = state };
+        }
+        else
+        {
+            TurnFacts? turnFacts = turn <= 1 || facts is null ? null : ExportedTurnFacts.Of(state, replay.Names, facts.Value);
+            decision = ConsultOpening.Evaluate(replay.Map, state, seat, turnFacts, ConsultMode.Events, settings);
+            mixes[seat] = decision.State.Seats.First(row => row.Id == seat).Memory.LastAttackMix!;
+        }
+
+        bool consulted = ConsultOpening.Begin(replay.Map, decision.State, seat, decision, settings).Decision.Consult;
+
+        // A failed call is exported as not consulted, so a consultation that sent a request counts as asked.
+        bool asked = step.Json.GetProperty("consulted").GetBoolean() || step.Json.GetProperty("exchanges").GetArrayLength() > 0;
+        if (consulted != asked)
+        {
+            differences.Add($"{label}: the port consults {consulted}, the reference {asked}");
+        }
+
+        if (messages)
+        {
+            return;
+        }
+
+        // The earlier exports list the overrides and subscriptions on the consultation step, and the talk exports list them on the talk step, where CheckEvaluations compares them.
+        MatchState after = step.Json.GetProperty("consulted").GetBoolean()
+            ? decision.State.WithSeat(seat, own => own with { Memory = own.Memory with { CombatSinceConsultation = [] } })
+            : decision.State;
+        Compare(differences, label, "overrides", [.. decision.Overrides.Select(Of)], [.. step.Json.GetProperty("overrides").EnumerateArray().Select(row => Canonical(JsonNode.Parse(row.GetRawText())))]);
+        Compare(differences, label, "subscriptions", [.. decision.Subscriptions.Select(Of)], [.. step.Json.GetProperty("subscriptions").EnumerateArray().Select(row => Canonical(JsonNode.Parse(row.GetRawText())))]);
+        differences.AddRange(AiComparison.Differences(label, replay.Map, after, replay.Names, step.After, ["ai_combat"]));
+    }
+
+    /// <summary>Evaluates the events of every seat of a talk step and compares them with the exported evaluations.</summary>
+    /// <remarks>
+    /// <para>Purpose: A talk step lists the overrides and subscriptions that the reference found for each seat before it asked anyone to talk. They are checked like those of a consultation.</para>
+    /// <para>When to use: By <see cref="Run"/>, once for each talk step.</para>
+    /// <para>Expected outcome: The number of evaluations compared. Lines are added to the differences, and each seat's attack mix is stored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="replay">The match.</param>
+    /// <param name="step">The talk step.</param>
+    /// <param name="memory">What the run remembers between steps.</param>
+    /// <param name="differences">The list that receives the lines.</param>
+    private static int CheckEvaluations(ReplayMatch replay, ExportedAiStep step, EventsMemory memory, List<string> differences)
+    {
+        (JsonElement? facts, Dictionary<SeatId, AttackMix> mixes) = (memory.Facts, memory.Mixes);
+        MatchState state = AiStates.Build(replay.Map, replay.Start, replay.Names, step.Before);
+        int turn = state.TurnNumber;
+        int compared = 0;
+        foreach (JsonElement evaluation in step.Json.GetProperty("evaluations").EnumerateArray())
+        {
+            string seatName = evaluation.GetProperty("seat").GetString() ?? string.Empty;
+            SeatId seat = state.Seats[Array.IndexOf(replay.Names, seatName)].Id;
+            state = WithMix(state, seat, mixes);
+            TurnFacts? turnFacts = turn <= 1 || facts is null ? null : ExportedTurnFacts.Of(state, replay.Names, facts.Value);
+            ConsultDecision decision = ConsultEvents.Evaluate(replay.Map, state, seat, turnFacts, ConsultMode.Events, true);
+            state = decision.State;
+            memory.Evaluated[seat] = decision;
+            mixes[seat] = state.Seats.First(row => row.Id == seat).Memory.LastAttackMix!;
+            string label = $"{replay.Name} turn {turn} talk evaluation of {seatName}";
+            Compare(differences, label, "overrides", [.. decision.Overrides.Select(Of)], [.. evaluation.GetProperty("overrides").EnumerateArray().Select(row => Canonical(JsonNode.Parse(row.GetRawText())))]);
+            Compare(differences, label, "subscriptions", [.. decision.Subscriptions.Select(Of)], [.. evaluation.GetProperty("subscriptions").EnumerateArray().Select(row => Canonical(JsonNode.Parse(row.GetRawText())))]);
+            compared++;
+        }
+
+        differences.AddRange(AiComparison.Differences($"{replay.Name} turn {turn} talk step", replay.Map, state, replay.Names, step.After, ["ai_combat", "contacts"]));
+        return compared;
+    }
+
+    /// <summary>Gives a seat the attack mix it had at its last evaluation.</summary>
+    /// <remarks>
+    /// <para>Purpose: The exported tables do not hold the attack mix, and the mix override compares it with the earlier one.</para>
+    /// <para>When to use: Before a seat's events are evaluated.</para>
+    /// <para>Expected outcome: The state with the remembered mix on the seat, or the state itself when none was remembered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="seat">The seat.</param>
+    /// <param name="mixes">The remembered mixes.</param>
+    private static MatchState WithMix(MatchState state, SeatId seat, Dictionary<SeatId, AttackMix> mixes) =>
+        mixes.TryGetValue(seat, out AttackMix? remembered) ? state.WithSeat(seat, own => own with { Memory = own.Memory with { LastAttackMix = remembered } }) : state;
 
     /// <summary>Adds a line to the differences when two lists of rows are not the same.</summary>
     /// <remarks>
@@ -202,7 +347,7 @@ public sealed class ConsultEventsTests
     /// <param name="what">Names the kind of row.</param>
     /// <param name="got">The rows of the port.</param>
     /// <param name="wanted">The exported rows.</param>
-    private static void Compare(List<string> differences, string label, string what, string[] got, string[] wanted)
+    internal static void Compare(List<string> differences, string label, string what, string[] got, string[] wanted)
     {
         if (!got.SequenceEqual(wanted, StringComparer.Ordinal))
         {
@@ -395,6 +540,9 @@ public sealed class ConsultEventsTests
         (GameMap map, MatchState state, SeatId seat) = Opened(3, 2);
         state = Ordered(state, seat);
         UnitId fighter = state.Units.First(unit => unit.Owner == Owner.Of(seat)).Id;
+        UnitId contact = state.Units.First(unit => unit.Owner != Owner.Of(seat)).Id;
+        state = state.WithSeat(seat, own => own with { Memory = own.Memory with { NewContacts = [contact] } });
+        Assert.Single(state.Seats.First(row => row.Id == seat).Memory.NewContacts);
         TurnFacts facts = Quiet(state, seat, true, false) with { Combatants = ImmutableDictionary<SeatId, ImmutableArray<UnitId>>.Empty.Add(seat, [fighter]) };
 
         ConsultDecision decision = ConsultEvents.Evaluate(map, state, seat, facts, ConsultMode.Events, true);

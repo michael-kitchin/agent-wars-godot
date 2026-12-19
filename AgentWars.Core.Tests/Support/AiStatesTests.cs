@@ -1,4 +1,5 @@
 using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 
 namespace AgentWars.Core.Tests.Support;
@@ -39,5 +40,34 @@ public sealed class AiStatesTests
 
         Assert.True(checkedSteps > 100);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(5)));
+    }
+
+    /// <summary>Changes one value of a rebuilt state and checks that the comparison reports exactly that table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that the comparison can fail. Every replay of the exported consultations and turns rests on it, so a comparison that reported nothing would hide every difference.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The unchanged state has no difference. A seat with one more credit differs in the credits table only, and a seat with one more combat mark differs in the combat table only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AChangedValueIsReportedInItsOwnTableOnly()
+    {
+        ExportedAiMatch match = ExportedAi.Match("europe");
+        (GameMap map, MatchState start) = AiStates.Start(match);
+        string[] names = AiStates.NamesOf(match);
+        ExportedAiStep step = match.Steps[0];
+        MatchState state = AiStates.Build(map, start, names, step.After);
+        SeatId seat = state.Seats[0].Id;
+        Assert.Empty(AiComparison.Differences("same", map, state, names, step.After, AiComparison.AllTables));
+
+        MatchState richer = state.WithSeat(seat, own => own with { Credits = own.Credits + 1 });
+        List<string> credits = AiComparison.Differences("credits", map, richer, names, step.After, AiComparison.AllTables);
+        Assert.Single(credits);
+        Assert.Contains(": credits:", credits[0], StringComparison.Ordinal);
+
+        MatchState marked = state.WithSeat(seat, own => own with { Memory = own.Memory with { CombatSinceConsultation = own.Memory.CombatSinceConsultation.Add(state.Units[0].Id) } });
+        List<string> combat = AiComparison.Differences("combat", map, marked, names, step.After, AiComparison.AllTables);
+        Assert.Single(combat);
+        Assert.Contains(": ai_combat:", combat[0], StringComparison.Ordinal);
     }
 }

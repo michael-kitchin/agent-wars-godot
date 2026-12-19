@@ -45,6 +45,7 @@ public sealed class BattleConsultationReplayTests
     {
         List<string> differences = [];
         int replayed = 0;
+        int failedCalls = 0;
         foreach (string name in ExportedBattleAi.MatchNames)
         {
             ExportedAiMatch match = ExportedBattleAi.Match(name);
@@ -53,11 +54,13 @@ public sealed class BattleConsultationReplayTests
             foreach (ExportedAiStep step in match.Steps.Where(candidate => candidate.Kind == "consult"))
             {
                 replayed++;
+                failedCalls += ConsultationReplayTests.FailedCall(step) ? 1 : 0;
                 differences.AddRange(await ReplayAsync(name, map, start, names, step));
             }
         }
 
-        Assert.True(replayed >= 20, $"Only {replayed} consultations were replayed.");
+        Assert.Equal(21, replayed);
+        Assert.Equal(1, failedCalls);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
     }
 
@@ -112,7 +115,8 @@ public sealed class BattleConsultationReplayTests
         CompareAnswer(found, label, result, step.Json.GetProperty("answer"), workspace, battle, seat);
         if (result.Outcome is not null)
         {
-            found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, ["ai_callbacks"]));
+            // Every table is compared except propaganda: the replay does not make the battle's broadcasts that the reference stores there.
+            found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, [.. AiComparison.TalkTables.Where(table => table != "propaganda")]));
         }
 
         return found;
@@ -142,6 +146,7 @@ public sealed class BattleConsultationReplayTests
                 found.Add($"{label}: ended {result.Kind} {result.Error}, wanted the failure {error}");
             }
 
+            ConsultationReplayTests.CompareToolCounts(found, label, result, answer);
             return;
         }
 
@@ -157,6 +162,7 @@ public sealed class BattleConsultationReplayTests
         ExportedBattleReplyTests.Same(found, label, "ferries", [.. orders.Ferries.Select(row => $"{row.Unit}>{row.Destination}")], ExportedBattleReplyTests.Rows(answer, "ferryOrders", "destinationH3Index"));
         ExportedBattleReplyTests.Same(found, label, "drops", [.. orders.Drops.Select(row => $"{row.Unit}>{row.Target}")], ExportedBattleReplyTests.Rows(answer, "airDropOrders", "targetH3Index"));
         ExportedBattleReplyTests.Same(found, label, "reasons", [.. result.Outcome.DropReasons], answer.TryGetProperty("dropReasons", out JsonElement reasons) ? [.. reasons.EnumerateArray().Select(row => row.GetString() ?? string.Empty)] : []);
+        ConsultationReplayTests.CompareToolCounts(found, label, result, answer);
         bool exit = answer.TryGetProperty("exitBattle", out JsonElement flag) && flag.ValueKind == JsonValueKind.True;
         if (orders.ExitBattle != exit)
         {

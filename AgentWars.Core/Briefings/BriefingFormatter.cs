@@ -6,6 +6,7 @@ using AgentWars.Core.Campaigns;
 using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Prompts;
+using AgentWars.Core.State;
 
 namespace AgentWars.Core.Briefings;
 
@@ -83,7 +84,10 @@ public static class BriefingFormatter
             text.Contains($"### {SectionHeadings.BestOptionsThisTurn}", StringComparison.Ordinal),
             flags.ProductionEnabled && ProductionAttention.Bullet(injection.Production.IdleHexes) is not null,
             injection.CampaignAttention is not null,
-            injection.HasOperationOptions);
+            injection.HasOperationOptions)
+        {
+            Assessed = units.Assessments.Length + view.Units.Where(unit => unit.Owner != Owner.Of(workspace.Seat)).Select(unit => unit.Cell).Distinct().Count(),
+        };
     }
 
     /// <summary>Writes a second-level heading the way the reference's helper does.</summary>

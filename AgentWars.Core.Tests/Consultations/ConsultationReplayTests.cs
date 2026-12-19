@@ -9,6 +9,7 @@ using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Tests.Support;
 
 namespace AgentWars.Core.Tests.Consultations;
@@ -59,23 +60,34 @@ public sealed partial class ConsultationReplayTests
     {
         List<string> differences = [];
         int replayed = 0;
+        int failedCalls = 0;
         foreach (string name in ExportedAi.MatchNames)
         {
-            ExportedAiMatch match = ExportedAi.Match(name);
-            (GameMap map, MatchState start) = AiStates.Start(match);
-            string[] names = AiStates.NamesOf(match);
-            foreach (ExportedAiStep step in ExportedConsultations.Consultations(match))
+            ReplayMatch match = ReplayMatch.Of(ExportedAi.Match(name));
+            foreach (ExportedAiStep step in ExportedConsultations.Consultations(match.Match))
             {
                 replayed++;
-                differences.AddRange(await ReplayAsync(name, map, start, names, step, new ReplayKind(ExportedAi.Text, false, AiComparison.AllTables)));
+                failedCalls += FailedCall(step) ? 1 : 0;
+                differences.AddRange(await ReplayAsync(match, step, new ReplayKind(ExportedAi.Text, false, AiComparison.AllTables)));
             }
         }
 
         // One known difference: in the islands match, turn 4 of the second AI, two armored units march one hex further than the reference's route ends its first turn. The route is the same in both. The reference gives the armor a range of 1 on that turn, because the pathfinding session that the turn's operations tick built has units with no weather tags and the later routes of the seat reuse it (A Reference Bug the Port Does Not Copy, in doc/combat-rules-v4.md). The port reads the units' tags, so the armor has a range of 2. The golden tables do not say that the tick assigned an order that turn, so the port cannot copy the cache from them.
         differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
         Assert.Equal(140, replayed);
+        Assert.Equal(7, failedCalls);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
     }
+
+    /// <summary>Tells whether the reference's call of a consultation failed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A failed call applies no answer, and the replays compare its tables after the event evaluation. The tests count these consultations so that none can drop out unseen.</para>
+    /// <para>When to use: By the replay tests, once for each consultation.</para>
+    /// <para>Expected outcome: True when the exported answer has success false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The exported consultation step.</param>
+    internal static bool FailedCall(ExportedAiStep step) => !step.Json.GetProperty("answer").GetProperty("success").GetBoolean();
 
     /// <summary>Replays one exported consultation with the exported replies and lists where it differs.</summary>
     /// <remarks>
@@ -84,20 +96,18 @@ public sealed partial class ConsultationReplayTests
     /// <para>Expected outcome: The differences found in the requests, the number of calls, the answer and the tables, or an empty list.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="name">The name of the match.</param>
-    /// <param name="map">The map.</param>
-    /// <param name="start">The state at the start of the match.</param>
-    /// <param name="names">The reference's seat names in the order of the seats.</param>
+    /// <param name="replay">The match: its name, map, opening state and seat names.</param>
     /// <param name="step">The exported consultation step.</param>
     /// <param name="kind">How the exported text is read, whether messages are on, and which tables are compared.</param>
-    internal static async Task<List<string>> ReplayAsync(string name, GameMap map, MatchState start, string[] names, ExportedAiStep step, ReplayKind kind)
+    internal static async Task<List<string>> ReplayAsync(ReplayMatch replay, ExportedAiStep step, ReplayKind kind)
     {
+        (string name, GameMap map, MatchState start, string[] names, _) = replay;
         int turn = step.Json.GetProperty("turn").GetInt32();
         string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
         string label = $"{name} turn {turn} {seatName}";
         MatchState state = AiStates.Build(map, start, names, step.Before);
         SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
-        state = NumberedLikeTheReference(state, seat, seatName, step);
+        state = ContactsTakenLikeTheReference(NumberedLikeTheReference(state, seat, seatName, step), seat);
         string system = kind.Text(step.Json.GetProperty("prompt")[0][1]);
         ImmutableArray<string> listed = ExportedPromptFacts.ListedTools(system);
         ToolFlags flags = ToolGroups.FlagsFor(listed);
@@ -131,11 +141,51 @@ public sealed partial class ConsultationReplayTests
         CompareAnswer(found, label, result, step.Json.GetProperty("answer"));
         if (result.Outcome is not null)
         {
-            found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, kind.Tables).Where(line => !line.Contains("fog_new_contacts", StringComparison.Ordinal) && !line.Contains("ai_combat", StringComparison.Ordinal)));
+            found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, kind.Tables));
+        }
+        else if (result.Kind == ConsultOutcomeKind.Failed)
+        {
+            // A failed call applies no answer and does not clear the combat marks that the event evaluation adds, so the evaluation runs first, as it does in the reference before it asks.
+            found.AddRange(AiComparison.Differences(label, map, EvaluatedBefore(replay, step, workspace.State, seat, flags), names, step.After, kind.Tables));
         }
 
         return found;
     }
+
+    /// <summary>Runs the event evaluation that precedes a consultation, for a consultation that failed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference evaluates the triggers before it asks, so the seat's combat marks and contacts change even when the call fails. The replay starts at the call and so runs the evaluation itself.</para>
+    /// <para>When to use: After a consultation that ended in a failure.</para>
+    /// <para>Expected outcome: The state after ConsultEvents.Evaluate, with the facts of the turn before the consultation and the seat's attack mix as it was.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="replay">The match.</param>
+    /// <param name="step">The exported consultation step.</param>
+    /// <param name="state">The state after the failed call.</param>
+    /// <param name="seat">The seat that was consulted.</param>
+    /// <param name="flags">The tool flags that the consultation had.</param>
+    private static MatchState EvaluatedBefore(ReplayMatch replay, ExportedAiStep step, MatchState state, SeatId seat, ToolFlags flags)
+    {
+        JsonElement? row = ExportedTurnFacts.RowBefore(replay.Match, step);
+        TurnFacts? facts = state.TurnNumber <= 1 || row is null ? null : ExportedTurnFacts.Of(state, replay.Names, row.Value);
+        MatchState evaluated = ConsultEvents.Evaluate(replay.Map, state, seat, facts, ConsultMode.Events, flags.OrdersEnabled).State;
+
+        // The reference keeps the attack mix in the memory of its process and the port writes it to the match file as the commander config key attack_mixes, so the tables cannot show it. ConsultEventsTests compares the mix itself.
+        MatchSeat before = state.Seats.First(candidate => candidate.Id == seat);
+        return evaluated.WithSeat(seat, own => own with { Memory = own.Memory with { LastAttackMix = before.Memory.LastAttackMix } });
+    }
+
+    /// <summary>Clears the consulted seat's new contacts, as the reference does when it decides whether to consult.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference reads and clears a seat's new contacts when it evaluates the triggers (consumeFogNewContactsForPlayer in afterResolution.ts), and the port does the same in ConsultEvents.Evaluate. The replays start at the consultation itself, so they do that step here and then compare the contacts table like any other.</para>
+    /// <para>When to use: Before a consultation or a reply replay starts, for the seat that is consulted only.</para>
+    /// <para>Expected outcome: The state with no new contacts for that seat. The contacts of every other seat are kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state before the consultation.</param>
+    /// <param name="seat">The seat that is consulted.</param>
+    internal static MatchState ContactsTakenLikeTheReference(MatchState state, SeatId seat) =>
+        state.WithSeat(seat, own => own with { Memory = own.Memory with { NewContacts = [] } });
 
     /// <summary>Gives the seat's next hire order the number the reference's database gave it.</summary>
     /// <remarks>
@@ -337,7 +387,7 @@ public sealed partial class ConsultationReplayTests
     /// <param name="label">Names the match, the turn and the seat.</param>
     /// <param name="result">The result of the port.</param>
     /// <param name="answer">The exported answer.</param>
-    private static void CompareAnswer(List<string> found, string label, ConsultResult result, JsonElement answer)
+    internal static void CompareAnswer(List<string> found, string label, ConsultResult result, JsonElement answer)
     {
         bool success = answer.GetProperty("success").GetBoolean();
         if (!success)
@@ -348,6 +398,8 @@ public sealed partial class ConsultationReplayTests
                 found.Add($"{label}: ended {result.Kind} {result.Error}, wanted the failure {error}");
             }
 
+            // A failed consultation keeps the counts of the groups it used, the precomputation count included, and has no events count.
+            CompareToolCounts(found, label, result, answer);
             return;
         }
 
@@ -376,12 +428,38 @@ public sealed partial class ConsultationReplayTests
             found.Add($"{label}: the strategy text differs");
         }
 
-        foreach (JsonProperty group in answer.GetProperty("toolInvocationCounts").EnumerateObject().Where(group => result.ToolCounts.ContainsKey(group.Name) && group.Name != "precomputation"))
+        CompareToolCounts(found, label, result, answer);
+    }
+
+    /// <summary>Compares the tool group counts of the result with the exported ones.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's Commanders tab shows these counts, including the precomputation count and the events count, so each group the reference counted must be counted by the port, with the same number.</para>
+    /// <para>When to use: By the replays, after a consultation that applied an answer.</para>
+    /// <para>Expected outcome: A line for each exported group that the port lacks or counts differently. A group that only the port has is reported when its count is not 0, because the port lists every group of its registry with 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="found">The list that receives the lines.</param>
+    /// <param name="label">Names the match, the turn and the seat.</param>
+    /// <param name="result">The result of the port.</param>
+    /// <param name="answer">The exported answer.</param>
+    internal static void CompareToolCounts(List<string> found, string label, ConsultResult result, JsonElement answer)
+    {
+        foreach (JsonProperty group in answer.GetProperty("toolInvocationCounts").EnumerateObject())
         {
-            if (result.ToolCounts[group.Name] != group.Value.GetInt32())
+            if (!result.ToolCounts.TryGetValue(group.Name, out int used))
             {
-                found.Add($"{label}: group {group.Name} used {result.ToolCounts[group.Name]} times, wanted {group.Value.GetInt32()}");
+                found.Add($"{label}: the reference counts the group {group.Name} and the port has no such group");
             }
+            else if (used != group.Value.GetInt32())
+            {
+                found.Add($"{label}: group {group.Name} used {used} times, wanted {group.Value.GetInt32()}");
+            }
+        }
+
+        JsonElement exported = answer.GetProperty("toolInvocationCounts");
+        foreach (KeyValuePair<string, int> own in result.ToolCounts.Where(pair => pair.Value != 0 && !exported.TryGetProperty(pair.Key, out _)))
+        {
+            found.Add($"{label}: the port counts {own.Value} uses of the group {own.Key} and the reference none");
         }
     }
 

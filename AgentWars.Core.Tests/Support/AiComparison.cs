@@ -53,10 +53,10 @@ internal static class AiComparison
     /// <remarks>
     /// <para>Purpose: Names what the round trip of a state through its tables compares.</para>
     /// <para>When to use: By the tests of <see cref="AiStates"/>.</para>
-    /// <para>Expected outcome: The turn tables, with cargo and intel.</para>
+    /// <para>Expected outcome: The turn tables, with cargo, standing orders and intel.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<string> AllTables { get; } = [.. TurnTables, "cargo", "hex_intel", "unit_intel", .. MemoryTables];
+    public static ImmutableArray<string> AllTables { get; } = [.. TurnTables, "cargo", "standing_orders", "hex_intel", "unit_intel", .. MemoryTables];
 
     /// <summary>Every table of the talk exports, with the messages, stances and agreements.</summary>
     /// <remarks>

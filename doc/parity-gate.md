@@ -77,9 +77,11 @@ Each row is something a test leaves out on purpose. The reason must stand in a c
 
 | Where | What is left out | Reason |
 |---|---|---|
-| `GoldenCheck`, `ExportedMarchTests` | Differences under 1e-9 in coordinates and in march costs | Not yet checked against the comment beside the code. |
-| `DrawDifferences`, `ExportedOfferTests` | Random streams that made no draw | Not yet checked against the comment beside the code. |
+| `GoldenCheck` | Differences under 1e-9 degrees in coordinates | Checked: its comment says that pocketken.H3 and h3-js differ in the last digits of a coordinate. The march costs of `ExportedMarchTests` had the same tolerance with no reason, so it was removed and the costs now match exactly. |
+| `DrawDifferences`, `ExportedOfferTests` | Random streams that made no draw | Checked: both comments say that the reference opens the stream of a mercenary order even when nobody is hired, and the port opens it only when needed. |
 | `AiComparison` | Credit rows of 0. The order of hire orders and the unit counters are taken from the reference. Entry and order IDs are blanked | Not yet checked against the comment beside the code. |
+| `ConsultationReplayTests`, after a failed call | The seat's attack mix, which the port writes to the commander config as `attack_mixes` and the reference keeps in the memory of its process | The tables cannot show it. `ConsultEventsTests` compares the mix itself. |
+| `BattleConsultationReplayTests` | The `propaganda` table of the beat consultations, and the tables after the one consultation whose call failed | The replay does not make the battle's broadcasts that the reference stores in `propaganda`. |
 | `RecordedMoveTests` | Units that fly, are missiles, or are carried | Not yet checked against the comment beside the code. |
 | `RecordedProductionTests` | Hexes, units and credits of knocked-out sides, and fortifications that didn't survive | Not yet checked against the comment beside the code. |
 | `RecordedRouteTests`, `RecordedBattleTurnTests` | To be written down when each file is read | Not yet checked against the comment beside the code. |
