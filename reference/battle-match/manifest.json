@@ -1,0 +1,21 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "campaign": {
+      "cases": 190,
+      "sha256": "1e9fab11ddeac951507aef22c95df962e2052c50466f5490d7b5251582201e09"
+    },
+    "quiet-front": {
+      "cases": 133,
+      "sha256": "f7b9ba706dbbffc1fcd3f462ec4cbe86535aabf68de45025d16f44e9340536e0"
+    },
+    "player": {
+      "cases": 53,
+      "sha256": "25960af3ecb0c381bd7131a90e17978c291a29e18c41d868bf55966ad54b779e"
+    },
+    "lines": {
+      "cases": 11624,
+      "sha256": "4f96f73ba4db137ff08059197772b4e95978b313bf1e561c4143f74ecb9e80cd"
+    }
+  }
+}
