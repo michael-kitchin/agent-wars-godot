@@ -67,6 +67,18 @@ internal static class AiComparison
     /// </remarks>
     public static ImmutableArray<string> TalkTables { get; } = [.. AllTables, .. AiDiplomacyStates.Tables];
 
+    /// <summary>Writes the beat of a battle broadcast when the exported table has beats.</summary>
+    /// <remarks>
+    /// <para>Purpose: The matches with battles export the beat number of each broadcast, and the earlier exports do not, so the beat is part of the compared line only when the table has it.</para>
+    /// <para>When to use: By the propaganda comparison, for the port's battle broadcasts.</para>
+    /// <para>Expected outcome: <c>#</c> and the beat, or nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wanted">The exported tables.</param>
+    /// <param name="beat">The port's beat number.</param>
+    private static string BeatOf(AiTables wanted, int beat) =>
+        wanted.Of("commander_propaganda").Any(row => row.TryGetProperty("beat_number", out _)) ? "#" + beat : string.Empty;
+
     /// <summary>Puts the keys of a stored JSON row in one order.</summary>
     /// <remarks>
     /// <para>Purpose: The reference writes a destroyed battle parent's row with its display name first, and the port writes every lost unit's row with its type first. The content is the same, and nothing reads the order, so the loss notes of a battle are compared as JSON values.</para>
@@ -311,8 +323,8 @@ internal static class AiComparison
                 false),
             "propaganda" => (
                 [.. state.Seats.SelectMany((seat, index) => seat.Memory.Broadcasts.Select(broadcast => $"{names[index]}|{broadcast.TurnNumber}||{broadcast.Body}")
-                    .Concat(seat.Memory.BattleBeats.Where(beat => beat.Propaganda.Length > 0).Select(beat => $"{names[index]}|{beat.StrategicTurn}|{beat.Battle}|{beat.Propaganda}"))).Order(StringComparer.Ordinal)],
-                [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.OptionalText(row, "battle_id") ?? string.Empty}|{AiStates.Text(row, "body")}").Order(StringComparer.Ordinal)],
+                    .Concat(seat.Memory.BattleBeats.Where(beat => beat.Propaganda.Length > 0).Select(beat => $"{names[index]}|{beat.StrategicTurn}|{beat.Battle}{BeatOf(wanted, beat.Beat)}|{beat.Propaganda}"))).Order(StringComparer.Ordinal)],
+                [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.OptionalText(row, "battle_id") ?? string.Empty}{(row.TryGetProperty("beat_number", out JsonElement number) && number.GetInt32() > 0 ? "#" + number.GetInt32() : string.Empty)}|{AiStates.Text(row, "body")}").Order(StringComparer.Ordinal)],
                 false),
             "commander_config" => (
                 [.. new Core.Storage.Tables.CommanderConfig().Write(map, state).Concat(new Core.Storage.Tables.UnitSequenceConfig().Write(map, state)).Concat(new Core.Storage.Tables.QueuePauseConfig().Write(map, state)).Concat(new Core.Storage.Tables.SightCueConfig().Write(map, state)).Where(pair => pair.Key is not "sight_cues" && !(pair.Key is "queue_paused_hexes" or "sight_cue_seen_units" && pair.Value == "{}")).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],

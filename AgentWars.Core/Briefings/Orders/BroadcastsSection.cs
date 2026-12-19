@@ -42,9 +42,9 @@ public static class BroadcastsSection
         List<(MatchSeat Seat, ImmutableArray<Line> Lines)> rivals = [.. state.Seats
             .Where(candidate => candidate.Kind == SeatKind.Ai && candidate.IsActive && candidate.Id != seat)
             .Where(candidate => battle is null || candidate.Id == opponent)
-            .Select(candidate => (candidate, Recent(candidate, battle is not null)))
+            .Select(candidate => (candidate, Recent(candidate)))
             .Where(row => row.Item2.Length > 0)];
-        ImmutableArray<Line> yours = Recent(own, battle is not null);
+        ImmutableArray<Line> yours = Recent(own);
         if (yours.IsEmpty && rivals.Count == 0)
         {
             return null;
@@ -70,13 +70,13 @@ public static class BroadcastsSection
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat whose broadcasts are read.</param>
-    private static ImmutableArray<Line> Recent(MatchSeat seat, bool withBeats)
+    private static ImmutableArray<Line> Recent(MatchSeat seat)
     {
         IEnumerable<Line> turns = seat.Memory.Broadcasts.Select(line => new Line(line.TurnNumber, null, line.Body));
-        IEnumerable<Line> beats = withBeats
-            ? seat.Memory.BattleBeats.Where(entry => entry.Propaganda.Length > 0).Select(entry => new Line(entry.StrategicTurn, entry.Beat, entry.Propaganda))
-            : [];
-        return [.. turns.Concat(beats).TakeLast(PromptLines)];
+        IEnumerable<Line> beats = seat.Memory.BattleBeats.Where(entry => entry.Propaganda.Length > 0).Select(entry => new Line(entry.StrategicTurn, entry.Beat, entry.Propaganda));
+
+        // The reference lists a seat's broadcasts in the order it wrote them, a battle's beats included. A turn's own broadcast is written before the beats of a battle that is open in that turn, so the order is by turn, the turn's broadcast first, and then by beat.
+        return [.. turns.Concat(beats).OrderBy(line => line.Turn).ThenBy(line => line.Beat ?? -1).TakeLast(PromptLines)];
     }
 
     /// <summary>One broadcast of a turn or of a battle beat.</summary>

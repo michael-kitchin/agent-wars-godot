@@ -3,15 +3,15 @@
   "files": {
     "campaign": {
       "cases": 190,
-      "sha256": "1e9fab11ddeac951507aef22c95df962e2052c50466f5490d7b5251582201e09"
+      "sha256": "d0ff8ebc4c437308d43dad2a22dfb523050cf60ce7f6116f24ed96582ecfd102"
     },
     "quiet-front": {
       "cases": 133,
-      "sha256": "f7b9ba706dbbffc1fcd3f462ec4cbe86535aabf68de45025d16f44e9340536e0"
+      "sha256": "a51bab2d8f4adec19bd7cc6552ecd0a811c8280c9c98abb81d3d4c4d810f1472"
     },
     "player": {
       "cases": 53,
-      "sha256": "25960af3ecb0c381bd7131a90e17978c291a29e18c41d868bf55966ad54b779e"
+      "sha256": "23ecd4956a563a8016792285a55260eae35b7b4f80e41e8f3213f2bd8be386ff"
     },
     "lines": {
       "cases": 11624,

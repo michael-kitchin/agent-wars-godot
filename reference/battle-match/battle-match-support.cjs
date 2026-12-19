@@ -18,7 +18,7 @@ const TABLES = {
   ai_combat_since_consultation: 'SELECT * FROM ai_combat_since_consultation ORDER BY player_id, unit_id',
   ai_loss_events_since_consultation: 'SELECT * FROM ai_loss_events_since_consultation ORDER BY player_id, turn_number, victim_unit_id',
   turn_notes_history: 'SELECT * FROM turn_notes_history ORDER BY seat_id, scope, battle_id, turn_number',
-  commander_propaganda: 'SELECT seat_id, turn_number, battle_id, body FROM commander_propaganda ORDER BY seat_id, turn_number, battle_id',
+  commander_propaganda: 'SELECT seat_id, scope, turn_number, battle_id, beat_number, body FROM commander_propaganda ORDER BY seat_id, turn_number, battle_id, beat_number',
   player_hex_intel: 'SELECT * FROM player_hex_intel ORDER BY player_id, h3_index',
   player_unit_intel: 'SELECT * FROM player_unit_intel ORDER BY player_id, enemy_unit_id',
   res_s_control: 'SELECT * FROM res_s_control ORDER BY h3_index',

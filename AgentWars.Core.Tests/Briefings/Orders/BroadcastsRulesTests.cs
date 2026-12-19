@@ -15,6 +15,8 @@ namespace AgentWars.Core.Tests.Briefings.Orders;
 /// </remarks>
 public sealed class BroadcastsRulesTests
 {
+    private static readonly string[] Parts = ["\"turn two\"", "battle beat 1: \"beat one\"", "Turn 3: \"turn three\""];
+
     /// <summary>Gives a seat broadcasts.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the stored broadcasts without the host.</para>
@@ -95,5 +97,32 @@ public sealed class BroadcastsRulesTests
         state = With(With(state, new SeatId(2), "human words"), new SeatId(3), "out words");
         state = DiplomacyMatches.KnockOut(state, new SeatId(3));
         Assert.Null(BroadcastsSection.Build(state, new SeatId(1), 1));
+    }
+
+    /// <summary>A turn's broadcast comes before the beats of a battle in that turn, on the world map and in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference lists a seat's broadcasts in the order it wrote them, battle beats included, in every prompt. A turn's broadcast is written before the beats of a battle that is open in that turn.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Turn 2, its beat, then turn 3, and the beats are in the world map's section too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BattleBeatsAreListedBetweenTheTurnsInTheOrderTheyWereWritten()
+    {
+        var battle = new AgentWars.Core.Battles.BattleId("tb-test");
+        MatchState state = DiplomacyMatches.Match(SeatKind.Ai, SeatKind.Ai);
+        state = state.WithSeat(new SeatId(2), own => own with
+        {
+            Memory = own.Memory with
+            {
+                Broadcasts = [new Broadcast(2, "turn two"), new Broadcast(3, "turn three")],
+                BattleBeats = [new BattleBeatEntry(battle, 1, null, "beat one") { StrategicTurn = 2 }],
+            },
+        });
+        string text = BroadcastsSection.Build(state, new SeatId(1), 1) ?? string.Empty;
+        int[] places = [.. Parts.Select(part => text.IndexOf(part, StringComparison.Ordinal))];
+        Assert.DoesNotContain(-1, places);
+        Assert.Equal([.. places.Order()], places);
+        Assert.Contains("battle beat 1", BroadcastsSection.Build(state, new SeatId(1), 1, null) ?? string.Empty, StringComparison.Ordinal);
     }
 }
