@@ -53,7 +53,7 @@ internal static class MatchBuilder
     private static async Task<BuiltMatch> BuildNewAsync(HostedMatchPlan plan, LobbyStart start, MatchParts parts, CancellationToken cancellationToken)
     {
         GameMap map = await Task.Run(() => plan.LoadMap(start.MapId), cancellationToken).ConfigureAwait(false);
-        ImmutableArray<SeatRequest> requests = [.. start.Seats.Select(seat => new SeatRequest(seat.Kind == LobbySeatKind.Human ? SeatKind.Human : SeatKind.Ai, seat.HomeId, Nickname: seat.Kind == LobbySeatKind.Human ? seat.Name : Nicknames.ForAiSeat(seat.CommanderName, string.Empty)))];
+        ImmutableArray<SeatRequest> requests = [.. start.Seats.Select(seat => new SeatRequest(seat.Kind == LobbySeatKind.Human ? SeatKind.Human : SeatKind.Ai, seat.HomeId, seat.Kind == LobbySeatKind.Ai ? plan.DoctrineFor?.Invoke(seat.Original) ?? DoctrineChoice.Balanced : DoctrineChoice.Balanced, Nickname: seat.Kind == LobbySeatKind.Human ? seat.Name : Nicknames.ForAiSeat(seat.CommanderName, string.Empty)))];
         SeatList seats = SeatList.Create(requests.Select(request => request.Kind));
         MatchSettings settings = plan.Settings with
         {
@@ -125,6 +125,7 @@ internal static class MatchBuilder
             IsLoaded = start.Loaded,
             HandedSeats = handed,
             EmptySeats = [.. start.Seats.Where(seat => seat.Empty).Select(seat => new SeatId(seat.Number))],
+            StandIn = plan.StandIn,
             Handback = parts.Handback,
             StopReason = parts.StopReason,
         };

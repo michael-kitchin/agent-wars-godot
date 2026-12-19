@@ -61,6 +61,7 @@ public static class MatchRunner
         {
             RunnerMode.Local => await RunLocalAsync(options, cancellationToken).ConfigureAwait(false),
             RunnerMode.Host => await HostMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
+            RunnerMode.Dedicated => await DedicatedHost.RunAsync(options, cancellationToken).ConfigureAwait(false),
             _ => await JoinMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
         };
         if (options.Mode != RunnerMode.Join && turnsPlayed >= 0)

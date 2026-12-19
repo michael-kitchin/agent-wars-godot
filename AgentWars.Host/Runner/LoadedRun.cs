@@ -114,7 +114,7 @@ internal static class LoadedRun
     /// <para>Expected outcome: The opened match.</para>
     /// <para>Exceptions: A refused load, and a storage exception without a problem.</para>
     /// </remarks>
-    private static async Task<OpenedMatch> OpenFileAsync(RunnerOptions options, LoadOptions load, CancellationToken cancellationToken)
+    internal static async Task<OpenedMatch> OpenFileAsync(RunnerOptions options, LoadOptions load, CancellationToken cancellationToken)
     {
         try
         {

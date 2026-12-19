@@ -38,6 +38,24 @@ public sealed record HostedMatchPlan(Func<string, GameMap> LoadMap, MatchSetting
     /// <summary>The number of turns to play. A match plays until it ends by its own rules by default.</summary>
     public int TurnLimit { get; init; } = int.MaxValue;
 
+    /// <summary>The set-up of the stand-in commander, or null when the match has none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host may give the seat of a player who dropped to a commander of its own. Without a set-up the answer "stand-in" is refused.</para>
+    /// <para>When to use: Set by the dedicated host and by a client that has a key for it.</para>
+    /// <para>Expected outcome: Passed to the session's options. Its key is never sent or saved.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Host.Sessions.StandIns.StandInSetup? StandIn { get; init; }
+
+    /// <summary>Chooses a seat's doctrine, from the seat's number in the lobby, or null for the default.</summary>
+    /// <remarks>
+    /// <para>Purpose: A settings file may fix the doctrine of an AI commander.</para>
+    /// <para>When to use: Set by the dedicated host.</para>
+    /// <para>Expected outcome: The doctrine for an AI seat, or null to keep the balanced one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<int, AgentWars.Core.Seats.DoctrineChoice?>? DoctrineFor { get; init; }
+
     /// <summary>Makes the plan for a saved match.</summary>
     /// <remarks>
     /// <para>Purpose: The map, the settings and the seed come from the file.</para>

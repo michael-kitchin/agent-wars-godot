@@ -84,6 +84,12 @@ internal static class PackFolders
         {
             throw new FormatException($"{options.MapId} takes at most {sides} seats, not {options.Seats.Length}.");
         }
+
+        if (options.Dedicated is { } dedicated)
+        {
+            // The homes that the file fixes must exist on the map, which only its summary can say.
+            dedicated.Settings.CheckAgainst(GameMapLoader.ReadSummary(folder, options.MapId));
+        }
     }
 
     /// <summary>Loads one map from the pack folder of a command line.</summary>

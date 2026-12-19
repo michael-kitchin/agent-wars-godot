@@ -26,7 +26,7 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--turn-timer off] [--player-drops standing-orders] [--pause-on-disconnect any] [--knocked-out-see own] [--human-beat-limit 50] [--sight-cues on] [--full-detail off] (host also takes [--port 47800] [--listen this-computer] [--stand-in-model openai/gpt-4o] [--stand-in-effort default] [--stand-in-sort throughput] [--stand-in-doctrine random]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement, battle or human option), or AgentWars.Host join --seat 2 [--port 47800] [--address <host name or address>] [--data <pack folder>] [--log-level info] (host and join read a password from the environment variable AGENT_WARS_MATCH_PASSWORD)";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--turn-timer off] [--player-drops standing-orders] [--pause-on-disconnect any] [--knocked-out-see own] [--human-beat-limit 50] [--sight-cues on] [--full-detail off] (host also takes [--port 47800] [--listen this-computer] [--stand-in-model openai/gpt-4o] [--stand-in-effort default] [--stand-in-sort throughput] [--stand-in-doctrine random]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement, battle or human option), or AgentWars.Host dedicated --settings <file.json> [--load <match file>] [--data <pack folder>] [--matches <folder>] [--log-level info] (the file holds the port, the map, the seats and the options, and the keys and the password come from AGENT_WARS_OPENROUTER_KEY, AGENT_WARS_STAND_IN_KEY and AGENT_WARS_MATCH_PASSWORD), or AgentWars.Host join --seat 2 [--port 47800] [--address <host name or address>] [--data <pack folder>] [--log-level info] (host and join read a password from the environment variable AGENT_WARS_MATCH_PASSWORD)";
 
     /// <summary>The environment variable that holds the key of the model service.</summary>
     /// <remarks>
@@ -238,6 +238,15 @@ public sealed record RunnerOptions
     /// </remarks>
     public NetworkOptions Network { get; init; } = NetworkOptions.None;
 
+    /// <summary>The settings of a dedicated host, or null in every other mode.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the checked settings file to the dedicated host.</para>
+    /// <para>When to use: Read in <see cref="RunnerMode.Dedicated"/> only.</para>
+    /// <para>Expected outcome: Set by the dedicated mode's parser.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DedicatedOptions? Dedicated { get; init; }
+
     /// <summary>Reads an environment variable.</summary>
     /// <remarks>
     /// <para>Purpose: A load reads the key only once it knows that a model would lead a seat, so it keeps the reader that the command line was parsed with.</para>
@@ -281,12 +290,17 @@ public sealed record RunnerOptions
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(args);
         GameLog.Debug("Parsing {0} arguments", args.Count);
-        RunnerMode mode = args.Count == 0 ? throw new FormatException("The first argument must be a mode: local, host or join.") : args[0] switch
+        if (args.Count > 0 && string.Equals(args[0], "dedicated", StringComparison.Ordinal))
+        {
+            return DedicatedOptions.Parse(args, environment);
+        }
+
+        RunnerMode mode = args.Count == 0 ? throw new FormatException("The first argument must be a mode: local, host, join or dedicated.") : args[0] switch
         {
             "local" => RunnerMode.Local,
             "host" => RunnerMode.Host,
             "join" => RunnerMode.Join,
-            _ => throw new FormatException("The first argument must be a mode: local, host or join."),
+            _ => throw new FormatException("The first argument must be a mode: local, host, join or dedicated."),
         };
         Dictionary<string, string> values = ReadOptions(args, mode);
         LoadOptions? load = mode == RunnerMode.Join ? null : LoadOptions.Parse(values);
@@ -511,7 +525,7 @@ public sealed record RunnerOptions
     /// </remarks>
     /// <param name="text">The option value.</param>
     /// <exception cref="FormatException">The text is not one of the four names.</exception>
-    private static LogLevel ParseLevel(string text) => text switch
+    internal static LogLevel ParseLevel(string text) => text switch
     {
         "trace" => LogLevel.Trace,
         "debug" => LogLevel.Debug,

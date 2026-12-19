@@ -35,4 +35,13 @@ public enum RunnerMode
     /// <para>Exceptions: None.</para>
     /// </remarks>
     Join,
+
+    /// <summary>This process hosts a hosted game with no window and no player of its own.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs a lobby and a match for players on other computers from a settings file.</para>
+    /// <para>When to use: Chosen with <c>dedicated</c>, with <c>--settings</c> naming the file.</para>
+    /// <para>Expected outcome: The program waits in the lobby until the person in control starts the match, and ends with it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    Dedicated,
 }

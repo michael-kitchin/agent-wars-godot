@@ -69,6 +69,8 @@ A file from anywhere else is copied into the matches folder first, with its jour
 
 A load that is refused or canceled after the copy was made, such as one with a wrong model list, deletes the copy again (`OpenedMatch.DiscardAsync`).
 
+A dedicated host (`dedicated --load <file>`) opens the file the same way, then waits in a lobby whose map, options and seats the file fixes. Its active human seats are open to anyone who joins. A stop of the host, from a signal, finishes the file first, so a later `dedicated --load` plays on from the last turn that was resolved. A finished match is reported and not hosted.
+
 ## When a File Is Refused
 
 `MatchFileInspector.Inspect` reads a file's header (the map, the turn, whether it ended, and each seat) without the map and without writing. `MatchDatabase.OpenAsync` then opens it. A file that cannot be opened throws a `MatchStorageException` whose `Problem` has one sentence in `MatchFileMessages`:
