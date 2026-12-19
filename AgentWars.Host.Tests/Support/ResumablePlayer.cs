@@ -87,7 +87,7 @@ internal static class ResumablePlayer
                     {
                         needsPlan = false;
                         plannedTurn = update.View.TurnNumber;
-                        foreach (SeatEdit edit in MissingEdits(update.View, map))
+                        foreach (SeatEdit edit in options?.Passive == true ? [] : MissingEdits(update.View, map))
                         {
                             await transport.SendAsync(new EditRequest(plannedTurn, edit), cancellationToken).ConfigureAwait(false);
                         }
@@ -102,7 +102,7 @@ internal static class ResumablePlayer
                             await transport.SendAsync(new StageMessageRequest(plannedTurn, partner, word), cancellationToken).ConfigureAwait(false);
                         }
 
-                        await transport.SendAsync(new ReadyRequest(plannedTurn, ScriptedPlay.Plan(update.View, map).Orders), cancellationToken).ConfigureAwait(false);
+                        await transport.SendAsync(new ReadyRequest(plannedTurn, options?.Passive == true ? OrderSet.Empty : ScriptedPlay.Plan(update.View, map).Orders), cancellationToken).ConfigureAwait(false);
                     }
 
                     break;
@@ -219,4 +219,5 @@ internal static class ResumablePlayer
 /// <param name="StartBattleOn">The hex to start a battle on during the first planning, or null.</param>
 /// <param name="Word">A line to write to another seat each turn before Ready, or null.</param>
 /// <param name="WriteTo">The seat that the line is written to.</param>
-internal sealed record PlayerOptions(bool Fights, HexCell? StartBattleOn = null, string? Word = null, SeatId? WriteTo = null);
+/// <param name="Passive">Whether the player gives no edit and no order and only presses Ready, so that its units stay where they are.</param>
+internal sealed record PlayerOptions(bool Fights, HexCell? StartBattleOn = null, string? Word = null, SeatId? WriteTo = null, bool Passive = false);

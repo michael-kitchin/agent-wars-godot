@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.ModelCalls;
@@ -18,7 +19,8 @@ namespace AgentWars.Host.Tests.Support;
 /// <param name="LedSeats">The numbers of the seats that a model leads.</param>
 /// <param name="Mode">When the led seats are consulted.</param>
 /// <param name="Messages">Whether the led seats talk before their orders.</param>
-internal sealed record ModelPlay(IModelCalls Calls, IReadOnlySet<int> LedSeats, ConsultMode Mode = ConsultMode.EveryTurn, bool Messages = false)
+/// <param name="Groups">The tool groups that the led seats may use, or null for every group. Without the orders group the mode that consults on events does not ask about campaigns and operations, which the engine starts by itself.</param>
+internal sealed record ModelPlay(IModelCalls Calls, IReadOnlySet<int> LedSeats, ConsultMode Mode = ConsultMode.EveryTurn, bool Messages = false, ImmutableArray<string>? Groups = null)
 {
     /// <summary>The prefix of the model identity that each seat gets.</summary>
     /// <remarks>
@@ -69,7 +71,7 @@ internal sealed record ModelPlay(IModelCalls Calls, IReadOnlySet<int> LedSeats, 
     public IReadOnlyDictionary<SeatId, ModelSeat> Seats(SeatList seats)
     {
         ArgumentNullException.ThrowIfNull(seats);
-        var settings = new ConsultSettings(Messages: Messages);
+        var settings = new ConsultSettings(Groups, Messages: Messages);
         return seats.Seats.Where(seat => LedSeats.Contains(seat.Id.Number)).ToDictionary(
             seat => seat.Id,
             seat => new ModelSeat(new ModelCommander(Calls, new SeatModel(new ApiKey("test-key-not-real"), ModelOf(seat.Id), null, ProviderSort.Throughput), settings, null, null), Mode));

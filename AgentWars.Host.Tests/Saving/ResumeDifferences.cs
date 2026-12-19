@@ -36,7 +36,7 @@ internal static partial class ResumeDifferences
         new("game_config key match_id", "Each match that is made or copied gets its own ID, and a load of a copy makes one."),
         new("UnitsLost and the hexes taken in the statistics of the first turn record after the load", "The turn before the load is not in memory, so the host cannot count what was lost or taken during it. The reference does the same."),
         new("One more match_loaded record in the history", "It records the load."),
-        new("The row number of the rows of res_s_build_queue, res_s_hire_orders, ai_callback_subscriptions and commander_propaganda", "The file gives a number to each row as it rewrites the table, so it counts the writes that the file saw, and the state does not hold it. The order of the rows is compared through the state."),
+        new("The row number of the rows of res_s_build_queue, res_s_hire_orders, ai_callback_subscriptions and commander_propaganda", "The file gives a number to each row as it rewrites the table, so it counts the writes that the file saw, and the state does not hold it. The rows of these tables are therefore compared in sorted order, because the order that the file lists them in is the order of that number, which follows which seat's write came first. The order itself is compared through the state."),
     ];
 
     /// <summary>The tables whose first column is a number that the file gives to each row.</summary>
@@ -109,7 +109,7 @@ internal static partial class ResumeDifferences
             ImmutableArray<string> right = Rows(actual, name, openTurns);
             if (!left.SequenceEqual(right, StringComparer.Ordinal))
             {
-                string first = left.Except(right).Concat(right.Except(left)).FirstOrDefault() ?? $"{left.Length} rows against {right.Length}";
+                string first = left.Except(right).Concat(right.Except(left)).FirstOrDefault() ?? SameRowsInAnotherOrder(left, right);
                 problems.Add($"Table {name} differs ({left.Length} rows against {right.Length}), first: {first}");
             }
         }
@@ -132,7 +132,7 @@ internal static partial class ResumeDifferences
         IEnumerable<string> rows = tables.TryGetValue(name, out List<string>? found) ? found : [];
         if (RowNumberColumns.TryGetValue(name, out string? column))
         {
-            rows = rows.Select(row => row.StartsWith(column + "=", StringComparison.Ordinal) ? row[(row.IndexOf('|', StringComparison.Ordinal) + 1)..] : row);
+            rows = rows.Select(row => row.StartsWith(column + "=", StringComparison.Ordinal) ? row[(row.IndexOf('|', StringComparison.Ordinal) + 1)..] : row).Order(StringComparer.Ordinal);
         }
 
         if (name == "game_config")
@@ -152,6 +152,27 @@ internal static partial class ResumeDifferences
     /// </remarks>
     /// <param name="row">The row text.</param>
     /// <param name="openTurns">The turn that each load opened on.</param>
+    /// <summary>Describes two row lists that hold the same rows in a different order.</summary>
+    /// <remarks>
+    /// <para>Purpose: A message of "3 rows against 3" says nothing, and the order is the whole difference.</para>
+    /// <para>When to use: When the rows of a table differ but no row is missing on either side.</para>
+    /// <para>Expected outcome: The first place where the lists differ, with both rows cut to 200 characters.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The expected rows.</param>
+    /// <param name="right">The rows after the load.</param>
+    private static string SameRowsInAnotherOrder(ImmutableArray<string> left, ImmutableArray<string> right)
+    {
+        int at = 0;
+        while (at < left.Length && at < right.Length && string.Equals(left[at], right[at], StringComparison.Ordinal))
+        {
+            at++;
+        }
+
+        string Cut(ImmutableArray<string> rows) => at < rows.Length ? (rows[at].Length > 200 ? rows[at][..200] : rows[at]) : "(no row)";
+        return $"the same rows in another order, row {(at + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)} is `{Cut(left)}` in the first run and `{Cut(right)}` after the load";
+    }
+
     private static string Statistics(string row, IReadOnlyCollection<int> openTurns)
     {
         if (!openTurns.Any(turn => row.Contains($"turn_number={turn + 1}|", StringComparison.Ordinal)))

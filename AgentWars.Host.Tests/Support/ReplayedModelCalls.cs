@@ -46,6 +46,15 @@ internal sealed class ReplayedModelCalls : IModelCalls
     /// </remarks>
     private readonly List<string> _problems = [];
 
+    /// <summary>How many requests of each label each seat has made.</summary>
+    /// <remarks>
+    /// <para>Purpose: A problem names the number of the request among the seat's requests of its kind, so that a request that comes twice shows as the second one.</para>
+    /// <para>When to use: Read and changed under the lock.</para>
+    /// <para>Expected outcome: One count for each seat and label that asked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<(SeatId Seat, string Label), int> _askedOf = [];
+
     /// <summary>Makes calls over the given exchanges.</summary>
     /// <remarks>
     /// <para>Purpose: Takes what the earlier run logged after the point that the load starts from.</para>
@@ -86,7 +95,7 @@ internal sealed class ReplayedModelCalls : IModelCalls
     /// <remarks>
     /// <para>Purpose: A loaded match plans its open turn afresh and plays on, so it asks for the turn's own exchanges again although the log wrote them before the state was stored. In an open battle it asks only from the open beat on.</para>
     /// <para>When to use: To make the input of the constructor.</para>
-    /// <para>Expected outcome: The exchanges of the log in its order, from the first one of the open turn, or of the open beat of the open battle.</para>
+    /// <para>Expected outcome: The exchanges of the log in its order, from the first one of the open turn, or of the open beat of the open battle. This mirrors what the host decides after a load: <c>HostedMatch.EvaluateConsultation</c> asks <c>ConsultOpening.Evaluate</c> and <c>ConsultEvents.Evaluate</c> about each led seat, and a seat whose memory shows the turn as consulted is not asked again. The facts of the last turn are not kept, so a seat that the uninterrupted run skipped is asked after a load. The log then lacks the request, and the replay reports it as a request that the log does not hold.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="operations">The writes of the run that logged the exchanges.</param>
@@ -159,13 +168,15 @@ internal sealed class ReplayedModelCalls : IModelCalls
         string text = Text(request);
         lock (_gate)
         {
+            int number = _askedOf[(seat, request.Label)] = _askedOf.GetValueOrDefault((seat, request.Label)) + 1;
+            string counted = $"(request {number.ToString(CultureInfo.InvariantCulture)} of this kind from seat {seat.Number.ToString(CultureInfo.InvariantCulture)} in this run)";
             int found = _waiting.FindIndex(item => item.Seat == seat && string.Equals(item.Facts.Request, text, StringComparison.Ordinal));
             if (found < 0)
             {
                 int nearest = _waiting.FindIndex(item => item.Seat == seat && string.Equals(LabelOf(item.Facts.Request), request.Label, StringComparison.Ordinal));
                 _problems.Add(nearest < 0
-                    ? $"Seat {seat.Number} asked for a {request.Label} that the log does not hold."
-                    : $"Seat {seat.Number} asked for a {request.Label} that differs from {Describe(_waiting[nearest].Facts)} at {FirstDifference(_waiting[nearest].Facts.Request, text)}.");
+                    ? $"Seat {seat.Number} asked for a {request.Label} that the log does not hold {counted}."
+                    : $"Seat {seat.Number} asked for a {request.Label} that differs from {Describe(_waiting[nearest].Facts)} at {FirstDifference(_waiting[nearest].Facts.Request, text)} {counted}.");
                 return Task.FromResult(ChatResult.Failure("The request is not in the log.", 599));
             }
 
