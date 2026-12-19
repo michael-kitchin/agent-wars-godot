@@ -105,7 +105,7 @@ public sealed partial class ConsultationReplayTests
         int turn = step.Json.GetProperty("turn").GetInt32();
         string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
         string label = $"{name} turn {turn} {seatName}";
-        MatchState state = AiStates.Build(map, start, names, step.Before);
+        MatchState state = kind.Build?.Invoke(replay, step) ?? AiStates.Build(map, start, names, step.Before);
         SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
         state = ContactsTakenLikeTheReference(NumberedLikeTheReference(state, seat, seatName, step), seat);
         string system = kind.Text(step.Json.GetProperty("prompt")[0][1]);
@@ -113,8 +113,8 @@ public sealed partial class ConsultationReplayTests
         ToolFlags flags = ToolGroups.FlagsFor(listed);
         int promptLength = step.Json.GetProperty("prompt").GetArrayLength();
         ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
-        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), Messages: kind.Messages);
-        var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
+        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), !system.Contains("Submit your final JSON only", StringComparison.Ordinal), promptLength == 2, listed.Length > 0, kind.Messages);
+        var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat, withBattleView: false);
         ModelFacts facts = FactsOf(step, system, promptLength);
         ImmutableArray<JsonElement> exchanges = [.. step.Json.GetProperty("exchanges").EnumerateArray()];
         List<string> found = [];
