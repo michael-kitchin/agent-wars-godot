@@ -133,14 +133,12 @@ internal sealed partial class AiConsultations
     /// <para>Expected outcome: The plans to commit at once, and whether a call was ended. A seat in the open round of talks commits when the round has settled. A seat whose own plan is committed keeps it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="endedACall">Whether Stop ended a consultation or a talk, which is when the reference writes its sentence.</param>
-    public ImmutableArray<ConsultationSettled> Stop(out bool endedACall)
+    public AiConsultationsStopping Stop()
     {
         roster.SetPlanning(false);
         _endedCalls = 0;
         ImmutableArray<ConsultationSettled> standing = [.. roster.LedSeats.Where(match.IsActive).Select(Cancel).OfType<ConsultationSettled>()];
-        endedACall = _endedCalls > 0;
-        return standing;
+        return new AiConsultationsStopping(standing, _endedCalls > 0);
     }
 
     /// <summary>Lets the seats plan again in the turn in progress.</summary>
@@ -162,3 +160,14 @@ internal sealed partial class AiConsultations
         }
     }
 }
+
+/// <summary>What stopping the consultations gave.</summary>
+/// <remarks>
+/// <para>Purpose: Carries the plans to commit at once and whether a call was ended, out of <see cref="AiConsultations.Stop"/>.</para>
+/// <para>When to use: Returned by <see cref="AiConsultations.Stop"/>.</para>
+/// <para>Expected outcome: A value that the caller reads once.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="StandingPlans">The plans to commit at once.</param>
+/// <param name="EndedACall">Whether Stop ended a consultation or a talk, which is when the reference writes its sentence.</param>
+internal readonly record struct AiConsultationsStopping(ImmutableArray<ConsultationSettled> StandingPlans, bool EndedACall);

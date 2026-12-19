@@ -260,7 +260,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
         // Stop turns the planning switch off, which is the player's setting and not the battle's, so it is put back.
         bool planning = parts.Roster.PlanningOn;
-        parts.Consultations.Stop(out _);
+        parts.Consultations.Stop();
         parts.Roster.SetPlanning(planning);
         parts.Consultations.Pending.Clear();
         parts.Opening.NoteDue(true);

@@ -40,10 +40,10 @@ internal static class ResumedFiles
         using (SqliteCommand list = connection.CreateCommand())
         {
             list.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name";
-            using SqliteDataReader names_ = list.ExecuteReader();
-            while (names_.Read())
+            using SqliteDataReader reader = list.ExecuteReader();
+            while (reader.Read())
             {
-                names.Add(names_.GetString(0));
+                names.Add(reader.GetString(0));
             }
         }
 

@@ -89,40 +89,40 @@ public sealed class BattleMatchPlayedThroughTests
         public ReplayMatch Replay { get; } = replay;
 
         // The opening is the first step's tables before anything happened, which also hold the match's options of messages and agreements.
-        private MatchState state = BattleMatchStates.Build(replay.Map, replay.Start, replay.Match, replay.Match.Steps[0].Before);
-        private JsonElement? facts;
-        private ExportedAiStep? gather;
+        private MatchState _state = BattleMatchStates.Build(replay.Map, replay.Start, replay.Match, replay.Match.Steps[0].Before);
+        private JsonElement? _facts;
+        private ExportedAiStep? _gather;
 
         public async Task<List<string>> PlayAsync(int index)
         {
             ExportedAiStep step = Replay.Match.Steps[index];
             (GameMap map, MatchState start, string[] names, ExportedAiMatch match) = (Replay.Map, Replay.Start, Replay.Names, Replay.Match);
-            var chained = new BattleMatchBattleTests.Chained(state, next => state = next);
+            var chained = new BattleMatchBattleTests.Chained(_state, next => _state = next);
             switch (step.Kind)
             {
                 case "talk":
                     return Talk(step);
                 case "consult" when step.Json.TryGetProperty("beat", out _):
-                    return await BattleConsultationReplayTests.ReplayAsync(Replay, step, (state, state.Battle ?? throw new InvalidDataException($"{Replay.Name}: no open battle before a battle consultation.")), ExportedBattleMatch.Text, (true, next => state = next));
+                    return await BattleConsultationReplayTests.ReplayAsync(Replay, step, (_state, _state.Battle ?? throw new InvalidDataException($"{Replay.Name}: no open battle before a battle consultation.")), ExportedBattleMatch.Text, (true, next => _state = next));
                 case "consult":
-                    return await Consult(step);
+                    return await ConsultAsync(step);
                 case "afterBeat":
                     // The reference clears a seat's combat marks when the consultation that the policy asked for after a beat succeeds, and the host does the same when the plan settles.
                     foreach (JsonElement consulted in step.Json.GetProperty("results").EnumerateArray().Where(row => row.GetProperty("consulted").GetBoolean()))
                     {
-                        SeatId seat = state.Seats[Array.IndexOf(names, consulted.GetProperty("seat").GetString())].Id;
-                        state = state.WithSeat(seat, own => own with { Memory = own.Memory with { CombatSinceConsultation = [] } });
+                        SeatId seat = _state.Seats[Array.IndexOf(names, consulted.GetProperty("seat").GetString())].Id;
+                        _state = _state.WithSeat(seat, own => own with { Memory = own.Memory with { CombatSinceConsultation = [] } });
                     }
 
                     return [];
                 case "gather":
-                    gather = step;
+                    _gather = step;
                     Meet(step);
                     return [];
                 case "turn":
-                    (List<string> found, TurnResult result, _) = ExportedAiTurnTests.PlayChained(map, start, names, step, gather ?? throw new InvalidDataException("A turn follows a gather."), state);
-                    state = result.State;
-                    facts = step.Json.GetProperty("facts");
+                    (List<string> found, TurnResult result, _) = ExportedAiTurnTests.PlayChained(map, start, names, step, _gather ?? throw new InvalidDataException("A turn follows a _gather."), _state);
+                    _state = result.State;
+                    _facts = step.Json.GetProperty("facts");
                     return found;
                 case "start":
                     return BattleMatchBattleTests.StartDifferences(Replay.Name, match, index, map, start, chained);
@@ -135,10 +135,10 @@ public sealed class BattleMatchPlayedThroughTests
             }
         }
 
-        private async Task<List<string>> Consult(ExportedAiStep step)
+        private async Task<List<string>> ConsultAsync(ExportedAiStep step)
         {
-            var kind = new ReplayKind(ExportedBattleMatch.Text, true, AiComparison.AllTables, (_, _) => state);
-            List<string> found = await ConsultationReplayTests.ReplayAsync(Replay, step, kind, next => state = next);
+            var kind = new ReplayKind(ExportedBattleMatch.Text, true, AiComparison.AllTables, (_, _) => _state);
+            List<string> found = await ConsultationReplayTests.ReplayAsync(Replay, step, kind, next => _state = next);
 
             // Known Mismatches in doc/parity-gate.md: three requests of `campaign` list the city cells of a hex that the seat has not explored, which the damage-under-fog rule shows as printed. The prompt tests compare those requests line by line.
             found.RemoveAll(line => line.StartsWith($"{Replay.Name} turn ", StringComparison.Ordinal) && line.Contains(" opponent call 0 message 2:", StringComparison.Ordinal));
@@ -154,20 +154,20 @@ public sealed class BattleMatchPlayedThroughTests
             {
                 foreach (JsonElement evaluation in evaluations.EnumerateArray())
                 {
-                    SeatId seat = state.Seats[Array.IndexOf(Replay.Names, evaluation.GetProperty("seat").GetString())].Id;
-                    TurnFacts? turnFacts = turn <= 1 || facts is null ? null : ExportedTurnFacts.Of(state, Replay.Names, facts.Value);
-                    state = ConsultEvents.Evaluate(Replay.Map, state, seat, turnFacts, ConsultMode.Events, true).State;
+                    SeatId seat = _state.Seats[Array.IndexOf(Replay.Names, evaluation.GetProperty("seat").GetString())].Id;
+                    TurnFacts? turnFacts = turn <= 1 || _facts is null ? null : ExportedTurnFacts.Of(_state, Replay.Names, _facts.Value);
+                    _state = ConsultEvents.Evaluate(Replay.Map, _state, seat, turnFacts, ConsultMode.Events, true).State;
                 }
             }
 
             JsonElement first = step.Json.GetProperty("spoken")[0];
             (BattleId, int)? scope = first.GetProperty("battle").ValueKind == JsonValueKind.String ? (new BattleId(first.GetProperty("battle").GetString() ?? string.Empty), first.GetProperty("beat").GetInt32()) : null;
             double[] recorded = [.. step.Json.GetProperty("limitDraws").EnumerateArray().Select(draw => draw.GetDouble())];
-            ImmutableSortedDictionary<int, TalkResult> results = ExportedTalkRoundTests.ResultsOf(step, state, Replay.Names);
+            ImmutableSortedDictionary<int, TalkResult> results = ExportedTalkRoundTests.ResultsOf(step, _state, Replay.Names);
             if (scope is null)
             {
                 var draws = new ListedSources(recorded);
-                state = TalkResults.Store(Replay.Map, state, turn, results, draws).State;
+                _state = TalkResults.Store(Replay.Map, _state, turn, results, draws).State;
                 if (draws.Left != 0)
                 {
                     found.Add($"{label}: {draws.Left} exported draws were left over");
@@ -175,10 +175,10 @@ public sealed class BattleMatchPlayedThroughTests
             }
             else
             {
-                state = ExportedBattleTalkRoundTests.StoreWithRecordedDraws(Replay.Map, state, turn, results, recorded, scope, label, found).State;
+                _state = ExportedBattleTalkRoundTests.StoreWithRecordedDraws(Replay.Map, _state, turn, results, recorded, scope, label, found).State;
             }
 
-            found.AddRange(AiComparison.Differences(label, Replay.Map, state, Replay.Names, step.After, AiComparison.TalkTables));
+            found.AddRange(AiComparison.Differences(label, Replay.Map, _state, Replay.Names, step.After, AiComparison.TalkTables));
             return found;
         }
 
@@ -193,8 +193,8 @@ public sealed class BattleMatchPlayedThroughTests
             HexCell hex = HexCell.Parse(meeting.GetProperty("hex").GetString() ?? string.Empty);
             HashSet<AgentWars.Core.Units.UnitId> ids = [.. meeting.GetProperty("ids").EnumerateArray().Select(CombatStates.Id)];
             // The script moves the units in the database and cancels their standing orders, and the reference then reads what each side sees.
-            state = state with { Units = [.. state.Units.Select(unit => ids.Contains(unit.Id) ? unit with { Cell = hex } : unit)], StandingOrders = state.StandingOrders.RemoveRange(ids) };
-            state = IntelRefresh.Apply(Replay.Map, state, new Dictionary<Owner, ImmutableSortedSet<HexCell>>());
+            _state = _state with { Units = [.. _state.Units.Select(unit => ids.Contains(unit.Id) ? unit with { Cell = hex } : unit)], StandingOrders = _state.StandingOrders.RemoveRange(ids) };
+            _state = IntelRefresh.Apply(Replay.Map, _state, new Dictionary<Owner, ImmutableSortedSet<HexCell>>());
         }
     }
 }

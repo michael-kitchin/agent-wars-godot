@@ -36,13 +36,13 @@ internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations co
         {
             case PlanningStopped:
                 GameLog.Info("Planning was stopped");
-                var standingPlans = consultations.Stop(out bool ended);
-                foreach (ConsultationSettled standing in standingPlans)
+                AiConsultationsStopping stopped = consultations.Stop();
+                foreach (ConsultationSettled standing in stopped.StandingPlans)
                 {
                     requests.CommitPlan(standing, commitments);
                 }
 
-                if (ended)
+                if (stopped.EndedACall)
                 {
                     roster.Board?.Stopped(StopSentences.StopTurnedOff);
                 }
