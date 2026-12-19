@@ -56,7 +56,7 @@ internal static class ResumablePlayer
                 case MatchEnded ended:
                     return ended.FinalView;
                 case BattleOfferUpdate offer:
-                    await transport.SendAsync(new BattleChoiceRequest(offer.TurnNumber, fights && !offer.Offered.IsEmpty ? offer.Offered[0].Hex : null), cancellationToken).ConfigureAwait(false);
+                    await transport.SendAsync(new BattleChoiceRequest(offer.TurnNumber, fights && offer.TurnNumber <= (options?.FightUntilTurn ?? int.MaxValue) && !offer.Offered.IsEmpty ? offer.Offered[0].Hex : null), cancellationToken).ConfigureAwait(false);
                     break;
                 case BattleUpdate { View: { } fight } when fight.Lead == me || fight.Opposing == me:
                     if (answered != (fight.Id, fight.Beat))
@@ -219,5 +219,6 @@ internal static class ResumablePlayer
 /// <param name="StartBattleOn">The hex to start a battle on during the first planning, or null.</param>
 /// <param name="Word">A line to write to another seat each turn before Ready, or null.</param>
 /// <param name="WriteTo">The seat that the line is written to.</param>
+/// <param name="FightUntilTurn">The last turn whose offers the player fights, or null for every turn. A contested hex is offered every turn, so a match that must play on past its last battle ignores the offers of the later turns.</param>
 /// <param name="Passive">Whether the player gives no edit and no order and only presses Ready, so that its units stay where they are.</param>
-internal sealed record PlayerOptions(bool Fights, HexCell? StartBattleOn = null, string? Word = null, SeatId? WriteTo = null, bool Passive = false);
+internal sealed record PlayerOptions(bool Fights, HexCell? StartBattleOn = null, string? Word = null, SeatId? WriteTo = null, bool Passive = false, int? FightUntilTurn = null);

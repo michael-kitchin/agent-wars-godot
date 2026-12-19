@@ -2,6 +2,7 @@ using AgentWars.Core.Battles;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage;
 using AgentWars.Core.Units;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Tests.Sessions.Battles;
@@ -27,6 +28,34 @@ public sealed class ResumedBattleTests(MapFixture maps) : IClassFixture<MapFixtu
     /// </remarks>
     private static readonly BattleSettings HumanVersusAi = new(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
 
+    /// <summary>Checks what every run of this class must show about its stored states.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file keeps no open offer, and the keeper writes nothing while a turn is held for its battle offers (see <c>SessionKeeperTests.NothingIsStoredWhileOffersAreOpenOrBeforeTheTurnEnds</c>), so no stored state may fall between the pause of a turn and its end. Such a state would hold a turn that was resolved up to melee, which no load could finish. A load also has to carry the battle notes and queues through the turns after the battle, which only shows when the match plays on.</para>
+    /// <para>When to use: After recording a run that has a battle.</para>
+    /// <para>Expected outcome: Every stored state is in planning, no turn number goes back, and the match played at least two turns past the last stored state that holds a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="run">The recorded run.</param>
+    private static void CheckStoredStates(ResumedRun run)
+    {
+        int turn = 0;
+        int lastBattle = 0;
+        foreach (StoredOperation operation in run.Operations)
+        {
+            MatchState state = operation.State;
+            Assert.Equal(MatchPhase.Planning, state.Phase);
+            Assert.True(state.TurnNumber >= turn, "A stored state went back to an earlier turn.");
+            turn = state.TurnNumber;
+            if (InBattle(state))
+            {
+                lastBattle = turn;
+            }
+        }
+
+        Assert.NotEqual(0, lastBattle);
+        Assert.True(turn >= lastBattle + 2, $"The match played to turn {turn.ToString(System.Globalization.CultureInfo.InvariantCulture)}, less than two turns past its last battle on turn {lastBattle.ToString(System.Globalization.CultureInfo.InvariantCulture)}.");
+    }
+
     /// <summary>Tells whether a stored state belongs to a battle that is open or waiting.</summary>
     /// <remarks>
     /// <para>Purpose: Chooses the points that lie in or around a battle.</para>
@@ -49,6 +78,7 @@ public sealed class ResumedBattleTests(MapFixture maps) : IClassFixture<MapFixtu
     {
         var script = new RunScript(maps.Map, "AAA", 3) { Prepare = opening => BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.Balanced, 20, HumanBattles.Off), 1, 2) };
         using ResumedRun run = await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken);
+        CheckStoredStates(run);
         int[] points = [.. run.StoredStates().Where(point => run.Operations[point].State.Battle is not null)];
 
         Assert.True(points.Select(point => run.Operations[point].State.Battle!.Beat).Distinct().Count() >= 3, "The battle did not last three beats.");
@@ -78,8 +108,9 @@ public sealed class ResumedBattleTests(MapFixture maps) : IClassFixture<MapFixtu
             return BattleScenes.ContestedOn(state, other, 2, 3).WithSeat(new SeatId(1), seat => seat with { Credits = 10_000 }).WithSeat(new SeatId(2), seat => seat with { Credits = 10_000 });
         }
 
-        var script = new RunScript(maps.Map, "HHA", 3) { Prepare = Prepare, Battles = new PlayerOptions(true) };
+        var script = new RunScript(maps.Map, "HHA", 5) { Prepare = Prepare, Battles = new PlayerOptions(true, FightUntilTurn: 1) };
         using ResumedRun run = await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken);
+        CheckStoredStates(run);
         IReadOnlyList<int> stored = run.StoredStates();
         int first = stored.First(point => InBattle(run.Operations[point].State));
         int last = stored.Last(point => InBattle(run.Operations[point].State));
@@ -103,18 +134,18 @@ public sealed class ResumedBattleTests(MapFixture maps) : IClassFixture<MapFixtu
     public async Task ABattleFromPlanningResumes()
     {
         HexCell hex = BattleScenes.Hex(maps.Map);
-        var script = new RunScript(maps.Map, "HA", 3)
+        var script = new RunScript(maps.Map, "HA", 5)
         {
             Prepare = opening => BattleScenes.Contested(maps.Map, opening, HumanVersusAi, 1, 2).WithSeat(new SeatId(1), seat => seat with { Credits = 10_000 }),
-            Battles = new PlayerOptions(true, hex),
+            Battles = new PlayerOptions(true, hex, FightUntilTurn: 1),
         };
         using ResumedRun run = await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken);
+        CheckStoredStates(run);
         IReadOnlyList<int> stored = run.StoredStates();
         int opened = stored.First(point => run.Operations[point].State.Battle is not null);
         int ended = stored.First(point => point > opened && run.Operations[point].State.Battle is null);
         int[] points = [.. stored.Where(point => point <= ended + 3 && run.Operations[point].State.TurnNumber == 1)];
 
-        Assert.DoesNotContain(run.Operations, operation => operation.State.Phase == MatchPhase.Resolving);
         Assert.Contains(points, point => point < opened);
         Assert.True(points.Any(point => run.Operations[point].State is { Battle: not null, TurnNumber: 1 }), string.Join(' ', run.Operations.Select((operation, index) => $"{index}:{operation.State.TurnNumber}{(operation.State.Battle is { } b ? "b" + b.Beat : "-")}")));
         Assert.Contains(points, point => point >= ended);
@@ -133,6 +164,7 @@ public sealed class ResumedBattleTests(MapFixture maps) : IClassFixture<MapFixtu
     {
         var script = new RunScript(maps.Map, "AAA", 3) { Prepare = opening => BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.Balanced, 20, HumanBattles.Off), 1, 2) };
         using ResumedRun run = await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken);
+        CheckStoredStates(run);
 
         ResumeOutcome outcome = await run.ResumeTwiceAsync(0, state => state.Battle is { Beat: 2 }, TestContext.Current.CancellationToken);
 
