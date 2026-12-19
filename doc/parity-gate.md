@@ -186,7 +186,7 @@ A search of `AgentWars.Core.Tests` for other places where a comparison leaves ca
 | `python -m tools.play_matrix humans` | Criterion 5: ten matches of scripted human players, two to six seats | December 19, 2026, commit `26cfb75`: 10 of 10 passed |
 | `dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~WholeRecordingTests"` with the two variables set | Criterion 1: every turn of both private recordings reads | December 19, 2026, commit `26cfb75`: 2 passed |
 
-The new ordinary test classes of this round ran as targeted checks only (`ResumedMatchTests`, `ResumedBattleTests`, `ResumedModelMatchTests`, `HiddenStatePlayTests`, `HiddenStateDifferenceTests`, `ManySeatRunTests`). Their total in the ordinary suite was not measured against the five-minute budget, because no full suite was run.
+The new ordinary test classes of this round were each run alone on December 19, 2026 and took this long: `ResumedModelMatchTests` 68 s (7 tests), `ResumedBattleTests` 58 s (4), `ResumedMatchTests` 34 s (3), `ManySeatRunTests` 51 s (10), `HiddenStatePlayTests` 25 s (8), `HiddenStateBattleDifferenceTests` 7 s (4) and `HiddenStateDifferenceTests` 10 s (5). Added up that is about 253 seconds, under the five-minute budget even if they ran one after the other, and the test runner runs classes side by side. The whole ordinary Host suite was not run in this round, so its total is not measured.
 
 ### Whole Recordings
 
