@@ -64,7 +64,7 @@ public sealed class BattleMatchStateTests
     [Fact]
     public void AChangedBattleRowIsReported()
     {
-        ExportedAiMatch match = ExportedBattleMatch.Match("campaign");
+        ExportedAiMatch match = ExportedBattleMatch.Match(ExportedBattleMatch.MatchNames[0]);
         (GameMap map, MatchState start) = Open(match);
         string[] names = AiStates.NamesOf(match);
         AiTables tables = match.Steps[^1].After;
@@ -87,7 +87,7 @@ public sealed class BattleMatchStateTests
     /// <param name="table">The table's name.</param>
     /// <param name="match">Chooses the row.</param>
     /// <param name="column">The text column to change.</param>
-    private static AiTables Changed(AiTables tables, string table, Func<JsonElement, bool> match, string column)
+    internal static AiTables Changed(AiTables tables, string table, Func<JsonElement, bool> match, string column)
     {
         System.Collections.Immutable.ImmutableArray<JsonElement> rows = tables.Of(table);
         int index = rows.ToList().FindIndex(row => match(row));

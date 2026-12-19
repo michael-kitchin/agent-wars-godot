@@ -67,6 +67,26 @@ internal static class AiComparison
     /// </remarks>
     public static ImmutableArray<string> TalkTables { get; } = [.. AllTables, .. AiDiplomacyStates.Tables];
 
+    /// <summary>Puts the keys of a stored JSON row in one order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference writes a destroyed battle parent's row with its display name first, and the port writes every lost unit's row with its type first. The content is the same, and nothing reads the order, so the loss notes of a battle are compared as JSON values.</para>
+    /// <para>When to use: For the rows of a battle's loss notes only. Every other note is compared as text.</para>
+    /// <para>Expected outcome: The text with its object keys sorted, or the text itself when it is not an object.</para>
+    /// <para>Exceptions: None. Text that is not JSON is returned as it is, so that a changed row still differs.</para>
+    /// </remarks>
+    /// <param name="text">The stored text.</param>
+    private static string KeyOrder(string text)
+    {
+        try
+        {
+            return text.StartsWith('{') ? Canonical(JsonNode.Parse(text)) : text;
+        }
+        catch (JsonException)
+        {
+            return text;
+        }
+    }
+
     /// <summary>Writes a JSON value with the keys of every object in ordinal order.</summary>
     /// <remarks>
     /// <para>Purpose: The reference writes the keys of one object in the order its code happened to build them, and the port in its own fixed order, so the comparison looks at the values and not at that order.</para>
@@ -278,10 +298,10 @@ internal static class AiComparison
                 false),
             "turn_notes" => (
                 [.. state.Seats.SelectMany((seat, index) => seat.Memory.TurnNotes.Select(note => $"{names[index]}|{note.TurnNumber}|{note.StrategyText ?? "-"}|{note.MessageText ?? "-"}|{Renamed(state, names, note.OwnLossJson)}|{Renamed(state, names, note.EnemyLossJson)}")
-                    .Concat(seat.Memory.BattleLosses.Select(loss => $"loss|{names[index]}|{loss.Battle.Value}|{loss.TurnNumber}|{Renamed(state, names, loss.OwnLossJson)}|{Renamed(state, names, loss.OtherLossJson)}"))
+                    .Concat(seat.Memory.BattleLosses.Select(loss => $"loss|{names[index]}|{loss.Battle.Value}|{loss.TurnNumber}|{KeyOrder(Renamed(state, names, loss.OwnLossJson))}|{KeyOrder(Renamed(state, names, loss.OtherLossJson))}"))
                     .Concat(seat.Memory.BattleBeats.Where(entry => entry.Strategy is not null).Select(entry => $"beat|{names[index]}|{entry.Battle.Value}|{entry.Beat}|{entry.Strategy}").Distinct(StringComparer.Ordinal)))],
                 [.. wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic" && string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{Optional(row, "strategy_text")}|{Optional(row, "message_text")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}")
-                    .Concat(wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => $"loss|{AiStates.Text(row, "seat_id")}|{AiStates.Text(row, "battle_id")}|{Number(row, "turn_number")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}"))
+                    .Concat(wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => $"loss|{AiStates.Text(row, "seat_id")}|{AiStates.Text(row, "battle_id")}|{Number(row, "turn_number")}|{KeyOrder(Optional(row, "own_loss_json"))}|{KeyOrder(Optional(row, "enemy_loss_json"))}"))
                     // The beat's own note (the strategy with the beat's losses) lives only in memory while a battle is open and only its strategy is kept after it, so the strategy is what is compared.
                     .Concat(wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "tactical" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "strategy_text"))).Select(row => $"beat|{AiStates.Text(row, "seat_id")}|{AiStates.Text(row, "battle_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "strategy_text")}").Distinct(StringComparer.Ordinal))],
                 false),

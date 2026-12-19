@@ -42,6 +42,12 @@ internal static class ReferenceBattleSnapshots
             exported[key] = raw[key]?.DeepClone();
         }
 
+        // The reference leaves a bonus flag out of the snapshot when the bonus is off, and a missing flag reads as false there.
+        foreach (string flag in new[] { "terrainBonusEnabled", "weatherBonusEnabled" })
+        {
+            exported[flag] ??= false;
+        }
+
         exported["tacticalFortificationOwnerByH3"] = Pairs(raw["tacticalFortificationOwnerByH3"]);
         exported["tacticalTerrainKindByH3"] = Pairs(raw["tacticalTerrainKindByH3"]);
         exported["initialPlacedSubUnitCountByParentId"] = Pairs(raw["initialPlacedSubUnitCountByParentId"]);

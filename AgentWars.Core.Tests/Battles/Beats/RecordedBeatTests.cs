@@ -161,10 +161,13 @@ public sealed class RecordedBeatTests
             endedState = ended.State;
             JsonElement end = recorded.Result.GetProperty("end");
             string[] wantDestroyed = [.. end.GetProperty("destroyedParents").EnumerateArray().Select(row => row.GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
-            string[] gotDestroyed = [.. ended.Destroyed.Select(parent => parent.Id.ToString()).Order(StringComparer.Ordinal)];
-            if (!wantDestroyed.SequenceEqual(gotDestroyed))
+            // The recording lists every unit that is gone from the roster when the battle ends. The reference's list of destroyed parents holds only the parents that a battle phase deleted itself, so the air units that were based at a rubbled airport are gone from the roster and are not on that list.
+            HashSet<UnitId> remaining = [.. endedState.Units.Select(unit => unit.Id)];
+            string[] gotDestroyed = [.. opening.Where(id => !remaining.Contains(id)).Select(id => id.ToString()).Order(StringComparer.Ordinal)];
+            string[] unlisted = [.. ended.Destroyed.Select(parent => parent.Id.ToString()).Where(id => !wantDestroyed.Contains(id, StringComparer.Ordinal))];
+            if (!wantDestroyed.SequenceEqual(gotDestroyed) || unlisted.Length > 0)
             {
-                differences.Add($"{recorded.BattleId} ({end.GetProperty("reason").GetString()}): destroyed parents differ: want {string.Join(",", wantDestroyed)} got {string.Join(",", gotDestroyed)}");
+                differences.Add($"{recorded.BattleId} ({end.GetProperty("reason").GetString()}): destroyed parents differ: want {string.Join(",", wantDestroyed)} got {string.Join(",", gotDestroyed)} and listed {string.Join(",", unlisted)} that are not gone");
             }
 
             HashSet<UnitId> left = [.. ended.State.Units.Select(unit => unit.Id)];

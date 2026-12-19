@@ -18,7 +18,7 @@ internal static class ExportedBattleMatch
     /// <para>Expected outcome: A reader that parses each match once.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly ExportedStepReader Reader = new("ExportedBattleMatch", ["campaign", "quiet-front", "player"]);
+    private static readonly ExportedStepReader Reader = new("ExportedBattleMatch", ["campaign", "quiet-front", "player"], "battle-match/");
 
     /// <summary>The names of the three exported matches.</summary>
     /// <remarks>
