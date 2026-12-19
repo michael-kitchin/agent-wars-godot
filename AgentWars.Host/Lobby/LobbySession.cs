@@ -18,7 +18,7 @@ namespace AgentWars.Host.Lobby;
 /// <param name="content">What the lobby starts with.</param>
 /// <param name="register">The players of the run, shared with the gate and with the match's session.</param>
 /// <param name="time">The clock of every limit.</param>
-internal sealed class LobbySession(LobbyContent content, PlayerRegister register, TimeProvider time)
+internal sealed class LobbySession(LobbyContent content, PlayerRegister register, TimeProvider time) : IClientSink
 {
     /// <summary>The events of the lobby's loop.</summary>
     private readonly SessionQueue _queue = new();
@@ -61,19 +61,36 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
     public async Task AttachAsync(ITransport<HostMessage, ClientMessage> transport, CancellationToken cancellationToken, bool local = false, string? playerId = null)
     {
         ArgumentNullException.ThrowIfNull(transport);
-        var client = new ClientConnection(transport, _queue.PostAsync, time) { IsLocal = local, PlayerId = playerId };
         bool attached = false;
         try
         {
-            attached = await _queue.TryPostAsync(new ClientAttached(client), cancellationToken).ConfigureAwait(false);
+            attached = await TryAttachAsync(transport, cancellationToken, local, playerId).ConfigureAwait(false);
         }
         finally
         {
             if (!attached)
             {
-                await client.DisposeAsync().ConfigureAwait(false);
+                await transport.DisposeAsync().ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>Attaches a client unless the lobby's queue is closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A connection that arrives as the lobby gives way to the match must go to the match, so the lobby gives the transport back.</para>
+    /// <para>When to use: By the hosted game, which retries with the next stage on false.</para>
+    /// <para>Expected outcome: True when the client is attached. False when the queue was closed, and the transport is untouched.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the token was cancelled.</para>
+    /// </remarks>
+    /// <param name="transport">The host's end of the connection.</param>
+    /// <param name="cancellationToken">Cancels the wait for room in the queue.</param>
+    /// <param name="local">True for the host player's own client.</param>
+    /// <param name="playerId">The register's ID of a player who signed in, or null.</param>
+    public async Task<bool> TryAttachAsync(ITransport<HostMessage, ClientMessage> transport, CancellationToken cancellationToken, bool local = false, string? playerId = null)
+    {
+        ArgumentNullException.ThrowIfNull(transport);
+        var client = new ClientConnection(transport, _queue, time) { IsLocal = local, PlayerId = playerId };
+        return await _queue.TryPostAsync(new ClientAttached(client), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Says whether the door is open.</summary>
@@ -106,16 +123,82 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
             }
         }
 
+        return _start;
+    }
+
+    /// <summary>Tells every attached client something outside the loop.</summary>
+    /// <remarks>
+    /// <para>Purpose: A start that failed to build must tell the players why they are still in the lobby.</para>
+    /// <para>When to use: While the loop is not running, after <see cref="RunAsync"/> returned a start and before <see cref="Reopen"/> and a new <see cref="RunAsync"/>. The clients are read without the loop.</para>
+    /// <para>Expected outcome: Each client has the message queued.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="message">The message.</param>
+    public void Tell(HostMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        foreach (ClientConnection client in _clients)
+        {
+            client.Send(message);
+        }
+    }
+
+    /// <summary>Takes the lobby back after a start that could not be carried out.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match that fails to build must leave the players where they were. The queue was never closed, so the events that arrived meanwhile wait for the loop.</para>
+    /// <para>When to use: After <see cref="RunAsync"/> returned a start and before <see cref="Seal"/>. Then call <see cref="RunAsync"/> again.</para>
+    /// <para>Expected outcome: The checked start is forgotten and the lobby runs again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Reopen() => _start = null;
+
+    /// <summary>Closes the lobby's queue and says what was left in it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends the lobby for good once the match is built. A client that attached late is listed and started. A drop is reported, so that the match's session can free the seat. Any other request is ignored and its room is given back.</para>
+    /// <para>When to use: Once, after <see cref="RunAsync"/> returned the start, and after the match's session holds the attach event of every client.</para>
+    /// <para>Expected outcome: The clients that are attached, and the clients whose drop or leave was still waiting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ClientSeal Seal()
+    {
+        var dropped = new List<ClientConnection>();
         foreach (SessionEvent pending in _queue.CompleteAndDrain())
         {
-            if (pending is ClientAttached attached)
+            switch (pending)
             {
-                _clients.Add(attached.Client);
-                attached.Client.Start();
+                case ClientAttached attached:
+                    _clients.Add(attached.Client);
+                    attached.Client.Start();
+                    break;
+                case ClientDropped gone:
+                    dropped.Add(gone.Client);
+                    break;
+                case RequestReceived { Request: LeaveRequest } left:
+                    dropped.Add(left.Client);
+                    left.Client.Handled(left);
+                    break;
+                case RequestReceived ignored:
+                    ignored.Client.Handled(ignored);
+                    break;
             }
         }
 
-        return _start;
+        return new ClientSeal([.. _clients], dropped);
+    }
+
+    /// <summary>Takes over a connection that another session had.</summary>
+    /// <remarks>
+    /// <para>Purpose: After a match the same connections gather in a new lobby. The attach event is queued first, and only then does the connection post here, so that nothing of it arrives before it.</para>
+    /// <para>When to use: By the hosted game, for each connection that it kept.</para>
+    /// <para>Expected outcome: The client is told the lobby on the loop.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the token was cancelled.</para>
+    /// </remarks>
+    /// <param name="client">The connection.</param>
+    /// <param name="cancellationToken">Cancels the wait for room in the queue.</param>
+    internal async Task AdoptAsync(ClientConnection client, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        await QueueHandover.AdoptAsync(_queue, client, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Says goodbye to every client and lets go of them.</summary>

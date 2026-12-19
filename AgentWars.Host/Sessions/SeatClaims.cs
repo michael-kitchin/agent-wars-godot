@@ -139,6 +139,16 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
         return null;
     }
 
+    /// <summary>Counts a seat as claimed although nobody holds it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that nobody took when a hosted match began follows its standing orders, and the first turn must not wait for a player who is not coming.</para>
+    /// <para>When to use: At the start of a hosted match, for each empty human seat.</para>
+    /// <para>Expected outcome: <see cref="EveryHumanSeatWasClaimed"/> no longer waits for the seat. Anyone may still claim it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void MarkClaimed(SeatId seat) => _everClaimed.Add(seat);
+
     /// <summary>Tells whether an active seat of a person has nobody and is kept for nobody.</summary>
     /// <remarks>
     /// <para>Purpose: A new player who signs in when no such seat is open is refused, because they could only wait.</para>

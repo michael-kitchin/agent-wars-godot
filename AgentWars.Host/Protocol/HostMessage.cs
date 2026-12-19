@@ -31,6 +31,7 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(PlayersUpdate), "players")]
 [JsonDerivedType(typeof(LobbyStateUpdate), "lobbyState")]
 [JsonDerivedType(typeof(LobbyChatUpdate), "lobbyChat")]
+[JsonDerivedType(typeof(MatchStarting), "matchStarting")]
 [JsonDerivedType(typeof(HostPing), "ping")]
 [JsonDerivedType(typeof(HostPong), "pong")]
 public abstract record HostMessage;

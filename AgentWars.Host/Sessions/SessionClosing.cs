@@ -27,11 +27,16 @@ internal static class SessionClosing
     /// <param name="end">How the session ended.</param>
     internal static async Task CloseAsync(SessionQueue queue, List<ClientConnection> clients, TimeProvider time, AiConsultations consultations, BattleConsultations battling, SessionEnd end)
     {
+        var gone = new HashSet<ClientConnection>();
         foreach (SessionEvent pending in queue.CompleteAndDrain())
         {
             if (pending is ClientAttached attached)
             {
                 clients.Add(attached.Client);
+            }
+            else if (pending is ClientDropped dropped)
+            {
+                gone.Add(dropped.Client);
             }
         }
 
@@ -42,7 +47,19 @@ internal static class SessionClosing
             await leaving.CancelAsync().ConfigureAwait(false);
         }
 
-        var goodbye = new Goodbye(end.EndedNormally ? GoodbyeReason.MatchOver : GoodbyeReason.HostStopped);
+        if (end.EndedNormally && end.Handback is { } handback)
+        {
+            // A connection whose drop was still waiting is dead and goes with no goodbye. The others get their last messages, and then stay open for the next lobby.
+            await Task.WhenAll(clients.Where(gone.Contains).Select(client => client.DisposeAsync().AsTask())).ConfigureAwait(false);
+            clients.RemoveAll(gone.Contains);
+            await Task.WhenAll(clients.Select(client => client.WaitSentAsync(time, leaving.Token))).ConfigureAwait(false);
+            await handback([.. clients]).ConfigureAwait(false);
+            await consultations.WhenAllAsync().ConfigureAwait(false);
+            await battling.WhenAllAsync().ConfigureAwait(false);
+            return;
+        }
+
+        var goodbye = new Goodbye(end.EndedNormally ? GoodbyeReason.MatchOver : end.StopReason);
         await Task.WhenAll(clients.Select(async client =>
         {
             client.Send(goodbye);

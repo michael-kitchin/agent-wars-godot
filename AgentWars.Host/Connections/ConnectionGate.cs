@@ -30,6 +30,12 @@ internal sealed class ConnectionGate(SignInSecrets secrets, PlayerRegister regis
     /// </remarks>
     private readonly FailureLedger _failures = new(time);
 
+    /// <summary>The map that every player needs.</summary>
+    private volatile string? _requiredMapId = requiredMapId;
+
+    /// <summary>The reason to refuse every sign-in as a number, or -1, so that any thread may read it.</summary>
+    private int _refusesAll = -1;
+
     /// <summary>What the host is doing, which a welcome tells.</summary>
     /// <remarks>
     /// <para>Purpose: The client's next screen.</para>
@@ -50,6 +56,32 @@ internal sealed class ConnectionGate(SignInSecrets secrets, PlayerRegister regis
     {
         get => _stage;
         set => _stage = value;
+    }
+
+    /// <summary>The map that every player needs, or null when no match or lobby has chosen one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hosted game's lobby may change its map, and a player who lacks the new one is refused with the missing-map sentence.</para>
+    /// <para>When to use: Set by a hosted game whenever the map of its lobby or match is known. Read for each sign-in, from any thread.</para>
+    /// <para>Expected outcome: The initial value is the one given to the constructor.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? RequiredMapId
+    {
+        get => _requiredMapId;
+        set => _requiredMapId = value;
+    }
+
+    /// <summary>The reason to refuse every sign-in that proved its password or token, or null to admit them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Between two matches nothing is kept to show a player who signs in, so they are told that the match is over.</para>
+    /// <para>When to use: Set by a hosted game after a match ended and cleared when the next lobby opens.</para>
+    /// <para>Expected outcome: The refusal comes after the password or token check, so a stranger learns nothing about the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public RefusalReason? RefusesAll
+    {
+        get => Volatile.Read(ref _refusesAll) is var code && code >= 0 ? (RefusalReason)code : null;
+        set => Volatile.Write(ref _refusesAll, value is { } reason ? (int)reason : -1);
     }
 
     /// <summary>Tells whether a seat is open for a new player.</summary>
@@ -204,7 +236,12 @@ internal sealed class ConnectionGate(SignInSecrets secrets, PlayerRegister regis
             return Verdict.Refuse(RefusalReason.NoPasswordNeeded);
         }
 
-        if (requiredMapId is { } required && !KnownMaps(request).Contains(required, StringComparer.Ordinal))
+        if (RefusesAll is { } closed)
+        {
+            return Verdict.Refuse(closed);
+        }
+
+        if (RequiredMapId is { } required && !KnownMaps(request).Contains(required, StringComparer.Ordinal))
         {
             return Verdict.Refuse(RefusalReason.MissingMap, required);
         }

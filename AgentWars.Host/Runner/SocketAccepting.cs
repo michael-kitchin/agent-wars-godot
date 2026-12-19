@@ -29,7 +29,7 @@ internal static class SocketAccepting
     /// <param name="session">The session to attach clients to.</param>
     /// <param name="stop">Tells this loop when the match is over.</param>
     /// <exception cref="OperationCanceledException">The match ended or was cancelled.</exception>
-    public static async Task AcceptAllAsync(SocketListener listener, HostCertificate certificate, ConnectionGate gate, HostSession session, CancellationTokenSource stop)
+    public static async Task AcceptAllAsync(SocketListener listener, HostCertificate certificate, ConnectionGate gate, IClientSink session, CancellationTokenSource stop)
     {
         var running = new HashSet<Task>();
         var limiter = new HandshakeLimiter();
@@ -174,5 +174,5 @@ internal static class SocketAccepting
     /// <param name="Certificate">The certificate of this run.</param>
     /// <param name="Gate">The gate that admits signed-in connections.</param>
     /// <param name="Session">The session to attach clients to.</param>
-    private sealed record AcceptContext(HostCertificate Certificate, ConnectionGate Gate, HostSession Session);
+    private sealed record AcceptContext(HostCertificate Certificate, ConnectionGate Gate, IClientSink Session);
 }

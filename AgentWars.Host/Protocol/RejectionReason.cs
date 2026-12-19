@@ -238,4 +238,7 @@ public enum RejectionReason
 
     /// <summary>The request came too fast.</summary>
     TooFast,
+
+    /// <summary>The match is over, and the connection waits for the host to open another lobby.</summary>
+    MatchOver,
 }

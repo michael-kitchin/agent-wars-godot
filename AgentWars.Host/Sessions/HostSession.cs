@@ -29,7 +29,7 @@ namespace AgentWars.Host.Sessions;
 /// <para>Expected outcome: The match plays its turns and each seated client receives its final view.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class HostSession
+public sealed class HostSession : IClientSink
 {
     /// <summary>The clock of the limits at the end of the match.</summary>
     /// <remarks>
@@ -151,6 +151,12 @@ public sealed class HostSession
     /// <summary>The seats that the load handed over, which the first record names.</summary>
     private readonly System.Collections.Immutable.ImmutableArray<SeatId> _handed;
 
+    /// <summary>Takes the connections after a normal end, or null to close them.</summary>
+    private readonly Func<IReadOnlyList<ClientConnection>, Task>? _handback;
+
+    /// <summary>What the goodbye says when the match is stopped before its end.</summary>
+    private readonly GoodbyeReason _stopReason;
+
     /// <summary>Sends views, playbacks and the end of the match to the clients.</summary>
     /// <remarks>
     /// <para>Purpose: Sends the end of the match.</para>
@@ -250,6 +256,8 @@ public sealed class HostSession
         _finished = options.IsLoaded && match.IsEnded;
         _isLoaded = options.IsLoaded;
         _handed = options.HandedSeats;
+        _handback = options.Handback;
+        _stopReason = options.StopReason;
         _time = options.Time;
         Players = options.Players ?? new PlayerRegister();
         _claims = new SeatClaims(_seating, seat => match.State.Seats.Any(row => row.Id == seat && row.IsActive), Players);
@@ -285,6 +293,12 @@ public sealed class HostSession
         _pause = new Pausing.MatchPause(new Pausing.PauseParts { StandIns = standIns, Match = match, Seating = _seating, Claims = _claims, Control = control, Keeper = _keeper, Time = options.Time, Post = _queue.PostAsync });
         _cycle = new TurnCycle(new TurnCycleParts { StandIns = standIns, Pause = _pause, Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
         _roster = new ClientRoster(_claims, _observers, _feed, _cycle, standIns);
+        foreach (SeatId empty in options.EmptySeats)
+        {
+            // Nobody took the seat, so it follows its standing orders and the first turn does not wait for it.
+            _claims.MarkClaimed(empty);
+            _pause.Opened(empty);
+        }
         _seatless = new SeatlessRelease(_claims, () => _roster.Clients, options.Time, () => _queue.TryPostNow(new FeedWake()));
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { StandIns = standIns, Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause), Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
     }
@@ -305,19 +319,26 @@ public sealed class HostSession
     {
         ArgumentNullException.ThrowIfNull(transport);
         GameLog.Debug("Attaching a client");
-        var client = new ClientConnection(transport, _queue.PostAsync, _time) { IsLocal = local, PlayerId = playerId };
         bool attached = false;
         try
         {
-            attached = await _queue.TryPostAsync(new ClientAttached(client), cancellationToken).ConfigureAwait(false);
+            attached = await ((IClientSink)this).TryAttachAsync(transport, cancellationToken, local, playerId).ConfigureAwait(false);
         }
         finally
         {
             if (!attached)
             {
-                await client.DisposeAsync().ConfigureAwait(false);
+                await transport.DisposeAsync().ConfigureAwait(false);
             }
         }
+    }
+
+    /// <inheritdoc />
+    async Task<bool> IClientSink.TryAttachAsync(ITransport<HostMessage, ClientMessage> transport, CancellationToken cancellationToken, bool local, string? playerId)
+    {
+        ArgumentNullException.ThrowIfNull(transport);
+        var client = new ClientConnection(transport, _queue, _time) { IsLocal = local, PlayerId = playerId };
+        return await _queue.TryPostAsync(new ClientAttached(client), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Plays the match from the first turn to the last.</summary>
@@ -404,9 +425,18 @@ public sealed class HostSession
             await stop.CancelAsync().ConfigureAwait(false);
             _feed.Live?.Stop();
             _seatless.Stop();
-            await SessionClosing.CloseAsync(_queue, _roster.Clients, _time, _consultations, _battling, new SessionEnd(endedNormally, cancellationToken)).ConfigureAwait(false);
+            await SessionClosing.CloseAsync(_queue, _roster.Clients, _time, _consultations, _battling, new SessionEnd(endedNormally, cancellationToken, _handback, _stopReason)).ConfigureAwait(false);
         }
     }
+
+    /// <summary>The queue of the session's events.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hosted game hands its connections to the session by posting their attach events here and then pointing each connection at this queue.</para>
+    /// <para>When to use: Only by the hosted game, before the session runs.</para>
+    /// <para>Expected outcome: The queue that the loop reads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal SessionQueue Queue => _queue;
 
     /// <summary>Tells whether a new player could take a seat now.</summary>
     /// <remarks>

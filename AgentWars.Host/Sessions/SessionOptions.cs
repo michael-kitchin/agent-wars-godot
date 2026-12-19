@@ -96,4 +96,31 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public AgentWars.Host.Sessions.StandIns.StandInSetup? StandIn { get; init; }
+
+    /// <summary>The human seats that nobody took when the match began.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hosted match may start with seats that no player took. They follow their standing orders from the first turn, count as claimed, and anyone may take one later.</para>
+    /// <para>When to use: Set by a hosted game for the empty seats of a saved match, and for nothing else.</para>
+    /// <para>Expected outcome: Empty by default, and then the session waits for every human seat as before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public System.Collections.Immutable.ImmutableArray<SeatId> EmptySeats { get; init; } = [];
+
+    /// <summary>Takes the connections of a match that ended by its own rules, instead of closing them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The players of a hosted game stay connected for another match. After the last messages are out, the connections go to the hosted game, which keeps them in a waiting state.</para>
+    /// <para>When to use: Set by a hosted game. A cancelled or failed session, and every other host, still closes its clients with a goodbye.</para>
+    /// <para>Expected outcome: Called once, on a normal end, with the connections that are still open. The session then neither says goodbye to them nor disposes them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<IReadOnlyList<ClientConnection>, Task>? Handback { get; init; }
+
+    /// <summary>What the goodbye says when the match is stopped before its end.</summary>
+    /// <remarks>
+    /// <para>Purpose: The session cannot tell a player who closes their own game from a program that stops. The hosted game says which.</para>
+    /// <para>When to use: Set by a hosted game: the host left for a player's own game, and the host stopped for a dedicated one.</para>
+    /// <para>Expected outcome: The host stopped by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Host.Protocol.GoodbyeReason StopReason { get; init; } = AgentWars.Host.Protocol.GoodbyeReason.HostStopped;
 }

@@ -30,7 +30,7 @@ internal sealed class ClientRoster(SeatClaims claims, Observers observers, Messa
     /// <remarks>
     /// <para>Purpose: The loop takes over a connection: its reader and writer start, and a returning player gets back the seat that is kept for them.</para>
     /// <para>When to use: When a <see cref="ClientAttached"/> event is read.</para>
-    /// <para>Expected outcome: The client is listed and started. A returning player holds their seat and every client gets a view, while the old connection of that player, if the host still counts it, is cut off before anyone sees the swap.</para>
+    /// <para>Expected outcome: The client is listed and started, and seated when the hosted game named its seat. A returning player holds their seat and every client gets a view, while the old connection of that player, if the host still counts it, is cut off before anyone sees the swap.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="client">The new connection.</param>
@@ -38,6 +38,14 @@ internal sealed class ClientRoster(SeatClaims claims, Observers observers, Messa
     {
         Clients.Add(client);
         client.Start();
+        if (client.StartSeat is { } seated && claims.TryClaim(client, seated) is null)
+        {
+            // The hosted game seated this connection when the match began, so there is no claim to wait for.
+            GameLog.Info("{0} is held by its player from the start", seated);
+            cycle.SendViews();
+            return;
+        }
+
         if (claims.Return(client) is not { } returned)
         {
             return;

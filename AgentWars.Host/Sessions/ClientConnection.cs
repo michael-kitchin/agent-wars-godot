@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
 
@@ -17,6 +18,37 @@ namespace AgentWars.Host.Sessions;
 /// <param name="time">The clock of the rate limit, or null for the system clock.</param>
 internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> transport, Func<SessionEvent, Task> postAsync, TimeProvider? time = null) : IAsyncDisposable
 {
+    /// <summary>Makes a connection that posts to a queue it can later leave for another one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A connection of a hosted game moves from the lobby's queue to the match's queue and back without reconnecting.</para>
+    /// <para>When to use: In place of the constructor that takes a delegate, for a session that a hosted game may hand its connections to.</para>
+    /// <para>Expected outcome: The connection posts to <paramref name="queue"/> until <see cref="Retarget"/> names another.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="transport">The connection to the client.</param>
+    /// <param name="queue">The queue of the session that the connection starts in.</param>
+    /// <param name="time">The clock of the rate limit, or null for the system clock.</param>
+    public ClientConnection(ITransport<HostMessage, ClientMessage> transport, SessionQueue queue, TimeProvider? time = null)
+        : this(transport, queue.PostAsync, time) => _route.Use(queue);
+
+    /// <summary>Where the reader's events go.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the connection change sessions and keeps a drop from being lost on the way.</para>
+    /// <para>When to use: By the read loop and <see cref="Retarget"/>.</para>
+    /// <para>Expected outcome: Posts to the delegate of the constructor until a queue is named.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ConnectionRoute _route = new(postAsync);
+
+    /// <summary>Whether <see cref="Start"/> has run.</summary>
+    /// <remarks>
+    /// <para>Purpose: A connection that moved between sessions was started by the first one.</para>
+    /// <para>When to use: Set by <see cref="Start"/>.</para>
+    /// <para>Expected outcome: Zero until started, then one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _started;
+
     /// <summary>The most messages that may wait for one client.</summary>
     /// <remarks>
     /// <para>Purpose: Bounds memory and decides when a client has fallen too far behind.</para>
@@ -143,6 +175,15 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// </remarks>
     public string? PlayerId { get; init; }
 
+    /// <summary>The seat that the host seated this connection in when the match began.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host player's own client has no entry in the register, so a hosted game names its seat here before it hands the connection to the match's session.</para>
+    /// <para>When to use: Set once, before the connection is attached to the match.</para>
+    /// <para>Expected outcome: The session seats the connection when it attaches. Null for every other connection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatId? StartSeat { get; set; }
+
     /// <summary>What this client has sent and the session has not handled.</summary>
     /// <remarks>
     /// <para>Purpose: Stops the read loop when 32 requests or 2 MiB wait, so the memory stays bounded while the loop is busy.</para>
@@ -172,12 +213,18 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// <summary>Starts the reader and the writer.</summary>
     /// <remarks>
     /// <para>Purpose: Begins moving messages in both directions, each on its own task.</para>
-    /// <para>When to use: Once, from the loop, when the client is attached.</para>
+    /// <para>When to use: From the loop, when the client is attached. A second call does nothing.</para>
     /// <para>Expected outcome: The reader posts requests, then a drop event when the connection ends.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Start()
     {
+        if (Interlocked.Exchange(ref _started, 1) == 1)
+        {
+            // A connection that moved from one session to the next was started by the first.
+            return;
+        }
+
         GameLog.Debug("Starting a client connection");
         _reading = Task.Run(ReadAllAsync);
         _writing = Task.Run(WriteAllAsync);
@@ -276,6 +323,43 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
                 // A connection inside the process loses nothing that it holds, so a close that was asked for does not wait for its client to close.
                 await _reading.WaitAsync(CloseLimit, time, grace.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
+        }
+        finally
+        {
+            registration.Dispose();
+            timer?.Dispose();
+        }
+    }
+
+    /// <summary>Moves the connection to another session's queue.</summary>
+    /// <remarks>
+    /// <para>Purpose: Events that the old queue refuses go to the new one, so a drop is never lost.</para>
+    /// <para>When to use: After the new session's queue holds this connection's attach event, so that no event of it can reach the new queue first.</para>
+    /// <para>Expected outcome: The reader posts to <paramref name="queue"/> from now on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="queue">The queue of the session that takes over.</param>
+    public void Retarget(SessionQueue queue) => _route.Retarget(this, queue);
+
+    /// <summary>Waits until everything queued for the client has been written.</summary>
+    /// <remarks>
+    /// <para>Purpose: At the end of a match whose connections stay open, the last messages must be out before the connection moves on. Unlike <see cref="FlushAsync"/> it leaves the writer running.</para>
+    /// <para>When to use: By a session that hands its connections on after a normal end.</para>
+    /// <para>Expected outcome: Returns when a marker behind the queued messages was written, or when the limit or the grace period passed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="time">The clock that the limits run on.</param>
+    /// <param name="leaving">Cancelled when the host wants to leave. From then on the wait is at most two seconds.</param>
+    public async Task WaitSentAsync(TimeProvider time, CancellationToken leaving = default)
+    {
+        var marker = new SentMarker();
+        Send(marker);
+        using var grace = new CancellationTokenSource();
+        ITimer? timer = null;
+        using CancellationTokenRegistration registration = leaving.Register(() => timer = time.CreateTimer(_ => CancelQuietly(grace), null, CloseLimit, Timeout.InfiniteTimeSpan));
+        try
+        {
+            await marker.Written.Task.WaitAsync(SendLimit, time, grace.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
         finally
         {
@@ -396,7 +480,11 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
                     _budget.Add(bytes);
                 }
 
-                await postAsync(new RequestReceived(this, message, bytes)).ConfigureAwait(false);
+                if (!await _route.PostAsync(this, new RequestReceived(this, message, bytes)).ConfigureAwait(false) && bytes > 0)
+                {
+                    // No session took the request, so its room is given back.
+                    _budget.Release(bytes);
+                }
             }
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)
@@ -411,7 +499,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
             GameLog.Error("Stopped reading from a client ({0})", exception.GetType().Name);
         }
 
-        await postAsync(new ClientDropped(this)).ConfigureAwait(false);
+        await _route.PostAsync(this, new ClientDropped(this)).ConfigureAwait(false);
     }
 
     /// <summary>Waits for a limit to let the reader on, with the silence clock stopped while it waits.</summary>
@@ -479,6 +567,12 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
             {
                 if ((queued ?? Interlocked.Exchange(ref _unsentView, null)) is { } message)
                 {
+                    if (message is SentMarker marker)
+                    {
+                        marker.Written.TrySetResult();
+                        continue;
+                    }
+
                     await transport.SendAsync(message, _stop.Token).ConfigureAwait(false);
                 }
             }

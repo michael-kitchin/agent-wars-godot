@@ -306,6 +306,60 @@ public sealed class PlayerRegister
         }
     }
 
+    /// <summary>Moves each player's seat to its number in the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new match leaves empty seats out and renumbers the rest, so a player who held seat 3 in the lobby may hold seat 2 in the match. The token stays the same, so the player who drops and rejoins gets their own seat and never another player's.</para>
+    /// <para>When to use: Once, when a lobby's start is carried out, before any connection is handed to the match.</para>
+    /// <para>Expected outcome: Every held seat that is in <paramref name="numbers"/> has its new number. A player whose seat is not in it keeps nothing: the seat and the token end, and a player who is not connected is forgotten.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="numbers">The lobby's seat number and the match's seat number of each seat that plays.</param>
+    public void RemapSeats(IReadOnlyDictionary<int, int> numbers)
+    {
+        ArgumentNullException.ThrowIfNull(numbers);
+        lock (_gate)
+        {
+            foreach (Entry player in _players.Values.ToArray())
+            {
+                if (player.Seat is not { } seat)
+                {
+                    continue;
+                }
+
+                if (numbers.TryGetValue(seat.Number, out int number))
+                {
+                    player.Seat = new SeatId(number);
+                    continue;
+                }
+
+                player.Seat = null;
+                player.Token = null;
+                if (player.ConnectionId is null)
+                {
+                    _players.Remove(player.Id);
+                }
+            }
+        }
+    }
+
+    /// <summary>Takes every player off their seat and keeps their tokens.</summary>
+    /// <remarks>
+    /// <para>Purpose: After a match the same people gather in a new lobby. The seats of the old match mean nothing there, and a player who was away at the end may still rejoin with the token.</para>
+    /// <para>When to use: When a hosted game opens the next lobby.</para>
+    /// <para>Expected outcome: No player holds a seat. A player keeps a token only if the player had one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ClearSeats()
+    {
+        lock (_gate)
+        {
+            foreach (Entry player in _players.Values)
+            {
+                player.Seat = null;
+            }
+        }
+    }
+
     /// <summary>Lists the players in the order they signed in.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the host name the first connected player, and lets tests see the register.</para>
