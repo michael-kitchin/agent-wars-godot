@@ -17,6 +17,7 @@ using AgentWars.Host.Protocol;
 using AgentWars.Host.Recording;
 using AgentWars.Host.Saving;
 using AgentWars.Host.Sessions.Battles;
+using AgentWars.Host.Sessions.Clocks;
 using AgentWars.Host.Transports;
 
 namespace AgentWars.Host.Sessions;
@@ -267,7 +268,7 @@ public sealed class HostSession
         _feed = new MessageFeed(match, _claims, _observers);
         _cycle = new TurnCycle(new TurnCycleParts { Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
         _roster = new ClientRoster(_claims, _observers, _feed, _cycle);
-        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Players = new PlayerRequests(_claims, _observers, _feed, control) };
+        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Players = new PlayerRequests(_claims, _observers, _feed, control), Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -339,6 +340,7 @@ public sealed class HostSession
                 stop.Token.ThrowIfCancellationRequested();
                 // A match that plays faster than the disk writes would run far ahead of its file, and lose those turns if the program stopped.
                 await _store.WaitForRoomAsync(stop.Token).ConfigureAwait(false);
+                _requests.Clocks.Reconcile();
                 if (_cycle.Resume(stop.Token))
                 {
                     continue;
@@ -419,6 +421,10 @@ public sealed class HostSession
         {
             case ClientAttached attached:
                 _roster.Attach(attached.Client);
+                _requests.Clocks.SendCurrent(attached.Client);
+                break;
+            case ClockElapsed elapsed:
+                _requests.Clocks.Take(elapsed);
                 break;
             case RequestReceived { Request: LeaveRequest } left:
                 // The player leaves on purpose, so the seat is vacant at once with no wait for a heartbeat. The token stays valid.

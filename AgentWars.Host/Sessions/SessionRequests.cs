@@ -3,6 +3,7 @@ using AgentWars.Core.Edits;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions.Clocks;
 
 namespace AgentWars.Host.Sessions;
 
@@ -49,6 +50,15 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// </remarks>
     public required PlayerRequests Players { get; init; }
 
+    /// <summary>The clocks of the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the requests that belong to the clocks and says when time is up, so that an unready or a start of a battle can be refused.</para>
+    /// <para>When to use: Set when the session is made.</para>
+    /// <para>Expected outcome: The session's own clocks, which the loop also reconciles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HostClocks Clocks { get; init; }
+
     /// <summary>Answers observer requests.</summary>
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
@@ -69,6 +79,12 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// <exception cref="InvalidOperationException">The type is one the loop does not know, which means a type was added without a case here.</exception>
     public void Handle(ClientConnection client, ClientMessage request)
     {
+        if (request is PlaybackFinishedRequest or TimedReadyRequest or TimedBeatReadyRequest)
+        {
+            Clocks.Handle(client, request);
+            return;
+        }
+
         MatchState before = match.State;
         TurnCommitments commitments = cycle.Commitments;
         RequestRejected? rejection = (request, claims.SeatOf(client)) switch
@@ -88,6 +104,8 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
             (ClaimSeatRequest claim, _) => claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
+            (UnreadyRequest or StartBattleRequest, _) when Clocks.TurnTimeIsUp => HostClocks.TimeIsUpRefusal(),
+            (BeatUnreadyRequest, _) when Clocks.BeatTimeIsUp => HostClocks.TimeIsUpRefusal(),
             (BattleChoiceRequest choice, { } seat) => cycle.Offers.Choose(seat, choice),
             (OfferBattlesRequest offering, { } seat) => OfferBattles(seat, offering),
             (StartBattleRequest start, { } seat) => cycle.StartBattle(seat, start, seats.IsReady(seat, commitments)),
@@ -124,6 +142,10 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         }
 
         cycle.SendViews();
+        if (request is ClaimSeatRequest)
+        {
+            Clocks.SendCurrent(client);
+        }
     }
 
     /// <summary>Tells whether a connection is the host's own observer.</summary>

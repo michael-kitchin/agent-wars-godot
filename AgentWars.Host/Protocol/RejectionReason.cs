@@ -190,4 +190,13 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     HostSeatKept,
+
+    /// <summary>The clock has run out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a player that after the time is up nobody can take Ready back or start a battle in that turn.</para>
+    /// <para>When to use: For an unready, a start of a battle or an unready of a beat after the clock ran out.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    TimeIsUp,
 }

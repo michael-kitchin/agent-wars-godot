@@ -30,6 +30,9 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(ReleaseSeatRequest), "releaseSeat")]
 [JsonDerivedType(typeof(RemovePlayerRequest), "removePlayer")]
 [JsonDerivedType(typeof(LeaveRequest), "leave")]
+[JsonDerivedType(typeof(PlaybackFinishedRequest), "playbackFinished")]
+[JsonDerivedType(typeof(TimedReadyRequest), "timedReady")]
+[JsonDerivedType(typeof(TimedBeatReadyRequest), "timedBeatReady")]
 [JsonDerivedType(typeof(ClientPing), "ping")]
 [JsonDerivedType(typeof(ClientPong), "pong")]
 public abstract record ClientMessage;

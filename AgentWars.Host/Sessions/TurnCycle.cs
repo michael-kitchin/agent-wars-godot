@@ -362,6 +362,15 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <summary>Tells whether the turn is held for its battle offers.</summary>
     private bool _held;
 
+    /// <summary>Gets whether the humans may plan the turn now.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn clock runs only while the players plan. It stops while the turn is held for battle offers, while a battle runs or waits, and while the consultations wait for a battle.</para>
+    /// <para>When to use: By the clocks of the session.</para>
+    /// <para>Expected outcome: True from the opening of planning until the turn resolves, except while a battle holds the turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlanningOpen => !Held && !parts.Match.Battles.Busy && !_consultationsWait;
+
     /// <summary>Gets whether the turn is held for its battle offers.</summary>
     /// <remarks>
     /// <para>Purpose: From a paused resolution until <see cref="Complete"/> nothing may be written, and the keeper reads the same flag.</para>

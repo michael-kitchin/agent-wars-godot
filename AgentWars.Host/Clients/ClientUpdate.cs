@@ -210,6 +210,41 @@ public sealed record BattleArrived(BattleView? View, BattleNotice? Notice, BeatP
 /// <param name="Token">The 32 bytes of the token.</param>
 public sealed record SeatTokenArrived(SeatId Seat, byte[] Token) : ClientUpdate;
 
+/// <summary>A clock started, stopped, went on or ended.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the match screen show the clock and count it down.</para>
+/// <para>When to use: Read from <see cref="SeatClient.TryRead"/>.</para>
+/// <para>Expected outcome: A total of zero means that no clock of this kind is active.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Kind">The clock.</param>
+/// <param name="Total">The whole time of the clock.</param>
+/// <param name="Remaining">The time left when the host sent this.</param>
+/// <param name="Running">Whether the time runs down.</param>
+public sealed record ClockChanged(ClockKind Kind, TimeSpan Total, TimeSpan Remaining, bool Running) : ClientUpdate;
+
+/// <summary>The host asks for the draft orders because a clock ran out.</summary>
+/// <remarks>
+/// <para>Purpose: The screen answers with its drafts through the same code as Ready and locks its order panel.</para>
+/// <para>When to use: Read from <see cref="SeatClient.TryRead"/>.</para>
+/// <para>Expected outcome: The answer goes out through <see cref="SeatClient.TimedReadyAsync"/> or <see cref="SeatClient.TimedBeatReadyAsync"/>.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Kind">A turn or a beat.</param>
+/// <param name="Number">The turn number or the beat number.</param>
+public sealed record SendNowArrived(ClockKind Kind, int Number) : ClientUpdate;
+
+/// <summary>The host dropped some draft orders when time ran out.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the screen tell the player what was dropped.</para>
+/// <para>When to use: Read from <see cref="SeatClient.TryRead"/>.</para>
+/// <para>Expected outcome: One sentence for each dropped order.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Kind">Whether the orders were for a turn or a beat.</param>
+/// <param name="Problems">The reasons.</param>
+public sealed record OrdersDroppedArrived(ClockKind Kind, ImmutableArray<string> Problems) : ClientUpdate;
+
 /// <summary>The host said why it ends the connection.</summary>
 /// <remarks>
 /// <para>Purpose: Lets the screen show the reason, and tells it not to try again when the host chose to end the connection.</para>

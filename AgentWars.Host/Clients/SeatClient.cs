@@ -289,6 +289,38 @@ public sealed class SeatClient : IAsyncDisposable
     /// </remarks>
     public Task LeaveAsync() => SendAsync(new LeaveRequest());
 
+    /// <summary>Tells the host that the playback of the last turn has ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn clock starts when every connected player has seen what happened.</para>
+    /// <para>When to use: When the playback of the turn before the named one ended, or at once when the client plays none back.</para>
+    /// <para>Expected outcome: No answer. The host ignores it when no turn timer runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn that is open for planning.</param>
+    public Task PlaybackFinishedAsync(int turnNumber) => SendAsync(new PlaybackFinishedRequest(turnNumber));
+
+    /// <summary>Answers a <see cref="SendNowArrived"/> for a turn with the draft orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Commits the drafts when the turn clock has run out.</para>
+    /// <para>When to use: Only after the host asked, through the same code as Ready.</para>
+    /// <para>Expected outcome: The host keeps the legal orders and tells the seat what it dropped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn that was asked for.</param>
+    /// <param name="orders">The draft orders.</param>
+    public Task TimedReadyAsync(int turnNumber, OrderSet orders) => SendAsync(new TimedReadyRequest(turnNumber, orders));
+
+    /// <summary>Answers a <see cref="SendNowArrived"/> for a beat with the draft orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Commits the drafts when the beat clock has run out.</para>
+    /// <para>When to use: Only after the host asked.</para>
+    /// <para>Expected outcome: The host commits the orders, or none when they were not legal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="beat">The beat that was asked for.</param>
+    /// <param name="orders">The draft orders, or null for none.</param>
+    public Task TimedBeatReadyAsync(int beat, BeatOrders? orders = null) => SendAsync(new TimedBeatReadyRequest(beat, orders ?? BeatOrders.None));
+
     /// <summary>Stops reading and closes the connection.</summary>
     /// <remarks>
     /// <para>Purpose: Releases the reading loop and the transport.</para>

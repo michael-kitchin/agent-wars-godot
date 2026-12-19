@@ -72,6 +72,9 @@ internal sealed class UpdatePairing
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             SeatToken token => new SeatTokenArrived(token.Seat, token.Token),
             Goodbye goodbye => new GoodbyeArrived(goodbye.Reason),
+            ClockUpdate clock => new ClockChanged(clock.Clock, TimeSpan.FromMilliseconds(clock.TotalMilliseconds), TimeSpan.FromMilliseconds(clock.RemainingMilliseconds), clock.Running),
+            SendNow now => new SendNowArrived(now.Clock, now.Number),
+            OrdersDropped dropped => new OrdersDroppedArrived(dropped.Clock, dropped.Problems),
             _ => null,
         };
     }
