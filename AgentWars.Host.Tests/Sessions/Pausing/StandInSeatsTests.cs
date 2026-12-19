@@ -97,6 +97,9 @@ public sealed class StandInSeatsTests(MapFixture maps) : IClassFixture<MapFixtur
         await RoundTripAsync(host);
 
         TestClient back = await harness.ConnectSeatedClientAsync(2);
+
+        // The claim travels on its own connection, so wait until the host sees the seat held before its Ready can resolve the turn.
+        await host.WaitForViewAsync(update => update.Seats.Length == 2 && update.Seats.All(seat => seat.Phase != SeatPhase.Vacant));
         await back.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await host.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await host.WaitForViewAsync(update => update.View.TurnNumber == 2);

@@ -255,7 +255,8 @@ public sealed class MatchPauseSurvivalTests(MapFixture maps) : IClassFixture<Map
         await second.SendAsync(new AnswerDropRequest(new SeatId(1), DropAnswer.StandingOrders));
 
         await ClockTestKit.ReceivedAsync<PauseUpdate>(second, paused => !paused.Paused);
-        Assert.False(third.Received.OfType<PauseUpdate>().First(paused => paused.Paused).CanAnswer);
+        // The third client reads on its own task, so wait for the update instead of assuming that it has arrived.
+        Assert.False((await ClockTestKit.ReceivedAsync<PauseUpdate>(third, paused => paused.Paused)).CanAnswer);
         Assert.Equal([new SeatId(1)], update.Seats);
     }
 

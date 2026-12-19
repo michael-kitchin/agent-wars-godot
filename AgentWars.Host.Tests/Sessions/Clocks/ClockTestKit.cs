@@ -14,6 +14,9 @@ namespace AgentWars.Host.Tests.Sessions.Clocks;
 /// </remarks>
 internal static class ClockTestKit
 {
+    /// <summary>The real time that a step near a timer waits for what the timer sent to reach the clients.</summary>
+    private static readonly TimeSpan NearTimerPause = TimeSpan.FromMilliseconds(50);
+
     /// <summary>Turns the timer on in a state.</summary>
     /// <remarks>
     /// <para>Purpose: A match starts with the option set, as the new-game choice does.</para>
@@ -48,8 +51,16 @@ internal static class ClockTestKit
             // A countdown registers its timer on another task, so the clock moves only once a timer waits, and then by one second.
             if (clock.WaitingTimers > 0 && !condition())
             {
-                clock.Advance(TimeSpan.FromSeconds(stepSeconds));
-                seconds += stepSeconds;
+                // A large step may carry the clock past a timer that a firing one starts, such as the five seconds that follow a turn clock.
+                // Near a timer the step is one second, and the client gets time to receive what the first timer sent.
+                bool near = stepSeconds > 1 && clock.TimersDueWithin(TimeSpan.FromSeconds(stepSeconds)) > 0;
+                int step = near ? 1 : stepSeconds;
+                clock.Advance(TimeSpan.FromSeconds(step));
+                seconds += step;
+                if (near)
+                {
+                    await Task.Delay(NearTimerPause, TestContext.Current.CancellationToken);
+                }
             }
         }
 

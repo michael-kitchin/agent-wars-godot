@@ -126,7 +126,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         ImmutableArray<SeatId> seats = [.. _gathering];
         _gathering.Clear();
         _running.RemoveAll(task => task.IsCompleted);
-        if (seats.Any(candidate => roster.SeatOf(candidate)!.Commander.Settings.Messages))
+        if (seats.Any(candidate => roster.SeatOf(candidate)?.Commander.Settings.Messages == true))
         {
             _running.Add(TalkAsync(battle, seats, stop));
             return true;
@@ -169,6 +169,13 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         MatchState snapshot = match.State;
         foreach (SeatId seat in seats)
         {
+            if (roster.SeatOf(seat) is not { } led)
+            {
+                // A player came back to the seat while the beat's talks settled, so a person plays it and no model is asked.
+                GameLog.Debug("Left {0} out of beat {1} of battle {2}, because a person plays it again", seat, battle.Beat, battle.Id);
+                continue;
+            }
+
             var input = new BattleConsultInput(_notes.GetValueOrDefault(seat, []));
             GameLog.Debug("Consulting {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
             if (battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat) && unit.Type != UnitType.Missile) && _onBoard.Add(seat))
@@ -177,7 +184,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
                 _marks.Mark(seat, CommanderState.Planning);
             }
 
-            _running.Add(RunAsync(seat, battle, roster.SeatOf(seat)!.Commander, snapshot, input, stop));
+            _running.Add(RunAsync(seat, battle, led.Commander, snapshot, input, stop));
         }
     }
 
@@ -201,7 +208,8 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         MatchState snapshot = match.State;
-        ImmutableArray<TalkJob> jobs = [.. seats.Select(seat => new TalkJob(seat, token => roster.SeatOf(seat)!.Commander.TalkInBattleAsync(match.Map, snapshot, seat, new BattleConsultInput(_notes.GetValueOrDefault(seat, [])), token)))];
+        // A seat whose player came back since the beat opened has no commander any more, and has no words.
+        ImmutableArray<TalkJob> jobs = [.. seats.Select(seat => (Seat: seat, Led: roster.SeatOf(seat))).Where(led => led.Led is not null).Select(led => new TalkJob(led.Seat, token => led.Led!.Commander.TalkInBattleAsync(match.Map, snapshot, led.Seat, new BattleConsultInput(_notes.GetValueOrDefault(led.Seat, [])), token)))];
         ImmutableSortedDictionary<int, TalkResult> results = ImmutableSortedDictionary<int, TalkResult>.Empty;
         try
         {

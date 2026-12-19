@@ -92,9 +92,28 @@ internal sealed class TestClient : IAsyncDisposable
     /// <para>Expected outcome: The request is on its way. Wait for a view or a rejection to know what the host did.</para>
     /// </remarks>
     /// <param name="request">The request.</param>
-    /// <exception cref="IOException">The connection is closed.</exception>
+    /// <exception cref="IOException">The connection is closed. The message names the session's own end when the harness set <see cref="Explain"/>.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public Task SendAsync(ClientMessage request) => _transport.SendAsync(request, _cancellationToken);
+    public async Task SendAsync(ClientMessage request)
+    {
+        try
+        {
+            await _transport.SendAsync(request, _cancellationToken);
+        }
+        catch (IOException exception)
+        {
+            throw new IOException($"The connection was closed when {request.GetType().Name} was sent. {Explain?.Invoke()}", exception);
+        }
+    }
+
+    /// <summary>Says what the session behind this client is doing, for the message of a closed connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a failed test whether the session died with an exception, still runs, or ended, so a closed connection is not blamed on the test.</para>
+    /// <para>When to use: Set by a harness that owns the session. Leave it empty for a client with no session to ask.</para>
+    /// <para>Expected outcome: A sentence that is added to the failure of a send or a wait on a closed connection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<string>? Explain { get; set; }
 
     /// <summary>Waits for the next message of a type that satisfies a condition.</summary>
     /// <remarks>
@@ -117,7 +136,7 @@ internal sealed class TestClient : IAsyncDisposable
             }
         }
 
-        throw new InvalidOperationException("The connection closed before the expected message.");
+        throw new InvalidOperationException($"The connection closed before the expected message. {Explain?.Invoke()}");
     }
 
     /// <summary>Waits for a view that satisfies a condition.</summary>

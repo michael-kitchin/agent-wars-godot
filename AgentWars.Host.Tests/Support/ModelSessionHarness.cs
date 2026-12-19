@@ -153,7 +153,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <para>Expected outcome: The client, not yet seated.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public async Task<TestClient> ConnectClientAsync() => new(await _topology.ConnectAsync(Token), Token);
+    public async Task<TestClient> ConnectClientAsync() => new(await _topology.ConnectAsync(Token), Token) { Explain = () => SessionEnd.Describe(Running) };
 
     /// <summary>Connects a client and claims a seat for it.</summary>
     /// <remarks>

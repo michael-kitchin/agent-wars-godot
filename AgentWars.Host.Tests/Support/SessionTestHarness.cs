@@ -210,7 +210,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <para>Expected outcome: The client, not yet seated.</para>
     /// </remarks>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<TestClient> ConnectClientAsync() => new(await ConnectAsync(), Token);
+    public async Task<TestClient> ConnectClientAsync() => new(await ConnectAsync(), Token) { Explain = () => SessionEnd.Describe(Running) };
 
     /// <summary>Connects a client that the host's own process made.</summary>
     /// <remarks>
