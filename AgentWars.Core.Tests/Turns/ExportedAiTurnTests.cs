@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using AgentWars.Core.Sight;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -145,7 +146,7 @@ public sealed class ExportedAiTurnTests
             return PlayLed(map, start, names, step, gather, humans, random, label);
         }
 
-        (MatchState merged, List<(Owner Owner, OrderSet Orders)> sets) = OrderMerge.Merge(map, NeutralTransports.Prepare(map, state), humans);
+        (MatchState merged, List<(Owner Owner, OrderSet Orders)> sets) = OrderMerge.Merge(map, NeutralTransports.Prepare(map, SightCueStage.Run(map, state).State), humans); // The host runs the sight cue stage on the planning positions before it resolves a turn, and the reference stores the units it saw then.
         foreach (JsonElement row in gather.Json.GetProperty("orders").EnumerateArray())
         {
             Owner owner = CombatStates.OwnerOf(merged, names, row[0].GetString());
@@ -193,6 +194,7 @@ public sealed class ExportedAiTurnTests
             state = AiDiplomacyStates.With(map, state, names, step.Before);
         }
 
+        state = SightCueStage.Run(map, state).State; // The host runs the sight cue stage on the planning positions before it resolves a turn, and the reference stores the units it saw then.
         HashSet<SeatId> led = [.. state.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => seat.Id)];
         TurnResult result = StrategicTurn.Resolve(state, map, orders, random, led);
         List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, talk ? [.. AiComparison.LedTurnTables, .. AiDiplomacyStates.Tables] : AiComparison.LedTurnTables);
