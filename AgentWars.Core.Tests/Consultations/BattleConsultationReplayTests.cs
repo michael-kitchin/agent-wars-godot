@@ -113,11 +113,7 @@ public sealed class BattleConsultationReplayTests
         }
 
         CompareAnswer(found, label, result, step.Json.GetProperty("answer"), workspace, battle, seat);
-        if (result.Outcome is not null)
-        {
-            // Every table is compared except propaganda: the replay does not make the battle's broadcasts that the reference stores there.
-            found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, [.. AiComparison.TalkTables.Where(table => table != "propaganda")]));
-        }
+        found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, AiComparison.TalkTables));
 
         return found;
     }

@@ -285,8 +285,9 @@ internal static class AiComparison
                 [.. wanted.Of("game_config").Where(row => AiStates.Text(row, "key").StartsWith("fog_new_contacts_", StringComparison.Ordinal) && AiStates.Text(row, "value") != "[]").Select(row => $"{AiStates.Text(row, "key")["fog_new_contacts_".Length..]}|{AiStates.Text(row, "value")}")],
                 false),
             "propaganda" => (
-                [.. state.Seats.SelectMany((seat, index) => seat.Memory.Broadcasts.Select(broadcast => $"{names[index]}|{broadcast.TurnNumber}|{broadcast.Body}"))],
-                [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "body")}")],
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.Broadcasts.Select(broadcast => $"{names[index]}|{broadcast.TurnNumber}||{broadcast.Body}")
+                    .Concat(seat.Memory.BattleBeats.Select(beat => $"{names[index]}|{beat.StrategicTurn}|{beat.Battle}|{beat.Propaganda}"))).Order(StringComparer.Ordinal)],
+                [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.OptionalText(row, "battle_id") ?? string.Empty}|{AiStates.Text(row, "body")}").Order(StringComparer.Ordinal)],
                 false),
             "commander_config" => (
                 [.. new Core.Storage.Tables.CommanderConfig().Write(map, state).Concat(new Core.Storage.Tables.UnitSequenceConfig().Write(map, state)).Concat(new Core.Storage.Tables.QueuePauseConfig().Write(map, state)).Concat(new Core.Storage.Tables.SightCueConfig().Write(map, state)).Where(pair => pair.Key is not "sight_cues" && !(pair.Key is "queue_paused_hexes" or "sight_cue_seen_units" && pair.Value == "{}")).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
