@@ -72,6 +72,19 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
         Arm();
     }
 
+    /// <summary>Cancels the timer that waits for the next round-trip update.</summary>
+    /// <remarks>
+    /// <para>Purpose: A session that ends leaves no timer on its clock behind, whichever way it ended.</para>
+    /// <para>When to use: Once, when the session's loop ends.</para>
+    /// <para>Expected outcome: The timer is gone, and a later poll could arm another.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Stop()
+    {
+        _timer?.Dispose();
+        _timer = null;
+    }
+
     /// <summary>Forgets what a client has had.</summary>
     /// <remarks>
     /// <para>Purpose: A client that comes back starts with the whole list.</para>
@@ -96,7 +109,7 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
             PlayerSnapshot? kept = players.FirstOrDefault(player => player.Seat == seat.Id && player.HasToken);
             PlayerPresence presence = holder is not null ? PlayerPresence.Connected : kept is not null ? PlayerPresence.Away : PlayerPresence.Open;
             string? name = presence == PlayerPresence.Open ? null : kept?.Name ?? seat.Nickname;
-            return new PlayerRow(seat.Id, name, presence, seat.IsStandIn, !seat.IsActive, holder?.RoundTrip is { } trip ? (long)trip.TotalMilliseconds : null);
+            return new PlayerRow(seat.Id, name, presence, seat.IsStandIn, !seat.IsActive, holder is not null && (parts.RoundTrips?.Invoke(holder) ?? holder.RoundTrip) is { } trip ? (long)trip.TotalMilliseconds : null);
         })];
     }
 

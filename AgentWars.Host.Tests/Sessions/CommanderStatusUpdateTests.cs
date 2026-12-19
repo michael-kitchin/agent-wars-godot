@@ -103,7 +103,9 @@ public sealed class CommanderStatusUpdateTests(MapFixture maps) : IClassFixture<
     public async Task TheFinalCostsArriveBeforeTheMatchEnds()
     {
         var calls = new StandInModelCalls();
-        await using ModelSessionHarness harness = Start(calls, turnLimit: 1);
+        // A manual clock that nobody moves, so the gap of half a second can never pass and only the forced flush can send the cost.
+        var clock = new ManualTimeProvider();
+        await using ModelSessionHarness harness = Start(calls, clock, turnLimit: 1);
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         await ClockTestKit.ReceivedAsync<CommanderStatusUpdate>(client, _ => true);
         harness.Board!.AddCost(new SeatId(2), 2.5);
@@ -115,6 +117,26 @@ public sealed class CommanderStatusUpdateTests(MapFixture maps) : IClassFixture<
         HostMessage[] seen = [.. client.Received.Where(message => message is CommanderStatusUpdate or MatchEnded)];
         int end = Array.FindIndex(seen, message => message is MatchEnded);
         Assert.Equal(2.5, Assert.IsType<CommanderStatusUpdate>(seen[end - 1]).Rows[0].CostUsd, 3);
+    }
+
+    /// <summary>A change that came inside the gap is sent by the timer alone, with no other event to prompt it.</summary>
+    [Fact]
+    public async Task AChangeHeldInsideTheGapIsSentWhenTheTimerEnds()
+    {
+        var clock = new ManualTimeProvider();
+        await using ModelSessionHarness harness = Start(new StandInModelCalls(), clock);
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        await ClockTestKit.ReceivedAsync<CommanderStatusUpdate>(client, _ => true);
+        harness.Board!.AddCost(new SeatId(2), 0.75);
+        await harness.WaitUntilAsync(() => harness.Board.CostOf(new SeatId(2)) >= 0.75);
+        await RoundTripAsync(client);
+        int before = Updates(client).Length;
+
+        clock.Advance(TimeSpan.FromMilliseconds(500));
+
+        CommanderStatusUpdate sent = await ClockTestKit.ReceivedAsync<CommanderStatusUpdate>(client, update => update.Rows[0].CostUsd >= 0.75);
+        Assert.Equal(before + 1, Updates(client).Length);
+        Assert.Equal(0.75, sent.Rows[0].CostUsd, 3);
     }
 
     /// <summary>Sends a request that is always refused, so that the session has read what came before it.</summary>

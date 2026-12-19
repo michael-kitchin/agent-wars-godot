@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Clients;
+using AgentWars.Host.Connections;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Runner;
 using AgentWars.Host.Tests.Support;
@@ -145,9 +146,10 @@ public sealed class HostSessionSocketPlayerTests(MapFixture maps) : IClassFixtur
         // The host waits one second on its clock before it answers a wrong proof, so the test moves that clock.
         while (!rejoining.IsCompleted)
         {
-            if (topology.Clock.WaitingTimers > 0)
+            // Only a timer due within the step is moved: the host's ten seconds for a sign-in waits on the same clock, and a slow handshake must not let it run out.
+            if (topology.Clock.TimersDueWithin(SignInLimits.WrongPasswordDelay) > 0)
             {
-                topology.Clock.Advance(TimeSpan.FromSeconds(1));
+                topology.Clock.Advance(SignInLimits.WrongPasswordDelay);
             }
 
             await Task.WhenAny(rejoining, Task.Delay(5, harness.Token));

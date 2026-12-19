@@ -31,4 +31,13 @@ internal sealed record PlayersFeedParts
 
     /// <summary>Posts a <see cref="FeedWake"/> to the loop, and never blocks.</summary>
     public required Action Wake { get; init; }
+
+    /// <summary>Reads a client's round trip, or null to read the one that its connection measured.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test give round trips to connections that have no heartbeat.</para>
+    /// <para>When to use: Only in tests. The session leaves it null.</para>
+    /// <para>Expected outcome: The round trip, or null when none is known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<ClientConnection, TimeSpan?>? RoundTrips { get; init; }
 }

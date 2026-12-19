@@ -114,9 +114,11 @@ internal sealed class MessageFeed(HostedMatch match, SeatClaims claims, Observer
             }
         }
 
+        bool humansPlay = state.Seats.Any(seat => seat.CountsAsHuman && seat.IsActive);
         foreach ((ClientConnection client, _) in observers.Watching)
         {
-            Feed(client, state, MessageVisibility.ReaderFor(state, true), claims.SeatOf(client));
+            // A knocked-out player who watches while others still play reads as a player: the option opens no one's direct messages.
+            Feed(client, state, MessageVisibility.ReaderFor(state, !humansPlay), claims.SeatOf(client));
         }
 
         _words.Flush();

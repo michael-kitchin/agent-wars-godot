@@ -139,6 +139,20 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
         return null;
     }
 
+    /// <summary>Tells whether an active seat of a person has nobody and is kept for nobody.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new player who signs in when no such seat is open is refused, because they could only wait.</para>
+    /// <para>When to use: On the loop, by the session, after each event.</para>
+    /// <para>Expected outcome: True when some active human seat has no holder and no player who keeps it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="register">The players of the run.</param>
+    public bool AnyOpen(PlayerRegister register)
+    {
+        ArgumentNullException.ThrowIfNull(register);
+        return seating.Humans.Any(seat => (isActive?.Invoke(seat.Id) ?? true) && !_holders.ContainsKey(seat.Id) && register.HolderOf(seat.Id) is null);
+    }
+
     /// <summary>Gives a returning player's new connection the seat that is kept for them.</summary>
     /// <remarks>
     /// <para>Purpose: A player who rejoins with a token holds their seat again without asking, in the same step in which their old connection stops holding it, so the seat is never vacant in between.</para>

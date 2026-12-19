@@ -116,4 +116,25 @@ public sealed class StatisticsVisibilityTests(MapFixture maps) : IClassFixture<M
 
         Assert.Equal([1, 3], seen.Taken.Select(row => row.By.Number));
     }
+
+    /// <summary>A stand-in seat while the match runs.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer sees every side except the one that the stand-in plays, and sees it again once the match ends.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The stand-in's rows and captures are missing during the match and back at the end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnObserverDoesNotSeeTheRowsOfAStandInWhileTheMatchRuns()
+    {
+        MatchState state = Open("HHA");
+        state = state.WithSeat(new SeatId(2), seat => seat with { Kind = SeatKind.Ai, IsStandIn = true });
+
+        StatisticsHistory seen = StatisticsVisibility.For(state, null, true);
+        StatisticsHistory after = StatisticsVisibility.For(state with { Phase = MatchPhase.Ended }, null, true);
+
+        Assert.DoesNotContain(2, Seats(seen));
+        Assert.DoesNotContain(seen.Taken, row => row.By == new SeatId(2));
+        Assert.Contains(2, Seats(after));
+    }
 }

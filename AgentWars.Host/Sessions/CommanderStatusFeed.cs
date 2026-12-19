@@ -131,6 +131,19 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
         (_sent, _sentAt) = (rows, time.GetTimestamp());
     }
 
+    /// <summary>Cancels the timer that waits for the gap to pass.</summary>
+    /// <remarks>
+    /// <para>Purpose: A session that is cancelled or fails leaves no timer on its clock behind, because <see cref="Final"/> runs only after a normal end.</para>
+    /// <para>When to use: Once, when the session's loop ends.</para>
+    /// <para>Expected outcome: The timer is gone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Stop()
+    {
+        _timer?.Dispose();
+        _timer = null;
+    }
+
     /// <summary>Forgets that a client has had the status.</summary>
     /// <remarks>
     /// <para>Purpose: A client that comes back starts with the whole.</para>

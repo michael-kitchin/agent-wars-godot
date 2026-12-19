@@ -117,9 +117,9 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         TurnCommitments commitments = cycle.Commitments;
         RequestRejected? rejection = (request, claims.SeatOf(client)) switch
         {
-            (ObserveRequest observe, var seated) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments, match.State.Battle), seated is not null),
+            (ObserveRequest observe, var seated) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments, match.State.Battle), seated),
             (EditRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
-            (StageMessageRequest or CancelMessageRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
+            (StageMessageRequest or CancelMessageRequest, _) when observers.Contains(client) && !IsPlayerWatching(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
             (UnreadyRequest unready, _) when observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
             (StartBattleRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer starts no battle."),
@@ -209,6 +209,16 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         cycle.Offers.Offering(seat, request);
         return null;
     }
+
+    /// <summary>Tells whether a client is a knocked-out player who watches while other humans still play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Such a watcher is still a player of the match, so the rules for writing messages are the player's.</para>
+    /// <para>When to use: Before a message request of an observer is refused.</para>
+    /// <para>Expected outcome: True for an observer that holds a seat while a human plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    private bool IsPlayerWatching(ClientConnection client) => claims.SeatOf(client) is not null && cycle.AnyHumanPlays();
 
     /// <summary>Says whether a client observes from the host's own process.</summary>
     /// <remarks>

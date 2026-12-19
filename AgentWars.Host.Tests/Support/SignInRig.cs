@@ -173,8 +173,8 @@ internal sealed class SignInRig : IAsyncDisposable
         CancellationToken token = new CancellationTokenSource(HangLimit).Token;
         while (!task.IsCompleted)
         {
-            // The only timers on the manual clock are the wait after a wrong password and the limit of a refusal.
-            if (Clock.WaitingTimers > 0)
+            // Only a timer due within the step is moved. The ten seconds of a sign-in wait on the same clock, and a slow handshake must not let them run out while the loop spins.
+            if (Clock.TimersDueWithin(SignInLimits.WrongPasswordDelay) > 0)
             {
                 Clock.Advance(SignInLimits.WrongPasswordDelay);
             }

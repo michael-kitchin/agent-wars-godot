@@ -285,6 +285,7 @@ public sealed class HostSession
         _pause = new Pausing.MatchPause(new Pausing.PauseParts { StandIns = standIns, Match = match, Seating = _seating, Claims = _claims, Control = control, Keeper = _keeper, Time = options.Time, Post = _queue.PostAsync });
         _cycle = new TurnCycle(new TurnCycleParts { StandIns = standIns, Pause = _pause, Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
         _roster = new ClientRoster(_claims, _observers, _feed, _cycle, standIns);
+        _seatless = new SeatlessRelease(_claims, () => _roster.Clients, options.Time, () => _queue.TryPostNow(new FeedWake()));
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { StandIns = standIns, Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause), Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
     }
 
@@ -355,6 +356,8 @@ public sealed class HostSession
             {
                 // A battle whose parties all commit at once, as between scripted seats in the console, plays beat after beat without reading an event, so the loop checks for the stop itself.
                 stop.Token.ThrowIfCancellationRequested();
+                _seatOpen = _claims.AnyOpen(Players);
+                _seatless.Check();
                 // A match that plays faster than the disk writes would run far ahead of its file, and lose those turns if the program stopped.
                 await _store.WaitForRoomAsync(stop.Token).ConfigureAwait(false);
                 if (_pause.Reconcile())
@@ -399,9 +402,26 @@ public sealed class HostSession
         finally
         {
             await stop.CancelAsync().ConfigureAwait(false);
+            _feed.Live?.Stop();
+            _seatless.Stop();
             await SessionClosing.CloseAsync(_queue, _roster.Clients, _time, _consultations, _battling, new SessionEnd(endedNormally, cancellationToken)).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Tells whether a new player could take a seat now.</summary>
+    /// <remarks>
+    /// <para>Purpose: The gate refuses a new player when every seat is taken, and it runs on another thread than the loop, so the loop publishes the answer after each pass.</para>
+    /// <para>When to use: By the gate's seat check, from any thread.</para>
+    /// <para>Expected outcome: True until the loop first says otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AnySeatOpen => _seatOpen;
+
+    /// <summary>The answer of <see cref="AnySeatOpen"/>.</summary>
+    private volatile bool _seatOpen = true;
+
+    /// <summary>Lets go of a signed-in client that holds no seat for two minutes.</summary>
+    private readonly SeatlessRelease _seatless;
 
     /// <summary>The players who signed in to this session.</summary>
     /// <remarks>

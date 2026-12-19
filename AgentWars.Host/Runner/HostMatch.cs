@@ -48,6 +48,7 @@ internal static class HostMatch
         using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
         HostSession session = MatchRunner.CreateSession(options, seats, map, database, wiring);
         ConnectionGate gate = HostGates.Create(options, map.Profile.Id, session.Players);
+        gate.SeatOpen = () => session.AnySeatOpen;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, session, stop);
         try
@@ -84,6 +85,7 @@ internal static class HostMatch
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         ConnectionGate gate = HostGates.Create(options, parts.Opened.Map.Profile.Id, session.Players);
+        gate.SeatOpen = () => session.AnySeatOpen;
         Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, session, stop);
         try
         {

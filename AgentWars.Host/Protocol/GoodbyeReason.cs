@@ -23,4 +23,7 @@ public enum GoodbyeReason
 
     /// <summary>The host program is stopping, or the session ended before the match did.</summary>
     HostStopped,
+
+    /// <summary>The player held no seat for two minutes in a running match, so the host let the connection go. The player may sign in again when a seat is open.</summary>
+    NoSeat,
 }

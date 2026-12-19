@@ -24,6 +24,19 @@ internal sealed class LiveFeeds(CommanderStatusFeed status, PlayersFeed players)
     /// <summary>Sends the last status, whatever the limit says.</summary>
     public void Final() => status.Final();
 
+    /// <summary>Cancels the timers of both feeds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The close of a session must not leave a timer waiting on its clock. A test that gives a session a manual clock must still move that clock by hand until the session is closed, because the close gives clients a grace period on the same clock. That, and not these timers, is what holds such a session open.</para>
+    /// <para>When to use: Once, when the loop ends.</para>
+    /// <para>Expected outcome: No timer of the feeds is left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Stop()
+    {
+        status.Stop();
+        players.Stop();
+    }
+
     /// <summary>Forgets what a client has had.</summary>
     /// <param name="client">The client that left.</param>
     public void Forget(ClientConnection client)

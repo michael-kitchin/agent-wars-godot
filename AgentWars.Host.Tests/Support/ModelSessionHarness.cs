@@ -29,6 +29,9 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// </remarks>
     private readonly CancellationTokenSource _cancellation = new(TimeSpan.FromMinutes(5));
 
+    /// <summary>The session's clock when the test gave one, which the disposal moves until the session has closed.</summary>
+    private readonly TimeProvider? _time;
+
     /// <summary>The source that stops the session on request.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test stop the session while the time limit still runs.</para>
@@ -73,6 +76,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && (chosen.LedSeats is null || chosen.LedSeats.Contains(seat.Id.Number)))
             .ToDictionary(seat => seat.Id, seat => new ModelSeat(new ModelCommander(calls, model, settings, null, board is null ? null : new AgentWars.Host.Commanders.SeatWatcher(seat.Id, board)), chosen.Mode));
         var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
+        _time = chosen.Time;
         Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, chosen.WaitsForObserver ?? Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { StandIn = chosen.StandIn, Detail = chosen.Detail, Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Mode = chosen.Mode, Calls = calls, PlanningOn = chosen.PlanningOn, Board = board, Setups = chosen.Setups } }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
@@ -202,6 +206,13 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
+        while (_time is AgentWars.Core.Tests.Support.ManualTimeProvider clock && !Running.IsCompleted)
+        {
+            // The close of a session waits on its own clock for a client that has not closed, so a manual clock is moved until the session is done.
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await Task.WhenAny(Running, Task.Delay(TimeSpan.FromMilliseconds(20)));
+        }
+
         await ((Task)Running).WaitAsync(TimeSpan.FromMinutes(1)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         bool stopped = Running.IsCompleted;
         await _topology.DisposeAsync();

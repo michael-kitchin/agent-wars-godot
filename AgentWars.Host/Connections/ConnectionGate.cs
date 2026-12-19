@@ -52,6 +52,15 @@ internal sealed class ConnectionGate(SignInSecrets secrets, PlayerRegister regis
         set => _stage = value;
     }
 
+    /// <summary>Tells whether a seat is open for a new player.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match that is running has a fixed number of seats, so a stranger who signs in when none is open could only wait, and is refused. A lobby has no such check, and neither has a rejoin with a token.</para>
+    /// <para>When to use: Set by the code that owns the running session. It is read on the gate's own tasks, so it must be safe to call from any thread.</para>
+    /// <para>Expected outcome: Null means that every new player is let in while there is room.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool>? SeatOpen { get; set; }
+
     /// <summary>The log of refused connections.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the accept loop count the connections that it closes before the gate sees them.</para>
@@ -198,6 +207,11 @@ internal sealed class ConnectionGate(SignInSecrets secrets, PlayerRegister regis
         if (requiredMapId is { } required && !KnownMaps(request).Contains(required, StringComparer.Ordinal))
         {
             return Verdict.Refuse(RefusalReason.MissingMap, required);
+        }
+
+        if (rejoining is null && SeatOpen is { } seatOpen && !seatOpen())
+        {
+            return Verdict.Refuse(RefusalReason.EverySeatTaken);
         }
 
         PlayerConnection? connection = rejoining is not null
