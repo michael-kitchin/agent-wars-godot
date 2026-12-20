@@ -157,6 +157,17 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Contains(host.Received.OfType<RequestRejected>(), rejected => rejected.Reason == RejectionReason.InvalidOptions);
     }
 
+    /// <summary>A commander whose nickname is left at its default still gets its model, as the commander panel sends an empty nickname for the default.</summary>
+    [Fact]
+    public async Task ACommanderWithADefaultNicknameKeepsItsModel()
+    {
+        await using var lobby = new LobbyHarness(LobbyHarness.Specs("HA"));
+        TestClient host = await lobby.ConnectLocalAsync();
+        await host.SendAsync(new LobbyCommanderRequest(2, string.Empty, "some/model"));
+        await StateAsync(host, state => state.Seats[1].Model == "some/model");
+        Assert.DoesNotContain(host.Received.OfType<RequestRejected>(), rejected => rejected.Reason == RejectionReason.LobbyRefused);
+    }
+
     /// <summary>Closing a seat that a player holds needs a confirmation that names the player.</summary>
     [Fact]
     public async Task ClosingAHeldSeatNeedsAConfirmation()

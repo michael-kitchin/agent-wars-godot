@@ -318,11 +318,11 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
     /// <remarks>
     /// <para>Purpose: The host player chooses a name and a model. A key never travels in a lobby message.</para>
     /// <para>When to use: On a commander request.</para>
-    /// <para>Expected outcome: The name and model are kept.</para>
+    /// <para>Expected outcome: The name and model are kept. An empty name is kept as empty, because the commander panel sends one for the default nickname, and the seat's row then reads as an AI commander.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
-    /// <param name="name">The name.</param>
+    /// <param name="name">The name, which may be empty.</param>
     /// <param name="model">The model, or null.</param>
     public RequestRejected? SetCommander(int seat, string name, string? model)
     {
@@ -331,7 +331,7 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
             return Refuse("That seat has no commander to name.");
         }
 
-        if (!IsPlain(name, MaxCommanderName) || (model is not null && !IsPlain(model, MaxModel)))
+        if (name is null || (name.Length > 0 && !IsPlain(name, MaxCommanderName)) || (model is not null && !IsPlain(model, MaxModel)))
         {
             return Refuse("The commander's name or model is not text that can be used.");
         }
