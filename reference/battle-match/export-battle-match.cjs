@@ -9,7 +9,6 @@
 //  3. The battle starts (src/renderer/gameplay/readyHandler.ts, src/main/tacticalBattle/tacticalBattleSession.ts).
 //  4. The strategic talk and consultations of the new turn run while the battle is open and before its first beat (src/main/ipc/deferredResolutionPlaybackConsult.ts).
 //  5. The battle's own talk and consultations, then its beats, until it ends (startTacticalOpponentPlanAfterStrategicConsult in src/renderer/openRouter/openRouterControls.ts).
-// SWAP=1 plans the battle's first beat (step 5, up to its first beat) before the strategic round of step 4, for the check that only the callbacks of the battle's parties differ.
 // ONLY=<match name> limits the run to one match. It is not used for the committed files.
 const fs = require('node:fs');
 const os = require('node:os');
@@ -178,7 +177,6 @@ const coverage = { battles: 0, endReasons: new Set(), human: 0 };
 
 /** Plays one match and returns its steps: the talks, consultations and turns with the battles between them, in order. */
 async function playMatch(match, lines) {
-  const swap = process.env.SWAP === '1';
   const key = match.mapId === 'global' ? 'homeRegion' : 'sideGroupId';
   const commander = { modelId: MODEL, reasoningEffort: null, providerSort: 'price', doctrineChoice: 'random' };
   const [originBonusLevel, terrainBonusLevel, weatherBonusLevel, techBonusLevel] = match.levels;
@@ -392,17 +390,15 @@ async function playMatch(match, lines) {
       await pool.waitForSeatsSettled(aiSeats, 10 * 60 * 1000);
       flushTalk();
     };
-    // The first beat's planning, which SWAP=1 does before the strategic round of the turn.
-    const planFirstBeat = async () => { currentBeat = 1; pool.startTacticalPlanning(session.getActiveTacticalBattleSnapshot()); await settle(); open.planned = true; };
     const fightBattle = async () => {
       let battle = session.getActiveTacticalBattleSnapshot();
       let ended = null;
       for (let beat = 1; beat <= open.match.maxBeats; beat += 1) {
         currentBeat = beat;
         battle = session.getActiveTacticalBattleSnapshot();
-        if (beat === 1 && !open.planned) pool.startTacticalPlanning(battle);
-        else if (beat > 1) afterBeatResults.length = 0;
-        if (beat > 1 || !open.planned) await settle();
+        if (beat === 1) pool.startTacticalPlanning(battle);
+        else afterBeatResults.length = 0;
+        await settle();
         const humanDraft = open.humanInBattle ? makeHumanDraft(battleRandom, battle) : null;
         const pre = session.getActiveTacticalBattleSnapshot();
         const draftsBefore = listTacticalDrafts(pre.battleId).map((row) => ({ seat: row.seatId, plan: row.plan }));
@@ -440,7 +436,6 @@ async function playMatch(match, lines) {
     };
 
     for (let turn = 1; turn <= match.turns; turn += 1) {
-      if (swap && open) await planFirstBeat();
       await strategicRound(turn);
       if (open) await fightBattle();
       const humans = all("SELECT seat_id FROM seats WHERE out_turn IS NULL AND kind = 'human'").map((row) => row.seat_id);
