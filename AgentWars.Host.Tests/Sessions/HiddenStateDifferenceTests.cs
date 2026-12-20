@@ -81,12 +81,51 @@ public sealed class HiddenStateDifferenceTests(MapFixture maps) : IClassFixture<
         return changed;
     }
 
-    private async Task<HiddenStateRecord[]> PlayAsync(bool changed, bool fogOn, bool overSockets)
+    /// <summary>Lists the values that only seat 3 may know in the changed state.</summary>
+    /// <remarks>
+    /// <para>Purpose: The marks that <see cref="UnpairedLeaks"/> looks for: nothing else in the match holds them.</para>
+    /// <para>When to use: In the preparation of the second run, and by the battle difference tests.</para>
+    /// <para>Expected outcome: Seat 3's credits, its draft, its memory entry and the name of that entry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="changed">The state that <see cref="ChangeSeatThree"/> made.</param>
+    internal static string[] MarksOfSeatThree(MatchState changed)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        return [changed.Seats.First(seat => seat.Id == new SeatId(3)).Credits.ToString(System.Globalization.CultureInfo.InvariantCulture), "THEDRAFTOFTHREE", "THEMEMORYOFTHREE", "seat_three_note"];
+    }
+
+    /// <summary>Looks for seat 3's marks in the views that the pair comparison cannot judge.</summary>
+    /// <remarks>
+    /// <para>Purpose: A view that only one run's client received is skipped by <see cref="HiddenStateRecord.DifferenceFrom"/>, so a leak that shows only there would pass. Seats 1 and 2 may not receive a mark of seat 3 in any view.</para>
+    /// <para>When to use: After the pair comparison of two runs.</para>
+    /// <para>Expected outcome: One line for each mark that seat 1 or 2 received in a view of the changed run that the plain run's client has no equal of. Empty when there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="plain">The records of the run that changed nothing, for seats 1, 2 and 3.</param>
+    /// <param name="changed">The records of the run that changed seat 3's facts.</param>
+    /// <param name="marks">The values that only seat 3 may know.</param>
+    internal static IReadOnlyList<string> UnpairedLeaks(HiddenStateRecord[] plain, HiddenStateRecord[] changed, IReadOnlyList<string> marks)
+    {
+        ArgumentNullException.ThrowIfNull(plain);
+        ArgumentNullException.ThrowIfNull(changed);
+        ArgumentOutOfRangeException.ThrowIfZero(marks.Count);
+        return [.. Enumerable.Range(0, 2).SelectMany(index => HiddenStateCheck.MarkLeaks(new SeatId(index + 1), changed[index].UnpairedViews(plain[index]), marks))];
+    }
+
+    private async Task<HiddenStateRecord[]> PlayAsync(bool changed, bool fogOn, bool overSockets, List<string>? marks = null)
     {
         MatchState Prepare(MatchState opening)
         {
             MatchState state = opening with { Settings = opening.Settings with { FogOfWar = fogOn } };
-            return changed ? ChangeSeatThree(state, fogOn) : state;
+            if (!changed)
+            {
+                return state;
+            }
+
+            MatchState hidden = ChangeSeatThree(state, fogOn);
+            marks?.AddRange(MarksOfSeatThree(hidden));
+            return hidden;
         }
 
         await using var harness = new SessionTestHarness(maps.Map, "HHH", turnLimit: 3, prepare: Prepare, topology: overSockets ? new SocketTopology() : null);
@@ -160,12 +199,14 @@ public sealed class HiddenStateDifferenceTests(MapFixture maps) : IClassFixture<
     [MemberData(nameof(Runs))]
     public async Task AQuietFirstTurnIsTheSameWhateverSeatThreeHides(bool fogOn, bool overSockets)
     {
+        List<string> marks = [];
         HiddenStateRecord[] plain = await PlayAsync(false, fogOn, overSockets);
-        HiddenStateRecord[] other = await PlayAsync(true, fogOn, overSockets);
+        HiddenStateRecord[] other = await PlayAsync(true, fogOn, overSockets, marks);
 
         Assert.Null(plain[0].DifferenceFrom(other[0]));
         Assert.Null(plain[1].DifferenceFrom(other[1]));
         Assert.NotNull(plain[2].DifferenceFrom(other[2]));
+        Assert.Empty(UnpairedLeaks(plain, other, marks));
     }
 
     /// <summary>The comparison names a field that carries a hidden value.</summary>

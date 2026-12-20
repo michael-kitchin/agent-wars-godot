@@ -42,7 +42,7 @@ public sealed class HiddenStateBattleDifferenceTests(MapFixture maps) : IClassFi
 
     public static TheoryData<Scene, bool> Runs => new() { { Scene.OutsideBattle, false }, { Scene.OutsideBattle, true }, { Scene.PartyOrders, false }, { Scene.PartyOrders, true } };
 
-    private async Task<HiddenStateRecord[]> PlayAsync(Scene scene, bool changed, bool overSockets)
+    private async Task<HiddenStateRecord[]> PlayAsync(Scene scene, bool changed, bool overSockets, List<string>? marks = null)
     {
         MatchState Prepare(MatchState opening)
         {
@@ -55,6 +55,7 @@ public sealed class HiddenStateBattleDifferenceTests(MapFixture maps) : IClassFi
 
             // A draft is delivered to its receiver when the turn starts to resolve, which is before the battle, so it is a message and not a hidden thing here. The first comparison covers it.
             MatchState hidden = HiddenStateDifferenceTests.ChangeSeatThree(state, true);
+            marks?.AddRange(HiddenStateDifferenceTests.MarksOfSeatThree(hidden));
             return hidden with { Diplomacy = hidden.Diplomacy with { Drafts = [] } };
         }
 
@@ -115,11 +116,13 @@ public sealed class HiddenStateBattleDifferenceTests(MapFixture maps) : IClassFi
     [MemberData(nameof(Runs))]
     public async Task ABattleIsTheSameWhateverSeatThreeHides(Scene scene, bool overSockets)
     {
+        List<string> marks = [];
         HiddenStateRecord[] plain = await PlayAsync(scene, false, overSockets);
-        HiddenStateRecord[] other = await PlayAsync(scene, true, overSockets);
+        HiddenStateRecord[] other = await PlayAsync(scene, true, overSockets, marks);
 
         Assert.Null(plain[0].DifferenceFrom(other[0]));
         Assert.Null(plain[1].DifferenceFrom(other[1]));
         Assert.NotNull(plain[2].DifferenceFrom(other[2]));
+        Assert.Empty(HiddenStateDifferenceTests.UnpairedLeaks(plain, other, marks));
     }
 }

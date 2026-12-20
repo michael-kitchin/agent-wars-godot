@@ -91,6 +91,26 @@ internal static partial class HiddenStateCheck
         return problems;
     }
 
+    /// <summary>Finds the marks of a hidden fact in what a client received.</summary>
+    /// <remarks>
+    /// <para>Purpose: Judges a view without a partner. The two runs of a difference test change facts of one seat to values that nothing else holds, so a client that may not know them must not receive them in any view, paired or not.</para>
+    /// <para>When to use: For the views that <see cref="HiddenStateRecord.UnpairedViews"/> lists, with the marks of the changed facts.</para>
+    /// <para>Expected outcome: One line for each mark found, naming the seat and the mark. A mark of digits counts only as a whole number. Empty when none is found.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="seat">The seat that received the texts.</param>
+    /// <param name="texts">The encoded messages.</param>
+    /// <param name="marks">The values of the hidden facts: a text, a name or a number.</param>
+    public static IReadOnlyList<string> MarkLeaks(SeatId seat, IReadOnlyList<string> texts, IReadOnlyList<string> marks)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        ArgumentNullException.ThrowIfNull(marks);
+        string all = string.Join('\n', texts);
+        return [.. marks
+            .Where(mark => mark.All(char.IsAsciiDigit) ? Regex.IsMatch(all, $@"(?<![\d.]){mark}(?![\d.])") : all.Contains(mark, StringComparison.Ordinal))
+            .Select(mark => $"Seat {seat.Number.ToString(CultureInfo.InvariantCulture)} received {mark}, a fact that only seat 3 may know, in a view that the other run's client has no equal of.")];
+    }
+
     /// <summary>Finds the hidden facts in what one client received.</summary>
     /// <remarks>
     /// <para>Purpose: Applies the rules of units, credits and words.</para>

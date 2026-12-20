@@ -72,4 +72,28 @@ public sealed class HiddenStateRecordTests
 
         Assert.Contains("too few", Plain().DifferenceFrom(other), StringComparison.Ordinal);
     }
+
+    /// <summary>A leak in a view that the other record has no equal of is caught.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pair comparison skips a view that only one client received, so a check that judges it alone must see a mark in it, in a moment that the other lacks and in a view beside an equal one.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The mark is found in both unpaired views, and a mark that is in no view, or only in a view with an equal one, is not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALeakInAnUnpairedViewIsCaught()
+    {
+        HiddenStateRecord extraMoment = HiddenStateRecord.FromParts([View(1), View(2), View(5, ",\"credits\":7300003"), Other("turnPlayed"), View(3), View(4)]);
+        HiddenStateRecord extraBeside = HiddenStateRecord.FromParts([View(1), View(1, ",\"note\":\"THEDRAFTOFTHREE\""), View(2), Other("turnPlayed"), View(3), View(4)]);
+        HiddenStateRecord same = HiddenStateRecord.FromParts([View(1, ",\"credits\":7300003"), View(2), Other("turnPlayed"), View(3), View(4)]);
+        string[] marks = ["7300003", "THEDRAFTOFTHREE"];
+
+        Assert.Null(Plain().DifferenceFrom(extraMoment));
+        Assert.Null(Plain().DifferenceFrom(extraBeside));
+        Assert.Single(HiddenStateCheck.MarkLeaks(new(1), extraMoment.UnpairedViews(Plain()), marks), line => line.Contains("7300003", StringComparison.Ordinal));
+        Assert.Single(HiddenStateCheck.MarkLeaks(new(1), extraBeside.UnpairedViews(Plain()), marks), line => line.Contains("THEDRAFTOFTHREE", StringComparison.Ordinal));
+        Assert.Empty(HiddenStateCheck.MarkLeaks(new(1), Plain().UnpairedViews(Plain()), marks));
+        Assert.Empty(HiddenStateCheck.MarkLeaks(new(1), same.UnpairedViews(same), marks));
+        Assert.Empty(HiddenStateCheck.MarkLeaks(new(1), ["""{"credits":17300003}""", """{"credits":7300003.5}"""], marks));
+    }
 }

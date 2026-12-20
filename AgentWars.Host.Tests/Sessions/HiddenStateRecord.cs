@@ -86,6 +86,20 @@ internal sealed class HiddenStateRecord
         return new([.. others], order, views);
     }
 
+    /// <summary>Lists the views of this record that the other record holds no equal of.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="DifferenceFrom"/> cannot judge a view that only one client received, or that one client received at a moment where the other received only other views. A leak in such a view is not a difference of the pair, so each of them is handed to a check that needs no partner.</para>
+    /// <para>When to use: After <see cref="DifferenceFrom"/> found nothing, with the views of a client that must not know a hidden fact.</para>
+    /// <para>Expected outcome: The encoded views, in the order of their moments. Empty when every view here has an equal there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="other">The record to compare with.</param>
+    public IReadOnlyList<string> UnpairedViews(HiddenStateRecord other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return [.. _order.SelectMany(moment => other._views.TryGetValue(moment, out SortedSet<string>? there) ? _views[moment].Except(there, StringComparer.Ordinal) : _views[moment])];
+    }
+
     /// <summary>Names the first difference between two records, or says that they are the same.</summary>
     /// <remarks>
     /// <para>Purpose: Reports where a hidden fact reached a client. A moment that only one record has is skipped, because the other client's writer may have replaced its view with a newer one, but a view of a moment that both have must be the same letter for letter.</para>
