@@ -115,6 +115,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 ### Not Built Yet
 
 - **A joined client's result lines come from the host's `commanderStatus`.** The client reads the model, state, planning time and cost of each AI seat from it, and a unit test builds the results from such cards. No trial with a model-led side on a joined client was run yet.
+- **A match between computers adds a strip below the result.** The host player gets a New match button ("Everyone is still connected. New match opens the lobby again with the same seats and options."), and a guest reads "Waiting for the host to open the lobby of the next match", until the host opens the lobby or the connection ends. Board 06 draws Watch the replay, Save recording, Rematch in the lobby and Main menu under a results page of its own; this port keeps the reference's result panel and adds the one strip, so the replay and the recording stay on the game menu. The solo New game button stays on the panel, and over a network match it leaves the match and starts one of this computer only.
 - **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
 - **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
 - **The preview does not follow the starting month,** because it draws no weather yet.

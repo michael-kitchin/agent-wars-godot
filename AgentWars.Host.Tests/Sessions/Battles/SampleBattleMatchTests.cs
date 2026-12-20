@@ -46,6 +46,7 @@ public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapF
         await WriteAsync(target!, "two-humans-ask-timer", "HHH", state => AskingHostWithTimer(BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3)));
         await WriteAsync(target!, "two-humans-ends-own-view", "HHH", state => EndingWithThirdOut(state, KnockedOutSee.OwnView));
         await WriteAsync(target!, "two-humans-ends-every-side", "HHH", state => EndingWithThirdOut(state, KnockedOutSee.EverySide));
+        await WriteAsync(target!, "two-humans-ends-ai-out", "HHA", state => EndingWithThirdOut(state, KnockedOutSee.OwnView));
         await WriteAsync(target!, "two-humans-ask", "HHH", state => AskingHost(BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3)));
     }
 

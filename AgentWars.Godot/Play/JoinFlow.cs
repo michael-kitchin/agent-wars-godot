@@ -243,6 +243,15 @@ internal sealed partial class JoinFlow : Node
     /// </remarks>
     public HostedLobbyOpener Hosting => _opener;
 
+    /// <summary>The session that the lobby of another match goes on with, set when a match gives it back.</summary>
+    /// <remarks>
+    /// <para>Purpose: After a network match the same connection returns to the lobby, so this flow reads it again.</para>
+    /// <para>When to use: By the client, after it pushed the lobby's first state back into the session.</para>
+    /// <para>Expected outcome: <see cref="_Process"/> reads the lobby from the session and draws it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatRequestSession? ReturnedSession { set => _session = value; }
+
     /// <summary>Takes the hosted game that a worker started.</summary>
     /// <remarks>
     /// <para>Purpose: Seats the host player at the seat that the lobby was opened for, under their own name.</para>

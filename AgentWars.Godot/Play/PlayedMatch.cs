@@ -94,6 +94,42 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     public event Action<MatchResultText>? ResultReady;
 
+    /// <summary>Raised when the host opens the lobby of another match after this one ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client frees this screen and shows the lobby again with the same session.</para>
+    /// <para>When to use: Subscribe once, when the match is built.</para>
+    /// <para>Expected outcome: Raised once with the first lobby state, from <c>_Process</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<LobbyStateUpdate>? LobbyReopened;
+
+    /// <summary>Whether the connection to the host has ended for good.</summary>
+    /// <remarks>
+    /// <para>Purpose: The strip below the result of a network match asks whether anything is left to wait for.</para>
+    /// <para>When to use: Each frame while the result shows.</para>
+    /// <para>Expected outcome: True after the host's goodbye or a lost connection that will not mend.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ConnectionEnded => _reader?.ConnectionEnded == true;
+
+    /// <summary>Gives up the session without closing it, so the lobby can go on with it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Freeing this screen closes its session, and the next lobby needs the same connection.</para>
+    /// <para>When to use: Just before freeing the screen, when <see cref="LobbyReopened"/> was raised.</para>
+    /// <para>Expected outcome: The session of a network match, which this screen no longer reads or closes, or null for any other match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatRequestSession? TakeSession()
+    {
+        var session = _session as SeatRequestSession;
+        if (session is not null)
+        {
+            _session = null;
+        }
+
+        return session;
+    }
+
     /// <summary>Tells whether the new-game screen is open over this match.</summary>
     /// <remarks>
     /// <para>Purpose: The game menu disables New game while the screen is open.</para>
@@ -210,6 +246,9 @@ internal sealed partial class PlayedMatch : Node
 
     /// <summary>Reads the session's updates and hands them to the screen, or null before the interface is built.</summary>
     private MatchUpdateReader? _reader;
+
+    /// <summary>Whether the reopened lobby was handed to the client, which happens once.</summary>
+    private bool _lobbyHanded;
 
     /// <summary>Whether the result of the match has been shown.</summary>
     private bool _resultShown;
@@ -382,6 +421,13 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _reader?.Read();
+        if (_reader?.ReopenedLobby is { } reopened && !_lobbyHanded)
+        {
+            _lobbyHanded = true;
+            LobbyReopened?.Invoke(reopened);
+            return;
+        }
+
         _runner?.Process(delta);
         _battles?.Process(delta);
         _matchBattles?.Process();

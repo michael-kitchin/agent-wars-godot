@@ -101,6 +101,28 @@ internal sealed class HostingMatchSession : SeatRequestSession
         }
     }
 
+    /// <summary>Asks the hosted game to open the lobby of another match with the same people, seats and options.</summary>
+    /// <remarks>
+    /// <para>Purpose: The New match button of the results. The host's own client and every guest then read the lobby from their connections, and a new wait builds the next match when the lobby is started.</para>
+    /// <para>When to use: After the match ended, on the main thread. The work runs through the closings that the program waits for.</para>
+    /// <para>Expected outcome: The lobby opens, or nothing changes when the game cannot open one.</para>
+    /// <para>Exceptions: None thrown. A close during the request ends it quietly.</para>
+    /// </remarks>
+    public void NewMatch() => MatchSession.Closings.Run(async () =>
+    {
+        try
+        {
+            if (await _game.NewMatchAsync().ConfigureAwait(false))
+            {
+                _starter = WaitForStartAsync();
+            }
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+        {
+            GameLog.Info("New match was not opened ({0})", exception.GetType().Name);
+        }
+    });
+
     /// <inheritdoc />
     public override bool TryRead(out ClientUpdate? update) => TryReadHeld(out update) || _client.TryRead(out update);
 

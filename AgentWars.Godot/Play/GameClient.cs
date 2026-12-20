@@ -87,6 +87,9 @@ public sealed partial class GameClient : Node
     /// </remarks>
     private NewGameOverMatch _overMatch = null!;
 
+    /// <summary>What follows the result of a match between computers: the strip and the way back to the lobby.</summary>
+    private NetworkResultFlow _netResult = null!;
+
     /// <summary>The running start of a match.</summary>
     private readonly BackgroundLoad<Started> _start = new(started =>
     {
@@ -200,6 +203,9 @@ public sealed partial class GameClient : Node
         _settingsDialog.Show(_settings.Relief);
         _join = new JoinFlow { Name = "JoinFlow", Join = joinScreen, Lobby = networkLobby, Loading = _loading, Preview = _preview, Recent = new RecentGames(ProjectSettings.GlobalizePath("user://")), Settings = _settings, Gate = _gate, Commanders = _commanders, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, Maps = () => _maps };
         _join.MatchReady += started => ShowMatch(started, true);
+        var resultStrip = new NetworkResultStrip();
+        root.AddChild(resultStrip);
+        _netResult = new NetworkResultFlow(resultStrip, _join, _lobby, () => _match = null);
         AddChild(_join);
         _titles = new TitleRouter(_title, _lobby, _settingsDialog, _join, this);
         _title.Chosen += _titles.Choose;
@@ -525,6 +531,7 @@ public sealed partial class GameClient : Node
         _joined = joined;
         PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session) });
         _match = played;
+        _netResult.Attach(played, started.Session);
         AddChild(played);
         if (_options.Battles.Mode != AgentWars.Core.Battles.AiOnlyBattles.None && _options.Screenshot is not null)
         {

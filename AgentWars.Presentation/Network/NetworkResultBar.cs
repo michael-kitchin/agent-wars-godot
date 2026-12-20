@@ -1,0 +1,35 @@
+namespace AgentWars.Presentation.Network;
+
+/// <summary>What the results screen of a match between computers says and offers below the result.</summary>
+/// <remarks>
+/// <para>Purpose: After a network match every player stays connected. The host player may open the lobby of another match, and the guests wait for it. This holds those words and the one button, so the Godot strip only draws them.</para>
+/// <para>When to use: Build with <see cref="Of"/> when the result shows and each frame that the connection may have ended.</para>
+/// <para>Expected outcome: The sentence to show and whether the New match button shows, or null when there is nothing to say.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Text">The sentence.</param>
+/// <param name="HasNewMatch">Whether the New match button shows.</param>
+public sealed record NetworkResultBar(string Text, bool HasNewMatch)
+{
+    /// <summary>Works out the strip for a player.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host player of a hosted game gets New match. A guest waits while the connection is open, and gets nothing once it closed, such as when a dedicated host left.</para>
+    /// <para>When to use: When the result shows, and when the connection's state changes.</para>
+    /// <para>Expected outcome: The strip, or null for a solo match, a guest whose connection ended, and a host whose game cannot open another lobby.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="isNetwork">Whether the match was played between computers.</param>
+    /// <param name="isHost">Whether this player hosts the game from the client.</param>
+    /// <param name="connectionEnded">Whether the connection to the host has ended.</param>
+    public static NetworkResultBar? Of(bool isNetwork, bool isHost, bool connectionEnded)
+    {
+        if (!isNetwork || connectionEnded)
+        {
+            return null;
+        }
+
+        return isHost
+            ? new NetworkResultBar("Everyone is still connected. New match opens the lobby again with the same seats and options.", true)
+            : new NetworkResultBar("Waiting for the host to open the lobby of the next match. Leave from the game menu to go back to the title screen.", false);
+    }
+}

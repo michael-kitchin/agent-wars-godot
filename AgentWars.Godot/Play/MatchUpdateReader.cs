@@ -71,6 +71,15 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
     /// <summary>The seats of the newest view that has arrived, whether or not it is shown yet.</summary>
     private ImmutableArray<SeatStatus> _queuedSeats = [];
 
+    /// <summary>The lobby that the host opened for another match after this one ended, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match between computers goes on in a new lobby over the same connection, so the screen must hand its session back to the lobby.</para>
+    /// <para>When to use: Poll after <see cref="Read"/>.</para>
+    /// <para>Expected outcome: Set by the first lobby state that arrives after the match's end, and never before it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyStateUpdate? ReopenedLobby { get; private set; }
+
     /// <summary>The host's sentence about why it ended the connection, when it said.</summary>
     private string? _goodbye;
 
@@ -107,6 +116,9 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                     MatchEnded = true;
                     sinks.Battles.Note(finished.View, default, finished.Viewer, finished.IsObserving, finished.Births);
                     sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
+                    break;
+                case LobbyChanged lobby when MatchEnded:
+                    ReopenedLobby = lobby.State;
                     break;
                 case RelationsArrived or StatisticsArrived:
                     sinks.ChartData.Take(update);
