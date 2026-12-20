@@ -415,6 +415,20 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.All(content.Seats, seat => Assert.NotNull(seat.FixedHome));
     }
 
+    /// <summary>A human seat of a saved match keeps its side's name, so a lobby can tell it from the person who takes it.</summary>
+    [Fact]
+    public void ASavedHumanSeatKeepsItsSidesName()
+    {
+        AgentWars.Core.State.MatchState opening = new AgentWars.Host.Sessions.HostedMatch(maps.Map, SessionTestHarness.SeatsFor("HHA"), 1, AgentWars.Host.Recording.FullDetail.SourcesFor(null)).State;
+        AgentWars.Core.State.MatchState named = opening.WithSeat(new AgentWars.Core.Seats.SeatId(2), seat => seat with { Nickname = "Halyard" });
+
+        LobbyContent content = LobbyContents.ForLoaded(named, LobbyHarness.Map, false);
+
+        Assert.Equal(named.Seats[0].Nickname, content.Seats[0].FixedName);
+        Assert.Equal("Halyard", content.Seats[1].FixedName);
+        Assert.Null(content.Seats[2].FixedName);
+    }
+
     /// <summary>A lobby request outside a lobby is answered, never thrown.</summary>
     [Fact]
     public async Task ALobbyRequestInAMatchIsAnswered()
