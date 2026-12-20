@@ -2,6 +2,8 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Panels;
@@ -64,11 +66,11 @@ public sealed class LastTurnPlayedTests(MapFixture maps)
     /// <remarks>
     /// <para>Purpose: Reads the result from the real view of a match that Core played, so the rule is checked against the number that the lifecycle really stores, and not against a number that a test chose.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The state's number is 3 after the last resolution, and the result's date line, its turn limit sentence and the top bar's turn all say 2.</para>
+    /// <para>Expected outcome: The state's number is 3 after the last resolution and after a round trip through a match file, as an earlier build stored it, and the result's date line, its turn limit sentence and the top bar's turn all say 2.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void AMatchPlayedToItsTurnLimitNamesTheLastTurnItPlayed()
+    public async Task AMatchPlayedToItsTurnLimitNamesTheLastTurnItPlayedAlsoReadBackFromAFile()
     {
         GameMap map = maps.Map("western_europe");
         MatchState state = OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Ai);
@@ -77,6 +79,12 @@ public sealed class LastTurnPlayedTests(MapFixture maps)
         {
             state = TurnLifecycle.FinishTurn(TurnLifecycle.BeginResolution(state), map);
         }
+
+        using var folder = new TemporaryFolder();
+        MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, map, TestContext.Current.CancellationToken);
+        database.Store(state);
+        await database.DisposeAsync();
+        state = MatchStateReader.Read(database.FilePath, map);
 
         MatchView view = OpeningMatch.ViewOf(map, state, 1);
         MatchResultText result = MatchResults.Build(map, view, null, []);
