@@ -27,14 +27,14 @@ internal sealed class TurnPlansSource(HostedMatch match, TurnOpening opening, Ai
     /// </remarks>
     public bool OpenedWithBattle => opening.OpenedWithBattle;
 
-    /// <summary>Gets whether the open battle still waits for an AI side's plan.</summary>
+    /// <summary>Gets whether an AI side that was asked has not answered yet.</summary>
     /// <remarks>
-    /// <para>Purpose: Until it does not, the file holds the state from before the plans.</para>
+    /// <para>Purpose: Until every side has answered, the file holds the state from before the plans, also when a player has left the battle meanwhile.</para>
     /// <para>When to use: By the keeper.</para>
-    /// <para>Expected outcome: True only while the gate is closed.</para>
+    /// <para>Expected outcome: True while an active seat's answer is awaited.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool GateIsClosed => opening.WaitsForTurnPlans;
+    public bool AwaitsAnswers => opening.AwaitsAnswers;
 
     /// <summary>Lists every AI seat whose plan the live state holds.</summary>
     /// <remarks>

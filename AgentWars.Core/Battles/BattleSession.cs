@@ -62,7 +62,7 @@ public static class BattleSession
     /// <param name="hex">The strategic hex that is fought over.</param>
     /// <param name="random">The random sources.</param>
     /// <param name="duringResolution">Whether a battle may start while the turn resolves.</param>
-    /// <param name="id">The battle's id, or null for the next id of the turn. Its text seeds the placement, so a test that replays the reference's battle gives that battle's id.</param>
+    /// <param name="id">The battle's id, or null for the next id of the turn. Its text seeds the placement, so a test that replays the reference's battle, and the host when it starts a running battle again in the copy that the match file holds, give that battle's id.</param>
     public static BattleStartResult Start(GameMap map, MatchState state, HexCell hex, IRandomSources random, bool duringResolution = false, BattleId? id = null)
     {
         ArgumentNullException.ThrowIfNull(map);

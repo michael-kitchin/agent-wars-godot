@@ -78,7 +78,16 @@ internal sealed class TurnOpening(bool loaded, Func<bool> battleBusy, Func<bool>
     /// <para>Expected outcome: True only while a battle is open and some active seat is pending. A seat that is out of the match, or no longer an AI seat, never counts, because it leaves the pending set.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool WaitsForTurnPlans => battleOpen() && pending().Any(isActive.Invoke);
+    public bool WaitsForTurnPlans => battleOpen() && AwaitsAnswers;
+
+    /// <summary>Whether an AI side that was asked about the turn has not answered yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player can leave the battle that opened the turn while the sides still plan. Nothing waits for them then, and the match file must still hold the state from before their plans.</para>
+    /// <para>When to use: By <see cref="WaitsForTurnPlans"/>, and by the keeper through its source of plans.</para>
+    /// <para>Expected outcome: True while some active seat is pending, with or without a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AwaitsAnswers => pending().Any(isActive.Invoke);
 
     /// <summary>Notes that the consultations of a turn are due.</summary>
     /// <remarks>

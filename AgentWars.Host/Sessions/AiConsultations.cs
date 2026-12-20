@@ -212,7 +212,9 @@ internal sealed partial class AiConsultations(CommanderPool commanders, HostedMa
         }
 
         MatchState snapshot = match.State;
-        ImmutableArray<TalkJob> talks = DiplomacyGates.Mode(snapshot, true) == SideMessageMode.Off
+        // A load that brought plans back starts from a state that already holds the turn's round of talks, so no seat talks a second time.
+        bool talked = leaveOut is { Count: > 0 };
+        ImmutableArray<TalkJob> talks = talked || DiplomacyGates.Mode(snapshot, true) == SideMessageMode.Off
             ? []
             : [.. led.Where(waiting => waiting.Decision.Consult && waiting.Led.Commander.Settings.Messages)
                 .Select(waiting => new TalkJob(waiting.Seat, token => waiting.TalkUntilCancelledAsync(match.Map, snapshot, token)))];
