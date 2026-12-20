@@ -42,7 +42,7 @@ internal static class NextLobby
         ];
         var map = string.Equals(old.Map.Id, start.MapId, StringComparison.Ordinal) ? old.Map : old.FindMap?.Invoke(start.MapId) ?? old.Map;
         LobbyStartSeat? host = start.Seats.FirstOrDefault(seat => seat.PlayerId is null && seat.Kind == LobbySeatKind.Human && !seat.Empty);
-        var content = new LobbyContent(map, seats, start.Settings, false, false) { FindMap = old.FindMap, HostName = old.HostName, LocalSeat = host?.Original };
+        var content = new LobbyContent(map, seats, start.Settings, false, false) { FindMap = old.FindMap, HostName = old.HostName, LocalSeat = host?.Original, BattlesPicked = start.BattlesPicked };
         HostedMatchPlan plan = last.Plan;
         var next = new HostedMatchPlan(plan.LoadMap, plan.Settings, unchecked((plan.Seed * 1664525u) + 1013904223u), plan.MatchesFolder)
         {

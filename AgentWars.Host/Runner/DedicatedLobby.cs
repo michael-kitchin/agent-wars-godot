@@ -43,6 +43,7 @@ internal static class DedicatedLobby
         MatchSettings match = MatchOpening.DefaultSettings with { Battles = settings.Battles, Humans = settings.Humans, SightCues = settings.SightCues, Diplomacy = settings.Diplomacy };
         var content = new LobbyContent(summary, seats, LobbyContents.SettingsOf(match), true, false)
         {
+            BattlesPicked = settings.BattlesPicked,
             FindMap = id => string.Equals(id, summary.Id, StringComparison.Ordinal) ? summary : null,
         };
         var plan = new HostedMatchPlan(id => PackFolders.Load(options, id), match, settings.Seed, options.MatchesFolder)

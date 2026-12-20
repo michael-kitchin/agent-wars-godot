@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Maps;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Seats;
@@ -93,6 +94,7 @@ public static class HostedLobbies
         var content = new LobbyContent(request.Map, seats, LobbyContents.SettingsOf(request.Settings), false, false)
         {
             FindMap = request.FindMap,
+            BattlesPicked = request.Settings.Battles.WithHumans != HumanBattles.HumanAgainstAi,
         };
         var plan = new HostedMatchPlan(request.LoadMap, request.Settings, request.Seed, request.MatchesFolder)
         {

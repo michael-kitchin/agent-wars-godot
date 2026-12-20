@@ -145,7 +145,6 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 ### Missing or Different
 
 - **No way to give a seat to the AI in the lobby of a saved match.** The seat's kind is fixed there, and an open human seat blocks the start. The load dialog offers the choice, so the host loads the file again. The host accepts the request already ([../multiplayer-v1.md](../multiplayer-v1.md), Not Built Yet).
-- **Battles offered always starts at human against AI only.** It should start at every battle when all seats are human, as the user decided. The note under the options says the right default, so it does not match the row until this is built.
 - **No ping on a seat row.** The host measures the round trip during a match, and the Players tab shows it.
 - **No chat lines for people who join.** The seat table shows who sits where.
 - **A stand-in commander row,** which the board was drawn without.

@@ -14,7 +14,11 @@ namespace AgentWars.Host.Lobby;
 /// <param name="Seats">The seats that play, in their new order.</param>
 /// <param name="Settings">The options.</param>
 /// <param name="Loaded">Whether the match is a saved one.</param>
-internal sealed record LobbyStart(string MapId, ImmutableArray<LobbyStartSeat> Seats, LobbySettings Settings, bool Loaded);
+internal sealed record LobbyStart(string MapId, ImmutableArray<LobbyStartSeat> Seats, LobbySettings Settings, bool Loaded)
+{
+    /// <summary>Whether the host chose the human battles option, so that the next lobby keeps the value as it is.</summary>
+    public bool BattlesPicked { get; init; }
+}
 
 /// <summary>One seat of a checked start.</summary>
 /// <remarks>

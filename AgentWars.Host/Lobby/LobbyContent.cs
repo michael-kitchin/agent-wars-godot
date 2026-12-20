@@ -27,6 +27,15 @@ internal sealed record LobbyContent(MapSummary Map, ImmutableArray<LobbySeatSpec
     /// </remarks>
     public string HostName { get; init; } = "Host";
 
+    /// <summary>Whether the options already hold a human battles value that somebody chose.</summary>
+    /// <remarks>
+    /// <para>Purpose: Until a value is chosen, the lobby sets the option from the seats: every battle when all seats are human, otherwise battles against AI only.</para>
+    /// <para>When to use: Set when the opener knows the value was chosen, such as a settings file that names it.</para>
+    /// <para>Expected outcome: False leaves the option to the seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool BattlesPicked { get; init; }
+
     /// <summary>The seat that the host player's own client takes when it attaches, or null for none.</summary>
     /// <remarks>
     /// <para>Purpose: The lobby of another match seats the host player where they sat in the match before.</para>

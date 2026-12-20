@@ -80,6 +80,9 @@ public sealed record DedicatedSettings
     /// <summary>The battle options.</summary>
     public BattleSettings Battles { get; init; } = BattleSettings.Off;
 
+    /// <summary>Whether the file names the battles with humans, so that the lobby keeps the value and does not follow the seats.</summary>
+    public bool BattlesPicked { get; init; }
+
     /// <summary>The options for several humans.</summary>
     public HumanSettings Humans { get; init; } = HumanSettings.Default;
 
@@ -450,6 +453,7 @@ public sealed record DedicatedSettings
             StandIn = standIn,
             Diplomacy = Checked("agreements", () => DiplomacyOptions.Parse(values)),
             Battles = battles,
+            BattlesPicked = values.ContainsKey("--battles"),
             Humans = Checked("turn-timer", () => HumanOptions.Parse(values)),
             SightCues = Checked("sight-cues", () => SwitchOption.Parse(values, "--sight-cues", true)),
             FullDetail = Checked("full-detail", () => SwitchOption.Parse(values, "--full-detail", false)),

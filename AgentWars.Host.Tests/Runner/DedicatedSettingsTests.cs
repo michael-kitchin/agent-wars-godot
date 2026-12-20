@@ -53,6 +53,18 @@ public sealed class DedicatedSettingsTests
         Assert.Null(settings.Seats[1].Commander.Model);
     }
 
+    /// <summary>A file that names the battles with humans keeps the value, and one that leaves it out lets the seats decide.</summary>
+    [Fact]
+    public void OnlyANamedBattlesValueIsPicked()
+    {
+        const string seats = """{ "kind": "human" }, { "kind": "human" }""";
+
+        Assert.False(DedicatedSettings.Parse(File(seats), false, NoEnvironment).BattlesPicked);
+        DedicatedSettings named = DedicatedSettings.Parse(File(seats, """ "battles": "off", """), false, NoEnvironment);
+        Assert.True(named.BattlesPicked);
+        Assert.Equal(AgentWars.Core.Battles.HumanBattles.Off, named.Battles.WithHumans);
+    }
+
     /// <summary>Each mistake is refused with its place and with no value.</summary>
     [Theory]
     [InlineData("{ not json", "not valid JSON, near line 1")]

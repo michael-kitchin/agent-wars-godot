@@ -79,7 +79,7 @@ public static class HumanOptionTexts
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="allSeatsHuman">Whether every open seat is a human seat.</param>
-    public static HumanBattles DefaultBattles(bool allSeatsHuman) => allSeatsHuman ? HumanBattles.Every : HumanBattles.HumanAgainstAi;
+    public static HumanBattles DefaultBattles(bool allSeatsHuman) => HumanBattleDefault.For(allSeatsHuman);
 
     /// <summary>The label of a turn timer choice.</summary>
     /// <remarks>

@@ -435,7 +435,7 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
             return new RequestRejected(RejectionReason.NeedsConfirmation, $"Seats {string.Join(", ", check.EmptySeats)} have no player and {(_table.Loaded ? "will follow their standing orders" : "will be left out")}.");
         }
 
-        _start = LobbyStartCheck.Build(views, _table.Map.Id, _table.Settings, _table.Loaded);
+        _start = LobbyStartCheck.Build(views, _table.Map.Id, _table.Settings, _table.Loaded) with { BattlesPicked = _table.BattlesPicked };
         return null;
     }
 

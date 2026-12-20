@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Connections;
@@ -62,8 +63,23 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
     /// <summary>The map that the match is played on.</summary>
     public MapSummary Map { get; private set; } = content.Map;
 
+    /// <summary>The options as the host last sent them, before the battles default is applied.</summary>
+    private LobbySettings _settings = content.Settings;
+
+    /// <summary>Whether the host chose the human battles option, so that the seats no longer change it.</summary>
+    private bool _battlesPicked = content.BattlesPicked || content.Loaded;
+
+    /// <summary>Whether the host chose the human battles option.</summary>
+    public bool BattlesPicked => _battlesPicked;
+
     /// <summary>The options of the match.</summary>
-    public LobbySettings Settings { get; private set; } = content.Settings;
+    /// <remarks>
+    /// <para>Purpose: The human battles option follows the seats until the host picks a value: every battle when no AI seat plays, otherwise battles against AI only.</para>
+    /// <para>When to use: Whenever the options are shown or the match starts.</para>
+    /// <para>Expected outcome: The host's options, with the default of the battles option while nobody picked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbySettings Settings => _battlesPicked ? _settings : _settings with { Battles = HumanBattleDefault.For(_rows.All(row => row.Kind != LobbySeatKind.Ai)) };
 
     /// <summary>The name of the host player's own client.</summary>
     public string HostName { get; private set; } = content.HostName;
@@ -361,7 +377,8 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
             return new RequestRejected(RejectionReason.InvalidOptions, "Those options are not offered.");
         }
 
-        Settings = settings;
+        _battlesPicked |= settings.Battles != Settings.Battles;
+        _settings = settings;
         return null;
     }
 

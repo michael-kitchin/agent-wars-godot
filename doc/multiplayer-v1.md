@@ -25,7 +25,6 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 
 ### Not Built Yet
 
-- **The default for battles in an all-human match.** Every battle should then be offered by default, as decided (see Tactical Battles). The lobby always starts at human against AI only, and a dedicated host at off, until somebody sets the option.
 - **Handing a seat to the AI in the lobby of a saved match.** The host accepts the change, but the lobby screen has no control for it. Choose Play as AI in the load dialog instead. No screen sends the request that hands over a vacant seat while a loaded match waits (`handSeatToAi`) either.
 - **Changing commanders during a hosted match.** The host player's Command tab shows the same read-only cards as a guest's. Commanders are set in the lobby.
 - **Changing the battle options during a match** from the client. The host accepts them (`changeOptions`), and the lobby sets them before the start.
@@ -564,7 +563,7 @@ A match option of the host decides it (`human_battles`):
 | Human against AI | Battles between a human and an AI side or Neutral | Contacts between humans resolve with strategic dice |
 | Every battle | Every battle that involves a human | Long waits in large matches |
 
-**Decided (December 11, 2026):** human against AI is the default when the match has an AI seat. **Decided (December 12, 2026):** every battle is the default when all seats are human, because the other default would leave such a match with almost no battles. The second default is not built yet (see Not Built Yet).
+**Decided (December 11, 2026):** human against AI is the default when the match has an AI seat. **Decided (December 12, 2026):** every battle is the default when all seats are human, because the other default would leave such a match with almost no battles. Both are built: the lobby sets the option from its seats, so an all-human lobby offers every battle and a seat given to an AI brings back battles against AI only, until the host picks a value, which then stays. A dedicated host's file that names `battles` has picked it, and one that leaves it out follows the seats. The console's `--battles` and solo play keep their own defaults.
 
 The option does not change by itself during a match, even if a dropped player's seat is handed to an AI. **Decided (December 16, 2026), replacing the earlier rule that it stays fixed:** the host seat may change it during a match with `changeOptions`, as it changes the other battle options.
 
