@@ -1,18 +1,23 @@
 # Core Parity Gate Evidence
 
-This document holds the evidence for the core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). The gate has six criteria. Each one names the tests or runs that prove it, and its latest result. The document stays **Open** until every criterion has its evidence and the user has agreed that the gate is passed.
+This document holds the evidence for the core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). The gate has six criteria. Each one names the tests or runs that prove it, and its latest result. The gate is **Passed**: see Status.
 
 ## Status
 
-**Open.** Criteria that still lack evidence:
+**Passed** on December 19, 2026, on top of commit `483d53e`, by the user's decision. Every one of the six criteria has its evidence below, the run with a real model included, and every row of Known Mismatches has a reason. From this date the C# engine is first authority on rules and mechanics, as [README.md](README.md) says. Until this date the reference at tag `v3.10.3` was.
 
-| Criterion | What is missing |
+| Criterion | Evidence |
 |---|---|
-| 3. AI-only matches | Nothing. The run with a real model is recorded below, and the gate waits for the user to look at its result |
-| 4. Save, load and finish | A message draft written during planning is not compared, because an AI prompt could differ from it by design |
-| 5. All-human matches | Nothing. The matrix and `ManySeatRunTests` hold the evidence |
-| 6. Hidden state over sockets | The rows for facts about a known unit, turn playback, battle messages and statistics, a match with a model-led seat, and the battle, build queue, hire, standing order and memory cases of the comparison of two runs that differ only in hidden facts |
+| 1. Recorded turns and exported results | The golden suites over `reference/` and `WholeRecordingTests` over both private recordings, with the mismatches listed under Known Mismatches |
+| 2. H3 against h3-js | The golden set, 40 of 40 |
+| 3. AI-only matches | The matrix of 50 matches, `ManySeatRunTests`, and the run of seven matches with a real model, which is recorded below |
+| 4. Save, load and finish | Every comparison from a saved point, with the model-led and battle runs. A message draft written during planning is not compared, because an AI prompt could differ from it by design |
+| 5. All-human matches | The matrix of ten matches, and `ManySeatRunTests` |
+| 6. Hidden state over sockets | The checks with real play, the extra rules, and the two runs that differ only in hidden facts, in process and over sockets, with the views that the pair comparison cannot pair read alone |
 
+**What has run, and what has not.** The evidence is the targeted checks that each criterion's latest result names. The reviews of the branch and the full test suites of the solution, the `TwoProcess` tests included, had not run when the gate was declared, and the gate does not say that they passed. A later stage runs them.
+
+**What to run again after the network work merges** is in What to Run Again. The branch that merges second runs those checks and records the result there.
 ## Criteria
 
 ### 1. Recorded Turns and Exported Results
@@ -37,7 +42,7 @@ This document holds the evidence for the core parity gate (G3 in [devleopment-pl
 
 **Read as:** the console runner completes AI-only matches on the global map and on at least five regional maps with two to four sides, and with five and six sides on the global map and on one region that allows six. Scripted commanders finish all of them first. The final run uses a real, inexpensive model after the user's go-ahead.
 
-**Proven by:** `MatchRunnerTests.LocalModePlaysTenTurns`, `HostSessionSeatListTests`, `ModelMatchTests` and `ManySidesSessionTests`. The matrix itself, and the run with a real model, are still to come.
+**Proven by:** `MatchRunnerTests.LocalModePlaysTenTurns`, `HostSessionSeatListTests`, `ModelMatchTests` and `ManySidesSessionTests`, the matrix `python -m tools.play_matrix ai`, `ManySeatRunTests`, and the run with a real model below.
 
 **Latest result:** `python -m tools.play_matrix ai` on December 19, 2026 at commit `26cfb75`: 50 runs, 50 passed, 0 failed, 80 tactical battles fought. Every run played 20 turns with scripted commanders, `--ai-only-battles random`, seeds 1 and 2, with no model option and no key in the environment, and ended with a file that holds the next turn's open state and no consultation record. The global map ran with two to six seats, and Western Europe, the Caribbean, Eastern Asia, Southern Africa and Western Asia North with two to four. Southern Europe, which takes six, ran with two to six. A match that ends by a victory rule is played by `ManySeatRunTests.AMatchEndsByItsVictoryRule`. The run with a real model is recorded below.
 
@@ -136,13 +141,13 @@ Played on December 19, 2026 at commit `05d9071` (the program was copied to a scr
 
 **Whom a load asks:** the match file keeps what decides whom to consult, in the key `consult_basis`: the facts of the last turn (who marched, fought or was seen) for each led seat, and the led parties that the open battle's next beat leaves alone. A load therefore asks exactly the seats and parties that the uninterrupted match asks, and the comparison loads every stored state, also those of a turn or a beat where a seat or party was skipped (`ResumedModelMatchTests`). `LoadedConsultBasisTests` loads such a state with planning off, presses Start, and counts the models asked, with the key and without it. A seat that changes hands at a load is asked, and a file without the key asks every led seat.
 
-**Latest result:** the tests of the kept plans passed on December 18, 2026. The comparisons above passed on December 19, 2026 (`ResumedModelMatchTests`, `ResumedBattleTests`, `ResumedMatchTests`, `LoadedModelMatchTests`, `FullDetailTests`: 22 tests).
+**Latest result:** the tests of the kept plans passed on December 18, 2026. The comparisons above passed on December 19, 2026 (`ResumedModelMatchTests`, `ResumedBattleTests`, `ResumedMatchTests`, `LoadedModelMatchTests`, `FullDetailTests`: 22 tests). On December 19, 2026 at commit `f5f7b92` the 72 tests of the `Saving` namespace passed, and `ADraftWrittenDuringPlanningResumes` and `ADraftWrittenAfterTheLedSeatsPlannedResumes` passed in 10 rounds of five test programs side by side (50 of 50).
 
 ### 5. All-Human Matches
 
 **Read as:** matches finish with every number of scripted players from two to six, on the global map and on one region that allows six, with no key and no model call.
 
-**Proven by:** `LocalModePlaysTenTurns("hh")` and `ModelMatchTests.AMatchOfHumansOnlyMakesNoRequestEvenWithAKey`, on one map with two seats so far.
+**Proven by:** `LocalModePlaysTenTurns("hh")` and `ModelMatchTests.AMatchOfHumansOnlyMakesNoRequestEvenWithAKey`, the matrix `python -m tools.play_matrix humans` and `ManySeatRunTests`.
 
 **Latest result:** `python -m tools.play_matrix humans` on December 19, 2026 at commit `26cfb75`: 10 runs, 10 passed, 0 failed. Every run played 10 turns with scripted human players on the global map and on Southern Europe with two to six seats, with no key and no model call. `ManySeatRunTests` plays the same with a server that must receive no request.
 
@@ -155,7 +160,7 @@ Played on December 19, 2026 at commit `05d9071` (the program was copied to a scr
 
 **Read as:** with the real game state, a three-seat match runs over the socket transport and no client receives another seat's hidden state.
 
-**Proven by:** `NoClientReceivesAnotherSeatsUnitsOverSockets` and, in process, `NoClientReceivesAWordItMayNotRead`. Both are weaker than the criterion, and the stronger checks are still to come.
+**Proven by:** `NoClientReceivesAnotherSeatsUnitsOverSockets` and, in process, `NoClientReceivesAWordItMayNotRead`, which are weaker than the criterion, and the checks below, which are the criterion's own.
 
 **Checks with real play:** `HiddenStatePlayTests` plays three human seats on Western Europe for eight turns with real orders, a battle between two seats, build queues, hires, a standing order and a direct message from each seat to another, with fog on and off, in process and over sockets (through `ITestTopology`). `HiddenStateCheck` reads every message that each client received as encoded text, without cutting sections out, and takes the allowed unit IDs from the host's own stored states (the seat's intel and the losses of its reports). It finds the ID of another seat's unit that the seat may not know, the credits of another human (each seat starts with an amount that no other has, and every later value is followed through the states), and a direct message that a third seat received. Every message before the whole history of the numbers is sent again at the end counts. `HiddenStateCheck.PublicFields` lists the fields of `SeatSummary` and `SeatCityCount` that go to every client, and a reflection test fails with the exact edit when a field is added. Each of the three rules has a test with a made-up message that breaks it.
 
@@ -169,9 +174,9 @@ Played on December 19, 2026 at commit `05d9071` (the program was copied to a scr
 
 **Not covered by the comparison:** a hire order and a build queue with units of seat 3 are not changed, because they would put a new unit on the map at resolution and shift what the other seats see for a legitimate reason. Their facts are covered by the rules above.
 
-**Open in the comparison:** the battle cases (a battle between seats 1 and 2, and seat 3 as a party giving other orders for the same beat), the build queue, hire order, standing order and memory of seat 3, are not changed or compared yet.
+**Open in the comparison:** the build queue and the hire order of seat 3 are not changed (see above). The battle cases, the standing order of seat 3 with fog on and its memory are.
 
-**Latest result:** `HiddenStatePlayTests` and `HiddenStateDifferenceTests` passed on December 19, 2026 (eleven tests, about 35 seconds together).
+**Latest result:** `HiddenStatePlayTests`, `HiddenStateDifferenceTests`, `HiddenStateBattleDifferenceTests` and `HiddenStateRecordTests` passed on December 19, 2026 (the last three, with the check of unpaired views, 13 tests in 5 seconds), and the first two ran together in about 35 seconds earlier that day.
 
 ## Known Mismatches
 
@@ -232,4 +237,4 @@ Whichever branch merges second, this one or the network play work, runs these ag
 | `python -m tools.play_matrix humans` and `ai` | Code that reads a seat's kind has changed |
 | The `BattleMatch` tests, `ExportedAiTurnTests` and `ConsultationReplayTests` | The same, in the rules and prompts |
 
-The gate may be declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop.
+The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop.

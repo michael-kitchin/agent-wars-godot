@@ -22,9 +22,9 @@ The stated needs this document addresses, carried over from version 3:
 
 ### Authority
 
-Until the port passes its core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)), **the reference engine at tag `v3.10.3` is first authority.** Every code symbol and `src/` path in the sections below names a symbol in the reference repository ([michael-kitchin/agent-wars at v3.10.3](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3)). When this document and that code disagree, the code is right and this document gets fixed.
+The port passed its core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)) on December 19, 2026, with the evidence in [parity-gate.md](parity-gate.md). Until then **the reference engine at tag `v3.10.3` was first authority.** Every code symbol and `src/` path in the sections below that has not been replaced yet names a symbol in the reference repository ([michael-kitchin/agent-wars at v3.10.3](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3)). When this document and that code disagree, the code is right and this document gets fixed.
 
-After the gate, the C# engine becomes first authority. As each rule is ported, replace its reference symbols with the C# symbols that implement it, so the next reader can check the number against this repository.
+Since the gate, **the C# engine is first authority.** When this document and the engine disagree, the engine is right and this document gets fixed. A rule may now change on purpose, in its own change with its tests, except the reference bugs that the port copies on purpose: they stay until G8.2 (see **Reference Bugs Kept Until the End of the Port**). When you touch a rule, replace its reference symbols with the C# symbols that implement it, so the next reader can check the number against this repository.
 
 Links to other reference documents point at the reference repository at the same tag. As this repository grows its own copies of those documents, repoint the links.
 

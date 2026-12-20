@@ -387,7 +387,7 @@ The raw data behind the packs is kept on the owner's machine in `F:\Data`, outsi
 - The committed packs must be enough to build, test and play. A fresh clone and the automatic checks never need this folder.
 - GMTED2010 has no heights between 56°S and 70°S, so land there reads as sea level and makes a cliff of about 2,000 m at 70°S. The elevation packs fill that land from its neighbors and the hillshade does not ([tools/basemap_pipeline](../tools/basemap_pipeline/README.md), The Antarctica Gap).
 - A finer output grid than the source adds file size, not detail. GMTED2010 supports about zoom 9, and land cover stops near 1 km.
-- Data the rules read, such as terrain classes and weather, must stay as the reference generated it until the core passes its parity gate. Data that only the client draws may be regenerated at any time.
+- Data the rules read, such as terrain classes and weather, stayed as the reference generated it until the core passed its parity gate on December 19, 2026. Changing it is allowed now, on purpose and in its own change, with the tests that read it. Data that only the client draws may be regenerated at any time.
 - Some files in the folder must not be used. [licensing-and-data-v1.md](licensing-and-data-v1.md) names them.
 
 ---

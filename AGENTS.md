@@ -34,14 +34,14 @@ The reference is the Electron game at tag `v3.10.3` of [michael-kitchin/agent-wa
 
 Golden data exported from the reference is in `reference/`, including its loaded maps and starting positions, the strategic rules exported from the running reference, and extracts of two recorded matches. [reference/README.md](reference/README.md) describes the formats.
 
-The reference is read-only from here. Never edit it as part of work in this repository.
+The reference is read-only from here. Never edit it as part of work in this repository. It was first authority on rules and mechanics until the core passed its parity gate on December 19, 2026, and the C# engine is now ([doc/parity-gate.md](doc/parity-gate.md)). It stays the target that parity checks and recordings compare with.
 
 The raw data behind the map packs is on the owner's machine in `F:\Data`. When a task needs a different resolution or mix of fields, look there before you download or approximate anything. Read **Raw Source Data** in [doc/architecture-v1.md](doc/architecture-v1.md) first: the folder is read-only, builds and tests must not depend on it, and some of it must not be used.
 
 When you port behavior:
 
 - Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
-- Keep the behavior the same. The exceptions are the changes for several humans that [doc/multiplayer-v1.md](doc/multiplayer-v1.md) lists. Other rule changes and prompt changes wait until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md)).
+- Keep the behavior the same as the reference's. The core passed its parity gate on December 19, 2026 ([doc/parity-gate.md](doc/parity-gate.md)), so a rule change or a prompt change is allowed now, on purpose, each in its own change with its documents and tests. The bugs copied from the reference still wait for G8.2, below.
 - For a screen or a map mark, take layout, icons, colors, type and wording from the reference's code (`src/renderer` and `static/`), and compare the result with the Electron game side by side.
 - Copy a bug you find in the reference instead of fixing it, and add it to **Reference Bugs Kept Until the End of the Port** in [doc/combat-rules-v4.md](doc/combat-rules-v4.md). Milestone G8.2 fixes them all.
 - Draw every random number through the host's random number interface, in the same order as the reference. Never use `Random.Shared` or Godot's random functions for game outcomes.
@@ -327,7 +327,7 @@ A design note or execution plan in `.spec` does not by itself call for a `doc/` 
 
 Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In short:
 
-- **Mechanics:** the reference code at `v3.10.3` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
+- **Mechanics:** the C# engine wins. The core passed its parity gate on December 19, 2026, and until then the reference code at `v3.10.3` won. Either way, the document gets fixed.
 - **Architecture:** once code exists, the code wins over the architecture document, except on the design rules above. Code that breaks one of those is a bug.
 - **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document. The documents themselves follow the reference: one that departs from it without a reason under Known Deviations is wrong, so fix the document and the code.
 - **Naming:** when an identifier disagrees with rule 14, fix the identifier.
@@ -336,7 +336,7 @@ Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In 
 
 - Every maintained document that describes a behavior, number, name, file path, or symbol you changed. Search `doc/` for the old value, symbol, and path.
 - Status lines that say nothing is built yet, in `doc/`, `README.md`, and this file, when your change makes them wrong.
-- References to TypeScript symbols in a mechanics document, when the C# symbol replaces them after parity.
+- References to TypeScript symbols in a mechanics document, when the C# symbol replaces them, now that the core has passed its parity gate.
 - The requirement text in the affected UX document when user-visible behavior changes. Where the spec is silent or ambiguous, add an Open Question instead of guessing a requirement.
 - `THIRD-PARTY-NOTICES.md` when you add, remove, or upgrade a NuGet package that ships, a vendored file, or a dataset behind generated data that ships. Create the file with the first such dependency, following [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). A new dataset or vendored file also needs an entry in the notices check (`AgentWars.Guardrails.Tests/Notices`), and `dotnet test AgentWars.Guardrails.Tests` fails when a shipped package has no section. Leave `LICENSE` as the unmodified MIT text.
 
