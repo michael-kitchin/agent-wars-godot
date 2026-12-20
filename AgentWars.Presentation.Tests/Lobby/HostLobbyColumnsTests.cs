@@ -33,9 +33,21 @@ public sealed class HostLobbyColumnsTests
         NetworkLobbyColumns columns = NetworkLobbyColumns.For(width);
 
         Assert.True(columns.Total <= width);
-        Assert.InRange(columns.Middle, 500f, 760f);
-        Assert.InRange(columns.Left, 440f, 470f);
-        Assert.InRange(columns.Right, 260f, 400f);
+        Assert.InRange(columns.Middle, 500f, NetworkLobbyColumns.MiddleCap);
+        Assert.InRange(columns.Left, 440f, 520f);
+        Assert.InRange(columns.Right, 240f, 420f);
+    }
+
+    /// <summary>A 1,920 wide window is filled, and only a window that is narrow folds the commander under the name.</summary>
+    [Fact]
+    public void AWideWindowIsFilledAndANarrowOneFoldsTheSeatTable()
+    {
+        NetworkLobbyColumns wide = NetworkLobbyColumns.For(1920);
+        NetworkLobbyColumns narrow = NetworkLobbyColumns.For(1280);
+
+        Assert.True(wide.Total >= 1920f - 1f);
+        Assert.False(wide.CompactSeats);
+        Assert.True(narrow.CompactSeats);
     }
 
     /// <summary>A window that is too narrow narrows the middle first, and never below its floor.</summary>

@@ -21,6 +21,9 @@ internal sealed class NetworkSeatTable
     /// <summary>The card.</summary>
     private readonly NetworkCard _card = new("Seats", "SeatsCard");
 
+    /// <summary>Holds the table's heading line, which follows the columns the rows have.</summary>
+    private readonly VBoxContainer _heading = new() { Name = "SeatHeadingHolder" };
+
     /// <summary>The seat rows.</summary>
     private readonly VBoxContainer _rows = new() { Name = "Seats" };
 
@@ -159,6 +162,15 @@ internal sealed class NetworkSeatTable
     /// </remarks>
     public Control Root => _card;
 
+    /// <summary>Whether the commander sits under the player's name, because the table is narrow.</summary>
+    /// <remarks>
+    /// <para>Purpose: At about 1,280 wide the five columns and the buttons do not fit.</para>
+    /// <para>When to use: Set by the screen each time its size changes.</para>
+    /// <para>Expected outcome: The rows are drawn again at the next <see cref="Show"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Compact { get; set; }
+
     /// <summary>The Game Options pop-over and the commander pop-over need the seat table's commander buttons, so the screen gives it a way to make one.</summary>
     /// <remarks>
     /// <para>Purpose: The commander button of an AI seat belongs to the solo screen's commander parts.</para>
@@ -178,7 +190,7 @@ internal sealed class NetworkSeatTable
     public NetworkSeatTable()
     {
         VBoxContainer body = _card.Body;
-        body.AddChild(NetworkLobbyRows.Heading());
+        body.AddChild(_heading);
         body.AddChild(LobbyParts.Rule());
         var scroll = new ScrollContainer { Name = "SeatScroll", SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         var inner = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -230,7 +242,7 @@ internal sealed class NetworkSeatTable
     public void Show(HostLobbyView view, LobbyInput input, ImmutableArray<HomeSummary> homes)
     {
         _card.Aside.Text = view.SeatsHeader;
-        string signature = string.Join('|', view.Rows.Select(row => row.ToString())) + string.Join('|', input.Seats.Select(seat => seat.ToString())) + homes.Length + input.YourSeat;
+        string signature = string.Join('|', view.Rows.Select(row => row.ToString())) + string.Join('|', input.Seats.Select(seat => seat.ToString())) + homes.Length + input.YourSeat + (Compact ? "|compact" : string.Empty);
         if (!string.Equals(signature, _signature, StringComparison.Ordinal))
         {
             _signature = signature;
@@ -289,6 +301,9 @@ internal sealed class NetworkSeatTable
     private void Rebuild(HostLobbyView view, LobbyInput input, ImmutableArray<HomeSummary> homes)
     {
         Clear(_rows);
+        Clear(_heading);
+        bool hasActions = view.Rows.Any(row => !row.Closed && (row.Controls.CanTake || row.Controls.CanLeave || row.Controls.CanRelease || row.Controls.CanRemove));
+        _heading.AddChild(NetworkLobbyRows.Heading(Compact, hasActions));
         var actions = new LobbyRowActions(
             seat => TakeSeatRequested?.Invoke(seat),
             () => LeaveSeatRequested?.Invoke(),
@@ -305,7 +320,7 @@ internal sealed class NetworkSeatTable
             ImmutableArray<HomeChoice> choices = row.Controls.CanPickHome ? LobbyHomeChoices.For(input, view, row.Number, homes) : [];
             ImmutableArray<SeatKindChoice> kinds = row.Controls.CanChangeKind && seat is not null ? HostSeatKindChoices.Items(seat.Kind, input.Loaded) : [];
             Control? commander = row.Controls.CanSetCommander ? CommanderButton?.Invoke(row.Number - 1) : null;
-            _rows.AddChild(NetworkLobbyRows.Row(row, new SeatRowParts(choices, seat?.HomeId, kinds, commander), actions));
+            _rows.AddChild(NetworkLobbyRows.Row(row, new SeatRowParts(choices, seat?.HomeId, kinds, commander) { Compact = Compact, HasActions = hasActions }, actions));
             mine = row.Controls.CanRename ? row : mine;
         }
 

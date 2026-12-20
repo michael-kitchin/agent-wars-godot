@@ -44,15 +44,14 @@ internal sealed partial class NetworkCard : PanelContainer
             _title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
             var left = new MarginContainer();
             left.AddThemeConstantOverride("margin_left", 16);
-            left.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             left.AddChild(_title);
             bar.AddChild(left);
+            bar.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
             var right = new MarginContainer();
             right.AddThemeConstantOverride("margin_right", 16);
             Aside.AddThemeFontSizeOverride("font_size", 12);
             Aside.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
             Aside.VerticalAlignment = VerticalAlignment.Center;
-            Aside.ClipText = true;
             right.AddChild(Aside);
             bar.AddChild(right);
             outer.AddChild(bar);
@@ -79,7 +78,7 @@ internal sealed partial class NetworkCard : PanelContainer
     /// <remarks>
     /// <para>Purpose: Says "4 of 4 filled" and the like.</para>
     /// <para>When to use: Set its Text.</para>
-    /// <para>Expected outcome: Muted small text, clipped when the card is narrow.</para>
+    /// <para>Expected outcome: Muted small text that keeps its whole width, so that it never shows as a stray dot.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public Label Aside { get; } = new();

@@ -37,7 +37,14 @@ internal sealed record LobbyRowActions(Action<int> Take, Action Leave, Action<in
 /// <param name="CurrentHome">The seat's home id, or null.</param>
 /// <param name="Kinds">What the seat's kind drop-down offers, or empty when the kind is fixed.</param>
 /// <param name="CommanderButton">The button that opens the commander pop-over, or null.</param>
-internal sealed record SeatRowParts(ImmutableArray<HomeChoice> Homes, string? CurrentHome, ImmutableArray<SeatKindChoice> Kinds, Control? CommanderButton);
+internal sealed record SeatRowParts(ImmutableArray<HomeChoice> Homes, string? CurrentHome, ImmutableArray<SeatKindChoice> Kinds, Control? CommanderButton)
+{
+    /// <summary>Whether the table is narrow, so the commander sits under the player's name and has no column.</summary>
+    public bool Compact { get; init; }
+
+    /// <summary>Whether the table has a column for the row's own buttons.</summary>
+    public bool HasActions { get; init; }
+}
 
 /// <summary>Builds the lines of the multiplayer lobby's seat table.</summary>
 /// <remarks>
@@ -49,25 +56,35 @@ internal sealed record SeatRowParts(ImmutableArray<HomeChoice> Homes, string? Cu
 internal static class NetworkLobbyRows
 {
     /// <summary>The narrowest and the stretch of each column: Player, Seat, Home region, Commander and Status.</summary>
-    private static readonly (float Min, float Ratio)[] Columns = [(76f, 2.2f), (64f, 1.6f), (92f, 2f), (84f, 2.2f), (56f, 1.3f)];
+    private static readonly (float Min, float Ratio)[] Columns = [(104f, 2.2f), (100f, 1.6f), (104f, 2.6f), (88f, 2f), (96f, 1.5f)];
 
     /// <summary>The width of the column of the row's own buttons.</summary>
-    private const float ActionWidth = 72f;
+    private const float ActionWidth = 76f;
+
+    /// <summary>The index of the commander's column.</summary>
+    private const int CommanderColumn = 3;
 
     /// <summary>Builds the heading line of the table.</summary>
     /// <remarks>
     /// <para>Purpose: Names the columns in small capitals, on the same widths as the rows.</para>
     /// <para>When to use: Once, when the table is built.</para>
-    /// <para>Expected outcome: A line of five labels and a spacer for the buttons.</para>
+    /// <para>Expected outcome: A line of five labels, or four when the table is compact, and a spacer for the buttons when there are any.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static Control Heading()
+    /// <param name="compact">Whether the commander has no column of its own.</param>
+    /// <param name="hasActions">Whether the rows have buttons of their own.</param>
+    public static Control Heading(bool compact, bool hasActions)
     {
         var line = new HBoxContainer { Name = "SeatHeading" };
         line.AddThemeConstantOverride("separation", 4);
         string[] names = ["Player", "Seat", "Home region", "Commander", "Status"];
         for (int index = 0; index < names.Length; index++)
         {
+            if (compact && index == CommanderColumn)
+            {
+                continue;
+            }
+
             Label caps = NetworkFields.Caps(names[index]);
             Place(caps, index);
             if (index == 0)
@@ -78,7 +95,11 @@ internal static class NetworkLobbyRows
             line.AddChild(caps);
         }
 
-        line.AddChild(new Control { CustomMinimumSize = new Vector2(ActionWidth, 0f) });
+        if (hasActions)
+        {
+            line.AddChild(new Control { CustomMinimumSize = new Vector2(ActionWidth, 0f) });
+        }
+
         return line;
     }
 
@@ -94,7 +115,7 @@ internal static class NetworkLobbyRows
     /// <param name="actions">Where the row reports.</param>
     public static Control Row(LobbySeatRow row, SeatRowParts parts, LobbyRowActions actions)
     {
-        var line = new HBoxContainer { Name = "Seat" + row.Number, CustomMinimumSize = new Vector2(0f, 46f) };
+        var line = new HBoxContainer { Name = "Seat" + row.Number, CustomMinimumSize = new Vector2(0f, parts.Compact ? 62f : 46f) };
         line.AddThemeConstantOverride("separation", 4);
         var who = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         who.AddThemeConstantOverride("separation", 8);
@@ -106,25 +127,50 @@ internal static class NetworkLobbyRows
         }
 
         who.AddChild(player);
-        Place(who, 0);
-        who.CustomMinimumSize = new Vector2(Columns[0].Min + 28f, 0f);
-        line.AddChild(who);
+        Control commanderCell = parts.CommanderButton ?? Muted(row.Commander);
+        if (parts.Compact)
+        {
+            // The commander goes under the name, in a column of its own height.
+            var stack = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            stack.AddThemeConstantOverride("separation", 2);
+            stack.AddChild(who);
+            commanderCell.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            stack.AddChild(commanderCell);
+            Place(stack, 0);
+            stack.CustomMinimumSize = new Vector2(Columns[0].Min + 28f, 0f);
+            line.AddChild(stack);
+        }
+        else
+        {
+            Place(who, 0);
+            who.CustomMinimumSize = new Vector2(Columns[0].Min + 28f, 0f);
+            line.AddChild(who);
+        }
+
         line.AddChild(Place<Control>(parts.Kinds.IsDefaultOrEmpty || actions.Kind is null ? Plain(row.Seat) : Kinds(row, parts.Kinds, actions.Kind), 1));
         line.AddChild(Place<Control>(row.Controls.CanPickHome && !parts.Homes.IsDefaultOrEmpty ? Homes(row, parts.Homes, parts.CurrentHome, actions) : Plain(row.Home), 2));
-        line.AddChild(Place(parts.CommanderButton ?? Muted(row.Commander), 3));
+        if (!parts.Compact)
+        {
+            commanderCell.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            line.AddChild(Place(commanderCell, CommanderColumn));
+        }
+
         Label status = Small(row.Status, ToneColor(row.Tone));
-        status.AutowrapMode = TextServer.AutowrapMode.Off;
-        status.ClipText = true;
+        status.TooltipText = row.Status;
         status.VerticalAlignment = VerticalAlignment.Center;
         status.AddThemeFontSizeOverride("font_size", 14);
         line.AddChild(Place(status, 4));
-        var buttons = new VBoxContainer { CustomMinimumSize = new Vector2(ActionWidth, 0f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        buttons.AddThemeConstantOverride("separation", 4);
-        AddButton(buttons, "Take seat", row.Controls.CanTake, () => actions.Take(row.Number));
-        AddButton(buttons, "Leave seat", row.Controls.CanLeave, actions.Leave);
-        AddButton(buttons, "Release", row.Controls.CanRelease, () => actions.Release(row.Number));
-        AddButton(buttons, "Remove player", row.Controls.CanRemove, () => actions.Remove(row.Number));
-        line.AddChild(buttons);
+        if (parts.HasActions)
+        {
+            var buttons = new VBoxContainer { CustomMinimumSize = new Vector2(ActionWidth, 0f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            buttons.AddThemeConstantOverride("separation", 4);
+            AddButton(buttons, "Take seat", row.Controls.CanTake, () => actions.Take(row.Number));
+            AddButton(buttons, "Leave seat", row.Controls.CanLeave, actions.Leave);
+            AddButton(buttons, "Release", row.Controls.CanRelease, () => actions.Release(row.Number));
+            AddButton(buttons, "Remove player", row.Controls.CanRemove, () => actions.Remove(row.Number));
+            line.AddChild(buttons);
+        }
+
         var block = new VBoxContainer { Name = "SeatBlock" + row.Number };
         block.AddThemeConstantOverride("separation", 0);
         block.AddChild(line);

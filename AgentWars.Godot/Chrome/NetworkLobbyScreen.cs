@@ -487,6 +487,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         NetworkLobbyColumns widths = NetworkLobbyColumns.For(Size.X);
         _setup.Root.CustomMinimumSize = new Vector2(widths.Left, 0f);
         _seats.Root.CustomMinimumSize = new Vector2(widths.Middle, 0f);
+        _seats.Compact = widths.CompactSeats;
         _invite.Root.CustomMinimumSize = new Vector2(widths.Right, 0f);
         _columns.OffsetRight = widths.Total - NetworkLobbyColumns.Gap;
         _previewName.OffsetLeft = widths.Total;
