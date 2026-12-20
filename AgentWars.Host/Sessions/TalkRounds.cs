@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Talk;
 
@@ -24,6 +25,18 @@ internal sealed class TalkRounds(HostedMatch match, Func<SessionEvent, Task> pos
 
     /// <summary>The turn of the round that is open.</summary>
     private int _turn;
+
+    /// <summary>How many talks of the last round are still going on. Each round has a count of its own, so a late talk of an old round changes nothing.</summary>
+    private StrongBox<int> _talking = new(0);
+
+    /// <summary>How many talks of the last round have not ended, for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stop keeps the talks that had ended and drops the others, and only this count tells them apart from outside.</para>
+    /// <para>When to use: In tests only, from any thread.</para>
+    /// <para>Expected outcome: Zero before the first round and once every talk has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StillTalking => Volatile.Read(ref Volatile.Read(ref _talking).Value);
 
     /// <summary>Whether the round of talks of the turn is still open.</summary>
     /// <remarks>
@@ -72,7 +85,31 @@ internal sealed class TalkRounds(HostedMatch match, Func<SessionEvent, Task> pos
         _turn = turn;
         _openedAt = time.GetTimestamp();
         GameLog.Debug("Opening the round of talks of turn {0} with {1} seats", turn, talks.Length);
-        return RunAsync(turn, talks, stop);
+        var talking = new StrongBox<int>(talks.Length);
+        Volatile.Write(ref _talking, talking);
+        return RunAsync(turn, [.. talks.Select(job => job with { Run = token => CountedAsync(job, talking, token) })], stop);
+    }
+
+    /// <summary>Runs one talk and counts it as ended afterwards.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps <see cref="StillTalking"/>.</para>
+    /// <para>When to use: Around each talk of a round.</para>
+    /// <para>Expected outcome: The result of the talk.</para>
+    /// <para>Exceptions: Whatever the talk throws.</para>
+    /// </remarks>
+    /// <param name="job">The talk.</param>
+    /// <param name="talking">The count of the talk's round.</param>
+    /// <param name="token">Ends the talk.</param>
+    private static async Task<TalkResult> CountedAsync(TalkJob job, StrongBox<int> talking, CancellationToken token)
+    {
+        try
+        {
+            return await job.Run(token).ConfigureAwait(false);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref talking.Value);
+        }
     }
 
     /// <summary>Stores the results of a round that ended.</summary>

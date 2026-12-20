@@ -20,6 +20,24 @@ namespace AgentWars.Core.Tests.Battles.Beats;
 /// </remarks>
 public sealed class ExportedBeatAfterTests
 {
+    /// <summary>The number of exported beats that the port resolves, human and AI parties together.</summary>
+    /// <remarks>
+    /// <para>Purpose: The golden file is fixed, so the count is exact.</para>
+    /// <para>When to use: By <see cref="Run"/>.</para>
+    /// <para>Expected outcome: Fixed by the golden file.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int ExpectedBeats = 164;
+
+    /// <summary>The number of exported refusals.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each refused beat must be refused by the port too, and the golden file is fixed, so the count is exact.</para>
+    /// <para>When to use: By <see cref="Run"/>.</para>
+    /// <para>Expected outcome: 13.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int ExpectedRefusals = 13;
+
     /// <summary>Every unmatched fact found in the beats, as text.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a case collect all its differences before it fails.</para>
@@ -42,31 +60,50 @@ public sealed class ExportedBeatAfterTests
     private static Findings Run(Action<Context, List<string>> check)
     {
         int compared = 0;
+        int refusals = 0;
         List<string> differences = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
-            if (answer.GetProperty("edits").GetArrayLength() > 0 || answer.GetProperty("failure").ValueKind != JsonValueKind.Null || answer.GetProperty("battle").GetProperty("leadPartyId").ValueKind != JsonValueKind.Null)
-            {
-                continue;
-            }
-
+            bool twoAi = answer.GetProperty("battle").GetProperty("leadPartyId").ValueKind != JsonValueKind.Null;
+            bool exportedRefusal = answer.GetProperty("failure").ValueKind != JsonValueKind.Null;
             (GameMap map, MatchState opening) = CombatStates.Start(beat.Args[0], (uint)beat.Number(1));
             JsonElement before = answer.GetProperty("before");
             string[] names = [.. before.GetProperty("seats").EnumerateArray().Select(row => row[0].GetString() ?? string.Empty)];
             MatchState state = CombatStates.With(map, opening, before, names, before.GetProperty("control"), before.GetProperty("turn").GetInt32());
-            Battle battle = ExportedBattleSnapshots.WithOrigins(ExportedBattleSnapshots.Read(answer.GetProperty("battle"), opening, names), state, answer.GetProperty("battle"), map);
+            JsonElement exported = answer.GetProperty("battle");
+            Battle battle = ExportedBattleSnapshots.WithOrigins(ExportedBattleSnapshots.Read(exported, opening, names), state, exported, map);
+            if (twoAi)
+            {
+                // A battle between two AI parties carries its quiet streak and the match's beat limit, as the beat test of those battles sets them.
+                JsonElement limit = beat.Args[0].GetProperty("beatLimit");
+                battle = battle with { QuietBeatStreak = exported.GetProperty("quietBeatStreak").ValueKind == JsonValueKind.Null ? null : exported.GetProperty("quietBeatStreak").GetInt32() };
+                state = state with { Settings = state.Settings with { Battles = state.Settings.Battles with { BeatLimit = limit.ValueKind == JsonValueKind.Null ? null : limit.GetInt32() } } };
+            }
+
             state = ExportedBeatTests.WithStanding(state with { Seed = (uint)beat.Number(1), Battle = battle }, before, opening, names);
             JsonElement orders = answer.GetProperty("orders");
-            List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty("human")))];
+            List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty(twoAi ? "lead" : "human")))];
             if (battle.Parties.Opposing.Seat is { } seat)
             {
                 plans.Add((seat, ExportedBeatOrders.Read(orders.GetProperty("opposing"))));
             }
 
             BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, new SeededRandomSources());
+            if (exportedRefusal)
+            {
+                refusals++;
+                if (attempt.Failure is null)
+                {
+                    differences.Add($"{battle.Id}: the reference refused the beat, but the port resolved it");
+                }
+
+                continue;
+            }
+
             if (attempt.Result is not { } result)
             {
+                differences.Add($"{battle.Id}: the port refused '{attempt.Failure}', but the reference resolved the beat");
                 continue;
             }
 
@@ -74,7 +111,8 @@ public sealed class ExportedBeatAfterTests
             check(new Context(answer, map, opening, names, state, battle, attempt, result), differences);
         }
 
-        Assert.True(compared >= 100, "Too few beats were compared: " + compared);
+        Assert.Equal(ExpectedRefusals, refusals);
+        Assert.Equal(ExpectedBeats, compared);
         return new Findings(compared, differences);
     }
 
@@ -119,13 +157,28 @@ public sealed class ExportedBeatAfterTests
     /// <param name="label">What is compared.</param>
     /// <param name="wanted">The reference's rows.</param>
     /// <param name="got">The port's rows.</param>
-    private static void Same(List<string> differences, Context context, string label, IEnumerable<string> wanted, IEnumerable<string> got)
+    private static void Same(List<string> differences, Context context, string label, IEnumerable<string> wanted, IEnumerable<string> got) =>
+        Same(differences, context.Battle.Id.ToString(), label, wanted, got);
+
+    /// <summary>Reports what one fact of a beat is in each version, for a battle that is named by its ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the comparison itself, so that a test can prove that it fails.</para>
+    /// <para>When to use: By the overload above and by <see cref="AChangedFactIsReportedInEitherDirection"/>.</para>
+    /// <para>Expected outcome: A line in the differences when the lists differ in order or in a row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">Where a difference is noted.</param>
+    /// <param name="battleId">The battle's ID.</param>
+    /// <param name="label">What is compared.</param>
+    /// <param name="wanted">The reference's rows.</param>
+    /// <param name="got">The port's rows.</param>
+    private static void Same(List<string> differences, string battleId, string label, IEnumerable<string> wanted, IEnumerable<string> got)
     {
         string[] want = [.. wanted];
         string[] have = [.. got];
         if (!want.SequenceEqual(have))
         {
-            differences.Add($"{context.Battle.Id} {label}: want-only {string.Join(",", want.Except(have).Take(3))} got-only {string.Join(",", have.Except(want).Take(3))}");
+            differences.Add($"{battleId} {label}: want-only {string.Join(",", want.Except(have).Take(3))} got-only {string.Join(",", have.Except(want).Take(3))}; wanted {string.Join(",", want.Take(6))}; got {string.Join(",", have.Take(6))}");
         }
     }
 
@@ -214,6 +267,11 @@ public sealed class ExportedBeatAfterTests
             {
                 differences.Add($"{context.Battle.Id} infrastructure of {row.Key} differs");
             }
+
+            foreach (var row in got.Infrastructure.Where(row => !wanted.Infrastructure.TryGetValue(row.Key, out HexInfrastructure value) || value != row.Value))
+            {
+                differences.Add($"{context.Battle.Id} infrastructure of {row.Key} is only in the port");
+            }
         });
         Assert.True(found.Differences.Count == 0, $"{found.Differences.Count} of {found.Beats} beats differ. First: {string.Join(" | ", found.Differences.Take(5))}");
     }
@@ -257,5 +315,26 @@ public sealed class ExportedBeatAfterTests
             }
         });
         Assert.True(found.Differences.Count == 0, $"{found.Differences.Count} of {found.Beats} beats differ. First: {string.Join(" | ", found.Differences.Take(5))}");
+    }
+
+    /// <summary>A row that differs, that is missing, or that only the port has, is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the comparison can fail: a changed row, a row only the reference has, a row only the port has and a changed order each give a line.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One line for each changed list, none for equal lists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AChangedFactIsReportedInEitherDirection()
+    {
+        List<string> found = [];
+        Same(found, "tb-1", "ranged losses", ["a|1", "b|2"], ["a|1", "b|2"]);
+        Assert.Empty(found);
+        Same(found, "tb-1", "ranged losses", ["a|1"], ["a|2"]);
+        Same(found, "tb-1", "ranged losses", ["a|1", "c|3"], ["a|1"]);
+        Same(found, "tb-1", "ranged losses", ["a|1"], ["a|1", "d|4"]);
+        Same(found, "tb-1", "ranged losses", ["a|1", "b|2"], ["b|2", "a|1"]);
+        Assert.Equal(4, found.Count);
+        Assert.Contains("got-only d|4", found[2], StringComparison.Ordinal);
     }
 }

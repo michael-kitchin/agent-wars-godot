@@ -79,7 +79,7 @@ public sealed class ProductionBriefingTests
             }
         }
 
-        Assert.True(compared > 100, $"compared {compared}");
+        Assert.Equal(109, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} differences: " + string.Join("; ", differences.Select(text => text.Split((char)10)[0])) + ". First:\n" + string.Join("\n=====\n", differences.Take(4)));
     }
 }

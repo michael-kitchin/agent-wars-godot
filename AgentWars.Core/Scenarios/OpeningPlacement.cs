@@ -19,7 +19,7 @@ public static class OpeningPlacement
 {
     /// <summary>The hex that wins a tie in the reference.</summary>
     /// <remarks>
-    /// <para>Purpose: Two candidates are always equally far from their own average, so the last digits of the distance would decide, and those differ between platforms. This hex in Central Thailand comes before a lower one in the reference. Keeping it matches the reference exactly, and it may go once the core has passed its parity gate.</para>
+    /// <para>Purpose: Two candidates are always equally far from their own average, so the last digits of the distance would decide, and those differ between platforms. This hex in Central Thailand comes before a lower one in the reference. Keeping it matches the reference exactly. The core has passed its parity gate, so removing it is allowed now, and it belongs with the bug fixes of G8.2, because it changes an opening.</para>
     /// <para>When to use: By <see cref="Rank"/>.</para>
     /// <para>Expected outcome: 82658ffffffffff.</para>
     /// <para>Exceptions: None.</para>

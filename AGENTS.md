@@ -34,14 +34,14 @@ The reference is the Electron game at tag `v3.10.3` of [michael-kitchin/agent-wa
 
 Golden data exported from the reference is in `reference/`, including its loaded maps and starting positions, the strategic rules exported from the running reference, and extracts of two recorded matches. [reference/README.md](reference/README.md) describes the formats.
 
-The reference is read-only from here. Never edit it as part of work in this repository.
+The reference is read-only from here. Never edit it as part of work in this repository. It was first authority on rules and mechanics until the core passed its parity gate on December 19, 2026, and the C# engine is now ([doc/parity-gate.md](doc/parity-gate.md)). It stays the target that parity checks and recordings compare with.
 
 The raw data behind the map packs is on the owner's machine in `F:\Data`. When a task needs a different resolution or mix of fields, look there before you download or approximate anything. Read **Raw Source Data** in [doc/architecture-v1.md](doc/architecture-v1.md) first: the folder is read-only, builds and tests must not depend on it, and some of it must not be used.
 
 When you port behavior:
 
 - Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
-- Keep the behavior the same. The exceptions are the changes for several humans that [doc/multiplayer-v1.md](doc/multiplayer-v1.md) lists. Other rule changes and prompt changes wait until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md)).
+- Keep the behavior the same as the reference's. The core passed its parity gate on December 19, 2026 ([doc/parity-gate.md](doc/parity-gate.md)), so a rule change or a prompt change is allowed now, on purpose, each in its own change with its documents and tests. The bugs copied from the reference still wait for G8.2, below.
 - For a screen or a map mark, take layout, icons, colors, type and wording from the reference's code (`src/renderer` and `static/`), and compare the result with the Electron game side by side.
 - Copy a bug you find in the reference instead of fixing it, and add it to **Reference Bugs Kept Until the End of the Port** in [doc/combat-rules-v4.md](doc/combat-rules-v4.md). Milestone G8.2 fixes them all.
 - Draw every random number through the host's random number interface, in the same order as the reference. Never use `Random.Shared` or Godot's random functions for game outcomes.
@@ -100,6 +100,11 @@ python -m unittest tools.tests.test_chimes
 python -m tools.measure_busy_map
 python -m tools.measure_busy_map --program dist/windows/AgentWars.exe
 python -m unittest tools.tests.test_measure_busy_map
+python -m tools.play_matrix ai
+python -m tools.play_matrix humans
+python -m tools.play_matrix figures <match file> [<match file> ...]
+python -m unittest tools.tests.test_play_matrix
+python -m unittest tools.tests.test_check_scene
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
 python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
@@ -121,7 +126,7 @@ When you add a project, script, or check, add its command to this section.
 
 `reference/scenarios/` holds the reference's loaded maps and starting positions, and the parity tests read it. You only need to write it again when the reference tag changes. Run `node export-scenarios.cjs <output folder>` in a compiled copy of the reference at `v3.10.3`, with Node 24, and compare the hashes in the new `manifest.json` with the committed one. [reference/README.md](reference/README.md) has the steps to make the copy. The reference clone itself is only read.
 
-`reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes. `reference/combat-rules/` holds crowded single turns, automatic fire and weather: run `node export-combat.cjs <output folder>` in the same copy, which takes about 12 minutes. `reference/sealift-rules/` holds boarding, cargo slot edits, landing hexes and Neutral transports: run `node export-sealift.cjs <output folder>` in the same copy, which takes about four minutes. `reference/ai-rules/` holds what AI commanders are told and answer in four scripted matches: run `node export-ai.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about four minutes. `reference/talk-rules/` holds what AI commanders say to each other and agree on in four scripted matches: run `node export-talk.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about two minutes. `reference/battle-rules/` holds tactical battles: run `node export-battles.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about 35 minutes. `reference/battle-ai/` holds what AI commanders are told, answer and say inside tactical battles in four scripted battles: run `node export-battle-ai.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about one minute.
+`reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes. `reference/combat-rules/` holds crowded single turns, automatic fire and weather: run `node export-combat.cjs <output folder>` in the same copy, which takes about 12 minutes. `reference/sealift-rules/` holds boarding, cargo slot edits, landing hexes and Neutral transports: run `node export-sealift.cjs <output folder>` in the same copy, which takes about four minutes. `reference/ai-rules/` holds what AI commanders are told and answer in four scripted matches: run `node export-ai.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about four minutes. `reference/talk-rules/` holds what AI commanders say to each other and agree on in four scripted matches: run `node export-talk.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about two minutes. `reference/battle-rules/` holds tactical battles: run `node export-battles.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about 35 minutes. `reference/battle-ai/` holds what AI commanders are told, answer and say inside tactical battles in four scripted battles: run `node export-battle-ai.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about one minute. `reference/battle-match/` holds whole matches with tactical battles between their turns: run `node export-battle-match.cjs <output folder>` in the same copy, with `battle-match-support.cjs` copied in beside it and `TEMP` and `TMP` set to a new folder, which takes about three minutes.
 
 `reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed. `reference/recordings/operations/` holds their operations: run `node extract-recorded-operations.cjs <output folder> <name>=<copy> ...` the same way. `reference/recordings/combat/` holds their combat facts: run `node extract-recorded-combat.cjs <output folder> <name>=<copy> ...` the same way. `reference/recordings/agreements/` holds their agreement facts, with no message, term or reason: run `node extract-recorded-agreements.cjs <output folder> <name>=<copy> ...` the same way. `reference/recordings/replay/` holds what the replay of a recording reads, cut to game facts: run `node extract-recorded-replay.cjs <output folder> <name>=<copy> ...` the same way. It refuses to write any text that is not a game fact, and `node extract-recorded-replay.cjs --self-check` tests that rule. `reference/recordings/battles/` holds their tactical battles, cut to game facts: run `node extract-recorded-battles.cjs <output folder> <name>=<copy> ...` the same way. It reads no consultation, view or message, refuses any other text, and `node extract-recorded-battles.cjs --self-check` tests those rules.
 
@@ -323,7 +328,7 @@ A design note or execution plan in `.spec` does not by itself call for a `doc/` 
 
 Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In short:
 
-- **Mechanics:** the reference code at `v3.10.3` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
+- **Mechanics:** the C# engine wins. The core passed its parity gate on December 19, 2026, and until then the reference code at `v3.10.3` won. Either way, the document gets fixed.
 - **Architecture:** once code exists, the code wins over the architecture document, except on the design rules above. Code that breaks one of those is a bug.
 - **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document. The documents themselves follow the reference: one that departs from it without a reason under Known Deviations is wrong, so fix the document and the code.
 - **Naming:** when an identifier disagrees with rule 14, fix the identifier.
@@ -332,7 +337,7 @@ Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In 
 
 - Every maintained document that describes a behavior, number, name, file path, or symbol you changed. Search `doc/` for the old value, symbol, and path.
 - Status lines that say nothing is built yet, in `doc/`, `README.md`, and this file, when your change makes them wrong.
-- References to TypeScript symbols in a mechanics document, when the C# symbol replaces them after parity.
+- References to TypeScript symbols in a mechanics document, when the C# symbol replaces them, now that the core has passed its parity gate.
 - The requirement text in the affected UX document when user-visible behavior changes. Where the spec is silent or ambiguous, add an Open Question instead of guessing a requirement.
 - `THIRD-PARTY-NOTICES.md` when you add, remove, or upgrade a NuGet package that ships, a vendored file, or a dataset behind generated data that ships. Create the file with the first such dependency, following [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). A new dataset or vendored file also needs an entry in the notices check (`AgentWars.Guardrails.Tests/Notices`), and `dotnet test AgentWars.Guardrails.Tests` fails when a shipped package has no section. Leave `LICENSE` as the unmodified MIT text.
 

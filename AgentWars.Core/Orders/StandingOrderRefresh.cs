@@ -62,6 +62,12 @@ public static class StandingOrderRefresh
     /// <param name="context">The owner's routes and the owner.</param>
     private static StandingOrder? Refresh(StandingOrder order, MatchUnit unit, (OrderRoutes Routes, Owner Owner) context)
     {
+        // A land unit aboard a carrier holds its order untouched until it lands, as the reference's refresh skips it first.
+        if (unit.Carrier is not null && unit.Type is UnitType.Infantry or UnitType.Armor)
+        {
+            return order;
+        }
+
         if (unit.Type == UnitType.Air && order.Type is StandingOrderType.March or StandingOrderType.Pursue or StandingOrderType.Patrol)
         {
             return null;

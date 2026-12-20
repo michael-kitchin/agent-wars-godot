@@ -51,7 +51,7 @@ public sealed class ExportedDiplomacyTests
             }
         }
 
-        Assert.True(checkedSteps >= 200, $"Only {checkedSteps} steps were checked.");
+        Assert.Equal(253, checkedSteps);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(5)));
     }
 

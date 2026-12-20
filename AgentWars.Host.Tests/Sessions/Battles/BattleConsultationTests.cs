@@ -90,7 +90,13 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
             return ChatResult.Failure("unreachable", 500);
         });
         await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup(clock));
-        await harness.WaitUntilAsync(() => calls.Calls >= 2);
+
+        // The two calls for the turn come first, and the battle waits for them. A call can start before its deadline is on the clock, so the wait is for both deadlines too.
+        await harness.WaitUntilAsync(() => calls.Calls >= 2 && clock.WaitingTimers == 2);
+        clock.Advance(AgentWars.Core.Commanders.CommanderPool.ModelDeadline + TimeSpan.FromSeconds(1));
+
+        // Now the battle's own calls start, each with a deadline of its own.
+        await harness.WaitUntilAsync(() => calls.Calls >= 4 && clock.WaitingTimers == 2);
         int beat = harness.Match.State.Battle?.Beat ?? 0;
 
         clock.Advance(AgentWars.Core.Commanders.CommanderPool.ModelDeadline + TimeSpan.FromSeconds(1));
@@ -160,6 +166,7 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
     public async Task TheTwoPartiesTalkBeforeEitherIsAskedForOrders()
     {
         ConcurrentQueue<string> kinds = [];
+        ConcurrentQueue<string> everything = [];
         ConcurrentQueue<string> ordersPrompts = [];
         var calls = new FakeModelCalls((_, request, _) =>
         {
@@ -168,13 +175,15 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
             bool battle = talk ? last.Contains("battle beat", StringComparison.Ordinal) : request.Messages.Any(message => message["content"]?.GetValue<string>().Contains("tactical beat:", StringComparison.Ordinal) == true);
             if (!battle)
             {
-                // The turn's own talk and orders are answered and left out of the count.
+                // The turn's own talk and orders come first, and the battle waits for all of them.
+                everything.Enqueue("turn");
                 return Task.FromResult(FakeModelCalls.Text(talk ? """{"messages":[],"stances":[]}""" : Orders));
             }
 
             if (talk)
             {
                 kinds.Enqueue("talk");
+                everything.Enqueue("talk");
 
                 // The battle prompt names the one side that may be written to.
                 string to = Regex.Match(last, @"code (?<code>[^,\s]+),").Groups["code"].Value;
@@ -182,6 +191,7 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
             }
 
             kinds.Enqueue("orders");
+            everything.Enqueue("orders");
             ordersPrompts.Enqueue(last);
             return Task.FromResult(FakeModelCalls.Text(Orders));
         });
@@ -190,6 +200,7 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
         await harness.WaitUntilAsync(() => ordersPrompts.Count >= 2);
 
         Assert.Equal(["talk", "talk", "orders", "orders"], kinds.Take(4));
+        Assert.Equal(["turn", "turn", "turn", "turn", "talk", "talk", "orders", "orders"], everything.Take(8));
         Assert.Contains(harness.Match.State.Diplomacy.Messages, message => message.Battle is not null && message.Beat == 1);
         Assert.Contains(ordersPrompts, prompt => prompt.Contains("Hold your fire", StringComparison.Ordinal));
     }
@@ -198,23 +209,24 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
     /// <remarks>
     /// <para>Purpose: The reference counts a tactical consultation and its thinking time like a strategic one, and the end-of-match standings read the counts from the board.</para>
     /// <para>When to use: Run by the test runner.</para>
-    /// <para>Expected outcome: Once the battle has ended, the board has counted exactly as many consultations as the models were asked for beat orders, because the strategic consultations of the turn never answer.</para>
+    /// <para>Expected outcome: Once the battle has ended, the board has counted exactly as many consultations as the models were asked, for the turn and for the beats.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task EachBattleConsultationCountsOnTheStatusBoard()
     {
         int battleCalls = 0;
-        var calls = new FakeModelCalls(async (_, request, token) =>
+        int allCalls = 0;
+        var calls = new FakeModelCalls((_, request, _) =>
         {
-            if (!request.Messages.Any(message => message["content"]?.GetValue<string>().Contains("tactical beat:", StringComparison.Ordinal) == true))
+            // The turn's own consultation answers first, because the battle waits for it. Both kinds count on the board.
+            Interlocked.Increment(ref allCalls);
+            if (request.Messages.Any(message => message["content"]?.GetValue<string>().Contains("tactical beat:", StringComparison.Ordinal) == true))
             {
-                // The turn's own consultation waits for the end of the test, so only the battle counts.
-                await Task.Delay(Timeout.Infinite, token);
+                Interlocked.Increment(ref battleCalls);
             }
 
-            Interlocked.Increment(ref battleCalls);
-            return FakeModelCalls.Text(Orders);
+            return Task.FromResult(FakeModelCalls.Text(Orders));
         });
         var news = new AgentWars.Host.Commanders.CommanderNews();
         Dictionary<int, AgentWars.Host.Commanders.CommanderStatus> latest = [];
@@ -231,9 +243,10 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
                 }
             }
 
-            return latest.Values.Sum(status => status.Consultations) == Volatile.Read(ref battleCalls);
+            return latest.Values.Sum(status => status.Consultations) == Volatile.Read(ref allCalls);
         });
 
         Assert.True(Volatile.Read(ref battleCalls) >= 2);
+        Assert.True(Volatile.Read(ref allCalls) > Volatile.Read(ref battleCalls));
     }
 }

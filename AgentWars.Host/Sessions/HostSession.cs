@@ -176,6 +176,15 @@ public sealed class HostSession
     /// </remarks>
     private readonly SessionRequests _requests;
 
+    /// <summary>How the consultations of the turn relate to the battles that open it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the loop which consultation answers still count.</para>
+    /// <para>When to use: Read when a consultation settles.</para>
+    /// <para>Expected outcome: The session's opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TurnOpening _opening;
+
     /// <summary>Set to 1 when the loop starts.</summary>
     /// <remarks>
     /// <para>Purpose: Makes a second <see cref="RunAsync"/> an error, because the state and the queue are used up.</para>
@@ -262,7 +271,13 @@ public sealed class HostSession
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests, _keeper);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
+        _opening = new TurnOpening(options.IsLoaded, () => match.Battles.Busy, () => match.State.Battle is not null, () => _consultations.Pending.Seats, match.IsActive);
+        _consultations.MayAskNow = _opening.MayAskNow;
+        _opening.Restored = match.State.TurnPlans;
+        match.Adopt(match.State with { TurnPlans = null });
+        _opening.ExpectTurn();
+        _cycle = new TurnCycle(new TurnCycleParts { Opening = _opening, Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
+        _keeper.Plans = new TurnPlansSource(match, _opening, _consultations, () => _cycle.Commitments);
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, optionRequests, _keeper, options.IsLoaded) };
     }
 
@@ -376,6 +391,24 @@ public sealed class HostSession
     /// </remarks>
     public CommanderControls Commanders { get; }
 
+    /// <summary>How the consultations of the turn relate to the battles that open it, for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test read the gate and the number of times planning opened.</para>
+    /// <para>When to use: In tests only.</para>
+    /// <para>Expected outcome: The session's opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal TurnOpening Opening => _opening;
+
+    /// <summary>How many talks of the turn's round have not ended, for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stop keeps only the talks that had ended, so a test of that must know which had.</para>
+    /// <para>When to use: In tests only, from any thread.</para>
+    /// <para>Expected outcome: Zero when every talk has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal int StillTalking => _consultations.StillTalking;
+
     /// <summary>Shows the result of a match that was over when it was loaded.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the queue until one client has claimed a seat or asked to observe, sends it its view and the end of the match, and returns. Nothing is written and no consultation starts.</para>
@@ -488,8 +521,8 @@ public sealed class HostSession
                 await DropAsync(dropped.Client).ConfigureAwait(false);
                 break;
             case ConsultationSettled or CommanderCancelRequested:
-                // While a battle holds the turn, an answer was made on the state from before it and counts for nothing.
-                if (!_match.Battles.Busy && _consultations.Take(sessionEvent) is { } plan)
+                // While the turn is held, or its consultations wait for a battle that a human started, an answer was made on an older state and counts for nothing.
+                if (!_cycle.Held && !_opening.Due && _consultations.Take(sessionEvent) is { } plan)
                 {
                     _seatRequests.CommitPlan(plan, _cycle.Commitments);
                     _cycle.SendViews();

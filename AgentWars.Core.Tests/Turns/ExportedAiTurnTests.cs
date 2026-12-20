@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using AgentWars.Core.Sight;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Memories;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
@@ -116,6 +118,32 @@ public sealed class ExportedAiTurnTests
         Assert.Equal(before.Seats.Select(seat => seat.Memory), result.State.Seats.Select(seat => seat.Memory));
     }
 
+    /// <summary>Plays one exported turn of a match with battles from a state that the port made, and lists what differs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gathers the orders of each led seat from its kept plan, resolves the turn and compares, without reading the state before the turn from the file.</para>
+    /// <para>When to use: By the test that plays a match with battles on from its own states.</para>
+    /// <para>Expected outcome: The differences of tables and draws, and the turn's result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="start">The opening state.</param>
+    /// <param name="names">The seat names.</param>
+    /// <param name="step">The turn step.</param>
+    /// <param name="gather">The step that holds the orders.</param>
+    /// <param name="given">The state that the gather starts from, with the script's meeting already made.</param>
+    internal static (List<string> Differences, TurnResult Result, MatchState Before) PlayChained(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, MatchState given)
+    {
+        Dictionary<SeatId, OrderSet> humans = [];
+        UnitMove[] humanMoves = [.. gather.Json.GetProperty("humanMoves").EnumerateArray().Select(row => new UnitMove(CombatStates.Id(row[0]), HexCell.Parse(row[1].GetString() ?? string.Empty)))];
+        if (humanMoves.Length > 0)
+        {
+            humans[given.Seats.First(seat => seat.Kind == SeatKind.Human).Id] = new OrderSet { Moves = [.. humanMoves] };
+        }
+
+        string label = $"{step.Match} turn {step.Json.GetProperty("turn").GetInt32()}";
+        return PlayLed(map, start, names, step, gather, humans, new RememberingRandomSources(new SeededRandomSources()), label, given);
+    }
+
     /// <summary>Plays one exported turn and lists what differs.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the state before the turn, merges the complete orders of each AI seat with the standing orders of Neutral and the human seats, resolves the turn and compares.</para>
@@ -145,7 +173,7 @@ public sealed class ExportedAiTurnTests
             return PlayLed(map, start, names, step, gather, humans, random, label);
         }
 
-        (MatchState merged, List<(Owner Owner, OrderSet Orders)> sets) = OrderMerge.Merge(map, NeutralTransports.Prepare(map, state), humans);
+        (MatchState merged, List<(Owner Owner, OrderSet Orders)> sets) = OrderMerge.Merge(map, NeutralTransports.Prepare(map, SightCueStage.Run(map, state).State), humans); // The host runs the sight cue stage on the planning positions before it resolves a turn, and the reference stores the units it saw then.
         foreach (JsonElement row in gather.Json.GetProperty("orders").EnumerateArray())
         {
             Owner owner = CombatStates.OwnerOf(merged, names, row[0].GetString());
@@ -175,30 +203,116 @@ public sealed class ExportedAiTurnTests
     /// <param name="humans">The explicit orders of the human seats.</param>
     /// <param name="random">The random sources, which remember each draw.</param>
     /// <param name="label">The match and turn.</param>
-    private static (List<string> Differences, TurnResult Result, MatchState Before) PlayLed(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, Dictionary<SeatId, OrderSet> humans, RememberingRandomSources random, string label)
+    private static (List<string> Differences, TurnResult Result, MatchState Before) PlayLed(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, Dictionary<SeatId, OrderSet> humans, RememberingRandomSources random, string label, MatchState? given = null)
     {
         int turn = step.Json.GetProperty("turn").GetInt32();
-        MatchState state = AiStates.Build(map, start, names, gather.Before);
+        // The script of a match with battles moves units onto a hex after the commanders have planned, and takes their moves out of the plans, so the turn starts from the state after the gather.
+        bool met = gather.Json.TryGetProperty("meet", out JsonElement meeting) && meeting.ValueKind == JsonValueKind.Object;
+        HashSet<UnitId> kept = met ? [.. meeting.GetProperty("ids").EnumerateArray().Select(CombatStates.Id)] : [];
+        MatchState state = given ?? AiStates.Build(map, start, names, met ? gather.After : gather.Before);
         Dictionary<SeatId, OrderSet> orders = new(humans);
+        List<string> orderDifferences = [];
         foreach (JsonElement row in gather.Json.GetProperty("orders").EnumerateArray())
         {
             SeatId seat = CombatStates.OwnerOf(state, names, row[0].GetString()).Seat ?? throw new InvalidDataException("A gather names a seat.");
-            (state, OrderSet complete) = TurnOrders.Gather(map, state, seat, AiOrderSets.StoredPlan(MatchOf(step.Match), turn, row[0].GetString() ?? string.Empty));
+            OrderSet? stored = AiOrderSets.StoredPlan(MatchOf(step.Match), turn, row[0].GetString() ?? string.Empty);
+            if (stored is not null && met)
+            {
+                stored = stored with { Moves = [.. stored.Moves.Where(move => !kept.Contains(move.Unit))] };
+            }
+
+            if (stored is not null && ExportedBattleMatch.MatchNames.Contains(step.Match))
+            {
+                stored = AimedAgain(map, start, names, MatchOf(step.Match), turn, row[0].GetString() ?? string.Empty, stored);
+            }
+
+            (state, OrderSet complete) = TurnOrders.Gather(map, state, seat, stored);
             orders[seat] = complete;
+            if (ExportedBattleMatch.MatchNames.Contains(step.Match))
+            {
+                // The reference keeps the plan through a battle and aims it again afterwards, so the orders it finally gathered are the ones the port must derive.
+                OrderSet wanted = AiOrderSets.SetOf(gather.Json.GetProperty("orders").EnumerateArray().First(order => order[0].GetString() == row[0].GetString())[1]);
+                string Text(OrderSet set) => string.Join(";", set.Moves.Select(move => move.ToString()).Concat(set.RangedAttacks.Select(attack => attack.ToString())).Concat(set.AirStrikes.Select(strike => strike.ToString())).Order(StringComparer.Ordinal));
+                if (Text(wanted) != Text(complete))
+                {
+                    orderDifferences.Add($"{step.Match} turn {turn}: orders of {row[0].GetString()}: port [{Text(complete)}] reference [{Text(wanted)}]");
+                }
+            }
         }
 
-        bool talk = ExportedTalk.MatchNames.Contains(step.Match);
-        if (talk)
+        bool talk = ExportedTalk.MatchNames.Contains(step.Match) || ExportedBattleMatch.MatchNames.Contains(step.Match);
+        if (talk && given is null)
         {
             state = AiDiplomacyStates.With(map, state, names, step.Before);
         }
 
+        if (ExportedBattleMatch.MatchNames.Contains(step.Match))
+        {
+            state = BattleMatch.BattleMatchStates.WithSettings(state, MatchOf(step.Match).Setup);
+        }
+
+        state = SightCueStage.Run(map, state).State; // The host runs the sight cue stage on the planning positions before it resolves a turn, and the reference stores the units it saw then.
         HashSet<SeatId> led = [.. state.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => seat.Id)];
-        TurnResult result = StrategicTurn.Resolve(state, map, orders, random, led);
+        TurnResult result;
+        List<string> offerDifferences = [];
+        if (step.Json.TryGetProperty("fought", out JsonElement fought))
+        {
+            // A turn that offers a battle pauses before its melee, and the hex that is fought is left out of it, as the reference's intercept does.
+            PausedTurn paused = StrategicTurn.ResolveToMelee(state, map, orders, random, led);
+            offerDifferences = BattleMatch.BattleMatchOffers.Differences(label, map, paused, state, names, step.Json.GetProperty("offer"), random);
+            HashSet<HexCell> fightHexes = fought.ValueKind == JsonValueKind.String ? [HexCell.Parse(fought.GetString() ?? string.Empty)] : [];
+            offerDifferences.AddRange(fightHexes.Where(hex => paused.Candidates.All(candidate => candidate.Cell != hex)).Select(hex => $"{label}: the fought hex {hex} is not a melee candidate."));
+            result = StrategicTurn.Finish(paused, fightHexes, random);
+        }
+        else
+        {
+            result = StrategicTurn.Resolve(state, map, orders, random, led);
+        }
+
         List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, talk ? [.. AiComparison.LedTurnTables, .. AiDiplomacyStates.Tables] : AiComparison.LedTurnTables);
+        differences.AddRange(orderDifferences);
+        differences.AddRange(offerDifferences);
         differences.AddRange(FactDifferences(label, state, names, result.Facts, step.Json.GetProperty("facts")));
         differences.AddRange(DrawDifferences(label, random, step.Json.GetProperty("draws")));
         return (differences, result, state);
+    }
+
+    /// <summary>Aims a kept plan again after each battle consultation that changed the sides the seat spares.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle answer can change the sides a commander spares, and the host then aims the plan kept for the turn again, as the reference does. The picks are the attacks that the engine chose when the plan was stored, which the tables of that step hold.</para>
+    /// <para>When to use: By the turn test of the exported matches with battles, before the orders of a seat are gathered.</para>
+    /// <para>Expected outcome: The plan after each such consultation, in order, from the tables as they were after it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="start">The match's opening state.</param>
+    /// <param name="names">The export's seat names.</param>
+    /// <param name="match">The exported match.</param>
+    /// <param name="turn">The turn.</param>
+    /// <param name="seatName">The exported seat name.</param>
+    /// <param name="stored">The plan its consultation stored.</param>
+    private static OrderSet AimedAgain(GameMap map, MatchState start, string[] names, ExportedAiMatch match, int turn, string seatName, OrderSet stored)
+    {
+        ExportedAiStep planning = AiOrderSets.StoredStep(match, turn, seatName) ?? throw new InvalidOperationException("The plan has no consultation.");
+        ImmutableArray<PlannedAttack> picks = AiStates.Build(map, start, names, planning.After).Seats[Array.IndexOf(names, seatName)].Memory.PlannedAttacks;
+        int first = Array.IndexOf(match.Steps.ToArray(), planning);
+        foreach (ExportedAiStep later in match.Steps.Skip(first + 1).TakeWhile(step => step.Kind is not ("gather" or "turn")))
+        {
+            if (later.Kind != "consult" || !later.Json.TryGetProperty("beat", out _) || later.Json.GetProperty("seat").GetString() != seatName)
+            {
+                continue;
+            }
+
+            SeatId seat = AiStates.Build(map, start, names, later.After).Seats[Array.IndexOf(names, seatName)].Id;
+            ImmutableArray<SparedSide> before = AiStates.Build(map, start, names, later.Before).Seats.First(own => own.Id == seat).Memory.SparedSides;
+            MatchState after = AiStates.Build(map, start, names, later.After);
+            if (!after.Seats.First(own => own.Id == seat).Memory.SparedSides.SequenceEqual(before))
+            {
+                (stored, picks) = StoredPlanAttacks.Repick(map, after, seat, stored, picks);
+            }
+        }
+
+        return stored;
     }
 
     /// <summary>Finds an exported match of either folder by its name.</summary>
@@ -209,7 +323,7 @@ public sealed class ExportedAiTurnTests
     /// <para>Exceptions: <see cref="KeyNotFoundException"/> for a name that neither folder has.</para>
     /// </remarks>
     /// <param name="name">The match name.</param>
-    private static ExportedAiMatch MatchOf(string name) => ExportedTalk.MatchNames.Contains(name) ? ExportedTalk.Match(name) : ExportedAi.Match(name);
+    internal static ExportedAiMatch MatchOf(string name) => ExportedBattleMatch.MatchNames.Contains(name) ? ExportedBattleMatch.Match(name) : ExportedTalk.MatchNames.Contains(name) ? ExportedTalk.Match(name) : ExportedAi.Match(name);
 
     /// <summary>Lists the hire orders in the order the reference stored them.</summary>
     /// <remarks>
@@ -244,7 +358,7 @@ public sealed class ExportedAiTurnTests
     /// <param name="label">The match and turn.</param>
     /// <param name="random">The streams that the turn opened.</param>
     /// <param name="draws">The exported draws.</param>
-    private static List<string> DrawDifferences(string label, RememberingRandomSources random, JsonElement draws)
+    internal static List<string> DrawDifferences(string label, RememberingRandomSources random, JsonElement draws)
     {
         string Purpose(RandomPurpose purpose) => char.ToLowerInvariant(purpose.ToString()[0]) + purpose.ToString()[1..];
         string[] got = [.. random.Streams.Where(row => row.Values.Count > 0).Select(row => $"{Purpose(row.Stream.Purpose)}|{row.Stream.Seed}|{string.Join(',', row.Values.Select(value => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture)))}")];
@@ -301,6 +415,9 @@ public sealed class ExportedAiTurnTests
             Check("removed by " + property.Name, got.RemovedBySeat.GetValueOrDefault(seat).IsDefault ? ["missing"] : got.RemovedBySeat[seat].Select(id => id.ToString()), Ids(property.Value));
         }
 
+        string NameOf(SeatId seat) => names[state.Seats.ToList().FindIndex(row => row.Id == seat)];
+        Check("seats with removed units", got.RemovedBySeat.Where(pair => !pair.Value.IsDefaultOrEmpty).Select(pair => NameOf(pair.Key)).Order(StringComparer.Ordinal), wanted.GetProperty("removedBySeat").EnumerateObject().Where(property => property.Value.GetArrayLength() > 0).Select(property => property.Name).Order(StringComparer.Ordinal));
+        Check("seats that marched or not", got.Marched.Keys.Select(NameOf).Order(StringComparer.Ordinal), wanted.GetProperty("marched").EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Check("destroyed", got.Destroyed.Select(row => $"{row.Cell}|{row.Type.ToString().ToLowerInvariant()}|{row.Rubble}|{row.AirUnits}"), wanted.GetProperty("destroyed").EnumerateArray().Select(row => $"{row.GetProperty("h3Index").GetString()}|{row.GetProperty("targetType").GetString()}|{row.GetProperty("changedRubbleCount").GetInt32()}|{row.GetProperty("destroyedAirUnitsCount").GetInt32()}"));
         foreach (JsonProperty property in wanted.GetProperty("marched").EnumerateObject())
         {

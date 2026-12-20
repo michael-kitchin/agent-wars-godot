@@ -44,8 +44,8 @@ public sealed class ExportedOfferTests
         }
 
         Assert.Equal(48, compared);
-        Assert.True(paused >= 25, "Too few paused turns: " + paused);
-        Assert.True(fought >= 8, "Too few fights: " + fought);
+        Assert.Equal(30, paused);
+        Assert.Equal(10, fought);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} differ. First: {string.Join(" | ", differences.Take(3))}");
     }
 

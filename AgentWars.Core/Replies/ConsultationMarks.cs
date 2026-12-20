@@ -54,7 +54,7 @@ internal static class ConsultationMarks
     /// <param name="seen">The numbers of the messages, or the default value for none.</param>
     /// <summary>Marks one consultation in a battle as done for the seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>markSuccessfulConsultation</c> for a battle: the same turn stamp and loss clear, with the strategy and broadcast filed under the battle and its beat instead of the turn.</para>
+    /// <para>Purpose: Ports <c>markSuccessfulConsultation</c> for a battle: the same turn stamp and loss clear, with the strategy and broadcast filed under the battle and its beat instead of the turn. The marks of units that fought since the last consultation stay, because the reference clears them only when it evaluates the triggers of a strategic consultation.</para>
     /// <para>When to use: Once for each final reply of a battle consultation.</para>
     /// <para>Expected outcome: The seat's last consultation turn is this turn, its losses since the last consultation are cleared, and the beat's entry holds the strategy and the cleaned broadcast. The seen messages are marked.</para>
     /// <para>Exceptions: An argument null exception when the workspace is missing, and an invalid operation exception when it holds no battle.</para>
@@ -75,7 +75,6 @@ internal static class ConsultationMarks
             {
                 LastConsultationTurn = turn,
                 LossEvents = [],
-                CombatSinceConsultation = [],
                 BattleBeats = [.. seat.Memory.BattleBeats.Where(row => row.Battle != entry.Battle || row.Beat != entry.Beat), entry],
             },
         }), seen));

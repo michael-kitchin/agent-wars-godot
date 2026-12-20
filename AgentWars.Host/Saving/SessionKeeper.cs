@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -41,11 +42,20 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// </remarks>
     public bool Held { get; set; }
 
+    /// <summary>Gets or sets the source of the AI sides' plans, which a turn that opens with a battle writes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the keeper write the key that lets a load keep the plans.</para>
+    /// <para>When to use: Set once by the session when its parts exist.</para>
+    /// <para>Expected outcome: Null until set, and no key is written.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnPlansSource? Plans { get; set; }
+
     /// <summary>The state from just before this turn's consultations started, or null while none is kept.</summary>
     /// <remarks>
     /// <para>Purpose: The live state holds half of the AI sides' planning, which would change their fresh turn after a load. While the AI sides plan, the file holds this copy instead, with every change of a person applied to it too.</para>
     /// <para>When to use: Set by <see cref="BeginPlanning"/>, changed by <see cref="Changed"/> and dropped by <see cref="DropBase"/>.</para>
-    /// <para>Expected outcome: Null while a battle is open, and from the resolution of a turn until its consultations start again.</para>
+    /// <para>Expected outcome: Null from the resolution of a turn until its consultations start again, and, in a turn that opened with a battle, from the moment every asked side has answered.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private MatchState? _base;
@@ -63,10 +73,10 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// <remarks>
     /// <para>Purpose: Marks the state that the AI sides' fresh turn starts from.</para>
     /// <para>When to use: Just before every start of a whole turn's consultations.</para>
-    /// <para>Expected outcome: The base is the live state. While a battle is open there is none.</para>
+    /// <para>Expected outcome: The base is the live state, with its battle when one is open. A load that brought plans back passes live, because its state already holds them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void BeginPlanning() => _base = match.State.Battle is null ? match.State : null;
+    public void BeginPlanning(bool live = false) => _base = live ? null : match.State;
 
     /// <summary>Drops the planning base.</summary>
     /// <remarks>
@@ -166,7 +176,8 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
         }
 
         Recorder.Observe(match.State);
-        MatchState built = Build(_base ?? match.State);
+        TurnPlans? plans = PlansToWrite();
+        MatchState built = Build(_base ?? match.State) with { TurnPlans = plans, ConsultBasis = ConsultBasisToWrite() };
         if (step || Recorder.Pending)
         {
             store.Append(Recorder.Take(built, step));
@@ -175,6 +186,41 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
         {
             store.Store(built);
         }
+    }
+
+    /// <summary>Gives what decides which AI sides a load asks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The facts of the last turn and the verdict on the open battle's beat live in memory, and the file keeps them so that a load skips the same sides.</para>
+    /// <para>When to use: By <see cref="Write"/>.</para>
+    /// <para>Expected outcome: Null when there is nothing to keep.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ConsultBasis? ConsultBasisToWrite()
+    {
+        ConsultBasis basis = ConsultBasis.Of((_base ?? match.State).TurnNumber, match.LastFacts, battling.Skips());
+        return basis.IsEmpty ? null : basis;
+    }
+
+    /// <summary>Decides what a write holds of the AI sides' plans, and whether the base is still the state to write.</summary>
+    /// <remarks>
+    /// <para>Purpose: While an asked side has not answered, the file holds the state from before the plans and an empty list. When every side has answered, the live state is written with the seats that have a plan. A copy that refused the end of a battle is kept too: a load then opens that battle again, while the live state would hold the sides' talks without their plans and double their messages.</para>
+    /// <para>When to use: By <see cref="Write"/>.</para>
+    /// <para>Expected outcome: Null for a turn that did not open with a battle. May drop the base.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private TurnPlans? PlansToWrite()
+    {
+        if (Plans is not { OpenedWithBattle: true } source)
+        {
+            return null;
+        }
+
+        if (_base is not null && !source.AwaitsAnswers)
+        {
+            _base = null;
+        }
+
+        return _base is not null ? new TurnPlans(_base.TurnNumber, []) : source.Listed();
     }
 
     /// <summary>Copies the session's own facts into a state.</summary>
@@ -199,6 +245,17 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
             seats.Add(kept);
         }
 
-        return state with { Seats = seats.MoveToImmutable(), ChosenBattles = match.Battles.Chosen };
+        return state with { Seats = seats.MoveToImmutable(), ChosenBattles = WaitingBattles(state) };
     }
+
+    /// <summary>Names the battles that wait in a state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A planning copy that refused the end of a battle still has it open, so the battle that followed it in the match must wait there again.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The match's waiting battles, with its open battle first when the state has another one open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state to write.</param>
+    private ImmutableArray<HexCell> WaitingBattles(MatchState state) =>
+        state.Battle is { } kept && match.State.Battle is { } open && kept.Id != open.Id ? [open.Hex, .. match.Battles.Chosen] : match.Battles.Chosen;
 }

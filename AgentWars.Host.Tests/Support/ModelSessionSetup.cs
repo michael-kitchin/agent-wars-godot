@@ -21,6 +21,9 @@ internal sealed record ModelSessionSetup
     /// </remarks>
     public int TurnLimit { get; init; } = 3;
 
+    /// <summary>Whether the session starts from a stored state, as a load does.</summary>
+    public bool IsLoaded { get; init; }
+
     /// <summary>Changes the opening state.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test start from a prepared match.</para>
@@ -79,7 +82,7 @@ internal sealed record ModelSessionSetup
     /// <remarks>
     /// <para>Purpose: Mixes seats led by a model and scripted ones.</para>
     /// <para>When to use: In a test with both kinds.</para>
-    /// <para>Expected outcome: Null leads every AI seat. The others are scripted.</para>
+    /// <para>Expected outcome: Null leads every AI seat. The others are scripted. A human seat that is named here has a model ready for when it is handed over.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlySet<int>? LedSeats { get; init; }
@@ -137,4 +140,13 @@ internal sealed record ModelSessionSetup
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlyDictionary<AgentWars.Core.Seats.SeatId, AgentWars.Host.Commanders.CommanderSetup>? Setups { get; init; }
+
+    /// <summary>The built-in commander of the session, or null for the scripted one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test count which seats the built-in commander was asked for.</para>
+    /// <para>When to use: In a test that hands a seat to the AI.</para>
+    /// <para>Expected outcome: Null uses the scripted commander.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Core.Commanders.ICommander? Commander { get; init; }
 }

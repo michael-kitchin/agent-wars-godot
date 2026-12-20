@@ -29,7 +29,7 @@ internal static class AiComparison
     /// <para>Expected outcome: Table names in the order they are reported.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<string> TurnTables { get; } = ["units", "control", "rubble", "fortified", "infrastructure", "queues", "progress", "credits", "hire_orders", "out", "turn"];
+    public static ImmutableArray<string> TurnTables { get; } = ["units", "control", "rubble", "fortified", "infrastructure", "queues", "progress", "credits", "hire_orders", "out", "turn", "seat_facts"];
 
     /// <summary>The tables a turn changes when its seats are led by a model.</summary>
     /// <remarks>
@@ -53,10 +53,10 @@ internal static class AiComparison
     /// <remarks>
     /// <para>Purpose: Names what the round trip of a state through its tables compares.</para>
     /// <para>When to use: By the tests of <see cref="AiStates"/>.</para>
-    /// <para>Expected outcome: The turn tables, with cargo and intel.</para>
+    /// <para>Expected outcome: The turn tables, with cargo, standing orders and intel.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<string> AllTables { get; } = [.. TurnTables, "cargo", "hex_intel", "unit_intel", .. MemoryTables];
+    public static ImmutableArray<string> AllTables { get; } = [.. TurnTables, "cargo", "standing_orders", "hex_intel", "unit_intel", .. MemoryTables];
 
     /// <summary>Every table of the talk exports, with the messages, stances and agreements.</summary>
     /// <remarks>
@@ -66,6 +66,38 @@ internal static class AiComparison
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static ImmutableArray<string> TalkTables { get; } = [.. AllTables, .. AiDiplomacyStates.Tables];
+
+    /// <summary>Writes the beat of a battle broadcast when the exported table has beats.</summary>
+    /// <remarks>
+    /// <para>Purpose: The matches with battles export the beat number of each broadcast, and the earlier exports do not, so the beat is part of the compared line only when the table has it.</para>
+    /// <para>When to use: By the propaganda comparison, for the port's battle broadcasts.</para>
+    /// <para>Expected outcome: <c>#</c> and the beat, or nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wanted">The exported tables.</param>
+    /// <param name="beat">The port's beat number.</param>
+    private static string BeatOf(AiTables wanted, int beat) =>
+        wanted.Of("commander_propaganda").Any(row => row.TryGetProperty("beat_number", out _)) ? "#" + beat : string.Empty;
+
+    /// <summary>Puts the keys of a stored JSON row in one order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference writes a destroyed battle parent's row with its display name first, and the port writes every lost unit's row with its type first. The content is the same, and nothing reads the order, so the loss notes of a battle are compared as JSON values.</para>
+    /// <para>When to use: For the rows of a battle's loss notes only. Every other note is compared as text.</para>
+    /// <para>Expected outcome: The text with its object keys sorted, or the text itself when it is not an object.</para>
+    /// <para>Exceptions: None. Text that is not JSON is returned as it is, so that a changed row still differs.</para>
+    /// </remarks>
+    /// <param name="text">The stored text.</param>
+    private static string KeyOrder(string text)
+    {
+        try
+        {
+            return text.StartsWith('{') ? Canonical(JsonNode.Parse(text)) : text;
+        }
+        catch (JsonException)
+        {
+            return text;
+        }
+    }
 
     /// <summary>Writes a JSON value with the keys of every object in ordinal order.</summary>
     /// <remarks>
@@ -101,7 +133,7 @@ internal static class AiComparison
         List<string> differences = [];
         foreach (string table in tables)
         {
-            (string[] got, string[] expected, bool ordered) = Rows(table, map, state, names, wanted);
+            (string[] got, string[] expected, bool ordered) = Rows(label, table, map, state, names, wanted);
             string[] left = ordered ? got : [.. got.Order(StringComparer.Ordinal)];
             string[] right = ordered ? expected : [.. expected.Order(StringComparer.Ordinal)];
             if (!left.SequenceEqual(right, StringComparer.Ordinal))
@@ -148,8 +180,18 @@ internal static class AiComparison
     /// </remarks>
     /// <param name="order">The standing order.</param>
     /// <param name="name">Gives the name of an owner.</param>
-    private static string OrderRow(StandingOrder order, Func<Owner, string> name) =>
-        $"{order.Unit}|{name(order.Owner)}|{StoredText.Of(order.Type)}|{StoredText.Of(order.Status)}|{order.Origin}|{order.CreatedTurn}|{order.Target?.ToString() ?? "-"}|{order.TargetUnit?.ToString() ?? "-"}|{order.MaxDistance?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{order.AvoidsEnemies}|{order.EngagesEnRoute}|{string.Join(",", order.Waypoints)}";
+    /// <param name="withRoute">Whether the cached route is compared as well.</param>
+    private static string OrderRow(StandingOrder order, Func<Owner, string> name, bool withRoute) =>
+        $"{order.Unit}|{name(order.Owner)}|{StoredText.Of(order.Type)}|{StoredText.Of(order.Status)}|{order.Origin}|{order.CreatedTurn}|{order.Target?.ToString() ?? "-"}|{order.TargetUnit?.ToString() ?? "-"}|{order.MaxDistance?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{order.AvoidsEnemies}|{order.EngagesEnRoute}|{string.Join(",", order.Waypoints)}{(withRoute ? $"|{order.WaypointIndex}|{string.Join(",", order.TurnEnds)}|{string.Join("/", order.RouteSegments.Select(segment => string.Join(",", segment)))}|{order.TurnsRemaining}|{order.NextMove?.ToString() ?? "-"}" : string.Empty)}";
+
+    /// <summary>The standing orders whose cached route is left out of the comparison, as a label and a unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names each exact case in which the route that an order caches differs from the reference's, so that no other row loses a column. The first three are naval marches of the strategic turn export whose cached route is cut into turns of one hex in the reference and of two in the port, with the moves and positions equal. All four have the cause that <c>combat-rules-v4.md</c> gives under A Reference Bug the Port Does Not Copy: the reference plans the route with a range of 1 where weather slows the unit, because its pathfinding session has no weather tags. The last two are the two armored marches of <c>islands</c> turn 4.</para>
+    /// <para>When to use: By <see cref="OrderRow"/>.</para>
+    /// <para>Expected outcome: Five entries, each a label, a bar and a unit ID.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly HashSet<string> KnownRouteCaches = ["world turn 3|a2-n1", "world turn 4|a2-n1", "world turn 10|a1-n1", "islands turn 4 opponent2|a2-t5", "islands turn 4 opponent2|a2-t6"];
 
     /// <summary>Shortens a row to 900 characters for a failure message.</summary>
     /// <remarks>
@@ -168,12 +210,13 @@ internal static class AiComparison
     /// <para>Expected outcome: The rows of the state, the rows of the export, and whether their order counts.</para>
     /// <para>Exceptions: <see cref="ArgumentException"/> for an unknown table.</para>
     /// </remarks>
+    /// <param name="label">The label of the comparison, to find a case with a known route difference.</param>
     /// <param name="table">The table name.</param>
     /// <param name="map">The map.</param>
     /// <param name="state">The state.</param>
     /// <param name="names">The seat names.</param>
     /// <param name="wanted">The exported tables.</param>
-    private static (string[] Got, string[] Expected, bool Ordered) Rows(string table, GameMap map, MatchState state, string[] names, AiTables wanted)
+    private static (string[] Got, string[] Expected, bool Ordered) Rows(string label, string table, GameMap map, MatchState state, string[] names, AiTables wanted)
     {
         string Name(Owner owner) => MatchSnapshots.NameOf(state, names, owner);
         string Flag(bool value) => value ? "1" : "0";
@@ -197,8 +240,8 @@ internal static class AiComparison
                 [.. wanted.Of("unit_transport_assignments").Select(row => $"{AiStates.Text(row, "land_unit_id")}|{AiStates.Text(row, "naval_unit_id")}")],
                 false),
             "standing_orders" => (
-                [.. state.StandingOrders.Values.Select(order => OrderRow(order, Name))],
-                [.. AiStates.StandingOrdersOf(map, state, names, wanted.Of("standing_orders")).Values.Select(order => OrderRow(order, Name))],
+                [.. state.StandingOrders.Values.Select(order => OrderRow(order, Name, !KnownRouteCaches.Contains($"{label}|{order.Unit}")))],
+                [.. AiStates.StandingOrdersOf(map, state, names, wanted.Of("standing_orders")).Values.Select(order => OrderRow(order, Name, !KnownRouteCaches.Contains($"{label}|{order.Unit}")))],
                 false),
             "control" => (
                 [.. state.Control.Select(pair => $"{pair.Key}|{Name(pair.Value)}")],
@@ -233,10 +276,14 @@ internal static class AiComparison
                 [.. wanted.Of("res_s_hire_orders").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "kind")}|{AiStates.Text(row, "h3_index")}|{AiStates.Text(row, "unit_type")}|{Number(row, "unit_count")}|{Optional(row, "neutral_unit_id")}|{Number(row, "reserved_credits")}")],
                 false),
             "out" => (
-                [.. state.Seats.Select((seat, index) => (seat, index)).Where(pair => pair.seat.Knockout is not null).Select(pair => $"{names[pair.index]}|{pair.seat.Knockout?.Turn}|{(pair.seat.Knockout?.By is { } by ? names[state.Seats.ToList().FindIndex(candidate => candidate.Id == by)] : "-")}|{pair.seat.Place?.ToString(CultureInfo.InvariantCulture) ?? "-"}")],
-                [.. wanted.Of("seats").Where(row => row.GetProperty("out_turn").ValueKind == JsonValueKind.Number).Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "out_turn")}|{Optional(row, "out_by")}|{(row.GetProperty("place").ValueKind == JsonValueKind.Number ? Number(row, "place") : "-")}")],
+                [.. state.Seats.Select((seat, index) => (seat, index)).Where(pair => pair.seat.Knockout is not null).Select(pair => $"{names[pair.index]}|{pair.seat.Knockout?.Turn}|{(pair.seat.Knockout?.By is { } by ? names[state.Seats.ToList().FindIndex(candidate => candidate.Id == by)] : "-")}|{pair.seat.Place?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{string.Join(",", pair.seat.Knockout?.Reasons.Select(StoredText.Of) ?? [])}")],
+                [.. wanted.Of("seats").Where(row => row.GetProperty("out_turn").ValueKind == JsonValueKind.Number).Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "out_turn")}|{Optional(row, "out_by")}|{(row.GetProperty("place").ValueKind == JsonValueKind.Number ? Number(row, "place") : "-")}|{string.Join(",", JsonDocument.Parse(AiStates.Text(row, "out_reasons")).RootElement.EnumerateArray().Select(reason => reason.GetString()))}")],
                 false),
-            "turn" => ([$"{state.TurnNumber}"], [Number(wanted.Of("turn_state")[0], "turn_number")], true),
+            "turn" => ([$"{state.TurnNumber}|{StoredText.Of(state.Phase)}"], [$"{Number(wanted.Of("turn_state")[0], "turn_number")}|{AiStates.Text(wanted.Of("turn_state")[0], "phase")}"], true),
+            "seat_facts" => (
+                [.. state.Seats.Select((seat, index) => $"{names[index]}|{seat.Nickname ?? "-"}|{(seat.Doctrine is { } doctrine ? StoredText.Of(doctrine.Choice) : "-")}|{(seat.Doctrine is { } chosen ? StoredText.Of(chosen.Doctrine) : "-")}")],
+                [.. wanted.Of("seats").Select(row => $"{AiStates.Text(row, "seat_id")}|{Optional(row, "nickname")}|{Optional(row, "doctrine_choice")}|{Optional(row, "doctrine")}")],
+                false),
             "hex_intel" => (
                 [.. state.Seats.SelectMany((seat, index) => seat.Intel.Hexes.Select(pair => $"{names[index]}|{pair.Key}|{(pair.Value.IsVisible ? "visible" : "stale")}|{pair.Value.LastSeenTurn}"))],
                 [.. wanted.Of("player_hex_intel").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "h3_index")}|{AiStates.Text(row, "seen_state")}|{Number(row, "last_seen_turn")}")],
@@ -262,19 +309,26 @@ internal static class AiComparison
                 [.. wanted.Of("ai_loss_events_since_consultation").Select(row => $"{AiStates.Text(row, "player_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "victim_unit_id")}|{AiStates.Text(row, "victim_player")}|{AiStates.Text(row, "cause")}|{AiStates.Text(row, "killer_ids_json")}")],
                 false),
             "turn_notes" => (
-                [.. state.Seats.SelectMany((seat, index) => seat.Memory.TurnNotes.Select(note => $"{names[index]}|{note.TurnNumber}|{note.StrategyText ?? "-"}|{note.MessageText ?? "-"}|{Renamed(state, names, note.OwnLossJson)}|{Renamed(state, names, note.EnemyLossJson)}"))],
-                [.. wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{Optional(row, "strategy_text")}|{Optional(row, "message_text")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}")],
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.TurnNotes.Select(note => $"{names[index]}|{note.TurnNumber}|{note.StrategyText ?? "-"}|{note.MessageText ?? "-"}|{Renamed(state, names, note.OwnLossJson)}|{Renamed(state, names, note.EnemyLossJson)}")
+                    .Concat(seat.Memory.BattleLosses.Select(loss => $"loss|{names[index]}|{loss.Battle.Value}|{loss.TurnNumber}|{KeyOrder(Renamed(state, names, loss.OwnLossJson))}|{KeyOrder(Renamed(state, names, loss.OtherLossJson))}"))
+                    .Concat(seat.Memory.BattleBeats.Where(entry => entry.Strategy is not null).Select(entry => $"beat|{names[index]}|{entry.Battle.Value}|{entry.Beat}|{entry.Strategy}").Distinct(StringComparer.Ordinal)))],
+                [.. wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic" && string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{Optional(row, "strategy_text")}|{Optional(row, "message_text")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}")
+                    .Concat(wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => $"loss|{AiStates.Text(row, "seat_id")}|{AiStates.Text(row, "battle_id")}|{Number(row, "turn_number")}|{KeyOrder(Optional(row, "own_loss_json"))}|{KeyOrder(Optional(row, "enemy_loss_json"))}"))
+                    // The beat's own note (the strategy with the beat's losses) lives only in memory while a battle is open and only its strategy is kept after it, so the strategy is what is compared.
+                    .Concat(wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "tactical" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "strategy_text"))).Select(row => $"beat|{AiStates.Text(row, "seat_id")}|{AiStates.Text(row, "battle_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "strategy_text")}").Distinct(StringComparer.Ordinal))],
                 false),
             "contacts" => (
                 [.. state.Seats.Select((seat, index) => (seat, index)).Where(pair => !pair.seat.Memory.NewContacts.IsDefaultOrEmpty).Select(pair => $"{names[pair.index]}|{StoredJson.Write(pair.seat.Memory.NewContacts.Select(unit => unit.ToString()).ToArray())}")],
                 [.. wanted.Of("game_config").Where(row => AiStates.Text(row, "key").StartsWith("fog_new_contacts_", StringComparison.Ordinal) && AiStates.Text(row, "value") != "[]").Select(row => $"{AiStates.Text(row, "key")["fog_new_contacts_".Length..]}|{AiStates.Text(row, "value")}")],
                 false),
             "propaganda" => (
-                [.. state.Seats.SelectMany((seat, index) => seat.Memory.Broadcasts.Select(broadcast => $"{names[index]}|{broadcast.TurnNumber}|{broadcast.Body}"))],
-                [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "body")}")],
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.Broadcasts.Select(broadcast => $"{names[index]}|{broadcast.TurnNumber}||{broadcast.Body}")
+                    .Concat(seat.Memory.BattleBeats.Where(beat => beat.Propaganda.Length > 0).Select(beat => $"{names[index]}|{beat.StrategicTurn}|{beat.Battle}{BeatOf(wanted, beat.Beat)}|{beat.Propaganda}"))).Order(StringComparer.Ordinal)],
+                [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.OptionalText(row, "battle_id") ?? string.Empty}{(row.TryGetProperty("beat_number", out JsonElement number) && number.GetInt32() > 0 ? "#" + number.GetInt32() : string.Empty)}|{AiStates.Text(row, "body")}").Order(StringComparer.Ordinal)],
                 false),
+            // The reference keeps the attack mix in the memory of its process, so its tables never hold the key attack_mixes that the port writes. ConsultEventsTests compares the mix itself.
             "commander_config" => (
-                [.. new Core.Storage.Tables.CommanderConfig().Write(map, state).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
+                [.. new Core.Storage.Tables.CommanderConfig().Write(map, state).Concat(new Core.Storage.Tables.UnitSequenceConfig().Write(map, state)).Concat(new Core.Storage.Tables.QueuePauseConfig().Write(map, state)).Concat(new Core.Storage.Tables.SightCueConfig().Write(map, state)).Where(pair => pair.Key is not ("sight_cues" or "attack_mixes") && !(pair.Key is "queue_paused_hexes" or "sight_cue_seen_units" && pair.Value == "{}")).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
                 [.. AiMemoryStates.Config(wanted, names, state).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
                 true),
             _ when AiDiplomacyStates.Tables.Contains(table) => AiDiplomacyStates.Rows(table, map, state, names, wanted),

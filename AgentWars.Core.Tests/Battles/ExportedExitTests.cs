@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Maps;
@@ -75,8 +76,30 @@ public sealed class ExportedExitTests
             check(new Exit(answer, opening, map, names, state, ended, battle.Id.ToString()), differences);
         }
 
-        Assert.True(compared >= 24, "Too few exits were compared: " + compared);
+        Assert.Equal(24, compared);
         return (compared, differences);
+    }
+
+    /// <summary>Compares two lists of rows and notes a difference in either direction.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reports what one part of the state is in each version, with the rows that only one of them has.</para>
+    /// <para>When to use: By the state check.</para>
+    /// <para>Expected outcome: A line in the differences when the lists differ.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="found">Where a difference is noted.</param>
+    /// <param name="exit">The exit, for its label.</param>
+    /// <param name="part">What is compared.</param>
+    /// <param name="wanted">The reference's rows.</param>
+    /// <param name="got">The port's rows.</param>
+    private static void Same(List<string> found, Exit exit, string part, IEnumerable<string> wanted, IEnumerable<string> got)
+    {
+        string[] want = [.. wanted.Order(StringComparer.Ordinal)];
+        string[] have = [.. got.Order(StringComparer.Ordinal)];
+        if (!want.SequenceEqual(have))
+        {
+            found.Add($"{exit.Label}: {part} differ, only in the reference [{string.Join("; ", want.Except(have).Take(3))}], only in the port [{string.Join("; ", have.Except(want).Take(3))}]");
+        }
     }
 
     /// <summary>Lists the seats that the exported stash holds.</summary>
@@ -256,6 +279,13 @@ public sealed class ExportedExitTests
                 found.Add($"{exit.Label}: the battle, baseline or stash remains");
             }
 
+            // Rubble, control, fortified cells, infrastructure damage, cargo and standing orders are compared in both directions, so a row that only the port has is found as well.
+            Same(found, exit, "rubble", wanted.Rubble.Select(row => $"{row.Key}|{row.Value}"), got.Rubble.Select(row => $"{row.Key}|{row.Value}"));
+            Same(found, exit, "control", wanted.Control.Select(row => $"{row.Key}|{row.Value}"), got.Control.Select(row => $"{row.Key}|{row.Value}"));
+            Same(found, exit, "fortified", wanted.FortifiedCells.SelectMany(row => row.Value).Select(cell => cell.ToString()), got.FortifiedCells.SelectMany(row => row.Value).Select(cell => cell.ToString()));
+            Same(found, exit, "infrastructure", wanted.Infrastructure.Select(row => $"{row.Key}|{row.Value}"), got.Infrastructure.Select(row => $"{row.Key}|{row.Value}"));
+            Same(found, exit, "standing orders", rows.GetProperty("standing").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}"), got.StandingOrders.Select(row => $"{row.Key}|{StandingOrderMessages.Name(row.Value.Type)}"));
+
             foreach (JsonElement row in rows.GetProperty("callbacks").EnumerateArray())
             {
                 string[] want = [.. row[1].EnumerateArray().Select(Listed).Select(item => $"{item.EventType}|{item.Parameters}|{item.SubscribedTurn}")];
@@ -303,6 +333,20 @@ public sealed class ExportedExitTests
                     found.Add($"{exit.Label}: {note[0]} note differs: want {string.Join(";", want)} got {string.Join(";", have)}");
                 }
             }
+
+            // The other direction: a note that only the port holds, for a unit that the exit destroyed.
+            HashSet<string> exportedNotes = [.. exit.Answer.GetProperty("notes").EnumerateArray().Where(row => row[1].GetString() == "strategic").Select(row => $"{SeatOf(exit.Opening, exit.Names, row[0].GetString())}|{row[2].GetString()}")];
+            foreach (MatchSeat seatState in exit.Ended.State.Seats)
+            {
+                foreach (BattleLossEntry entry in seatState.Memory.BattleLosses.Where(row => row.Battle.ToString() == exit.Label))
+                {
+                    string[] lost = [.. LostOf(entry.OwnLossJson, exit).Concat(LostOf(entry.OtherLossJson, exit)).Where(text => exitIds.Contains(text.Split('|')[0]))];
+                    if (lost.Length > 0 && !exportedNotes.Contains($"{seatState.Id}|{entry.Battle}"))
+                    {
+                        found.Add($"{exit.Label}: {seatState.Id} has a battle note that the reference lacks: {string.Join(";", lost)}");
+                    }
+                }
+            }
         });
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} exits differ. First: {string.Join(" | ", differences.Take(3))}");
     }
@@ -329,4 +373,25 @@ public sealed class ExportedExitTests
     /// <param name="exit">The exit, for the owner names.</param>
     private static IEnumerable<string> LostOf(string? json, Exit exit) =>
         LossSummaryJson.Read(json).Other.Select(unit => $"{unit.Unit}|{NameOf(exit, unit.Attribution?.Owner ?? Owner.Neutral)}|{unit.Attribution?.LossHex}|{string.Join(",", (unit.Attribution?.Responsible ?? []).Select(owner => NameOf(exit, owner)))}");
+
+    /// <summary>A row that differs, or that only one side has, is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the comparison can fail: a changed row, a row only the reference has and a row only the port has each give a line.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One line for each changed list, none for equal lists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AChangedRowIsReportedInEitherDirection()
+    {
+        var exit = new Exit(default, null!, null!, [], null!, null!, "battle");
+        List<string> found = [];
+        Same(found, exit, "rubble", ["a|1", "b|2"], ["b|2", "a|1"]);
+        Assert.Empty(found);
+        Same(found, exit, "rubble", ["a|1"], ["a|2"]);
+        Same(found, exit, "rubble", ["a|1", "c|3"], ["a|1"]);
+        Same(found, exit, "rubble", ["a|1"], ["a|1", "d|4"]);
+        Assert.Equal(3, found.Count);
+        Assert.Contains("only in the port [d|4]", found[2], StringComparison.Ordinal);
+    }
 }

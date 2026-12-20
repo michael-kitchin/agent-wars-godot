@@ -62,6 +62,15 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// </remarks>
     public const string CancelledText = "Cancelled";
 
+    /// <summary>The name under which the applied callback subscriptions are counted.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference counts the subscriptions that an answer sets as uses of the group events, and shows the number on its Commanders tab.</para>
+    /// <para>When to use: As the key in <see cref="ConsultResult.ToolCounts"/> of a consultation that applied an answer.</para>
+    /// <para>Expected outcome: The text events.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string EventsGroup = "events";
+
     /// <summary>Runs one consultation.</summary>
     /// <remarks>
     /// <para>Purpose: Gets orders for the workspace's seat.</para>
@@ -85,7 +94,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         ImmutableDictionary<string, int> counts = ToolGroups.Registry.ToImmutableDictionary(group => group.Id, _ => 0, StringComparer.Ordinal);
         ConsultResult Ended(ConsultOutcomeKind kind, string? error, ReplyOutcome? outcome = null, IReadOnlyDictionary<string, int>? used = null)
         {
-            GameLog.Info("Consultation of {0} on turn {1} ended as {2} after {3} rounds with {4} tool calls, {5} input and {6} output tokens", workspace.Seat, workspace.View.State.TurnNumber, kind, telemetry.ToolRounds, (used ?? counts).Values.Sum(), usage.InputTokens, usage.OutputTokens);
+            GameLog.Info("Consultation of {0} on turn {1} ended as {2} after {3} rounds with {4} tool calls, {5} input and {6} output tokens", workspace.Seat, workspace.View.State.TurnNumber, kind, telemetry.ToolRounds, (used ?? counts).Where(pair => pair.Key is not (EventsGroup or ToolGroups.PrecomputationId)).Sum(pair => pair.Value), usage.InputTokens, usage.OutputTokens);
             if (kind == ConsultOutcomeKind.Finished && outcome is not null)
             {
                 telemetry.LineWritten(ConsultSummaryLine.Planned(outcome, (time ?? TimeProvider.System).GetElapsedTime(started), usage), false);
@@ -98,14 +107,15 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
             return new ConsultResult { Kind = kind, Error = error, Outcome = outcome, ToolCounts = used is null ? counts : used.ToImmutableDictionary(StringComparer.Ordinal), Usage = usage, Telemetry = telemetry };
         }
 
+        var figures = new Figures(telemetry, usage);
         try
         {
-            return await RunCoreAsync(workspace, model, settings, (telemetry, usage), Ended, cancellationToken).ConfigureAwait(false);
+            return await RunCoreAsync(workspace, model, settings, figures, Ended, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             workspace.DropReply();
-            return Ended(ConsultOutcomeKind.Cancelled, CancelledText);
+            return Ended(ConsultOutcomeKind.Cancelled, CancelledText, null, figures.Counts);
         }
 #pragma warning disable CA1031 // A consultation must end as a failed result, whatever went wrong inside it.
         catch (Exception exception)
@@ -130,7 +140,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// <param name="figures">Collects the rounds, fallbacks, tokens and cost.</param>
     /// <param name="ended">Logs the end and makes the result.</param>
     /// <param name="cancellationToken">Cancels the consultation.</param>
-    private async Task<ConsultResult> RunCoreAsync(ConsultWorkspace workspace, SeatModel model, ConsultSettings settings, (ConsultTelemetry Telemetry, ConsultUsage Usage) figures, Func<ConsultOutcomeKind, string?, ReplyOutcome?, IReadOnlyDictionary<string, int>?, ConsultResult> ended, CancellationToken cancellationToken)
+    private async Task<ConsultResult> RunCoreAsync(ConsultWorkspace workspace, SeatModel model, ConsultSettings settings, Figures figures, Func<ConsultOutcomeKind, string?, ReplyOutcome?, IReadOnlyDictionary<string, int>?, ConsultResult> ended, CancellationToken cancellationToken)
     {
         ModelFacts facts = _calls.FactsOf(model);
         ConsultSettings used = settings with
@@ -161,6 +171,18 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
             Usage = figures.Usage,
         };
         var run = new ConsultRun(setup, prompt);
+        figures.Counts = run.Counts;
+
+        // The reference counts the assessments that it precomputed for a strategic prompt as uses of the precomputation group, when precomputation is on.
+        if (!inBattle && used.UsePrecomputation)
+        {
+            run.Counts[ToolGroups.PrecomputationId] = prompt.Assessed;
+            for (int assessed = 0; assessed < prompt.Assessed; assessed++)
+            {
+                figures.Telemetry.ToolUsed(ToolGroups.PrecomputationId);
+            }
+        }
+
         RoundsResult rounds = await run.LoopAsync(cancellationToken).ConfigureAwait(false);
         if (rounds.Error is not null || cancellationToken.IsCancellationRequested)
         {
@@ -223,6 +245,14 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
 
         workspace.KeepReply();
         LogApplied(workspace, parsed.Value.Item2, outcome);
+
+        // The reference counts the subscriptions that an applied answer sets as uses of the group events (toolInvocationCounts['events']). It is not a tool group of the registry, so it is added to the counts here and only for an answer that was applied.
+        run.Counts[EventsGroup] = choices.StoredSubscriptions;
+        for (int stored = 0; stored < choices.StoredSubscriptions; stored++)
+        {
+            figures.Telemetry.ToolUsed(EventsGroup);
+        }
+
         return ended(ConsultOutcomeKind.Finished, null, outcome, run.Counts);
     }
 
@@ -325,5 +355,26 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
 
         ImmutableArray<MatchUnit> own = [.. workspace.View.Units.Where(unit => unit.Owner.Seat == workspace.Seat)];
         return EnvelopeContract.GatesFor(flags, own.Any(unit => unit.Type == UnitType.Air), own.Any(unit => unit.Type == UnitType.Naval), own.Any(unit => unit.Type == UnitType.Missile), agreementDecisions);
+    }
+
+    /// <summary>What one consultation collects while it runs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the telemetry and the usage, and the tool counts once the run exists, so a consultation that is cancelled by an exception still reports the groups it used, as the reference does.</para>
+    /// <para>When to use: One for each call of <see cref="RunAsync"/>.</para>
+    /// <para>Expected outcome: Counts is null until the prompt is built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Telemetry">Collects the rounds, fallbacks and lines.</param>
+    /// <param name="Usage">Collects the tokens and cost.</param>
+    private sealed record Figures(ConsultTelemetry Telemetry, ConsultUsage Usage)
+    {
+        /// <summary>The uses of each tool group so far.</summary>
+        /// <remarks>
+        /// <para>Purpose: Read when the consultation ends by an exception.</para>
+        /// <para>When to use: Set when the run is made.</para>
+        /// <para>Expected outcome: The live counts of the run, or null.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public IReadOnlyDictionary<string, int>? Counts { get; set; }
     }
 }

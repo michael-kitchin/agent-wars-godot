@@ -120,6 +120,28 @@ internal sealed class TestClient : IAsyncDisposable
         throw new InvalidOperationException("The connection closed before the expected message.");
     }
 
+    /// <summary>Waits until a message that satisfies a condition has arrived, wherever a wait has read to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test wait for a message that may have come before or after a view that it already waited for, without consuming anything.</para>
+    /// <para>When to use: Before a test reads <see cref="Received"/> as a whole.</para>
+    /// <para>Expected outcome: Returns when <see cref="Received"/> holds a match.</para>
+    /// </remarks>
+    /// <param name="condition">The condition to satisfy.</param>
+    /// <exception cref="InvalidOperationException">The connection closed before a match.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task WaitUntilReceivedAsync(Func<HostMessage, bool> condition)
+    {
+        while (!Received.Any(condition))
+        {
+            if (_reading.IsCompleted)
+            {
+                throw new InvalidOperationException("The connection closed before the expected message.");
+            }
+
+            await Task.Delay(1, _cancellationToken);
+        }
+    }
+
     /// <summary>Waits for a view that satisfies a condition.</summary>
     /// <remarks>
     /// <para>Purpose: Waits for the host to show what a test expects.</para>

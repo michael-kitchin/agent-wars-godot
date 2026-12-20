@@ -199,7 +199,8 @@ public static class StandingOrderAssignment
             return StandingOrderMessages.DefendOffMap;
         }
 
-        if (unit.Type == UnitType.Air || unit.Cell == post)
+        // Air units hold station and a land unit aboard a carrier holds until it lands, so neither ever walks back (defendPostRouteProblem).
+        if (unit.Type == UnitType.Air || unit.Cell == post || unit.Carrier is not null && unit.Type is UnitType.Infantry or UnitType.Armor)
         {
             return null;
         }

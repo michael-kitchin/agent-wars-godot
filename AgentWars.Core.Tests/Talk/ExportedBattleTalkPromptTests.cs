@@ -68,8 +68,8 @@ public sealed class ExportedBattleTalkPromptTests
             }
         }
 
-        Assert.True(talks >= 8, $"Only {talks} talks were read.");
-        Assert.True(prompts >= 2, $"Only {prompts} prompts were compared.");
+        Assert.Equal(11, talks);
+        Assert.Equal(4, prompts);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {prompts} prompts:\n{string.Join("\n", differences.Take(12))}");
     }
 

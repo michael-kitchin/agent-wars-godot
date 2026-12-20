@@ -230,6 +230,26 @@ public sealed class StandingOrderAssignmentTests
         Assert.Equal(OrderBoard.Ring(2)[0], walking.Target);
     }
 
+    /// <summary>A land unit aboard a carrier may defend a post it cannot walk to.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's route check skips a land unit with a carrier, so its order is made and stays en route until it lands.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The unit aboard gets an en route order to a post that refuses the same unit on land.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AUnitAboardACarrierMayDefendAPostItCannotWalkTo()
+    {
+        GameMap map = OrderBoard.Map();
+        MatchState state = OrderBoard.With(false, (1, UnitType.Infantry, 1, OrderBoard.Center), (2, UnitType.Infantry, 1, OrderBoard.Ring(3)[0]), (3, UnitType.Armor, 1, OrderBoard.Center));
+        Owner human = OrderBoard.OwnerOf(state, 1);
+        UnitId mine = state.Units[0].Id;
+        MatchState aboard = state with { Units = [.. state.Units.Select(unit => unit.Id == mine ? unit with { Carrier = state.Units[2].Id } : unit)] };
+        StandingOrderRequest unreachable = new(mine, StandingOrderType.Defend) { Target = OrderBoard.Ring(5)[0] };
+        Assert.NotNull(StandingOrderAssignment.Assign(map, state, human, unreachable).Refusal);
+        Assert.Equal(StandingOrderStatus.EnRoute, OrderBoard.OrderOf(StandingOrderAssignment.Assign(map, aboard, human, unreachable).State!, mine).Status);
+    }
+
     /// <summary>Cancel removes a unit's order and says so when it has none.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the cancel cases.</para>

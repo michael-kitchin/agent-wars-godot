@@ -103,4 +103,42 @@ public sealed class LoadedStatesTests
 
         Assert.DoesNotContain(prepared.Diplomacy.Agreements, agreement => agreement.Status == AgreementStatus.Active);
     }
+
+    /// <summary>A plan of another turn or of a seat that changes hands is dropped on a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: Such a seat is asked again, so its plan must not be put back.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Only the plan of the unchanged AI seat of the open turn stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APlanOfAnotherTurnOrAHandedSeatIsDropped()
+    {
+        (GameMap map, MatchState match) = HandoverWorld.Match(SeatKind.Human, SeatKind.Ai);
+        var plans = new TurnPlans(match.TurnNumber, [new SeatTurnPlan(One, false, false, null), new SeatTurnPlan(Two, false, false, null)]);
+        MatchState stored = match with { TurnPlans = plans };
+
+        Assert.Equal([Two], LoadedStates.Prepare(map, stored, [], []).TurnPlans!.Seats.Select(entry => entry.Seat));
+        Assert.Equal([Two], LoadedStates.Prepare(map, stored, [One], []).TurnPlans!.Seats.Select(entry => entry.Seat));
+        Assert.Null(LoadedStates.Prepare(map, stored with { TurnPlans = plans with { Turn = match.TurnNumber + 1 } }, [], []).TurnPlans);
+    }
+
+    /// <summary>The facts of another turn, and the entry of a seat that changes hands, are dropped on a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that changes hands is asked, and facts of another turn say nothing about the open one.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Only the entry of the seat that stays remains, and nothing remains for another turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheFactsOfAnotherTurnOrAHandedSeatAreDropped()
+    {
+        (GameMap map, MatchState match) = HandoverWorld.Match(SeatKind.Human, SeatKind.Ai);
+        var basis = new ConsultBasis(match.TurnNumber, [new SeatConsultFacts(One, [], [], true, false), new SeatConsultFacts(Two, [], [], true, false)], [], [], null);
+        MatchState stored = match with { ConsultBasis = basis };
+
+        Assert.Equal([One, Two], LoadedStates.Prepare(map, stored, [], []).ConsultBasis!.Seats.Select(entry => entry.Seat));
+        Assert.Equal([Two], LoadedStates.Prepare(map, stored, [One], []).ConsultBasis!.Seats.Select(entry => entry.Seat));
+        Assert.Null(LoadedStates.Prepare(map, stored with { ConsultBasis = basis with { Turn = match.TurnNumber + 1 } }, [], []).ConsultBasis);
+    }
 }

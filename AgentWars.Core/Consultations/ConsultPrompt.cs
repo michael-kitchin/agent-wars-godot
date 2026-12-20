@@ -54,7 +54,7 @@ public static class ConsultPrompt
         OrdersSideSections.Result sides = OrdersSideSections.Build(view, settings.Messages);
         string situation = HeadingText.WrapLongProseLines(Situation(workspace, flags, plan, briefing, sides.Text));
         ImmutableArray<string> users = settings.JoinSituation ? [$"{SituationLeadIn}\n{situation}"] : [SituationLeadIn, situation];
-        return new ConsultMessages(system, users, tools, flags) { ShownMessageIds = sides.ShownMessageIds, AgreementDecisions = DiplomacyGates.AgreementsEnabled(view.State, settings.Messages) };
+        return new ConsultMessages(system, users, tools, flags) { ShownMessageIds = sides.ShownMessageIds, AgreementDecisions = DiplomacyGates.AgreementsEnabled(view.State, settings.Messages), Assessed = briefing.Assessed };
     }
 
     /// <summary>Writes the situation message.</summary>

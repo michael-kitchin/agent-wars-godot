@@ -7,6 +7,7 @@ script runs the client headless for a short time and reads its output instead.
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Final
 
@@ -35,6 +36,21 @@ def find_problems(output: str) -> list[str]:
     return problems
 
 
+def scratch_environment(root: Path) -> dict[str, str]:
+    """Return the environment with every user data folder moved under root.
+
+    Godot keeps the client's settings, remembered key and last game in the user's
+    own profile. A load check must neither read nor change them, and a remembered
+    key would make the client ask the real model service for its model list.
+    """
+    environment = dict(os.environ)
+    for name in ("APPDATA", "LOCALAPPDATA", "HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"):
+        folder = root / name
+        folder.mkdir(parents=True, exist_ok=True)
+        environment[name] = str(folder)
+    return environment
+
+
 def main() -> int:
     """Run the client headless, print its output, and return the exit code."""
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
@@ -45,15 +61,17 @@ def main() -> int:
 
     command = [godot_path, "--headless", "--path", str(CLIENT_DIR), "--quit-after", str(QUIT_AFTER_FRAMES)]
     try:
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=TIME_LIMIT_SECONDS,
-            check=False,
-        )
+        with tempfile.TemporaryDirectory(prefix="agent-wars-check-") as scratch:
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=TIME_LIMIT_SECONDS,
+                check=False,
+                env=scratch_environment(Path(scratch)),
+            )
     except OSError as error:
         print(f"Could not start GODOT_PATH ({godot_path}): {error}")
         return 1

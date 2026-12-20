@@ -67,7 +67,7 @@ internal static class OrderMerge
             HashSet<UnitId> carried = [.. ferries.Select(row => row.Unit), .. drops.Select(row => row.Unit)];
             sets.Add((owner, new OrderSet
             {
-                Boardings = [.. explicitSet.Boardings.Where(row => owned.Contains(row.Unit)).Reverse().DistinctBy(row => row.Unit).Reverse()],
+                Boardings = [.. explicitSet.Boardings.Where(row => owned.Contains(row.Unit) && owned.Contains(row.Carrier)).Reverse().DistinctBy(row => row.Unit).Reverse()],
                 Moves = Replace([.. generated.Orders.Moves], explicitSet.Moves, row => row.Unit, owned),
                 RangedAttacks = Replace([.. generated.Orders.RangedAttacks], explicitSet.RangedAttacks, row => row.Unit, owned),
                 AirStrikes = Replace([.. generated.Orders.AirStrikes.Where(strike => !carried.Contains(strike.Unit))], explicitSet.AirStrikes, row => row.Unit, owned),

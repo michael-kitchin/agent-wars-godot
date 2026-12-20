@@ -21,6 +21,8 @@ internal sealed class ExportedStepReader
     /// </remarks>
     private readonly GoldenFile _files;
 
+    private readonly string _prefix;
+
     /// <summary>The parsed matches by name.</summary>
     /// <remarks>
     /// <para>Purpose: Parses each match once, because each holds thousands of rows.</para>
@@ -48,11 +50,12 @@ internal sealed class ExportedStepReader
     /// </remarks>
     /// <param name="folderName">The folder name that the test project's link gives.</param>
     /// <param name="matchNames">The names of the match files, without the <c>lines</c> file.</param>
-    public ExportedStepReader(string folderName, IReadOnlyList<string> matchNames)
+    public ExportedStepReader(string folderName, IReadOnlyList<string> matchNames, string prefix = "")
     {
         _files = new GoldenFile(folderName);
-        MatchNames = matchNames;
-        _matches = matchNames.ToImmutableDictionary(
+        _prefix = prefix;
+        MatchNames = [.. matchNames.Select(name => prefix + name)];
+        _matches = MatchNames.ToImmutableDictionary(
             name => name,
             name => new Lazy<ExportedAiMatch>(() => Parse(name), LazyThreadSafetyMode.ExecutionAndPublication),
             StringComparer.Ordinal);
@@ -102,7 +105,7 @@ internal sealed class ExportedStepReader
     /// <param name="name">The match file name.</param>
     private ExportedAiMatch Parse(string name)
     {
-        IReadOnlyList<GoldenCase> cases = _files.Read(name);
+        IReadOnlyList<GoldenCase> cases = _files.Read(name[_prefix.Length..]);
         JsonElement first = cases[0].Args;
         JsonElement setup = first.GetProperty("match");
         AiTables tables = new(first.GetProperty("opening").EnumerateObject()

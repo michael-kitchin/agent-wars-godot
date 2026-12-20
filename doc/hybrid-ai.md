@@ -56,6 +56,17 @@ Some cases need a word more:
 
 The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan, edit and press Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round before it. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
 
+### A Turn That Opens With an Offered Battle
+
+As in the reference, the AI sides plan while the battle is open. The host starts their consultations, talk round first, as soon as the battle has opened. The battle starts no talk, asks for no beat orders and resolves no beat until every AI seat that was asked has answered (`TurnOpening.WaitsForTurnPlans`). So one commander never has a call for its turn and a call for its beat at the same time.
+
+A human party may look, edit cargo and press Ready meanwhile. The plans stay while the beats are played, the next chosen battle follows with no new consultation, and planning opens for the human seats when the last battle has ended.
+
+Two cases differ:
+
+- **A seat that becomes an AI seat or is asked again** after the battle stopped waiting is asked when planning opens.
+- **A battle that a human starts during planning** withdraws the AI commitments, and the sides plan again after the last battle.
+
 ## The Round of Talks
 
 When a turn opens, the host decides for every led seat whether it is consulted, and then the seats that will be consulted, and whose messages setting is on, talk together before any of them is asked for orders. A talk is a separate call with no tools ([ai-commander-prompts/talk-prompt.md](ai-commander-prompts/talk-prompt.md)). The round waits for every talk to finish, fail or run out the 75 seconds, stores each seat's messages, stances and agreements one seat at a time, and sends every client a new view. Only then does each led seat get its workspace and its orders call, so its prompt shows what the others just said.
@@ -76,7 +87,7 @@ A `ModelPlan` holds the orders of the final reply and the seat's own part of the
 
 The host puts the seat's own part into the live state field by field, so an edit that a human made while the model thought is never overwritten. That part is:
 
-- The commander's memory.
+- The commander's memory. When no final reply was applied, the live callbacks stay as they are (`SeatPlanning.KeepsLiveCallbacks`).
 - Credits, hire orders and the number of the next hire.
 - Paused queues, and the production of hexes it still controls.
 - Standing orders of units it still owns, and the cargo of its units.
@@ -143,7 +154,7 @@ Each known difference is described in one place. These are described here:
 - **A side without a model or a key has the built-in commander.** In the reference such a side's units follow their standing orders. Here the built-in scripted commander plans for it, and the question before the start says so. The user chose this on December 14, 2026 ([ux/opponent-tab-commander.md](ux/opponent-tab-commander.md)).
 - **The status board counts each seat's consultations.** The reference adds up each seat's consultations, cost and thinking time in its database. Here the host's commander status board counts them from status changes (a consultation counts when a planning seat turns Ready, or turns Timed out after its cost rose, and the time from the start of planning counts with it) and the end-of-match screen shows them. A battle consultation counts the same way, as the reference counts its tactical ones: the board shows the seat planning while it is consulted for a beat (`BattleConsultations`), except a seat with no sub-unit that can act, which is answered without a model call. A consultation that fails without spending anything still counts once, because the seat is marked Ready, while the reference counts a failure only when it cost money. The host copies the counts into the match file's `seats` table with each write, and they go on from there after a load ([save-files.md](save-files.md)).
 - **Two activity lines are new.** The port writes "Ignored the result of a consultation that was stopped." when an answer arrives after its seat was stopped or changed, and a line such as "Talk timed out; no messages this turn." when a seat's talk ends with nothing said. In the reference a stopped call leaves no trace and a silent talk is not told apart, so a player could not see why a commander said nothing.
-- **No new aim for a stored plan.** The reference picks new targets for the automatic attacks of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`). In the reference a plan is stored while a battle that a human chose during planning holds the turn. The port withdraws every AI seat's commitment when such a battle starts and consults the seats again once the last battle has ended, so no plan waits to be re-aimed.
+- **A kept plan is aimed again.** As in the reference (`repickStoredPlanAttacks`), when a battle answer changes a seat's list of spared sides, the automatic attacks of its kept plan are picked again (`PlanReaim`). Only an attack that was aimed at a side that is spared now changes.
 
 These are described elsewhere:
 

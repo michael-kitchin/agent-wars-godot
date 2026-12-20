@@ -100,7 +100,7 @@ public sealed class RecordedBattleTurnTests
             }
         }
 
-        Assert.True(compared >= 20, "Too few moved units were compared: " + compared);
+        Assert.Equal(1599, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} previous hexes differ. First: {string.Join(" | ", differences.Take(5))}");
     }
 
@@ -145,7 +145,7 @@ public sealed class RecordedBattleTurnTests
             Add(differences, pair, "damaged hexes", want, gotDamaged);
         }
 
-        Assert.True(compared >= 18, "Too few battles were compared: " + compared);
+        Assert.Equal(18, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {compared} battles. First: {string.Join(" | ", differences.Take(5))}");
     }
 

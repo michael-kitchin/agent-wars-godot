@@ -82,7 +82,7 @@ Each block is `Turn N:`, a `- Strategy:` line and loss lines. `RecentTurnLossLin
 
 | Section | Builder | Notes |
 | --- | --- | --- |
-| `## Broadcasts` | `BroadcastsSection.Build` | the last `BroadcastsSection.PromptLines` (3) broadcasts of the seat and of each other active AI side. `- None yet.` under `### Yours` |
+| `## Broadcasts` | `BroadcastsSection.Build` | the last `BroadcastsSection.PromptLines` (3) broadcasts of the seat and of each other active AI side, with those of its battle beats, by turn and then in the order they were written. `- None yet.` under `### Yours` |
 | `## Messages` | `OrdersSideSections.BuildMessages` | while the seat may exchange messages, and there is something to show. See 2.5 |
 | `## Side Records` | `SideRecordsSection.Build` | in place of Messages when nobody can exchange messages. One line for each other active side, counted by the game from the loss lines. A paragraph names the sides whose automatic fire the seat holds |
 | `## Scenario Progress` | `ScenarioProgressSection.Build` | explored and held land, home region control, the knockout lines and `### Standings` |

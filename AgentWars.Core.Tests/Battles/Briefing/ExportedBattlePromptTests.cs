@@ -74,7 +74,7 @@ public sealed class ExportedBattlePromptTests
             }
         }
 
-        Assert.True(prompts >= 20, $"Only {prompts} prompts were compared.");
+        Assert.Equal(21, prompts);
         Assert.True(differences.Count == 0, $"{differences.Count} of {prompts} differ. First: " + string.Join(" || ", differences.Take(3)));
     }
 

@@ -157,7 +157,7 @@ public sealed record ChatPanelState
 
     /// <summary>The chosen tab.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>nextRecipientSeatId</c>: the choice holds while its tab exists, and otherwise the first tab is chosen.</para>
+    /// <para>Purpose: Ports <c>nextRecipientSeatId</c>: the choice holds while its tab exists, and otherwise the first tab that can be written to is chosen, or the first tab when none can.</para>
     /// <para>When to use: By every query.</para>
     /// <para>Expected outcome: A tab that exists, or null when there are none.</para>
     /// <para>Exceptions: None.</para>
@@ -170,7 +170,13 @@ public sealed record ChatPanelState
             return chosen;
         }
 
-        return keys.IsEmpty ? null : keys[0];
+        if (keys.IsEmpty)
+        {
+            return null;
+        }
+
+        // A read-only Public tab that shows only because it holds a line must not be the default, or a player who has someone to write to starts with a dead field.
+        return keys.Cast<ChatTabKey?>().FirstOrDefault(key => IsWritable(key!.Value)) ?? keys[0];
     }
 
     /// <summary>Lists the tabs.</summary>

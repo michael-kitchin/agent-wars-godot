@@ -93,7 +93,7 @@ public sealed class ExportedMarchTests
         }
 
         JsonElement cost = answer.GetProperty("cost");
-        if (cost.ValueKind == JsonValueKind.Number ? Math.Abs(cost.GetDouble() - plan.TotalCost) > 1e-9 : double.IsFinite(plan.TotalCost))
+        if (cost.ValueKind == JsonValueKind.Number ? cost.GetDouble() != plan.TotalCost : double.IsFinite(plan.TotalCost))
         {
             return $"cost {plan.TotalCost} expected {cost}";
         }

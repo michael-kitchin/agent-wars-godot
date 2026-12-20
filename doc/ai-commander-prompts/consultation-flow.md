@@ -30,7 +30,9 @@ Each reply is read by `ReplyReader` and its rows applied by `ReplyApplication` i
 | Cancelled | The caller stopped it | None |
 | Wall clock | The clock passed before a round | None |
 
-A consultation that finishes, or that runs out of rounds, marks the seat as consulted on the turn (`LastConsultationTurn`), clears its losses and combat since the last consultation, and marks the messages it showed as seen. A finished one also stores its strategy and its broadcast. A failure marks nothing.
+A consultation that finishes, or that runs out of rounds, marks the seat as consulted on the turn (`LastConsultationTurn`), clears its losses and combat since the last consultation, and marks the messages it showed as seen. A finished one also stores its strategy and its broadcast. A failure marks nothing, and the seat keeps the callbacks it had.
+
+A consultation inside a battle leaves the marks of units that fought since the last consultation, as in the reference. The host clears them only when a consultation that followed a beat has finished (`BattleConsultations`).
 
 ## Telemetry
 

@@ -25,6 +25,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [multiplayer-v1.md](multiplayer-v1.md) | Human and AI seats in one match, the turn with several humans, which reference rules change, and open decisions | **Target design,** with the host, edits, views and knocked-out seats built, and new matches for any mix of seats built in the core |
 | [ux-specification.md](ux-specification.md) | What the Godot client shows and how it behaves: modes, the screen inventory against the reference UX suite, and the surfaces for several humans. Mockups are on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies in [.spec/mockups](../.spec/mockups/) | **Target design,** with the decisions up to December 13, 2026. The elements with a document in `ux/` are built, and the reference's documents apply to the others |
 | [save-files.md](save-files.md) | The match file: what it holds and leaves out, loading, handing over a seat, automatic saves, and the recorder with its full-detail switch | **Current.** Built. The replay and the screens for saving and loading are not |
+| [parity-gate.md](parity-gate.md) | The evidence for each of the six criteria of the core parity gate, its known mismatches and the limits of its comparisons | **Passed** on December 19, 2026. The list of what to run again after the network work merges is in it |
 | [ui-style-guide.md](ui-style-guide.md) | Interface colors, type and sizes from the reference, the six seat colors, the numbered seat flag against the origin flag, and how the chrome is built in Godot | **Current.** Built, except what its Known Deviations list |
 | [ux/modes-and-transitions.md](ux/modes-and-transitions.md) | The modes of the client and how a match moves between them | **Current.** Built, except what its Known Deviations list |
 | [ux/selection-model.md](ux/selection-model.md) | What a seat can select, and what clears or keeps the selection | **Current.** Built, except what its Known Deviations list |
@@ -63,7 +64,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/settings.md](ux/settings.md) | Settings: the options of the match on its Match tab, and the camera, sound and display choices of This computer | **Current.** Built, except what its Known Deviations list |
 | [ux/new-game-dialog.md](ux/new-game-dialog.md) | Map, sides, homes, Observe and Start | **Current.** Built, except what its Known Deviations list |
 | [match-statistics.md](match-statistics.md) | What the host records about every side at the match start and after each turn, and what each number is | **Current,** without tactical steps |
-| [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
+| [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. The C# engine is first authority. Numbers name a C# symbol where one has replaced the reference's |
 | [hybrid-ai.md](hybrid-ai.md) | How a model leads an AI seat: when it is consulted, what comes back to the host, what it can never see, and the writes and reads | **Current** |
 | [ai-tools.md](ai-tools.md) | What an AI seat's model can call during a consultation: the tool list, the groups, and what each tool answers | **Current,** with the tools of a battle |
 | [commander-messages.md](commander-messages.md) | What one seat can say to another, stances, agreements and their limits, the talk round, propaganda, the eight options, delivery and what the match file keeps | **Current,** with battle talk |
@@ -88,8 +89,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 
 ## Which Side Wins a Disagreement
 
-- **Rules and mechanics, before the core parity gate (G3):** the reference engine at tag `v3.10.3` is first authority. When a document here disagrees with it, the reference code is right and the document is fixed.
-- **Rules and mechanics, after the gate:** the C# engine in this repository is first authority, as `src/` is in the reference.
+- **Rules and mechanics:** the C# engine in this repository is first authority, as `src/` is in the reference. The core passed its parity gate (G3) on December 19, 2026 ([parity-gate.md](parity-gate.md)). Until that date the reference engine at tag `v3.10.3` was first authority, and a document that disagreed with it was fixed. Now a document that disagrees with the C# engine is fixed.
 - **User-visible behavior and look:** [ux-specification.md](ux-specification.md) is normative. Its section The Interface Matches the Reference orders the sources: the user's decisions, then the reference, then the mockups for what the reference lacks. A document that departs from the reference without a listed reason is itself wrong. For an element with no document in `ux/` yet, the reference element document applies, as changed by the specification. A mismatch is either a code bug or an intended change, and the change that alters behavior updates the document.
 - **Intent:** the game vision states intent. Where it disagrees with the combat rules on a number, the combat rules win.
 
@@ -129,7 +129,7 @@ When a document here replaces a reference link, update the links that point at t
 ## How to Write `doc/` Changes
 
 - Edit documents in place. Working specs, execution plans and debugging notes go in `.spec/`, with a `YYYY-MM-DD-` filename prefix.
-- Take numbers, names and limits from the code, and name the symbol they come from. Before parity, that is a reference symbol; after, a C# symbol.
+- Take numbers, names and limits from the code, and name the symbol they come from. Name a C# symbol. A reference symbol stays only in a section that has not been checked against the engine yet.
 - Keep plan identifiers from `.spec/` out of `doc/`. Phase and milestone names from the development plan (G0 to G9) are fine.
 - Use one `#` title, nest headings in order without skipping a level, and break paragraphs where the topic changes.
 - Match the voice, heading style and table layout of the document you are editing.

@@ -45,7 +45,7 @@ public sealed class TurnOrdersTests
             }
         }
 
-        Assert.True(gathers >= 30, $"{gathers} gathers");
+        Assert.Equal(50, gathers);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(6)));
     }
 

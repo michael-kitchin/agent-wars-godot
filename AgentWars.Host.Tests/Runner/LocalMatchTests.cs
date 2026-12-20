@@ -162,6 +162,31 @@ public sealed class LocalMatchTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.True(match.Running.IsCompletedSuccessfully);
     }
 
+    /// <summary>A player who leaves while every other side is ready finds the turn still open in the file.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat whose client has gone is vacant and counts as ready, so a client that closed before its match would let the host play the turn without the player.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The session has ended before the client gives up its seat, and the match file holds turn 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task LeavingKeepsTheOpenTurnInTheFile()
+    {
+        using var folder = new TemporaryFolder();
+        LocalMatch match = await LocalMatch.StartAsync(Request(folder, SeatKind.Human, SeatKind.Ai), maps.Map, TestContext.Current.CancellationToken);
+        bool sessionHadEnded = false;
+        var client = new SeatClient(new RecordingTransport(match.Client) { Closing = () => sessionHadEnded = match.Running.IsCompleted });
+        await client.ClaimAsync(new SeatId(1));
+        await NextViewAsync(client, shown => shown.Seats.Any(seat => seat.Kind == SeatKind.Ai && seat.Phase == AgentWars.Host.Protocol.SeatPhase.Ready));
+
+        await match.LeaveAsync(client);
+
+        Assert.True(sessionHadEnded);
+        Assert.True(match.Running.IsCompletedSuccessfully);
+        string file = Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
+        Assert.Equal(1, AgentWars.Core.Storage.MatchStateReader.Read(file, maps.Map).TurnNumber);
+    }
+
     /// <summary>Builds a request for the seats.</summary>
     /// <remarks>
     /// <para>Purpose: A match with the given kinds and a match file in a temporary folder.</para>

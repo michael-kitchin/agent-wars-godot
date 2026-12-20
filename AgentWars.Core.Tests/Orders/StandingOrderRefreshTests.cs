@@ -134,6 +134,26 @@ public sealed class StandingOrderRefreshTests
         Assert.Equal((StandingOrderStatus.Holding, center), (unreachable.Status, unreachable.Target!.Value));
     }
 
+    /// <summary>A land unit aboard a carrier keeps its order as it is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's refresh skips a land unit with a carrier before any other rule, so a defend order aboard stays en route with no route, and a march to the unit's own hex is not removed.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Both orders are unchanged by the refresh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnOrderOfAUnitAboardACarrierIsLeftAlone()
+    {
+        GameMap map = OrderBoard.Map();
+        MatchState state = OrderBoard.With(false, (1, UnitType.Infantry, 1, OrderBoard.Center), (2, UnitType.Infantry, 1, OrderBoard.Ring(4)[0]), (3, UnitType.Armor, 1, OrderBoard.Center));
+        Owner human = OrderBoard.OwnerOf(state, 1);
+        UnitId mine = state.Units[0].Id;
+        MatchState ordered = StandingOrderAssignment.Assign(map, state, human, new StandingOrderRequest(mine, StandingOrderType.Defend) { Target = OrderBoard.Ring(2)[0] }).State!;
+        MatchState aboard = ordered with { Units = [.. ordered.Units.Select(unit => unit.Id == mine ? unit with { Carrier = state.Units[2].Id } : unit)] };
+        Assert.Equal(aboard.StandingOrders[mine], StandingOrderRefresh.Apply(map, aboard, human).StandingOrders[mine]);
+        Assert.NotEqual(aboard.StandingOrders[mine], OrderBoard.OrderOf(StandingOrderRefresh.Apply(map, ordered, human), mine));
+    }
+
     /// <summary>The refresh leaves the post of an air unit alone.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the air defender case.</para>

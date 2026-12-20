@@ -86,7 +86,7 @@ public sealed class CommanderPool(ICommander commander, TimeSpan deadline)
         {
             GameLog.Error(exception, "The model-led consultation for {0} gave no plan", request.Workspace.Seat);
             request.Workspace.Close();
-            return new ModelPlan(null, SeatPlanning.Take(request.Workspace)) { Outcome = exception is TimeoutException ? ConsultOutcomeKind.WallClock : ConsultOutcomeKind.Failed };
+            return new ModelPlan(null, SeatPlanning.Take(request.Workspace) with { KeepsLiveCallbacks = true }) { Outcome = exception is TimeoutException ? ConsultOutcomeKind.WallClock : ConsultOutcomeKind.Failed };
         }
         finally
         {

@@ -272,7 +272,8 @@ public static class BattleRouteTool
         }
 
         SubUnit? occupant = view.Battle.SubUnits.Where(unit => unit.Cell == origin && unit.Type == unitType).OrderByDescending(unit => unit.Owner == view.Own).FirstOrDefault();
-        var mover = new SubUnit(occupant?.Id ?? new SubUnitId(new UnitId(new SideCode(SeatKind.Human, 1), unitType, 1), 1), view.Own, unitType, origin) { Origin = occupant?.Origin };
+        // With no occupant the mover is a stand-in whose parent must not exist, because the context falls back to the origin of the match unit with that ID, and the reference gives such a mover no origin and no weather tags.
+        var mover = new SubUnit(occupant?.Id ?? new SubUnitId(new UnitId(new SideCode(SeatKind.Human, 1), unitType, int.MaxValue), 1), view.Own, unitType, origin) { Origin = occupant?.Origin };
         HexCell resolved = unitType == UnitType.Naval
             ? NavalDestination(view, mover, goal, MarchBudgets.TerrainBonusCategory(view.Battle, mover, unitType, view.Context.FactsOf(mover).Birth)).Cell
             : goal;
