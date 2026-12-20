@@ -27,6 +27,15 @@ internal sealed record LobbyContent(MapSummary Map, ImmutableArray<LobbySeatSpec
     /// </remarks>
     public string HostName { get; init; } = "Host";
 
+    /// <summary>The seat that the host player's own client takes when it attaches, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lobby of another match seats the host player where they sat in the match before.</para>
+    /// <para>When to use: Set by the next lobby of a hosted game.</para>
+    /// <para>Expected outcome: The host's client holds the seat as soon as it is attached, when the seat is human and free.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? LocalSeat { get; init; }
+
     /// <summary>Finds a map by its ID, for a change of map.</summary>
     /// <remarks>
     /// <para>Purpose: The lobby knows only the map it has, and the host knows which maps are installed.</para>

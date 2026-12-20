@@ -39,17 +39,8 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
     /// <summary>Serialises the changes of stage.</summary>
     private readonly SemaphoreSlim _change = new(1, 1);
 
-    /// <summary>Guards the target and its change signal.</summary>
-    private readonly object _targetLock = new();
-
-    /// <summary>The stage that takes new connections, or a task that completes when the next stage is ready.</summary>
-    private Task<IClientSink> _target;
-
-    /// <summary>The task behind <see cref="_target"/> while a change is under way.</summary>
-    private TaskCompletionSource<IClientSink>? _pending;
-
-    /// <summary>Completed whenever the target changes, so that a refused connection can look again.</summary>
-    private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    /// <summary>Points new connections at the stage that is current.</summary>
+    private readonly StageRoute _route = new();
 
     /// <summary>The lobby, while there is one.</summary>
     private LobbySession? _lobby;
@@ -59,6 +50,9 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
 
     /// <summary>The lobby's content and plan.</summary>
     private HostedLobby? _hosted;
+
+    /// <summary>The checked start of the match that was built last, for the next lobby.</summary>
+    private LobbyStart? _started;
 
     /// <summary>The match, while there is one or until the next lobby opens.</summary>
     private HostedRun? _run;
@@ -85,8 +79,6 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         _time = time ?? TimeProvider.System;
         _gate = new ConnectionGate(_secrets, _players, null, new RefusalLog(_time), _time) { SeatOpen = () => _run?.Session.AnySeatOpen ?? true };
         _door = new HostedDoor(_gate, _secrets, this) { Changed = DoorChangedAsync };
-        _pending = new TaskCompletionSource<IClientSink>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _target = _pending.Task;
     }
 
     /// <summary>Called with true when the door opens and with false when it closes.</summary>
@@ -182,7 +174,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
             throw new InvalidOperationException("A lobby or a match exists already.");
         }
 
-        Route(CreateLobby(lobby));
+        _route.Route(CreateLobby(lobby));
     }
 
     /// <summary>Gives a connection to the stage that is current.</summary>
@@ -220,25 +212,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
 
         // Closing the door cancels the accepting, and a player who signed in a moment before must keep the connection. Only the game's own end or the caller of a local attach may cancel the wait.
         cancellationToken = local ? cancellationToken : _lifetime.Token;
-        while (true)
-        {
-            Task<IClientSink> used;
-            Task changed;
-            lock (_targetLock)
-            {
-                used = _target;
-                changed = _changed.Task;
-            }
-
-            IClientSink sink = await used.WaitAsync(cancellationToken).ConfigureAwait(false);
-            if (await sink.TryAttachAsync(transport, cancellationToken, local, playerId).ConfigureAwait(false))
-            {
-                return true;
-            }
-
-            // That stage closed its queue, so the next one has been announced or is about to be.
-            await changed.WaitAsync(cancellationToken).ConfigureAwait(false);
-        }
+        return await _route.TryAttachAsync(transport, local, playerId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Connects the host player's own client.</summary>
@@ -287,7 +261,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
             LobbySession lobby = _lobby ?? throw new InvalidOperationException("No lobby is open.");
             HostedLobby hosted = _hosted!;
             LobbyStart start = await _lobbyRun!.WaitAsync(linked.Token).ConfigureAwait(false);
-            Pend();
+            _route.Pend();
             BuiltMatch built;
             try
             {
@@ -323,7 +297,32 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
     /// </remarks>
     /// <param name="next">The next lobby's content and plan.</param>
     /// <param name="cancellationToken">Cancels the move.</param>
-    internal async Task ReturnToLobbyAsync(HostedLobby next, CancellationToken cancellationToken = default)
+    internal Task ReturnToLobbyAsync(HostedLobby next, CancellationToken cancellationToken = default) => ReturnAsync(next, false, cancellationToken);
+
+    /// <summary>Opens the lobby of another match with the same people, seats and options.</summary>
+    /// <remarks>
+    /// <para>Purpose: The New match button of the host player after a network match. The players keep their connections and their seats, and the lobby holds the map, the seats and the options of the match that ended.</para>
+    /// <para>When to use: After the match ended by its own rules, on a game that a player hosts. A dedicated host exits instead, so it is refused here.</para>
+    /// <para>Expected outcome: True when the lobby is open. False for a dedicated host, or when no match was played.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is still running or a lobby is open.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the move.</param>
+    public async Task<bool> NewMatchAsync(CancellationToken cancellationToken = default)
+    {
+        if (_hosted is not { Content.Dedicated: false } played || _started is not { } start)
+        {
+            return false;
+        }
+
+        await ReturnAsync(NextLobby.After(played, start), true, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Opens the next lobby over the connections that the last match left.</summary>
+    /// <param name="next">The next lobby's content and plan.</param>
+    /// <param name="keepSeats">Whether the players keep their seats, because the next lobby numbers them as the match did.</param>
+    /// <param name="cancellationToken">Cancels the move.</param>
+    private async Task ReturnAsync(HostedLobby next, bool keepSeats, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(next);
         await _change.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -339,7 +338,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
                 throw new InvalidOperationException("The match has not ended.");
             }
 
-            Pend();
+            _route.Pend();
             await finished.DisposeAsync().ConfigureAwait(false);
             _run = null;
             IReadOnlyList<ClientConnection> clients = [];
@@ -350,14 +349,18 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
                 _room = null;
             }
 
-            _players.ClearSeats();
+            if (!keepSeats)
+            {
+                _players.ClearSeats();
+            }
+
             LobbySession lobby = CreateLobby(next);
             foreach (ClientConnection client in clients)
             {
                 await lobby.AdoptAsync(client, cancellationToken).ConfigureAwait(false);
             }
 
-            Route(lobby);
+            _route.Route(lobby);
         }
         finally
         {
@@ -405,7 +408,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
                 _room = null;
             }
 
-            Route(new ClosedSink());
+            _route.Route(new ClosedSink());
             _door.Dispose();
             _gate.Refusals.Flush();
         }
@@ -454,7 +457,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         }
 
         _lobbyRun = Task.Run(() => lobby.RunAsync(_lifetime.Token), CancellationToken.None);
-        Route(lobby);
+        _route.Route(lobby);
     }
 
     /// <summary>Moves every connection of the lobby into the match and starts it.</summary>
@@ -483,9 +486,10 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
 
         _lobby = null;
         _lobbyRun = null;
+        _started = start;
         var run = new HostedRun(built, _lifetime.Token);
         _run = run;
-        Route(built.Session);
+        _route.Route(built.Session);
         _ = WatchAsync(run);
         return run;
     }
@@ -509,7 +513,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
 
         _room = room;
         _gate.RefusesAll = RefusalReason.MatchOver;
-        Route(room);
+        _route.Route(room);
     }
 
     /// <summary>Closes the stage's door to new connections when a match ended without handing its clients back.</summary>
@@ -521,7 +525,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         {
             // A cancelled or failed match closed its clients, so nothing waits and nothing may attach.
             _gate.RefusesAll = RefusalReason.MatchOver;
-            Route(new ClosedSink());
+            _route.Route(new ClosedSink());
         }
     }
 
@@ -555,37 +559,5 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         DoorProblem = broke ? "The door to other computers closed because the listener failed. Open it again to let players in." : null;
         _lobby?.SetHostOpen(open);
         DoorChanged?.Invoke(open);
-    }
-
-    /// <summary>Makes new connections wait for the next stage.</summary>
-    private void Pend()
-    {
-        lock (_targetLock)
-        {
-            _pending = new TaskCompletionSource<IClientSink>(TaskCreationOptions.RunContinuationsAsynchronously);
-            SetTarget(_pending.Task);
-        }
-    }
-
-    /// <summary>Sends new connections to a stage.</summary>
-    /// <param name="sink">The stage.</param>
-    private void Route(IClientSink sink)
-    {
-        lock (_targetLock)
-        {
-            _pending?.TrySetResult(sink);
-            _pending = null;
-            SetTarget(Task.FromResult(sink));
-        }
-    }
-
-    /// <summary>Changes the target and wakes the connections that were refused by the old one.</summary>
-    /// <param name="target">The new target.</param>
-    private void SetTarget(Task<IClientSink> target)
-    {
-        _target = target;
-        TaskCompletionSource old = _changed;
-        _changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        old.TrySetResult();
     }
 }

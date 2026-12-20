@@ -258,6 +258,11 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
             case ClientAttached attached:
                 _clients.Add(attached.Client);
                 attached.Client.Start();
+                if (attached.Client.IsLocal && !_table.Dedicated && content.LocalSeat is { } seat && _table.SeatOf(attached.Client) is null)
+                {
+                    _table.Take(attached.Client, seat);
+                }
+
                 if (!_chat.History.IsEmpty)
                 {
                     attached.Client.Send(new LobbyChatUpdate(true, _chat.History));
