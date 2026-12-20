@@ -23,6 +23,15 @@ internal sealed class RecordingTransport(ITransport<ClientMessage, HostMessage> 
     /// </remarks>
     public ConcurrentQueue<HostMessage> Received { get; } = new();
 
+    /// <summary>Gets what to do when the client closes the transport, before it closes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test see what else is still running at that moment.</para>
+    /// <para>When to use: In a test of the order in which a match and its client end.</para>
+    /// <para>Expected outcome: Called at each close. Null does nothing.</para>
+    /// <para>Exceptions: None of its own.</para>
+    /// </remarks>
+    public Action? Closing { get; init; }
+
     /// <inheritdoc />
     public Task SendAsync(ClientMessage message, CancellationToken cancellationToken) => inner.SendAsync(message, cancellationToken);
 
@@ -39,5 +48,9 @@ internal sealed class RecordingTransport(ITransport<ClientMessage, HostMessage> 
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => inner.DisposeAsync();
+    public ValueTask DisposeAsync()
+    {
+        Closing?.Invoke();
+        return inner.DisposeAsync();
+    }
 }

@@ -387,7 +387,7 @@ internal sealed class MatchSession
     /// <remarks>
     /// <para>Purpose: Leaving a match or closing the window must not freeze the window.</para>
     /// <para>When to use: On every way back to the new-game screen and on exit.</para>
-    /// <para>Expected outcome: The client and the match are disposed on the thread pool, and <see cref="Closings"/> counts the match until its file is complete. A second call does nothing.</para>
+    /// <para>Expected outcome: The match and then the client are disposed on the thread pool, so the turn that the player left stays open in the file, and <see cref="Closings"/> counts the match until its file is complete. A second call does nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Close()
@@ -397,11 +397,7 @@ internal sealed class MatchSession
             return;
         }
 
-        Closings.Run(async () =>
-        {
-            await _client.DisposeAsync().ConfigureAwait(false);
-            await _match.DisposeAsync().ConfigureAwait(false);
-        });
+        Closings.Run(() => _match.LeaveAsync(_client));
     }
 
     /// <summary>Puts a send at the end of the line of battle requests.</summary>

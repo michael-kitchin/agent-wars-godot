@@ -1,5 +1,6 @@
 using AgentWars.Core.Consultations;
 using AgentWars.Core.ModelCalls;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
@@ -95,37 +96,45 @@ public sealed class LoadedConsultBasisTests(MapFixture maps) : IClassFixture<Map
         string file = Directory.GetFiles(folder.Path, "*.sqlite").Single();
         OpenedMatch opened = await SavedMatch.OpenAsync(new MatchLoadRequest(file, folder.Path, [], [], _ => maps.Map), TestContext.Current.CancellationToken);
         LocalMatch match = await LocalMatch.LoadAsync(new LocalMatchLoad(opened, _ => new ApiKey(Key), shelf, false), TestContext.Current.CancellationToken);
-        await using (match.ConfigureAwait(false))
-        {
-            await using var client = new SeatClient(match.Client);
-            await client.ClaimAsync(new SeatId(1));
-            await WaitForAsync(client, _ => true);
-            Assert.DoesNotContain(server.Requests, IsChat);
+        var client = new SeatClient(match.Client);
+        await client.ClaimAsync(new SeatId(1));
+        await WaitForAnswersAsync(client);
+        Assert.DoesNotContain(server.Requests, IsChat);
 
-            match.Commanders.Start();
-            await WaitForAsync(client, view => view.Seats.Where(seat => seat.Kind == SeatKind.Ai).All(seat => seat.Phase != SeatPhase.Planning) && server.Requests.Any(IsChat));
-        }
+        match.Commanders.Start();
+        await WaitUntilAsync(() => server.Requests.Any(IsChat));
+        await WaitForAnswersAsync(client);
+
+        // The match ends before the seat is given up, as in the client, so the open turn stays open.
+        await match.LeaveAsync(client);
 
         OpenedMatch again = await SavedMatch.OpenAsync(new MatchLoadRequest(file, folder.Path, [], [], _ => maps.Map), TestContext.Current.CancellationToken);
         await again.Database.DisposeAsync();
         return again.State.ConsultBasis;
     }
 
-    /// <summary>Reads updates until a view fits.</summary>
-    private static async Task WaitForAsync(SeatClient client, Func<ViewArrived, bool> condition)
+    /// <summary>Waits until no AI seat is planning any more.</summary>
+    /// <remarks>
+    /// <para>Purpose: A view from before Start also shows no seat planning. The host refuses a Ready for turn 0 in its turn, so the newest view that has come by then is from after everything that the host had already done.</para>
+    /// <para>When to use: After the claim, and again once the host has handled Start.</para>
+    /// <para>Expected outcome: Every AI seat has its orders for the turn.</para>
+    /// <para>Exceptions: A failed assertion when that never comes.</para>
+    /// </remarks>
+    /// <param name="client">The human's client.</param>
+    private static async Task WaitForAnswersAsync(SeatClient client)
     {
-        bool found = false;
+        await client.ReadyAsync(0, OrderSet.Empty);
+        bool refused = false;
+        ViewArrived? newest = null;
         await WaitUntilAsync(() =>
         {
             while (client.TryRead(out ClientUpdate? update))
             {
-                if (update is ViewArrived view && condition(view))
-                {
-                    found = true;
-                }
+                refused |= update is RequestRefused;
+                newest = update as ViewArrived ?? newest;
             }
 
-            return found;
+            return refused && newest is not null && newest.Seats.Where(seat => seat.Kind == SeatKind.Ai).All(seat => seat.Phase != SeatPhase.Planning);
         });
     }
 

@@ -6,6 +6,7 @@ using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Clients;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Saving;
@@ -319,10 +320,32 @@ public sealed class LocalMatch : IAsyncDisposable
         return SeatLeads.Led((request.Models ?? throw new ArgumentException("A led seat needs the shelf of the client.", nameof(request))).Client, seats, request.Commanders, board);
     }
 
+    /// <summary>Ends the match for a player who leaves, and then closes the player's client.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that goes first leaves its seat vacant, and a vacant seat plays on standing orders. When every other side is ready, the host would then play the open turn and write it to the file before the match stops.</para>
+    /// <para>When to use: In place of disposing the two, whenever the player leaves the match. Neither may be disposed again.</para>
+    /// <para>Expected outcome: The file holds the turn that the player left, and nothing of the match or the client is left running.</para>
+    /// <para>Exceptions: An argument null exception without a client.</para>
+    /// </remarks>
+    /// <param name="client">The client that took over <see cref="Client"/>.</param>
+    public async Task LeaveAsync(SeatClient client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        GameLog.Debug("Leaving a local match");
+        try
+        {
+            await DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Ends the match and releases what it holds.</summary>
     /// <remarks>
     /// <para>Purpose: Cancels the session, waits for it, and closes the match file and the connection.</para>
-    /// <para>When to use: When the player leaves the match.</para>
+    /// <para>When to use: When a match ends without a client of its own. A player who leaves goes through <see cref="LeaveAsync"/>.</para>
     /// <para>Expected outcome: Nothing of the match is left running.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
