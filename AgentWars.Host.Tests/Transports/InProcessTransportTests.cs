@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
@@ -11,8 +13,18 @@ namespace AgentWars.Host.Tests.Transports;
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class InProcessTransportTests
+[Collection("SharedLogger")]
+public sealed class InProcessTransportTests : IDisposable
 {
+    /// <summary>The error lines that the logger wrote during a test.</summary>
+    private readonly ErrorSink _sink = new();
+
+    /// <summary>Makes the test class and points the logger at its sink.</summary>
+    public InProcessTransportTests() => GameLog.Configure(LogLevel.Trace, _sink);
+
+    /// <summary>Puts the logger back to its default.</summary>
+    public void Dispose() => GameLog.Configure(LogLevel.Info, null);
+
     /// <summary>The pair carries a message each way.</summary>
     /// <remarks>
     /// <para>Purpose: Proves both directions work.</para>
@@ -68,5 +80,44 @@ public sealed class InProcessTransportTests
         await connection.HostEnd.DisposeAsync();
 
         await Assert.ThrowsAsync<IOException>(() => connection.ClientEnd.SendAsync(new UnreadyRequest(1), CancellationToken.None));
+    }
+
+    /// <summary>A send to an end whose peer finished first writes no error line.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hosted match says goodbye to every client, and a scripted or finished client may already be gone. That is the caller's to log, not an error with a stack trace on the console.</para>
+    /// <para>When to use: Run it after a change to the in-process transport or to how a session closes.</para>
+    /// <para>Expected outcome: The send still throws an IOException and the logger saw no error.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task SendToAGonePeerIsNotLoggedAsAnError()
+    {
+        InProcessConnection connection = InProcessConnection.Create();
+        await connection.HostEnd.DisposeAsync();
+
+        await Assert.ThrowsAsync<IOException>(() => connection.ClientEnd.SendAsync(new UnreadyRequest(1), CancellationToken.None));
+
+        Assert.Empty(_sink.Errors);
+    }
+
+    /// <summary>Keeps the error lines.</summary>
+    private sealed class ErrorSink : ILogSink
+    {
+        /// <summary>The error lines.</summary>
+        private readonly ConcurrentQueue<string> _errors = new();
+
+        /// <summary>The error lines in order.</summary>
+        public IReadOnlyList<string> Errors => [.. _errors];
+
+        /// <summary>Keeps a line when it is an error.</summary>
+        /// <param name="level">The line's level.</param>
+        /// <param name="line">The line.</param>
+        public void Write(LogLevel level, string line)
+        {
+            if (level == LogLevel.Error)
+            {
+                _errors.Enqueue(line);
+            }
+        }
     }
 }
