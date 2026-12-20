@@ -30,7 +30,7 @@ A model whose listing does not include `tools` is consulted with every callable 
 
 `RouteTool` and `DistanceTool`.
 
-- **`plan_route`:** A multi-turn path for a land or naval unit. An air unit gets the airport chain for a ferry and its hop count, not a march, and `RouteTool` runs `FerryRoutes.Find` on the whole match as the consultation started, and not only on what the seat knows, as in the reference. A missile is refused. A naval call whose destination is land is measured to the nearest water hex.
+- **`plan_route`:** A multi-turn path for a land or naval unit. An air unit gets the airport chain for a ferry and its hop count, not a march, and `RouteTool` runs `FerryRoutes.Find` with the seat's perspective, so the destination is judged by what the seat knows, as the order check does: an airport out of sight that was destroyed is answered as one that stands (the reference read the true state). A missile is refused. A naval call whose destination is land is measured to the nearest water hex.
 - **`check_distance`:** Hexes and turns between two hexes for a unit type. A type with no steps each turn, such as air, has `estimatedTurns` of `null`.
 - Armor that enters a rugged, arctic or city hex ends its move there, and both tools count that halt in the turns.
 

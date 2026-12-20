@@ -78,7 +78,7 @@ public static class RouteTool
 
     /// <summary>Answers for an air unit with the chain of airports it would hop along.</summary>
     /// <remarks>
-    /// <para>Purpose: Ported from the air branch of <c>executePathfinding</c>.</para>
+    /// <para>Purpose: Ported from the air branch of <c>executePathfinding</c>. The destination is judged by what the seat knows, as the order check does, so an airport out of sight that was destroyed is never reported as destroyed (the reference read the true state).</para>
     /// <para>When to use: By <see cref="Run"/> for an air unit.</para>
     /// <para>Expected outcome: The hop count, the airports and the first stop, or the refusal.</para>
     /// <para>Exceptions: None.</para>
@@ -88,7 +88,7 @@ public static class RouteTool
     /// <param name="destination">The airport.</param>
     private static JsonObject Ferry(ConsultWorkspace workspace, MatchUnit unit, HexCell destination)
     {
-        FerryRoute route = FerryRoutes.Find(workspace.Map, workspace.View.State, unit, destination);
+        FerryRoute route = FerryRoutes.Find(workspace.Map, workspace.View.State, unit, destination, workspace.View.Perspective);
         if (!route.Reachable)
         {
             return ToolArguments.Error(route.Reason ?? string.Empty);

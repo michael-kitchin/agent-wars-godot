@@ -183,7 +183,7 @@ The two-character briefing codes of the loaded map are the contract, in the prom
 
 The briefing and every tool answer are built from the seat's own view. A unit that the seat cannot see is "not found" for a tool, exactly as a unit that does not exist, and no prompt names it.
 
-One thing still depends on more than the seat sees, as in the reference, and it names no hidden unit: the airport chain that `plan_route` finds for an air unit. Campaign lifts, raids and air operations are planned with the enemy units the seat sees ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port, item 7).
+Nothing in a briefing or a tool answer depends on more than the seat sees. Campaign lifts, raids and air operations are planned with the enemy units the seat sees, seaports by what the seat knows, and the airport chain that `plan_route` finds for an air unit judges its destination by what the seat knows ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port, items 7, 15 and 16).
 
 A commander reads only the messages it sent or received. The humans' Public channel, messages between two other sides, and other commanders' stances, agreements and postures are in no prompt, although every human client reads them ([commander-messages.md](commander-messages.md)).
 
