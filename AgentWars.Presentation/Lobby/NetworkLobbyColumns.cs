@@ -58,4 +58,28 @@ public sealed record NetworkLobbyColumns(float Left, float Middle, float Right)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CompactSeats => Middle < CompactBelow;
+
+    /// <summary>The narrowest each seat row column gets in the folded table: Player (without its swatch), Seat, Home region, Commander (unused) and Status.</summary>
+    public static readonly float[] CompactColumnMinimums = [92f, 88f, 88f, 0f, 84f];
+
+    /// <summary>The width of the column that holds a seat row's own buttons, wide enough for "Remove player".</summary>
+    public const float ActionColumnWidth = 100f;
+
+    /// <summary>The width that the swatch and its gap add to the Player column.</summary>
+    public const float SwatchWidth = 28f;
+
+    /// <summary>The gap between the columns of a seat row.</summary>
+    public const float RowSeparation = 4f;
+
+    /// <summary>The space that the seat panel keeps on both sides of its rows.</summary>
+    public const float PanelPadding = 32f;
+
+    /// <summary>Gives the narrowest the seat panel can be when its rows are folded and carry buttons.</summary>
+    /// <remarks>
+    /// <para>Purpose: The window's middle column must hold this, or the whole screen grows past the window and the right column is cut off.</para>
+    /// <para>When to use: By the tests, which compare it with the middle column of a 1,280 wide window.</para>
+    /// <para>Expected outcome: The four folded columns, the button column, the gaps and the panel's padding added up.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static float FoldedPanelMinimum => CompactColumnMinimums.Sum() + SwatchWidth + ActionColumnWidth + (4f * RowSeparation) + PanelPadding;
 }

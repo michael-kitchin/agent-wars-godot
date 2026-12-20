@@ -22,6 +22,16 @@ public sealed class HostLobbyColumnsTests
     private static LobbyInput Lobby(int max, bool loaded, params LobbySeatKindInput[] kinds) =>
         new("Global", [.. kinds.Select((kind, index) => new LobbySeatInput(index + 1, kind, kind == LobbySeatKindInput.Human ? "Host" : null, kind == LobbySeatKindInput.Human ? LobbyPresenceInput.Connected : LobbyPresenceInput.Open, null, string.Empty, null, false, false, false))], Settings, true, [], false, false, true, true, false, loaded, 1, new Dictionary<string, string>(), [], max);
 
+    /// <summary>The folded seat rows with their buttons fit the middle column of a 1,280 wide window.</summary>
+    [Fact]
+    public void FoldedSeatRowsFitTheMiddleColumnAt1280()
+    {
+        NetworkLobbyColumns columns = NetworkLobbyColumns.For(1280);
+
+        Assert.True(columns.CompactSeats);
+        Assert.True(NetworkLobbyColumns.FoldedPanelMinimum <= columns.Middle);
+    }
+
     /// <summary>The columns fit 1,280 and 1,920 wide windows and keep the middle in its range.</summary>
     [Theory]
     [InlineData(1280)]

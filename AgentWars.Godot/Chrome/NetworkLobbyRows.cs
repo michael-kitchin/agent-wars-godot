@@ -59,7 +59,7 @@ internal static class NetworkLobbyRows
     private static readonly (float Min, float Ratio)[] Columns = [(104f, 2.2f), (100f, 1.6f), (104f, 2.6f), (88f, 2f), (96f, 1.5f)];
 
     /// <summary>The width of the column of the row's own buttons.</summary>
-    private const float ActionWidth = 76f;
+    private const float ActionWidth = NetworkLobbyColumns.ActionColumnWidth;
 
     /// <summary>The index of the commander's column.</summary>
     private const int CommanderColumn = 3;
@@ -86,10 +86,10 @@ internal static class NetworkLobbyRows
             }
 
             Label caps = NetworkFields.Caps(names[index]);
-            Place(caps, index);
+            Place(caps, index, compact);
             if (index == 0)
             {
-                caps.CustomMinimumSize = new Vector2(Columns[0].Min + 28f, 0f);
+                caps.CustomMinimumSize = new Vector2(PlayerMin(compact), 0f);
             }
 
             line.AddChild(caps);
@@ -136,30 +136,30 @@ internal static class NetworkLobbyRows
             stack.AddChild(who);
             commanderCell.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             stack.AddChild(commanderCell);
-            Place(stack, 0);
-            stack.CustomMinimumSize = new Vector2(Columns[0].Min + 28f, 0f);
+            Place(stack, 0, true);
+            stack.CustomMinimumSize = new Vector2(PlayerMin(true), 0f);
             line.AddChild(stack);
         }
         else
         {
-            Place(who, 0);
-            who.CustomMinimumSize = new Vector2(Columns[0].Min + 28f, 0f);
+            Place(who, 0, false);
+            who.CustomMinimumSize = new Vector2(PlayerMin(false), 0f);
             line.AddChild(who);
         }
 
-        line.AddChild(Place<Control>(parts.Kinds.IsDefaultOrEmpty || actions.Kind is null ? Plain(row.Seat) : Kinds(row, parts.Kinds, actions.Kind), 1));
-        line.AddChild(Place<Control>(row.Controls.CanPickHome && !parts.Homes.IsDefaultOrEmpty ? Homes(row, parts.Homes, parts.CurrentHome, actions) : Plain(row.Home), 2));
+        line.AddChild(Place<Control>(parts.Kinds.IsDefaultOrEmpty || actions.Kind is null ? Plain(row.Seat) : Kinds(row, parts.Kinds, actions.Kind), 1, parts.Compact));
+        line.AddChild(Place<Control>(row.Controls.CanPickHome && !parts.Homes.IsDefaultOrEmpty ? Homes(row, parts.Homes, parts.CurrentHome, actions) : Plain(row.Home), 2, parts.Compact));
         if (!parts.Compact)
         {
             commanderCell.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            line.AddChild(Place(commanderCell, CommanderColumn));
+            line.AddChild(Place(commanderCell, CommanderColumn, false));
         }
 
         Label status = Small(row.Status, ToneColor(row.Tone));
         status.TooltipText = row.Status;
         status.VerticalAlignment = VerticalAlignment.Center;
         status.AddThemeFontSizeOverride("font_size", 14);
-        line.AddChild(Place(status, 4));
+        line.AddChild(Place(status, 4, parts.Compact));
         if (parts.HasActions)
         {
             var buttons = new VBoxContainer { CustomMinimumSize = new Vector2(ActionWidth, 0f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
@@ -210,6 +210,10 @@ internal static class NetworkLobbyRows
         _ => ChromeColors.MutedText,
     };
 
+    /// <summary>Gives the narrowest width of the Player column with its swatch.</summary>
+    /// <param name="compact">True when the table is folded.</param>
+    private static float PlayerMin(bool compact) => (compact ? NetworkLobbyColumns.CompactColumnMinimums[0] : Columns[0].Min) + NetworkLobbyColumns.SwatchWidth;
+
     /// <summary>Sizes a control as a cell of a column.</summary>
     /// <remarks>
     /// <para>Purpose: The heading and every row share the same column widths.</para>
@@ -219,12 +223,12 @@ internal static class NetworkLobbyRows
     /// </remarks>
     /// <param name="cell">The control.</param>
     /// <param name="column">The column's index.</param>
-    private static T Place<T>(T cell, int column)
+    private static T Place<T>(T cell, int column, bool compact)
         where T : Control
     {
         cell.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         cell.SizeFlagsStretchRatio = Columns[column].Ratio;
-        cell.CustomMinimumSize = new Vector2(Columns[column].Min, cell.CustomMinimumSize.Y);
+        cell.CustomMinimumSize = new Vector2(compact ? NetworkLobbyColumns.CompactColumnMinimums[column] : Columns[column].Min, cell.CustomMinimumSize.Y);
         return cell;
     }
 
