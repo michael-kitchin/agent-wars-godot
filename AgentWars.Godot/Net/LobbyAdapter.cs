@@ -40,7 +40,7 @@ internal static class LobbyAdapter
         return new LobbyInput(
             map?.DisplayName ?? state.MapId,
             [.. state.Seats.Select(Seat)],
-            new LobbySettingsInput(set.TurnTimerMinutes, set.PlayerDrops, set.PauseOnDisconnect, set.KnockedOutSee, set.HumanBeatLimit, set.Battles),
+            new LobbySettingsInput(set.TurnTimerMinutes, set.PlayerDrops, set.PauseOnDisconnect, set.KnockedOutSee, set.HumanBeatLimit, set.Battles, set.KnockedOutMayMessage, set.RevealDirectMessages),
             state.HostOpen,
             [.. state.StartWaits.Select(wait => new LobbyWaitInput(WaitOf(wait.Code), wait.Seat, wait.Name))],
             state.CanStart,

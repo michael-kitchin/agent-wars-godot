@@ -42,7 +42,7 @@ public sealed class LobbyMessageCodecTests
     [Fact]
     public void TheLobbyStateAndChatRoundTrip()
     {
-        var settings = new LobbySettings(5, AgentWars.Core.State.PlayerDrops.StandingOrders, AgentWars.Core.State.PauseOnDisconnect.AnyMatch, AgentWars.Core.State.KnockedOutSee.OwnView, 50, AgentWars.Core.Battles.HumanBattles.Every);
+        var settings = new LobbySettings(5, AgentWars.Core.State.PlayerDrops.StandingOrders, AgentWars.Core.State.PauseOnDisconnect.AnyMatch, AgentWars.Core.State.KnockedOutSee.OwnView, 50, AgentWars.Core.Battles.HumanBattles.Every) { KnockedOutMayMessage = true, RevealDirectMessages = true };
         var seat = new LobbySeat(1, LobbySeatKind.Human, "Halyard", PlayerPresence.Away, "a1", string.Empty, null, false, true, false);
         var state = new LobbyStateUpdate("western_europe", [seat], settings, true, [new StartReason(StartReasonCode.PlayerAway, 1, "Halyard")], false, false, true, false, true, false, 1);
         var chat = new LobbyChatUpdate(true, [new LobbyChatLine("Halyard", "hi")]);
@@ -54,6 +54,7 @@ public sealed class LobbyMessageCodecTests
         Assert.Contains("playerAway", Encoding.UTF8.GetString(stateBytes), StringComparison.OrdinalIgnoreCase);
         LobbyStateUpdate back = Assert.IsType<LobbyStateUpdate>(MessageCodec.Decode<HostMessage>(stateBytes));
         Assert.Equal(state.Settings, back.Settings);
+        Assert.True(back.Settings.RevealDirectMessages && back.Settings.KnockedOutMayMessage);
         Assert.Equal(state.Seats[0], back.Seats[0]);
         Assert.Equal(state.StartWaits[0], back.StartWaits[0]);
         LobbyChatUpdate backChat = Assert.IsType<LobbyChatUpdate>(MessageCodec.Decode<HostMessage>(chatBytes));

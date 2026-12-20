@@ -16,4 +16,6 @@ namespace AgentWars.Presentation.Lobby;
 /// <param name="KnockedOutSee">What a knocked-out player sees.</param>
 /// <param name="HumanBeatLimit">The beat limit between players, or null for none.</param>
 /// <param name="Battles">Which battles are offered.</param>
-public sealed record LobbySettingsInput(int? TurnTimerMinutes, PlayerDrops PlayerDrops, PauseOnDisconnect PauseOnDisconnect, KnockedOutSee KnockedOutSee, int? HumanBeatLimit, HumanBattles Battles);
+/// <param name="KnockedOutMayMessage">Whether a knocked-out player may still write to other humans.</param>
+/// <param name="RevealDirectMessages">Whether direct messages between humans are revealed after the match.</param>
+public sealed record LobbySettingsInput(int? TurnTimerMinutes, PlayerDrops PlayerDrops, PauseOnDisconnect PauseOnDisconnect, KnockedOutSee KnockedOutSee, int? HumanBeatLimit, HumanBattles Battles, bool KnockedOutMayMessage = false, bool RevealDirectMessages = false);

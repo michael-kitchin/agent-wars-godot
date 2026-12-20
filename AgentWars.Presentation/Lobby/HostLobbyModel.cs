@@ -72,7 +72,7 @@ public static class HostLobbyModel
             Footer(input, waits),
             StartLabel,
             startEnabled,
-            startEnabled && input.StartNeedsConfirmation ? LobbyWaiting.ConfirmQuestion(input.Waits) : null,
+            startEnabled && input.StartNeedsConfirmation ? LobbyWaiting.ConfirmQuestion(input.Waits, input.Loaded) : null,
             StatusLine(input),
             Hint,
             [.. input.Chat.TakeLast(MaxChatLines)],
@@ -119,6 +119,8 @@ public static class HostLobbyModel
         rows.Add(new("PlayerDrops", HumanOptionTexts.PlayerDropsLabel, HumanOptionTexts.DropsValue(set.PlayerDrops), HumanOptionTexts.PlayerDropsTip, editable, true));
         rows.Add(new("Pause", HumanOptionTexts.PauseLabel, HumanOptionTexts.PauseValue(set.PauseOnDisconnect), HumanOptionTexts.PauseTip, editable, true));
         rows.Add(new("KnockedOutSee", HumanOptionTexts.KnockedOutSeeLabel, HumanOptionTexts.KnockedOutValue(set.KnockedOutSee), HumanOptionTexts.KnockedOutSeeTip, editable, true));
+        rows.Add(new("KnockedOutMessage", AgreementTexts.KnockedOutLabel, HumanOptionTexts.OnOff(set.KnockedOutMayMessage), AgreementTexts.KnockedOutTip, editable, true));
+        rows.Add(new("RevealDirect", AgreementTexts.RevealLabel, HumanOptionTexts.OnOff(set.RevealDirectMessages), AgreementTexts.RevealTip, editable, true));
         return rows.ToImmutable();
     }
 }

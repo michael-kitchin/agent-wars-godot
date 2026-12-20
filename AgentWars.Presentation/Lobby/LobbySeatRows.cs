@@ -15,6 +15,9 @@ internal static class LobbySeatRows
     /// <summary>What an AI seat with no model reads as.</summary>
     public const string ScriptedCommander = "Scripted commander";
 
+    /// <summary>What an AI seat reads while its home is not set, because the host assigns it when the match starts.</summary>
+    public const string AiHomeLater = "Assigned at the start";
+
     /// <summary>Builds the rows.</summary>
     /// <remarks>
     /// <para>Purpose: Words each seat for this client and decides what it may do there.</para>
@@ -69,6 +72,11 @@ internal static class LobbySeatRows
         if (seat.Kind == LobbySeatKindInput.Closed || (seat.Kind == LobbySeatKindInput.Human && !held))
         {
             return "—";
+        }
+
+        if (seat.HomeId is null && seat.Kind == LobbySeatKindInput.Ai)
+        {
+            return AiHomeLater;
         }
 
         return seat.HomeId is null ? "Choosing…" : input.HomeNames.TryGetValue(seat.HomeId, out string? name) ? name : seat.HomeId;

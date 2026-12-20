@@ -55,6 +55,10 @@ internal static class LobbyContents
     public static LobbySettings SettingsOf(MatchSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return new LobbySettings(settings.Humans.TurnTimerMinutes, settings.Humans.PlayerDrops, settings.Humans.PauseOnDisconnect, settings.Humans.KnockedOutSee, settings.Battles.HumanBeatLimit, settings.Battles.WithHumans);
+        return new LobbySettings(settings.Humans.TurnTimerMinutes, settings.Humans.PlayerDrops, settings.Humans.PauseOnDisconnect, settings.Humans.KnockedOutSee, settings.Battles.HumanBeatLimit, settings.Battles.WithHumans)
+        {
+            KnockedOutMayMessage = settings.Diplomacy.KnockedOutMayMessage,
+            RevealDirectMessages = settings.Diplomacy.RevealDirectMessages,
+        };
     }
 }

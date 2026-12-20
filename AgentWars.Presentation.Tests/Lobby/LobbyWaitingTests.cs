@@ -53,7 +53,8 @@ public sealed class LobbyWaitingTests
     [Fact]
     public void TheQuestionNamesTheEmptySeats()
     {
-        Assert.Equal("Seat 3 has no player. Start without it?", LobbyWaiting.ConfirmQuestion([new(WaitingKind.SeatEmpty, 3, null)]));
-        Assert.Equal("Seats 3, 5 have no player. Start without them?", LobbyWaiting.ConfirmQuestion([new(WaitingKind.SeatEmpty, 3, null), new(WaitingKind.NeedsHome, 4, "X"), new(WaitingKind.SeatEmpty, 5, null)]));
+        Assert.Equal("Seat 3 has no player. Start without it? That side is left out of the match, and the seats after it move up.", LobbyWaiting.ConfirmQuestion([new(WaitingKind.SeatEmpty, 3, null)]));
+        Assert.Contains("standing orders", LobbyWaiting.ConfirmQuestion([new(WaitingKind.SeatEmpty, 3, null)], loaded: true), StringComparison.Ordinal);
+        Assert.Equal("Seats 3, 5 have no player. Start without them? Those sides are left out of the match, and the seats after them move up.", LobbyWaiting.ConfirmQuestion([new(WaitingKind.SeatEmpty, 3, null), new(WaitingKind.NeedsHome, 4, "X"), new(WaitingKind.SeatEmpty, 5, null)]));
     }
 }

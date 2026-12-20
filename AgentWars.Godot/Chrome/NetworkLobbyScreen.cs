@@ -17,6 +17,9 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class NetworkLobbyScreen : Control
 {
+    /// <summary>The width of the panel, wide enough for a long home name in its drop-down.</summary>
+    private const float PanelWidth = 880f;
+
     /// <summary>The ground that clears while the map behind the screen is drawn.</summary>
     private ColorRect _backdrop = null!;
 
@@ -48,7 +51,7 @@ internal sealed partial class NetworkLobbyScreen : Control
     private readonly VBoxContainer _chat = new();
 
     /// <summary>The scroll that holds the chat lines.</summary>
-    private readonly ScrollContainer _chatScroll = new() { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0f, 90f), Name = "ChatScroll" };
+    private readonly ScrollContainer _chatScroll = new() { CustomMinimumSize = new Vector2(0f, 64f), Name = "ChatScroll" };
 
     /// <summary>The field of the chat line to send.</summary>
     private readonly LineEdit _chatLine = new() { MaxLength = 300, PlaceholderText = "Say something to the lobby", SizeFlagsHorizontal = SizeFlags.ExpandFill, Name = "ChatLine" };
@@ -173,23 +176,28 @@ internal sealed partial class NetworkLobbyScreen : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _backdrop = NetworkFrame.AddBackdrop(this);
         NetworkFrame.AddTopBar(this, HostLobbyModel.Title, () => LeaveRequested?.Invoke(), "Leave");
-        var panel = new PanelContainer { Name = "LobbyPanel", CustomMinimumSize = new Vector2(760f, 0f) };
+        var panel = new PanelContainer { Name = "LobbyPanel", CustomMinimumSize = new Vector2(PanelWidth, 0f) };
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide);
         panel.OffsetLeft = LobbyPanelPlace.Inset;
-        panel.OffsetRight = LobbyPanelPlace.Inset + 760f;
+        panel.OffsetRight = LobbyPanelPlace.Inset + PanelWidth;
         panel.OffsetTop = TopBar.BarHeight + LobbyPanelPlace.Inset;
         panel.OffsetBottom = -LobbyPanelPlace.Inset;
         panel.AddThemeStyleboxOverride("panel", NetworkFrame.PanelBox());
         AddChild(panel);
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
+        var top = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        top.AddThemeConstantOverride("separation", 6);
+        var topScroll = new ScrollContainer { Name = "LobbyScroll", SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        topScroll.AddChild(top);
+        body.AddChild(topScroll);
         _role.AddThemeFontSizeOverride("font_size", 15);
         _role.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        body.AddChild(_role);
-        body.AddChild(_statusLine);
-        body.AddChild(_seatsHeader);
+        top.AddChild(_role);
+        top.AddChild(_statusLine);
+        top.AddChild(_seatsHeader);
         _seats.AddThemeConstantOverride("separation", 4);
-        body.AddChild(_seats);
+        top.AddChild(_seats);
         _nameRow.AddThemeConstantOverride("separation", 8);
         _nameRow.AddChild(new Label { Text = "Your name" });
         _nameRow.AddChild(_name);
@@ -197,11 +205,11 @@ internal sealed partial class NetworkLobbyScreen : Control
         rename.Pressed += SendName;
         _name.TextSubmitted += _ => SendName();
         _nameRow.AddChild(rename);
-        body.AddChild(_nameRow);
-        body.AddChild(Rule());
+        top.AddChild(_nameRow);
+        top.AddChild(Rule());
         _options.AddThemeConstantOverride("separation", 2);
-        body.AddChild(_options);
-        body.AddChild(_notes);
+        top.AddChild(_options);
+        top.AddChild(_notes);
         body.AddChild(Rule());
         _chat.AddThemeConstantOverride("separation", 2);
         _chat.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -395,7 +403,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         if (!string.IsNullOrWhiteSpace(text))
         {
             Label note = NetworkLobbyRows.Small(text, ChromeColors.MutedText);
-            note.CustomMinimumSize = new Vector2(690f, 0f);
+            note.CustomMinimumSize = new Vector2(PanelWidth - 70f, 0f);
             _notes.AddChild(note);
         }
     }
@@ -413,7 +421,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         Clear(_chat);
         foreach (LobbyChatLineInput line in lines)
         {
-            var label = new Label { Text = $"{line.From}: {line.Text}", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(690f, 0f) };
+            var label = new Label { Text = $"{line.From}: {line.Text}", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(PanelWidth - 70f, 0f) };
             label.AddThemeFontSizeOverride("font_size", 13);
             _chat.AddChild(label);
         }
@@ -448,7 +456,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         if (_startQuestion is { } question)
         {
             _confirmed = () => StartRequested?.Invoke(true);
-            _confirm.Ask("Start with empty seats?", question, "Start game");
+            _confirm.Ask(LobbyWaiting.ConfirmHeading, question, LobbyWaiting.ConfirmLabel);
         }
         else
         {

@@ -146,6 +146,16 @@ public static class HumanOptionTexts
     /// <param name="pause">The choice.</param>
     public static string PauseValue(PauseOnDisconnect pause) => pause == PauseOnDisconnect.AllHumanOnly ? "All-human matches only" : "Any match";
 
+    /// <summary>The value of a row that is on or off.</summary>
+    /// <remarks>
+    /// <para>Purpose: The two message options read On or Off, as in the Match tab of Settings.</para>
+    /// <para>When to use: As the value of those rows.</para>
+    /// <para>Expected outcome: "On" or "Off".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="on">Whether the option is on.</param>
+    public static string OnOff(bool on) => on ? "On" : "Off";
+
     /// <summary>The label of a knocked-out view choice.</summary>
     /// <remarks>
     /// <para>Purpose: Words one choice of the list.</para>

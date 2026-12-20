@@ -12,6 +12,12 @@ namespace AgentWars.Presentation.Lobby;
 /// </remarks>
 public static class LobbyWaiting
 {
+    /// <summary>The heading of the question before a start with empty seats.</summary>
+    public const string ConfirmHeading = "Start with empty seats?";
+
+    /// <summary>The label of the question's confirming button, which differs from the Start button under it.</summary>
+    public const string ConfirmLabel = "Start without them";
+
     /// <summary>The sentence of one reason.</summary>
     /// <remarks>
     /// <para>Purpose: Words a single fact.</para>
@@ -60,13 +66,21 @@ public static class LobbyWaiting
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="reasons">The reasons, of which the empty seats are named.</param>
-    public static string ConfirmQuestion(IEnumerable<LobbyWaitInput> reasons)
+    /// <param name="loaded">Whether the match is a saved one, whose empty seats stay and play their standing orders.</param>
+    public static string ConfirmQuestion(IEnumerable<LobbyWaitInput> reasons, bool loaded = false)
     {
         ArgumentNullException.ThrowIfNull(reasons);
         int[] seats = [.. reasons.Where(reason => reason.Kind == WaitingKind.SeatEmpty).Select(reason => reason.Seat)];
         string list = string.Join(", ", seats.Select(seat => seat.ToString(CultureInfo.InvariantCulture)));
+        if (loaded)
+        {
+            return seats.Length == 1
+                ? $"Seat {list} has no player. It plays its standing orders until somebody takes it. Start now?"
+                : $"Seats {list} have no player. They play their standing orders until somebody takes them. Start now?";
+        }
+
         return seats.Length == 1
-            ? $"Seat {list} has no player. Start without it?"
-            : $"Seats {list} have no player. Start without them?";
+            ? $"Seat {list} has no player. Start without it? That side is left out of the match, and the seats after it move up."
+            : $"Seats {list} have no player. Start without them? Those sides are left out of the match, and the seats after them move up.";
     }
 }

@@ -62,16 +62,18 @@ internal static class NetworkLobbyRows
             Label commander = Small(row.Commander, ChromeColors.MutedText);
             commander.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             commander.ClipText = true;
+            commander.AutowrapMode = TextServer.AutowrapMode.Off;
+            commander.CustomMinimumSize = new Vector2(150f, 0f);
             who.AddChild(commander);
         }
 
         line.AddChild(who);
         line.AddChild(new Label { Text = row.Seat, CustomMinimumSize = new Vector2(78f, 0f) });
-        line.AddChild(row.Controls.CanPickHome && !choices.IsDefaultOrEmpty ? Homes(row, choices, currentHome, actions) : new Label { Text = row.Home, CustomMinimumSize = new Vector2(170f, 0f), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true });
+        line.AddChild(row.Controls.CanPickHome && !choices.IsDefaultOrEmpty ? Homes(row, choices, currentHome, actions) : new Label { Text = row.Home, CustomMinimumSize = new Vector2(240f, 0f), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TooltipText = row.Home });
         Label status = Small(row.Status, ToneColor(row.Tone));
         status.CustomMinimumSize = new Vector2(96f, 0f);
         line.AddChild(status);
-        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, CustomMinimumSize = new Vector2(180f, 0f) };
+        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, CustomMinimumSize = new Vector2(150f, 0f) };
         buttons.AddThemeConstantOverride("separation", 6);
         AddButton(buttons, "Take seat", row.Controls.CanTake, () => actions.Take(row.Number));
         AddButton(buttons, "Leave seat", row.Controls.CanLeave, actions.Leave);
@@ -171,20 +173,24 @@ internal static class NetworkLobbyRows
     /// <param name="actions">Where the pick reports.</param>
     private static OptionButton Homes(LobbySeatRow row, ImmutableArray<HomeChoice> choices, string? currentHome, LobbyRowActions actions)
     {
-        var homes = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(170f, 0f), FitToLongestItem = false, ClipText = true, Name = "Home" };
+        var homes = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(240f, 0f), FitToLongestItem = false, ClipText = true, Name = "Home" };
+        homes.ItemSelected += index => homes.TooltipText = homes.GetItemText((int)index);
         homes.AddItem("Choose a home region…", -1);
-        homes.SetItemDisabled(0, true);
-        homes.Selected = 0;
+        int selected = 0;
         for (int item = 0; item < choices.Length; item++)
         {
             homes.AddItem(choices[item].Text, item);
             homes.SetItemDisabled(item + 1, choices[item].IsTaken);
             if (string.Equals(choices[item].Home.Id, currentHome, StringComparison.Ordinal))
             {
-                homes.Selected = item + 1;
+                selected = item + 1;
             }
         }
 
+        // The placeholder is disabled so that it cannot be picked, and the engine would then move the shown choice to the first home. Select last, so that a seat with no home shows the placeholder.
+        homes.SetItemDisabled(0, true);
+        homes.Select(selected);
+        homes.TooltipText = selected > 0 ? choices[selected - 1].Text : string.Empty;
         homes.ItemSelected += index => actions.Pick(row.Number, choices[(int)index - 1].Home.Id);
         return homes;
     }

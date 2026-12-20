@@ -206,8 +206,27 @@ public sealed class HostLobbyModelTests
     {
         HostLobbyView view = HostLobbyModel.Of(Lobby(youHost: false, youControl: true, yourSeat: 2, dedicated: true) with { CanStart = true, StartNeedsConfirmation = true, Waits = [new(WaitingKind.SeatEmpty, 4, null), new(WaitingKind.SeatEmpty, 5, null)] });
         Assert.True(view.StartEnabled);
-        Assert.Equal("Seats 4, 5 have no player. Start without them?", view.StartQuestion);
+        Assert.Equal("Seats 4, 5 have no player. Start without them? Those sides are left out of the match, and the seats after them move up.", view.StartQuestion);
+        Assert.NotEqual(HostLobbyModel.StartLabel, LobbyWaiting.ConfirmLabel);
         Assert.Contains("will be left out", view.WaitSentences[0], StringComparison.Ordinal);
+    }
+
+    /// <summary>The two message options show their values to a guest, and the AI seat does not say it is choosing.</summary>
+    /// <remarks>
+    /// <para>Purpose: A guest must read whether direct messages are revealed after the match, and an AI seat has no home to choose.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AGuestReadsTheMessageOptionsAndAnAiSeatHomeIsAssignedAtTheStart()
+    {
+        HostLobbyView view = HostLobbyModel.Of(Lobby(youHost: false, youControl: false, yourSeat: 3) with { Settings = Settings with { RevealDirectMessages = true } });
+        Assert.Equal("On", view.Options.Single(row => row.Key == "RevealDirect").Value);
+        Assert.Equal("Off", view.Options.Single(row => row.Key == "KnockedOutMessage").Value);
+        Assert.All(view.Options, row => Assert.False(row.Editable));
+        HostLobbyView ai = HostLobbyModel.Of(Lobby(youHost: false, youControl: false, yourSeat: 3) with { Seats = [new(1, LobbySeatKindInput.Ai, null, LobbyPresenceInput.Open, null, "Ada", null, false, false, false)] });
+        Assert.Equal("Assigned at the start", ai.Rows[0].Home);
     }
 
     /// <summary>The rows carry the New mark, and the beat limit follows the battles value.</summary>
@@ -221,7 +240,7 @@ public sealed class HostLobbyModelTests
     public void TheOptionRowsAreTheNewOnesAndTheBeatLimitShowsOnlyForEveryBattle()
     {
         HostLobbyView every = HostLobbyModel.Of(Lobby(youHost: true, youControl: true, yourSeat: 1));
-        Assert.Equal(["TurnTimer", "Battles", "HumanBeatLimit", "PlayerDrops", "Pause", "KnockedOutSee"], every.Options.Select(row => row.Key));
+        Assert.Equal(["TurnTimer", "Battles", "HumanBeatLimit", "PlayerDrops", "Pause", "KnockedOutSee", "KnockedOutMessage", "RevealDirect"], every.Options.Select(row => row.Key));
         Assert.All(every.Options, row => Assert.True(row.IsNew && row.Editable));
         Assert.Equal("Every battle with a human", every.Options[1].Value);
         HostLobbyView ai = HostLobbyModel.Of(Lobby(youHost: true, youControl: true, yourSeat: 1) with { Settings = Settings with { Battles = HumanBattles.HumanAgainstAi } });

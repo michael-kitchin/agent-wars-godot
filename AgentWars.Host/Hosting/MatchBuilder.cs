@@ -59,6 +59,7 @@ internal static class MatchBuilder
         {
             Humans = new HumanSettings(start.Settings.TurnTimerMinutes, start.Settings.PlayerDrops, start.Settings.PauseOnDisconnect, start.Settings.KnockedOutSee),
             Battles = plan.Settings.Battles with { HumanBeatLimit = start.Settings.HumanBeatLimit, WithHumans = start.Settings.Battles },
+            Diplomacy = plan.Settings.Diplomacy with { KnockedOutMayMessage = start.Settings.KnockedOutMayMessage, RevealDirectMessages = start.Settings.RevealDirectMessages },
         };
         HostedMatch match = HostedMatch.Create(map, new MatchOpening(requests, settings, plan.Seed), AgentWars.Host.Recording.FullDetail.SourcesFor(null));
         string folder = plan.MatchesFolder ?? MatchesFolder.Default();

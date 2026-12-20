@@ -18,6 +18,24 @@ namespace AgentWars.Host.Protocol;
 /// <param name="Battles">Which battles humans may fight.</param>
 public sealed record LobbySettings(int? TurnTimerMinutes, PlayerDrops PlayerDrops, PauseOnDisconnect PauseOnDisconnect, KnockedOutSee KnockedOutSee, int? HumanBeatLimit, HumanBattles Battles)
 {
+    /// <summary>Whether a knocked-out human may still write to other humans.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets every player read, before the start, who may still speak after being knocked out.</para>
+    /// <para>When to use: In the lobby state and in the request that changes the options.</para>
+    /// <para>Expected outcome: Off unless the host turned it on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool KnockedOutMayMessage { get; init; }
+
+    /// <summary>Whether the direct messages between humans are revealed after the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player must know before joining whether private messages stay private.</para>
+    /// <para>When to use: In the lobby state and in the request that changes the options.</para>
+    /// <para>Expected outcome: Off unless the host turned it on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool RevealDirectMessages { get; init; }
+
     /// <summary>Tells whether every value is one that the match offers.</summary>
     /// <remarks>
     /// <para>Purpose: A request from the network is checked before it is kept.</para>
