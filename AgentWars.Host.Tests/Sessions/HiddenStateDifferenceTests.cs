@@ -1,4 +1,3 @@
-using System.Text;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Memories;
@@ -82,7 +81,7 @@ public sealed class HiddenStateDifferenceTests(MapFixture maps) : IClassFixture<
         return changed;
     }
 
-    private async Task<string[][]> PlayAsync(bool changed, bool fogOn, bool overSockets)
+    private async Task<HiddenStateRecord[]> PlayAsync(bool changed, bool fogOn, bool overSockets)
     {
         MatchState Prepare(MatchState opening)
         {
@@ -106,22 +105,14 @@ public sealed class HiddenStateDifferenceTests(MapFixture maps) : IClassFixture<
         await two.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await one.WaitForViewAsync(update => update.View.TurnNumber == 2);
         await two.WaitForViewAsync(update => update.View.TurnNumber == 2);
-        return [UntilSecondTurn(one), UntilSecondTurn(two), UntilSecondTurn(three)];
-    }
 
-    /// <summary>Encodes what a client received up to the first view of the second turn.</summary>
-    /// <remarks>
-    /// <para>Purpose: Cuts the record where the plan says to stop.</para>
-    /// <para>When to use: By <see cref="PlayAsync"/>.</para>
-    /// <para>Expected outcome: The encoded messages, the view of turn 2 included.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">The client.</param>
-    private static string[] UntilSecondTurn(TestClient client)
-    {
-        HostMessage[] received = [.. client.Received];
-        int stop = Array.FindIndex(received, message => message is SeatViewUpdate { View.TurnNumber: 2 });
-        return [.. received.Take(stop + 1).Select(message => Encoding.UTF8.GetString(MessageCodec.Encode(message)))];
+        // The view of turn 2 can stand before or after the playback of turn 1, so the record runs to the playback, and the views by their moment.
+        foreach (TestClient client in new[] { one, two, three })
+        {
+            await client.WaitUntilReceivedAsync(message => message is TurnPlayed);
+        }
+
+        return [.. new[] { one, two, three }.Select(client => HiddenStateRecord.Of(client.Received, message => message is TurnPlayed))];
     }
 
     /// <summary>Compares two records of messages and names the first difference.</summary>
@@ -169,12 +160,12 @@ public sealed class HiddenStateDifferenceTests(MapFixture maps) : IClassFixture<
     [MemberData(nameof(Runs))]
     public async Task AQuietFirstTurnIsTheSameWhateverSeatThreeHides(bool fogOn, bool overSockets)
     {
-        string[][] plain = await PlayAsync(false, fogOn, overSockets);
-        string[][] other = await PlayAsync(true, fogOn, overSockets);
+        HiddenStateRecord[] plain = await PlayAsync(false, fogOn, overSockets);
+        HiddenStateRecord[] other = await PlayAsync(true, fogOn, overSockets);
 
-        Assert.Null(FirstDifference(plain[0], other[0]));
-        Assert.Null(FirstDifference(plain[1], other[1]));
-        Assert.NotNull(FirstDifference(plain[2], other[2]));
+        Assert.Null(plain[0].DifferenceFrom(other[0]));
+        Assert.Null(plain[1].DifferenceFrom(other[1]));
+        Assert.NotNull(plain[2].DifferenceFrom(other[2]));
     }
 
     /// <summary>The comparison names a field that carries a hidden value.</summary>

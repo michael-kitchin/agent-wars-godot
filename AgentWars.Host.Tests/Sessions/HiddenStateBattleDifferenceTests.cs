@@ -1,4 +1,3 @@
-using System.Text;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Geometry;
@@ -43,7 +42,7 @@ public sealed class HiddenStateBattleDifferenceTests(MapFixture maps) : IClassFi
 
     public static TheoryData<Scene, bool> Runs => new() { { Scene.OutsideBattle, false }, { Scene.OutsideBattle, true }, { Scene.PartyOrders, false }, { Scene.PartyOrders, true } };
 
-    private async Task<string[][]> PlayAsync(Scene scene, bool changed, bool overSockets)
+    private async Task<HiddenStateRecord[]> PlayAsync(Scene scene, bool changed, bool overSockets)
     {
         MatchState Prepare(MatchState opening)
         {
@@ -99,11 +98,9 @@ public sealed class HiddenStateBattleDifferenceTests(MapFixture maps) : IClassFi
                 await client.WaitForAsync<RequestRejected>(_ => true);
             }
 
-            return [Texts(one), Texts(two), Texts(three)];
+            return [HiddenStateRecord.Of(one.Received), HiddenStateRecord.Of(two.Received), HiddenStateRecord.Of(three.Received)];
         }
     }
-
-    private static string[] Texts(TestClient client) => [.. client.Received.Select(message => Encoding.UTF8.GetString(MessageCodec.Encode(message)))];
 
     /// <summary>Seats 1 and 2 receive the same text in both runs, up to the point where the beat is about to resolve.</summary>
     /// <remarks>
@@ -118,11 +115,11 @@ public sealed class HiddenStateBattleDifferenceTests(MapFixture maps) : IClassFi
     [MemberData(nameof(Runs))]
     public async Task ABattleIsTheSameWhateverSeatThreeHides(Scene scene, bool overSockets)
     {
-        string[][] plain = await PlayAsync(scene, false, overSockets);
-        string[][] other = await PlayAsync(scene, true, overSockets);
+        HiddenStateRecord[] plain = await PlayAsync(scene, false, overSockets);
+        HiddenStateRecord[] other = await PlayAsync(scene, true, overSockets);
 
-        Assert.Null(HiddenStateDifferenceTests.FirstDifference(plain[0], other[0]));
-        Assert.Null(HiddenStateDifferenceTests.FirstDifference(plain[1], other[1]));
-        Assert.NotNull(HiddenStateDifferenceTests.FirstDifference(plain[2], other[2]));
+        Assert.Null(plain[0].DifferenceFrom(other[0]));
+        Assert.Null(plain[1].DifferenceFrom(other[1]));
+        Assert.NotNull(plain[2].DifferenceFrom(other[2]));
     }
 }
