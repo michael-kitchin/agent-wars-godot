@@ -364,6 +364,36 @@ One test puts a mark into an unpaired view of each kind and expects it to be fou
 
 `HiddenStatePlayTests`, `HiddenStateDifferenceTests`, `HiddenStateBattleDifferenceTests` and `HiddenStateRecordTests` passed on December 19, 2026. The last three, with the check of unpaired views, are 13 tests and took 5 seconds. 18 runs of the classes side by side on one machine passed too. All four passed again in the full run after the reviews.
 
+## Corrected Rules
+
+Milestone G8.2 fixed the 16 bugs that the port had copied from the reference ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port). A corrected rule no longer gives the reference's results, so each parity test that meets one compares in one of two ways, and neither lowers the number of cases compared:
+
+- **By input.** The test gives the port the reference's old input, such as the Electron origin table or the raw number of the old anti-air shot, and the result is compared in full.
+- **By a list.** The test lists each difference in advance, from the plan, before it runs the comparison, and checks the list both ways, as a multiset: a listed case that stops differing fails, and so does a case that differs and is not listed (`NamedDifferences`). A case is never added to a list because it fails.
+
+| Entry | How it is compared | Test | Count |
+|---|---|---|---|
+| 1 Origin bonus on a regional map | By input | The parity tests with `ElectronOriginMaps` | The 13 cases that failed without it are equal with it |
+| 2 Acclimation tags of a destroyed defender's shot | By a list | `ReplayedTurnTests`, `RecordedTurnTests` | 5 anti-air dice, one of which now hits |
+| 3 Anti-air fire at an air drop | By input | The exported and recorded turns with `CertainDropFire` | 74 certain hits |
+| 4 A refused move leaves a unit aboard | By a list | `ExportedSealiftTurnTests`, the exported consultations | 106 units kept aboard, 2 cargo rows |
+| 5 A Neutral ship's landing distance | By a list | The sealift turns | 3 differences, on turn 9 and two ships |
+| 6 The Fortifications rule in a fogged prompt | By a list | `CorrectedPrompt` in the exported strategic prompts | 4 prompts lose the section |
+| 7 Operations planned with the units in sight | By a list | `CorrectedPrompt`, `OptionRowDifferences`, `StoredOperationDifferences` | 44 consultations differ in their option rows, and the stored operations that differ are listed |
+| 8 Empty ranged stages of the playback | By a list | `ReplayFramesTests.StagesAgreeWithElectron` | 6 turns, 3 in each recording, 1.5 seconds shorter |
+| 9 Seaports with no sea access in the tooltip | By unit test | `HexTooltipTests` | No reference result reads it |
+| 10 The turn named in a finished match | By unit test | `LastTurnPlayedTests`, `MatchResultsTests` | The host's number is unchanged. The result and the top bar name the turn before it |
+| 11 A refused battle beat | By a list | `ExportedBeatTests`, `RefusedBeatChangesNothingTests` | 3 of the 13 refusals in `reference/battle-rules/` |
+| 12 A ship unloading in a battle | By a list | `ExportedSlotEditTests` | 7 edits, 4 unload at a port and 3 name slot 0 |
+| 13 An AI party's air drops in a battle | By input | `ExportedBeatOrders.AsElectronUsed` in the exported beat tests | 1 draft with a drop |
+| 14 An AI air unit ordered to ferry | By input | The same | 3 ferries in 2 drafts |
+| 15 The route tool and an airport out of sight | By unit test | `RouteToolAirportTests` | Every exported tool answer stayed equal |
+| 16 Seaports in the planning of a landing | By a list | `KnownTransportStateTests` and the exported consultations | 26 hexes of the exports differ in their known seaports, and no exported turn changes |
+
+The prompts, the Operation Options table and the posture lines changed with entries 6, 7 and 16, so the exported prompts are compared through `CorrectedPrompt`, which translates Electron's text with fixed phrases and leaves everything else in full.
+
+A match saved before the fixes loads and plays on from the state it holds, also in the middle of a battle, and nothing is repaired (`EarlierMatchLoadTests`). A file that the earlier build wrote (commit `d08ecc0`, seed 27, seven turns, `western_europe`, AI-only battles balanced with a limit of 20) was loaded by hand with the new build: it stopped on turn 8 inside battle `tb-831f92fffffffff-8-1`, the battle ended after 3 beats, and the match went on to turn 10.
+
 ## Known Mismatches
 
 | What differs | Where | Cause in the reference | Test that skips it | Why it stays |
@@ -436,5 +466,6 @@ Whichever branch merges second, this one or the network play work, runs these ag
 | The `Resumed` tests and the other tests in `Saving` | The match file format goes from 8 to 9 |
 | `python -m tools.play_matrix humans` and `ai` | Code that reads a seat's kind has changed |
 | The `BattleMatch` tests, `ExportedAiTurnTests` and `ConsultationReplayTests` | The same, in the rules and prompts |
+| The tests of the corrected rules in Corrected Rules, and the exported prompts | Three rule texts (Fortifications, the Operation Options table and the lines of the postures) and the seaport lines of the Naval Transport Status changed |
 
-The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop.
+The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop. It was not repeated after the corrected rules either, because a prompt text changed there too, and it is repeated only when the user asks.

@@ -162,7 +162,7 @@ These are optional, and nothing waits for them: the check of the MCP servers fro
 - The screens for saving and loading, and the replay of the port's own matches. The host saves and loads (G3.8), and `load=` opens a match, but until G4.3 builds the screens a player cannot open one from the menus.
 - The Build and Forces tabs.
 - Multiplayer on a network.
-- The fixes to the bugs copied from the reference (G8.2).
+- The fixes to the bugs copied from the reference, which G8.2 made later (all 16 are fixed).
 
 ### Order of Work
 
@@ -428,7 +428,7 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **Reports and views.** A turn report holds only what its seat may know ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views), and never the unit or hex of a hidden attacker. A view shows the carrier of a seat's own units and the current counts of damaged hexes the seat has explored.
 - **The host.** A Ready and a commander plan carry a whole order set. A human's bad row of any kind refuses the whole Ready, and an AI's bad rows are dropped one by one. Every hosted match has low bonuses and starts in January until the host can choose ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
 - **Scripted play.** Armor and ships fire at the nearest visible unit, air units strike from their own airports, and missiles launch at explored enemy cities. They do not ferry or drop.
-- **Three reference bugs kept for parity.** They concern the origin bonus on regional maps, anti-air fire from a defender that was just destroyed, and air drops. They are fixed in G8.2 ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port).
+- **Three reference bugs were kept for parity.** They concerned the origin bonus on regional maps, anti-air fire from a defender that was just destroyed, and air drops. G8.2 fixed them ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port).
 - **Left for later.** Cargo orders and Neutral transports, which G3.4 then added ([Outcome of G3.4](#outcome-of-g34)), the AI's operations and the owners it spares (G3.5), tactical battles with the strike and return fire tests that need one (G3.7), and the host's choice of bonuses and starting month (with the client).
 
 ### Outcome of G3.4
@@ -515,7 +515,7 @@ What was built and checked:
 - **What was compared with the reference itself.** `reference/battle-rules/` holds placements, whole beats, exits, offers and marches of the running reference, `reference/battle-ai/` four scripted battles with what the commanders were told, answered and said, and `reference/recordings/battles/` the battles of the two recorded matches. The port replays them with the same draws in the same order. The battle prompts, briefings, replies and talk prompts equal the reference's text for those cases.
 - **What only the port's own tests cover.** Several humans in one match, a human against a model-led seat, two battles in one turn, a human's Ready that survives another's battle, a slot edit and every kind of order over both transports, and a party that drops and reclaims its seat.
 - **Changed for several humans or for the port.** [combat-rules-v4.md](combat-rules-v4.md) lists them under Tactical Battles in the Port: the battle id, one battle from planning per human per turn, human against human, the public sides, AI seats that plan again after a planning battle, and the watchers.
-- **Reference bugs copied.** Items 11 to 13 of [combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port.
+- **Reference bugs copied at the time.** Items 11 to 13 of [combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port. G8.2 fixed them.
 - **Reference tests not ported one by one.** Some of the reference's cases of prompt sections and variants that the four recorded battles do not reach: the reference's `possibleUnitActionsTacticalInfraApproach` and `tacticalPromptSectionParity` cases, and the battle cases of `coachingText`, `envelopeContract`, `variantConformance`, `consultationContract`, `consultPromptParts`, `sectionHeadings`, `promptContracts` and `envelopeJsonSchema`, and of the talk prompt, talk text and diplomacy rule text tests. The recorded battles compare those texts whole, and the port's own builder tests hold the rest.
 - **Left for later.** Watching another player's battle, the beat timer and the screen for a paused battle, which go to the multiplayer milestone, and replaying a battle's beats with the P key, which waits for the replay of the port's own matches. The beat notes, the battle talk and the stored beats, which G3.8 has put in the match file since. A real model's play of a battle across many seeds, which waits for the tuning pass.
 
@@ -552,7 +552,7 @@ The six criteria:
 5. All-human matches finish with every number of scripted players from two to six on the global map and on one regional map that allows six, with no key and no model call.
 6. With the real game state, a three-seat match runs over the socket transport and no client receives another seat's hidden state.
 
-**What the gate changes.** The C# engine is first authority on the rules, and prompt tuning may resume. The reference bugs that the port copied stay until G8.2, so that builds remain comparable with the reference while the client is built.
+**What the gate changes.** The C# engine is first authority on the rules, and prompt tuning may resume. The reference bugs that the port copied stayed until G8.2, so that builds remained comparable with the reference while the client was built. G8.2 has fixed them.
 
 **What comes next:**
 
@@ -859,16 +859,16 @@ The terrain hints and the coin tokens are new art inside the same limit. The hin
 | Milestone | Scope |
 |---|---|
 | G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send. The client's parts are built (December 16, 2026): a quiet first start, the key checks (tests and the release checklist's checks by hand), failure sentences that point to the log, the one-time notice, the About tab, and a log with times, a header and no home folder. The host's error paths for saving and loading are built: a refused file has its own sentence, a failed write is tried again, and a failed automatic save is logged and changes nothing. The rest of the host's error paths wait |
-| G8.2 Reference bug fixes | Fix the bugs that the port copied from the reference, below |
+| G8.2 Reference bug fixes | Built (December 20, 2026): the 16 bugs that the port copied from the reference are fixed, below |
 | G8.3 Export and release | The first full release. Export presets for Windows, Linux and macOS, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, and the port's own README and play documents |
 | G8.4 Signed builds | Before the preview: the release package and workflow, built. Certificates and signing for the port and the Electron build wait for the owner's account, below |
 | G8.5 Public source and preview | Before the preview: the repository made public, and the preview's downloads, below |
 
 ### Milestone G8.2: Reference Bug Fixes
 
-The port copies the reference's behavior, bugs included, because that is how it is checked. This milestone fixes those bugs, after the rest of the port is done and before the first release, so the release and its playtest have the corrected game. The preview comes earlier and still has them.
+The port copied the reference's behavior, bugs included, because that is how it was checked. This milestone fixed those bugs, after the rest of the port was done and before the first release, so the release and its playtest have the corrected game. The preview comes earlier and still has them.
 
-**What it covers:** the three combat bugs known today, the air drop among them, and every other reference bug found before then. The list is in [combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port. It is open: work that finds another bug in the reference, in any part of the game, copies the behavior and adds an entry. Mistakes in the port are not on the list. They are fixed when they are found.
+**What it covered:** the 16 reference bugs that were known by then, in combat, planning, the briefings and the client. The record is in [combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port. A bug found later is not copied and not fixed on the side: it is reported, listed under Open Reference Bugs there, and put to the user, except for a small, tested fix of an AI side planning with something it can't see. Mistakes in the port are not on the list. They are fixed when they are found.
 
 **How each bug is fixed:**
 
@@ -877,7 +877,7 @@ The port copies the reference's behavior, bugs included, because that is how it 
 - **The AI is told the truth.** When a fix changes a rule that a briefing, prompt or odds estimate describes, they change with it.
 - **The user is asked about balance.** If a fix changes how strong something is, such as air drops that can now land on a defended hex, the user hears about it before the release playtest.
 
-**Done when** every entry on the list is fixed, or the user has chosen to keep it as a rule.
+**Done when** every entry on the list is fixed, or the user has chosen to keep it as a rule. Done: all 16 are fixed, each in its own change with a test of the corrected rule, and no bug is open.
 
 ### Milestone G8.4: Signed Builds
 
@@ -992,7 +992,7 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 | Who plays a dropped player's seat | Decided December 12, 2026 | Standing orders, or an optional stand-in commander set up on the host. Built in G6.1 ([multiplayer-v1.md](multiplayer-v1.md)) |
 | How the remaining work is organized | Decided December 12, 2026 | Three steps: the core port, the map alongside it, then the client and release. Replaces the foundation spike, its gate and the hour caps |
 | Stabilization reserve size | Decided December 11, 2026 | About 20% on top of any forecast |
-| When to fix the bugs copied from the reference | Decided December 13, 2026 | At the end of the port, in G8.2, before the first release. The preview still has them and lists them. Until then each one found is copied and listed |
+| When to fix the bugs copied from the reference | Decided December 13, 2026 | At the end of the port, in G8.2, before the first release. The preview still has them and lists them. Done in G8.2 |
 | How the interface relates to the Electron build's | Decided December 13, 2026 | It looks and works the same, adapted for the 3D map and Godot. The user's own decisions come first, then the reference, then the mockups for what the reference lacks ([ux-specification.md](ux-specification.md)) |
 | Where a match's options open from | Decided December 13, 2026 | The Settings button opens one dialog with Match for the match's options and This computer for the player's own settings, and later an About tab with the version and the log folder ([ux-specification.md](ux-specification.md), Settings) |
 | How the map shows territory | Decided December 13, 2026 | The reference's thick borders, with a dashed inner line for home hexes, and no tint ([ux/map-surface.md](ux/map-surface.md)) |
