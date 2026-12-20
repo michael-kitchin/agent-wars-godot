@@ -257,11 +257,33 @@ public sealed class HexTooltipTests
     public void FeaturesNameCountsOfAnExploredHex()
     {
         HexTooltipContext open = Open(false);
-        HexCell port = Find(open, hex => hex.Infrastructure.Seaports > 0 && hex.Infrastructure.Airports == 0);
+        HexCell port = Find(open, hex => hex.Infrastructure.Seaports > 0 && hex.Infrastructure.Airports == 0 && (hex.HasSeaAccess || hex.Terrain is TerrainKind.Coastal or TerrainKind.Water));
         Assert.Contains($"Features: Seaports ({open.Map.Hexes[port].Infrastructure.Seaports})", Lines(open, port));
         HexTooltipContext fogged = Open(true);
         HexCell unseen = Find(fogged, hex => hex.Infrastructure.Seaports > 0 && !fogged.IsExplored(hex.Cell));
         Assert.DoesNotContain(Lines(fogged, unseen), line => line.StartsWith("Features", StringComparison.Ordinal));
+    }
+
+    /// <summary>A land seaport with no sea next to it reads "Seaports (no sea access)".</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's document gives that wording and its code never showed it on the strategic map, so the port shows it, by the user's decision. A coastal hex never reads it.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The wording replaces the count for a land seaport with no sea access, and the count stays for the same hex when it has access.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ASeaportWithNoSeaAccessReadsSoInPlaceOfItsCount()
+    {
+        HexTooltipContext open = Open(false);
+        HexCell hex = Find(open, candidate => candidate.Infrastructure.Seaports > 0 && candidate.Terrain is not (TerrainKind.Coastal or TerrainKind.Water));
+        StrategicHex stranded = open.Map.Hexes[hex] with { HasSeaAccess = false };
+        StrategicHex reached = open.Map.Hexes[hex] with { HasSeaAccess = true };
+
+        IReadOnlyList<string> without = Lines(open with { Map = open.Map with { Hexes = open.Map.Hexes.SetItem(hex, stranded) } }, hex);
+        IReadOnlyList<string> with = Lines(open with { Map = open.Map with { Hexes = open.Map.Hexes.SetItem(hex, reached) } }, hex);
+
+        Assert.Contains(without, line => line.StartsWith("Features:", StringComparison.Ordinal) && line.Contains("Seaports (no sea access)", StringComparison.Ordinal));
+        Assert.Contains(with, line => line.StartsWith("Features:", StringComparison.Ordinal) && line.Contains($"Seaports ({open.Map.Hexes[hex].Infrastructure.Seaports})", StringComparison.Ordinal));
     }
 
     /// <summary>The Terrain line gives each kind's share, with a chip.</summary>

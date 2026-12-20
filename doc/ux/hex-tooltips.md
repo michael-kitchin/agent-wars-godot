@@ -25,7 +25,7 @@ The hex tooltip shows in a match and in a replay while the pointer rests on a he
 - **Production** is the production sign and the hex's current city count per turn, or `(none)` for no cities and for a neutral border hex.
 - **Fortified** reads `N of M city cells` (`city cell` for one) when the hex is fortified and the viewer has explored it.
 - **Tech** shows the tier icon and `Basic` or `Advanced` from the hex's printed city count, when the tech bonus is on. Rubble does not change it, and fog does not hide it.
-- **Features** reads `Airports (N), Seaports (N)` of an explored hex. A hex with neither has no line.
+- **Features** reads `Airports (N), Seaports (N)` of an explored hex. A land hex whose seaport has no water or coast next to it reads `Seaports (no sea access)` in place of the count. A hex with neither has no line.
 - **Terrain** is the mix inside the hex: each kind's chip and its rounded share, at most three entries, the rest folded into `Other`. The chip is the map's own color for the kind.
 - **Weather** shows the icon and `Mild`, `Rain`, `Snow` or `Heat` when the weather bonus is on and the viewer has explored the hex.
 - **Effects** leads with the double-down icon and `Armored Movement` on a rugged, arctic or city hex, then the cover: up or double-up arrow and `Ground & Naval Cover` and `Air Cover`.
@@ -83,7 +83,6 @@ Each client describes hexes from its own seat's view. An observer of every side 
 - An opponent line starts with the bold side name and a colon and has no number flag. A collapsed type reads `4x Infantry` with no type icon. A named unit shows no origin flag yet, although the host now sends the data for it. The list names every other seat, including another human, where Electron has one human only.
 - A press hides an effects tip as well as a blocked one, where Electron keeps the effects tip up.
 - Electron's strategic tooltip has no production queue line, and this one has none.
-- Electron's document says a seaport with no water or coast next to it reads `Seaports (no sea access)`. Electron's code never shows it on the strategic map, because the count summary replaces it. This version follows the code.
 - Terrain chips use the map's ground colors, so a chip always matches the map. Electron's chips use its own legend colors.
 - The tip of a battle cell has no place name after its code. Electron looks the name up in its pack of battle cell names, which this version does not load.
 - Hovering a cell of a battle that an observer watches shows no tip, because that battle takes no map input yet.
