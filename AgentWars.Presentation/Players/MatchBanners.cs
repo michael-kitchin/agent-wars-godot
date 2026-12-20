@@ -91,13 +91,13 @@ public static class MatchBanners
         string names = BattleBannerText.List(pause.WaitedNames);
         if (pause.QuestionOpen && !pause.CanAnswer)
         {
-            banners.Add(new Banner(BannerKind.HostDeciding, $"{names} dropped out.", "The host is deciding.", BannerAction.None, null, BannerTone.Warning, false));
+            banners.Add(new Banner(BannerKind.HostDeciding, $"{names} dropped out.", pause.InBattle ? "The battle is paused. The host is deciding." : "The host is deciding.", BannerAction.None, null, BannerTone.Warning, false));
             return;
         }
 
         if (pause.QuestionOpen)
         {
-            banners.Add(new Banner(BannerKind.AnswerNeeded, $"{names} dropped out.", "The match is paused until you choose what their seat does.", BannerAction.Answer, AnswerLabel, BannerTone.Warning, false));
+            banners.Add(new Banner(BannerKind.AnswerNeeded, $"{names} dropped out.", pause.InBattle ? "The battle is paused until you choose what their seat does." : "The match is paused until you choose what their seat does.", BannerAction.Answer, AnswerLabel, BannerTone.Warning, false));
             return;
         }
 

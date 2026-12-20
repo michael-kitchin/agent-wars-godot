@@ -26,4 +26,19 @@ public sealed class PausedBattleBannerTests
         Assert.Equal("Waiting for Halyard (Player 2) to rejoin.", banner.Title);
         Assert.Equal(expected, banner.Text);
     }
+
+    /// <summary>An open question says that the battle is paused, to the person who answers and to everyone else.</summary>
+    /// <param name="canAnswer">Whether this client may answer.</param>
+    /// <param name="expected">The text the banner must show.</param>
+    [Theory]
+    [InlineData(true, "The battle is paused until you choose what their seat does.")]
+    [InlineData(false, "The battle is paused. The host is deciding.")]
+    public void AnOpenQuestionSaysThatTheBattleIsPaused(bool canAnswer, string expected)
+    {
+        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard (Player 2)"], true, canAnswer, false, true);
+
+        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, [], null, null)));
+
+        Assert.Equal(expected, banner.Text);
+    }
 }

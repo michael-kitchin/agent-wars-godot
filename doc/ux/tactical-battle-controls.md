@@ -85,7 +85,7 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 
 - **The end summary has no counterpart in the reference.** The port counts the sub-units lost and destroyed on the client, shows the count in the result dialog and files it in Reports, by the user's decision. The host records none of it.
 - **The result waits until the last beat has played.** The reference shows it at once. The user decided this on December 17, 2026.
-- **A watcher has a tag and a tip, not the board's "Watching this battle" side panel.** The note that a watcher sees only its own sight and can give no order is the tag's tip only. The screen for a paused battle is not built.
+- **A watcher has a tag and a tip, not the board's "Watching this battle" side panel.** The note that a watcher sees only its own sight and can give no order is the tag's tip only. A paused battle has no screen of its own: the strip at the top of the map, which stays visible inside a battle, says that the battle is paused and whom it waits for ([match-banners.md](match-banners.md)).
 - **A message that the player writes during a battle** goes out when the turn resolves and has no mark ([chat-panel.md](chat-panel.md)). The reference sends it with the beat.
 - **A boarding is sent only as a cargo edit,** never with a beat's orders, because a boarding refused after fire leaves side effects in the host, a bug kept from the reference.
 - **The tip of a battle's cell leaves out** what [hex-tooltips.md](hex-tooltips.md) lists.

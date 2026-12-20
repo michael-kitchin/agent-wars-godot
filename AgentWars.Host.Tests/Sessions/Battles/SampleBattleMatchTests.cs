@@ -41,7 +41,18 @@ public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapF
         await WriteAsync(target!, "human-vs-ai", "HHA", state => BattleScenes.Contested(maps.Map, state, againstAi, 2, 3));
         await WriteAsync(target!, "two-humans-seen", "HHH", state => BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3));
         await WriteAsync(target!, "two-humans-unseen", "HHH", state => BattleScenes.Contested(maps.Map, state, humans, 1, 2));
+        await WriteAsync(target!, "two-humans-ask", "HHH", state => AskingHost(BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3)));
     }
+
+    /// <summary>Makes the match ask the host what a dropped player's seat does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a trial of a player who drops in a battle see the question and the pause.</para>
+    /// <para>When to use: By <see cref="WritesTheSampleFiles"/>.</para>
+    /// <para>Expected outcome: The same state with the option set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    private static MatchState AskingHost(MatchState state) => state with { Settings = state.Settings with { Humans = state.Settings.Humans with { PlayerDrops = PlayerDrops.AskHost } } };
 
     private async Task WriteAsync(string folder, string name, string seatCode, Func<MatchState, MatchState> contest)
     {
