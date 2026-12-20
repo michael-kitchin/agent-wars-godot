@@ -38,8 +38,6 @@ A seat's doctrine (balanced, aggressive, cautious or random) adds its own block 
 
 `ConsultEvents.Evaluate` decides it for each led seat that is still in the match, when a turn opens.
 
-**The order of a turn that opens with an offered battle.** As in the reference, the AI sides plan while the battle is open. The host starts their consultations, talk round first, as soon as the battle has opened. The battle starts no talk, asks for no beat orders and resolves no beat until every AI seat that was asked has answered (`TurnOpening.WaitsForTurnPlans`). A human party may look, edit cargo and press Ready meanwhile. The beats are played, the plans stay, the next chosen battle follows with no new consultation, and planning opens for the human seats when the last battle has ended. So one commander never has a call for its turn and a call for its beat at the same time. A seat that becomes an AI seat or is asked again after the gate opened is asked when planning opens. A battle that a human starts during planning keeps the old order: the AI commitments are withdrawn and the sides plan again after the last battle.
-
 In **every turn** mode, the seat is always consulted. In **events** mode, it is consulted when at least one of these holds:
 
 - **A mandatory override fires.** In the order they are checked: `first_consultation`, `first_combat`, `new_contact`, `unit_destroyed`, `unordered_unit`, `standing_order_blocked`, `deadman` (5 turns with no consultation), `attack_mix_changed`, `campaign_ready` and `operation_update`.
@@ -57,6 +55,17 @@ Some cases need a word more:
 - A seat that is not consulted still keeps what the evaluation changed in its memory.
 
 The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan, edit and press Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round before it. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
+
+### A Turn That Opens With an Offered Battle
+
+As in the reference, the AI sides plan while the battle is open. The host starts their consultations, talk round first, as soon as the battle has opened. The battle starts no talk, asks for no beat orders and resolves no beat until every AI seat that was asked has answered (`TurnOpening.WaitsForTurnPlans`). So one commander never has a call for its turn and a call for its beat at the same time.
+
+A human party may look, edit cargo and press Ready meanwhile. The plans stay while the beats are played, the next chosen battle follows with no new consultation, and planning opens for the human seats when the last battle has ended.
+
+Two cases differ:
+
+- **A seat that becomes an AI seat or is asked again** after the battle stopped waiting is asked when planning opens.
+- **A battle that a human starts during planning** withdraws the AI commitments, and the sides plan again after the last battle.
 
 ## The Round of Talks
 
@@ -78,7 +87,7 @@ A `ModelPlan` holds the orders of the final reply and the seat's own part of the
 
 The host puts the seat's own part into the live state field by field, so an edit that a human made while the model thought is never overwritten. That part is:
 
-- The commander's memory.
+- The commander's memory. When no final reply was applied, the live callbacks stay as they are (`SeatPlanning.KeepsLiveCallbacks`).
 - Credits, hire orders and the number of the next hire.
 - Paused queues, and the production of hexes it still controls.
 - Standing orders of units it still owns, and the cargo of its units.

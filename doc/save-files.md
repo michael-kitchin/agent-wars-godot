@@ -11,10 +11,12 @@ The code is the authority. The symbols named below are the ones to check when th
 One SQLite file holds one match, from its first turn on. `MatchDatabase` (in `AgentWars.Core/Storage`) writes it on a background loop while the match runs, and nothing else touches its connection.
 
 - **Where it goes.** The folder of `--matches` or `matches=`, or `AgentWars/matches` under the local application data folder (`MatchesFolder.Default`), which is `%LOCALAPPDATA%\AgentWars\matches` on Windows. The log names the file in the line `Match database: <path>`. The name is `match-YYYYMMDDTHHMMSSZ-<id>.sqlite`, with the time in UTC and the match's ID (`MatchFileSettings.FileName`).
-- **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 8 today. A file of any other version is refused and never upgraded. Raise the version whenever a table or a stored value changes. Two exceptions, by the owner's decision: `turn_plans` and `consult_basis` in `game_config` (see **What a Load Brings Back**) were added without a new version. A file without them is complete and loads as before. A program that wrote version 8 earlier ignores `turn_plans`, asks the AI sides again and applies their plans twice, and ignores `consult_basis` and asks every led side. The rule stands for every other change.
+- **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 8 today. A file of any other version is refused and never upgraded. Raise the version whenever a table or a stored value changes. `turn_plans` and `consult_basis` are the two exceptions (below).
 - **One program at a time.** The file is locked exclusively while it is open. `SaveCopyAsync` copies it with SQLite's online backup, so a copy can be made during a match.
 - **Nobody has to save.** The host writes every match it hosts by itself. The client's `load=` option and the console's `--load` open one.
 - **No screens yet.** The screens for saving and loading come with G4.3. Until then no menu of the client saves or loads a match.
+
+**Two keys without a new version.** By the owner's decision, `turn_plans` and `consult_basis` in `game_config` (see What a Load Brings Back) were added while the version stayed 8. A file without them is complete and loads as before. An earlier program of version 8 ignores both keys in a newer file: it asks every led side, and in a turn that opened with a battle it applies the AI sides' plans twice. The rule stands for every other change.
 
 ### How to Load a Match
 
@@ -40,7 +42,7 @@ Everything that a load needs to go on with the turn or the battle it finds:
 ## What the File Leaves Out
 
 - **A model key.** It is never in a table, a record, a log line or a copy. The tests search the file's bytes and its decompressed records for a made-up key.
-- **Orders that were not accepted.** A human's moves and attacks that were drafted or committed in the unresolved turn, and everything that the AI sides did in it: their talks, their plans and their consultations. The host writes only between whole steps, so a load restarts the turn or the beat, as the reference does.
+- **Orders that were not accepted.** A human's moves and attacks that were drafted or committed in the unresolved turn, and everything that the AI sides did in it: their talks, their plans and their consultations. A turn that opened with a battle keeps the plans that are finished (Plans of a Turn That Opens With a Battle, below). The host writes only between whole steps, so a load restarts the turn or the beat, as the reference does.
 - **The text of consultations,** unless full detail is on. The file keeps a summary of each consultation with no free text. The strategy notes, broadcasts and messages that came out of a consultation are part of the match, so they are always stored.
 - **Connections and claims.** Which client holds which seat, whether planning is on, and the client's own choices.
 
@@ -51,16 +53,59 @@ A load restarts the turn or the beat that it finds. Every human seat is open aga
 | Comes back | Is lost |
 |---|---|
 | Standing orders, build queues, hires, dismissals and cargo edits that the host accepted in the turn | Moves and attacks that a human drafted or committed. The player gives them and presses Ready again |
-| Unsent messages and their cancellation, the options and the rules, and the commanders' names, doctrines, models and efforts as changed in the turn | Everything the AI sides did in the turn, except in a turn that opens with a battle (below). Their talks and consultations start again |
+| Unsent messages and their cancellation, the options and the rules, and the commanders' names, doctrines, models and efforts as changed in the turn | Everything the AI sides did in the turn, except the finished plans of a turn that opens with a battle (below). Their talks and consultations start again |
 | An open battle at its stored beat, with its notes, its slot edits and the battles that wait after it | Plans already given for that beat. Every model-led party is asked again |
 
-- **How the file shows the turn.** While the AI sides plan, the live state already holds half of their work, and writing it would give them a different turn. The keeper (`SessionKeeper`) therefore keeps a copy of the state from just before the consultations start. It applies every accepted change of a human or of the host to the copy too, and writes the copy during planning. The results of the AI plans reach the file with the resolved turn. In a turn that opens with a battle the copy is kept until every asked AI seat has answered, and the live state is written after that.
-- **A turn that opens with a battle** keeps the AI sides' plans. They plan while the battle is open, and the live state then holds their hires and builds, so a load that asked them again would apply those twice. The key `turn_plans` in `game_config` holds the open turn and, for each seat whose plan the written state already holds, whether a model made it, whether it is only standing orders, and its orders (null when a model gave none). While the sides still plan, the file holds the state from before them and an empty list. Afterwards it holds the live state and the seats with a plan. Only such a turn writes the key. The key is not shown to a client or written to a log, and the loaded session clears it from its state. A load uses a plan only for the open turn, only when the battle could be restored, and only for a seat that stays an AI seat. It asks every other AI seat at once when the battle is at its first beat or when none is open, and when planning opens when a beat was played. A file with a battle open and no key, a battle that a player started in planning or a file from before the key, plans after the battles.
-- **Whom a load asks** is kept in the key `consult_basis` in `game_config`, so that a load asks exactly the AI sides that the uninterrupted match asks. Its JSON holds `turn` (the open turn), `seats` (for each seat that a model led when the last turn resolved, in seat order: `seat`, `combatants`, `removedOwn`, `marched`, `observed`), `removed` and `destroyed` (what the last turn removed and destroyed, which the subscriptions read) and `battle`, which is null or holds `battle` (the ID), `beat` and `skipped`, the led seats that the policy leaves alone at that beat. The facts are kept, and not the verdict on each seat, because evaluating a turn also changes a seat's memory, and callbacks and unread messages are read when the seat is asked, with the commander's settings of the load. A seat with no entry is asked, so a seat that changes hands at the load, and a seat that no model led before, are asked. The key is written when a seat entry or a battle verdict exists, is not shown to a client or written to a log, and the loaded session clears it from its state and writes it again with its own saves. It counts only for the open turn, and the verdict only for the open battle's beat that it names. A file without it asks every led seat on its open turn and at its open beat.
 - **A battle that does not fit** is dropped by `RestoreIfConsistent`, and the next chosen battle starts. The first battle update after a load has no playback and can have a beat above 1.
 - **The first turn after a load** has no figures for what was lost in the turn before, because the file holds none ([match-statistics.md](match-statistics.md)).
 - **A finished match** can be opened but not played on. The session sends its result to the first client that claims a seat or observes, refuses every request that would change the match with "The match is over.", ignores every command for a commander, and writes nothing. The file's bytes stay the same, and no seat is shown as planning. The console logs `The match is finished and cannot be played on` and exits with 0.
 - **A match that the console's `--turns` stopped** is not finished. The last thing written is the open state of the next turn, with any battle that had started, so a later load plays on. Only a match that its own victory rule ended is stored as finished.
+
+### How the File Shows the Open Turn
+
+While the AI sides plan, the live state already holds half of their work, and writing it would give them a different turn. The keeper (`SessionKeeper`) therefore keeps a copy of the state from just before the consultations start. It applies every accepted change of a human or of the host to the copy too, and writes the copy during planning. The results of the AI plans reach the file with the resolved turn.
+
+In a turn that opens with a battle, the copy is kept until every asked AI seat has answered. The live state is written after that. When a player or the observer leaves the battle earlier, the battle ends in the copy too, and the battle that waited behind it starts there.
+
+If the copy cannot take that exit, which needs the battle functions to fail on the copy alone, the file keeps the copy as it was, with the battle still open and the battle that followed it waiting. A load before every side has answered then opens the battle that the player had left. The live state isn't written there, because it holds the turn's talks without the plans, and a load would play the talks a second time.
+
+### Plans of a Turn That Opens With a Battle
+
+The AI sides plan while the battle is open, and the live state then holds their hires and builds. A load that asked them again would apply those twice, so the file keeps their plans in the key `turn_plans` in `game_config`. Only such a turn writes the key. It holds the open turn and, for each seat whose plan the written state already holds:
+
+- Whether a model made the plan.
+- Whether it is only standing orders.
+- Its orders, or null when a model gave none.
+
+While the sides still plan, the file holds the state from before them and an empty list. Afterwards it holds the live state and the seats with a plan.
+
+**What a load does with it:**
+
+- It uses a plan only for the open turn, only when the battle could be restored, and only for a seat that stays an AI seat.
+- When it keeps at least one plan, the stored state already holds the turn's talks, so no side talks a second time in that turn.
+- It asks every other AI seat at once when the battle is at its first beat or when none is open. When a beat was played, it asks them when planning opens.
+- With a battle open and no key, the AI sides plan after the battles. That is a battle that a player started in planning, or a file from before the key.
+
+### Whom a Load Asks
+
+The key `consult_basis` in `game_config` lets a load ask exactly the AI sides that the uninterrupted match asks. Its JSON holds:
+
+| Field | Holds |
+|---|---|
+| `turn` | The open turn |
+| `seats` | For each seat that a model led when the last turn resolved, in seat order: `seat`, `combatants`, `removedOwn`, `marched` and `observed` |
+| `removed`, `destroyed` | What the last turn removed and destroyed, which the subscriptions read |
+| `battle` | Null, or the battle's ID (`battle`), the `beat`, and `skipped`, the led seats that the policy leaves alone at that beat |
+
+The facts are kept, and not the verdict on each seat, because evaluating a turn also changes a seat's memory. Callbacks and unread messages are read when the seat is asked, with the commander's settings of the load.
+
+- **When it is written:** when a seat entry or a battle verdict exists.
+- **When it counts:** only for the open turn, and the verdict only for the open battle's beat that it names.
+- **Who is asked anyway:** a seat with no entry. So a seat that changes hands at the load, and a seat that no model led before, are asked. A file without the key asks every led seat on its open turn and at its open beat.
+
+### What the Two Keys Have in Common
+
+Neither key is shown to a client or written to a log, and the loaded session clears both from its state. A value with a missing or repeated part refuses the file as damaged (`StoredJson.ReadWhole`).
 
 ## Where a Loaded Match Writes
 

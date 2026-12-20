@@ -22,15 +22,17 @@ The stated needs this document addresses, carried over from version 3:
 
 ### Authority
 
-The port passed its core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)) on December 19, 2026, with the evidence in [parity-gate.md](parity-gate.md). Until then **the reference engine at tag `v3.10.3` was first authority.** Every code symbol and `src/` path in the sections below that has not been replaced yet names a symbol in the reference repository ([michael-kitchin/agent-wars at v3.10.3](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3)). When this document and that code disagree, the code is right and this document gets fixed.
+**The C# engine is first authority.** When this document and the engine disagree, the engine is right and this document gets fixed. The port passed its core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)) on December 19, 2026, with the evidence in [parity-gate.md](parity-gate.md). Until then the reference engine at tag `v3.10.3` was first authority.
 
-Since the gate, **the C# engine is first authority.** When this document and the engine disagree, the engine is right and this document gets fixed. A rule may now change on purpose, in its own change with its tests, except the reference bugs that the port copies on purpose: they stay until G8.2 (see **Reference Bugs Kept Until the End of the Port**). When you touch a rule, replace its reference symbols with the C# symbols that implement it, so the next reader can check the number against this repository.
+A rule may now change on purpose, in its own change with its tests. The exception is the reference bugs that the port copies on purpose, which stay until G8.2 (see **Reference Bugs Kept Until the End of the Port**).
+
+**Which symbols this document uses.** These Port Notes name C# symbols, except where they describe the reference. The sections after them still name mostly the reference's: a TypeScript symbol or `src/` path there is in the reference repository ([michael-kitchin/agent-wars at v3.10.3](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3)), and a symbol that stands with an `AgentWars` project or "the port" is C#. The table under Ported So Far gives the C# symbols for each rule. When you touch a rule, replace its reference symbols with the C# symbols that implement it, so the next reader can check the number against this repository.
 
 Links to other reference documents point at the reference repository at the same tag. As this repository grows its own copies of those documents, repoint the links.
 
 ### Ported So Far
 
-The core builds these, and the host plays them in a real match. The core resolves a whole turn with combat, and the host's scripted seats fire, strike and launch missiles as well as move. The reference symbols stay in the sections below until the gate.
+The core builds these, and the host plays them in a real match. The core resolves a whole turn with combat, and the host's scripted seats fire, strike and launch missiles as well as move. The sections below keep their reference symbols until someone touches the rule (see Authority).
 
 What works differently from the reference, or is still missing from a ported rule, is under Differences From the Reference, after the table.
 
@@ -126,7 +128,7 @@ The port is right here and the reference is wrong, so this is not in the list ab
 
 The reference keeps one planning-phase pathfinding session for each seat and reuses it while the turn, the phase, the fog flag and the units' cells stay the same. The turn's operations tick builds that session first, from a list of units that has no weather tags, so every route the seat plans afterwards in that turn (its model's march orders, the plan_route tool, the standing orders' first step) is measured as if no armored unit were acclimated. On a hex whose weather slows armor or ships, the unit gets a range of 1 where it should get 2. It should build the session from the units with their tags.
 
-This only shows when the tick assigned an order to a unit of that seat, and the weather slows an armored unit or a ship that turn. Two compared results differ because of it. In the islands match on turn 4 of the second AI, two armored marches end a hex further and `ConsultationReplayTests` and `ReplyOrdersReplayTests` name them. In the strategic turn export, the route that three naval marches cache is cut into turns of one hex in the reference and of two in the port (turns 3, 4 and 10, units `a2-n1` and `a1-n1`), while their moves are equal, and `AiComparison` names them in `KnownRouteCaches`. The naval cases fit this cause, since a ship in slowing weather has a range of 1, and a shift of the turn number used for the weather did not remove them, but they were not traced in the compiled reference as the islands case was. The exported tables don't say when the tick built the session, so a copy of the bug could not be checked against them.
+This only shows when the tick assigned an order to a unit of that seat, and the weather slows an armored unit or a ship that turn. Two compared results differ because of it. In the islands match on turn 4 of the second AI, two armored marches end a hex further and `ConsultationReplayTests` and `ReplyOrdersReplayTests` name them. In the strategic turn export, the route that three naval marches cache is cut into turns of one hex in the reference and of two in the port (turns 3, 4 and 10, units `a2-n1` and `a1-n1`), while their moves are equal, and `AiComparison` names them in `KnownRouteCaches`. The naval cases were traced in the running reference as the islands case was: the first route of each ship in its planning turn runs in a session whose units carry no weather tags, so the ship gets a range of 1 instead of 2 (**Known Mismatches** in [parity-gate.md](parity-gate.md)). The exported tables don't say when the tick built the session, so a copy of the bug could not be checked against them.
 
 #### What Is Not Ported Yet
 
@@ -677,6 +679,7 @@ No player input during steps 2–12 except the melee-intercept dialog at step 10
 - **Air unit base capture:** If an enemy ground unit enters a hex containing an airport with a based air unit, that air unit is in the melee on that hex. If it is still there after melee and the hex is no longer its own, the post-melee check destroys it, and infantry aboard it is destroyed with it.
 - **Air unit destroyed during air strike phase:** If air unit A strikes air unit B's airport and destroys it, and air unit B has not yet resolved its own strike (higher H3 index), air unit B is destroyed before it can act.
 - **Multiple air units at same airport:** Multiple air units may be based at the same airport. A strike that hits that hex's airport destroys all of them, even when another airport cell remains.
+
   In a tactical battle the air units that an airport hit destroys are deleted at once. They are not on the list of parents that the battle destroyed and get no loss note, because that list holds only the parents that the battle phases delete themselves.
 - **Ferry to occupied airport:** An air unit may ferry to an airport that already has air units. No stacking limit for air units at airports.
 - **Self-strikes (scorched earth):** A player may order an air unit to strike their own infrastructure. Self-striking an airport with your own air units based there destroys those air units. Counter-fire rules apply normally.
