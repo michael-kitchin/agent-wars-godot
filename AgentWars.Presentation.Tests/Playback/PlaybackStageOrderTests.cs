@@ -235,35 +235,34 @@ public sealed class PlaybackStageOrderTests
         Assert.Equal(1500, new PlaybackPhase(playback).LossEnd(PlaybackStage.Missiles) - new PlaybackPhase(playback).AirCasualtyStart);
     }
 
-    /// <summary>A turn with only melee plays the ranged combat stage with the melee hexes marked.</summary>
+    /// <summary>A turn with only melee plays no ranged combat stage, and its hexes are marked in the melee stage only.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's bug <c>rangedCombatHexes ?? combatHexes</c>. Ranged combat 0 to 1,500, melee combat 1,500 to 3,000. The hex is marked in both and nowhere else.</para>
+    /// <para>Purpose: The reference played an empty ranged combat stage and marked the melee hexes in it (<c>rangedCombatHexes ?? combatHexes</c>), which added 1.5 seconds. The port leaves it out: melee combat 0 to 1,500.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Stages that total 3,000 (the dice chips fade later) and the mark at 0, 1,499 and 1,500.</para>
+    /// <para>Expected outcome: Stages that total 1,500 (the dice chips fade later) and the mark at 0 and 1,499 but not at 1,500.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void MeleeAloneMarksItsHexesInTheRangedStage()
+    public void MeleeAloneMarksItsHexesInTheMeleeStageOnly()
     {
         var playback = new TurnPlayback(1) { MeleeDice = [Die(DieRollKind.Melee, B)] };
         var script = PlaybackScript.Create(Board(), Board(), playback);
-        Assert.Equal(3000, new PlaybackPhase(playback).TotalMs);
+        Assert.Equal(1500, new PlaybackPhase(playback).TotalMs);
         var mark = new PlaybackMark(B, PlaybackMarkKind.Combat);
         Assert.Contains(mark, script.At(0).Marks);
         Assert.Contains(mark, script.At(1499).Marks);
-        Assert.Contains(mark, script.At(1500).Marks);
-        Assert.DoesNotContain(mark, script.At(3000).Marks);
+        Assert.DoesNotContain(mark, script.At(1500).Marks);
     }
 
-    /// <summary>A melee loss also plays the ranged casualty stage.</summary>
+    /// <summary>A melee loss plays no ranged casualty stage.</summary>
     /// <remarks>
-    /// <para>Purpose: Ranged combat 0 to 1,500, ranged casualties to 3,000, melee combat to 4,500 and melee casualties to 6,000. The loss mark shows in the ranged casualty stage and again in its own.</para>
+    /// <para>Purpose: Melee combat 0 to 1,500 and melee casualties to 3,000. The reference also played the ranged casualty stage and marked the loss in it, which the port leaves out. An air loss alone has no ranged casualty stage either.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: A total of 6,000, and the loss mark at 1,500 to 3,000 and 4,500 to 6,000 only.</para>
+    /// <para>Expected outcome: A total of 3,000, and the loss mark at 1,500 to 3,000 only. An air loss alone leaves the ranged casualty stage no length.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void AMeleeLossAlsoPlaysTheRangedCasualtyStage()
+    public void AMeleeLossPlaysNoRangedCasualtyStage()
     {
         SeenUnit victim = Enemy2(UnitType.Infantry, 5, B);
         var playback = new TurnPlayback(1)
@@ -272,20 +271,22 @@ public sealed class PlaybackStageOrderTests
             Losses = [new PlaybackLoss(PlaybackStage.Melee, victim.Id, Enemy, B)],
         };
         var script = PlaybackScript.Create(Board(victim), Board(), playback);
-        Assert.Equal(6000, new PlaybackPhase(playback).TotalMs);
+        Assert.Equal(3000, new PlaybackPhase(playback).TotalMs);
         var loss = new PlaybackMark(B, PlaybackMarkKind.Loss);
         Assert.DoesNotContain(loss, script.At(1499).Marks);
         Assert.Contains(loss, script.At(1500).Marks);
         Assert.Contains(loss, script.At(2999).Marks);
         Assert.DoesNotContain(loss, script.At(3000).Marks);
-        Assert.DoesNotContain(loss, script.At(4499).Marks);
-        Assert.Contains(loss, script.At(4500).Marks);
-        Assert.Contains(script.At(5999).Piles.SelectMany(pile => pile.Units), unit => unit.Id == victim.Id);
+        Assert.Contains(script.At(2999).Piles.SelectMany(pile => pile.Units), unit => unit.Id == victim.Id);
+
+        var air = new TurnPlayback(1) { Losses = [new PlaybackLoss(PlaybackStage.Air, victim.Id, Enemy, B)] };
+        var airPhase = new PlaybackPhase(air);
+        Assert.Equal(airPhase.RangedCasualtyStart, airPhase.MovementStart);
     }
 
     /// <summary>With ranged fire and a ranged loss nothing is marked early.</summary>
     /// <remarks>
-    /// <para>Purpose: The early marks replace the reference's fallback only. A shot at B and a ranged loss at B, with melee dice and a melee loss at C: ranged combat 0 to 1,500, ranged casualties to 3,000, melee combat to 4,500 and melee casualties to 6,000.</para>
+    /// <para>Purpose: The ranged stages show ranged fire and ranged losses only. A shot at B and a ranged loss at B, with melee dice and a melee loss at C: ranged combat 0 to 1,500, ranged casualties to 3,000, melee combat to 4,500 and melee casualties to 6,000.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: Only B is marked in the ranged stages, and C only from 3,000 on.</para>
     /// <para>Exceptions: None.</para>
