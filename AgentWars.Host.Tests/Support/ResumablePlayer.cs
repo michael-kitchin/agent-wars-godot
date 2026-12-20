@@ -83,7 +83,7 @@ internal static class ResumablePlayer
                     throw new InvalidOperationException($"The host rejected a request: {rejected.Reason}. {rejected.Detail}");
                 case SeatViewUpdate { View.Phase: MatchPhase.Planning } update:
                     needsPlan |= update.View.TurnNumber > plannedTurn;
-                    if (needsPlan && update.View.ActiveBattle is null)
+                    if (needsPlan && update.View.ActiveBattle is null && !(options?.AfterTheAi == true && update.Seats.Any(status => status.Kind == SeatKind.Ai && status.Phase == SeatPhase.Planning)))
                     {
                         needsPlan = false;
                         plannedTurn = update.View.TurnNumber;
@@ -221,4 +221,5 @@ internal static class ResumablePlayer
 /// <param name="WriteTo">The seat that the line is written to.</param>
 /// <param name="FightUntilTurn">The last turn whose offers the player fights, or null for every turn. A contested hex is offered every turn, so a match that must play on past its last battle ignores the offers of the later turns.</param>
 /// <param name="Passive">Whether the player gives no edit and no order and only presses Ready, so that its units stay where they are.</param>
-internal sealed record PlayerOptions(bool Fights, HexCell? StartBattleOn = null, string? Word = null, SeatId? WriteTo = null, bool Passive = false, int? FightUntilTurn = null);
+/// <param name="AfterTheAi">Whether the player plans a turn only when every AI seat has its orders in, so that what the AI seats consulted is in a write before the player's first edit.</param>
+internal sealed record PlayerOptions(bool Fights, HexCell? StartBattleOn = null, string? Word = null, SeatId? WriteTo = null, bool Passive = false, int? FightUntilTurn = null, bool AfterTheAi = false);

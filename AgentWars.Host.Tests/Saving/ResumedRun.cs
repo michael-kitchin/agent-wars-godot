@@ -173,6 +173,9 @@ internal sealed class ResumedRun : IDisposable
     /// </remarks>
     private SortedDictionary<string, List<string>>? _finalTables;
 
+    /// <summary>The last sequence number of the file after each of the first run's writes.</summary>
+    private readonly List<long> _ends = [];
+
     /// <summary>Plays the match once, with no load.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the uninterrupted run that every loaded run is compared with, and keeps its writes and its random draws.</para>
@@ -190,6 +193,19 @@ internal sealed class ResumedRun : IDisposable
         MatchState final = await PlayAsync(harness, script, cancellationToken).ConfigureAwait(false);
         var run = new ResumedRun(script, harness.Store.Operations, final);
         run.FinalFile = await run.WriteFileAsync("first", run.Operations, cancellationToken).ConfigureAwait(false);
+        long rows = 0;
+        foreach (StoredOperation operation in run.Operations)
+        {
+            // A step is one row for each record and one for its frame. A write of the state alone adds none.
+            rows += operation.Step is { } step ? step.Records.Length + (step.WithFrame ? 1 : 0) : 0;
+            run._ends.Add(rows);
+        }
+
+        if (rows != ResumedFiles.LastSequence(run.FinalFile))
+        {
+            throw new InvalidOperationException("The rows of the writes do not add up to the sequence of the file.");
+        }
+
         run._finalTables = ResumedFiles.Tables(run.FinalFile);
         return run;
     }
@@ -204,7 +220,27 @@ internal sealed class ResumedRun : IDisposable
     /// <param name="point">The number of the write to stop at, counting from 0.</param>
     /// <param name="cancellationToken">Stops the run.</param>
     public async Task<ResumeOutcome> ResumeAsync(int point, CancellationToken cancellationToken) =>
-        (await ResumeFromAsync($"point-{point}", [.. Operations.Take(point + 1)], [], Operations, cancellationToken).ConfigureAwait(false)).Outcome(point);
+        (await ResumeFromAsync($"point-{point}", [.. Operations.Take(point + 1)], [], Operations, cancellationToken, DrawsBefore(point)).ConfigureAwait(false)).Outcome(point);
+
+    /// <summary>Tells how much of the first run's file a load from a write already stands behind.</summary>
+    /// <remarks>
+    /// <para>Purpose: While a turn is planned, the writes hold the planning copy of the match from before the turn's talks and consultations, but the steps beside them already hold what those drew. A load plays the turn's talks and consultations again, so it must be handed the draws of the turn from its opening on, and not only those after the write.</para>
+    /// <para>When to use: By <see cref="ResumeAsync"/>.</para>
+    /// <para>Expected outcome: The sequence number that ends the last write that opened the turn of a planning copy, or null for any other state, where the whole file up to the write counts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="point">The number of the write.</param>
+    private long? DrawsBefore(int point)
+    {
+        MatchState state = Operations[point].State;
+        if (state is not { Phase: MatchPhase.Planning, Battle: null })
+        {
+            return null;
+        }
+
+        int opening = Enumerable.Range(0, point + 1).LastOrDefault(index => Operations[index] is { Step.WithFrame: true } operation && operation.State.TurnNumber == state.TurnNumber, -1);
+        return opening < 0 ? null : _ends[opening];
+    }
 
     /// <summary>Loads a match, plays on until a later write, loads that file as well, and compares the end.</summary>
     /// <remarks>
@@ -245,11 +281,12 @@ internal sealed class ResumedRun : IDisposable
     /// <param name="earlierLoads">The turns that earlier loads of this file's history opened on.</param>
     /// <param name="replies">The writes of a run that logged the exchanges. A model-led match is answered from the exchanges of its open turn or beat on.</param>
     /// <param name="cancellationToken">Stops the run.</param>
-    private async Task<LoadedRun> ResumeFromAsync(string name, IReadOnlyList<StoredOperation> prefix, IReadOnlyList<int> earlierLoads, IReadOnlyList<StoredOperation> replies, CancellationToken cancellationToken)
+    /// <param name="drawsBefore">The sequence number that the draws of the first run count from, or null to count from the end of the file.</param>
+    private async Task<LoadedRun> ResumeFromAsync(string name, IReadOnlyList<StoredOperation> prefix, IReadOnlyList<int> earlierLoads, IReadOnlyList<StoredOperation> replies, CancellationToken cancellationToken, long? drawsBefore = null)
     {
         string file = await WriteFileAsync(name, prefix, cancellationToken).ConfigureAwait(false);
         long last = ResumedFiles.LastSequence(file);
-        long lastInFirstFile = last - ResumedFiles.Loads(file);
+        long lastInFirstFile = drawsBefore ?? last - ResumedFiles.Loads(file);
         var request = new MatchLoadRequest(file, Path.GetDirectoryName(file)!, [], [], _ => Script.Map);
         OpenedMatch opened = await SavedMatch.OpenAsync(request, cancellationToken).ConfigureAwait(false);
         var logged = new LoggedDrawSources(ResumedFiles.AgreementLimitDraws(FinalFile!, lastInFirstFile));

@@ -157,6 +157,36 @@ public sealed class ResumedModelMatchTests(MapFixture maps) : IClassFixture<MapF
         Assert.True(differences.Count == 0, string.Join("\n", differences));
     }
 
+    /// <summary>A human writes a draft only after both led seats have their orders in, and the match is loaded from every stored state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Forces the order that a slow player makes by chance: what the led seats consulted and drew reaches the file in a write that holds the planning copy of the turn, before the human's first edit. A load from there asks the talks and the consultations of that turn again.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Every load asks for the same requests as the first run, in every run and not only by chance, and ends like it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ADraftWrittenAfterTheLedSeatsPlannedResumes()
+    {
+        var calls = new FakeModelCalls((_, request, _) => Task.FromResult(ModelReplies.Answer(request)));
+        var script = new RunScript(maps.Map, "HAA", 3)
+        {
+            Prepare = Funded,
+            Models = new ModelPlay(calls, new HashSet<int> { 2, 3 }, ConsultMode.EveryTurn, true),
+            Battles = new PlayerOptions(false, null, "Marker word of a draft.", new SeatId(2), AfterTheAi: true),
+        };
+        using ResumedRun run = await ResumedRun.RecordAsync(script, TestContext.Current.CancellationToken);
+
+        Assert.Contains(run.Operations, operation => operation.State.Diplomacy.Drafts.Any(draft => draft.Text.Contains("Marker word", StringComparison.Ordinal)));
+        List<string> differences = [];
+        foreach (int point in run.StoredStates())
+        {
+            ResumeOutcome outcome = await run.ResumeAsync(point, TestContext.Current.CancellationToken);
+            differences.AddRange(outcome.Differences.Select(difference => $"After write {point.ToString(System.Globalization.CultureInfo.InvariantCulture)}: {difference}"));
+        }
+
+        Assert.True(differences.Count == 0, string.Join("\n", differences));
+    }
+
     /// <summary>The replaying calls report a request that is not the logged one, and a logged exchange that nobody asked for.</summary>
     /// <remarks>
     /// <para>Purpose: Proves that the check of the loaded runs can fail: a replay that accepts anything would pass them all.</para>
