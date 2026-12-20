@@ -82,6 +82,43 @@ internal sealed class HostedLobbyStage
     public void Begin(string packs, ImmutableArray<MapSummary> maps, string? matchesFolder, CommanderDesk desk) =>
         _starting = HostedLobbyStart.BeginAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf), CancellationToken.None);
 
+    /// <summary>Starts hosting a saved match in place of a new lobby.</summary>
+    /// <remarks>
+    /// <para>Purpose: Load saved match in the host's lobby.</para>
+    /// <para>When to use: When the load dialog is confirmed. The earlier hosted session must be closed first.</para>
+    /// <para>Expected outcome: <see cref="Poll"/> reports the result, and <see cref="HostSeat"/> holds the seat that the host player takes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="packs">The pack folder.</param>
+    /// <param name="maps">The installed maps.</param>
+    /// <param name="matchesFolder">The folder of match files, or null.</param>
+    /// <param name="desk">The commander desk, whose key is given to saved model-led seats.</param>
+    /// <param name="file">The saved match.</param>
+    /// <param name="handover">What the host player decided for each seat.</param>
+    public void BeginLoaded(string packs, ImmutableArray<MapSummary> maps, string? matchesFolder, CommanderDesk desk, string file, AgentWars.Presentation.Lobby.LoadHandover handover)
+    {
+        HostSeat = handover.HostSeat;
+        _starting = HostedLobbyStart.BeginLoadedAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf), file, handover, _ => desk.Keys.FirstKey);
+    }
+
+    /// <summary>The seat that the host player takes in the lobby, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new lobby seats the host at the first seat. A saved match seats them where the dialog said.</para>
+    /// <para>When to use: When the hosted session is taken.</para>
+    /// <para>Expected outcome: 1 for a new lobby.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? HostSeat { get; private set; } = 1;
+
+    /// <summary>Goes back to a new lobby's seating.</summary>
+    /// <remarks>
+    /// <para>Purpose: Host multiplayer after a saved match seats the host at the first seat again.</para>
+    /// <para>When to use: When a new lobby begins.</para>
+    /// <para>Expected outcome: <see cref="HostSeat"/> is 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void SeatAtFirst() => HostSeat = 1;
+
     /// <summary>Reads the start's result when it is done.</summary>
     /// <remarks>
     /// <para>Purpose: One poll for the frame loop.</para>

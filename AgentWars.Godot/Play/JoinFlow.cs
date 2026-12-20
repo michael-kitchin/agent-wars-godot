@@ -406,44 +406,6 @@ internal sealed partial class JoinFlow : Node
         MatchReady?.Invoke(load.Result);
     }
 
-    /// <summary>Opens the lobby of a match that this player hosts.</summary>
-    /// <remarks>
-    /// <para>Purpose: Host multiplayer on the title screen. The host's own client sits in the lobby like a guest, with the host's controls on top. The door stays shut until the player opens it.</para>
-    /// <para>When to use: When Host multiplayer is chosen, or <c>host=on</c> is given.</para>
-    /// <para>Expected outcome: True when the lobby starts, and the lobby screen shows when the hosted game is up. False, with nothing done, while a lobby or a connection exists or the maps are still being read.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public bool OpenHosted()
-    {
-        if (_hosting.IsStarting || _session is not null || _connecting is not null || Maps().IsDefaultOrEmpty)
-        {
-            return false;
-        }
-
-        _hosting.Ensure(Lobby, _lobby, () => _session as HostingMatchSession, Commanders, ThisComputerOnly);
-        string cleaned = Nicknames.Normalize(Settings.Current.Nickname);
-        _name = cleaned.Length > 0 ? cleaned : "Player";
-        _hosting.Begin(Packs, Maps(), Options().Matches, Commanders);
-        return true;
-    }
-
-    /// <summary>Takes the hosted game that a worker started.</summary>
-    /// <remarks>
-    /// <para>Purpose: Seats the host player at the first seat under their own name. A failed start returns to the title.</para>
-    /// <para>When to use: When the start's poll reports a result.</para>
-    /// <para>Expected outcome: The session is the hosted one, and the lobby shows when its first state arrives.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="session">The hosted session.</param>
-    private void FinishHosting(HostingMatchSession session)
-    {
-        _session = session;
-        _starting = false;
-        string name = _name;
-        JoinedLobby.Send(session, client => client.Lobby.TakeSeatAsync(1));
-        JoinedLobby.Send(session, client => client.Lobby.RenameAsync(name));
-    }
-
     /// <summary>Takes the end of a connection that will not be mended.</summary>
     /// <remarks>
     /// <para>Purpose: A goodbye or the last attempt returns the player to the join screen with the host's sentence and the fields kept.</para>

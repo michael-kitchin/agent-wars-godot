@@ -308,6 +308,12 @@ public sealed partial class GameClient : Node
             return;
         }
 
+        if (_options.Network.Host && _options.Load is { } saved)
+        {
+            _title.Visible = !_join.OpenHostedLoad(saved, [.. _options.AiSeats], [.. _options.HumanSeats]);
+            return;
+        }
+
         if ((_recordings!.TakeWaiting() ?? _options.Recording) is string recording)
         {
             _recordings.Open(recording, RecordingSetupNow());

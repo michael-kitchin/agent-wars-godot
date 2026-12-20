@@ -74,4 +74,46 @@ internal static class HostedLobbyStart
                 throw;
             }
         }, CancellationToken.None);
+
+    /// <summary>Opens a lobby for a saved match, on a worker.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's Load saved match opens the file's match in a lobby, with the hand-overs that the host player chose, so guests can take the seats that are left open.</para>
+    /// <para>When to use: When the load dialog is confirmed, or when <c>host=on</c> comes with <c>load=</c>.</para>
+    /// <para>Expected outcome: The host's own client attached to a hosted game whose lobby shows the saved match. A refused file or map faults the task, and the game is disposed.</para>
+    /// <para>Exceptions: Faults with the storage exception for a file that cannot be opened.</para>
+    /// </remarks>
+    /// <param name="plan">The map list, the folder and the shared parts.</param>
+    /// <param name="file">The saved match's file.</param>
+    /// <param name="handover">The seats to hand over.</param>
+    /// <param name="keyOf">Gives the key of an AI seat, or null.</param>
+    public static Task<HostingMatchSession> BeginLoadedAsync(HostedLobbyPlan plan, string file, LoadHandover handover, Func<AgentWars.Core.Seats.SeatId, AgentWars.Core.ModelCalls.ApiKey?> keyOf) =>
+        Task.Run(async () =>
+        {
+            AgentWars.Core.Storage.MatchFileHeader header = AgentWars.Core.Storage.MatchFileInspector.Inspect(file);
+            MapSummary summary = plan.Maps.FirstOrDefault(candidate => string.Equals(candidate.Id, header.MapId, StringComparison.Ordinal))
+                ?? throw new AgentWars.Core.Storage.MatchStorageException(AgentWars.Core.Storage.MatchFileMessages.For(AgentWars.Core.Storage.MatchFileProblem.UnknownMap), AgentWars.Core.Storage.MatchFileProblem.UnknownMap);
+            AgentWars.Core.Maps.GameMap map = GameMapLoader.Load(plan.Packs, summary.Id);
+            string matches = AgentWars.Host.Saving.SavedMatch.FolderOf(plan.MatchesFolder);
+            var request = new AgentWars.Host.Saving.MatchLoadRequest(
+                file,
+                matches,
+                [.. handover.ToAi.Select(number => new AgentWars.Core.Seats.SeatId(number))],
+                [.. handover.ToHuman.Select(number => new AgentWars.Core.Seats.SeatId(number))],
+                _ => map)
+            {
+                Autosaves = new AgentWars.Core.Storage.AutosaveFolder(matches),
+            };
+            AgentWars.Host.Saving.OpenedMatch opened = await AgentWars.Host.Saving.SavedMatch.OpenAsync(request, CancellationToken.None).ConfigureAwait(false);
+            var game = new HostedGame();
+            try
+            {
+                HostedLobbies.BeginLoaded(game, opened, summary, keyOf, plan.Models);
+                return await HostingMatchSession.AttachAsync(game, null, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch
+            {
+                await game.DisposeAsync().ConfigureAwait(false);
+                throw;
+            }
+        }, CancellationToken.None);
 }
