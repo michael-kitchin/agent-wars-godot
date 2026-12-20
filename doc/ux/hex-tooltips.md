@@ -78,6 +78,7 @@ Each client describes hexes from its own seat's view. An observer of every side 
 
 ## Known Deviations
 
+- **A finished match** names the last turn played in its result and top bar, while this tooltip, the weather icons and the selection panel still use the date of the turn after it. This is the user's decision.
 - The tip of a battle cell with one sub-unit leaves out the Bonuses of that unit, because the battle's screen does not hold the birth records they come from.
 - The opponents listed for a ranged aim in a battle leave out a Neutral garrison's units, because the list holds only sides with a seat. The odds still show.
 - An opponent line starts with the bold side name and a colon and has no number flag. A collapsed type reads `4x Infantry` with no type icon. A named unit shows no origin flag yet, although the host now sends the data for it. The list names every other seat, including another human, where Electron has one human only.

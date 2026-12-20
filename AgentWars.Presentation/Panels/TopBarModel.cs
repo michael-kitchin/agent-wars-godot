@@ -173,7 +173,7 @@ public sealed class TopBarModel
         ImmutableArray<ViewAsChoice> choices = viewer is null
             ? [new ViewAsChoice(null, "All sides, no fog", true) { IsCurrent = viewAs is null }, .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null) { IsCurrent = summary.Id == viewAs })]
             : [];
-        return new TopBarModel(chips, choices, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {(viewer is null ? "Observing" : "Planning")}"), TopBarReadouts.Create(map, view, viewer ?? viewAs));
+        return new TopBarModel(chips, choices, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {LastTurnPlayed.Of(view)} · {(viewer is null ? "Observing" : "Planning")}"), TopBarReadouts.Create(map, view, viewer ?? viewAs));
     }
 
     /// <summary>Spells the date of the current turn.</summary>
@@ -187,7 +187,7 @@ public sealed class TopBarModel
     /// <param name="view">The view.</param>
     public static string DateText(GameMap map, MatchView view)
     {
-        GameDate date = GameCalendar.DateFor(map.Profile.Id, view.TurnNumber, view.Settings.Bonuses.StartMonth);
+        GameDate date = GameCalendar.DateFor(map.Profile.Id, LastTurnPlayed.Of(view), view.Settings.Bonuses.StartMonth);
         string month = Months[Math.Clamp(date.MonthIndex, 0, 11)];
         return date.Day is { } day
             ? string.Create(CultureInfo.InvariantCulture, $"{month} {day}{Suffix(day)}, Year {date.Year}")
