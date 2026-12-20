@@ -76,7 +76,7 @@ public sealed partial class ConsultationReplayTests
         differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
         Assert.Equal(140, replayed);
         Assert.Equal(7, failedCalls);
-        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused or held at sea stays aboard its carrier", "europe turn 2 opponent2: cargo: the port has 2 rows and the reference 1; only the port [a2-i2|a2-n2], only the reference []"));
+        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused stays aboard its carrier (the reply sends passenger a2-i2 from its port hex to 831865fffffffff, and the move check refuses it with: infantry can move at most 1 hex(es))", "europe turn 2 opponent2: cargo: the port has 2 rows and the reference 1; only the port [a2-i2|a2-n2], only the reference []"));
     }
 
     /// <summary>Tells whether the reference's call of a consultation failed.</summary>

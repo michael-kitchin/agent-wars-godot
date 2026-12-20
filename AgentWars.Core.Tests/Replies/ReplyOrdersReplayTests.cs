@@ -54,7 +54,7 @@ public sealed class ReplyOrdersReplayTests
         // One known difference: in the islands match, turn 4 of the second AI, two armored units march one hex further than the reference's route ends its first turn. The route is the same in both. The reference gives the armor a range of 1 on that turn, because the pathfinding session that the turn's operations tick built has units with no weather tags and the later routes of the seat reuse it (A Reference Bug the Port Does Not Copy, in doc/combat-rules-v4.md). The port reads the units' tags, so the armor has a range of 2. The golden tables do not say that the tick assigned an order that turn, so the port cannot copy the cache from them. Every other row of that consultation matches.
         differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
         Assert.Equal(133, replayed);
-        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused or held at sea stays aboard its carrier", "europe turn 2 opponent2: cargo: the port has 2 rows and the reference 1; only the port [a2-i2|a2-n2], only the reference []"));
+        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused stays aboard its carrier (the reply sends passenger a2-i2 from its port hex to 831865fffffffff, and the move check refuses it with: infantry can move at most 1 hex(es))", "europe turn 2 opponent2: cargo: the port has 2 rows and the reference 1; only the port [a2-i2|a2-n2], only the reference []"));
     }
 
     /// <summary>Replays one consultation and lists how its result differs from the export.</summary>

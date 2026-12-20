@@ -1,9 +1,12 @@
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Replies;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
+using AgentWars.Core.Tests.Movement;
 using AgentWars.Core.Tests.Orders;
 using AgentWars.Core.Units;
 
@@ -161,5 +164,91 @@ public sealed class RefusedLandingsTests
 
         Assert.Empty(effects.Landings);
         Assert.Null(CarrierOf(board));
+    }
+
+    /// <summary>A move too long for one turn becomes the first step of a march, so the passenger stays ashore.</summary>
+    /// <remarks>
+    /// <para>Purpose: A converted move counts as accepted: the unit has an order that takes it off its ship.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The passenger has no carrier and has a move to the first step of the route.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMoveTurnedIntoAMarchLeavesTheUnitAshore()
+    {
+        GameMap map = LandBoard();
+        MatchState state = CargoBoard.State([(2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Infantry, 1, CargoBoard.Coast)]);
+        UnitId ship = CargoBoard.Id(state, 2, UnitType.Naval, 1);
+        UnitId passenger = CargoBoard.Id(state, 2, UnitType.Infantry, 1);
+        state = state with { Units = [.. state.Units.Select(unit => unit.Id == passenger ? unit with { Carrier = ship } : unit)] };
+        var workspace = new ConsultWorkspace(map, state, new SeatId(2));
+        var board = new Board(workspace, new ReplyContext(workspace.View.Codes, workspace.View.Units, false, true), ship, passenger);
+        HexCell far = HexGrid.Disk(CargoBoard.Coast, 3).First(cell => HexRange.Distance(CargoBoard.Coast, cell) == 3);
+
+        ReplyOutcome outcome = Run(board, Move(board, far));
+
+        Assert.Null(CarrierOf(board));
+        Assert.Single(outcome.Orders.Moves);
+        Assert.Contains(outcome.Orders.Moves, move => move.Unit == passenger && HexRange.Distance(CargoBoard.Coast, move.To) == 1);
+    }
+
+    /// <summary>A passenger put back aboard keeps its place, so a full ship refuses another unit that wants to board.</summary>
+    /// <remarks>
+    /// <para>Purpose: The boarding rules judge the state that the reply left. With the passenger aboard again the ship is full.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The boarding order of the other unit is refused with the reason of a full ship, and the passenger is aboard.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFullShipRefusesAnotherBoarderWhileItsRefusedPassengerIsAboard()
+    {
+        MatchState state = CargoBoard.State([(2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Infantry, 1, CargoBoard.Coast), (2, UnitType.Armor, 1, CargoBoard.Coast), (2, UnitType.Infantry, 2, CargoBoard.Coast), (2, UnitType.Infantry, 3, CargoBoard.Coast)]);
+        UnitId ship = CargoBoard.Id(state, 2, UnitType.Naval, 1);
+        UnitId passenger = CargoBoard.Id(state, 2, UnitType.Infantry, 1);
+        UnitId other = CargoBoard.Id(state, 2, UnitType.Infantry, 3);
+        HashSet<UnitId> aboard = [passenger, CargoBoard.Id(state, 2, UnitType.Armor, 1), CargoBoard.Id(state, 2, UnitType.Infantry, 2)];
+        state = state with { Units = [.. state.Units.Select(unit => aboard.Contains(unit.Id) ? unit with { Carrier = ship } : unit)] };
+        var workspace = new ConsultWorkspace(CargoBoard.Map(), state, new SeatId(2));
+        var board = new Board(workspace, new ReplyContext(workspace.View.Codes, workspace.View.Units, false, true), ship, passenger);
+        string embark = $"{{\"action\":\"embark\",\"unitId\":\"{other}\",\"navalUnitId\":\"{ship}\"}}";
+
+        ReplyOutcome outcome = Run(board, Move(board, CargoBoard.OpenWater), embark);
+
+        Assert.Equal(ship, CarrierOf(board));
+        BoardingOrder order = Assert.Single(outcome.Orders.Boardings);
+        Assert.Equal(CargoSlots.FullReason(UnitType.Naval), BoardingRules.Check(workspace.Map, workspace.State, new SeatId(2), order));
+    }
+
+    /// <summary>A passenger put back aboard may still change ships where the boarding rules allow it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A boarding row for another ship of the same hex is judged by the existing rules, with the passenger aboard its first ship.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The passenger is aboard its first ship after the reply, and its boarding order to the second ship is legal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARefusedPassengerMayStillChangeShips()
+    {
+        MatchState state = CargoBoard.State([(2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Naval, 2, CargoBoard.Coast), (2, UnitType.Infantry, 1, CargoBoard.Coast)]);
+        UnitId first = CargoBoard.Id(state, 2, UnitType.Naval, 1);
+        UnitId second = CargoBoard.Id(state, 2, UnitType.Naval, 2);
+        UnitId passenger = CargoBoard.Id(state, 2, UnitType.Infantry, 1);
+        state = state with { Units = [.. state.Units.Select(unit => unit.Id == passenger ? unit with { Carrier = first } : unit)] };
+        var workspace = new ConsultWorkspace(CargoBoard.Map(), state, new SeatId(2));
+        var board = new Board(workspace, new ReplyContext(workspace.View.Codes, workspace.View.Units, false, true), first, passenger);
+        string embark = $"{{\"action\":\"embark\",\"unitId\":\"{passenger}\",\"navalUnitId\":\"{second}\"}}";
+
+        ReplyOutcome outcome = Run(board, Move(board, CargoBoard.OpenWater), embark);
+
+        Assert.Equal(first, CarrierOf(board));
+        BoardingOrder order = Assert.Single(outcome.Orders.Boardings);
+        Assert.Equal(second, order.Carrier);
+        Assert.Null(BoardingRules.Check(workspace.Map, workspace.State, new SeatId(2), order));
+    }
+
+    private static GameMap LandBoard()
+    {
+        IEnumerable<StrategicHex> land = HexGrid.Disk(CargoBoard.Coast, 3).Select(cell => new StrategicHex(cell, cell == CargoBoard.Coast ? TerrainKind.Coastal : TerrainKind.Plains, HexRole.MemberLand, new LandMass(0, [1], []), default));
+        return MovementBoard.Create(land).Map;
     }
 }

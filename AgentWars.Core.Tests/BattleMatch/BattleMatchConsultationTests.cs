@@ -33,7 +33,7 @@ public sealed class BattleMatchConsultationTests
         Assert.Equal(known.Length, differences.RemoveAll(line => known.Any(prefix => line.StartsWith(prefix, StringComparison.Ordinal))));
         Assert.Equal(62, replayed);
         Assert.Equal(3, failed);
-        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused or held at sea stays aboard its carrier", "battle-match/quiet-front turn 8 opponent: cargo: the port has 3 rows and the reference 2; only the port [a1-t2|a1-n1], only the reference []"));
+        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused stays aboard its carrier (the reply sends armor a1-t2 from its ship at sea to 835f58fffffffff, and the move check refuses it with: armor can move at most 2 hex(es))", "battle-match/quiet-front turn 8 opponent: cargo: the port has 3 rows and the reference 2; only the port [a1-t2|a1-n1], only the reference []"));
     }
 
     /// <summary>The battle consultations.</summary>

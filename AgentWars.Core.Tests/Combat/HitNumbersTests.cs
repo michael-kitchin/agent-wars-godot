@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles;
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Combat;
@@ -168,6 +169,36 @@ public sealed class HitNumbersTests
         {
             Assert.Equal(HitNumbers.OriginBonus(map, high, local, cell), UnitBonusFields.OriginAmount(map, high, local, cell));
         }
+    }
+
+    /// <summary>Where a battle's cell and the strategic hex name the same area, the battle and the hex give the unit the same bonus.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle names the origin area of each tactical cell and the strategic rule names the majority area of the hex, so the two can differ inside a hex that holds several areas. Where they name the same area, the numbers must be equal.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: For the cells of Western Europe whose area is the majority area of their hex, a unit born there gets the high bonus from the hex rule, and the battle's naming of the cell gives the same area.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABattleCellAndItsHexAgreeWhereTheyNameTheSameArea()
+    {
+        GameMap map = RecordedStates.MapOf("western_europe");
+        MatchBonuses high = new(BonusLevel.High, BonusLevel.Off, BonusLevel.Off, BonusLevel.Off, 1);
+        int agreeing = 0;
+        foreach ((HexCell cell, OriginArea area) in map.OriginAreas)
+        {
+            HexCell hex = HexGrid.Parent(cell, map.Profile.Resolutions.Strategic) is var parent && map.MajorityAreas.ContainsKey(parent) ? parent : cell;
+            if (!map.MajorityAreas.TryGetValue(hex, out string? majority) || !string.Equals(majority, area.Id, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            agreeing++;
+            MatchUnit born = Unit(map, hex, new UnitOrigin(hex, null, TerrainKind.Plains, false) { Area = area });
+            Assert.Equal(4, HitNumbers.OriginBonus(map, high, born, hex));
+            Assert.Equal(area.Id, BattleCountries.NamesFor(map, [cell])[0].Name);
+        }
+
+        Assert.True(agreeing > 0);
     }
 
     /// <summary>Makes a unit with an origin.</summary>

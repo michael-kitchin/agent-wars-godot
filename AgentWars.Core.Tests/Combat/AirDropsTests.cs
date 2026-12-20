@@ -142,6 +142,29 @@ public sealed class AirDropsTests
         Assert.Equal(3 + 2, scene.Ledger.State.Units.Count(unit => unit.Cell == scene.Target));
     }
 
+    /// <summary>Infantry that landed on a defended hex after every defender missed fight in the melee of the same turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The landed infantry stand in the hex with the living defenders, so the melee that follows the drop must roll for them and for the defenders.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: After the drop, the melee of the same ledger rolls at the target hex for the dropper's side as well as for the defender's side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void InfantryThatLandedOnADefendedHexFightInTheSameTurnsMelee()
+    {
+        Scene scene = Start(Raw(20), 0.5);
+        Enemy(scene, UnitType.Armor, 1);
+        Enemy(scene, UnitType.Infantry, 3);
+        Owner dropper = scene.Carrier.Owner;
+        AirDrops.Resolve(scene.Ledger, [new AirDropOrder(scene.Carrier.Id, scene.Target)]);
+        Assert.Equal(2, Assert.Single(scene.Ledger.Drops).Infantry.Length);
+
+        TurnCombat.ResolveMelee(scene.Ledger, new HashSet<HexCell>());
+
+        Assert.Contains(scene.Ledger.MeleeDice, roll => roll.Cell == scene.Target && roll.Owner == dropper);
+        Assert.Contains(scene.Ledger.MeleeDice, roll => roll.Cell == scene.Target && roll.Owner != dropper);
+    }
+
     /// <summary>The face of a drop's anti-air die is a whole number from 1 to 20.</summary>
     /// <remarks>
     /// <para>Purpose: The die is a normal d20, so no fraction is logged.</para>
