@@ -50,4 +50,22 @@ public sealed class RefusalTextsTests
         Assert.DoesNotContain('+', SignInProtocol.GameVersion);
         Assert.NotEqual("unknown", SignInProtocol.GameVersion);
     }
+
+    /// <summary>What a host sends in a refusal cannot add lines or fill the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Anything at the dialed address can refuse a client before it proved who it is, and the sentence is shown and logged.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: One short line with no control or direction mark.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void TheHostsOwnTextsAreCleanedAndShortened()
+    {
+        string version = RefusalTexts.For(new Refused(RefusalReason.OtherVersion, 2, "9\n\u202EFAKE LOG LINE\u001b[2J" + new string('x', 5000), null), 1, "1.0.0");
+        string map = RefusalTexts.For(new Refused(RefusalReason.MissingMap, 1, "1.0.0", new string('y', 5000)), 1, "1.0.0");
+
+        Assert.DoesNotContain(version, char.IsControl);
+        Assert.DoesNotContain('\u202E', version);
+        Assert.True(version.Length < 300 && map.Length < 300, $"{version.Length} and {map.Length}");
+    }
 }

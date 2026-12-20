@@ -1,4 +1,5 @@
 using AgentWars.Presentation.Network;
+using AgentWars.Presentation.Players;
 
 namespace AgentWars.Presentation.Tests.Network;
 
@@ -15,7 +16,7 @@ public sealed class NetworkResultBarTests
     [Fact]
     public void TheHostGetsNewMatch()
     {
-        NetworkResultBar? bar = NetworkResultBar.Of(true, true, false);
+        NetworkResultBar? bar = NetworkResultBar.Of(true, true, null);
 
         Assert.NotNull(bar);
         Assert.True(bar.HasNewMatch);
@@ -25,25 +26,27 @@ public sealed class NetworkResultBarTests
     [Fact]
     public void AGuestWaitsWhileConnectedAndGetsNothingAfterTheEnd()
     {
-        NetworkResultBar? waiting = NetworkResultBar.Of(true, false, false);
+        NetworkResultBar? waiting = NetworkResultBar.Of(true, false, null);
 
         Assert.NotNull(waiting);
         Assert.False(waiting.HasNewMatch);
         Assert.Contains("Waiting for the host", waiting.Text, StringComparison.Ordinal);
-        Assert.Null(NetworkResultBar.Of(true, false, true));
+        NetworkResultBar? ended = NetworkResultBar.Of(true, false, ConnectionEndCause.HostLeft);
+        Assert.NotNull(ended);
+        Assert.DoesNotContain("Waiting for the host", ended.Text, StringComparison.Ordinal);
     }
 
     /// <summary>A match in this process alone shows no strip.</summary>
     [Fact]
-    public void SoloPlayShowsNoStrip() => Assert.Null(NetworkResultBar.Of(false, true, false));
+    public void SoloPlayShowsNoStrip() => Assert.Null(NetworkResultBar.Of(false, true, null));
 
     /// <summary>The result keeps the solo setup only when no strip is on offer, so New game cannot end a match for the other players.</summary>
     [Fact]
     public void TheSoloSetupIsOfferedOnlyWithoutAStrip()
     {
-        Assert.True(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(false, true, false)));
-        Assert.True(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, false, true)));
-        Assert.False(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, true, false)));
-        Assert.False(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, false, false)));
+        Assert.True(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(false, true, null)));
+        Assert.True(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, false, ConnectionEndCause.GaveUp)));
+        Assert.False(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, true, null)));
+        Assert.False(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, false, null)));
     }
 }

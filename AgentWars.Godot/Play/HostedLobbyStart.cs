@@ -48,20 +48,7 @@ internal static class HostedLobbyStart
             int live = Math.Clamp(DefaultSeats.Length, 2, map.MaxSides);
             int total = Math.Max(live, plan.Maps.Max(candidate => candidate.MaxSides));
             ImmutableArray<NewLobbySeat> seats = [.. DefaultSeats.Take(live), .. Enumerable.Repeat(new NewLobbySeat(true, Closed: true), total - live)];
-            var request = new NewLobbyRequest(
-                map,
-                seats,
-                model.Options.ToMatchSettings(false),
-                (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue),
-                id => GameMapLoader.Load(plan.Packs, id),
-                id => plan.Maps.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal)),
-                plan.MatchesFolder)
-            {
-                Models = plan.Models,
-                CommanderFor = plan.Setup.CommanderFor,
-                DoctrineFor = plan.Setup.DoctrineFor,
-                StandInFor = plan.Setup.StandIn,
-            };
+            NewLobbyRequest request = RequestOf(plan, map, seats, model.Options.ToMatchSettings(false));
             var game = new HostedGame();
             try
             {
@@ -107,7 +94,17 @@ internal static class HostedLobbyStart
             var game = new HostedGame();
             try
             {
-                HostedLobbies.BeginLoaded(game, opened, summary, keyOf, plan.Models);
+                try
+                {
+                    HostedLobbies.BeginLoaded(game, opened, summary, keyOf, RequestOf(plan, summary, [], opened.State.Settings));
+                }
+                catch
+                {
+                    // Once the lobby has begun, the game gives the file back itself.
+                    await opened.DiscardAsync().ConfigureAwait(false);
+                    throw;
+                }
+
                 return await HostingMatchSession.AttachAsync(game, null, CancellationToken.None).ConfigureAwait(false);
             }
             catch
@@ -116,4 +113,31 @@ internal static class HostedLobbyStart
                 throw;
             }
         }, CancellationToken.None);
+
+    /// <summary>Gathers what the host player's screen decides for the lobby's matches.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new lobby and the lobby of a saved match read the commanders, the stand-in and the maps from the same place.</para>
+    /// <para>When to use: By both starts.</para>
+    /// <para>Expected outcome: A request whose callbacks read the screen's choices when a match is built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="plan">What the start needs.</param>
+    /// <param name="map">The lobby's map.</param>
+    /// <param name="seats">The seats of a new lobby, or none for a saved match.</param>
+    /// <param name="settings">The match settings.</param>
+    private static NewLobbyRequest RequestOf(HostedLobbyPlan plan, MapSummary map, ImmutableArray<NewLobbySeat> seats, AgentWars.Core.State.MatchSettings settings) =>
+        new(
+            map,
+            seats,
+            settings,
+            (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue),
+            id => GameMapLoader.Load(plan.Packs, id),
+            id => plan.Maps.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal)),
+            plan.MatchesFolder)
+        {
+            Models = plan.Models,
+            CommanderFor = plan.Setup.CommanderFor,
+            DoctrineFor = plan.Setup.DoctrineFor,
+            StandInFor = plan.Setup.StandIn,
+        };
 }

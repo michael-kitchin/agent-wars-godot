@@ -56,7 +56,7 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
         HashSet<ClientConnection> clients = [.. claims.Holders.Select(holder => holder.Value), .. observers.Watching.Select(entry => entry.Client)];
         foreach (ClientConnection client in clients)
         {
-            Feed(client, all);
+            Feed(client, ForClient(client, all));
         }
     }
 
@@ -122,6 +122,26 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
         }
 
         return [.. strategies.Keys.Union(broadcasts.Keys).Order().Select(turn => new CommanderWords(seat.Id, turn, broadcasts.GetValueOrDefault(turn), strategies.GetValueOrDefault(turn)))];
+    }
+
+    /// <summary>Adds the notes that the stand-in wrote for a player's own seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Nobody else may read them before the match ends, but the seat's own player may once they have the seat back.</para>
+    /// <para>When to use: For each client, before its lines are compared with what it was sent.</para>
+    /// <para>Expected outcome: The same lines, with the strategy texts of the client's own seat when a person plays it again. Stances, postures and agreement records stay hidden.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    /// <param name="all">The lines that everyone may read.</param>
+    private ImmutableArray<CommanderWords> ForClient(ClientConnection client, ImmutableArray<CommanderWords> all)
+    {
+        if (claims.SeatOf(client) is not { } own || match.State.Seats.FirstOrDefault(seat => seat.Id == own) is not { Kind: SeatKind.Human } row)
+        {
+            return all;
+        }
+
+        ImmutableArray<CommanderWords> notes = Lines(row, false);
+        return notes.IsEmpty ? all : [.. all.Where(line => line.From != own), .. notes];
     }
 
     /// <summary>Sends one client what is new for it.</summary>

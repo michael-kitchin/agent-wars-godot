@@ -404,4 +404,37 @@ public sealed class HostedGameTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Equal(GoodbyeReason.HostLeft, goodbye.Reason);
         Assert.ThrowsAny<InvalidOperationException>(() => rig.Game.BeginLobby(rig.Lobby("HA")));
     }
+
+    /// <summary>Leaving the lobby of a saved match gives its file back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The file is locked while it is open, so the player could otherwise not load it again before the program ends.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The same file opens again after the game closed.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ClosingTheLobbyOfASavedMatchUnlocksItsFile()
+    {
+        using var folder = new TemporaryFolder();
+        await MatchRunner.RunAsync(new RunnerOptions
+        {
+            Mode = RunnerMode.Local,
+            Seats = [AgentWars.Core.Seats.SeatKind.Human, AgentWars.Core.Seats.SeatKind.Ai],
+            Turns = 1,
+            Seed = 1,
+            MapId = "western_europe",
+            MatchesFolder = folder.Path,
+            LogLevel = LogLevel.Info,
+            Ai = ModelOptions.Scripted,
+        }, TestContext.Current.CancellationToken);
+        var request = new MatchLoadRequest(Directory.GetFiles(folder.Path, "*.sqlite").Single(), folder.Path, [], [], _ => maps.Map);
+        await using var rig = new HostedGameRig(maps.Map);
+        HostedLobbies.BeginLoaded(rig.Game, await SavedMatch.OpenAsync(request, TestContext.Current.CancellationToken), rig.Summary, null, null);
+
+        await rig.Game.CloseAsync();
+
+        OpenedMatch again = await SavedMatch.OpenAsync(request, TestContext.Current.CancellationToken);
+        await again.DiscardAsync();
+        Assert.True(File.Exists(request.Path));
+    }
 }

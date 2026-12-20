@@ -75,18 +75,18 @@ internal sealed class NetworkResultFlow
         played.ResultReady += _ =>
         {
             _hosting = session as HostingMatchSession;
-            _strip.Source = () => NetworkResultBar.Of(true, isHost, !GodotObject.IsInstanceValid(played) || played.ConnectionEnded);
+            _strip.Source = () => GodotObject.IsInstanceValid(played) ? NetworkResultBar.Of(true, isHost, played.EndCause) : null;
             _lobby.MoveToFront();
             _strip.MoveToFront();
         };
-        played.LobbyReopened += state =>
+        played.HandedBack += first =>
         {
             if (played.TakeSession() is not { } taken)
             {
                 return;
             }
 
-            taken.PushBack([new LobbyChanged(state)]);
+            taken.PushBack([first]);
             _join.ReturnedSession = taken;
             _strip.Clear();
             _lobby.SetOverMatch(false);

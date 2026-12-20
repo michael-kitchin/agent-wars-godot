@@ -196,4 +196,51 @@ public sealed class BattleBeatRequestTests(MapFixture maps) : IClassFixture<MapF
 
         await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
     }
+
+    /// <summary>A beat that names one sub-unit twice in a list is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: A changed client could otherwise fire or move one sub-unit many times in a beat.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: A rejection that names the double order, and no plan is kept.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    /// <param name="topology">The transport.</param>
+    [Theory]
+    [MemberData(nameof(Topologies))]
+    public async Task AUnitNamedTwiceRefusesTheWholeCommit(string topology)
+    {
+        await using SessionTestHarness harness = Harness(topology, "HA", Every);
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        BattleView view = await FightAsync(client);
+        BattleUnitView own = view.Units.First(unit => unit.Owner.Seat == new AgentWars.Core.Seats.SeatId(1));
+        BeatMove move = new(SubUnitId.TryParse(own.Id)!.Value, own.Cell);
+
+        await client.SendAsync(new BeatReadyRequest(1, BeatOrders.None with { Moves = [move, move] }));
+        RequestRejected refused = await client.WaitForAsync<RequestRejected>(rejected => rejected.Reason == RejectionReason.InvalidOrders);
+
+        Assert.StartsWith("Duplicate beat order for", refused.Detail, StringComparison.Ordinal);
+        Assert.False(harness.Match.Battles.HasPlan(new AgentWars.Core.Seats.SeatId(1)));
+    }
+
+    /// <summary>A player who comes back while a battle is offered gets the offer again.</summary>
+    /// <remarks>
+    /// <para>Purpose: The offer was sent once, so a lost connection would otherwise leave the player with no list and the turn with nobody to answer it.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The second connection receives the same offer.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AnOfferIsSentAgainToAPlayerWhoComesBack()
+    {
+        await using SessionTestHarness harness = Harness("inProcess", "HA", Every);
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        BattleOfferUpdate first = await client.WaitForAsync<BattleOfferUpdate>(_ => true);
+        await client.DisposeAsync();
+
+        TestClient back = await harness.ConnectSeatedClientAsync(1);
+        BattleOfferUpdate again = await back.WaitForAsync<BattleOfferUpdate>(_ => true);
+
+        Assert.Equal(first.Offered.Select(row => row.Hex), again.Offered.Select(row => row.Hex));
+    }
 }

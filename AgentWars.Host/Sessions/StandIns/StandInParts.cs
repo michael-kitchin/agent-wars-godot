@@ -39,6 +39,9 @@ internal sealed class StandInParts
     /// <summary>The consultations, one of which a return cancels.</summary>
     public required AiConsultations Consultations { get; init; }
 
+    /// <summary>The consultations of a battle's beats, which forget a seat that changes hands.</summary>
+    public required Battles.BattleConsultations Battling { get; init; }
+
     /// <summary>The commitments of the turn as they are now.</summary>
     /// <remarks>
     /// <para>Purpose: The turn cycle replaces its commitments after each turn, so the stand-in asks for them each time.</para>

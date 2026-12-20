@@ -83,7 +83,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// <para>Expected outcome: Bounded at <see cref="MaxQueuedMessages"/>, and closed when the match ends or the client is disposed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Channel<HostMessage?> _outgoing = Channel.CreateBounded<HostMessage?>(MaxQueuedMessages);
+    private readonly Channel<HostMessage> _outgoing = Channel.CreateBounded<HostMessage>(MaxQueuedMessages);
 
     /// <summary>Cancelled to cut this client off.</summary>
     /// <remarks>
@@ -94,14 +94,8 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// </remarks>
     private readonly CancellationTokenSource _stop = new();
 
-    /// <summary>The newest view that the writer has not taken yet.</summary>
-    /// <remarks>
-    /// <para>Purpose: Views are whole snapshots, so a newer one replaces an unsent one instead of taking another place in the queue.</para>
-    /// <para>When to use: Swapped atomically, because <see cref="Send"/> sets it on the loop and the writer takes it on its own task.</para>
-    /// <para>Expected outcome: Not null exactly while a null entry for it waits in <see cref="_outgoing"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private SeatViewUpdate? _unsentView;
+    /// <summary>Puts a newer snapshot in the place of an unsent one of its kind.</summary>
+    private readonly SnapshotSlots _snapshots = new();
 
     /// <summary>The reader task.</summary>
     /// <remarks>
@@ -236,7 +230,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
 
     /// <summary>Queues a message for the client.</summary>
     /// <remarks>
-    /// <para>Purpose: Never waits. A view replaces an unsent view in its place in the queue. When the queue is full or closed, the client is cut off instead.</para>
+    /// <para>Purpose: Never waits. A view or a lobby state replaces an unsent one in its place in the queue. When the queue is full or closed, the client is cut off instead.</para>
     /// <para>When to use: From the loop, and from the heartbeat for its pings.</para>
     /// <para>Expected outcome: The message is queued, or the connection is cancelled. Nothing happens for a client that is already cut off or retired.</para>
     /// <para>Exceptions: None.</para>
@@ -250,14 +244,13 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
             return;
         }
 
-        var view = message as SeatViewUpdate;
-        if (view is not null && Interlocked.Exchange(ref _unsentView, view) is not null)
+        if (_snapshots.Place(message) is not { } entry)
         {
-            // The entry queued for the older view now stands for this one.
+            // The place that was queued for an older snapshot now stands for this one.
             return;
         }
 
-        if (!_outgoing.Writer.TryWrite(view is null ? message : null))
+        if (!_outgoing.Writer.TryWrite(entry))
         {
             if (_retired)
             {
@@ -345,13 +338,19 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// <remarks>
     /// <para>Purpose: At the end of a match whose connections stay open, the last messages must be out before the connection moves on. Unlike <see cref="FlushAsync"/> it leaves the writer running.</para>
     /// <para>When to use: By a session that hands its connections on after a normal end.</para>
-    /// <para>Expected outcome: Returns when a marker behind the queued messages was written, or when the limit or the grace period passed.</para>
+    /// <para>Expected outcome: Returns when a marker behind the queued messages was written, when the writer has ended, or when the limit or the grace period passed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="time">The clock that the limits run on.</param>
     /// <param name="leaving">Cancelled when the host wants to leave. From then on the wait is at most two seconds.</param>
     public async Task WaitSentAsync(TimeProvider time, CancellationToken leaving = default)
     {
+        if (_stop.IsCancellationRequested || _retired)
+        {
+            // Nothing is queued for a connection that was cut off, so a marker would never be written.
+            return;
+        }
+
         var marker = new SentMarker();
         Send(marker);
         using var grace = new CancellationTokenSource();
@@ -359,7 +358,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
         using CancellationTokenRegistration registration = leaving.Register(() => timer = time.CreateTimer(_ => CancelQuietly(grace), null, CloseLimit, Timeout.InfiniteTimeSpan));
         try
         {
-            await marker.Written.Task.WaitAsync(SendLimit, time, grace.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await ((Task)Task.WhenAny(marker.Written.Task, _writing)).WaitAsync(SendLimit, time, grace.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
         finally
         {
@@ -563,9 +562,9 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     {
         try
         {
-            await foreach (HostMessage? queued in _outgoing.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
+            await foreach (HostMessage queued in _outgoing.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
             {
-                if ((queued ?? Interlocked.Exchange(ref _unsentView, null)) is { } message)
+                if ((queued is SnapshotSlot slot ? slot.Take() : queued) is { } message)
                 {
                     if (message is SentMarker marker)
                     {

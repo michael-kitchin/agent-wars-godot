@@ -222,7 +222,7 @@ internal sealed class TurnClock
                 Zero();
                 return false;
             case ClockSlot.TurnDrafts when _drafts.Take(elapsed):
-                foreach (SeatId seat in _drafts.Pending)
+                foreach (SeatId seat in _drafts.Pending.Where(seat => !_parts.Cycle.Commitments.HasCommitted(seat)))
                 {
                     _parts.Cycle.Commitments.Commit(seat, OrderSet.Empty);
                 }

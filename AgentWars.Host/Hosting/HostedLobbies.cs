@@ -117,13 +117,27 @@ public static class HostedLobbies
     /// <param name="opened">The opened saved match.</param>
     /// <param name="summary">The summary of the saved match's map.</param>
     /// <param name="keyOf">Gives the key of an AI seat that a model leads, or null for none.</param>
-    /// <param name="models">The model shelf, or null.</param>
-    public static void BeginLoaded(HostedGame game, OpenedMatch opened, MapSummary summary, Func<SeatId, ApiKey?>? keyOf, ModelShelf? models)
+    /// <param name="hostChoices">What the host player sets up beside the saved match, whose seats and settings are not used: the stand-in, and the maps, commanders and folder of the matches after it. Null for none.</param>
+    public static void BeginLoaded(HostedGame game, OpenedMatch opened, MapSummary summary, Func<SeatId, ApiKey?>? keyOf, NewLobbyRequest? hostChoices)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(opened);
         ArgumentNullException.ThrowIfNull(summary);
-        LobbyContent content = LobbyContents.ForLoaded(opened.State, summary, false);
-        game.BeginLobby(new HostedLobby(content, HostedMatchPlan.ForLoaded(opened, keyOf, models)));
+        LobbyContent content = LobbyContents.ForLoaded(opened.State, summary, false) with { FindMap = hostChoices?.FindMap };
+        HostedMatchPlan plan = HostedMatchPlan.ForLoaded(opened, keyOf, hostChoices?.Models);
+        if (hostChoices is not null)
+        {
+            plan = plan with
+            {
+                LoadMap = id => string.Equals(id, summary.Id, StringComparison.Ordinal) ? opened.Map : hostChoices.LoadMap(id),
+                MatchesFolder = hostChoices.MatchesFolder,
+                CommanderFor = hostChoices.CommanderFor,
+                DoctrineFor = hostChoices.DoctrineFor,
+                StandIn = hostChoices.StandIn,
+                StandInFor = hostChoices.StandInFor,
+            };
+        }
+
+        game.BeginLobby(new HostedLobby(content, plan));
     }
 }

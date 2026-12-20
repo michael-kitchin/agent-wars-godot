@@ -125,7 +125,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: False until a start fails.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool HasFailed => _failed || _recordings?.HasFailed == true || _match?.HasFailed == true;
+    public bool HasFailed => _failed || _join.Hosting.Failed || _recordings?.HasFailed == true || _match?.HasFailed == true;
 
     /// <summary>Builds the screens and starts reading the installed maps.</summary>
     /// <remarks>
@@ -558,6 +558,7 @@ public sealed partial class GameClient : Node
     {
         _match?.QueueFree();
         _match = null;
+        _lobby.SetOverMatch(false);
         if (_joined)
         {
             _joined = false;
@@ -565,7 +566,6 @@ public sealed partial class GameClient : Node
             return;
         }
 
-        _lobby.SetOverMatch(false);
         _lobby.Visible = true;
         _lobby.Reopen(_chosen);
     }

@@ -98,6 +98,11 @@ internal static class DedicatedHost
 
         GameLog.Info("The match has started");
         await run.Running.WaitAsync(cancellationToken).ConfigureAwait(false);
+        if (run.Failed)
+        {
+            throw new InvalidOperationException("The match ended by a fault, which is logged above.");
+        }
+
         GameLog.Info("The match ended");
     }
 

@@ -99,6 +99,16 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
     }
 
+    /// <summary>Forgets that a seat was asked for the beat in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that changes hands may be led again within the same beat, and the beat would wait for ever for a commander that is never asked.</para>
+    /// <para>When to use: When a stand-in takes a seat and when its player gets it back.</para>
+    /// <para>Expected outcome: The next pass of the battle asks the seat if a model leads it then.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Forget(SeatId seat) => _started.RemoveWhere(entry => entry.Seat == seat);
+
     /// <summary>Starts the consultation of a seat for the beat in progress, once.</summary>
     /// <remarks>
     /// <para>Purpose: Takes the state now, on the loop's thread, and lets the model think apart from it.</para>
@@ -118,7 +128,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         _stop = stop;
         GameLog.Debug("Gathering {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
         _gathering.Add(seat);
-        if (_gathering.Count < Gathered(battle).Count())
+        if (Gathered(battle).Any(other => !_started.Contains((battle.Id, battle.Beat, other))))
         {
             return true;
         }

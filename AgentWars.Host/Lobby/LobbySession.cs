@@ -113,14 +113,23 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
     /// <param name="cancellationToken">Ends the lobby.</param>
     public async Task<LobbyStart> RunAsync(CancellationToken cancellationToken)
     {
-        while (_start is null)
+        var seatless = new SeatlessRelease(client => _table.SeatOf(client) is not null, () => _clients, time, () => _queue.TryPostNow(new FeedWake())) { Full = () => register.ConnectedCount >= SignInLimits.MaxSignedIn };
+        try
         {
-            SessionEvent next = await _queue.ReadAsync(cancellationToken).ConfigureAwait(false);
-            await HandleAsync(next).ConfigureAwait(false);
-            if (next is RequestReceived done)
+            while (_start is null)
             {
-                done.Client.Handled(done);
+                SessionEvent next = await _queue.ReadAsync(cancellationToken).ConfigureAwait(false);
+                await HandleAsync(next).ConfigureAwait(false);
+                seatless.Check();
+                if (next is RequestReceived done)
+                {
+                    done.Client.Handled(done);
+                }
             }
+        }
+        finally
+        {
+            seatless.Stop();
         }
 
         return _start;

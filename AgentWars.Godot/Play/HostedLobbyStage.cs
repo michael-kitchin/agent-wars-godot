@@ -79,8 +79,11 @@ internal sealed class HostedLobbyStage
     /// <param name="maps">The installed maps.</param>
     /// <param name="matchesFolder">The folder of the match file, or null.</param>
     /// <param name="desk">The host player's commander keys and model list.</param>
-    public void Begin(string packs, ImmutableArray<MapSummary> maps, string? matchesFolder, CommanderDesk desk) =>
+    public void Begin(string packs, ImmutableArray<MapSummary> maps, string? matchesFolder, CommanderDesk desk)
+    {
+        Problem = string.Empty;
         _starting = HostedLobbyStart.BeginAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf), CancellationToken.None);
+    }
 
     /// <summary>Starts hosting a saved match in place of a new lobby.</summary>
     /// <remarks>
@@ -98,6 +101,8 @@ internal sealed class HostedLobbyStage
     public void BeginLoaded(string packs, ImmutableArray<MapSummary> maps, string? matchesFolder, CommanderDesk desk, string file, AgentWars.Presentation.Lobby.LoadHandover handover)
     {
         HostSeat = handover.HostSeat;
+        _loads = true;
+        Problem = string.Empty;
         _starting = HostedLobbyStart.BeginLoadedAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf), file, handover, _ => desk.Keys.FirstKey);
     }
 
@@ -117,7 +122,23 @@ internal sealed class HostedLobbyStage
     /// <para>Expected outcome: <see cref="HostSeat"/> is 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void SeatAtFirst() => HostSeat = 1;
+    public void SeatAtFirst()
+    {
+        HostSeat = 1;
+        _loads = false;
+    }
+
+    /// <summary>Whether the start opens a saved match.</summary>
+    private bool _loads;
+
+    /// <summary>Why the last start failed, as one sentence for the player.</summary>
+    /// <remarks>
+    /// <para>Purpose: A saved match that is open elsewhere, damaged or on a map that is not installed must say so.</para>
+    /// <para>When to use: After <see cref="Poll"/> reported <see cref="HostingProgress.Failed"/>.</para>
+    /// <para>Expected outcome: A sentence without a path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Problem { get; private set; } = string.Empty;
 
     /// <summary>Reads the start's result when it is done.</summary>
     /// <remarks>
@@ -139,6 +160,7 @@ internal sealed class HostedLobbyStage
         if (done.IsFaulted || done.IsCanceled)
         {
             GameLog.Info("The lobby could not be hosted ({0})", done.Exception?.GetBaseException().GetType().Name ?? "canceled");
+            Problem = _loads ? AgentWars.Presentation.Diagnostics.FailureTexts.ForLoad(done.Exception) : AgentWars.Presentation.Diagnostics.FailureTexts.ForStart(done.Exception);
             return HostingProgress.Failed;
         }
 

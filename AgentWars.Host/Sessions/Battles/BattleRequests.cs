@@ -22,8 +22,8 @@ namespace AgentWars.Host.Sessions.Battles;
 /// <param name="keeper">The keeper that is told of a change of a seat's offer setting.</param>
 internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Observers observers, SessionKeeper keeper)
 {
-    /// <summary>The offer that was last sent, so that each is sent once.</summary>
-    private (int Turn, SeatId? Seat, int Hexes)? _announced;
+    /// <summary>The offer that was last sent and the client that got it, so that each is sent once to each connection of the seat.</summary>
+    private (int Turn, SeatId? Seat, int Hexes, ClientConnection? Client)? _announced;
 
     /// <summary>Answers an offer for a seated human.</summary>
     /// <remarks>
@@ -266,7 +266,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     /// <remarks>
     /// <para>Purpose: The human who is asked, or the local observers for an offer between AI seats, learn what may be fought. A vacant seat's offer is ignored at once.</para>
     /// <para>When to use: After every event of the session.</para>
-    /// <para>Expected outcome: Each offer is sent once. True when it answered an offer for a vacant seat, so the caller checks again.</para>
+    /// <para>Expected outcome: Each offer is sent once, and again to a player who comes back on another connection while it is open. True when it answered an offer for a vacant seat, so the caller checks again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool Announce()
@@ -279,14 +279,15 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
         }
 
         SeatId? asking = battles.Asking;
-        if (asking is { } seat && claims.Holders.FirstOrDefault(pair => pair.Key == seat).Value is not { } holder)
+        ClientConnection? holder = asking is { } asked ? claims.Holders.FirstOrDefault(pair => pair.Key == asked).Value : null;
+        if (asking is { } seat && holder is null)
         {
             battles.Answer(seat, null);
             return true;
         }
 
         ImmutableArray<MeleeCandidate> rows = battles.CandidatesFor(asking);
-        var key = (match.State.TurnNumber, asking, rows.Length);
+        var key = (match.State.TurnNumber, asking, rows.Length, holder);
         if (rows.IsEmpty || _announced == key)
         {
             return false;
@@ -295,9 +296,9 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
         _announced = key;
         ImmutableArray<OfferedHex> worldMapOnly = asking is { } own ? [.. battles.RowsFor(own).Where(row => !row.Eligible).Select(row => Offered(row.Candidate, asking))] : [];
         var update = new BattleOfferUpdate(match.State.TurnNumber, [.. rows.Select(row => Offered(row, asking))]) { WorldMapOnly = worldMapOnly };
-        if (asking is { } chooser)
+        if (holder is not null)
         {
-            claims.Holders.FirstOrDefault(pair => pair.Key == chooser).Value?.Send(update);
+            holder.Send(update);
         }
         else
         {

@@ -74,7 +74,7 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
         if (match.Battles.Parties.Contains(request.Seat))
         {
             // Other battles keep their plans: nothing would tell a party that its Ready was taken back.
-            match.Battles.Reshaped();
+            match.Battles.Reshaped(request.Seat);
         }
 
         started(request.Seat);

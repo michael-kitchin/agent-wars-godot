@@ -221,8 +221,9 @@ internal sealed class BeatClock
                 _draftsDone = !_drafts.IsOpen;
                 return false;
             case ClockSlot.BeatDrafts when _drafts.Take(elapsed):
-                foreach (SeatId seat in _drafts.Pending)
+                foreach (SeatId seat in _drafts.Pending.Where(seat => !_parts.Match.Battles.HasPlan(seat)))
                 {
+                    // A Ready that crossed with the zero on its way here has already committed, and its orders stand.
                     _parts.Match.Battles.CommitBeat(seat, BeatOrders.None);
                 }
 

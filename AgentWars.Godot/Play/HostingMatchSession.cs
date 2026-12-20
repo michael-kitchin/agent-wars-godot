@@ -112,6 +112,12 @@ internal sealed class HostingMatchSession : SeatRequestSession
     {
         try
         {
+            if (_game.Run is { } run)
+            {
+                // The result arrives a moment before the match has put its players into the waiting room.
+                await run.Running.ConfigureAwait(false);
+            }
+
             if (await _game.NewMatchAsync().ConfigureAwait(false))
             {
                 _starter = WaitForStartAsync();

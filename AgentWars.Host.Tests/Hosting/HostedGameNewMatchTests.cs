@@ -86,4 +86,50 @@ public sealed class HostedGameNewMatchTests(MapFixture maps) : IClassFixture<Map
 
         Assert.False(await rig.Game.NewMatchAsync(rig.Token));
     }
+
+    /// <summary>The seats of the second lobby keep the numbers and the closed seats of the first.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's choices for a seat, such as its model and key, are kept by seat number, and a closed seat can be opened again.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The guest is back at seat 3 with seats 2 and 4 closed, and the second match asks for the commander of seat 5.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task SeatNumbersAndClosedSeatsComeBack()
+    {
+        await using var rig = new HostedGameRig(maps.Map);
+        var asked = new System.Collections.Concurrent.ConcurrentQueue<int>();
+        HostedMatchPlan plan = rig.Plan() with
+        {
+            CommanderFor = number =>
+            {
+                asked.Enqueue(number);
+                return null;
+            },
+        };
+        rig.Game.BeginLobby(rig.Lobby("HCHCA", plan: plan));
+        await rig.OpenAsync();
+        TestClient host = await rig.LocalAsync();
+        TestClient guest = await rig.JoinAsync("Guest");
+        await rig.SitAsync(host, 1);
+        await rig.SitAsync(guest, 3);
+        await HostedGameRig.CanStartAsync(host);
+        await host.SendAsync(new LobbyStartRequest(false));
+        HostedRun run = (await rig.Game.StartMatchAsync(rig.Token))!;
+        await Task.WhenAll(host.PlayToEndAsync(), guest.PlayToEndAsync());
+        await run.Running.WaitAsync(rig.Token);
+
+        await rig.Game.NewMatchAsync(rig.Token);
+
+        await host.WaitForAsync<LobbyStateUpdate>(state => state.YourSeat == 1 && state.Seats.Length == 5);
+        LobbyStateUpdate state = await guest.WaitForAsync<LobbyStateUpdate>(update => update.YourSeat == 3);
+        Assert.Equal([LobbySeatKind.Human, LobbySeatKind.Closed, LobbySeatKind.Human, LobbySeatKind.Closed, LobbySeatKind.Ai], state.Seats.Select(seat => seat.Kind));
+        await HostedGameRig.CanStartAsync(host);
+        await host.SendAsync(new LobbyStartRequest(false));
+        HostedRun again = (await rig.Game.StartMatchAsync(rig.Token))!;
+        Assert.Equal(2, (await guest.WaitForAsync<MatchStarting>(_ => true)).Seat);
+        await Task.WhenAll(host.PlayToEndAsync(), guest.PlayToEndAsync());
+        await again.Running.WaitAsync(rig.Token);
+        Assert.Equal([5, 5], asked);
+    }
 }

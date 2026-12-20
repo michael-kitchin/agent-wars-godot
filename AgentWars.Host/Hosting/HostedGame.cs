@@ -353,6 +353,11 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
             {
                 _players.ClearSeats();
             }
+            else if (_started is { } start)
+            {
+                // The lobby lists the seats by their numbers before the match, so each player's seat goes back to its own.
+                _players.RemapSeats(start.Seats.ToDictionary(seat => seat.Number, seat => seat.Original));
+            }
 
             LobbySession lobby = CreateLobby(next);
             foreach (ClientConnection client in clients)
@@ -393,6 +398,11 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
                 await ((Task)_lobbyRun!).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                 await lobby.CloseClientsAsync(reason).ConfigureAwait(false);
                 _lobby = null;
+                if (_hosted?.Plan.Loaded is { } opened)
+                {
+                    // No match took the saved file over, so the lobby still holds its lock.
+                    await opened.DiscardAsync().ConfigureAwait(false);
+                }
             }
 
             if (_run is { } run)

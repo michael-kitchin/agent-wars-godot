@@ -7,6 +7,7 @@ using AgentWars.Godot.Battles;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Network;
 
 namespace AgentWars.Godot.Play;
 
@@ -71,23 +72,38 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
     /// <summary>The seats of the newest view that has arrived, whether or not it is shown yet.</summary>
     private ImmutableArray<SeatStatus> _queuedSeats = [];
 
-    /// <summary>The lobby that the host opened for another match after this one ended, or null.</summary>
+    /// <summary>The first update of a match after this one, or null.</summary>
     /// <remarks>
-    /// <para>Purpose: A match between computers goes on in a new lobby over the same connection, so the screen must hand its session back to the lobby.</para>
+    /// <para>Purpose: A match between computers goes on in a new lobby over the same connection, and a guest who was away may find the next match running already. The screen must hand its session back, with this update first and every later one behind it, so that the lobby flow reads them.</para>
     /// <para>When to use: Poll after <see cref="Read"/>.</para>
-    /// <para>Expected outcome: Set by the first lobby state that arrives after the match's end, and never before it.</para>
+    /// <para>Expected outcome: The first lobby state that arrives, or the first view of another match of a joined session. Reading stops there, so nothing after it is lost.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public LobbyStateUpdate? ReopenedLobby { get; private set; }
+    public ClientUpdate? HandedBack { get; private set; }
+
+    /// <summary>The newest turn that arrived, or 0.</summary>
+    private int _newestTurn;
+
+    /// <summary>Tells whether a view belongs to another match than this screen shows.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="isFinal">Whether it is the end of a match.</param>
+    private bool IsAnotherMatch(AgentWars.Core.Views.MatchView view, bool isFinal) =>
+        session is JoinedMatchSession && AnotherMatchRule.Starts(map.Profile.Id, _newestTurn, MatchEnded, view.MapId, view.TurnNumber, isFinal);
 
     /// <summary>The host's sentence about why it ended the connection, when it said.</summary>
     private string? _goodbye;
+
+    /// <summary>The reason of the host's goodbye, or null.</summary>
+    private GoodbyeReason? _goodbyeReason;
 
     /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
     public bool MatchEnded { get; private set; }
 
     /// <summary>Whether the connection to the host closed for good.</summary>
     public bool ConnectionEnded => _ended && session.Link is not { Stage: not RemoteStage.Ended };
+
+    /// <summary>Why the connection ended for good, or null while it has not.</summary>
+    public AgentWars.Presentation.Players.ConnectionEndCause? EndCause => ConnectionEnded && session.Link is { } link ? AgentWars.Godot.Net.WaitingAdapter.EndCause(link, _goodbyeReason) : null;
 
     /// <summary>Whether a close was read. A retry by hand makes <see cref="ConnectionEnded"/> false again while the link is up.</summary>
     private bool _ended;
@@ -101,11 +117,16 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
     /// </remarks>
     public void Read()
     {
-        while (session.TryRead(out ClientUpdate? update))
+        while (HandedBack is null && session.TryRead(out ClientUpdate? update))
         {
             switch (update)
             {
+                case ViewArrived arrived when IsAnotherMatch(arrived.View, false):
+                case MatchFinished { View: var other } when IsAnotherMatch(other, true):
+                    HandedBack = update;
+                    break;
                 case ViewArrived arrived:
+                    _newestTurn = arrived.View.TurnNumber;
                     _queuedSeats = arrived.Seats;
                     sinks.Messages.EndHistory();
                     sinks.MatchBattles.NoteArrived(arrived.View.TurnNumber);
@@ -113,12 +134,14 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                     sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights });
                     break;
                 case MatchFinished finished:
+                    _newestTurn = finished.View.TurnNumber;
                     MatchEnded = true;
                     sinks.Battles.Note(finished.View, default, finished.Viewer, finished.IsObserving, finished.Births);
                     sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
                     break;
-                case LobbyChanged lobby when MatchEnded:
-                    ReopenedLobby = lobby.State;
+                case LobbyChanged lobby:
+                    // A player who was away when the match ended and comes back after New match gets the lobby and never the end.
+                    HandedBack = lobby;
                     break;
                 case RelationsArrived or StatisticsArrived:
                     sinks.ChartData.Take(update);
@@ -149,6 +172,7 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                     break;
                 case GoodbyeArrived goodbye:
                     _goodbye = RemoteTexts.For(goodbye.Reason);
+                    _goodbyeReason = goodbye.Reason;
                     sinks.Waiting?.Take(goodbye);
                     break;
                 case ConnectionClosed:

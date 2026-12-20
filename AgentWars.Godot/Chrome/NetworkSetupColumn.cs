@@ -22,6 +22,19 @@ internal sealed class NetworkSetupColumn
     /// <summary>The box that holds the content.</summary>
     private readonly VBoxContainer _content = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
 
+    /// <summary>Forgets the choices of a lobby that was left.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next lobby must not start with the commanders and options of the one before.</para>
+    /// <para>When to use: When the lobby is left or replaced by a saved match.</para>
+    /// <para>Expected outcome: The next state builds the choices anew.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Forget()
+    {
+        Model = null;
+        _signature = string.Empty;
+    }
+
     /// <summary>What the content was last built from.</summary>
     private string _signature = string.Empty;
 
@@ -259,7 +272,7 @@ internal sealed class NetworkSetupColumn
         foreach (HostLobbyOptionRow option in view.Options)
         {
             _content.AddChild(OptionRow(option));
-            if (option.Key == "PlayerDrops" && model is not null && view.Controls.CanChangeOptions && input.Settings.PlayerDrops == AgentWars.Core.State.PlayerDrops.AskHost)
+            if (option.Key == "PlayerDrops" && model is not null && (view.Controls.CanChangeOptions || input.Loaded) && input.Settings.PlayerDrops == AgentWars.Core.State.PlayerDrops.AskHost)
             {
                 _content.AddChild(StandInRow(model));
             }

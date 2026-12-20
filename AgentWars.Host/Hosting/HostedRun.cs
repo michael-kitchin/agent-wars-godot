@@ -49,6 +49,15 @@ public sealed class HostedRun : IAsyncDisposable
     /// </remarks>
     public CommanderControls Commanders => _session.Commanders;
 
+    /// <summary>Whether the match ended by a fault.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="Running"/> does not throw, so that a game in a window goes on, but a host program must report the fault in its exit code.</para>
+    /// <para>When to use: After <see cref="Running"/> has completed.</para>
+    /// <para>Expected outcome: False for a match that ended by its rules or was cancelled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Failed { get; private set; }
+
     /// <summary>Completes when the match ends, fails or is cancelled.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a caller wait for the end of the match.</para>
@@ -92,6 +101,7 @@ public sealed class HostedRun : IAsyncDisposable
         }
         catch (Exception exception)
         {
+            Failed = true;
             GameLog.Error(exception, "The hosted match failed");
         }
     }

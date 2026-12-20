@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentWars.Core.Replies;
 
 namespace AgentWars.Host.Protocol;
 
@@ -55,11 +56,11 @@ public static class RefusalTexts
             RefusalReason.TooManyConnections => "The host has too many connections just now. Try again in a moment.",
             RefusalReason.OtherVersion => string.Create(
                 CultureInfo.InvariantCulture,
-                $"This host runs another version of Agent Wars. The host has version {refusal.GameVersion} (protocol {refusal.ProtocolNumber}) and you have version {ownVersion} (protocol {ownProtocol})."),
+                $"This host runs another version of Agent Wars. The host has version {Fact(refusal.GameVersion)} (protocol {refusal.ProtocolNumber}) and you have version {ownVersion} (protocol {ownProtocol})."),
             RefusalReason.WrongPassword => "The password is wrong.",
             RefusalReason.NoPasswordNeeded => NoPasswordNeeded,
             RefusalReason.TooManyTries => "Too many wrong passwords were tried from here. Wait a minute and try again.",
-            RefusalReason.MissingMap => string.Create(CultureInfo.InvariantCulture, $"This host plays the map {refusal.Detail}, and you do not have it installed."),
+            RefusalReason.MissingMap => string.Create(CultureInfo.InvariantCulture, $"This host plays the map {Fact(refusal.Detail)}, and you do not have it installed."),
             RefusalReason.Full => "The host has all the connections it allows.",
             RefusalReason.EverySeatTaken => "Every seat of this match is taken.",
             RefusalReason.SeatNotKept => "Your seat is no longer kept for you.",
@@ -69,6 +70,16 @@ public static class RefusalTexts
             _ => "The host refused the connection.",
         };
     }
+
+    /// <summary>Makes a text from the host safe to show and to log.</summary>
+    /// <remarks>
+    /// <para>Purpose: Anything that answers at the address can send a refusal, before it proved anything, so its text must not add lines to a log or fill the screen.</para>
+    /// <para>When to use: For each text of a <see cref="Refused"/>.</para>
+    /// <para>Expected outcome: One line of at most 40 characters without control or direction marks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text, or null.</param>
+    private static string Fact(string? text) => SideMessageText.Clean(text ?? string.Empty, 40);
 
     /// <summary>Makes the sentence for a reason with no further facts.</summary>
     /// <remarks>

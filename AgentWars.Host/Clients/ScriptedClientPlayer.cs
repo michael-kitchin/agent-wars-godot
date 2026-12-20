@@ -3,6 +3,7 @@ using AgentWars.Core.Commanders;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Replies;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
@@ -115,7 +116,7 @@ public static class ScriptedClientPlayer
                 // A line, an offer or a turn that had passed, or an edit that did not fit: not worth stopping for.
                 break;
             case RequestRefused refused:
-                throw new Runner.JoinRefusedException(string.IsNullOrWhiteSpace(refused.Detail) ? $"The host rejected a request: {refused.Reason}." : $"The host rejected a request: {refused.Detail}");
+                throw new Runner.JoinRefusedException(string.IsNullOrWhiteSpace(refused.Detail) ? $"The host rejected a request: {refused.Reason}." : $"The host rejected a request: {SideMessageText.Clean(refused.Detail, 300)}");
             case ViewArrived { IsObserving: false } view when view.View.TurnNumber > state.LastPlannedTurn:
                 await PlanAsync(client, state, view.View).ConfigureAwait(false);
                 break;

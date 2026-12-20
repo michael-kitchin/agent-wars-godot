@@ -68,11 +68,21 @@ internal sealed class StandInSeats(StandInParts parts)
         return null;
     }
 
+    /// <summary>Forgets a choice of the stand-in that has not taken effect.</summary>
+    /// <remarks>
+    /// <para>Purpose: The person in control may choose another answer before the next planning phase opens.</para>
+    /// <para>When to use: When a seat is answered with something other than the stand-in.</para>
+    /// <para>Expected outcome: The seat stays its player's. A seat that the stand-in already plays does not change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Cancel(SeatId seat) => _pending.Remove(seat);
+
     /// <summary>Hands over every seat whose choice was made, as the next planning phase opens.</summary>
     /// <remarks>
     /// <para>Purpose: The stand-in takes over before the consultations of the turn start, so that it plans like any commander.</para>
     /// <para>When to use: By the turn cycle, just before it starts a turn's consultations.</para>
-    /// <para>Expected outcome: Each pending seat that is still away and in the match is a stand-in seat. A seat whose player came back, or that was knocked out, is forgotten.</para>
+    /// <para>Expected outcome: Each pending seat that is still away and in the match is a stand-in seat. A seat whose player came back, or that was knocked out, is forgotten. A seat whose player had already pressed Ready waits for the next turn, because a person's orders are resolved under the rules for people.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Apply()
@@ -81,6 +91,12 @@ internal sealed class StandInSeats(StandInParts parts)
         {
             if (parts.Seating.Current.Find(seat) is { Kind: SeatKind.Human } row && parts.Match.IsActive(seat) && parts.Claims.IsAway(row))
             {
+                if (parts.Commitments().HasCommitted(seat))
+                {
+                    // A battle that began during planning opens the same turn again, and the dropped player's orders for it stand.
+                    continue;
+                }
+
                 HandOver(seat);
             }
             else
@@ -122,7 +138,8 @@ internal sealed class StandInSeats(StandInParts parts)
         parts.Keeper.Recorder.WantFrame();
         if (parts.Match.Battles.Parties.Contains(seat))
         {
-            parts.Match.Battles.Reshaped();
+            parts.Battling.Forget(seat);
+            parts.Match.Battles.Reshaped(seat);
         }
 
         parts.Keeper.Keep();
@@ -160,7 +177,8 @@ internal sealed class StandInSeats(StandInParts parts)
         if (parts.Match.Battles.Parties.Contains(seat))
         {
             // Other battles keep their plans: nothing would tell a party that its Ready was taken back.
-            parts.Match.Battles.Reshaped();
+            parts.Battling.Forget(seat);
+            parts.Match.Battles.Reshaped(seat);
         }
 
         parts.Keeper.Keep();

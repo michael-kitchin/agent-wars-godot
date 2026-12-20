@@ -14,8 +14,8 @@ namespace AgentWars.Host.Tests.Sessions.Clocks;
 /// </remarks>
 internal static class ClockTestKit
 {
-    /// <summary>The real time that a step near a timer waits for what the timer sent to reach the clients.</summary>
-    private static readonly TimeSpan NearTimerPause = TimeSpan.FromMilliseconds(50);
+    /// <summary>The longest real time that a step which fired a timer waits for what the timer caused, before the clock moves on.</summary>
+    private static readonly TimeSpan FiredTimerPause = TimeSpan.FromMilliseconds(500);
 
     /// <summary>Turns the timer on in a state.</summary>
     /// <remarks>
@@ -34,14 +34,14 @@ internal static class ClockTestKit
     /// <para>Purpose: A countdown registers its timer on another task, so a test cannot know when to move the clock. Small steps never pass the time that a test wants to stop at by more than a second.</para>
     /// <para>When to use: Whenever a test waits for a clock to run out.</para>
     /// <para>Expected outcome: Returns when the condition is true, with the number of seconds that were advanced.</para>
-    /// <para>Exceptions: An assertion failure after two minutes of real time.</para>
+    /// <para>Exceptions: An assertion failure after five minutes of real time.</para>
     /// </remarks>
     /// <param name="clock">The clock to move.</param>
     /// <param name="condition">The condition.</param>
     /// <param name="stepSeconds">How far each step moves the clock. A test that waits through a whole turn clock takes a larger step, so that a slow machine does not run out of real time.</param>
     public static async Task<int> AdvanceUntilAsync(ManualTimeProvider clock, Func<bool> condition, int stepSeconds = 1)
     {
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
+        DateTime limit = DateTime.UtcNow.AddMinutes(5);
         int seconds = 0;
         while (!condition())
         {
@@ -55,11 +55,15 @@ internal static class ClockTestKit
                 // Near a timer the step is one second, and the client gets time to receive what the first timer sent.
                 bool near = stepSeconds > 1 && clock.TimersDueWithin(TimeSpan.FromSeconds(stepSeconds)) > 0;
                 int step = near ? 1 : stepSeconds;
+                bool fires = clock.TimersDueWithin(TimeSpan.FromSeconds(step)) > 0;
                 clock.Advance(TimeSpan.FromSeconds(step));
                 seconds += step;
-                if (near)
+
+                // On a slow machine the clock would otherwise run on while the session still handles the timer, and the count would be too high.
+                DateTime settled = DateTime.UtcNow + FiredTimerPause;
+                while (fires && !condition() && DateTime.UtcNow < settled)
                 {
-                    await Task.Delay(NearTimerPause, TestContext.Current.CancellationToken);
+                    await Task.Delay(5, TestContext.Current.CancellationToken);
                 }
             }
         }

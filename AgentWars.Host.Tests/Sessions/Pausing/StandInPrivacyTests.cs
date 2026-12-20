@@ -78,6 +78,33 @@ public sealed class StandInPrivacyTests(MapFixture maps) : IClassFixture<MapFixt
         Assert.DoesNotContain(shown.Versions, entry => entry.Intention.Reason == "SECRET-REASON");
     }
 
+    /// <summary>A player who has come back reads the agreements that their own stand-in made, and only those.</summary>
+    [Fact]
+    public void AReturnedPlayerReadsTheAgreementsOfTheirOwnStandInAndNothingElse()
+    {
+        MatchState state = Opening(seat => seat with { Kind = SeatKind.Human, IsStandIn = false });
+
+        RelationsHistory shown = StandInPrivacy.Visible(state, History(), new SeatId(2));
+
+        Assert.Equal([1, 2], shown.Agreements.Select(entry => entry.Id).Order());
+        Assert.Contains(shown.Versions, entry => entry.Intention.Reason == "SECRET-REASON");
+        Assert.Single(shown.Verdicts);
+        Assert.Single(shown.Attacks);
+        Assert.DoesNotContain(shown.Stances, entry => entry.Seat.Number == 2);
+        Assert.DoesNotContain(shown.Postures, entry => entry.Seat.Number == 2);
+    }
+
+    /// <summary>Another player, and the seat that the stand-in still plays, read none of it.</summary>
+    [Fact]
+    public void AnotherPlayerOrAStandInSeatReadsNoneOfTheStandInsAgreements()
+    {
+        MatchState returned = Opening(seat => seat with { Kind = SeatKind.Human, IsStandIn = false });
+        MatchState playing = Opening(seat => seat with { IsStandIn = true });
+
+        Assert.DoesNotContain(StandInPrivacy.Visible(returned, History(), new SeatId(1)).Agreements, entry => entry.Id == 1);
+        Assert.DoesNotContain(StandInPrivacy.Visible(playing, History(), new SeatId(2)).Agreements, entry => entry.Id == 1);
+    }
+
     /// <summary>Everything is shown once the match has ended.</summary>
     [Fact]
     public void EverythingIsShownWhenTheMatchHasEnded()

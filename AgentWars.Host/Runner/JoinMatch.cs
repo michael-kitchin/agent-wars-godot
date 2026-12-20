@@ -49,7 +49,7 @@ internal static class JoinMatch
         RemoteState state = await connection.ConnectAsync(cancellationToken).ConfigureAwait(false);
         if (state.Stage == RemoteStage.Ended)
         {
-            // The sentence names no address and nothing that the host sent, so it can be shown as it is.
+            // The sentence names no address, and what the host sent in it was cleaned and shortened, so it can be shown as it is.
             throw new JoinRefusedException(state.Message);
         }
 

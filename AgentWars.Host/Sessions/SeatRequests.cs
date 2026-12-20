@@ -91,6 +91,11 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
             return new RequestRejected(RejectionReason.SeatReady, "Withdraw your Ready before you edit.");
         }
 
+        if (EditLimits.Refusal(edit.Edit) is { } tooLong)
+        {
+            return new RequestRejected(RejectionReason.InvalidEdit, tooLong);
+        }
+
         string? refusal = match.ApplyEdit(seat, edit.Edit);
 
         // A queue edit keeps the entries that fit and refuses the rest, so the planning copy takes the same partial result.

@@ -243,4 +243,32 @@ public sealed class StandInSeatsTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal("A human seat is still playing.", refused.Detail);
         Assert.DoesNotContain(observer.Received, message => message is CommanderWordsUpdate or ObserverViewUpdate or RelationsUpdate);
     }
+
+    /// <summary>Another answer takes back a stand-in that has not taken over yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host player may think again before the next turn, and a model call costs money.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The seat plays its standing orders, stays a person's, and no model is asked.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AnotherAnswerTakesTheStandInBack()
+    {
+        var calls = new StandInModelCalls();
+        await using ModelSessionHarness harness = Start("HH", calls);
+        TestClient host = await harness.ConnectSeatedClientAsync(1);
+        TestClient other = await harness.ConnectSeatedClientAsync(2);
+        await host.WaitForViewAsync(update => update.Seats.Length == 2);
+        await other.DisposeAsync();
+        await ClockTestKit.ReceivedAsync<PauseUpdate>(host, update => update.Paused && update.QuestionOpen);
+
+        await host.SendAsync(new AnswerDropRequest(new SeatId(2), DropAnswer.StandIn));
+        await host.SendAsync(new AnswerDropRequest(new SeatId(2), DropAnswer.StandingOrders));
+        await host.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await host.WaitForViewAsync(update => update.View.TurnNumber == 2);
+        await RoundTripAsync(host);
+
+        Assert.Empty(calls.Calls);
+        Assert.False(harness.Match.State.Seats[1].IsStandIn);
+    }
 }

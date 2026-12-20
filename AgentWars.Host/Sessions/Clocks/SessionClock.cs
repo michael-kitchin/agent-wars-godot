@@ -59,6 +59,15 @@ internal sealed class SessionClock(ClockSlot slot, TimeProvider time, Func<Sessi
     /// </remarks>
     private bool _running;
 
+    /// <summary>Whether the loop has taken the end of this countdown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A clock can be stopped when its time is up but its event still waits in the queue. That end must come after the stop, so no time left is not the same as having ended.</para>
+    /// <para>When to use: Read by <see cref="Resume"/>.</para>
+    /// <para>Expected outcome: True only after <see cref="Take"/> accepted the event.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _ended;
+
     /// <summary>The whole time of the countdown that was started last.</summary>
     /// <remarks>
     /// <para>Purpose: Backs <see cref="Total"/>, so a client can show how much of the time has gone.</para>
@@ -148,12 +157,12 @@ internal sealed class SessionClock(ClockSlot slot, TimeProvider time, Func<Sessi
     /// <remarks>
     /// <para>Purpose: Ends a stop.</para>
     /// <para>When to use: When the match goes back to waiting for planning.</para>
-    /// <para>Expected outcome: Nothing happens for a clock that runs, that elapsed or that was never started.</para>
+    /// <para>Expected outcome: Nothing happens for a clock that runs, that elapsed or that was never started. A clock that was stopped with no time left ends at once.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Resume()
     {
-        if (_running || !Active || _left <= TimeSpan.Zero)
+        if (_running || !Active || _ended)
         {
             return;
         }
@@ -179,6 +188,7 @@ internal sealed class SessionClock(ClockSlot slot, TimeProvider time, Func<Sessi
         }
 
         _running = false;
+        _ended = true;
         _left = TimeSpan.Zero;
         _waiting = null;
         return true;
@@ -211,6 +221,7 @@ internal sealed class SessionClock(ClockSlot slot, TimeProvider time, Func<Sessi
         Halt();
         _left = left;
         _running = true;
+        _ended = false;
         _startedAt = time.GetTimestamp();
         long generation = ++_generation;
         var waiting = new CancellationTokenSource();

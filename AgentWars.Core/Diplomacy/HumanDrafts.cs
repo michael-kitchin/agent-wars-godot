@@ -148,6 +148,22 @@ public static class HumanDrafts
         return kept.Length == state.Diplomacy.Drafts.Length ? state : state with { Diplomacy = state.Diplomacy with { Drafts = kept } };
     }
 
+    /// <summary>Deletes every draft of a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: When a seat is opened to anyone, the next player must neither read nor send what the last one wrote.</para>
+    /// <para>When to use: When a player is removed from a seat or the seat is released.</para>
+    /// <para>Expected outcome: No draft from the seat is left. Messages that were sent stay.</para>
+    /// <para>Exceptions: An argument null exception when the state is missing.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="sender">The seat.</param>
+    public static MatchState Discard(MatchState state, SeatId sender)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        GameLog.Debug("Discarding the drafts of {0}", sender);
+        return state with { Diplomacy = state.Diplomacy with { Drafts = [.. state.Diplomacy.Drafts.Where(draft => draft.From != sender)] } };
+    }
+
     /// <summary>Tells whether a draft belongs to a seat that the stand-in plays.</summary>
     /// <remarks>
     /// <para>Purpose: The player's unsent messages stay while the stand-in plays, neither delivered nor deleted, so the player finds them again.</para>

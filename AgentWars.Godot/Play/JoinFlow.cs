@@ -164,6 +164,8 @@ internal sealed partial class JoinFlow : Node
                 _lobby.Reset();
             },
             NameChosen = name => _name = name,
+            Loading = Loading,
+            LoadingShown = () => _starting = true,
         };
         AddChild(_opener);
         Join.JoinRequested += request => Begin(request, null);
@@ -264,6 +266,7 @@ internal sealed partial class JoinFlow : Node
     {
         _session = session;
         _starting = false;
+        Loading.Visible = false;
         HostedLobbyOpener.SeatHost(session, _hosting.HostSeat, _name);
     }
 
@@ -320,9 +323,7 @@ internal sealed partial class JoinFlow : Node
                 FinishHosting(hosted!);
                 break;
             case HostingProgress.Failed:
-                Leave();
-                break;
-            default:
+                _opener.ShowFailure();
                 break;
         }
 
@@ -498,8 +499,7 @@ internal sealed partial class JoinFlow : Node
     /// </remarks>
     private void CancelAttempt()
     {
-        _attempt?.Cancel();
-        _connecting = null;
+        CloseSession();
         DropConnection();
         Join.SetPhase(JoinPhase.Editing, null, 0);
     }

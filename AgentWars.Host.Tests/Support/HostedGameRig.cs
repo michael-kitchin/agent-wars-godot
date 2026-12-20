@@ -100,7 +100,13 @@ internal sealed class HostedGameRig : IAsyncDisposable
 
     /// <summary>Waits until the lobby tells a client that a start would be allowed, with or without a confirmation.</summary>
     /// <param name="client">The client.</param>
-    public static Task<LobbyStateUpdate> CanStartAsync(TestClient client) => client.WaitForAsync<LobbyStateUpdate>(state => state.CanStart || state.StartNeedsConfirmation);
+    public static async Task<LobbyStateUpdate> CanStartAsync(TestClient client)
+    {
+        static bool Startable(LobbyStateUpdate state) => state.CanStart || state.StartNeedsConfirmation;
+
+        // The host sends only the newest of several states, so the one that a test read last may already be the startable one.
+        return client.Received.OfType<LobbyStateUpdate>().LastOrDefault() is { } last && Startable(last) ? last : await client.WaitForAsync<LobbyStateUpdate>(Startable);
+    }
 
     /// <summary>Makes the token that lets a player rejoin.</summary>
     /// <param name="seat">The seat that the player holds in the match.</param>

@@ -326,7 +326,12 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
     /// <param name="model">The model, or null.</param>
     public RequestRejected? SetCommander(int seat, string name, string? model)
     {
-        if (RowAt(seat) is not { } row || row.Kind != LobbySeatKind.Ai || content.Loaded)
+        if (content.Loaded)
+        {
+            return Refuse("A saved match keeps its commanders.");
+        }
+
+        if (RowAt(seat) is not { } row || row.Kind != LobbySeatKind.Ai)
         {
             return Refuse("That seat has no commander to name.");
         }

@@ -64,6 +64,49 @@ internal sealed partial class HostedLobbyOpener : Node
     /// <summary>Takes the host player's cleaned name.</summary>
     public required Action<string> NameChosen { get; init; }
 
+    /// <summary>The loading screen, which shows while a saved match is read and says why a lobby could not open.</summary>
+    public required LoadingScreen Loading { get; init; }
+
+    /// <summary>Tells the flow that the loading screen is its own, so that Cancel and Back leave the flow.</summary>
+    public required Action LoadingShown { get; init; }
+
+    /// <summary>Whether the last start of a lobby failed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A screenshot run that opens a lobby must stop with a failure instead of waiting for a picture that never comes.</para>
+    /// <para>When to use: By the client's failure check.</para>
+    /// <para>Expected outcome: True from the failure until the next start begins.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Failed => Stage.Problem.Length > 0;
+
+    /// <summary>Shows the loading screen for a saved match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reading the map of a saved match takes seconds, and the lobby before it is closed by then.</para>
+    /// <para>When to use: Just before the start.</para>
+    /// <para>Expected outcome: The loading screen names the saved game.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ShowLoading()
+    {
+        LoadingShown();
+        Loading.Visible = true;
+        Loading.Begin("the saved game");
+        Loading.SetStep(string.Empty);
+    }
+
+    /// <summary>Says why the lobby could not open.</summary>
+    /// <remarks>
+    /// <para>Purpose: Without it the player would land on the title screen with no reason.</para>
+    /// <para>When to use: When the start failed.</para>
+    /// <para>Expected outcome: The loading screen shows the sentence and Back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ShowFailure()
+    {
+        ShowLoading();
+        Loading.Fail(Stage.Problem);
+    }
+
     /// <summary>Opens the lobby of a match that this player hosts.</summary>
     /// <remarks>
     /// <para>Purpose: Host multiplayer on the title screen. The host's own client sits in the lobby like a guest, with the host's controls on top. The door stays shut until the player opens it.</para>
@@ -114,6 +157,7 @@ internal sealed partial class HostedLobbyOpener : Node
             host = null;
         }
 
+        ShowLoading();
         Stage.BeginLoaded(Packs(), Maps(), Options().Matches, Commanders, file, new LoadHandover(toAi, toHuman, host));
         return true;
     }
@@ -168,6 +212,7 @@ internal sealed partial class HostedLobbyOpener : Node
 
         ResetFlow();
         Stage.Driver?.Reset();
+        ShowLoading();
         Stage.BeginLoaded(Packs(), Maps(), Options().Matches, Commanders, file, handover);
     }
 

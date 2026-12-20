@@ -203,7 +203,7 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
     /// <remarks>
     /// <para>Purpose: A new lobby starts with a shut door.</para>
     /// <para>When to use: When the lobby is left.</para>
-    /// <para>Expected outcome: Nothing pending, and the dialog shows a shut door.</para>
+    /// <para>Expected outcome: Nothing pending, the dialog shows a shut door, and the next lobby starts with its own choices.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Reset()
@@ -211,6 +211,8 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
         _input = null;
         Repeat = null;
         _sent.Clear();
+        _doorShown = (false, 0);
+        screen.Setup.Forget();
         Door?.Reset();
     }
 
@@ -221,7 +223,24 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
     /// <para>Expected outcome: The dialog follows the door.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Tick() => Door?.Tick();
+    public void Tick()
+    {
+        if (Door is not { } door)
+        {
+            return;
+        }
+
+        door.Tick();
+        if (!door.IsBusy && session() is { Game: var game } && _doorShown != (game.IsOpen, game.Port))
+        {
+            // The Players tab can shut the door during a match, and the lobby opens again after it.
+            _doorShown = (game.IsOpen, game.Port);
+            door.Show(game.IsOpen, game.Port);
+        }
+    }
+
+    /// <summary>The door's state that the dialog was last told.</summary>
+    private (bool Open, int Port) _doorShown;
 
     /// <summary>Sends a change to the host, and repeats it with the yes when the host asks for one.</summary>
     /// <remarks>

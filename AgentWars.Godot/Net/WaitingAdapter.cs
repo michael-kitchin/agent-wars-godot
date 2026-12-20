@@ -71,5 +71,11 @@ internal static class WaitingAdapter
     public static ConnectionEndCause EndCause(RemoteState state, GoodbyeReason? goodbye) =>
         (goodbye ?? state.Goodbye) is { } reason
             ? Enum.TryParse(reason.ToString(), out ConnectionEndCause named) && named < ConnectionEndCause.GaveUp ? named : ConnectionEndCause.Lost
-            : state.End == RemoteEnd.GaveUp ? ConnectionEndCause.GaveUp : ConnectionEndCause.Lost;
+            : state.End switch
+            {
+                RemoteEnd.GaveUp => ConnectionEndCause.GaveUp,
+                // The host refused the way back, which it does for a seat that it released or removed.
+                RemoteEnd.Refused => ConnectionEndCause.Removed,
+                _ => ConnectionEndCause.Lost,
+            };
 }

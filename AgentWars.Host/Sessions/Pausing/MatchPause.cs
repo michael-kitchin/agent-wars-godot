@@ -246,6 +246,11 @@ internal sealed class MatchPause(PauseParts parts)
             return refused;
         }
 
+        if (request.Answer != DropAnswer.StandIn)
+        {
+            parts.StandIns.Cancel(request.Seat);
+        }
+
         _answers[request.Seat] = request.Answer;
         GameLog.Info("{0} was answered: {1}", request.Seat, request.Answer);
         return null;
@@ -277,6 +282,7 @@ internal sealed class MatchPause(PauseParts parts)
 
         if (_dropped.ContainsKey(request.Seat))
         {
+            parts.StandIns.Cancel(request.Seat);
             _answers[request.Seat] = request.Wait ? DropAnswer.Wait : DropAnswer.StandingOrders;
         }
 

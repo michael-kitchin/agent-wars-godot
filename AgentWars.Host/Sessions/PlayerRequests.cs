@@ -17,6 +17,9 @@ namespace AgentWars.Host.Sessions;
 /// <param name="control">Says who has control of the host.</param>
 internal sealed class PlayerRequests(SeatClaims claims, Observers observers, MessageFeed feed, HostControl control, Pausing.MatchPause pause)
 {
+    /// <summary>The message requests, which delete the unsent messages of a seat that is opened.</summary>
+    public required MessageRequests Messages { get; init; }
+
     /// <summary>Opens the seat of a player who is away.</summary>
     /// <remarks>
     /// <para>Purpose: A player who dropped and is not coming back no longer holds the seat.</para>
@@ -100,7 +103,7 @@ internal sealed class PlayerRequests(SeatClaims claims, Observers observers, Mes
     /// <remarks>
     /// <para>Purpose: The step that a release and a removal share. A connection that still holds the seat is cut off, and its drop later finds no seat to free.</para>
     /// <para>When to use: After the checks.</para>
-    /// <para>Expected outcome: The seat has no holder and the register keeps nothing for the player.</para>
+    /// <para>Expected outcome: The seat has no holder and no unsent message, and the register keeps nothing for the player.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
@@ -110,6 +113,7 @@ internal sealed class PlayerRequests(SeatClaims claims, Observers observers, Mes
         ClientConnection? holder = claims.Vacate(seat);
         pause.Opened(seat);
         claims.Players!.EndToken(player);
+        Messages.Discard(seat);
         if (holder is not null)
         {
             observers.Remove(holder);

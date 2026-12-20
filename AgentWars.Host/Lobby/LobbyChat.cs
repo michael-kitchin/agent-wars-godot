@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Replies;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
 
@@ -53,7 +54,11 @@ internal sealed class LobbyChat(TimeProvider time)
     {
         line = null;
         string trimmed = text?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0 || trimmed.Length > MaxLength || trimmed.Any(char.IsControl))
+        bool refused = trimmed.Length == 0 || trimmed.Length > MaxLength || trimmed.Any(char.IsControl);
+
+        // Marks that turn or hide text, and the line breaks that are not control characters, go as they do from a message in a match.
+        trimmed = refused ? trimmed : SideMessageText.Clean(trimmed, MaxLength);
+        if (refused || trimmed.Length == 0)
         {
             return new RequestRejected(RejectionReason.LobbyRefused, "A chat line has 1 to 300 characters and no control characters.");
         }

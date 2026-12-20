@@ -129,4 +129,34 @@ public sealed class SessionClockTests
             await Task.Delay(5, TestContext.Current.CancellationToken);
         }
     }
+
+    /// <summary>A clock that was stopped after its time ran out, but before the loop handled it, still ends after a resume.</summary>
+    /// <remarks>
+    /// <para>Purpose: A pause can be handled between the zero of a clock and its event. The clock would otherwise never end, and the turn would wait for ever.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The resumed clock posts a new event that counts.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AClockStoppedAtZeroEndsAfterAResume()
+    {
+        var time = new ManualTimeProvider();
+        var posted = new ConcurrentQueue<SessionEvent>();
+        var clock = new SessionClock(ClockSlot.Turn, time, Collect(posted));
+        clock.Start(TimeSpan.FromSeconds(10));
+        await WaitUntilAsync(() => time.WaitingTimers >= 1);
+        time.Advance(TimeSpan.FromSeconds(10));
+        await WaitUntilAsync(() => posted.Count == 1);
+
+        clock.Stop();
+        Assert.False(clock.Take(Assert.IsType<ClockElapsed>(posted.Single())));
+        clock.Resume();
+        await WaitUntilAsync(() =>
+        {
+            time.Advance(TimeSpan.FromMilliseconds(1));
+            return posted.Count == 2;
+        });
+
+        Assert.True(clock.Take(Assert.IsType<ClockElapsed>(posted.Last())));
+    }
 }

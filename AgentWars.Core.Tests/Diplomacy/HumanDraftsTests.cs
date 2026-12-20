@@ -131,4 +131,23 @@ public sealed class HumanDraftsTests
         Assert.Empty(sent);
         Assert.Empty(MessageRules.UnseenInbound(after.Diplomacy, First));
     }
+
+    /// <summary>The drafts of one seat can be deleted.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that is opened to anyone must not keep what its player had not sent.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: Only the drafts of that seat go.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void DiscardDeletesTheDraftsOfOneSeatOnly()
+    {
+        MatchState state = DiplomacyMatches.Match(SeatKind.Human, SeatKind.Human, SeatKind.Ai);
+        state = HumanDrafts.Stage(state, true, new SeatId(1), new SeatId(3), "mine").State;
+        state = HumanDrafts.Stage(state, true, new SeatId(2), new SeatId(3), "theirs").State;
+
+        MatchDiplomacy left = HumanDrafts.Discard(state, new SeatId(2)).Diplomacy;
+
+        Assert.Equal("mine", Assert.Single(left.Drafts).Text);
+    }
 }

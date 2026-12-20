@@ -94,14 +94,14 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     public event Action<MatchResultText>? ResultReady;
 
-    /// <summary>Raised when the host opens the lobby of another match after this one ended.</summary>
+    /// <summary>Raised when the connection goes on in another match after this one, in its lobby or already running.</summary>
     /// <remarks>
-    /// <para>Purpose: The client frees this screen and shows the lobby again with the same session.</para>
+    /// <para>Purpose: The client frees this screen and gives the same session to the lobby flow, which reads the update first.</para>
     /// <para>When to use: Subscribe once, when the match is built.</para>
-    /// <para>Expected outcome: Raised once with the first lobby state, from <c>_Process</c>.</para>
+    /// <para>Expected outcome: Raised once with the first update of the other match, from <c>_Process</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public event Action<LobbyStateUpdate>? LobbyReopened;
+    public event Action<ClientUpdate>? HandedBack;
 
     /// <summary>Whether the connection to the host has ended for good.</summary>
     /// <remarks>
@@ -112,10 +112,13 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     public bool ConnectionEnded => _reader?.ConnectionEnded == true;
 
+    /// <summary>Why the connection ended for good, or null while it has not.</summary>
+    public AgentWars.Presentation.Players.ConnectionEndCause? EndCause => _reader?.EndCause;
+
     /// <summary>Gives up the session without closing it, so the lobby can go on with it.</summary>
     /// <remarks>
     /// <para>Purpose: Freeing this screen closes its session, and the next lobby needs the same connection.</para>
-    /// <para>When to use: Just before freeing the screen, when <see cref="LobbyReopened"/> was raised.</para>
+    /// <para>When to use: Just before freeing the screen, when <see cref="HandedBack"/> was raised.</para>
     /// <para>Expected outcome: The session of a network match, which this screen no longer reads or closes, or null for any other match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -382,7 +385,10 @@ internal sealed partial class PlayedMatch : Node
         _map.ViewShift = () => (_chrome.Size.X - _chrome.ConsoleLeft()) / 2f;
         _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
         _map.Inspection.Modes = Settings.MapModes;
-        _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
+        // The closures keep their own references: this screen drops its fields when it leaves the tree, while the freed chrome still draws one more frame.
+        MatchMap scaledMap = _map;
+        MatchChrome scaledChrome = _chrome;
+        _chrome.ScaleBar.Attach(() => scaledMap.MetersPerPixel(scaledChrome.Size.Y), scaledChrome.ConsoleLeft);
         _chrome.Events.ViewAsChosen += seat => _session?.Observe(seat);
         _chrome.Ends.WatchRequested += () =>
         {
@@ -421,10 +427,10 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _reader?.Read();
-        if (_reader?.ReopenedLobby is { } reopened && !_lobbyHanded)
+        if (_reader?.HandedBack is { } next && !_lobbyHanded)
         {
             _lobbyHanded = true;
-            LobbyReopened?.Invoke(reopened);
+            HandedBack?.Invoke(next);
             return;
         }
 

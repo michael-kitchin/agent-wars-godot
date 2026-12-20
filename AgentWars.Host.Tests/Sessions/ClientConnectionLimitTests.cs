@@ -221,4 +221,46 @@ public sealed class ClientConnectionLimitTests
         /// <summary>Closes nothing.</summary>
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
+
+    /// <summary>A slow client is not cut off by the many lobby states that another client causes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each rename, pick or option sends the whole lobby to everyone, so one busy client could otherwise fill the queue of a slow one.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The writer sends the first state, the chat line between, and the newest state last.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ManyLobbyStatesShareOnePlaceInTheQueue()
+    {
+        var slots = new SnapshotSlots();
+        LobbyStateUpdate[] states = [.. Enumerable.Range(1, 400).Select(number => new LobbyStateUpdate($"map-{number}", [], null!, false, [], false, false, false, false, false, false, null))];
+
+        HostMessage[] queued = [.. states.Take(300).Append<HostMessage>(new MatchStarting("map", null)).Concat(states.Skip(300)).Select(slots.Place).OfType<HostMessage>()];
+
+        Assert.Equal(3, queued.Length);
+        Assert.Same(states[299], Assert.IsType<SnapshotSlot>(queued[0]).Take());
+        Assert.IsType<MatchStarting>(queued[1]);
+        Assert.Same(states[399], Assert.IsType<SnapshotSlot>(queued[2]).Take());
+        Assert.IsType<SnapshotSlot>(slots.Place(states[0]));
+    }
+
+    /// <summary>A list in an edit has a bound.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match keeps and sends what an edit holds, so a client must not be able to make it as long as it likes.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The longest allowed lists pass and one more entry is refused.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void TheListsOfAnEditAreBounded()
+    {
+        AgentWars.Core.Edits.SetQueueEdit Queue(int count) => new(default, [.. Enumerable.Repeat(default(AgentWars.Core.Production.QueueEntry)!, count)]);
+        AgentWars.Core.Edits.AssignOrderEdit Patrol(int count) => new(default, default, null, null, null, [.. Enumerable.Repeat(default(AgentWars.Core.Geometry.HexCell), count)], null);
+
+        Assert.Null(EditLimits.Refusal(Queue(EditLimits.MaxQueueEntries)));
+        Assert.NotNull(EditLimits.Refusal(Queue(EditLimits.MaxQueueEntries + 1)));
+        Assert.Null(EditLimits.Refusal(Patrol(EditLimits.MaxWaypoints)));
+        Assert.NotNull(EditLimits.Refusal(Patrol(EditLimits.MaxWaypoints + 1)));
+        Assert.Null(EditLimits.Refusal(null));
+    }
 }

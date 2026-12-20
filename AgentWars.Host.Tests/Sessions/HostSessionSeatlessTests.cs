@@ -147,4 +147,31 @@ public sealed class HostSessionSeatlessTests(MapFixture maps) : IClassFixture<Ma
         await back.WaitForViewAsync(update => update.View.Seat == new SeatId(1));
         Assert.False(harness.Session.AnySeatOpen);
     }
+
+    /// <summary>A seat that is opened keeps no unsent message of its player.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next player of the seat must neither read nor send what the last one wrote.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The new holder sees no draft.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheDraftsOfAPlayerWhoIsRemovedAreDeleted()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, hostSeat: 1);
+        TestClient host = await harness.ConnectLocalClientAsync();
+        await host.SendAsync(new ClaimSeatRequest(new SeatId(1)));
+        PlayerLink guest = await PlayerLink.ConnectAsync(harness, "Guest");
+        await guest.ClaimAsync(2);
+        await guest.Client.SendAsync(new StageMessageRequest(1, new SeatId(1), "a private thought"));
+        await harness.WaitUntilAsync(() => !harness.Match.State.Diplomacy.Drafts.IsEmpty);
+
+        await host.SendAsync(new RemovePlayerRequest(new SeatId(2)));
+        await harness.WaitUntilAsync(() => harness.Session.Players.HolderOf(new SeatId(2)) is null);
+        PlayerLink next = await PlayerLink.ConnectAsync(harness, "Next");
+        SeatViewUpdate view = await next.ClaimAsync(2);
+
+        Assert.Empty(harness.Match.State.Diplomacy.Drafts);
+        Assert.Empty(view.View.Diplomacy.Drafts);
+    }
 }

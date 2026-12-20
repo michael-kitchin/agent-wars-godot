@@ -119,4 +119,35 @@ public sealed class StandInBattleTests(MapFixture maps) : IClassFixture<MapFixtu
         Assert.NotNull(harness.Match.State.Battle);
         Assert.False(harness.Match.State.Seats[1].IsStandIn);
     }
+
+    /// <summary>The orders that a player gave for the beat stand when the other side is handed to the stand-in.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host answers the question while a beat is open, and the player who already pressed Ready is not asked again.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The beat is played with one Ready of the player.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AHandoverKeepsTheBeatOfThePlayerWhoIsReady()
+    {
+        var calls = new StandInModelCalls();
+        await using ModelSessionHarness harness = Start(calls);
+        TestClient host = await harness.ConnectSeatedClientAsync(1);
+        TestClient other = await harness.ConnectSeatedClientAsync(2);
+        await host.WaitForViewAsync(update => update.Seats.Length == 2 && update.Seats.All(seat => seat.Phase != SeatPhase.Vacant));
+        await other.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await host.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        BattleOfferUpdate offer = await host.WaitForAsync<BattleOfferUpdate>(_ => true);
+        await host.SendAsync(new BattleChoiceRequest(1, offer.Offered[0].Hex));
+        await host.WaitForAsync<BattleUpdate>(update => update.View?.Beat == 1);
+        await host.SendAsync(new BeatReadyRequest(1, BeatOrders.None));
+        await harness.WaitUntilAsync(() => harness.Match.Battles.HasPlan(new SeatId(1)));
+        await other.DisposeAsync();
+        await ClockTestKit.ReceivedAsync<PauseUpdate>(host, update => update.Paused && update.QuestionOpen);
+
+        await host.SendAsync(new AnswerDropRequest(new SeatId(2), DropAnswer.StandIn));
+        BattleUpdate next = await host.WaitForAsync<BattleUpdate>(update => update.View?.Beat == 2 || update.Notice?.Ended == true);
+
+        Assert.NotNull(next);
+    }
 }

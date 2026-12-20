@@ -27,14 +27,15 @@ internal static class StandInPrivacy
 
     /// <summary>Takes out the records that the stand-in made for a person.</summary>
     /// <remarks>
-    /// <para>Purpose: Hides the stances, postures and agreements that a seat of a person recorded, with the versions, verdicts and attacks of those agreements.</para>
-    /// <para>When to use: Each time the relations feed reads the state.</para>
+    /// <para>Purpose: Hides the stances, postures and agreements that a seat of a person recorded, with the versions, verdicts and attacks of those agreements. A person who has the seat back may read the agreements that their own stand-in made, with their versions, verdicts and attacks, and nothing else of what it recorded.</para>
+    /// <para>When to use: Each time the relations feed reads the state, for every client.</para>
     /// <para>Expected outcome: The same history when no seat is hidden.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The state.</param>
     /// <param name="history">The whole history.</param>
-    public static RelationsHistory Visible(MatchState state, RelationsHistory history)
+    /// <param name="returned">The seat that the client holds when a person plays it again, or null for a client that reads none of it.</param>
+    public static RelationsHistory Visible(MatchState state, RelationsHistory history, SeatId? returned = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(history);
@@ -44,7 +45,9 @@ internal static class StandInPrivacy
             return history;
         }
 
-        HashSet<int> hiddenAgreements = [.. Of(history.Agreements).Where(entry => hidden.Contains(entry.Seat)).Select(entry => entry.Id)];
+        // Only a seat that a person plays now may read its own agreements, never one that the stand-in plays.
+        bool ownRead = returned is { } own && state.Seats.Any(seat => seat.Id == own && seat.Kind == SeatKind.Human && !seat.IsStandIn);
+        HashSet<int> hiddenAgreements = [.. Of(history.Agreements).Where(entry => hidden.Contains(entry.Seat) && !(ownRead && entry.Seat == returned)).Select(entry => entry.Id)];
         return history with
         {
             Stances = [.. Of(history.Stances).Where(entry => !hidden.Contains(entry.Seat))],
