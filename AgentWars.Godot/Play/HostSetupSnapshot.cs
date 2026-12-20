@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 
+using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Sessions.StandIns;
@@ -34,16 +35,18 @@ internal sealed class HostSetupSnapshot
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The shadow model, whose last row is the stand-in.</param>
-    /// <param name="keys">The keys that the host player gave.</param>
-    public void Update(LobbyModel model, CommanderKeys keys)
+    /// <param name="keyOf">Gives the key that the host player gave for a row, or null.</param>
+    public void Update(LobbyModel model, Func<int, ApiKey?> keyOf)
     {
         ArgumentNullException.ThrowIfNull(model);
-        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(keyOf);
         int standIn = NetworkShadow.StandInRow(model);
-        ImmutableArray<CommanderSetup?> setups = keys.Setups(model);
+        ImmutableArray<CommanderSetup?> setups = [.. Enumerable.Range(0, model.Rows.Length).Select(row => model.Rows[row].Kind == SeatKind.Ai
+            ? new CommanderSetup(keyOf(row), model.CommanderAt(row).ModelId, model.CommanderAt(row).Effort, model.CommanderAt(row).Sort)
+            : null)];
         ImmutableArray<DoctrineChoice> doctrines = [.. Enumerable.Range(0, model.Rows.Length).Select(row => model.CommanderAt(row).Doctrine)];
         CommanderChoice choice = model.CommanderAt(standIn);
-        StandInSetup? stand = keys.KeyOf(standIn) is { } key && choice.HasModel
+        StandInSetup? stand = keyOf(standIn) is { } key && choice.HasModel
             ? new StandInSetup(key, choice.ModelId!, choice.Effort, choice.Sort, choice.Doctrine)
             : null;
         _copy = new Copy(setups, doctrines, stand);

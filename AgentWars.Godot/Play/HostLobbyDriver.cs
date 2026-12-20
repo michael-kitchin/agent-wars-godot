@@ -70,12 +70,13 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
         ArgumentNullException.ThrowIfNull(lobby);
         screen.Setup.Commanders.Keys = Desk.Keys;
         screen.Setup.Commanders.Models = Desk.List;
+        HoldTypedKeys(screen.Setup.Commanders.Popover);
         lobby.Shown += (_, input, _) =>
         {
             _input = input;
             if (screen.Setup.Model is { } model)
             {
-                Setup.Update(model, Desk.Keys);
+                Setup.Update(model, row => KeyOf(model, row));
             }
         };
         lobby.ConfirmationNeeded += sentence => screen.Confirm(sentence, () => Repeat?.Invoke());
@@ -120,7 +121,7 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
     /// <param name="model">The shadow model.</param>
     private void CommandersChanged(LobbyModel model)
     {
-        Setup.Update(model, Desk.Keys);
+        Setup.Update(model, row => KeyOf(model, row));
         int standIn = NetworkShadow.StandInRow(model);
         for (int row = 0; row < standIn; row++)
         {
@@ -142,6 +143,65 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
             JoinedLobby.Send(session(), client => client.Lobby.SetCommanderAsync(seat, choice.Nickname, modelId));
         }
     }
+
+    /// <summary>The keys that the popover accepted, kept apart from the shared store.</summary>
+    private readonly AgentWars.Presentation.Commanders.HeldKeys<AgentWars.Core.ModelCalls.ApiKey> _held = new();
+
+    /// <summary>Notes each key that the popover accepts.</summary>
+    /// <remarks>
+    /// <para>Purpose: The popover accepts a key before the row's flag follows, and a redraw in between clears it from the shared store when no remembered key stands in. The lobby keeps its own copy.</para>
+    /// <para>When to use: Once, when the lobby is connected.</para>
+    /// <para>Expected outcome: Each accepted key, or its removal, is noted for the popover's row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="popover">The commander popover of the lobby.</param>
+    private void HoldTypedKeys(CommanderPopover popover)
+    {
+        Func<string, KeyReply>? accept = popover.KeyEntered;
+        if (accept is null)
+        {
+            return;
+        }
+
+        popover.KeyEntered = text =>
+        {
+            KeyReply reply = accept(text);
+            _held.Note(popover.Row, reply.HasKey ? KeyOfText(text) : null);
+            return reply;
+        };
+    }
+
+    /// <summary>Makes the key of the text that the popover accepted.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shared store may be cleared before the popover's reply returns, so the lobby makes its own copy from the typed text.</para>
+    /// <para>When to use: When the popover accepted a key.</para>
+    /// <para>Expected outcome: The key, or null for a text that is not a usable key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The typed text.</param>
+    private static AgentWars.Core.ModelCalls.ApiKey? KeyOfText(string text)
+    {
+        try
+        {
+            return new AgentWars.Core.ModelCalls.ApiKey(text.Trim());
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Gives the key of a row for the snapshot: the shared store's, or the lobby's own copy when a redraw cleared the store's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Without it an AI side whose key was typed before the model list loaded is led by no model after the start.</para>
+    /// <para>When to use: When the snapshot of the commanders is copied.</para>
+    /// <para>Expected outcome: The store's key, or the noted key when the row says it has a key and the store has none, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The shadow model.</param>
+    /// <param name="row">The row's index from 0.</param>
+    private AgentWars.Core.ModelCalls.ApiKey? KeyOf(LobbyModel model, int row) =>
+        Desk.Keys.KeyOf(row) ?? _held.Lost(row, model.CommanderAt(row).HasKey, false);
 
     /// <summary>The change to send again once the player says yes.</summary>
     private Action? Repeat { get; set; }
