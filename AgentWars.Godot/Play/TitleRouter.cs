@@ -14,8 +14,9 @@ namespace AgentWars.Godot.Play;
 /// <param name="title">The title screen.</param>
 /// <param name="lobby">The new-game screen.</param>
 /// <param name="settings">The Settings dialog that works without a match.</param>
+/// <param name="join">The flow that joins a match on another computer.</param>
 /// <param name="owner">The node that quits the program.</param>
-internal sealed class TitleRouter(TitleScreen title, LobbyScreen lobby, SettingsDialog settings, Node owner)
+internal sealed class TitleRouter(TitleScreen title, LobbyScreen lobby, SettingsDialog settings, JoinFlow join, Node owner)
 {
     /// <summary>Does what a title button says.</summary>
     /// <remarks>
@@ -33,6 +34,10 @@ internal sealed class TitleRouter(TitleScreen title, LobbyScreen lobby, Settings
                 title.Visible = false;
                 lobby.Visible = true;
                 lobby.ResetOptions();
+                break;
+            case TitleAction.JoinMultiplayer:
+                title.Visible = false;
+                join.Open();
                 break;
             case TitleAction.WatchRecording:
                 lobby.PickRecording();

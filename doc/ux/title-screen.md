@@ -8,7 +8,7 @@ Let the player choose what to do: start a game, watch a recording, change Settin
 
 ## Availability
 
-Shown when the client starts without `match=`, `load=` or `recording=`, and when the new-game screen goes Back. It is a screen of its own, outside the match modes ([modes-and-transitions.md](modes-and-transitions.md)).
+Shown when the client starts without `match=`, `load=`, `recording=` or `join=`, and when the new-game screen, the join screen or the lobby goes Back or Leave. It is a screen of its own, outside the match modes ([modes-and-transitions.md](modes-and-transitions.md)).
 
 ## Information Displayed
 
@@ -16,12 +16,13 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 
 - The tagline "GRAND STRATEGY WITH LLM COMMANDERS" in the accent color.
 - The name "Agent Wars" in large bold type.
-- A column of four buttons, each a wide panel row with its caption dimmer at the right: **New game** ("Solo, against AI commanders"), **Watch a recording** ("Electron recordings"), **Settings** and **Quit**.
+- A column of five buttons, each a wide panel row with its caption dimmer at the right: **New game** ("Solo, against AI commanders"), **Join multiplayer** ("A game on another computer"), **Watch a recording** ("Electron recordings"), **Settings** and **Quit**. Host multiplayer ("Let others join your game") joins the column after New game when the screen to host from is built.
 - A footer, "Version {version} · Godot .NET". The version is the build's informational version without the part after a plus sign. A build with no version reads "Development build · Godot .NET".
 
 ## Inputs and Responses
 
 - New game opens the [new-game screen](new-game-dialog.md), with its choices kept between visits.
+- Join multiplayer opens the [join screen](join-screen.md). Its Back returns here.
 - Watch a recording opens the system's file dialog, as the new-game screen's button does ([replay-panel.md](replay-panel.md)).
 - Settings opens the [Settings dialog](settings.md). Its Match tab reads "No match is in play.", since no match runs here.
 - Quit closes the program, with no question, because no match runs.
@@ -42,7 +43,7 @@ None. The screen exists before any match.
 
 ## Several Humans
 
-The mockup's Host multiplayer and Join multiplayer come with the multiplayer milestone.
+Join multiplayer is built. The mockup's Host multiplayer comes next.
 
 ## Related Documents
 
@@ -52,7 +53,7 @@ The mockup's Host multiplayer and Join multiplayer come with the multiplayer mil
 
 ## Known Deviations
 
-- **Not built yet.** Continue, Host multiplayer, Join multiplayer, Load game, the list of recent games and the faint map behind the screen. Load game and Continue wait for the screens for loading (G4.3). The host loads a match already, and `load=` opens one.
+- **Not built yet.** Continue, Host multiplayer, Load game and the faint map behind the screen. The list of recent games is on the [join screen](join-screen.md) and not here. Load game and Continue wait for the screens for loading (G4.3). The host loads a match already, and `load=` opens one.
 - **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
 - **The footer says "Development build"** until the build tools give a version.
@@ -63,4 +64,4 @@ None.
 
 ## Code Entry Points
 
-`TitleModel`, `TitleEntry` and `TitleAction` in `AgentWars.Presentation/Panels`, `TitleScreen` in `AgentWars.Godot/Chrome`, and `GameClient` in `AgentWars.Godot/Play`.
+`TitleModel`, `TitleEntry` and `TitleAction` in `AgentWars.Presentation/Panels`, `TitleScreen` in `AgentWars.Godot/Chrome`, and `GameClient` and `TitleRouter` in `AgentWars.Godot/Play`.

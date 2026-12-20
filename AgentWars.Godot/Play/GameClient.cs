@@ -5,6 +5,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Replay;
 using AgentWars.Godot.Terrain;
+using AgentWars.Host.Clients;
 using AgentWars.Host.Runner;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
@@ -46,6 +47,15 @@ public sealed partial class GameClient : Node
 
     /// <summary>The map behind the new-game screen.</summary>
     private LobbyPreview _preview = null!;
+
+    /// <summary>Joins a match on another computer.</summary>
+    private JoinFlow _join = null!;
+
+    /// <summary>The title's choices.</summary>
+    private TitleRouter _titles = null!;
+
+    /// <summary>Whether the match on screen runs on another computer.</summary>
+    private bool _joined;
 
     /// <summary>The questions asked before a match starts.</summary>
     private StartQuestions _questions = null!;
@@ -160,7 +170,7 @@ public sealed partial class GameClient : Node
                 _recordings.Open(path, RecordingSetupNow());
             }
         };
-        _title = new TitleScreen { Name = "Title" };
+        _title = new TitleScreen { Name = "Title", Entries = TitleModel.EntriesFor(false, true) };
         _overMatch = new NewGameOverMatch(_lobby, _lobbyRoot, () => _chosen);
         _lobby.CloseRequested += () => _overMatch.Close();
         _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
@@ -172,20 +182,29 @@ public sealed partial class GameClient : Node
         _lobby.SavedNickname = _settings.Current.Nickname;
         _commanders.Attach(_lobby);
         _lobby.NicknameKept += _settings.SaveNickname;
-        bool titleFirst = _options.Match is null && _options.Recording is null && _options.Load is null && !_options.NewGameScreenRequested;
-        _lobby.Visible = !titleFirst;
+        bool joining = _options.Network.Join is not null;
+        bool titleFirst = _options.Match is null && _options.Recording is null && _options.Load is null && !_options.NewGameScreenRequested && !joining;
+        _lobby.Visible = !titleFirst && !joining;
         _title.Visible = titleFirst;
         root.AddChild(_title);
         root.AddChild(_lobby);
+        var joinScreen = new JoinScreen { Name = "Join", Visible = false };
+        var networkLobby = new NetworkLobbyScreen { Name = "NetworkLobby", Visible = false };
+        root.AddChild(joinScreen);
+        root.AddChild(networkLobby);
         root.AddChild(_loading);
         _settingsDialog = new SettingsDialog { Name = "Settings", Preferences = _settings };
         _settingsDialog.ReliefChosen += relief => _settings.Save(relief);
         root.AddChild(_settingsDialog);
         _questions = new StartQuestions(root, BeginStart);
         _settingsDialog.Show(_settings.Relief);
-        var titles = new TitleRouter(_title, _lobby, _settingsDialog, this);
-        _title.Chosen += titles.Choose;
-        _lobby.BackRequested += titles.Show;
+        _join = new JoinFlow { Name = "JoinFlow", Join = joinScreen, Lobby = networkLobby, Loading = _loading, Preview = _preview, Recent = new RecentGames(ProjectSettings.GlobalizePath("user://")), Settings = _settings, Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, Maps = () => _maps };
+        _join.MatchReady += started => ShowMatch(started, true);
+        AddChild(_join);
+        _titles = new TitleRouter(_title, _lobby, _settingsDialog, _join, this);
+        _title.Chosen += _titles.Choose;
+        _join.Closed += _titles.Show;
+        _lobby.BackRequested += _titles.Show;
         layer.AddChild(root);
         AddChild(layer);
         _tips = new TooltipLayer { Name = "Tips" };
@@ -196,6 +215,7 @@ public sealed partial class GameClient : Node
         {
             _packs = PackFolderLocator.Find(starts);
             _preview.Packs = _packs;
+            _join.Packs = _packs;
             string packs = _packs;
             _reading = Task.Run(() => InstalledMaps.Read(packs));
         }
@@ -275,6 +295,12 @@ public sealed partial class GameClient : Node
 
         _maps = read.Result;
         _lobby.Show(_maps, _options.Sides, _options.Observe);
+        if (_options.Network.Join is not null)
+        {
+            _join.StartFromOptions(_options.Network);
+            return;
+        }
+
         if ((_recordings!.TakeWaiting() ?? _options.Recording) is string recording)
         {
             _recordings.Open(recording, RecordingSetupNow());
@@ -424,6 +450,12 @@ public sealed partial class GameClient : Node
     /// </remarks>
     private void Cancel()
     {
+        if (_join.IsLoading)
+        {
+            _join.Leave();
+            return;
+        }
+
         _start.Cancel();
         _recordings?.Cancel();
         _loading.Visible = false;
@@ -463,7 +495,22 @@ public sealed partial class GameClient : Node
             _commanders.Started(_chosen, _lobby);
         }
 
-        PlayedMatch played = MatchLaunch.Build(started, _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby });
+        ShowMatch(started, false);
+    }
+
+    /// <summary>Shows a started match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the match screen on the main thread for a match of this process and for a joined one alike.</para>
+    /// <para>When to use: When a start or a join has finished with no failure.</para>
+    /// <para>Expected outcome: The match's map is on screen and its first view is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="started">The started match.</param>
+    /// <param name="joined">Whether the match runs on another computer.</param>
+    private void ShowMatch(Started started, bool joined)
+    {
+        _joined = joined;
+        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby });
         _match = played;
         AddChild(played);
         if (_options.Battles.Mode != AgentWars.Core.Battles.AiOnlyBattles.None && _options.Screenshot is not null)
@@ -491,6 +538,13 @@ public sealed partial class GameClient : Node
     {
         _match?.QueueFree();
         _match = null;
+        if (_joined)
+        {
+            _joined = false;
+            _titles.Show();
+            return;
+        }
+
         _lobby.SetOverMatch(false);
         _lobby.Visible = true;
         _lobby.Reopen(_chosen);

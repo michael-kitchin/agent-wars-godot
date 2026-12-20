@@ -45,12 +45,12 @@ public static class TitleModel
         entries.Add(Entries[0]);
         if (host)
         {
-            entries.Add(new TitleEntry(TitleAction.HostMultiplayer, "Host multiplayer", string.Empty) { IsNew = true });
+            entries.Add(new TitleEntry(TitleAction.HostMultiplayer, "Host multiplayer", "Let others join your game") { IsNew = true });
         }
 
         if (join)
         {
-            entries.Add(new TitleEntry(TitleAction.JoinMultiplayer, "Join multiplayer", string.Empty) { IsNew = true });
+            entries.Add(new TitleEntry(TitleAction.JoinMultiplayer, "Join multiplayer", "A game on another computer") { IsNew = true });
         }
 
         entries.AddRange(Entries.Skip(1));

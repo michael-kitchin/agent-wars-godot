@@ -17,6 +17,9 @@ internal sealed partial class TitleScreen : Control
     /// <summary>The first button, which takes focus whenever the screen shows.</summary>
     private Button? _first;
 
+    /// <summary>The buttons to show.</summary>
+    public System.Collections.Immutable.ImmutableArray<TitleEntry> Entries { get; init; } = TitleModel.Entries;
+
     /// <summary>Raised when a button is pressed.</summary>
     /// <remarks>
     /// <para>Purpose: Tells the client which button was chosen.</para>
@@ -52,7 +55,7 @@ internal sealed partial class TitleScreen : Control
         column.AddChild(name);
         column.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 14f) });
         Button? first = null;
-        foreach (TitleEntry entry in TitleModel.Entries)
+        foreach (TitleEntry entry in Entries)
         {
             Button button = EntryButton(entry);
             first ??= button;

@@ -44,6 +44,8 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/stack-callout.md](ux/stack-callout.md) | The list of units in a hex, with origin flags | **Current.** Built, except what its Known Deviations list |
 | [ux/selection-panel.md](ux/selection-panel.md) | The panel for the selected units, their orders and the aim buttons | **Current.** Built, except what its Known Deviations list |
 | [ux/title-screen.md](ux/title-screen.md) | The screen the client opens on | **Current.** Built, except what its Known Deviations list |
+| [ux/join-screen.md](ux/join-screen.md) | The screen where a player types a host's address and joins, with the recent games | **Current.** Built, except what its Known Deviations list |
+| [ux/network-lobby.md](ux/network-lobby.md) | The room where players who joined a host take seats and homes, chat and wait for the start | **Current.** The guest's view is built, and the host's view is not yet |
 | [ux/game-menu.md](ux/game-menu.md) | The menu under the top bar's button and the questions that guard leaving | **Current.** Built, except what its Known Deviations list |
 | [ux/console.md](ux/console.md) | The docked console, its rail and footer | **Current.** Built, except what its Known Deviations list |
 | [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its states, the aim buttons | **Current.** Built, except what its Known Deviations list |
