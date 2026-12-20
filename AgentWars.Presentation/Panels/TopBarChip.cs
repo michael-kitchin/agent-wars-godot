@@ -26,6 +26,15 @@ public sealed record TopBarChip(SeatId Seat, string Name, SeatStatusKind Status,
     /// </remarks>
     public SideUnitCounts? Counts { get; init; }
 
+    /// <summary>Whether a stand-in commander plays the seat, which the chip marks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seat is shown as a person's, with a mark that says a stand-in plays it.</para>
+    /// <para>When to use: Read when the chip is drawn.</para>
+    /// <para>Expected outcome: False for every chip of a solo match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsStandIn { get; init; }
+
     /// <summary>Whether the chip is drawn muted.</summary>
     /// <remarks>
     /// <para>Purpose: A knocked-out seat is muted.</para>

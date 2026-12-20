@@ -40,17 +40,17 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
         SeatReadiness[] active = [.. input.Seats.Where(seat => !seat.IsKnockedOut)];
         if (input.Viewer is not { } viewer)
         {
-            SeatReadiness[] planning = [.. active.Where(seat => !seat.IsReady && seat.Kind == AgentWars.Core.Seats.SeatKind.Ai)];
+            SeatReadiness[] planning = [.. active.Where(seat => !seat.IsReady && seat.PlansItself)];
             if (planning.Length > 0)
             {
                 return new ReadyState(ReadyMode.AiThinking, AiWait(input.AiWaitSeconds, planning.Length), null, false, ReadyPress.None);
             }
 
-            bool allReady = active.All(seat => seat.IsReady);
+            bool allReady = active.All(seat => seat.IsReady || (!seat.PlansItself && !seat.IsPerson));
             return new ReadyState(ReadyMode.NextTurn, "Ready", null, allReady, allReady ? ReadyPress.NextTurn : ReadyPress.None);
         }
 
-        SeatReadiness[] others = [.. active.Where(seat => seat.Seat != viewer && !seat.IsReady)];
+        SeatReadiness[] others = [.. active.Where(seat => seat.Seat != viewer && !seat.IsReady && (seat.PlansItself || seat.IsPerson))];
         bool isReady = active.Any(seat => seat.Seat == viewer && seat.IsReady);
         if (isReady && others.Length == 0)
         {
@@ -60,19 +60,19 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
 
         if (isReady)
         {
-            string second = others.Length > 0 && others.All(seat => seat.Kind == AgentWars.Core.Seats.SeatKind.Ai)
+            string second = others.Length > 0 && others.All(seat => seat.PlansItself)
                 ? AiWait(input.AiWaitSeconds, others.Length)
                 : string.Create(CultureInfo.InvariantCulture, $"Waiting on {others.Length}");
             return new ReadyState(ReadyMode.Unready, "Un-ready", second, true, ReadyPress.TakeBack);
         }
 
-        SeatReadiness[] thinking = [.. others.Where(seat => seat.Kind == AgentWars.Core.Seats.SeatKind.Ai)];
+        SeatReadiness[] thinking = [.. others.Where(seat => seat.PlansItself)];
         if (thinking.Length > 0)
         {
             return new ReadyState(ReadyMode.AiThinking, AiWait(input.AiWaitSeconds, thinking.Length), null, false, ReadyPress.None);
         }
 
-        SeatReadiness[] humans = [.. active.Where(seat => seat.Kind == AgentWars.Core.Seats.SeatKind.Human)];
+        SeatReadiness[] humans = [.. active.Where(seat => seat.IsPerson)];
         string? count = humans.Length > 1 ? string.Create(CultureInfo.InvariantCulture, $"{humans.Count(seat => seat.IsReady)} of {humans.Length} ready") : null;
         return new ReadyState(ReadyMode.Ready, "Ready", count, true, ReadyPress.SendReady);
     }
