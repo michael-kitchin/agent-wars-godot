@@ -34,6 +34,9 @@ internal sealed partial class ReadyButton : Button
     /// <summary>The second line, such as "1 of 3 ready", under the words in a smaller muted type, as the board draws it.</summary>
     private readonly Label _second = new() { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
 
+    /// <summary>The words of the state while the console is folded, for the tip, or null when it is not.</summary>
+    public string? FoldedTip { get; private set; }
+
     /// <summary>The last state shown.</summary>
     private ReadyState? _state;
 
@@ -144,15 +147,29 @@ internal sealed partial class ReadyButton : Button
         AccessibilityName = text;
         _check.Visible = isReadyWord;
         _check.Modulate = color;
-        _words.Visible = !_folded || !isReadyWord;
-        _words.Text = stacked ? _state.Label : _folded ? FoldedText(text) : text;
-        _words.AddThemeFontSizeOverride("font_size", _folded ? 11 : stacked ? 15 : 16);
-        if (_folded)
+        FoldedReady? folded = _folded ? FoldedReady.Of(_state) : null;
+        FoldedTip = folded?.Tip;
+        if (folded is not null)
         {
-            CustomMinimumSize = new Vector2(0f, Math.Max(44f, (_words.Text.Count(c => c == '\n') + 1) * 14f + 12f));
+            _check.Texture = folded.Icon == FoldedReadyIcon.Undo ? ChromeIcons.Undo : ChromeIcons.Check;
+            _check.Visible = folded.Icon != FoldedReadyIcon.None;
+            _words.Visible = folded.Icon == FoldedReadyIcon.None;
+            _words.Text = FoldedText(folded.Count ?? text);
+            _second.Visible = folded.Icon != FoldedReadyIcon.None && folded.Count is not null;
+            _second.Text = folded.Count ?? string.Empty;
+            CustomMinimumSize = new Vector2(0f, folded.Icon == FoldedReadyIcon.None ? Math.Max(44f, (_words.Text.Count(c => c == '\n') + 1) * 14f + 12f) : 44f);
+            _words.AddThemeFontSizeOverride("font_size", 11);
+            _second.AddThemeFontSizeOverride("font_size", 12);
         }
-        _second.Visible = stacked;
-        _second.Text = _state.SecondLine ?? string.Empty;
+        else
+        {
+            _check.Texture = ChromeIcons.Check;
+            _words.Visible = true;
+            _words.Text = stacked ? _state.Label : text;
+            _words.AddThemeFontSizeOverride("font_size", stacked ? 15 : 16);
+            _second.Visible = stacked;
+            _second.Text = _state.SecondLine ?? string.Empty;
+        }
         _second.AddThemeColorOverride("font_color", ChromeTheme.ToColor(Disabled ? ChromeColors.DisabledText : ChromeColors.MutedText));
         _words.AddThemeColorOverride("font_color", color);
     }

@@ -279,7 +279,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         railColumn.AddChild(_railFoot);
         rail.AddChild(railColumn);
         AddChild(rail);
-        ReadyControl.SetTip(ControlTipKind.Ready);
+        ReadyControl.SetTip(() => ReadyControl.FoldedTip is { } words ? $"{words}. {ControlTips.Text(ControlTipKind.Ready)}" : ControlTips.Text(ControlTipKind.Ready));
         foreach (ConsoleTab tab in Enum.GetValues<ConsoleTab>())
         {
             Button button = ConsoleRail.TabButton(tab, RailWidth);
