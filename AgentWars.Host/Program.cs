@@ -42,6 +42,11 @@ catch (LoadRefusedException exception)
     GameLog.Info("{0}", RunnerOptions.UsageText);
     return 2;
 }
+catch (JoinRefusedException exception)
+{
+    GameLog.Error("{0}", exception.Message);
+    return 1;
+}
 catch (OperationCanceledException exception)
 {
     GameLog.Error(exception, "The match was cancelled");

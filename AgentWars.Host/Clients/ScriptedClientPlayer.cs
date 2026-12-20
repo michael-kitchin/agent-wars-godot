@@ -115,7 +115,7 @@ public static class ScriptedClientPlayer
                 // A line, an offer or a turn that had passed, or an edit that did not fit: not worth stopping for.
                 break;
             case RequestRefused refused:
-                throw new InvalidOperationException($"The host rejected a request: {refused.Reason}.");
+                throw new Runner.JoinRefusedException(string.IsNullOrWhiteSpace(refused.Detail) ? $"The host rejected a request: {refused.Reason}." : $"The host rejected a request: {refused.Detail}");
             case ViewArrived { IsObserving: false } view when view.View.TurnNumber > state.LastPlannedTurn:
                 await PlanAsync(client, state, view.View).ConfigureAwait(false);
                 break;

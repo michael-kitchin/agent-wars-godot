@@ -88,6 +88,10 @@ public sealed class TwoProcessMatchTests
             ChildProcess stranger = ChildProcess.Start("join", "--seat", "2", "--port", port);
             processes.Add(stranger);
             int refused = await stranger.WaitForExitAsync(limit.Token);
+            ChildProcess taken = ChildProcess.StartWith(password, "join", "--seat", "1", "--port", port);
+            processes.Add(taken);
+            Assert.Equal(1, await taken.WaitForExitAsync(limit.Token));
+            Assert.DoesNotContain(taken.Output, line => line.TrimStart().StartsWith("at ", StringComparison.Ordinal) || line.Contains("Exception", StringComparison.Ordinal));
             ChildProcess joiner = ChildProcess.StartWith(password, "join", "--seat", "2", "--port", port);
             processes.Add(joiner);
 
@@ -95,6 +99,8 @@ public sealed class TwoProcessMatchTests
 
             Assert.NotEqual(0, refused);
             Assert.Contains(stranger.Output, line => line.Contains("The password is wrong.", StringComparison.Ordinal));
+            Assert.DoesNotContain(stranger.Output, line => line.TrimStart().StartsWith("at ", StringComparison.Ordinal) || line.Contains("Exception", StringComparison.Ordinal));
+            Assert.Equal(1, refused);
             Assert.All(exitCodes, code => Assert.Equal(0, code));
             Assert.Contains("seat2 finished 10 turns", joiner.Output);
             Assert.DoesNotContain(host.Output.Concat(joiner.Output).Concat(stranger.Output), line => line.Contains("an invented long password", StringComparison.Ordinal));

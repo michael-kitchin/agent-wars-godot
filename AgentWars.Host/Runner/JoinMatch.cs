@@ -50,7 +50,7 @@ internal static class JoinMatch
         if (state.Stage == RemoteStage.Ended)
         {
             // The sentence names no address and nothing that the host sent, so it can be shown as it is.
-            throw new IOException(state.Message);
+            throw new JoinRefusedException(state.Message);
         }
 
         return await LoggedPlayer.PlayAsync(connection, seat, mapId => PackFolders.Load(options, mapId), (mapId, homeSeat) => HomeFor(options, mapId, homeSeat), cancellationToken).ConfigureAwait(false);
