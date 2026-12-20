@@ -8,7 +8,7 @@ Show the seats of a match that several people play, let each player take a seat,
 
 ## Availability
 
-A player sees it after signing in to a host that is still in its lobby, until the match starts or the player leaves. A guest's view is built. The host's own view shows after Host multiplayer on the [title screen](title-screen.md): the same screen, with the host's controls on top. It has the map, the options and the seat kinds to edit and the door to open. Saving and loading a match and the AI commanders' set-up are not in it yet.
+A player sees it after signing in to a host that is still in its lobby, until the match starts or the player leaves. A guest's view is built. The host's own view shows after Host multiplayer on the [title screen](title-screen.md): the same screen, with the host's controls on top. It has the map, the options and the seat kinds to edit and the door to open. Loading a saved match and the AI commanders' set-up are not in it yet.
 
 ## Information Displayed
 
@@ -66,7 +66,7 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 
 ## Known Deviations
 
-- **The host's view is partly built.** Load saved match shows in the host's bar and does nothing yet, and an AI seat has no commander set-up (its model, its key and the stand-in), so every AI seat is a scripted commander. A new lobby always starts with the three seats above on the first installed map, where the new-game screen's own forces, options and commander parts are not reused yet.
+- **The host's view is partly built.** There is no Load saved match button yet, and an AI seat has no commander set-up (its model, its key and the stand-in), so every AI seat is a scripted commander. A new lobby always starts with the three seats above on the first installed map, where the new-game screen's own forces, options and commander parts are not reused yet.
 - **Homes are picked from a drop-down in the seat row,** as on the new-game screen, with the map behind painting each home. A click on the map does not pick one.
 - **The map behind the lobby is loaded a second time for the match.** The match reads its pack again where a solo start reuses the preview.
 - **The options show no "New" mark** that the mockup draws beside the new rows.

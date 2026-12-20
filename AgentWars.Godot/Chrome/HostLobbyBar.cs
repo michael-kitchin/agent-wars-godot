@@ -8,7 +8,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The host player's own controls above the seats of the multiplayer lobby.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the map choice, Open to players with its dialog, and Load saved match, so that <see cref="NetworkLobbyScreen"/> holds nothing that only the host uses. A control shows only when <see cref="LobbyRoleControls"/> allows it for this player.</para>
+/// <para>Purpose: Holds the map choice and Open to players with its dialog, so that <see cref="NetworkLobbyScreen"/> holds nothing that only the host uses. A control shows only when <see cref="LobbyRoleControls"/> allows it for this player.</para>
 /// <para>When to use: Built once by the flow that hosts, and updated after each lobby state.</para>
 /// <para>Expected outcome: Raises its events for each press. It changes nothing by itself.</para>
 /// <para>Exceptions: None.</para>
@@ -21,10 +21,7 @@ internal sealed partial class HostLobbyBar : Node
     /// <summary>Opens the dialog of the door.</summary>
     private readonly Button _door = new() { Name = "OpenToPlayers" };
 
-    /// <summary>Asks for a saved match.</summary>
-    private readonly Button _load = new() { Text = "Load saved match", Name = "LoadSaved" };
-
-    /// <summary>The box that holds the three controls.</summary>
+    /// <summary>The box that holds the controls.</summary>
     private readonly HBoxContainer _line = new() { Name = "HostBar" };
 
     /// <summary>The maps that the drop-down shows now, so that a redraw does not rebuild it for nothing.</summary>
@@ -45,15 +42,6 @@ internal sealed partial class HostLobbyBar : Node
     /// </remarks>
     public event Action<string>? MapPicked;
 
-    /// <summary>Raised when the player asks to load a saved match.</summary>
-    /// <remarks>
-    /// <para>Purpose: The flow opens the file dialog.</para>
-    /// <para>When to use: Subscribe once.</para>
-    /// <para>Expected outcome: Raised once for each press.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public event Action? LoadRequested;
-
     /// <summary>Puts the controls on a lobby screen.</summary>
     /// <remarks>
     /// <para>Purpose: The bar lives in the screen's host slot and the dialog over the screen.</para>
@@ -68,7 +56,6 @@ internal sealed partial class HostLobbyBar : Node
         _line.AddThemeConstantOverride("separation", 8);
         _line.AddChild(_map);
         _line.AddChild(_door);
-        _line.AddChild(_load);
         _line.Visible = false;
         screen.HostSlot.AddChild(_line);
         screen.AddChild(this);
@@ -81,7 +68,6 @@ internal sealed partial class HostLobbyBar : Node
             }
         };
         _door.Pressed += Dialog.Open;
-        _load.Pressed += () => LoadRequested?.Invoke();
     }
 
     /// <summary>Shows what this player may do.</summary>
@@ -98,10 +84,9 @@ internal sealed partial class HostLobbyBar : Node
     public void Update(LobbyRoleControls controls, ImmutableArray<MapSummary> maps, string mapId)
     {
         ArgumentNullException.ThrowIfNull(controls);
-        _line.Visible = controls.CanChangeMap || controls.CanOpenDoor || controls.CanLoad;
+        _line.Visible = controls.CanChangeMap || controls.CanOpenDoor;
         _map.Visible = controls.CanChangeMap;
         _door.Visible = controls.CanOpenDoor;
-        _load.Visible = controls.CanLoad;
         _door.Text = OpenToPlayersModel.OpenLabel + "…";
         if (!_shown.SequenceEqual(maps))
         {
