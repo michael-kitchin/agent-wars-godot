@@ -19,7 +19,12 @@ namespace AgentWars.Godot.Chrome;
 /// <param name="Pick">Picks a home for the seat with this number.</param>
 /// <param name="Release">Releases the seat of an away player.</param>
 /// <param name="Remove">Asks to remove the player of the seat.</param>
-internal sealed record LobbyRowActions(Action<int> Take, Action Leave, Action<int, string> Pick, Action<int> Release, Action<int> Remove);
+/// <param name="Kind">Changes what the seat with this number is, for the host player.</param>
+internal sealed record LobbyRowActions(Action<int> Take, Action Leave, Action<int, string> Pick, Action<int> Release, Action<int> Remove)
+{
+    /// <summary>Changes what a seat is, or null for a guest.</summary>
+    public Action<int, LobbySeatKindInput>? Kind { get; init; }
+}
 
 /// <summary>Builds the lines of the multiplayer lobby.</summary>
 /// <remarks>
@@ -41,7 +46,8 @@ internal static class NetworkLobbyRows
     /// <param name="choices">The homes to pick from, or none.</param>
     /// <param name="currentHome">The ID of the seat's home, or null.</param>
     /// <param name="actions">Where the row's buttons report.</param>
-    public static Control Row(LobbySeatRow row, ImmutableArray<HomeChoice> choices, string? currentHome, LobbyRowActions actions)
+    /// <param name="kinds">The buttons that change what the seat is, for the host player, or none.</param>
+    public static Control Row(LobbySeatRow row, ImmutableArray<HomeChoice> choices, string? currentHome, LobbyRowActions actions, ImmutableArray<SeatKindChoice> kinds = default)
     {
         var line = new HBoxContainer { Name = "Seat" + row.Number, CustomMinimumSize = new Vector2(0f, 32f) };
         line.AddThemeConstantOverride("separation", 8);
@@ -80,7 +86,23 @@ internal static class NetworkLobbyRows
         AddButton(buttons, "Release", row.Controls.CanRelease, () => actions.Release(row.Number));
         AddButton(buttons, "Remove", row.Controls.CanRemove, () => actions.Remove(row.Number));
         line.AddChild(buttons);
-        return line;
+        if (kinds.IsDefaultOrEmpty || actions.Kind is not { } change)
+        {
+            return line;
+        }
+
+        var kindLine = new HBoxContainer { Name = "SeatKinds" + row.Number, Alignment = BoxContainer.AlignmentMode.End };
+        kindLine.AddThemeConstantOverride("separation", 6);
+        foreach (SeatKindChoice choice in kinds)
+        {
+            AddButton(kindLine, choice.Label, true, () => change(row.Number, choice.Becomes));
+        }
+
+        var stack = new VBoxContainer { Name = "SeatBlock" + row.Number };
+        stack.AddThemeConstantOverride("separation", 2);
+        stack.AddChild(line);
+        stack.AddChild(kindLine);
+        return stack;
     }
 
     /// <summary>Builds one line of the options.</summary>
@@ -91,7 +113,8 @@ internal static class NetworkLobbyRows
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="option">The option row.</param>
-    public static Control Option(HostLobbyOptionRow option)
+    /// <param name="cycle">What pressing the value does, or null when the player cannot change it. An editable row shows its value as a button.</param>
+    public static Control Option(HostLobbyOptionRow option, Action<string>? cycle = null)
     {
         var line = new HBoxContainer { Name = "Option" + option.Key };
         line.AddThemeConstantOverride("separation", 8);
@@ -101,6 +124,15 @@ internal static class NetworkLobbyRows
         value.AddThemeFontSizeOverride("font_size", 13);
         value.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         line.AddChild(label);
+        if (option.Editable && cycle is not null)
+        {
+            var button = new Button { Text = option.Value, TooltipText = option.Tip, Name = "Cycle" + option.Key };
+            button.AddThemeFontSizeOverride("font_size", 13);
+            button.Pressed += () => cycle(option.Key);
+            line.AddChild(button);
+            return line;
+        }
+
         line.AddChild(value);
         return line;
     }

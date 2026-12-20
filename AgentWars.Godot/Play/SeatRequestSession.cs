@@ -27,6 +27,9 @@ internal abstract class SeatRequestSession : IMatchSession
     /// <summary>Whether <see cref="Close"/> was called.</summary>
     private int _closed;
 
+    /// <summary>The updates that were handed back to be read again.</summary>
+    private readonly Queue<ClientUpdate> _held = new();
+
     /// <summary>The requests of the player's own and of a battle, which keep their order.</summary>
     private readonly RequestLine _line = new(exception => GameLog.Error(exception, "A request to the match failed"));
 
@@ -51,6 +54,15 @@ internal abstract class SeatRequestSession : IMatchSession
     /// </remarks>
     protected abstract SeatClient? Client { get; }
 
+    /// <summary>The client that lobby requests go through now, or null while there is none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lobby screens send their requests from the thread pool through whichever client the session has.</para>
+    /// <para>When to use: By <see cref="JoinedLobby.Send"/>.</para>
+    /// <para>Expected outcome: The same client as the session's own requests use.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatClient? ActiveClient => Client;
+
     /// <summary>Whether <see cref="Close"/> has been called.</summary>
     /// <remarks>
     /// <para>Purpose: A request after the close is dropped.</para>
@@ -62,6 +74,32 @@ internal abstract class SeatRequestSession : IMatchSession
 
     /// <inheritdoc />
     public abstract bool TryRead(out ClientUpdate? update);
+
+    /// <summary>Gives updates back to be read again, before anything newer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lobby reads updates that only the match screen uses, and hands them back when the match starts.</para>
+    /// <para>When to use: When the map of a starting match begins to load.</para>
+    /// <para>Expected outcome: A derived session's <see cref="TryRead"/> gives these first, through <see cref="TryReadHeld"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="updates">The updates, in the order they came.</param>
+    public void PushBack(IEnumerable<ClientUpdate> updates)
+    {
+        foreach (ClientUpdate update in updates)
+        {
+            _held.Enqueue(update);
+        }
+    }
+
+    /// <summary>Takes the next update that was handed back.</summary>
+    /// <remarks>
+    /// <para>Purpose: One queue for every session.</para>
+    /// <para>When to use: First in a derived <see cref="TryRead"/>.</para>
+    /// <para>Expected outcome: True with the oldest handed-back update, false when there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">The update.</param>
+    protected bool TryReadHeld(out ClientUpdate? update) => _held.TryDequeue(out update);
 
     /// <inheritdoc />
     public void ChangeOptions(MatchOptionsDraft draft, bool rules, bool talk) => Send(async client =>

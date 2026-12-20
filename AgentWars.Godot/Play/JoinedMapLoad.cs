@@ -37,7 +37,7 @@ internal sealed class JoinedMapLoad
     /// <param name="options">The launch options with the map's ID.</param>
     /// <param name="session">The joined session.</param>
     /// <param name="gate">The gate for engine calls.</param>
-    public void Begin(string packs, MapLaunchOptions options, JoinedMatchSession session, EngineGate gate) =>
+    public void Begin(string packs, MapLaunchOptions options, SeatRequestSession session, EngineGate gate) =>
         _load.Begin("Reading the map data", (token, step) => Task.FromResult(Load(packs, options, session, gate, step, token)));
 
     /// <summary>Copies the step to the loading screen and takes the result when it is there.</summary>
@@ -77,7 +77,7 @@ internal sealed class JoinedMapLoad
     /// <param name="gate">The gate for engine calls.</param>
     /// <param name="step">Reports the step.</param>
     /// <param name="token">Cancels the load.</param>
-    private static Started Load(string packs, MapLaunchOptions options, JoinedMatchSession session, EngineGate gate, Action<string> step, CancellationToken token)
+    private static Started Load(string packs, MapLaunchOptions options, SeatRequestSession session, EngineGate gate, Action<string> step, CancellationToken token)
     {
         try
         {

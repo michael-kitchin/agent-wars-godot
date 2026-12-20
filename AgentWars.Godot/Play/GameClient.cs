@@ -170,7 +170,7 @@ public sealed partial class GameClient : Node
                 _recordings.Open(path, RecordingSetupNow());
             }
         };
-        _title = new TitleScreen { Name = "Title", Entries = TitleModel.EntriesFor(false, true) };
+        _title = new TitleScreen { Name = "Title", Entries = TitleModel.EntriesFor(true, true) };
         _overMatch = new NewGameOverMatch(_lobby, _lobbyRoot, () => _chosen);
         _lobby.CloseRequested += () => _overMatch.Close();
         _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
@@ -216,6 +216,7 @@ public sealed partial class GameClient : Node
             _packs = PackFolderLocator.Find(starts);
             _preview.Packs = _packs;
             _join.Packs = _packs;
+            _join.ThisComputerOnly = _options.Network.ThisComputerOnly;
             string packs = _packs;
             _reading = Task.Run(() => InstalledMaps.Read(packs));
         }
@@ -298,6 +299,12 @@ public sealed partial class GameClient : Node
         if (_options.Network.Join is not null)
         {
             _join.StartFromOptions(_options.Network);
+            return;
+        }
+
+        if (_options.Network.Host && _options.Load is null)
+        {
+            _title.Visible = !_join.OpenHosted();
             return;
         }
 

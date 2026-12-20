@@ -56,6 +56,24 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
     /// <summary>The newest lobby state, or null.</summary>
     private LobbyStateUpdate? _state;
 
+    /// <summary>Raised after the lobby is drawn, with what the host's own controls need.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's controls follow the lobby's flags and read its settings, without a second reader of the updates.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Raised after each draw with the view, the input it was made from and the ID of the lobby's map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<HostLobbyView, LobbyInput, string>? Shown;
+
+    /// <summary>Raised when the host asks the player to confirm a change before it is made.</summary>
+    /// <remarks>
+    /// <para>Purpose: Changing a seat that a player holds, or the map when seats would change, needs a yes first.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Raised with the host's sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<string>? ConfirmationNeeded;
+
     /// <summary>The ID of the map that the match needs.</summary>
     /// <remarks>
     /// <para>Purpose: Read after <see cref="Read"/> returned <see cref="LobbyReading.MapNeeded"/>.</para>
@@ -74,7 +92,7 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
     /// </remarks>
     /// <param name="session">The joined session.</param>
     /// <param name="playerName">The name that was signed in with.</param>
-    public LobbyReading Read(JoinedMatchSession session, string playerName)
+    public LobbyReading Read(SeatRequestSession session, string playerName)
     {
         ArgumentNullException.ThrowIfNull(session);
         bool changed = false;
@@ -95,6 +113,9 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
                     _chat.AddRange(chat.Lines);
                     _chat.RemoveRange(0, Math.Max(0, _chat.Count - HostLobbyModel.MaxChatLines));
                     changed = true;
+                    break;
+                case RequestRefused { Reason: RejectionReason.NeedsConfirmation } needs:
+                    ConfirmationNeeded?.Invoke(needs.Detail);
                     break;
                 case RequestRefused refused:
                     screen.ShowNotice(refused.Detail);
@@ -152,7 +173,7 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="session">The session.</param>
-    public void HandBack(JoinedMatchSession session)
+    public void HandBack(SeatRequestSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         session.PushBack(_held);
@@ -207,6 +228,7 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
         HostLobbyView view = HostLobbyModel.Of(input);
         screen.Visible = true;
         screen.Show(view, input, map?.Homes ?? []);
+        Shown?.Invoke(view, input, state.MapId);
         if (LobbyPreviewRows.For(installed, state.MapId, input.Seats) is { } model)
         {
             preview.Use(model);
@@ -226,9 +248,9 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
     /// </remarks>
     /// <param name="session">The session whose client sends.</param>
     /// <param name="send">The request.</param>
-    public static void Send(JoinedMatchSession? session, Func<SeatClient, Task> send)
+    public static void Send(SeatRequestSession? session, Func<SeatClient, Task> send)
     {
-        if (session?.Connection.Client is not { } client)
+        if (session?.ActiveClient is not { } client)
         {
             return;
         }

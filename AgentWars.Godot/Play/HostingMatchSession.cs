@@ -1,3 +1,4 @@
+using AgentWars.Core.Logging;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Hosting;
 
@@ -17,6 +18,9 @@ internal sealed class HostingMatchSession : SeatRequestSession
 
     /// <summary>The client of the host player's own seat.</summary>
     private readonly SeatClient _client;
+
+    /// <summary>The wait for the lobby's start, which builds the match when it comes.</summary>
+    private Task _starter = Task.CompletedTask;
 
     /// <summary>Joins a hosted game and the client that plays in it.</summary>
     /// <remarks>
@@ -38,6 +42,15 @@ internal sealed class HostingMatchSession : SeatRequestSession
     /// <inheritdoc />
     public override ICommanderControls? Commanders { get; }
 
+    /// <summary>The hosted game, for the door's controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lobby's Open to players opens and closes the listener of this game.</para>
+    /// <para>When to use: By the host's lobby controls.</para>
+    /// <para>Expected outcome: The game that closing this session closes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HostedGame Game => _game;
+
     /// <inheritdoc />
     protected override SeatClient? Client => _client;
 
@@ -54,16 +67,48 @@ internal sealed class HostingMatchSession : SeatRequestSession
     public static async Task<HostingMatchSession> AttachAsync(HostedGame game, ICommanderControls? commanders, CancellationToken cancellationToken)
     {
         var client = new SeatClient(await game.AttachLocalAsync(cancellationToken).ConfigureAwait(false));
-        return new HostingMatchSession(game, client, commanders);
+        var session = new HostingMatchSession(game, client, commanders);
+        session._starter = session.WaitForStartAsync();
+        return session;
+    }
+
+    /// <summary>Builds the match each time the lobby is started, until one is built.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lobby only records a start. The game builds the match when something waits for it, as a dedicated host does. A start that could not be built returns to the lobby, so the wait goes on.</para>
+    /// <para>When to use: Once, from <see cref="AttachAsync"/>.</para>
+    /// <para>Expected outcome: Ends when a match was built or the game closes, which cancels the wait.</para>
+    /// <para>Exceptions: None thrown. A close ends it quietly, and any other fault is logged by its type.</para>
+    /// </remarks>
+    private async Task WaitForStartAsync()
+    {
+        try
+        {
+            await Task.Yield();
+            HostedRun? run;
+            do
+            {
+                run = await _game.StartMatchAsync().ConfigureAwait(false);
+            }
+            while (run is null);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
+        {
+            // The session closed while the lobby was open.
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            GameLog.Info("The wait for the lobby's start ended with a fault ({0})", exception.GetType().Name);
+        }
     }
 
     /// <inheritdoc />
-    public override bool TryRead(out ClientUpdate? update) => _client.TryRead(out update);
+    public override bool TryRead(out ClientUpdate? update) => TryReadHeld(out update) || _client.TryRead(out update);
 
     /// <inheritdoc />
     protected override async Task CloseAsync()
     {
         await _client.DisposeAsync().ConfigureAwait(false);
         await _game.CloseAsync().ConfigureAwait(false);
+        await _starter.ConfigureAwait(false);
     }
 }

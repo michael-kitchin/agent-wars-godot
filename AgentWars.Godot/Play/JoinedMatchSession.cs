@@ -19,27 +19,8 @@ internal sealed class JoinedMatchSession(RemoteConnection connection) : SeatRequ
     /// <summary>Whether the end of the connection has been given as an update.</summary>
     private bool _endReported;
 
-    /// <summary>The updates that the join screens read before the match screen existed, which are given again first.</summary>
-    private readonly Queue<ClientUpdate> _held = new();
-
     /// <summary>The connection that this session plays through, so that the join screens can send their lobby requests.</summary>
     public RemoteConnection Connection => connection;
-
-    /// <summary>Gives updates back, to be read again before anything newer.</summary>
-    /// <remarks>
-    /// <para>Purpose: A player who comes back to a running match reads the first view on the join screens, which need its map, and the match screen must see that view too.</para>
-    /// <para>When to use: Once, before the match screen starts reading.</para>
-    /// <para>Expected outcome: <see cref="TryRead"/> gives these updates first, in the order given.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="updates">The updates that were read, oldest first.</param>
-    public void PushBack(IEnumerable<ClientUpdate> updates)
-    {
-        foreach (ClientUpdate update in updates)
-        {
-            _held.Enqueue(update);
-        }
-    }
 
     /// <inheritdoc />
     public override ICommanderControls? Commanders => null;
@@ -53,7 +34,7 @@ internal sealed class JoinedMatchSession(RemoteConnection connection) : SeatRequ
     /// <inheritdoc />
     public override bool TryRead(out ClientUpdate? update)
     {
-        if (_held.TryDequeue(out update))
+        if (TryReadHeld(out update))
         {
             return true;
         }

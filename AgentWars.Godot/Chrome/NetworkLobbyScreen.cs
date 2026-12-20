@@ -167,6 +167,33 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// </remarks>
     public event Action? LeaveRequested;
 
+    /// <summary>Raised when the host player changes what a seat is.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opening, closing and giving a seat to an AI commander are requests to the host.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Raised with the seat's number and the kind it becomes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<int, LobbySeatKindInput>? SeatKindChosen;
+
+    /// <summary>Raised when the host player presses the value of an option row.</summary>
+    /// <remarks>
+    /// <para>Purpose: The row steps to its next choice, which <see cref="HostOptionCycle"/> works out.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Raised with the row's key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<string>? OptionPressed;
+
+    /// <summary>The box above the seats where the host's own controls go.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's controls are built by a class of their own and placed here, so this screen holds no host-only widget.</para>
+    /// <para>When to use: By <see cref="HostLobbyBar"/>.</para>
+    /// <para>Expected outcome: An empty box that shows only when something is in it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public VBoxContainer HostSlot { get; } = new() { Name = "HostSlot" };
+
     /// <summary>Builds the screen.</summary>
     /// <remarks>
     /// <para>Purpose: Draws the ground, the top bar and the panel with its fixed parts.</para>
@@ -203,6 +230,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         _role.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         top.AddChild(_role);
         top.AddChild(_statusLine);
+        top.AddChild(HostSlot);
         top.AddChild(_seatsHeader);
         _seats.AddThemeConstantOverride("separation", 4);
         top.AddChild(_seats);
@@ -259,6 +287,21 @@ internal sealed partial class NetworkLobbyScreen : Control
         ApplyGround();
     }
 
+    /// <summary>Asks the player a question before a change that the host wants confirmed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host answers a change that would remove a player with a sentence, and the player says yes or no here.</para>
+    /// <para>When to use: When the host asks for confirmation.</para>
+    /// <para>Expected outcome: The dialog opens, and <paramref name="then"/> runs only on yes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sentence">The host's sentence.</param>
+    /// <param name="then">What a yes does.</param>
+    public void Confirm(string sentence, Action then)
+    {
+        _confirmed = then;
+        _confirm.Ask("Change this seat?", sentence, "Change it");
+    }
+
     /// <summary>Shows a lobby.</summary>
     /// <remarks>
     /// <para>Purpose: Redraws the rows, the options, the notes, the chat and the buttons from the model's view.</para>
@@ -282,13 +325,18 @@ internal sealed partial class NetworkLobbyScreen : Control
             () => LeaveSeatRequested?.Invoke(),
             (seat, home) => HomePicked?.Invoke(seat, home),
             seat => Ask(RemovePlayerText.Release(view.Rows.First(row => row.Number == seat).Player), () => ReleaseConfirmed?.Invoke(seat)),
-            seat => Ask(RemovePlayerText.Remove(view.Rows.First(row => row.Number == seat).Player, false), () => RemoveConfirmed?.Invoke(seat)));
+            seat => Ask(RemovePlayerText.Remove(view.Rows.First(row => row.Number == seat).Player, false), () => RemoveConfirmed?.Invoke(seat)))
+        {
+            Kind = (seat, kind) => SeatKindChosen?.Invoke(seat, kind),
+        };
         LobbySeatRow? mine = null;
         foreach (LobbySeatRow row in view.Rows)
         {
             ImmutableArray<HomeChoice> choices = row.Controls.CanPickHome ? LobbyHomeChoices.For(input, view, row.Number, homes) : [];
             string? home = input.Seats.FirstOrDefault(seat => seat.Number == row.Number)?.HomeId;
-            _seats.AddChild(NetworkLobbyRows.Row(row, choices, home, actions));
+            LobbySeatKindInput? kind = input.Seats.FirstOrDefault(seat => seat.Number == row.Number)?.Kind;
+            ImmutableArray<SeatKindChoice> kinds = row.Controls.CanChangeKind && kind is { } now ? HostSeatKindChoices.For(now, input.Loaded) : [];
+            _seats.AddChild(NetworkLobbyRows.Row(row, choices, home, actions, kinds));
             mine = row.Controls.CanRename ? row : mine;
         }
 
@@ -301,7 +349,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         Clear(_options);
         foreach (HostLobbyOptionRow option in view.Options)
         {
-            _options.AddChild(NetworkLobbyRows.Option(option));
+            _options.AddChild(NetworkLobbyRows.Option(option, key => OptionPressed?.Invoke(key)));
         }
 
         Clear(_notes);
