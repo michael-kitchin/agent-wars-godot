@@ -20,7 +20,7 @@ Every text comes from `JoinModel` and `RecentGameRows` in `AgentWars.Presentatio
 - Password, shown as dots, up to 64 characters. The field says "Password, if the host set one".
 - The note "The host's machine runs the game and every AI seat. Joining needs no OpenRouter key."
 - The connection warning, one sentence of `AgentWars.Host` (`ConnectionWarning.Text`) that the client hands to the model as a string. It says what the encryption does and does not do.
-- A status line: "Connecting…", "Signing in…", "Reconnecting, attempt {n}", or the host's sentence for a refusal, in the error color. Fields keep their values after a refusal.
+- A status line: "Connecting…", "Signing in…", or the host's sentence for a refusal, in the error color. Fields keep their values after a refusal.
 - Join lobby, enabled when the address is valid and the password is not too long. Cancel shows while an attempt runs.
 - Recent games, newest first, up to eight: the address, "As {name} · {when}", and Rejoin when a token is kept for the host, or Join when not. A small cross removes an entry.
 
@@ -35,7 +35,7 @@ Every text comes from `JoinModel` and `RecentGameRows` in `AgentWars.Presentatio
 
 ## States
 
-Editing, connecting, signing in, reconnecting and refused. Only editing lets the fields change.
+Editing, connecting and signing in. Only editing lets the fields change. A refusal goes back to editing with its sentence. A player who is in a lobby or a match and loses the connection sees the attempts to come back there, and not on this screen.
 
 ## Invariants
 
@@ -61,7 +61,9 @@ The whole screen is for several humans. Names may repeat among players, so the s
 ## Known Deviations
 
 - **The reference has no join screen.** The mockups decide its look, with the look of the new-game screen's panel.
-- **Recent games are listed here, and not on the title screen** as the front-screen mockup shows. The title screen stays as short as it is today, and Rejoin is one click away.
+- **The form is a screen of its own.** Board 1 draws it beside the title's menu. Here it opens from Join multiplayer, so the title screen stays short.
+- **Recent games are listed here,** and board 1 shows them on the title screen. A row shows the address, the player's name and when it was played. The board's row names the game, the map and the turn, which the client does not keep about a host.
+- **The password field, the connection warning and the cross that removes an entry** are not on board 1.
 - **No Copy of the address, no scan for hosts and no join code.** The first release joins by address only.
 - **The status says "Connecting…" while the password is stretched,** because the connection does not tell the two apart. "Signing in…" shows once the host has answered.
 

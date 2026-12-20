@@ -1,6 +1,6 @@
 # New Game Dialog
 
-The screen where this client sets up and starts its own match. Its layout is the reference's setup panel. Board 2 of the mockups decides only the parts for several humans, which come with the multiplayer milestone.
+The screen where this client sets up and starts its own match. Its layout is the reference's setup panel. A match with several humans is set up in the [multiplayer lobby](network-lobby.md), which uses parts of this screen.
 
 ## Purpose
 
@@ -76,7 +76,7 @@ None.
 
 ## Several Humans
 
-The lobby for several humans, with invitations, ports, seats for other players and options, comes with the multiplayer milestone. Until then the rows are the human, then AI commanders.
+The rows here are the one human, then AI commanders. The [multiplayer lobby](network-lobby.md) has the invitation, the port, the seats for other players and the options for several humans, and it reuses this screen's forces row, Game Options panel and commander popover.
 
 ## Related Documents
 
@@ -98,7 +98,6 @@ The lobby for several humans, with invitations, ports, seats for other players a
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
 - "Watch a recording…" is new, because the reference replays only the match that is loaded. The title screen has the same button ([title-screen.md](title-screen.md)).
-- The lobby's invitation and chat parts of board 2 are left out until the multiplayer milestone.
 
 ### Differences in the Choices
 
@@ -112,15 +111,20 @@ The lobby for several humans, with invitations, ports, seats for other players a
 - **A flag in place of the dot.** The reference marks each standings row with an 8 px dot in the seat's color. Here the row has the seat's numbered flag, as the style guide puts one beside every seat name ([../ui-style-guide.md](../ui-style-guide.md)), and the knockout line names its side with a flag too.
 - **Failed consultations count once.** The commanders' status board counts a consultation when its seat turns Ready, so a failure that cost nothing still counts. The reference counts a failure only when it cost money ([../hybrid-ai.md](../hybrid-ai.md), Known Deviations).
 
+### After a Match Between Computers
+
+- **A strip below the result.** The host player gets a New match button ("Everyone is still connected. New match opens the lobby again with the same seats and options."). A guest reads "Waiting for the host to open the lobby of the next match" until the host opens it or the connection ends.
+- **The panel holds only the result while the strip shows,** where the reference's always has its setup below. There is no Map, Sides or Forces section and no New game button, because New game would leave the match and end it for every other player. When a guest loses the connection for good, the strip says why and what to do ([match-banners.md](match-banners.md), Connection Ends), and the whole panel comes back, so New game starts a solo match.
+- **No results page of its own.** Board 06 draws one, with Watch the replay, Save recording, Rematch in the lobby and Main menu, a chart of city hexes, a note that fog is lifted, and the turn from which an AI played a person's seat. The port keeps the reference's result panel and adds the strip. The charts dialog has the chart, and the replay and the recording of the port's own matches are not built yet.
+- **A joined client's result lines** come from the host's `commanderStatus`, which gives the model, state, planning time and cost of each AI seat. No trial with a model-led side on a joined client was run yet.
+
 ### Not Built Yet
 
-- **A joined client's result lines come from the host's `commanderStatus`.** The client reads the model, state, planning time and cost of each AI seat from it, and a unit test builds the results from such cards. No trial with a model-led side on a joined client was run yet.
-- **A match between computers adds a strip below the result.** The host player gets a New match button ("Everyone is still connected. New match opens the lobby again with the same seats and options."), and a guest reads "Waiting for the host to open the lobby of the next match", until the host opens the lobby or the connection ends. Board 06 draws Watch the replay, Save recording, Rematch in the lobby and Main menu under a results page of its own; this port keeps the reference's result panel and adds the one strip, so the replay and the recording stay on the game menu. While the strip shows, the panel holds only the result, with no Map, Sides or Forces section and no New game button, because New game would leave the match and end it for every other player. When no strip is on offer, such as a guest whose connection ended, the whole panel comes back, and so it does after a solo match. Known deviation: the reference's panel always has its setup below the result.
 - **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
 - **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
 - **The preview does not follow the starting month,** because it draws no weather yet.
 
-- **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them yet: the console sets them with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.
+- **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them, because they concern several humans: the multiplayer lobby sets them, the console does with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.
 
 ## Open Questions
 

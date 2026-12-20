@@ -8,7 +8,7 @@ Name the modes this client has, what starts and ends each one, and what planning
 
 ## Availability
 
-These modes are built: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe, Battle (for an observer, and for a player who fights it), the Tactical Battles list that a battle offer opens, the annihilation result of a battle, and Match over. The replay of an Electron recording is a screen of its own, described below. Join and a battle that a player watches without fighting arrive with later milestones.
+Every mode of the full table is built: Lobby, Join, Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe, Battle (for an observer, for a player who fights it, and for a player who watches one between others), the Tactical Battles list that a battle offer opens, the annihilation result of a battle, and Match over. The lobby and the join screen of a match between computers have documents of their own ([network-lobby.md](network-lobby.md), [join-screen.md](join-screen.md)), and the sections below describe the rest. The replay of an Electron recording is a screen of its own, described below.
 
 ## Information Displayed
 
@@ -28,7 +28,7 @@ While a commander is thinking, Ready is disabled and reads "AI: {mm:ss} (x{n})",
 
 ### Waiting
 
-Ready was pressed. The button reads Un-ready, with "Waiting on {n}" below it, where n counts every seat still in the match that isn't ready, or "AI: {mm:ss} (x{n})" when only AI seats are left. In a match with more than one human, the first state reads "{ready} of {humans} ready". The map is usable. Orders and selection are frozen. Un-ready takes Ready back and returns to Strategic planning, with the drafts as they were.
+Ready was pressed. The button reads Un-ready, with "Waiting on {n}" below it, where n counts every seat still in the match that isn't ready, or "AI: {mm:ss} (x{n})" when only AI seats are left. In a match with more than one human, Ready reads "{ready} of {humans} ready" before it is pressed, where a person who is away and an empty seat do not count. The map is usable. Orders and selection are frozen. Un-ready takes Ready back and returns to Strategic planning, with the drafts as they were.
 
 ### Resolving
 
@@ -73,7 +73,7 @@ Each beat plays back with its dice when it arrives. Ready starts the next beat, 
 
 A battle whose scene cannot be loaded or shown says "The battle could not be shown." and is left, so that the match goes on.
 
-The world map's views, the turn's report and toast, and the result of the match that arrive during a battle are held, and shown in order when it closes. An observer who views as a side that cannot see the battle's hex is switched to "All sides, no fog" while the battle shows, and goes back to that side when it closes. A side that sees the hex keeps its own fog. A seat that plays sees only the battle it fights, and its view never switches.
+The world map's views, the turn's report and toast, and the result of the match that arrive during a battle are held, and shown in order when it closes. An observer who views as a side that cannot see the battle's hex is switched to "All sides, no fog" while the battle shows, and goes back to that side when it closes. A side that sees the hex keeps its own fog. A seat that plays sees the battle it fights, or one that it chose to watch from a banner ([tactical-battle-controls.md](tactical-battle-controls.md), Several Humans), and its view never switches.
 
 ### Replay of a Recording
 
@@ -177,7 +177,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the result screen** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
 - **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
-- **Not built yet.** The replay of the port's own matches with G4.3, the screens for saving and loading. Watching another player's battle and Join are built.
+- **Not built yet.** The replay of the port's own matches, and the screens for saving and loading in a match. Both come with G4.3.
 - **An observer's view turns to every side during a battle** when the side it views as cannot see the battle's hex, by the user's decision. The reference's battles have no fog, and a side that does not see the hex would otherwise watch an empty battle.
 - **The turn plays before a battle from the list opens.** The reference opens the battle at once and plays the turn's world-map resolution afterwards. The port plays the turn on the world map first, by the user's decision of December 17, 2026. A battle from a marker opens at once here too.
 - **The Ready after a battle waits for AI planning,** by the user's decision that Ready is always pressed. The reference presses it at once. The host here lets AI sides plan only after the battle, so the press waits for the button to unlock and says so in a toast.

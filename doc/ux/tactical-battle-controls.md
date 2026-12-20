@@ -58,7 +58,7 @@ The client shows a battle to an observer of a match with AI-only battles on ([ne
 
 - Exit Battle is never shown together with the result window.
 - Exit Battle never has more than one request open.
-- A battle between a player and an AI side, or Neutral, ends only when a side is wiped out or the player leaves. The beat limit and the rule of three beats with no fighting end battles between AI sides, as in the reference, and battles between two humans. The host logs its beat limit for every match, also where no battle can use it.
+- A battle between a player and an AI side, or Neutral, ends only when a side is wiped out or the player leaves. The beat limit and the rule of three beats with no fighting end battles between AI sides, as in the reference. A battle between two humans has a beat limit of its own and no rule about quiet beats. The host logs its beat limit for every match, also where no battle can use it.
 - Ok never presses Ready. The game presses it, once, after a battle that the player fought.
 - The result window closes itself only as a timed notice with the checkbox on.
 
@@ -68,7 +68,16 @@ These controls exist only in a battle. During a world-map playback they are hidd
 
 ## Several Humans
 
-Battles of AI commanders are seen only by an observer, and the observer's client answers every offer at once, so no other seat waits for it ([../multiplayer-v1.md](../multiplayer-v1.md)). In a match that started in this client, a player sees only the battle the player fights. A seat that is not a party shows as waiting, and a seat in a network match that sees the hex of a battle between others gets the banner of [match-banners.md](match-banners.md) with a Watch button. Its updates are held until Watch is pressed, so the battle never opens by itself over the watcher's own planning. The watcher's header carries a "Watching" tag whose tip says that nothing here can be changed, the beats left show, Ready is disabled and reads "Watching", and the exit reads "World map (view only)". That exit and Escape only close the view on this client and send nothing, so the battle goes on for its parties. The view closes by itself when the battle ends or the seat loses sight of the hex. A seat that does not see the hex gets the banner without Watch. A battle between two humans counts its beats against the human beat limit, with no quiet-beat rule. When the beat clock runs out the host asks the party for its draft (`sendNow`) and the client answers with `timedBeatReady`; a draft the host cannot keep is dropped with a toast.
+Battles of AI commanders are seen only by an observer, and the observer's client answers every offer at once, so no other seat waits for it ([../multiplayer-v1.md](../multiplayer-v1.md)). In a solo match a player sees only the battle the player fights. In a match between computers, a seat that is not a party shows as waiting.
+
+**Watching.** A seat that sees the hex of a battle between others gets the banner of [match-banners.md](match-banners.md) with a Watch button. A seat that does not see the hex gets the banner without it.
+
+- The battle's updates are held until Watch is pressed, so it never opens by itself over the watcher's own planning.
+- The watcher's header carries a "Watching" tag whose tip says that nothing here can be changed. The beats left show, Ready is disabled and reads "Watching", and the exit reads "World map (view only)".
+- That exit and Escape only close the view on this client and send nothing, so the battle goes on for its parties.
+- The view closes by itself when the battle ends or the seat loses sight of the hex.
+
+**The beat clock.** When it runs out, the host asks the party for its draft (`sendNow`) and the client answers with `timedBeatReady`. A draft the host cannot keep is dropped with a toast.
 
 **A loaded match** can be in a battle while a person plays ([../save-files.md](../save-files.md), A Battle After a Handover). A player who sees the hex but does not fight has Ready and Exit Battle disabled (`BattleViewer.Watches`), and the beats play by themselves. A player who is a party plays the battle on from the saved beat, with every order. When a seat is handed over within a beat, the host takes the beat's plans back, and Ready and Exit Battle work again (`BattleViewer.ChangedHands`).
 
@@ -86,6 +95,7 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 - **The end summary has no counterpart in the reference.** The port counts the sub-units lost and destroyed on the client, shows the count in the result dialog and files it in Reports, by the user's decision. The host records none of it.
 - **The result waits until the last beat has played.** The reference shows it at once. The user decided this on December 17, 2026.
 - **A watcher has a tag and a tip, not the board's "Watching this battle" side panel.** The note that a watcher sees only its own sight and can give no order is the tag's tip only. A paused battle has no screen of its own: the strip at the top of the map, which stays visible inside a battle, says that the battle is paused and whom it waits for ([match-banners.md](match-banners.md)).
+- **Parts of board 04 that are left out:** the "Live battle, both sides human" notice, the "Battles this turn" list, the battle's own chat in the console, the battle states on the seat chips, and the sentence "{name} is ready. Waiting on you." The chat panel is the same inside a battle.
 - **A message that the player writes during a battle** goes out when the turn resolves and has no mark ([chat-panel.md](chat-panel.md)). The reference sends it with the beat.
 - **A boarding is sent only as a cargo edit,** never with a beat's orders, because a boarding refused after fire leaves side effects in the host, a bug kept from the reference.
 - **The tip of a battle's cell leaves out** what [hex-tooltips.md](hex-tooltips.md) lists.

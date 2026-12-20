@@ -37,10 +37,10 @@ Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…
 
 - A click on the button opens the menu, and a second click closes it. A press anywhere else closes it.
 - New game… opens the [new-game panel](new-game-dialog.md) over the running match, without a question. The match goes on. Starting a game from the panel asks.
-- Leave match ends the match and opens the new-game screen, with its choices kept. While a match runs it first asks "Leave this match?" with the sentence "The match ends and cannot be opened again in this version." and the buttons "Leave match" and "Cancel". A match that is over leaves without a question. In a match between computers the sentence follows the role (`LeaveMatchText`): a guest is told that its seat is kept for it, and a host with other players is told that the match ends for everyone and is saved.
+- Leave match ends the match and opens the new-game screen, with its choices kept. A match between computers leads to the [title screen](title-screen.md) instead. While a match runs it first asks "Leave this match?" with the sentence "The match ends and cannot be opened again in this version." and the buttons "Leave match" and "Cancel". A match that is over leaves without a question. In a match between computers the sentence follows the role (`LeaveMatchText`): a guest is told that its seat is kept for it, and a host with other players is told that the match ends for everyone and is saved.
 - Quit closes the program. While a match runs it asks "Quit Agent Wars?" with the same sentence and the buttons "Quit" and "Cancel". The program ends once the match file is complete, which takes a moment at most and never more than ten seconds. The window shows "Saving the match…" until then.
 - New game… is disabled while the panel is open, and its tip then reads "The new-game screen is already open."
-- New game… is also disabled in a match between computers, for the host and for a guest, and its tip then reads "Leave the match first. A new game here would end this match for the other players." Leave match asks its own question there.
+- New game… is also disabled for a guest, and for a host while somebody else holds a seat, and its tip then reads "Leave the match first. A new game here would end this match for the other players." Leave match asks its own question there.
 - Offer tactical battles flips on a click and is kept in the settings file for the next run. It is ticked at first. With the tick off, Ready skips the Fight or Ignore list and resolves every melee as Ignore does. The battle markers show either way ([tactical-battles-list.md](tactical-battles-list.md), [tactical-entry-markers.md](tactical-entry-markers.md)).
 - For an observer, and in a match without battles for humans, such as one started with `battles=off`, Offer tactical battles is disabled, and its tip is that of an entry that is not available.
 - A disabled entry shows its tip and does nothing.
@@ -66,7 +66,7 @@ The menu is the same during a battle. Leave match and the others act on the whol
 
 ## Several Humans
 
-Leave match leaves for this client only. The question's sentence will change with the multiplayer milestone, where leaving keeps the seat for a rejoin ([../ux-specification.md](../ux-specification.md), Console Panels).
+Leave match leaves for this client only when the player is a guest, and the seat is kept for a rejoin. When the host player leaves, the match ends for everyone. Offer tactical battles is this seat's own choice, within the match's option for battles.
 
 ## Related Documents
 
@@ -77,6 +77,8 @@ Leave match leaves for this client only. The question's sentence will change wit
 
 ## Known Deviations
 
+- **No "New match" and no "End match for everyone" entry,** which board 13 draws. New match is in the strip below the result ([new-game-dialog.md](new-game-dialog.md)), and the host player's Leave match ends the match for everyone after its question.
+- **A host with nobody else in the match can open New game…** over it, as in solo play, also while the door is open.
 - **Leave match is new.** The reference has no such entry, because its matches can be loaded again. It goes to the new-game screen with its choices kept, not to the title screen, because the reference has no title screen and starts every match from its new-game screen.
 - **New game… stays enabled while a turn resolves.** The reference disables it while its Ready request runs, with the tip "New game is available again once this turn or beat finishes resolving.", because its window waits for the resolution. Here the host resolves on its own, and the new-game screen opens over the match without touching it.
 - **The questions are new.** The reference asks nothing at Start over a match, Leave or Quit, because its matches can be loaded again. A match in this version can be opened again only with the launch option `load=`, until the screens for loading (G4.3) exist. The questions do not mention the option, because no menu offers it.

@@ -67,6 +67,7 @@ The host offers one human at a time in seat order. A seat that has no offer open
 
 ## Known Deviations
 
+- **No sentence about who waits.** Board 07's dialog says that the other players wait while this one fights and can watch. Here they read it in their own banner.
 - **The list is drawn with the client's own dialog parts.** The reference loads each hex's tooltip into its second column. The port shows the hex's code only. The panel also stands in the middle of the window and not of the visible map. In a long list the world-map lines scroll together with the rows, where the reference scrolls only the table.
 - **An observer never sees the list.** The reference opens it for an observer whose checkbox is off, with the one chosen hex picked. Here the observer's client answers with that hex at once, because the host offers only that one and the choice of a mode already asked for it.
 - **The turn plays on the world map before the battle opens,** where the reference opens it at once ([modes-and-transitions.md](modes-and-transitions.md)).

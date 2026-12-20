@@ -72,7 +72,7 @@ On the world map Ready ends the turn. In a battle it readies the next beat, as a
 
 ## Several Humans
 
-"{ready} of {humans} ready" counts the human seats that pressed Ready. "Waiting on {n}" counts every seat still in the match that isn't ready, human or AI. The Ready of another seat is never shown as a draft, only as a count.
+"{ready} of {humans} ready" counts the human seats that pressed Ready, out of those whose player is present. A person who is away and an empty seat do not count. "Waiting on {n}" counts every seat still in the match that isn't ready, human or AI. The Ready of another seat is never shown as a draft, only as a count.
 
 ## Related Documents
 

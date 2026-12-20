@@ -94,7 +94,7 @@ The rules that change because a match may have several humans are in [multiplaye
 - **A rehire of a unit that is secretly aboard a ship.** It is accepted and then refunded in full, because a seat cannot see who is aboard and a refusal must not say more than the view. The reference refuses it.
 - **Damage under fog.** A seat knows the current city, airport and seaport counts of every hex it has explored or controls, even out of sight, and otherwise the map's printed counts. The user accepted this too (December 12, 2026). Ship routes are planned on the counts the seat knows, while the reference plans on the true ones.
 - **What a combat report leaves out.** A report names all of a seat's own losses and the side that caused them, but never a hidden attacker's unit or hex. A seat is also not told of an enemy unit that it destroyed out of its sight, for example with return fire, unless its own missile did it. The full rules are in [multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views.
-- **Default starting settings.** A hosted match has the four bonuses at the reference's Default level and starts in January unless the start names others (the host accepts the choice, and the new-game screen does not offer it yet), while the reference opens its new-game screen on a random month and lets the player choose. The other fixed settings are in [multiplayer-v1.md](multiplayer-v1.md), Plans and Ready.
+- **Default starting settings.** A hosted match has the four bonuses at the reference's Default level and starts in January unless the new-game screen or the lobby names others, while the reference opens its new-game screen on a random month and lets the player choose. The other fixed settings are in [multiplayer-v1.md](multiplayer-v1.md), Plans and Ready.
 - **Unit names in refusals.** A refusal names a hired or transferred unit by the number in its ID, while the reference uses the unit's display number when the two differ (`UnitLabels`). Only the text differs.
 - **Build queues.** A seat sets the whole queue of a hex in one edit, where the reference has separate add, remove and count edits. Entries that cannot be built there are skipped and reported, and the rest apply.
 
@@ -130,7 +130,6 @@ This only shows when the tick assigned an order to a unit of that seat, and the 
 
 #### What Is Not Ported Yet
 
-- **Battles between humans on several clients.** One human plays on each client for now. Watching another player's battle, the beat timer and the screen for a paused battle wait for the multiplayer milestone.
 - **The replay of a battle.** Replaying a battle's beats with the P key waits for the replay of the port's own matches. The match file already holds the beats ([save-files.md](save-files.md)).
 
 #### What a Model-Led Seat Adds to a Turn

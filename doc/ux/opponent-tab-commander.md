@@ -77,7 +77,7 @@ None. The tab shows the world match's commanders, and a tactical consultation ad
 
 ## Several Humans
 
-Only the host's player has this screen. The host seat is the only one that sets keys and models, and no other player ever sees a key ([../multiplayer-v1.md](../multiplayer-v1.md)).
+The controls on this tab work in a solo match and for an observer of this computer's own match. In a match between computers everyone, the host player included, sees read-only cards with each commander's model, state and cost. The host player sets the commanders in the lobby, with the same popover ([network-lobby.md](network-lobby.md)), and no other player ever sees a key. Changing them during a hosted match is not built yet ([../multiplayer-v1.md](../multiplayer-v1.md), Not Built Yet).
 
 ## Related Documents
 
