@@ -50,8 +50,9 @@ public sealed class ReplayedTurnTests
     private static PlayedCase Play(ReplayCase replay)
     {
         var sources = new RememberingRandomSources(new SeededRandomSources());
-        CombatLedger ledger = TurnCombat.ResolveToMelee(ElectronOriginMaps.For(replay.Map), replay.State, replay.Orders, sources);
-        TurnCombat.ResumeMelee(ledger, TurnCombat.CombatSeed(replay.State), ledger.Dice.Drawn, BattleHexes(replay), sources);
+        CertainDropFire certain = CertainDropFire.For(sources, replay.Result); // The reference's shots at a drop always hit, and the remembered draws stay the seeded ones.
+        CombatLedger ledger = TurnCombat.ResolveToMelee(ElectronOriginMaps.For(replay.Map), replay.State, replay.Orders, certain);
+        TurnCombat.ResumeMelee(ledger, TurnCombat.CombatSeed(replay.State), ledger.Dice.Drawn, BattleHexes(replay), certain);
         return new PlayedCase(replay, ledger, sources);
     }
 
@@ -240,6 +241,7 @@ public sealed class ReplayedTurnTests
         }
 
         Assert.Equal([161, 74], counts);
+        Assert.Equal(74, ReplayCases.All().Sum(replay => CertainDropFire.IndicesOf(replay.Result).Count));
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
     }
 
@@ -416,7 +418,7 @@ public sealed class ReplayedTurnTests
     /// <param name="replay">The case.</param>
     /// <param name="phase">0 for the air phase, 1 for ranged fire and 2 for melee.</param>
     private static string[] RecordedDice(ReplayCase replay, int phase) =>
-        [.. replay.Result.GetProperty("dice")[phase].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")];
+        [.. replay.Result.GetProperty("dice")[phase].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{Math.Max(1.0, row[4].GetDouble()).ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")];
 
     /// <summary>Writes a die as text, in the form the files use.</summary>
     /// <remarks>

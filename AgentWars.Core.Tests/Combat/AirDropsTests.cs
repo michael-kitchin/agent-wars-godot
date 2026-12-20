@@ -13,7 +13,7 @@ namespace AgentWars.Core.Tests.Combat;
 /// <remarks>
 /// <para>Purpose: Ports the drop cases of the reference's air drop tests onto a small match.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: Infantry land and the air unit stays, or the first defender that can fire shoots the drop down with one draw.</para>
+/// <para>Expected outcome: Infantry land and the air unit stays, or a defender that hits shoots the drop down.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class AirDropsTests
@@ -94,22 +94,22 @@ public sealed class AirDropsTests
         Assert.True(Assert.Single(enemy.Ledger.Drops).ReturnsToBase);
     }
 
-    /// <summary>The first defender that can fire shoots the drop down with exactly one draw, even for a high raw number.</summary>
+    /// <summary>The first defender misses and the second hits: the drop is shot down after two draws.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the return fire case and keeps the quirk of the reference, where the die is the raw number from 0 to 1.</para>
+    /// <para>Purpose: Each defender that can fire rolls a die from 1 to 20 against its own hit number, until one hits. The reference gave the first one a raw number that always hit.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: One draw, the air unit and both infantry lost, and the raw number logged as the face.</para>
+    /// <para>Expected outcome: Two draws with the faces 20 and 1, the air unit and both infantry lost, and whole numbers logged as the faces.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheFirstDefenderThatCanFireShootsTheDropDown()
+    public void ADefenderThatMissesLeavesTheShotToTheNext()
     {
-        Scene scene = Start(0.9999);
-        MatchUnit armor = Enemy(scene, UnitType.Armor, 1);
+        Scene scene = Start(Raw(20), Raw(1));
+        MatchUnit first = Enemy(scene, UnitType.Armor, 1);
+        MatchUnit second = Enemy(scene, UnitType.Armor, 2);
         AirDrops.Resolve(scene.Ledger, [new AirDropOrder(scene.Carrier.Id, scene.Target)]);
-        Assert.Equal(1, scene.Source.Draws);
-        DieRoll roll = Assert.Single(scene.Ledger.AirDice);
-        Assert.Equal((DieRollKind.AntiAir, armor.Owner, 0.9999), (roll.Kind, roll.Owner, roll.Face));
+        Assert.Equal(2, scene.Source.Draws);
+        Assert.Equal([(DieRollKind.AntiAir, first.Owner, 20.0), (DieRollKind.AntiAir, second.Owner, 1.0)], scene.Ledger.AirDice.Select(roll => (roll.Kind, roll.Owner, roll.Face)));
         AirDropRecord record = Assert.Single(scene.Ledger.Drops);
         Assert.False(record.ReturnsToBase);
         Assert.Empty(record.Infantry);
@@ -117,6 +117,53 @@ public sealed class AirDropsTests
         Assert.Equal([LossCause.AntiAir, LossCause.DropLost, LossCause.DropLost], scene.Ledger.Losses.Select(loss => loss.Cause));
         Assert.Equal(scene.Target, scene.Ledger.Losses[0].Cell);
     }
+
+    /// <summary>When every defender misses, the infantry land beside them, with one draw for each defender that can fire.</summary>
+    /// <remarks>
+    /// <para>Purpose: A drop on a defended hex succeeds when all shots miss. The landed infantry stand in the hex with the living defenders and fight in the melee of the same turn, as infantry already did against defenders that could not fire.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Two draws, both infantry in the target hex, the air unit alive, no loss.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void WhenEveryDefenderMissesTheInfantryLand()
+    {
+        Scene scene = Start(Raw(20), Raw(20));
+        Enemy(scene, UnitType.Armor, 1);
+        Enemy(scene, UnitType.Armor, 2);
+        Enemy(scene, UnitType.Infantry, 3);
+        AirDrops.Resolve(scene.Ledger, [new AirDropOrder(scene.Carrier.Id, scene.Target)]);
+        Assert.Equal(2, scene.Source.Draws);
+        AirDropRecord record = Assert.Single(scene.Ledger.Drops);
+        Assert.True(record.ReturnsToBase);
+        Assert.Equal(2, record.Infantry.Length);
+        Assert.Empty(scene.Ledger.Losses);
+        Assert.Contains(scene.Ledger.State.Units, unit => unit.Id == scene.Carrier.Id);
+        Assert.Equal(3 + 2, scene.Ledger.State.Units.Count(unit => unit.Cell == scene.Target));
+    }
+
+    /// <summary>The face of a drop's anti-air die is a whole number from 1 to 20.</summary>
+    /// <remarks>
+    /// <para>Purpose: The die is a normal d20, so no fraction is logged.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Every raw number gives a whole face in range.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheFaceOfADropDieIsAWholeNumberFromOneToTwenty()
+    {
+        foreach (double raw in new[] { 0.0, 0.0499, 0.5, 0.9999 })
+        {
+            Scene scene = Start(raw);
+            Enemy(scene, UnitType.Armor, 1);
+            AirDrops.Resolve(scene.Ledger, [new AirDropOrder(scene.Carrier.Id, scene.Target)]);
+            double face = Assert.Single(scene.Ledger.AirDice).Face;
+            Assert.Equal(Math.Floor(face), face);
+            Assert.InRange(face, 1.0, 20.0);
+        }
+    }
+
+    private static double Raw(int face) => (face - 0.5) / CombatValues.DieSides;
 
     /// <summary>A defender without a weapon range never fires and nothing is drawn.</summary>
     /// <remarks>
