@@ -39,7 +39,7 @@ public static class BattleBeat
     /// <remarks>
     /// <para>Purpose: The reference checks the lead's boardings against the sub-units after both marches, and refuses the whole beat when one fails.</para>
     /// <para>When to use: By the seat-list entry of the beat.</para>
-    /// <para>Expected outcome: A result, or the check's refusal, no result and the match after the air and ranged phase. The reference has already written that phase's losses, rubble and damage when it refuses, and keeps them while the battle stays as it was (Reference Bugs Kept Until the End of the Port, in the combat rules).</para>
+    /// <para>Expected outcome: A result, or the check's refusal and no result. A refused beat changes nothing: the reference kept the losses, rubble and damage that the air and ranged phase had written before the check refused, and the port no longer does (Reference Bugs Fixed in the Port, in the combat rules).</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="start">The match and battle before the beat.</param>
@@ -47,7 +47,7 @@ public static class BattleBeat
     /// <param name="opposing">The opposing party's orders.</param>
     /// <param name="random">The random sources of the match.</param>
     /// <param name="hooks">A check of the battle after both marches that returns a refusal or null, and a filter that keeps the lead party's legal boardings after both marches. Either may be null.</param>
-    internal static (BeatResult? Result, string? Failure, MatchState? Left) Run(BattleContext start, BeatOrders lead, BeatOrders opposing, IRandomSources random, (Func<BattleContext, string?>? CheckMoved, Func<BattleContext, IReadOnlyList<BeatEmbark>, IReadOnlyList<BeatEmbark>>? LegalLeadEmbarks) hooks)
+    internal static (BeatResult? Result, string? Failure) Run(BattleContext start, BeatOrders lead, BeatOrders opposing, IRandomSources random, (Func<BattleContext, string?>? CheckMoved, Func<BattleContext, IReadOnlyList<BeatEmbark>, IReadOnlyList<BeatEmbark>>? LegalLeadEmbarks) hooks)
     {
         ArgumentNullException.ThrowIfNull(start);
         ArgumentNullException.ThrowIfNull(lead);
@@ -68,7 +68,7 @@ public static class BattleBeat
         BattleContext movedContext = BattleContext.Of(start.Map, fired.State, bothMoved);
         if (hooks.CheckMoved?.Invoke(movedContext) is { } refusal)
         {
-            return (null, refusal, fired.State);
+            return (null, refusal);
         }
 
         Battle leadBoarded = BoardingPhase.Apply(bothMoved, hooks.LegalLeadEmbarks?.Invoke(movedContext, lead.Embarks) ?? lead.Embarks, leadSide);
@@ -89,7 +89,7 @@ public static class BattleBeat
             Fire = fired,
             Melee = melee,
             FerryRemoved = [.. leadFerry.Removed, .. opposingFerry.Removed],
-        }, null, null);
+        }, null);
     }
 
     /// <summary>Resolves the beat of the active battle from each party's orders.</summary>
@@ -151,10 +151,10 @@ public static class BattleBeat
         }
 
         BeatOrders opposing = Draft(context, cache, theirs, party) ?? BeatOrders.None;
-        (BeatResult? result, string? failure, MatchState? left) = Run(context, lead, opposing, random, (moved => BoardingRefusal(moved, leadSide, lead), null));
+        (BeatResult? result, string? failure) = Run(context, lead, opposing, random, (moved => BoardingRefusal(moved, leadSide, lead), null));
         if (result is null)
         {
-            return BeatAttempt.Refused(failure ?? "The beat was refused.") with { StateWhenRefused = left };
+            return BeatAttempt.Refused(failure ?? "The beat was refused.");
         }
 
         result = result with { State = BoardingPersistence.Apply(result.State, result.Battle, leadSide, lead.Embarks) };

@@ -382,9 +382,9 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
 
     /// <summary>Checks a party's orders for the beat without playing it.</summary>
     /// <remarks>
-    /// <para>Purpose: A bad row refuses the whole commit, as the reference's commit does, so the human can fix it before the beat is due. The check plays the orders against a copy of the state with a throwaway random source, so the match's own draws do not change. A boarding refused after the beat's fire keeps what that fire did to the match, as the reference's refused commit does (a kept reference bug, by the user's decision), and the battle stays as it was.</para>
+    /// <para>Purpose: A bad row refuses the whole commit, as the reference's commit does, so the human can fix it before the beat is due. The check plays the orders against a copy of the state with a throwaway random source, so the match's own draws do not change. A refused commit changes nothing at all.</para>
     /// <para>When to use: Before <see cref="CommitBeat"/> for a human party's orders.</para>
-    /// <para>Expected outcome: Null when the orders hold and the state unchanged, or the refusal text.</para>
+    /// <para>Expected outcome: Null when the orders hold, or the refusal text. The match is never changed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The party's seat.</param>
@@ -425,22 +425,18 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// <remarks>
     /// <para>Purpose: Plays the committed orders of the parties, keeps the new state and ends the battle when it is over. A party with no orders gives none, so a vacant seat misses its beat.</para>
     /// <para>When to use: When <see cref="BeatIsReady"/> is true, or the session decides the beat is due.</para>
-    /// <para>Expected outcome: The beat, with the battle ended when a party was wiped out, a human party exited, or the two-party rules ended it. A refused beat keeps the battle and what the beat's fire did to the match, as the reference does, and takes the lead party's orders back, so it can plan again.</para>
+    /// <para>Expected outcome: The beat, with the battle ended when a party was wiped out, a human party exited, or the two-party rules ended it. A refused beat changes nothing, not even the match's random draws, because it is played first with a throwaway random source of the same seeds, and takes the refusing party's orders back, so it can plan again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public BeatStep ResolveBeat()
     {
         Battle battle = match.State.Battle ?? throw new InvalidOperationException("No battle is active.");
-        BeatAttempt attempt = BattleBeat.Resolve(map, match.State, [.. _plans.Select(pair => (pair.Key, pair.Value))], random);
+        (SeatId Seat, BeatOrders Orders)[] plans = [.. _plans.Select(pair => (pair.Key, pair.Value))];
+        BeatAttempt attempt = BattleBeat.Resolve(map, match.State, plans, new SeededRandomSources());
+        attempt = attempt.Result is null ? attempt : BattleBeat.Resolve(map, match.State, plans, random);
         if (attempt.Result is not { } result)
         {
             SeatId? refused = BeatChecks.RefusedParty(map, match.State, _plans);
-            if (attempt.StateWhenRefused is { } left)
-            {
-                // The reference keeps what the beat's fire did to the match when it refuses the beat, and the battle stays as it was. A kept reference bug.
-                match.Adopt(left with { Battle = battle });
-            }
-
             if (refused is { } party)
             {
                 _plans.Remove(party);

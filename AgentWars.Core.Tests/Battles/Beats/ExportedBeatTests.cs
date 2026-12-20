@@ -173,7 +173,10 @@ public sealed class ExportedBeatTests
                 if (answer.GetProperty("changedWhenRefused").GetArrayLength() > 0)
                 {
                     changedWhenRefused++;
-                    differences.AddRange(RefusedStateDifferences(battle, map, opening, names, answer, attempt.StateWhenRefused ?? state));
+                    if (!RefusedStateDifferences(battle, map, opening, names, answer, state).Any())
+                    {
+                        differences.Add($"{battle.Id}: the reference changed the match when it refused the beat, and the port was expected to differ from that on purpose, but the match it left equals the reference's");
+                    }
                 }
 
                 continue;
@@ -223,9 +226,9 @@ public sealed class ExportedBeatTests
 
     /// <summary>Compares the match that a refused beat leaves with the reference's.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference keeps the losses, rubble and fortifications of a refused beat's fire, a kept reference bug, so the units, rubble and fortified cells must equal its state after.</para>
+    /// <para>Purpose: The reference kept the losses, rubble and fortifications of a refused beat's fire, a bug that the port fixes: a refused beat changes nothing. The caller passes the match as it was before the beat, which must differ from the reference's state after in the three listed cases.</para>
     /// <para>When to use: By <see cref="EveryHumanBeatEndsAsTheReferenceDid"/>, for each refusal the reference says changed the match.</para>
-    /// <para>Expected outcome: No difference.</para>
+    /// <para>Expected outcome: At least one difference for each of those refusals.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="battle">The battle, for the messages.</param>

@@ -12,16 +12,16 @@ namespace AgentWars.Host.Sessions.Battles;
 /// <remarks>
 /// <para>Purpose: The battle runner checks a commit by playing it against a copy of the match, and after a refused beat it must know whose orders to take back. Both play one party's orders alone with a throwaway random source.</para>
 /// <para>When to use: By <see cref="BattleRunner"/>.</para>
-/// <para>Expected outcome: A refusal text or a seat. Only <see cref="Commit"/> changes the match, and only when a boarding is refused after the beat's fire.</para>
+/// <para>Expected outcome: A refusal text or a seat. Nothing here changes the match.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal static class BeatChecks
 {
     /// <summary>Checks a party's orders for the beat without playing the beat.</summary>
     /// <remarks>
-    /// <para>Purpose: A bad row refuses the whole commit, as the reference's commit does, so the human can fix it before the beat is due. The match's own draws do not change. A boarding refused after the beat's fire keeps what that fire did to the match, as the reference's refused commit does (a kept reference bug, by the user's decision), and the battle stays as it was.</para>
+    /// <para>Purpose: A bad row refuses the whole commit, as the reference's commit does, so the human can fix it before the beat is due. The match's own draws do not change. A refused commit changes nothing at all: the reference kept what the beat's fire did to the match when a boarding was refused after it, and the port no longer does.</para>
     /// <para>When to use: Before a human party's orders are committed.</para>
-    /// <para>Expected outcome: Null when the orders hold and the match unchanged, or the refusal text.</para>
+    /// <para>Expected outcome: Null when the orders hold, or the refusal text. The match is never changed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="match">The match with its battle.</param>
@@ -35,14 +35,7 @@ internal static class BeatChecks
             return null;
         }
 
-        BeatAttempt attempt = BattleBeat.Resolve(map, match.State, [(seat, orders)], new SeededRandomSources());
-        if (attempt.StateWhenRefused is { } left)
-        {
-            GameLog.Info("Kept the fire of a refused beat commit in battle {0}", battle.Id);
-            match.Adopt(left with { Battle = battle });
-        }
-
-        return attempt.Failure;
+        return BattleBeat.Resolve(map, match.State, [(seat, orders)], new SeededRandomSources()).Failure;
     }
 
     /// <summary>Finds the party whose orders refused the beat.</summary>
