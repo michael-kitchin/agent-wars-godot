@@ -127,7 +127,7 @@ public sealed class ExportedSlotEditTests
         }
 
         Assert.Equal(BeatsWithEdits, withEdits);
-        Assert.True(differences.Count == 0, $"{differences.Count} of {compared} edits differ. First: {string.Join(" | ", differences.Take(5))}");
+        NamedDifferences.Check(differences, ShipUnloadsInABattle);
         Console.WriteLine($"Slot edits: {compared} compared, {refused} refused, {leftOut} first edits left out for want of an earlier recorded beat.");
         Assert.Equal(ExpectedLeftOut, leftOut);
         Assert.Equal(ExpectedCompared, compared);
@@ -143,6 +143,38 @@ public sealed class ExportedSlotEditTests
     /// <param name="label">The beat, slot and carrier.</param>
     /// <param name="wanted">The reference's refusal, or null.</param>
     /// <param name="got">The port's refusal, or null.</param>
+    /// <summary>The seven edits that the port accepts or refuses another way because a ship may now unload in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference refused every ship unload in a battle with "Debark is not available at this location.", because it asked the strategic table about the battle's own cell. The port asks about the battle's hex. Four of the edits unload at a port and are accepted. Three name slot 0, and slots start at 1, so the port gets as far as the next check and refuses them with the carrier's slot count. After each, the test goes on from the reference's state.</para>
+    /// <para>When to use: By <see cref="EverySlotEditEndsAsTheReferenceDid"/>.</para>
+    /// <para>Expected outcome: Seven rows, each found exactly once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly NamedDifference[] ShipUnloadsInABattle =
+    [
+        Unloaded("tb-813cbffffffffff-1700000000086", 2, "h1-n2-s2", null),
+        Unloaded("tb-81043ffffffffff-1700000000158", 1, "h1-n2-s2", null),
+        Unloaded("tb-81b2fffffffffff-1700000000182", 2, "h1-n2-s2", null),
+        Unloaded("tb-822b07fffffffff-1700000000226", 1, "h1-n2-s3", null),
+        Unloaded("tb-83184dfffffffff-1700000000090", 0, "h1-n2-s3", "That carrier has only 4 cargo slots."),
+        Unloaded("tb-822aaffffffffff-1700000000094", 0, "h1-n2-s2", "That carrier has only 4 cargo slots."),
+        Unloaded("tb-81483ffffffffff-1700000000194", 0, "h1-n2-s2", "That carrier has only 4 cargo slots."),
+    ];
+
+    /// <summary>Names one listed difference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the text that <see cref="RefusalDifference"/> gives for a ship's unload.</para>
+    /// <para>When to use: By <see cref="ShipUnloadsInABattle"/>.</para>
+    /// <para>Expected outcome: The difference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle's id.</param>
+    /// <param name="slot">The slot of the edit.</param>
+    /// <param name="ship">The ship's sub-unit id.</param>
+    /// <param name="got">The port's refusal, or null when it accepts.</param>
+    private static NamedDifference Unloaded(string battle, int slot, string ship, string? got) =>
+        new("A ship may unload in a battle where its hex allows it", $"{battle} slot {slot} of {ship}: wanted refusal 'Debark is not available at this location.', got '{got}'");
+
     private static string? RefusalDifference(string label, string? wanted, string? got) =>
         wanted == got ? null : $"{label}: wanted refusal '{wanted}', got '{got}'";
 

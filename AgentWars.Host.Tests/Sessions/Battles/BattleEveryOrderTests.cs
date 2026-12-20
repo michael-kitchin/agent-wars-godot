@@ -68,10 +68,10 @@ public sealed class BattleEveryOrderTests(MapFixture maps) : IClassFixture<MapFi
         throw new InvalidOperationException($"The scene has no legal {what} row.");
     }
 
-    /// <summary>A ship takes infantry aboard at its port with a slot edit, and the same ship cannot unload in a battle.</summary>
+    /// <summary>A ship takes infantry aboard at its port with a slot edit, and the same ship unloads again at that port.</summary>
     [Theory]
     [MemberData(nameof(Topologies))]
-    public async Task ASlotEditLoadsAShipAtItsPortButNeverUnloadsIt(string topology)
+    public async Task ASlotEditLoadsAShipAtItsPortAndUnloadsItAgain(string topology)
     {
         await using SessionTestHarness harness = Harness(topology);
         TestClient client = await harness.ConnectSeatedClientAsync(1);
@@ -82,11 +82,11 @@ public sealed class BattleEveryOrderTests(MapFixture maps) : IClassFixture<MapFi
         await client.SendAsync(new BattleCargoSlotRequest(ship.Cell, Id(ship), 1, Id(passenger)));
         BattleUpdate loaded = await client.WaitForAsync<BattleUpdate>(update => update.View?.Units.Any(unit => unit.Id == passenger.Id && unit.EmbarkedOn == ship.Id) == true);
         await client.SendAsync(new BattleCargoSlotRequest(ship.Cell, Id(ship), 1, null));
-        RequestRejected refused = await client.WaitForAsync<RequestRejected>(rejected => rejected.Reason == RejectionReason.InvalidEdit);
+        BattleUpdate unloaded = await client.WaitForAsync<BattleUpdate>(update => update.View?.Units.Any(unit => unit.Id == passenger.Id && unit.EmbarkedOn is null) == true);
 
-        Assert.Equal(ship.Id, harness.Match.State.Battle!.SubUnits.First(unit => unit.Id.ToString() == passenger.Id).EmbarkedOn?.ToString());
-        Assert.Equal(SlotEdits.DebarkNotAvailable, refused.Detail);
+        Assert.Null(harness.Match.State.Battle!.SubUnits.First(unit => unit.Id.ToString() == passenger.Id).EmbarkedOn);
         Assert.NotNull(loaded);
+        Assert.NotNull(unloaded);
     }
 
     /// <summary>A human commits a move, ranged fire, a strike and a boarding in one beat, then a drop and a ferry in the next.</summary>

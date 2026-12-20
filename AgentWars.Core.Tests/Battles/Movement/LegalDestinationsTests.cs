@@ -214,4 +214,21 @@ public sealed class LegalDestinationsTests
 
         Assert.Equal([line[1]], Collect(scene));
     }
+
+    /// <summary>Lets infantry that was unloaded onto a water cell march to the land beside it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A ship that unloads in a battle puts the unit in the ship's own cell, which can be water. The march set always keeps a unit's own cell, so the unit can leave it for land, and with no land beside it the unit has no legal move.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The land cell is a destination in the first scene, and the second has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void InfantryOnAWaterCellMarchesToTheLandBesideItAndHasNoMoveWithoutLand()
+    {
+        (Scene beside, ImmutableArray<HexCell> line) = OnLine([TerrainKind.Water, TerrainKind.Plains, TerrainKind.Plains], UnitType.Infantry, TerrainKind.Plains, false);
+        (Scene alone, _) = OnLine([TerrainKind.Water, TerrainKind.Water, TerrainKind.Water], UnitType.Infantry, TerrainKind.Plains, false);
+
+        Assert.Contains(line[1], Collect(beside));
+        Assert.Empty(Collect(alone));
+    }
 }

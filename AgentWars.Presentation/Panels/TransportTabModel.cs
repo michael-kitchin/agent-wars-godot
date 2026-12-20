@@ -106,7 +106,7 @@ public sealed class TransportTabModel
 
     /// <summary>Builds the model of a stack's carriers inside a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: The battle's stack of the player's own units, read from the rules' own carrier layout. Ships load only at a port, and a ship cannot unload in a battle, so no landing is offered for one. An air unit can unload.</para>
+    /// <para>Purpose: The battle's stack of the player's own units, read from the rules' own carrier layout. Ships load only where the battle's hex allows boarding, and unload where the world map allows unloading it (a wetland only unloads), so a ship's landing button shows by the same rule as the slot edit. An air unit can always unload.</para>
     /// <para>When to use: When the callout of a battle's stack opens.</para>
     /// <para>Expected outcome: The model, or null when the stack has no carrier with a unit to load or aboard.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null planning.</para>
@@ -124,6 +124,7 @@ public sealed class TransportTabModel
         }
 
         bool canBoard = TransportHexes.CanBoard(planning.Context.Map, planning.Context.State, planning.Player, planning.Battle.Hex);
+        bool canUnload = TransportHexes.CanUnload(planning.Context.Map, planning.Context.State, planning.Player, planning.Battle.Hex);
         string reason = planning.Context.Terrain.KindAt(cell) == TerrainKind.Water ? BoardingRules.AtSea : BoardingRules.NeedsPort;
         ImmutableArray<TransportRow>.Builder rows = ImmutableArray.CreateBuilder<TransportRow>();
         foreach ((SubUnit carrier, ImmutableArray<SubUnitId> cargo) in stack.Carriers)
@@ -134,7 +135,7 @@ public sealed class TransportTabModel
             ImmutableArray<CargoSlot> layout = CargoSlots.Layout(carrier.Type, cargo.Select(TacticalLossIds.Encode));
             ImmutableArray<TransportSlotRow> slots =
             [
-                .. layout.Select((slot, index) => new TransportSlotRow(index + 1, slot.Unit, slot.CoveredBy, listsOff || slot.CoveredBy is not null, air && slot.Unit is not null, slot.CoveredBy is null ? [.. options] : [])),
+                .. layout.Select((slot, index) => new TransportSlotRow(index + 1, slot.Unit, slot.CoveredBy, listsOff || slot.CoveredBy is not null, (air || canUnload) && slot.Unit is not null, slot.CoveredBy is null ? [.. options] : [])),
             ];
             rows.Add(new TransportRow(TacticalLossIds.Encode(carrier.Id), air, slots, listsOff ? reason : null));
         }
