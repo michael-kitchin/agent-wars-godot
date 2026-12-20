@@ -124,7 +124,12 @@ public sealed class ExportedSealiftTurnTests
             }
         }
 
-        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(6)));
+        // On turn 9 the ship finds a nearer landing that the reference cannot measure, so its march, its units and the control of both hexes differ.
+        NamedDifferences.Check(
+            differences,
+            new NamedDifference("a Neutral ship measures the distance to every landing, also near a pentagon", "turn 9: units: only the port a1-i19|neutral|8112bffffffffff|19|2|0|811cfffffffffff|-; a1-n11|neutral|8112bffffffffff|11|2|0|811cfffffffffff|-, only the reference a1-i19|neutral|81283ffffffffff|19|2|0|811cfffffffffff|-; a1-n11|neutral|81283ffffffffff|11|2|0|811cfffffffffff|-"),
+            new NamedDifference("a Neutral ship measures the distance to every landing, also near a pentagon", "turn 9: control: only the port 8112bffffffffff|neutral; 81283ffffffffff|human, only the reference 8112bffffffffff|human; 81283ffffffffff|neutral"),
+            new NamedDifference("a Neutral ship measures the distance to every landing, also near a pentagon", "turn 9: standing orders: only the port a1-n11 march 8112bffffffffff 1 1, only the reference a1-n11 march 81283ffffffffff 1 1"));
         Assert.Equal(106, keptAboard);
     }
 
