@@ -75,8 +75,8 @@ public static class BroadcastsSection
         IEnumerable<Line> turns = seat.Memory.Broadcasts.Select(line => new Line(line.TurnNumber, null, line.Body));
         IEnumerable<Line> beats = seat.Memory.BattleBeats.Where(entry => entry.Propaganda.Length > 0).Select(entry => new Line(entry.StrategicTurn, entry.Beat, entry.Propaganda));
 
-        // The reference lists a seat's broadcasts in the order it wrote them, a battle's beats included. A turn's own broadcast is written before the beats of a battle that is open in that turn, so the order is by turn, the turn's broadcast first, and then by beat.
-        return [.. turns.Concat(beats).OrderBy(line => line.Turn).ThenBy(line => line.Beat ?? -1).TakeLast(PromptLines)];
+        // The reference lists a seat's broadcasts in the order it wrote them, a battle's beats included. A turn's own broadcast is written before the beats of a battle that is open in that turn, so the order is by turn with the turn's broadcast first. The stored order of the beats is the written one, also when two battles were fought in one turn, so the sort leaves it alone.
+        return [.. turns.Concat(beats).OrderBy(line => line.Turn).ThenBy(line => line.Beat is null ? 0 : 1).TakeLast(PromptLines)];
     }
 
     /// <summary>One broadcast of a turn or of a battle beat.</summary>

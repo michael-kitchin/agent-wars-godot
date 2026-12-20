@@ -125,4 +125,35 @@ public sealed class BroadcastsRulesTests
         Assert.Equal([.. places.Order()], places);
         Assert.Contains("battle beat 1", BroadcastsSection.Build(state, new SeatId(1), 1, null) ?? string.Empty, StringComparison.Ordinal);
     }
+
+    /// <summary>The beats of two battles in one turn stay in the order they were written.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn can open with two battles, one after the other. The reference lists the first battle's beats and then the second's, and does not mix beat 1 of both.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The last beat of the first battle, then the two beats of the second.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBeatsOfTwoBattlesInOneTurnAreNotMixed()
+    {
+        var first = new AgentWars.Core.Battles.BattleId("tb-first");
+        var second = new AgentWars.Core.Battles.BattleId("tb-second");
+        MatchState state = DiplomacyMatches.Match(SeatKind.Ai, SeatKind.Ai);
+        state = state.WithSeat(new SeatId(2), own => own with
+        {
+            Memory = own.Memory with
+            {
+                Broadcasts = [new Broadcast(2, "turn two")],
+                BattleBeats =
+                [
+                    new BattleBeatEntry(first, 1, null, "first one") { StrategicTurn = 2 },
+                    new BattleBeatEntry(first, 2, null, "first two") { StrategicTurn = 2 },
+                    new BattleBeatEntry(second, 1, null, "second one") { StrategicTurn = 2 },
+                    new BattleBeatEntry(second, 2, null, "second two") { StrategicTurn = 2 },
+                ],
+            },
+        });
+        string text = BroadcastsSection.Build(state, new SeatId(1), 1) ?? string.Empty;
+        Assert.EndsWith("- Turn 2, battle beat 2: \"first two\"\n- Turn 2, battle beat 1: \"second one\"\n- Turn 2, battle beat 2: \"second two\"", text, StringComparison.Ordinal);
+    }
 }
