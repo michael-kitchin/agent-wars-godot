@@ -23,7 +23,7 @@ The strategic system message and situation message as `ConsultPrompt.Build` emit
 | `## Bonuses`, `## Weather`, `## Terrain Cover` | `EnvironmentRuleText`, `TechRuleText` | the bonus and weather settings |
 | `## Naval Units`, `## Missiles` | `GameRuleText`, `MissileRuleText` | the seat owns that kind of unit, or can build it |
 | `## Air Units` | `AirRuleText` | the seat owns an air unit |
-| `## Fortifications` | `FortificationRuleText` | production is on, or any hex of the match holds a fortification, also one the seat does not know ([combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Kept Until the End of the Port) |
+| `## Fortifications` | `FortificationRuleText` | production is on, or the seat controls or has explored a hex that holds a fortification ([combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Kept Until the End of the Port, item 6) |
 | `## Holding Fire` | `GameRuleText.HoldFire` | standing orders are on. `HoldAutomaticFireAgainstRuleText` writes the paragraph of the answer contract |
 | `## Production`, `## Mercenaries` | `GameRuleText`, `MercenaryRuleText` | production is on. The upkeep rule alone when production is off and the seat has a mercenary |
 | `## Rule Lookup` | `GameRuleText` | the `rules` tool is listed |

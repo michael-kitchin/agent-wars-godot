@@ -274,6 +274,12 @@ public sealed partial class ConsultationReplayTests
         }
 
         ImmutableArray<JsonNode> wanted = index == 0 ? PromptMessages(step, text) : [.. exchange.GetProperty("added").EnumerateArray().Select(added => MessageOf(added, text))];
+        if (index == 0 && FortificationsSection.Applies(label))
+        {
+            JsonNode first = wanted[0];
+            wanted = wanted.SetItem(0, new JsonObject { ["role"] = first["role"]?.GetValue<string>(), ["content"] = FortificationsSection.FromElectron(label, first["content"]?.GetValue<string>() ?? string.Empty) });
+        }
+
         int offset = index == 0 ? 0 : previousCount;
         if (request.Messages.Length != offset + wanted.Length)
         {
