@@ -10,7 +10,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>Holds the keys of the new-game screen's rows, in memory, and the one remembered key.</summary>
 /// <remarks>
-/// <para>Purpose: A key never enters the presentation, so the rows' keys live here, by row, beside the encrypted file that remembers the first AI row's key.</para>
+/// <para>Purpose: A key never enters the lobby's model, so the rows' keys live in <see cref="LobbyKeyRows{TKey}"/>, by row, and this class keeps them beside the encrypted file that remembers the first AI row's key.</para>
 /// <para>When to use: By the new-game screen when a model is shown, when a key is typed, and when a match starts.</para>
 /// <para>Expected outcome: Each row's key matches the row's <see cref="CommanderChoice.HasKey"/>. The file changes only at a successful start. No key, and nothing typed, is ever logged.</para>
 /// <para>Exceptions: None.</para>
@@ -30,13 +30,10 @@ internal sealed class CommanderKeys
     private readonly KeyFile _file;
 
     /// <summary>The key of each commander row, or none.</summary>
-    private readonly List<ApiKey?> _keys = [];
+    private readonly LobbyKeyRows<ApiKey> _rows;
 
     /// <summary>The key read from the file, or none.</summary>
     private ApiKey? _remembered;
-
-    /// <summary>The generation of the lobby model that the keys last followed.</summary>
-    private int _generation = -1;
 
     /// <summary>Makes the keys from a key file.</summary>
     /// <remarks>
@@ -51,6 +48,7 @@ internal sealed class CommanderKeys
         ArgumentNullException.ThrowIfNull(file);
         _file = file;
         _remembered = file.Load();
+        _rows = new LobbyKeyRows<ApiKey>(() => _remembered, text => new ApiKey(text));
     }
 
     /// <summary>Whether a key is remembered.</summary>
@@ -82,7 +80,7 @@ internal sealed class CommanderKeys
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row's index from 0.</param>
-    public ApiKey? KeyOf(int row) => row >= 0 && row < _keys.Count ? _keys[row] : null;
+    public ApiKey? KeyOf(int row) => _rows.KeyOf(row);
 
     /// <summary>Gives the first key that any row holds.</summary>
     /// <remarks>
@@ -91,37 +89,19 @@ internal sealed class CommanderKeys
     /// <para>Expected outcome: The key of the first row that has one, or null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ApiKey? FirstKey => _keys.FirstOrDefault(key => key is not null);
+    public ApiKey? FirstKey => _rows.FirstKey;
 
     /// <summary>Sets a row's key from the text the player typed.</summary>
     /// <remarks>
     /// <para>Purpose: The key field is left or Enter is pressed. The text is trimmed. An empty text forgets the row's key. A text that <see cref="ApiKey"/> refuses is not kept, and neither it nor the exception is logged.</para>
     /// <para>When to use: By the popover when the key field commits.</para>
-    /// <para>Expected outcome: True when the row's key changed to a usable key or was cleared. False when the text was refused or the same.</para>
+    /// <para>Expected outcome: True when the row's key changed to a usable key or was cleared. False when the text was refused or the same. A kept key stays with the row until the player clears it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row's index from 0.</param>
     /// <param name="text">The typed text.</param>
     /// <param name="refused">Set to true when the text was not a usable key.</param>
-    public bool Accept(int row, string text, out bool refused)
-    {
-        refused = false;
-        string trimmed = (text ?? string.Empty).Trim();
-        if (trimmed.Length == 0)
-        {
-            return Set(row, null);
-        }
-
-        try
-        {
-            return Set(row, new ApiKey(trimmed));
-        }
-        catch (ArgumentException)
-        {
-            refused = true;
-            return false;
-        }
-    }
+    public bool Accept(int row, string text, out bool refused) => _rows.Accept(row, text, out refused);
 
     /// <summary>Puts the keys in step with a model.</summary>
     /// <remarks>
@@ -131,43 +111,7 @@ internal sealed class CommanderKeys
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The model.</param>
-    public void Follow(LobbyModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        if (model.Generation != _generation)
-        {
-            _generation = model.Generation;
-            _keys.Clear();
-            for (int row = 0; row < model.Rows.Length; row++)
-            {
-                _keys.Add(model.CommanderAt(row).HasKey ? _remembered : null);
-            }
-
-            return;
-        }
-
-        while (_keys.Count > model.Rows.Length)
-        {
-            _keys.RemoveAt(_keys.Count - 1);
-        }
-
-        for (int row = 0; row < model.Rows.Length; row++)
-        {
-            if (row >= _keys.Count)
-            {
-                _keys.Add(null);
-            }
-
-            if (!model.CommanderAt(row).HasKey)
-            {
-                _keys[row] = null;
-            }
-            else if (_keys[row] is null)
-            {
-                _keys[row] = SourceAbove(model, row) ?? _remembered;
-            }
-        }
-    }
+    public void Follow(LobbyModel model) => _rows.Follow(model);
 
     /// <summary>Copies the key that a row's copy button names onto the row.</summary>
     /// <remarks>
@@ -178,17 +122,7 @@ internal sealed class CommanderKeys
     /// </remarks>
     /// <param name="model">The model before the copy.</param>
     /// <param name="row">The row's index from 0.</param>
-    public void Copy(LobbyModel model, int row)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        ImmutableArray<SeatKind> kinds = [.. model.Rows.Select(candidate => candidate.Kind)];
-        if (CommanderCopy.ButtonFor(kinds, model.ObserveOnly, row, model.LastGame.HasPreviousGame) is not { Disabled: false } button)
-        {
-            return;
-        }
-
-        Set(row, button.Source == CopySource.PreviousGame ? _remembered : CommanderCopy.PreviousAiRow(kinds, row) is { } above ? KeyOf(above) : null);
-    }
+    public void Copy(LobbyModel model, int row) => _rows.Copy(model, row);
 
     /// <summary>Writes or forgets the remembered key after a successful start.</summary>
     /// <remarks>
@@ -254,48 +188,5 @@ internal sealed class CommanderKeys
         return [.. Enumerable.Range(0, model.Rows.Length).Select(row => model.Rows[row].Kind == SeatKind.Ai
             ? new CommanderSetup(KeyOf(row), model.CommanderAt(row).ModelId, model.CommanderAt(row).Effort, model.CommanderAt(row).Sort)
             : null)];
-    }
-
-    /// <summary>Sets or clears one row's key.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the list long enough.</para>
-    /// <para>When to use: By <see cref="Accept"/>.</para>
-    /// <para>Expected outcome: True when the stored key changed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="row">The row's index from 0.</param>
-    /// <param name="key">The key, or null.</param>
-    private bool Set(int row, ApiKey? key)
-    {
-        while (_keys.Count <= row)
-        {
-            _keys.Add(null);
-        }
-
-        bool changed = !Equals(_keys[row], key);
-        _keys[row] = key;
-        return changed;
-    }
-
-    /// <summary>Finds the key of the AI row above a row.</summary>
-    /// <remarks>
-    /// <para>Purpose: Add another opponent copies the key of the previous AI row.</para>
-    /// <para>When to use: By <see cref="Follow"/>.</para>
-    /// <para>Expected outcome: The key, or null.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="model">The model.</param>
-    /// <param name="row">The row's index from 0.</param>
-    private ApiKey? SourceAbove(LobbyModel model, int row)
-    {
-        for (int above = row - 1; above >= 0; above--)
-        {
-            if (model.Rows[above].Kind == SeatKind.Ai && KeyOf(above) is { } key)
-            {
-                return key;
-            }
-        }
-
-        return null;
     }
 }
