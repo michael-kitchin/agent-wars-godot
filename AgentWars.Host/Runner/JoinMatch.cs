@@ -1,5 +1,6 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Network;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;

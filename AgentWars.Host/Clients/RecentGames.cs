@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Network;
 using AgentWars.Host.Keys;
 
 namespace AgentWars.Host.Clients;
@@ -191,7 +192,7 @@ public sealed class RecentGames
     /// </remarks>
     /// <param name="entry">The entry.</param>
     private static bool IsKept(RecentGame entry) =>
-        entry.Host is { Length: > 0 and <= Transports.HostAddress.MaxTextLength }
+        entry.Host is { Length: > 0 and <= HostAddress.MaxTextLength }
         && entry.Port is >= 1 and <= 65535
         && entry.Name.Length <= MaxNameLength
         && (entry.PlayerId?.Length ?? 0) <= MaxIdLength

@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Network;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
 

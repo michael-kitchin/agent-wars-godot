@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 
-namespace AgentWars.Host.Transports;
+namespace AgentWars.Core.Network;
 
 /// <summary>A host name or address with a port, as a player types it.</summary>
 /// <remarks>
@@ -15,6 +15,15 @@ namespace AgentWars.Host.Transports;
 /// <param name="Port">The port, from 1 to 65535.</param>
 public readonly record struct HostAddress(string Host, int Port)
 {
+    /// <summary>The port of a host that names none.</summary>
+    /// <remarks>
+    /// <para>Purpose: One value for the console, the settings file and the screens, so that a joiner and a host agree without a typed port.</para>
+    /// <para>When to use: As the default of every port field and of <see cref="TryParse"/>.</para>
+    /// <para>Expected outcome: 47800.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int DefaultPort = 47800;
+
     /// <summary>The longest text that is read.</summary>
     /// <remarks>
     /// <para>Purpose: Bounds the work on text that a player pasted. A host name is at most 253 characters, and a port and brackets fit in the rest.</para>

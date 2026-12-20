@@ -62,4 +62,21 @@ public sealed class TitleModelTests
         Assert.False(MapLaunchOptions.Parse(["sides=3"]).NewGameScreenRequested);
         Assert.False(MapLaunchOptions.Parse(["screenshot=a.png", "sides=3", "map=global"]).NewGameScreenRequested);
     }
+
+    /// <summary>The multiplayer buttons sit after New game, carry the New mark, and appear only where the screen offers them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Solo play reads as today unless a screen asks for the multiplayer buttons.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No flags give the four buttons, and the flags add Host and Join in the mockup's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MultiplayerButtonsAppearOnlyWhenOfferedAndKeepTheMockupOrder()
+    {
+        Assert.Equal(TitleModel.Entries, TitleModel.EntriesFor(false, false));
+        Assert.Equal(["New game", "Join multiplayer", "Watch a recording", "Settings", "Quit"], TitleModel.EntriesFor(false, true).Select(entry => entry.Label));
+        var both = TitleModel.EntriesFor(true, true);
+        Assert.Equal(["New game", "Host multiplayer", "Join multiplayer", "Watch a recording", "Settings", "Quit"], both.Select(entry => entry.Label));
+        Assert.Equal([TitleAction.HostMultiplayer, TitleAction.JoinMultiplayer], both.Where(entry => entry.IsNew).Select(entry => entry.Action));
+    }
 }

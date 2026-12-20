@@ -1,0 +1,124 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using AgentWars.Core.Battles;
+
+namespace AgentWars.Presentation.Lobby;
+
+/// <summary>Works out the multiplayer lobby for one client.</summary>
+/// <remarks>
+/// <para>Purpose: Words the seat rows, options, footer and invite notes, and decides which controls each role has, so that the lobby screen holds no rule. The host, a guest and a dedicated host's players all use it.</para>
+/// <para>When to use: Each time a lobby state or a chat line arrives.</para>
+/// <para>Expected outcome: A <see cref="HostLobbyView"/>. The host still checks every request, so a flag here only hides or disables a control.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class HostLobbyModel
+{
+    /// <summary>The title of the screen.</summary>
+    public const string Title = "Multiplayer lobby";
+
+    /// <summary>The label of the Start button.</summary>
+    public const string StartLabel = "Start game";
+
+    /// <summary>The right side of the bottom line.</summary>
+    public const string Hint = "A player who drops can rejoin the same seat.";
+
+    /// <summary>The note about AI commanders.</summary>
+    public const string AiNote = "AI seats run on the host's OpenRouter key and machine. Other players never need a key. What each AI commander costs shows on the Command and Players tabs for everyone.";
+
+    /// <summary>The footer a player without control reads while the match is not started.</summary>
+    public const string WaitingForHost = "Waiting for the host to start the game";
+
+    /// <summary>The footer a player without control reads on a dedicated host.</summary>
+    public const string WaitingForControl = "Waiting for the player in control to start the game";
+
+    /// <summary>The footer when nothing holds Start back.</summary>
+    public const string ReadyToStart = "Everyone is ready";
+
+    /// <summary>The most chat lines shown, which is also what the host keeps.</summary>
+    public const int MaxChatLines = 100;
+
+    /// <summary>Works out the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: One place for every rule of the lobby screen.</para>
+    /// <para>When to use: Whenever the screen needs to draw.</para>
+    /// <para>Expected outcome: The view for this client's role.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The lobby as the host described it.</param>
+    public static HostLobbyView Of(LobbyInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        bool hostEdits = input.YouHost && !input.Dedicated;
+        ImmutableArray<string> waits = LobbyWaiting.Describe(input.Waits, input.Dedicated);
+        bool startEnabled = input.YouControl && input.CanStart;
+        LobbyRoleControls controls = new(
+            CanChangeMap: hostEdits && !input.Loaded,
+            CanChangeOptions: hostEdits && !input.Loaded,
+            CanEditSeats: hostEdits,
+            CanOpenDoor: hostEdits,
+            CanLoad: hostEdits && !input.Loaded,
+            CanStart: input.YouControl,
+            CanChat: true,
+            CanLeave: true);
+        return new HostLobbyView(
+            Title,
+            input.Dedicated ? "Dedicated host" : input.YouHost ? "You are hosting" : "Joined",
+            SeatsHeader(input, hostEdits),
+            LobbySeatRows.Of(input),
+            Options(input, controls.CanChangeOptions),
+            controls.CanChangeOptions ? HumanOptionTexts.DefaultsNote : null,
+            input.Seats.Any(seat => seat.Kind == LobbySeatKindInput.Ai) ? AiNote : null,
+            waits,
+            Footer(input, waits),
+            StartLabel,
+            startEnabled,
+            startEnabled && input.StartNeedsConfirmation ? LobbyWaiting.ConfirmQuestion(input.Waits) : null,
+            StatusLine(input),
+            Hint,
+            [.. input.Chat.TakeLast(MaxChatLines)],
+            controls);
+    }
+
+    private static string SeatsHeader(LobbyInput input, bool hostEdits)
+    {
+        LobbySeatInput[] open = [.. input.Seats.Where(seat => seat.Kind != LobbySeatKindInput.Closed)];
+        int filled = open.Count(seat => seat.Kind == LobbySeatKindInput.Ai || (seat.Presence != LobbyPresenceInput.Open && seat.PlayerName is not null));
+        string count = string.Create(CultureInfo.InvariantCulture, $"{filled} of {open.Length} filled");
+        return hostEdits ? count + " · Host sets AI seats" : count;
+    }
+
+    private static string Footer(LobbyInput input, ImmutableArray<string> waits)
+    {
+        if (!input.YouControl)
+        {
+            return input.Dedicated ? WaitingForControl : WaitingForHost;
+        }
+
+        return waits.Length > 0 ? string.Join(". ", waits) + "." : ReadyToStart;
+    }
+
+    private static string StatusLine(LobbyInput input)
+    {
+        int humans = input.Seats.Count(seat => seat.Kind == LobbySeatKindInput.Human);
+        int ais = input.Seats.Count(seat => seat.Kind == LobbySeatKindInput.Ai);
+        string door = input.HostOpen ? "Lobby open" : "Lobby closed to new players";
+        return string.Create(CultureInfo.InvariantCulture, $"{door} · {humans} {(humans == 1 ? "human" : "humans")} · {ais} AI · {input.MapName}");
+    }
+
+    private static ImmutableArray<HostLobbyOptionRow> Options(LobbyInput input, bool editable)
+    {
+        LobbySettingsInput set = input.Settings;
+        ImmutableArray<HostLobbyOptionRow>.Builder rows = ImmutableArray.CreateBuilder<HostLobbyOptionRow>();
+        rows.Add(new("TurnTimer", HumanOptionTexts.TurnTimerLabel, HumanOptionTexts.TurnTimerValue(set.TurnTimerMinutes), HumanOptionTexts.TurnTimerTip, editable, true));
+        rows.Add(new("Battles", HumanOptionTexts.BattlesLabel, HumanOptionTexts.BattlesValue(set.Battles), HumanOptionTexts.BattlesTip, editable, true));
+        if (set.Battles == HumanBattles.Every)
+        {
+            rows.Add(new("HumanBeatLimit", HumanOptionTexts.HumanBeatLimitLabel, HumanOptionTexts.HumanBeatLimitValue(set.HumanBeatLimit), HumanOptionTexts.HumanBeatLimitTip, editable, true));
+        }
+
+        rows.Add(new("PlayerDrops", HumanOptionTexts.PlayerDropsLabel, HumanOptionTexts.DropsValue(set.PlayerDrops), HumanOptionTexts.PlayerDropsTip, editable, true));
+        rows.Add(new("Pause", HumanOptionTexts.PauseLabel, HumanOptionTexts.PauseValue(set.PauseOnDisconnect), HumanOptionTexts.PauseTip, editable, true));
+        rows.Add(new("KnockedOutSee", HumanOptionTexts.KnockedOutSeeLabel, HumanOptionTexts.KnockedOutValue(set.KnockedOutSee), HumanOptionTexts.KnockedOutSeeTip, editable, true));
+        return rows.ToImmutable();
+    }
+}

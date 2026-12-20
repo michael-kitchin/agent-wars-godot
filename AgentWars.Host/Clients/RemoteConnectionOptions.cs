@@ -1,3 +1,4 @@
+using AgentWars.Core.Network;
 using AgentWars.Host.Transports;
 
 namespace AgentWars.Host.Clients;

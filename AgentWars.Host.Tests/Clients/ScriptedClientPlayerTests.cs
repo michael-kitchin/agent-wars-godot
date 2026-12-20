@@ -1,3 +1,4 @@
+using AgentWars.Core.Network;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Host.Clients;

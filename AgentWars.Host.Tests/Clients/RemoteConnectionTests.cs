@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using AgentWars.Core.Network;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Keys;

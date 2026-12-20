@@ -1,3 +1,4 @@
+using AgentWars.Core.Network;
 using AgentWars.Host.Runner;
 using AgentWars.Host.Transports;
 
