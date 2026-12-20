@@ -46,6 +46,7 @@ internal sealed class NetworkResultFlow
         _join = join;
         _lobby = lobby;
         _forgetMatch = forgetMatch;
+        _strip.BarChanged += bar => _lobby.SetResultOnly(!NetworkResultBar.OffersSoloSetup(bar));
         _strip.NewMatchPressed += () =>
         {
             _strip.Busy();

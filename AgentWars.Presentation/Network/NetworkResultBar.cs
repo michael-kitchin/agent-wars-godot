@@ -32,4 +32,14 @@ public sealed record NetworkResultBar(string Text, bool HasNewMatch)
             ? new NetworkResultBar("Everyone is still connected. New match opens the lobby again with the same seats and options.", true)
             : new NetworkResultBar("Waiting for the host to open the lobby of the next match. Leave from the game menu to go back to the title screen.", false);
     }
+
+    /// <summary>Tells whether the result may offer the setup of another solo match below it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The result panel doubles as the new-game screen. In a match between computers, New game there would leave the game and end it for every other player, so the panel keeps only the result while the strip below it offers the way on.</para>
+    /// <para>When to use: Whenever the strip below a result shows or hides.</para>
+    /// <para>Expected outcome: True when no strip is on offer: a solo match, or a guest whose connection ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="bar">The strip that shows now, or null for none.</param>
+    public static bool OffersSoloSetup(NetworkResultBar? bar) => bar is null;
 }

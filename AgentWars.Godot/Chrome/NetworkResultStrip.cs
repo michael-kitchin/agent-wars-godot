@@ -40,6 +40,15 @@ internal sealed partial class NetworkResultStrip : PanelContainer
     /// </remarks>
     public event Action? NewMatchPressed;
 
+    /// <summary>Raised when the strip shows, changes or hides.</summary>
+    /// <remarks>
+    /// <para>Purpose: The result panel above keeps its solo setup only while no strip is on offer.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the new words, or null when the strip hides.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<NetworkResultBar?>? BarChanged;
+
     /// <summary>Builds the strip, hidden, at the bottom centre of the screen.</summary>
     /// <remarks>
     /// <para>Purpose: Sits where the board draws the results' buttons, on the panel colour with the border, placed each frame at the bottom centre.</para>
@@ -102,6 +111,7 @@ internal sealed partial class NetworkResultStrip : PanelContainer
         }
 
         _shown = bar;
+        BarChanged?.Invoke(bar);
         Visible = bar is not null;
         _text.Text = bar?.Text ?? string.Empty;
         _button.Visible = bar?.HasNewMatch == true;

@@ -36,4 +36,14 @@ public sealed class NetworkResultBarTests
     /// <summary>A match in this process alone shows no strip.</summary>
     [Fact]
     public void SoloPlayShowsNoStrip() => Assert.Null(NetworkResultBar.Of(false, true, false));
+
+    /// <summary>The result keeps the solo setup only when no strip is on offer, so New game cannot end a match for the other players.</summary>
+    [Fact]
+    public void TheSoloSetupIsOfferedOnlyWithoutAStrip()
+    {
+        Assert.True(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(false, true, false)));
+        Assert.True(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, false, true)));
+        Assert.False(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, true, false)));
+        Assert.False(NetworkResultBar.OffersSoloSetup(NetworkResultBar.Of(true, false, false)));
+    }
 }
