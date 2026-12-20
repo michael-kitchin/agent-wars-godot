@@ -50,7 +50,7 @@ public sealed class HostedLobbiesTests(MapFixture maps) : IClassFixture<MapFixtu
         HostedRun run = (await rig.Game.StartMatchAsync(rig.Token))!;
 
         Assert.Equal(rig.Summary.Id, state.MapId);
-        Assert.Equal(3, state.Seats.Length);
+        Assert.Equal(4, state.Seats.Length);
         Assert.Equal(LobbySeatKind.Ai, state.Seats[2].Kind);
         Assert.Equal(2, (await guest.WaitForAsync<MatchStarting>(_ => true)).Seat);
         await Task.WhenAll(host.PlayToEndAsync(), guest.PlayToEndAsync());
@@ -96,12 +96,52 @@ public sealed class HostedLobbiesTests(MapFixture maps) : IClassFixture<MapFixtu
 
         string everything = string.Concat(host.Received.Concat(guest.Received).Select(message => Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(message))));
 
-        Assert.True(seen.Seats.Length == 3 && everything.Length > 100);
+        Assert.True(seen.Seats.Length == 4 && everything.Length > 100);
+        Assert.Equal(LobbySeatKind.Closed, seen.Seats[3].Kind);
+        Assert.NotNull(seen.Settings.Setup);
         Assert.DoesNotContain(KeyText, everything, StringComparison.Ordinal);
         Assert.DoesNotContain("SECRETSECRET", everything, StringComparison.Ordinal);
     }
 
-    /// <summary>Makes the request of a lobby with two humans and an AI seat.</summary>
+    /// <summary>The commander and the stand-in are asked for when the match starts, not when the lobby opens.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host player may change a commander or the stand-in while guests wait, so the host must read the set-ups at the start.</para>
+    /// <para>When to use: Run it after a change to <see cref="HostedLobbies"/> or the match builder.</para>
+    /// <para>Expected outcome: Neither reader runs before the start, the commander reader is asked for the AI seat's number, and the stand-in reader runs once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheSetUpsAreReadWhenTheMatchStarts()
+    {
+        await using var rig = new HostedGameRig(maps.Map);
+        var asked = new List<int>();
+        int standIns = 0;
+        NewLobbyRequest request = Request(rig, withKeys: false) with { Seats = [new(true), new(true), new(false, CommanderName: "Ada")] };
+        HostedLobbies.BeginNew(rig.Game, request with
+        {
+            CommanderFor = seat => { asked.Add(seat); return null; },
+            StandInFor = () => { standIns++; return null; },
+        });
+        await rig.OpenAsync();
+        TestClient host = await rig.LocalAsync();
+        TestClient guest = await rig.JoinAsync("Guest");
+        await rig.SitAsync(host, 1);
+        await rig.SitAsync(guest, 2);
+        await HostedGameRig.CanStartAsync(host);
+
+        Assert.Empty(asked);
+        Assert.Equal(0, standIns);
+        await host.SendAsync(new LobbyStartRequest(false));
+        await guest.WaitForAsync<LobbyStateUpdate>(update => update.YourSeat == 2);
+        HostedRun run = (await rig.Game.StartMatchAsync(rig.Token))!;
+
+        Assert.Equal([3], asked.Distinct());
+        await Task.WhenAll(host.PlayToEndAsync(), guest.PlayToEndAsync());
+        await run.Running.WaitAsync(rig.Token);
+        Assert.Equal(1, standIns);
+    }
+
+    /// <summary>Makes the request of a lobby with two humans, an AI seat and a closed seat.</summary>
     /// <remarks>
     /// <para>Purpose: One shape for the tests of this class.</para>
     /// <para>When to use: By the tests.</para>
@@ -113,11 +153,11 @@ public sealed class HostedLobbiesTests(MapFixture maps) : IClassFixture<MapFixtu
     private NewLobbyRequest Request(HostedGameRig rig, bool withKeys)
     {
         var key = new ApiKey(KeyText);
-        return new NewLobbyRequest(rig.Summary, [new(true), new(true), new(false, CommanderName: "Ada", Model: withKeys ? "openai/gpt-4o" : null)], MatchOpening.DefaultSettings, 1, _ => maps.Map, id => string.Equals(id, rig.Summary.Id, StringComparison.Ordinal) ? rig.Summary : null, rig.Folder)
+        return new NewLobbyRequest(rig.Summary, [new(true), new(true), new(false, CommanderName: "Ada", Model: withKeys ? "openai/gpt-4o" : null), new(false, Closed: true)], MatchOpening.DefaultSettings, 1, _ => maps.Map, id => string.Equals(id, rig.Summary.Id, StringComparison.Ordinal) ? rig.Summary : null, rig.Folder)
         {
             TurnLimit = 2,
             CommanderFor = withKeys ? _ => new CommanderSetup(key, "openai/gpt-4o", null, ProviderSort.Throughput) : null,
-            StandIn = withKeys ? new StandInSetup(key, "openai/gpt-4o", null, ProviderSort.Throughput, DoctrineChoice.Balanced) : null,
+            StandInFor = withKeys ? () => new StandInSetup(key, "openai/gpt-4o", null, ProviderSort.Throughput, DoctrineChoice.Balanced) : null,
         };
     }
 }
