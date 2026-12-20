@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
@@ -70,7 +71,11 @@ internal sealed partial class BattleHeader : HBoxContainer
         titleLine.AddThemeConstantOverride("separation", 6);
         _caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _tag.AddThemeFontSizeOverride("font_size", 11);
-        _tag.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Attack));
+        _tag.AddThemeColorOverride("font_color", ChromeTheme.ToColor(new RgbColor(0x10, 0x16, 0x1D)));
+        var tagBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Attack), ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 1, ContentMarginBottom = 1 };
+        tagBox.SetCornerRadiusAll(8);
+        _tag.AddThemeStyleboxOverride("normal", tagBox);
+        _tag.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _tag.MouseFilter = MouseFilterEnum.Stop;
         titleLine.AddChild(_title);
         titleLine.AddChild(_tag);

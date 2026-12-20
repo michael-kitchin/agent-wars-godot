@@ -145,11 +145,27 @@ internal sealed partial class ReadyButton : Button
         _check.Visible = isReadyWord;
         _check.Modulate = color;
         _words.Visible = !_folded || !isReadyWord;
-        _words.Text = stacked ? _state.Label : _folded ? text.Replace(" (", "\n(", StringComparison.Ordinal) : text;
-        _words.AddThemeFontSizeOverride("font_size", _folded ? 12 : stacked ? 15 : 16);
+        _words.Text = stacked ? _state.Label : _folded ? FoldedText(text) : text;
+        _words.AddThemeFontSizeOverride("font_size", _folded ? 11 : stacked ? 15 : 16);
+        if (_folded)
+        {
+            CustomMinimumSize = new Vector2(0f, Math.Max(44f, (_words.Text.Count(c => c == '\n') + 1) * 14f + 12f));
+        }
         _second.Visible = stacked;
         _second.Text = _state.SecondLine ?? string.Empty;
         _second.AddThemeColorOverride("font_color", ChromeTheme.ToColor(Disabled ? ChromeColors.DisabledText : ChromeColors.MutedText));
         _words.AddThemeColorOverride("font_color", color);
     }
+
+    /// <summary>Breaks a label so that it fits the folded rail.</summary>
+    /// <remarks>
+    /// <para>Purpose: The folded button is about 44 px wide, so "Un-ready", "Waiting on 2" and "AI: 00:30 (x2)" break at the hyphen and at spaces.</para>
+    /// <para>When to use: By <see cref="Apply"/> while the console is folded.</para>
+    /// <para>Expected outcome: One short word or two on each line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The label, with its second line.</param>
+    /// <returns>The text with line breaks.</returns>
+    private static string FoldedText(string text) =>
+        text.Replace(" (", "\n(", StringComparison.Ordinal).Replace("Un-ready", "Un-\nready", StringComparison.Ordinal).Replace("Waiting on ", "Waiting\non ", StringComparison.Ordinal);
 }
