@@ -42,7 +42,12 @@ public static class BattleReady
     public static ReadyState Of(BattleReadyInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.Stage != BattleStage.Planning || input.Watching)
+        if (input.Watching)
+        {
+            return new ReadyState(ReadyMode.Playback, BattleWatchText.ReadyLine, null, false, ReadyPress.None);
+        }
+
+        if (input.Stage != BattleStage.Planning)
         {
             return new ReadyState(ReadyMode.Playback, "Ready", null, false, ReadyPress.None);
         }

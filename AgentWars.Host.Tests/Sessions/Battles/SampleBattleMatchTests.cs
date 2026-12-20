@@ -1,0 +1,56 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Storage;
+using AgentWars.Core.Terrain;
+using AgentWars.Host.Sessions;
+using AgentWars.Host.Tests.Support;
+
+namespace AgentWars.Host.Tests.Sessions.Battles;
+
+/// <summary>Writes match files with contested hexes for trials of the client.</summary>
+/// <remarks>
+/// <para>Purpose: A trial of battles between computers needs matches that start with two sides on one hex. This test writes them into the folder that <c>AGENT_WARS_SAMPLE_BATTLES</c> names. Without the variable it is skipped, so no test run writes outside its own temporary folders.</para>
+/// <para>When to use: Set the variable to a scratch folder and run the test by name. Open a file with the client's <c>load=</c> option.</para>
+/// <para>Expected outcome: Three files on the Western Europe map. In the first, seat 2 and the AI side of seat 3 share a hex. In the second, seats 1 and 2 share one, and seat 3 has a unit on the next hex, so it sees the battle. In the third, seat 3 is too far away to see it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapFixture>
+{
+    /// <summary>Writes the three sample files.</summary>
+    /// <remarks>
+    /// <para>Purpose: See the class.</para>
+    /// <para>When to use: By hand with the variable set.</para>
+    /// <para>Expected outcome: Each file reads back as a match with its battle's two sides on the hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task WritesTheSampleFiles()
+    {
+        string? target = Environment.GetEnvironmentVariable("AGENT_WARS_SAMPLE_BATTLES");
+        Assert.SkipUnless(!string.IsNullOrEmpty(target), "AGENT_WARS_SAMPLE_BATTLES names no folder.");
+        Directory.CreateDirectory(target!);
+        HexCell hex = BattleScenes.Hex(maps.Map);
+        HexCell near = HexGrid.Disk(hex, 1).First(cell => cell != hex && maps.Map.Hexes.TryGetValue(cell, out StrategicHex? row) && row.Terrain != TerrainKind.Water);
+        var humans = new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every) { HumanBeatLimit = 20 };
+        var againstAi = new BattleSettings(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
+
+        await WriteAsync(target!, "human-vs-ai", "HHA", state => BattleScenes.Contested(maps.Map, state, againstAi, 2, 3));
+        await WriteAsync(target!, "two-humans-seen", "HHH", state => BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3));
+        await WriteAsync(target!, "two-humans-unseen", "HHH", state => BattleScenes.Contested(maps.Map, state, humans, 1, 2));
+    }
+
+    private async Task WriteAsync(string folder, string name, string seatCode, Func<MatchState, MatchState> contest)
+    {
+        MatchState opening = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor(seatCode), 1, new SeededRandomSources()).State;
+        MatchDatabase database = await MatchDatabase.CreateAsync(folder, maps.Map, TestContext.Current.CancellationToken);
+        database.Store(contest(opening));
+        await database.DisposeAsync();
+        string target = Path.Combine(folder, name + ".sqlite");
+        File.Copy(database.FilePath, target, true);
+        File.Delete(database.FilePath);
+    }
+}

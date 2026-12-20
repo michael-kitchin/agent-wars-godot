@@ -39,7 +39,7 @@ public sealed class BattleViewerTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void AWatcherCannotPressReadyOrExit()
+    public void AWatcherCannotPressReadyAndItsExitOnlyGoesBackToTheMap()
     {
         var watcher = new BattleReadyInput(BattleStage.Planning, 0, false, 0) { Watching = true };
         var party = new BattleReadyInput(BattleStage.Planning, 0, false, 0);
@@ -47,7 +47,8 @@ public sealed class BattleViewerTests
         Assert.False(BattleReady.Of(watcher).IsEnabled);
         Assert.Equal(AgentWars.Presentation.Panels.ReadyPress.None, BattleReady.Of(watcher).Press);
         Assert.True(BattleReady.Of(party).IsEnabled);
-        Assert.False(BattleExit.IsEnabled(BattleStage.Planning, watching: true));
+        Assert.True(BattleExit.IsEnabled(BattleStage.Playing, watching: true));
+        Assert.False(BattleExit.IsEnabled(BattleStage.Result, watching: true));
         Assert.True(BattleExit.IsEnabled(BattleStage.Planning));
         Assert.False(BattleAutoAdvance.ShouldPress(BattleReady.Of(watcher), true, false, "tb-1", 1, null));
     }

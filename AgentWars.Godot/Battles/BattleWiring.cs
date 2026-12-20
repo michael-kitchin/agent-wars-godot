@@ -190,17 +190,16 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         }
 
         bool party = BattleParty.Of(view, world.Viewer, world.Observing);
-        var moment = new BattleMoment(stage == BattleStage.Playing, view.Beat);
+        bool watching = BattleViewer.Watches(world.Observing, world.Viewer, view);
+        var moment = new BattleMoment(stage == BattleStage.Playing, view.Beat, watching);
         BattleHeaderInput input = BattleHeaderFacts.Of(parts.Map, strategic, view, moment, party ? world.Viewer : null);
         BattleHeaderModel model = BattleHeaderModel.Create(input);
-        _header.SetParty(input.IsParty);
         if (model != _shown)
         {
             _shown = model;
             _header.Show(model);
         }
 
-        bool watching = BattleViewer.Watches(world.Observing, world.Viewer, view);
         _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage, watching) && !(party && pressed));
         if (_orders is not null)
         {

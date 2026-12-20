@@ -129,6 +129,17 @@ internal abstract class SeatRequestSession : IMatchSession
     /// <param name="orders">The draft orders.</param>
     public void TimedReady(int turnNumber, OrderSet orders) => Line(client => client.TimedReadyAsync(turnNumber, orders));
 
+    /// <summary>Answers the host's request for the orders of a beat whose clock ran out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sends the drafts of the beat as Ready would, so the host marks this party ready.</para>
+    /// <para>When to use: When the beat clock's send-now message arrives and this client has a beat of that number open.</para>
+    /// <para>Expected outcome: One request is sent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="beat">The beat that was asked for.</param>
+    /// <param name="orders">The drafted orders.</param>
+    public void TimedBeatReady(int beat, BeatOrders orders) => Line(client => client.TimedBeatReadyAsync(beat, orders));
+
     /// <inheritdoc />
     public void Unready(int turnNumber) => Act(client => client.UnreadyAsync(turnNumber));
 

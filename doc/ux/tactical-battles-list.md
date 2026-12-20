@@ -55,7 +55,7 @@ The list belongs to the strategic turn. It is answered before any battle exists.
 
 ## Several Humans
 
-The host offers one human at a time in seat order. A seat that has no offer open waits, and a hex that an earlier choice claimed drops out of later offers. One human plays on each client.
+The host offers one human at a time in seat order. A seat that has no offer open waits, and a hex that an earlier choice claimed drops out of later offers. One human plays on each client. In a network match the dialog shows the offer clock of the host (a quarter of the turn time, 30 seconds at least and 2 minutes at most) and the pill outranks the beat and turn clocks while the dialog is open. When the host's clock ends, the offer counts as Ignore, and the dialog closes on its own and sends nothing.
 
 ## Related Documents
 

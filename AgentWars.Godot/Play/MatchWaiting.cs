@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Orders;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Net;
@@ -20,7 +21,17 @@ namespace AgentWars.Godot.Play;
 /// <param name="Leave">Leaves the match, with no question.</param>
 /// <param name="MatchEnded">Whether the match is over, so a closing connection no longer matters.</param>
 /// <param name="FileNotice">Files a sentence in the Reports tab.</param>
-internal sealed record WaitingParts(Func<OrderSet> Drafts, Action Leave, Func<bool> MatchEnded, Action<string> FileNotice);
+internal sealed record WaitingParts(Func<OrderSet> Drafts, Action Leave, Func<bool> MatchEnded, Action<string> FileNotice)
+{
+    /// <summary>The banner that tells of a battle that others fight, or null.</summary>
+    public Func<BannerBattleInput?> Battle { get; init; } = () => null;
+
+    /// <summary>Opens the battle that the banner offered.</summary>
+    public Action Watch { get; init; } = () => { };
+
+    /// <summary>The orders to send for a beat whose clock ran out, or null when this client has no such beat open.</summary>
+    public Func<int, BeatOrders?> BeatDrafts { get; init; } = _ => null;
+}
 
 /// <summary>Keeps waiting from ever being silent in a match between computers.</summary>
 /// <remarks>
@@ -93,6 +104,9 @@ internal sealed partial class MatchWaiting : Node
                 case BannerAction.StopWaiting:
                     _players.StopWaiting();
                     break;
+                case BannerAction.Watch:
+                    _parts.Watch();
+                    break;
                 case BannerAction.Answer:
                     _players.ReopenQuestion();
                     break;
@@ -126,10 +140,24 @@ internal sealed partial class MatchWaiting : Node
         {
             case ClockChanged clock:
                 _clocks[clock.Kind] = (clock, Time.GetTicksMsec());
+                if (clock.Kind == ClockKind.Offer && clock.Total <= TimeSpan.Zero)
+                {
+                    // The host counted the open offer as Ignore, so the list must close and answer nothing.
+                    _chrome.Ends.BattleList.TimedOut();
+                }
+
                 return true;
             case SendNowArrived { Kind: ClockKind.Turn } now:
                 // The same drafts that the Ready button sends. The host marks the seat ready and the order panel locks with its next status.
                 _session.TimedReady(now.Number, _parts.Drafts());
+                return true;
+            case SendNowArrived { Kind: ClockKind.Beat } beatNow:
+                // The same check as Ready, and the host drops what is not valid. A client with no beat open sends nothing.
+                if (_parts.BeatDrafts(beatNow.Number) is { } orders)
+                {
+                    _session.TimedBeatReady(beatNow.Number, orders);
+                }
+
                 return true;
             case SendNowArrived:
                 return true;
@@ -191,10 +219,11 @@ internal sealed partial class MatchWaiting : Node
             }
         }
 
-        ImmutableArray<Banner> banners = MatchBanners.Of(BannersFeed.Of(feed, connection, clock, null));
+        ImmutableArray<Banner> banners = MatchBanners.Of(BannersFeed.Of(feed, connection, clock, _parts.Battle()));
         _strip.Show(banners);
         FileNew(banners);
         _chrome.Bar.Clock.Show(ClockModel.Of(clock));
+        _chrome.Ends.BattleList.ShowClock(clock is { Kind: ClockKindInput.Offer } && ClockModel.Of(clock) is { } offer ? $"This offer counts as Ignore in {offer.Text}." : null);
         Place();
     }
 
@@ -212,8 +241,8 @@ internal sealed partial class MatchWaiting : Node
 
     private ClockInput? CurrentClock()
     {
-        // A battle's beat clock outranks the turn's, because the turn waits for the battle.
-        foreach (ClockKind kind in new[] { ClockKind.Beat, ClockKind.Turn })
+        // An open offer's clock, then a battle's beat clock, outrank the turn's, because the turn waits for them.
+        foreach (ClockKind kind in new[] { ClockKind.Offer, ClockKind.Beat, ClockKind.Turn })
         {
             if (_clocks.TryGetValue(kind, out (ClockChanged Update, ulong ReadAt) held) && held.Update.Total > TimeSpan.Zero)
             {

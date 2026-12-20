@@ -11,7 +11,6 @@ using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Battles.Entry;
-using AgentWars.Presentation.Commanders;
 using AgentWars.Presentation.Lines;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Playback;
@@ -74,17 +73,14 @@ internal sealed class BattleHost : IDisposable
     /// <summary>The part of the battle that belongs to a player who fights it.</summary>
     private readonly HumanBattle _human;
 
-    /// <summary>Whether this client sent Exit Battle.</summary>
-    private bool _exitSent;
+    /// <summary>What this client has said about the beat on screen.</summary>
+    private readonly BeatDesk _desk = new();
 
-    /// <summary>Whether Ready was pressed for the beat on screen.</summary>
-    private bool _pressed;
+    /// <summary>The held battle of other players, until Watch.</summary>
+    private readonly BattleWatching _watching = new();
 
-    /// <summary>The beat that the automatic press asked for last.</summary>
-    private (string BattleId, int Beat)? _asked;
-
-    /// <summary>The seconds that this beat has been planned.</summary>
-    private double _planning;
+    /// <summary>The Ready button of the battle.</summary>
+    private readonly BeatPress _press;
 
     /// <summary>The state that the Ready button shows.</summary>
     private ReadyState? _lastReady;
@@ -110,6 +106,9 @@ internal sealed class BattleHost : IDisposable
         _wiring = new BattleWiring(parts, PressBeat, Exit);
         _opener = new BattleOpener(parts, _loading, _items, new BattleOpenerHooks(Enter, Abort, Close, Exit));
         _human = new HumanBattle(parts, _wiring, _world);
+        var links = new BattleOthersLinks(() => _shown, () => Stage, () => _map is not null, () => Active);
+        Others = new BattleOthers(parts, _world, _watching, _desk, _human, _items, links);
+        _press = new BeatPress(parts, _world, _desk, _human, links);
         _wiring.Listen();
         _wiring.SetReady(ReadyNow);
     }
@@ -194,6 +193,11 @@ internal sealed class BattleHost : IDisposable
                 break;
             case BattleArrived arrived:
                 _entry.Settled();
+                if (!_world.Observing && _world.Viewer is { } seat && _watching.Holds(arrived, seat))
+                {
+                    break;
+                }
+
                 if (arrived.View is null && arrived.Notice is { Ended: false } && _world.Observing && _viewAs.OnNoticeOnly(_world.Viewer))
                 {
                     _parts.Session.Observe(null);
@@ -217,17 +221,7 @@ internal sealed class BattleHost : IDisposable
     public bool Refused(RequestRefused refused)
     {
         _entry.Settled();
-        bool notIn = refused.Reason == RejectionReason.NotInBattle;
-        bool beat = notIn || refused.Reason is RejectionReason.StaleTurn or RejectionReason.InvalidOrders;
-        BattleRefusal step = BattleRefusalRule.Of(notIn, beat, Active, _exitSent, _map is not null, _items.Any(item => item.Notice is { Ended: true }));
-        _pressed &= !step.GivesBackReady;
-        _exitSent &= !step.GivesBackExit;
-        if (step.GivesBackExit)
-        {
-            _parts.Chrome.Toast("Could not exit tactical battle.");
-        }
-
-        return step.Swallow;
+        return Others.Refusal(refused);
     }
 
     /// <summary>Queues a world view for playback, or keeps it while a battle is active.</summary>
@@ -275,9 +269,15 @@ internal sealed class BattleHost : IDisposable
     /// </remarks>
     public void Exit()
     {
-        if (!_exitSent)
+        if (_watching.Wanted)
         {
-            _exitSent = true;
+            LeaveWatch();
+            return;
+        }
+
+        if (!_desk.ExitSent)
+        {
+            _desk.ExitSent = true;
             _parts.Session.ExitBattle();
         }
     }
@@ -293,6 +293,11 @@ internal sealed class BattleHost : IDisposable
     public void Process(double delta)
     {
         _entry.Process();
+        if (_map is not null && _watching.EscapePressed(_parts.Chrome.PopupOpen))
+        {
+            LeaveWatch();
+        }
+
         if (_player.Playing)
         {
             _player.Advance(delta);
@@ -315,7 +320,7 @@ internal sealed class BattleHost : IDisposable
         _lastReady = now;
         if (_map is not null && _shown is { } view)
         {
-            _wiring.ShowFrame(_world, view, Stage, _pressed);
+            _wiring.ShowFrame(_world, view, Stage, _desk.Pressed);
         }
     }
 
@@ -326,6 +331,21 @@ internal sealed class BattleHost : IDisposable
     /// <para>Expected outcome: No more work starts, and nothing of the battle outlives the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>What a player who does not fight the battle can do with it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Watch, the banner's facts and the drafts for a beat clock that ran out.</para>
+    /// <para>When to use: By the waiting strip and the update reader.</para>
+    /// <para>Expected outcome: Made with the host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleOthers Others { get; }
+
+    private void LeaveWatch()
+    {
+        _items.Clear();
+        Close();
+    }
+
     public void Dispose()
     {
         _wiring.Detach();
@@ -389,49 +409,16 @@ internal sealed class BattleHost : IDisposable
     private BattleStage Stage => _map is null ? BattleStage.Opening : _ending.Showing ? BattleStage.Result : _player.Playing ? BattleStage.Playing : BattleStage.Planning;
 
     /// <summary>Gives the Ready state while a battle is active.</summary>
-    private ReadyState? ReadyNow()
-    {
-        if (!Active)
-        {
-            return null;
-        }
-
-        int planning = 0;
-        if (_shown is { } view)
-        {
-            planning = _parts.Cards().Count(card => card.Phase == CommanderPhase.Planning && (card.Seat == view.Lead.Seat || card.Seat == view.Opposing.Seat));
-        }
-
-        return BattleReady.Of(new BattleReadyInput(Stage, planning, _pressed, (int)_planning) { IsParty = _human.IsParty(_shown), Watching = BattleViewer.Watches(_world.Observing, _world.Viewer, _shown) });
-    }
+    private ReadyState? ReadyNow() => _press.ReadyNow();
 
     /// <summary>Presses Ready for the beat on screen.</summary>
-    private void PressBeat()
-    {
-        if (_shown is not { } view || Stage != BattleStage.Planning || _pressed)
-        {
-            return;
-        }
-
-        bool party = _human.IsParty(view);
-        if (party && !_human.Press(view))
-        {
-            return;
-        }
-
-        _asked = (view.Id, view.Beat);
-        _pressed = true;
-        if (!party)
-        {
-            _parts.Session.ReadyBeat(view.Beat);
-        }
-    }
+    private void PressBeat() => _press.Press();
 
     /// <summary>Takes the update that waits, while a battle is on screen, and plays the autoplay press.</summary>
     /// <param name="delta">The seconds since the last frame.</param>
     private void PlanStep(double delta)
     {
-        _planning += delta;
+        _desk.Planning += delta;
         if (_ending.Showing)
         {
             _ending.Tick();
@@ -452,7 +439,7 @@ internal sealed class BattleHost : IDisposable
         }
 
         bool hold = _picture.HoldsPresses(view);
-        if (!hold && BattleAutoAdvance.ShouldPress(ready, _parts.Chrome.AutoAdvanceTicked, _parts.Chrome.Console.AutoAdvanceHeld, _human.IsParty(view), (view.Id, view.Beat), _asked))
+        if (!hold && BattleAutoAdvance.ShouldPress(ready, _parts.Chrome.AutoAdvanceTicked, _parts.Chrome.Console.AutoAdvanceHeld, _human.IsParty(view), (view.Id, view.Beat), _desk.Asked))
         {
             PressBeat();
         }
@@ -490,16 +477,23 @@ internal sealed class BattleHost : IDisposable
             if (handed)
             {
                 // The host took back the beat's plans and a wish to leave, so both buttons and the automatic press work again.
-                _exitSent = false;
-                _asked = null;
+                _desk.ExitSent = false;
+                _desk.Asked = null;
             }
 
             if (newBeat || handed)
             {
-                _pressed = false;
-                _planning = 0.0;
+                _desk.Pressed = false;
+                _desk.Planning = 0.0;
             }
 
+            return;
+        }
+
+        if (_watching.Wanted && item.Notice is { Ended: false })
+        {
+            // The seat lost sight of the hex, so there is nothing more to show of this battle.
+            Close();
             return;
         }
 
@@ -527,9 +521,16 @@ internal sealed class BattleHost : IDisposable
     /// <param name="last">The battle's last view, or null when none was shown.</param>
     private void Conclude(BattleNotice notice, BattleView? last)
     {
+        if (_watching.Wanted)
+        {
+            _parts.Reports()?.AddDestroyed(notice.Destroyed);
+            Close();
+            return;
+        }
+
         if (last is not null && _human.IsParty(last))
         {
-            if (!_human.Conclude(notice, last, _exitSent, _ending))
+            if (!_human.Conclude(notice, last, _desk.ExitSent, _ending))
             {
                 Close();
             }
@@ -538,7 +539,7 @@ internal sealed class BattleHost : IDisposable
         }
 
         _parts.Reports()?.AddDestroyed(notice.Destroyed);
-        if (last is null || !_ending.Begin(notice, last, _world.View, _exitSent))
+        if (last is null || !_ending.Begin(notice, last, _world.View, _desk.ExitSent))
         {
             Close();
         }
@@ -580,15 +581,14 @@ internal sealed class BattleHost : IDisposable
         _shown = null;
         _board = null;
         _opener.Reset();
-        _exitSent = false;
-        _pressed = false;
-        _asked = null;
+        _desk.Reset();
         if (_viewAs.OnClosed() is { } seat)
         {
             _parts.Session.Observe(seat);
         }
 
         _human.Reset();
+        _watching.Stop();
         _holds.Release(_world.InBattle);
         if (fought)
         {
