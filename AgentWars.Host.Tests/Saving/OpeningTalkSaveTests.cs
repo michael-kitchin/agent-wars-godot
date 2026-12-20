@@ -131,7 +131,7 @@ public sealed class OpeningTalkSaveTests(MapFixture maps) : IClassFixture<MapFix
         await client.WaitForAsync<BattleUpdate>(update => update.View is not null);
         await OpeningScene.UntilAsync(harness, calls, "both sides to be asked", () => calls.AskedForTurn(2, 1) == 1 && calls.AskedForTurn(3, 1) == 1);
         BattleId left = harness.Match.State.Battle!.Id;
-        harness.Match.Adopt(harness.Match.State with { CallbackStash = whole });
+        await OpeningScene.AdoptAsync(harness, client, state => state with { CallbackStash = whole });
         int before = harness.Store.States.Count;
 
         await client.SendAsync(new ExitBattleRequest());

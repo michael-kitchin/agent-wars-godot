@@ -16,6 +16,15 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 internal sealed partial class AiConsultations
 {
+    /// <summary>How many talks of the turn's round have not ended, for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stop keeps only the talks that had ended, so a test of that must know which had.</para>
+    /// <para>When to use: In tests only, from any thread.</para>
+    /// <para>Expected outcome: Zero when every talk has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StillTalking => _rounds.StillTalking;
+
     /// <summary>Asks the session to stop one seat's consultation.</summary>
     /// <remarks>
     /// <para>Purpose: Cancelling changes what the match waits for, so it is posted to the session loop.</para>

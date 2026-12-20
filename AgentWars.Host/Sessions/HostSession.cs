@@ -400,6 +400,15 @@ public sealed class HostSession
     /// </remarks>
     internal TurnOpening Opening => _opening;
 
+    /// <summary>How many talks of the turn's round have not ended, for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stop keeps only the talks that had ended, so a test of that must know which had.</para>
+    /// <para>When to use: In tests only, from any thread.</para>
+    /// <para>Expected outcome: Zero when every talk has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal int StillTalking => _consultations.StillTalking;
+
     /// <summary>Shows the result of a match that was over when it was loaded.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the queue until one client has claimed a seat or asked to observe, sends it its view and the end of the match, and returns. Nothing is written and no consultation starts.</para>

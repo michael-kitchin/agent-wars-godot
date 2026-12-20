@@ -90,11 +90,13 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
             return ChatResult.Failure("unreachable", 500);
         });
         await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup(clock));
-        await harness.WaitUntilAsync(() => calls.Calls >= 2);
 
-        // The two calls for the turn come first, and the battle waits for them. Their deadline passes, and then the battle's own calls start.
+        // The two calls for the turn come first, and the battle waits for them. A call can start before its deadline is on the clock, so the wait is for both deadlines too.
+        await harness.WaitUntilAsync(() => calls.Calls >= 2 && clock.WaitingTimers == 2);
         clock.Advance(AgentWars.Core.Commanders.CommanderPool.ModelDeadline + TimeSpan.FromSeconds(1));
-        await harness.WaitUntilAsync(() => calls.Calls >= 4);
+
+        // Now the battle's own calls start, each with a deadline of its own.
+        await harness.WaitUntilAsync(() => calls.Calls >= 4 && clock.WaitingTimers == 2);
         int beat = harness.Match.State.Battle?.Beat ?? 0;
 
         clock.Advance(AgentWars.Core.Commanders.CommanderPool.ModelDeadline + TimeSpan.FromSeconds(1));

@@ -27,6 +27,18 @@ public sealed class TalkCancelTests(MapFixture maps) : IClassFixture<MapFixture>
     /// <param name="gates">The gates.</param>
     private ModelSessionHarness Start(HeldModelCalls gates) => gates.Start(maps.Map, "HAAA", new ModelSessionSetup { Messages = true, Time = new ManualTimeProvider() });
 
+    /// <summary>Waits until all three seats have started to talk and only the hanging one is still talking.</summary>
+    /// <remarks>
+    /// <para>Purpose: A talk that has started can still be cut off by a stop, which loses its message.</para>
+    /// <para>When to use: Before a stop that must find the other two talks finished.</para>
+    /// <para>Expected outcome: One talk is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="harness">The harness.</param>
+    /// <param name="gates">The gates, with one hanging talk.</param>
+    private static Task WaitForOneOpenTalkAsync(ModelSessionHarness harness, HeldModelCalls gates) =>
+        harness.WaitUntilAsync(() => gates.Talking.Count == 3 && harness.Session.StillTalking == 1);
+
     /// <summary>Waits until every given seat has asked for its orders.</summary>
     /// <remarks>
     /// <para>Purpose: A seat asks for orders only after the round closed.</para>
@@ -128,7 +140,7 @@ public sealed class TalkCancelTests(MapFixture maps) : IClassFixture<MapFixture>
     {
         var gates = new HeldModelCalls { HangingTalk = 2, TalkSays = new HashSet<int> { 3, 4 } };
         await using ModelSessionHarness harness = Start(gates);
-        await harness.WaitUntilAsync(() => gates.Talking.Count == 3);
+        await WaitForOneOpenTalkAsync(harness, gates);
 
         harness.Session.Commanders.Stop();
         await harness.WaitUntilAsync(() => harness.Match.State.Diplomacy.Messages.Length == 2);
@@ -148,12 +160,14 @@ public sealed class TalkCancelTests(MapFixture maps) : IClassFixture<MapFixture>
     [Fact]
     public async Task StartAfterTheRoundClosedPlansTheOrdersWithoutANewTalk()
     {
-        var gates = new HeldModelCalls { TalkSays = new HashSet<int> { 3 } };
+        var gates = new HeldModelCalls { HangingTalk = 2, TalkSays = new HashSet<int> { 3 } };
         await using ModelSessionHarness harness = Start(gates);
-        await harness.WaitUntilAsync(() => gates.Talking.Count == 3);
+        await WaitForOneOpenTalkAsync(harness, gates);
+
+        // The stop closes the round, and the message of seat 3 is stored when it has closed.
         harness.Session.Commanders.Stop();
-        await harness.WaitUntilAsync(() => !harness.Session.Commanders.PlanningOn);
-        await Task.Delay(300, TestContext.Current.CancellationToken);
+        await harness.WaitUntilAsync(() => !harness.Session.Commanders.PlanningOn && Senders(harness).Count > 0);
+        Assert.Empty(gates.Started);
 
         harness.Session.Commanders.Start();
         await WaitForOrdersAsync(harness, gates, 2, 3, 4);

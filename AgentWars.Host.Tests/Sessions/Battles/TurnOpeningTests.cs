@@ -73,36 +73,25 @@ public sealed class TurnOpeningTests(MapFixture maps) : IClassFixture<MapFixture
     [Fact]
     public async Task TheBattleWaitsForThePlansOfTheTurn()
     {
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        int turnCalls = 0;
-        int battleCalls = 0;
-        var calls = new FakeModelCalls(async (_, request, token) =>
-        {
-            if (IsBattleCall(request))
-            {
-                Interlocked.Increment(ref battleCalls);
-                return FakeModelCalls.Text(Orders);
-            }
-
-            Interlocked.Increment(ref turnCalls);
-            await release.Task.WaitAsync(token);
-            return FakeModelCalls.Text(Orders);
-        });
-        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup());
-        await harness.WaitUntilAsync(() => Volatile.Read(ref turnCalls) >= 2);
-        int firstBeat = harness.Match.State.Battle!.Beat;
+        var calls = new OpeningCalls();
+        calls.Hold(1);
+        calls.Hold(2);
+        await using ModelSessionHarness harness = OpeningScene.Start(maps, "AA", calls, OpeningScene.Setup(maps, calls));
+        await OpeningScene.UntilAsync(harness, calls, "both sides to be asked", () => calls.AskedForTurn(1, 1) == 1 && calls.AskedForTurn(2, 1) == 1);
 
         Assert.True(harness.Session.Opening.WaitsForTurnPlans);
-        Assert.Equal(firstBeat, harness.Match.State.Battle.Beat);
-        Assert.Equal(0, Volatile.Read(ref battleCalls));
+        Assert.Equal(calls.InitialBeat, harness.Match.State.Battle?.Beat);
+        Assert.DoesNotContain(calls.Log, entry => entry.Contains("battle", StringComparison.Ordinal));
         Assert.Equal(0, harness.Session.Opening.PlanningOpenings);
 
-        release.SetResult();
-        await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
-        await harness.WaitUntilAsync(() => harness.Session.Opening.PlanningOpenings >= 1);
+        calls.Release(1);
+        calls.Release(2);
+        await OpeningScene.UntilAsync(harness, calls, "the battle to end", () => harness.Match.State.Battle is null);
+        await OpeningScene.UntilAsync(harness, calls, "planning to open", () => harness.Session.Opening.PlanningOpenings >= 1);
 
-        Assert.True(Volatile.Read(ref battleCalls) >= 2);
-        Assert.Equal(2, Volatile.Read(ref turnCalls));
+        // With no human the next turn can open at once and ask both sides again, so the calls are counted for the first turn only.
+        Assert.All([1, 2], seat => Assert.True(calls.Started("battle-orders", seat) >= 1));
+        Assert.All([1, 2], seat => Assert.Equal(1, calls.AskedForTurn(seat, 1)));
         Assert.False(harness.Session.Opening.WaitsForTurnPlans);
     }
 
@@ -296,14 +285,16 @@ public sealed class TurnOpeningTests(MapFixture maps) : IClassFixture<MapFixture
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient third = await harness.ConnectSeatedClientAsync(3);
         await first.WaitForAsync<BattleUpdate>(update => update.View is not null);
-        await first.SendAsync(new ExitBattleRequest());
-        await OpeningScene.UntilAsync(harness, calls, "the first battle to end", () => harness.Match.State.Battle is null && harness.Session.Opening.PlanningOpenings >= 1 && calls.AskedForTurn(2, 1) == 1 && calls.AskedForTurn(4, 1) == 1);
+        await OpeningScene.LeaveBattleAsync(harness, calls, first);
+        await OpeningScene.UntilAsync(harness, calls, "the first battle to end", () => harness.Match.State.Battle is null && harness.Session.Opening.PlanningOpenings >= 1 && calls.Log.Contains("-turn-orders 2") && calls.Log.Contains("-turn-orders 4"));
+        Assert.Equal(1, calls.AskedForTurn(2, 1));
+        Assert.Equal(1, calls.AskedForTurn(4, 1));
 
         // The human of the other hex fights its own battle, which has not been fought this turn.
         await third.SendAsync(new StartBattleRequest(other));
         await OpeningScene.UntilAsync(harness, calls, "the second battle", () => harness.Match.State.Battle?.Hex == other, () => string.Join(",", third.Received.TakeLast(8).Select(m => m.GetType().Name + (m is RequestRejected r ? r.Detail : ""))));
         await third.WaitForAsync<BattleUpdate>(update => update.View is not null);
-        await third.SendAsync(new ExitBattleRequest());
+        await OpeningScene.LeaveBattleAsync(harness, calls, third);
         await OpeningScene.UntilAsync(harness, calls, "the plans again", () => harness.Match.State.Battle is null && harness.Session.Opening.PlanningOpenings >= 2 && calls.AskedForTurn(2, 1) >= 2 && calls.AskedForTurn(4, 1) >= 2);
 
         Assert.Equal(2, calls.AskedForTurn(2, 1));

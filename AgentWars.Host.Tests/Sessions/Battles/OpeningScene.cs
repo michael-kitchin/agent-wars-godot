@@ -1,7 +1,10 @@
 using AgentWars.Core.Battles;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Sessions.Battles;
@@ -88,6 +91,60 @@ internal static class OpeningScene
         var created = new ModelSessionHarness(maps.Map, seatCode, calls.Calls, setup);
         Volatile.Write(ref holder, created);
         return created;
+    }
+
+    /// <summary>Changes the state of a running match between two events of its session.</summary>
+    /// <remarks>
+    /// <para>Purpose: The session changes the state on its own task, so a change from the test in the middle of an event could be lost or could undo the event's own. The host answers requests in order, so once it has refused a Ready for turn 0, it has done everything that was waiting before it.</para>
+    /// <para>When to use: When nothing else can reach the session: every model call that is out is held, and no scripted seat is still answering.</para>
+    /// <para>Expected outcome: The match holds the changed state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="harness">The harness.</param>
+    /// <param name="client">A seated client, whose messages up to the refusal are skipped.</param>
+    /// <param name="change">Makes the new state from the present one.</param>
+    public static async Task AdoptAsync(ModelSessionHarness harness, TestClient client, Func<MatchState, MatchState> change)
+    {
+        ArgumentNullException.ThrowIfNull(harness);
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(change);
+        await CatchUpAsync(client);
+        harness.Match.Adopt(change(harness.Match.State));
+    }
+
+    /// <summary>Waits until the session has handled everything that was sent or done before this call.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host answers requests in order, so the refusal of a Ready for turn 0 comes after all of it.</para>
+    /// <para>When to use: After a command that shows no result of its own.</para>
+    /// <para>Expected outcome: The client has received the refusal, and the messages before it are skipped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">A seated client.</param>
+    private static async Task CatchUpAsync(TestClient client)
+    {
+        await client.SendAsync(new ReadyRequest(0, OrderSet.Empty));
+        await client.WaitForAsync<RequestRejected>(_ => true);
+    }
+
+    /// <summary>Leaves the open battle once its AI sides have planned the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end of a battle does not stop a call for a beat that is still out. A test that then looks for two calls of one seat at once would find that call beside the seat's call for the turn, or not, as the threads happen to run.</para>
+    /// <para>When to use: In place of a plain exit, when the gate is open and the player has not played the beat.</para>
+    /// <para>Expected outcome: The battle has ended, and no call of its sides is out.</para>
+    /// <para>Exceptions: Timeout exception, with the calls, when a side never plans or the battle never ends.</para>
+    /// </remarks>
+    /// <param name="harness">The harness.</param>
+    /// <param name="calls">The call log.</param>
+    /// <param name="client">The client of the player in the battle.</param>
+    public static async Task LeaveBattleAsync(ModelSessionHarness harness, OpeningCalls calls, TestClient client)
+    {
+        ArgumentNullException.ThrowIfNull(harness);
+        ArgumentNullException.ThrowIfNull(client);
+        await CatchUpAsync(client);
+        BattleId? left = harness.Match.State.Battle?.Id;
+        await UntilAsync(harness, calls, "the AI sides to plan the beat", () => harness.Match.Battles.Parties.Where(seat => harness.Match.State.Seats[seat.Number - 1].Kind == SeatKind.Ai).All(harness.Match.Battles.HasPlan));
+        await client.SendAsync(new ExitBattleRequest());
+        await UntilAsync(harness, calls, "the battle to end", () => harness.Match.State.Battle?.Id != left);
     }
 
     /// <summary>Waits for a condition, and says what the session was doing when it does not come.</summary>

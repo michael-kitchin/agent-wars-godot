@@ -84,8 +84,7 @@ public sealed class TurnOpeningHandoverTests(MapFixture maps) : IClassFixture<Ma
     {
         if (harness.Match.State.Battle is not null)
         {
-            await host.SendAsync(new ExitBattleRequest());
-            await OpeningScene.UntilAsync(harness, calls, "the battle to end", () => harness.Match.State.Battle is null);
+            await OpeningScene.LeaveBattleAsync(harness, calls, host);
         }
 
         await OpeningScene.UntilAsync(harness, calls, "planning to open", () => harness.Session.Opening.PlanningOpenings >= 1);
@@ -182,8 +181,7 @@ public sealed class TurnOpeningHandoverTests(MapFixture maps) : IClassFixture<Ma
         Assert.False(harness.Session.Opening.WaitsForTurnPlans);
         Assert.DoesNotContain(new SeatId(3), counter.Seats);
         Assert.NotNull(harness.Match.State.Battle);
-        await host.SendAsync(new ExitBattleRequest());
-        await OpeningScene.UntilAsync(harness, calls, "the battle to end", () => harness.Match.State.Battle is null);
+        await OpeningScene.LeaveBattleAsync(harness, calls, host);
         await AskedAsync(harness, calls, counter, 3);
         await FinishAsync(harness, calls, host);
 
@@ -205,7 +203,7 @@ public sealed class TurnOpeningHandoverTests(MapFixture maps) : IClassFixture<Ma
         (ModelSessionHarness harness, TestClient host) = await StartAsync(counter, "HAH", calls, [2], [1, 2]);
         await using ModelSessionHarness running = harness;
         await host.WaitForAsync<BattleUpdate>(update => update.View is not null);
-        await host.SendAsync(new ExitBattleRequest());
+        await OpeningScene.LeaveBattleAsync(harness, calls, host);
         await OpeningScene.UntilAsync(harness, calls, "planning to open", () => harness.Match.State.Battle is null && harness.Session.Opening.PlanningOpenings >= 1);
 
         await HandOverAsync(harness, calls, host, 3);
@@ -225,19 +223,19 @@ public sealed class TurnOpeningHandoverTests(MapFixture maps) : IClassFixture<Ma
     {
         var calls = new OpeningCalls();
         var counter = new CountingCommander();
-        calls.Hold(2);
-        (ModelSessionHarness harness, TestClient host) = await StartAsync(counter, "HAH", calls, [2], [1, 2]);
+        calls.Hold(3);
+        (ModelSessionHarness harness, TestClient host) = await StartAsync(counter, "HAA", calls, [2, 3], [1, 2]);
         await using ModelSessionHarness running = harness;
-        await HandOverAsync(harness, calls, host, 3);
-        await OpeningScene.UntilAsync(harness, calls, "seat 2 to be asked", () => calls.AskedForTurn(2, 1) == 1);
-        Assert.True(harness.Session.Opening.WaitsForTurnPlans);
+        await OpeningScene.UntilAsync(harness, calls, "seat 3 to be asked and seat 2 to have its plan", () => calls.AskedForTurn(3, 1) == 1 && harness.Match.State.Seats[1].Memory.LastConsultationTurn == 1);
 
-        harness.Match.Adopt(harness.Match.State.WithSeat(new SeatId(2), seat => seat with { Knockout = new SeatKnockout(1, null, []) }));
+        // Seat 3 is the only one still asked, so the gate opens for the knockout and for nothing else.
+        Assert.True(harness.Session.Opening.WaitsForTurnPlans);
+        await OpeningScene.AdoptAsync(harness, host, state => state.WithSeat(new SeatId(3), seat => seat with { Knockout = new SeatKnockout(1, null, []) }));
         Assert.False(harness.Session.Opening.WaitsForTurnPlans);
-        calls.Release(2);
+        calls.Release(3);
         await FinishAsync(harness, calls, host);
 
-        Assert.Equal(1, calls.AskedForTurn(2, 1));
+        Assert.Equal(1, calls.AskedForTurn(3, 1));
     }
 
     /// <summary>The gate follows the pending set through a handover, a stop and a start.</summary>
@@ -260,7 +258,7 @@ public sealed class TurnOpeningHandoverTests(MapFixture maps) : IClassFixture<Ma
         Assert.True(harness.Session.Opening.WaitsForTurnPlans);
 
         harness.Session.Commanders.Stop();
-        await OpeningScene.UntilAsync(harness, calls, "the gate to open after the stop", () => !harness.Session.Opening.WaitsForTurnPlans);
+        await OpeningScene.UntilAsync(harness, calls, "the gate to open after the stop and the stopped call to end", () => !harness.Session.Opening.WaitsForTurnPlans && calls.Log.Contains("-turn-orders 2"));
         harness.Session.Commanders.Start();
         await OpeningScene.UntilAsync(harness, calls, "planning to be on", () => harness.Session.Commanders.PlanningOn);
 
@@ -291,7 +289,7 @@ public sealed class TurnOpeningHandoverTests(MapFixture maps) : IClassFixture<Ma
         await using ModelSessionHarness running = harness;
         await OpeningScene.UntilAsync(harness, calls, "seat 2 to be asked", () => calls.AskedForTurn(2, 1) == 1);
         harness.Session.Commanders.Stop();
-        await OpeningScene.UntilAsync(harness, calls, "the gate to open", () => !harness.Session.Opening.WaitsForTurnPlans);
+        await OpeningScene.UntilAsync(harness, calls, "the gate to open and the stopped call to end", () => !harness.Session.Opening.WaitsForTurnPlans && calls.Log.Contains("-turn-orders 2"));
 
         harness.Session.Commanders.Change(new SeatId(2), new CommanderSetup(new ApiKey("test-key-other"), "test/other", null, ProviderSort.Throughput));
         harness.Session.Commanders.Start();
