@@ -7,4 +7,4 @@ namespace AgentWars.Host.Lobby;
 /// <para>Expected outcome: The message is one sentence with no path.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class LobbyRefusedException(string message) : Exception(message);
+public sealed class LobbyRefusedException(string message) : Exception(message);
