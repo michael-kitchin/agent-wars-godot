@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Net.Sockets;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Godot.Chrome;
@@ -27,17 +26,8 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
     /// <summary>The newest lobby the host's controls were drawn for.</summary>
     private LobbyInput? _input;
 
-    /// <summary>The door request that is running, or null.</summary>
-    private Task<DoorResult>? _door;
-
-    /// <summary>What the dialog shows now.</summary>
-    private DoorResult _state = new(OpenToPlayersPhase.Closed, [], null);
-
-    /// <summary>The outcome of a door request.</summary>
-    /// <param name="Phase">The door's phase after the request.</param>
-    /// <param name="Addresses">The addresses to show while open.</param>
-    /// <param name="Problem">The sentence of a refusal, or null.</param>
-    private sealed record DoorResult(OpenToPlayersPhase Phase, IReadOnlyList<string> Addresses, string? Problem, int Port = 0);
+    /// <summary>Runs the door from the lobby's dialog, or null before the lobby is connected.</summary>
+    private HostDoor? Door { get; set; }
 
     /// <summary>The host player's commander keys and model list.</summary>
     /// <remarks>
@@ -87,8 +77,8 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
         screen.SetupChanged += options => SendSettings(input => input.Settings with { Setup = options });
         screen.MapPicked += id => Change(confirmed => client => client.Lobby.PickMapAsync(id, confirmed));
         screen.CommandersChanged += CommandersChanged;
-        screen.Door.OpenRequested += OpenDoor;
-        screen.Door.CloseRequested += CloseDoor;
+        Door = new HostDoor(screen.Door, session, thisComputerOnly, screen.SetAddresses);
+        Door.Connect();
     }
 
     /// <summary>The model that was last sent to the lobby for each seat, by seat number.</summary>
@@ -217,11 +207,8 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
     {
         _input = null;
         Repeat = null;
-        _door = null;
-        _state = new DoorResult(OpenToPlayersPhase.Closed, [], null);
         _sent.Clear();
-        screen.Door.Apply(OpenToPlayersPhase.Closed, [], thisComputerOnly, null);
-        screen.SetAddresses([]);
+        Door?.Reset();
     }
 
     /// <summary>Shows the result of a door request when it is done.</summary>
@@ -231,16 +218,7 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
     /// <para>Expected outcome: The dialog follows the door.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Tick()
-    {
-        if (_door is { IsCompleted: true } done)
-        {
-            _door = null;
-            _state = done.IsFaulted ? new DoorResult(OpenToPlayersPhase.Failed, [], "The door could not be opened.") : done.Result;
-            screen.Door.Apply(_state.Phase, _state.Addresses, thisComputerOnly, _state.Problem);
-            screen.SetAddresses(_state.Phase == OpenToPlayersPhase.Open ? [.. _state.Addresses.Select(address => $"{address}:{_state.Port}")] : []);
-        }
-    }
+    public void Tick() => Door?.Tick();
 
     /// <summary>Sends a change to the host, and repeats it with the yes when the host asks for one.</summary>
     /// <remarks>
@@ -255,71 +233,6 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
         Repeat = () => JoinedLobby.Send(session(), make(true));
         JoinedLobby.Send(session(), make(false));
     }
-
-    /// <summary>Opens the door from the dialog.</summary>
-    /// <remarks>
-    /// <para>Purpose: The only place that starts the listener. A launch option may limit it to this computer.</para>
-    /// <para>When to use: When the dialog's button is pressed with a valid port.</para>
-    /// <para>Expected outcome: A worker opens the door and <see cref="Tick"/> shows the result. A busy port is a sentence.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="port">The port.</param>
-    /// <param name="password">The password, or empty for none. It goes to the listener and nowhere else.</param>
-    private void OpenDoor(int port, string password)
-    {
-        if (session() is not { } hosting || _door is not null)
-        {
-            return;
-        }
-
-        ListenScope scope = thisComputerOnly ? ListenScope.ThisComputer : ListenScope.EveryNetwork;
-        screen.Door.Apply(OpenToPlayersPhase.Opening, [], thisComputerOnly, null);
-        _door = Task.Run(async () =>
-        {
-            try
-            {
-                int opened = await hosting.Game.OpenAsync(port, password.Length > 0 ? password : null, scope).ConfigureAwait(false);
-                return new DoorResult(OpenToPlayersPhase.Open, Addresses(scope), null, opened);
-            }
-            catch (Exception exception) when (exception is SocketException or IOException)
-            {
-                GameLog.Info("The door could not be opened ({0})", exception.GetType().Name);
-                return new DoorResult(OpenToPlayersPhase.PortBusy, [], OpenToPlayersModel.PortBusy(port));
-            }
-        });
-    }
-
-    /// <summary>Closes the door from the dialog.</summary>
-    /// <remarks>
-    /// <para>Purpose: Stops letting players in. Connected players stay.</para>
-    /// <para>When to use: When the dialog's button is pressed while the door is open.</para>
-    /// <para>Expected outcome: A worker closes the listener, and the dialog shows a shut door.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void CloseDoor()
-    {
-        if (session() is not { } hosting || _door is not null)
-        {
-            return;
-        }
-
-        _door = Task.Run(async () =>
-        {
-            await hosting.Game.CloseDoorAsync().ConfigureAwait(false);
-            return new DoorResult(OpenToPlayersPhase.Closed, [], null);
-        });
-    }
-
-    /// <summary>Lists the addresses that other players can use.</summary>
-    /// <remarks>
-    /// <para>Purpose: A door limited to this computer has one address, and an open one lists the addresses of this computer.</para>
-    /// <para>When to use: When the door has opened.</para>
-    /// <para>Expected outcome: Text addresses, in the order <see cref="OwnAddresses"/> gives.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="scope">What the door listens on.</param>
-    private static string[] Addresses(ListenScope scope) =>
-        scope == ListenScope.ThisComputer ? [System.Net.IPAddress.Loopback.ToString()] : [.. OwnAddresses.Read().Select(address => address.ToString())];
 
     /// <summary>Converts the settings that the screen shows into the host's message.</summary>
     /// <remarks>

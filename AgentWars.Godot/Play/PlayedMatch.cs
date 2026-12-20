@@ -67,6 +67,15 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>Raised when the player chooses to leave the match.</summary>
     public event Action? LeaveChosen;
 
+    /// <summary>What the computer that hosts needs for the Players tab, or null on a guest's and in solo play.</summary>
+    /// <remarks>
+    /// <para>Purpose: The door's launch limit and the stand-in that only the host's computer knows.</para>
+    /// <para>When to use: Set by the launch code for a hosted match.</para>
+    /// <para>Expected outcome: Read when the Players tab is built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public NetworkPlay? Network { get; init; }
+
     /// <summary>Raised when New game is chosen in the game menu.</summary>
     /// <remarks>
     /// <para>Purpose: The client opens the new-game screen over this match, which goes on.</para>
@@ -114,6 +123,9 @@ internal sealed partial class PlayedMatch : Node
 
     /// <summary>Keeps the Commanders tab and the status line in step with the host.</summary>
     private MatchCommanders? _commanders;
+
+    /// <summary>The Players tab's feed, or null in solo play.</summary>
+    private MatchPlayers? _players;
 
     /// <summary>Keeps what the commanders say and shows it in the message window.</summary>
     /// <remarks>
@@ -259,6 +271,11 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _commanders = new MatchCommanders(_session, _chrome.Console, settings);
+        if (_session is HostingMatchSession or JoinedMatchSession)
+        {
+            _players = new MatchPlayers(_chrome, (SeatRequestSession)_session, Network);
+            _chrome.AddChild(_players);
+        }
         settings?.Seed(CommanderSeeds);
         _reports.Toasted += _commanders.NoteToast;
         _matchBattles = new MatchBattles(_map.Input);
@@ -268,7 +285,7 @@ internal sealed partial class PlayedMatch : Node
         _charts = new ChartsHost(InterfaceRoot, _chartData.Now, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartData.Viewer);
         _chrome.AddChild(_charts);
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
-        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => ProgramExit.Quit(this), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer });
+        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => ProgramExit.Quit(this), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer, Kind = () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo });
         _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
         _chrome.AddChild(_forcesTab);
         _chrome.Attach(_map.Input, _matchBattles.Theater);
@@ -330,7 +347,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
         _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
-        _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome });
+        _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Players = _players });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 
@@ -463,6 +480,7 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _commanders?.OnView(Start.Loaded.Map, view.View, view.Board.IsObserving);
+        _players?.OnView(Start.Loaded.Map, view.View, view.Viewer, _battles?.Active == true);
         _messages?.OnView(Start.Loaded.Map, view.View, player);
         _chat?.OnView(Start.Loaded.Map, view.View, player, view.Seats);
         _buildTab?.OnView(Start.Loaded.Map, view.View, player);

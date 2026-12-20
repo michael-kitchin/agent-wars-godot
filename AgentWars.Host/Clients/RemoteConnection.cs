@@ -61,6 +61,15 @@ public sealed class RemoteConnection : IAsyncDisposable
     /// <summary>Whether <see cref="DisposeAsync"/> has run.</summary>
     private int _disposed;
 
+    /// <summary>The host's address, as this connection was told it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the client offer to copy the address that other players join by.</para>
+    /// <para>When to use: By the Players tab of a joined client.</para>
+    /// <para>Expected outcome: The address given at construction. It holds no password and no token.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HostAddress Address => _address;
+
     /// <summary>Makes a connection that has not connected yet.</summary>
     /// <remarks>
     /// <para>Purpose: Names the host, what the player brings and, for tests, the clock and the network.</para>

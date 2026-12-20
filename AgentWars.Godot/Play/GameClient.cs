@@ -184,7 +184,7 @@ public sealed partial class GameClient : Node
         _lobby.NicknameKept += _settings.SaveNickname;
         bool joining = _options.Network.Join is not null;
         bool titleFirst = _options.Match is null && _options.Recording is null && _options.Load is null && !_options.NewGameScreenRequested && !joining;
-        _lobby.Visible = !titleFirst && !joining;
+        _lobby.Visible = !titleFirst && !joining && !_options.Network.Host;
         _title.Visible = titleFirst;
         root.AddChild(_title);
         root.AddChild(_lobby);
@@ -523,7 +523,7 @@ public sealed partial class GameClient : Node
     private void ShowMatch(Started started, bool joined)
     {
         _joined = joined;
-        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby });
+        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session) });
         _match = played;
         AddChild(played);
         if (_options.Battles.Mode != AgentWars.Core.Battles.AiOnlyBattles.None && _options.Screenshot is not null)

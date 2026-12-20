@@ -42,6 +42,9 @@ internal sealed record UpdateSinks
 
     /// <summary>The interface over the match.</summary>
     public required MatchChrome Chrome { get; init; }
+
+    /// <summary>The Players tab's feed, or null in solo play.</summary>
+    public MatchPlayers? Players { get; init; }
 }
 
 /// <summary>Reads the updates of a match session and hands each one to the part of the screen that it is for.</summary>
@@ -99,6 +102,10 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                     break;
                 case CommanderStatusArrived status:
                     sinks.Commanders.Take(status);
+                    sinks.Players?.Take(status);
+                    break;
+                case PlayersChanged or PauseChanged:
+                    sinks.Players?.Take(update);
                     break;
                 case BattleOffered or BattleArrived:
                     sinks.Messages.EndHistory();

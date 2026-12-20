@@ -4,6 +4,8 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.Storage;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Net;
+using AgentWars.Host.Sessions.StandIns;
+using AgentWars.Presentation.Commanders;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Network;
@@ -168,6 +170,19 @@ internal sealed partial class HostedLobbyOpener : Node
         Stage.Driver?.Reset();
         Stage.BeginLoaded(Packs(), Maps(), Options().Matches, Commanders, file, handover);
     }
+
+    /// <summary>Gives what a hosted match needs from this computer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match's Players tab needs the door's launch limit and the stand-in that only this computer knows.</para>
+    /// <para>When to use: When a match starts.</para>
+    /// <para>Expected outcome: A record for a hosted session, and null for any other.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="session">The match's session.</param>
+    public NetworkPlay? PlayFor(IMatchSession session) => session is HostingMatchSession ? new NetworkPlay(ThisComputerOnly(), DescribeStandIn) : null;
+
+    private string? DescribeStandIn() =>
+        Stage.Setup.StandIn() is { } stand ? $"{CommanderTexts.ModelDisplayName(stand.ModelId)} · {CommanderTexts.DoctrineName(stand.Doctrine)}" : null;
 
     /// <summary>Seats the host player in the lobby that came up, under their own name.</summary>
     /// <remarks>

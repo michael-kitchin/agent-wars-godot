@@ -43,6 +43,15 @@ internal sealed record MatchLaunchContext
 
     /// <summary>What to do when the player leaves the match for the new-game screen.</summary>
     public required Action Leave { get; init; }
+
+    /// <summary>What a hosted match needs from this computer, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The door's launch limit and the stand-in for the Players tab.</para>
+    /// <para>When to use: Set by the client.</para>
+    /// <para>Expected outcome: Null in solo play and for a guest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public NetworkPlay? Network { get; init; }
 }
 
 /// <summary>Makes the match screen of a started match, and checks the options that start one by themselves.</summary>
@@ -80,6 +89,7 @@ internal static class MatchLaunch
             CommanderSeeds = !started.Seeds.IsDefault ? started.Seeds : chosen is not null && context.Options.Match is null ? context.Commanders.SeedsOf(chosen) : default,
             RememberCommanders = (last, key) => context.Commanders.Remember(last, key, context.Lobby),
             Tips = context.Tips,
+            Network = context.Network,
             NewGameIsOpen = () => context.Lobby.Visible && context.Lobby.OverMatch,
         };
         played.LeaveChosen += context.Leave;
