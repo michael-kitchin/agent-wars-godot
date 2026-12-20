@@ -22,7 +22,8 @@ namespace AgentWars.Host.Hosting;
 /// <param name="Home">The home that the seat starts with, or null for none. A player may pick another.</param>
 /// <param name="CommanderName">The name of an AI seat's commander, or empty.</param>
 /// <param name="Model">The model of an AI seat's commander, or null for a scripted commander.</param>
-public sealed record NewLobbySeat(bool IsHuman, string? Home = null, string CommanderName = "", string? Model = null);
+/// <param name="Closed">Whether the seat starts closed, to be opened by the host player later.</param>
+public sealed record NewLobbySeat(bool IsHuman, string? Home = null, string CommanderName = "", string? Model = null, bool Closed = false);
 
 /// <summary>What a game needs to open the lobby of a new match on its own host.</summary>
 /// <remarks>
@@ -80,9 +81,11 @@ public static class HostedLobbies
         ArgumentNullException.ThrowIfNull(request);
         ImmutableArray<LobbySeatSpec> seats =
         [
-            .. request.Seats.Select(seat => seat.IsHuman
-                ? new LobbySeatSpec(LobbySeatKind.Human, Home: seat.Home)
-                : new LobbySeatSpec(LobbySeatKind.Ai, null, null, seat.CommanderName, seat.Model, Home: seat.Home)),
+            .. request.Seats.Select(seat => seat.Closed
+                ? new LobbySeatSpec(LobbySeatKind.Closed)
+                : seat.IsHuman
+                    ? new LobbySeatSpec(LobbySeatKind.Human, Home: seat.Home)
+                    : new LobbySeatSpec(LobbySeatKind.Ai, null, null, seat.CommanderName, seat.Model, Home: seat.Home)),
         ];
         var content = new LobbyContent(request.Map, seats, LobbyContents.SettingsOf(request.Settings), false, false)
         {

@@ -36,6 +36,15 @@ public sealed record LobbySettings(int? TurnTimerMinutes, PlayerDrops PlayerDrop
     /// </remarks>
     public bool RevealDirectMessages { get; init; }
 
+    /// <summary>The game options besides the human ones, or null when the host's own defaults apply.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets every player read the map's forces and rules before the start, and lets the host player edit them in the lobby.</para>
+    /// <para>When to use: In the lobby state and in the request that changes the options.</para>
+    /// <para>Expected outcome: Checked by <see cref="LobbyGameSetup.IsOffered"/> when it arrives.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyGameSetup? Setup { get; init; }
+
     /// <summary>Tells whether every value is one that the match offers.</summary>
     /// <remarks>
     /// <para>Purpose: A request from the network is checked before it is kept.</para>
@@ -46,5 +55,6 @@ public sealed record LobbySettings(int? TurnTimerMinutes, PlayerDrops PlayerDrop
     public bool IsOffered() =>
         (TurnTimerMinutes is null || HumanSettings.IsOffered(TurnTimerMinutes.Value))
         && Enum.IsDefined(PlayerDrops) && Enum.IsDefined(PauseOnDisconnect) && Enum.IsDefined(KnockedOutSee) && Enum.IsDefined(Battles)
-        && (HumanBeatLimit is null || HumanBeatLimits.IsOffered(HumanBeatLimit.Value));
+        && (HumanBeatLimit is null || HumanBeatLimits.IsOffered(HumanBeatLimit.Value))
+        && (Setup is null || Setup.IsOffered());
 }

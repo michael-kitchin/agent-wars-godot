@@ -59,6 +59,7 @@ internal static class LobbyContents
         {
             KnockedOutMayMessage = settings.Diplomacy.KnockedOutMayMessage,
             RevealDirectMessages = settings.Diplomacy.RevealDirectMessages,
+            Setup = LobbyGameSetup.Of(settings),
         };
     }
 }

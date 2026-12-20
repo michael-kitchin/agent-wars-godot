@@ -55,11 +55,12 @@ internal static class MatchBuilder
         GameMap map = await Task.Run(() => plan.LoadMap(start.MapId), cancellationToken).ConfigureAwait(false);
         ImmutableArray<SeatRequest> requests = [.. start.Seats.Select(seat => new SeatRequest(seat.Kind == LobbySeatKind.Human ? SeatKind.Human : SeatKind.Ai, seat.HomeId, seat.Kind == LobbySeatKind.Ai ? plan.DoctrineFor?.Invoke(seat.Original) ?? DoctrineChoice.Balanced : DoctrineChoice.Balanced, Nickname: seat.Kind == LobbySeatKind.Human ? seat.Name : Nicknames.ForAiSeat(seat.CommanderName, string.Empty)))];
         SeatList seats = SeatList.Create(requests.Select(request => request.Kind));
-        MatchSettings settings = plan.Settings with
+        MatchSettings chosen = start.Settings.Setup?.Apply(plan.Settings) ?? plan.Settings;
+        MatchSettings settings = chosen with
         {
             Humans = new HumanSettings(start.Settings.TurnTimerMinutes, start.Settings.PlayerDrops, start.Settings.PauseOnDisconnect, start.Settings.KnockedOutSee),
-            Battles = plan.Settings.Battles with { HumanBeatLimit = start.Settings.HumanBeatLimit, WithHumans = start.Settings.Battles },
-            Diplomacy = plan.Settings.Diplomacy with { KnockedOutMayMessage = start.Settings.KnockedOutMayMessage, RevealDirectMessages = start.Settings.RevealDirectMessages },
+            Battles = chosen.Battles with { HumanBeatLimit = start.Settings.HumanBeatLimit, WithHumans = start.Settings.Battles },
+            Diplomacy = chosen.Diplomacy with { KnockedOutMayMessage = start.Settings.KnockedOutMayMessage, RevealDirectMessages = start.Settings.RevealDirectMessages },
         };
         HostedMatch match = HostedMatch.Create(map, new MatchOpening(requests, settings, plan.Seed), AgentWars.Host.Recording.FullDetail.SourcesFor(null));
         string folder = plan.MatchesFolder ?? MatchesFolder.Default();
