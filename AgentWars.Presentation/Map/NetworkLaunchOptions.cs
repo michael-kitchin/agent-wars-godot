@@ -25,6 +25,20 @@ public sealed record NetworkLaunchOptions
     /// <summary>The name that a password on the command line would have.</summary>
     private const string PasswordName = "password";
 
+    private const string HostName = "host";
+
+    private const string NetworkName = "network";
+
+    /// <summary>The only value of <c>network=</c>: the door that Open to players makes listens on this computer only.</summary>
+    public const string ThisComputerValue = "this-computer";
+
+    /// <summary>The options that a hosted lobby cannot take, because the lobby holds the map, the seats and the options. <c>load=</c> is not among them.</summary>
+    private static readonly string[] HostClashes =
+    [
+        "match", "map", "select", "battle", "busy", "recording", "recording-turn", "ai-seats", "human-seats",
+        "sides", "observe", "seed", "ai-only-battles", "beat-limit", "battles",
+    ];
+
     /// <summary>The options that a join cannot share, because each starts or opens something else.</summary>
     private static readonly string[] JoinClashes =
     [
@@ -50,6 +64,24 @@ public sealed record NetworkLaunchOptions
     /// </remarks>
     public string? Player { get; init; }
 
+    /// <summary>Whether the game opens straight in the lobby of a match that this player hosts.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>host=on</c> skips the title screen, as <c>join=</c> does for a guest. With <c>load=</c> the lobby is that of the saved match.</para>
+    /// <para>When to use: Read by the client at start.</para>
+    /// <para>Expected outcome: False unless <c>host=on</c> was given and nothing clashed with it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Host { get; init; }
+
+    /// <summary>Whether the door that Open to players makes may be reached from this computer only.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>network=this-computer</c> keeps every trial on the development machine and off the network. It works with a lobby opened from the title screen too.</para>
+    /// <para>When to use: Read by the host's Open to players dialog.</para>
+    /// <para>Expected outcome: True only when the option was given with its one value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ThisComputerOnly { get; init; }
+
     /// <summary>Takes the network options out of the arguments and checks them against the others.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps <see cref="MapLaunchOptions"/> short. The arguments that belong here, and those that clash with a join, are left out of the remaining list so that the solo parser never sees them.</para>
@@ -66,6 +98,8 @@ public sealed record NetworkLaunchOptions
         List<string> rest = [];
         string? joinValue = null;
         string? playerValue = null;
+        string? hostValue = null;
+        string? networkValue = null;
         foreach (string argument in arguments)
         {
             string name = NameOf(argument);
@@ -76,6 +110,14 @@ public sealed record NetworkLaunchOptions
             else if (name == PlayerName)
             {
                 playerValue = argument[(argument.IndexOf('=', StringComparison.Ordinal) + 1)..];
+            }
+            else if (name == HostName)
+            {
+                hostValue = argument[(argument.IndexOf('=', StringComparison.Ordinal) + 1)..];
+            }
+            else if (name == NetworkName)
+            {
+                networkValue = argument[(argument.IndexOf('=', StringComparison.Ordinal) + 1)..];
             }
             else if (name == PasswordName)
             {
@@ -130,7 +172,47 @@ public sealed record NetworkLaunchOptions
             rest = [.. rest.Where(argument => !JoinClashes.Contains(NameOf(argument), StringComparer.Ordinal))];
         }
 
-        return (new NetworkLaunchOptions { Join = address, Player = player }, rest);
+        bool thisComputerOnly = false;
+        if (networkValue is not null)
+        {
+            if (string.Equals(networkValue, ThisComputerValue, StringComparison.OrdinalIgnoreCase))
+            {
+                thisComputerOnly = true;
+            }
+            else
+            {
+                problems.Add($"Bad option 'network'. The only value is {ThisComputerValue}. It is ignored.");
+            }
+        }
+
+        bool host = false;
+        if (hostValue is not null)
+        {
+            if (string.Equals(hostValue, "off", StringComparison.OrdinalIgnoreCase))
+            {
+                host = false;
+            }
+            else if (!string.Equals(hostValue, "on", StringComparison.OrdinalIgnoreCase))
+            {
+                problems.Add("Bad option 'host'. Use on or off. It is ignored.");
+            }
+            else if (address is not null)
+            {
+                problems.Add("Bad option 'host'. It cannot be used with join=. The match is joined and it is ignored.");
+            }
+            else
+            {
+                host = true;
+                foreach (string clash in HostClashes.Where(name => rest.Any(argument => NameOf(argument) == name)))
+                {
+                    problems.Add($"Bad option '{clash}'. It cannot be used with host=on. The lobby sets it and it is ignored.");
+                }
+
+                rest = [.. rest.Where(argument => !HostClashes.Contains(NameOf(argument), StringComparer.Ordinal))];
+            }
+        }
+
+        return (new NetworkLaunchOptions { Join = address, Player = player, Host = host, ThisComputerOnly = thisComputerOnly }, rest);
     }
 
     /// <summary>Gives the lowercase name of an argument.</summary>

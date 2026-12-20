@@ -191,4 +191,107 @@ public sealed class NetworkLaunchOptionsTests
         Assert.Empty(options.Problems);
         Assert.False(options.OpensMapProof);
     }
+
+    /// <summary>Without host options nothing hosts and the door is not limited.</summary>
+    /// <remarks>
+    /// <para>Purpose: Solo play must read as today.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: Both flags are false and the map proof still opens.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void WithoutHostOptionsNothingHosts()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["sides=3"]);
+        Assert.False(options.Network.Host);
+        Assert.False(options.Network.ThisComputerOnly);
+        Assert.Empty(options.Problems);
+    }
+
+    /// <summary>Host on opens the lobby, and it works with a saved match.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>host=on</c> skips the title screen, and <c>load=</c> names the saved match that the lobby opens with.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The flag is set, the load is kept and the map proof does not open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HostOnWorksAloneAndWithALoad()
+    {
+        MapLaunchOptions alone = MapLaunchOptions.Parse(["host=on", "matches=m"]);
+        Assert.True(alone.Network.Host);
+        Assert.False(alone.OpensMapProof);
+        Assert.Empty(alone.Problems);
+        MapLaunchOptions loaded = MapLaunchOptions.Parse(["host=on", "load=saved.sqlite"]);
+        Assert.True(loaded.Network.Host);
+        Assert.Equal("saved.sqlite", loaded.Load);
+        Assert.Empty(loaded.Problems);
+        Assert.False(MapLaunchOptions.Parse(["host=off"]).Network.Host);
+    }
+
+    /// <summary>The options that the lobby sets clash with host on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lobby holds the map, the seats and the options, so a launch value for them would be silently half used.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: Each clash is a problem naming the option, and is dropped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="clash">The option.</param>
+    /// <param name="name">Its name.</param>
+    [Theory]
+    [InlineData("match=western_europe", "match")]
+    [InlineData("map=global", "map")]
+    [InlineData("recording=C:/x", "recording")]
+    [InlineData("observe=on", "observe")]
+    [InlineData("sides=3", "sides")]
+    [InlineData("battles=off", "battles")]
+    [InlineData("ai-seats=2", "ai-seats")]
+    public void EverySoloOptionClashesWithHostOn(string clash, string name)
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["host=on", clash]);
+        Assert.True(options.Network.Host);
+        Assert.Null(options.Match);
+        Assert.Null(options.Recording);
+        Assert.Contains(options.Problems, problem => problem.Contains($"'{name}'", StringComparison.Ordinal) && problem.Contains("host=on", StringComparison.Ordinal));
+        Assert.DoesNotContain("C:/x", string.Join('\n', options.Problems), StringComparison.Ordinal);
+    }
+
+    /// <summary>Host with a join, and a bad value, are problems.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player is a guest or a host, and a typo must be said and not guessed.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The join wins, and a bad value is ignored with a problem that does not echo it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HostWithAJoinOrABadValueIsAProblem()
+    {
+        MapLaunchOptions both = MapLaunchOptions.Parse(["join=host.test", "host=on"]);
+        Assert.NotNull(both.Network.Join);
+        Assert.False(both.Network.Host);
+        Assert.Contains(both.Problems, problem => problem.Contains("'host'", StringComparison.Ordinal));
+        MapLaunchOptions bad = MapLaunchOptions.Parse(["host=maybe"]);
+        Assert.False(bad.Network.Host);
+        string problem = Assert.Single(bad.Problems);
+        Assert.DoesNotContain("maybe", problem, StringComparison.Ordinal);
+    }
+
+    /// <summary>Network this-computer limits the door, and nothing else is accepted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every trial on the development machine uses it, so it must work alone, with a lobby and from the title screen.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The flag is set for the one value, and another value is a problem that does not echo it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NetworkThisComputerLimitsTheDoorAndNothingElseIsAccepted()
+    {
+        Assert.True(MapLaunchOptions.Parse(["network=this-computer"]).Network.ThisComputerOnly);
+        Assert.True(MapLaunchOptions.Parse(["network=this-computer", "host=on"]).Network.ThisComputerOnly);
+        MapLaunchOptions bad = MapLaunchOptions.Parse(["network=0.0.0.0"]);
+        Assert.False(bad.Network.ThisComputerOnly);
+        string problem = Assert.Single(bad.Problems);
+        Assert.DoesNotContain("0.0.0.0", problem, StringComparison.Ordinal);
+        Assert.Empty(MapLaunchOptions.Parse(["network=this-computer"]).Problems);
+    }
 }

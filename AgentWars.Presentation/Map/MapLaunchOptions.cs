@@ -262,7 +262,7 @@ public sealed record MapLaunchOptions
     /// <para>Expected outcome: True when a proof option was given and neither a match nor a recording was asked for.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool OpensMapProof => ProofRequested && Match is null && Recording is null && Load is null && Network.Join is null;
+    public bool OpensMapProof => ProofRequested && Match is null && Recording is null && Load is null && Network.Join is null && !Network.Host;
 
     /// <summary>The effects that <c>effects-off=</c> switched off.</summary>
     /// <remarks>
