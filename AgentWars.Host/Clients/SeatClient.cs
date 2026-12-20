@@ -280,7 +280,9 @@ public sealed class SeatClient : IAsyncDisposable
     /// <param name="aiMessages">Whether AI commanders talk to each other.</param>
     /// <param name="agreements">The allowance for each kind of agreement.</param>
     /// <param name="sightCues">Whether sight cues are on, or null to keep the value.</param>
-    public Task ChangeOptionsAsync(bool aiMessages, AgreementOptions agreements, bool? sightCues = null) => SendAsync(new ChangeOptionsRequest(aiMessages, agreements, SightCues: sightCues));
+    /// <param name="humans">The options for several humans, or null to keep them.</param>
+    public Task ChangeOptionsAsync(bool aiMessages, AgreementOptions agreements, bool? sightCues = null, HumanOptionValues? humans = null) =>
+        SendAsync(new ChangeOptionsRequest(aiMessages, agreements, SightCues: sightCues) { TurnTimer = humans?.TurnTimer, PlayerDrops = humans?.PlayerDrops, PauseOnDisconnect = humans?.PauseOnDisconnect });
 
     /// <summary>Changes the victory rule, the turn limit and the bonuses.</summary>
     /// <remarks>

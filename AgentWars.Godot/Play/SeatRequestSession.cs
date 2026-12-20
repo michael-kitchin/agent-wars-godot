@@ -111,7 +111,8 @@ internal abstract class SeatRequestSession : IMatchSession
 
         if (talk)
         {
-            await client.ChangeOptionsAsync(draft.AiMessages, draft.Agreements, draft.SightCues).ConfigureAwait(false);
+            string timer = draft.TurnTimerMinutes == 0 ? "off" : draft.TurnTimerMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            await client.ChangeOptionsAsync(draft.AiMessages, draft.Agreements, draft.SightCues, new HumanOptionValues(timer, draft.PlayerDrops, draft.PauseOnDisconnect)).ConfigureAwait(false);
         }
     });
 

@@ -197,7 +197,7 @@ internal sealed class MessageFeed(HostedMatch match, SeatClaims claims, Observer
 
         for (int start = 0; start < messages.Length; start += PartSize)
         {
-            ImmutableArray<MessageLine> part = [.. messages.Skip(start).Take(PartSize).Select(message => new MessageLine(message.From, message.To, message.Text, message.TurnNumber) { InBattle = message.Battle is not null })];
+            ImmutableArray<MessageLine> part = [.. messages.Skip(start).Take(PartSize).Select(message => new MessageLine(message.From, message.To, message.Text, message.TurnNumber) { InBattle = message.Battle is not null, FromStandIn = message.FromStandIn })];
             client.Send(new MessagesUpdate(restart && start == 0, part));
         }
     }

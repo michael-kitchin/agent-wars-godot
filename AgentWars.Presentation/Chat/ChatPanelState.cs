@@ -356,7 +356,7 @@ public sealed record ChatPanelState
         return new ChatRow
         {
             FromSeat = message.From,
-            FromName = Sides.NameOf(message.From),
+            FromName = Sides.NameOf(message.From) + (message.FromStandIn ? ChatTexts.StandInMark : string.Empty),
             ToSeat = message.To,
             ToName = message.To is { } to ? Sides.NameOf(to) : ChatTexts.PublicName,
             Text = shown,

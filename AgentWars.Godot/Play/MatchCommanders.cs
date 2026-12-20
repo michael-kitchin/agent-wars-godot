@@ -181,12 +181,7 @@ internal sealed class MatchCommanders
     public ImmutableArray<StandingCommander> Standings()
     {
         TakeWaitingNews();
-        return [.. _model.Cards.Select(card => new StandingCommander(card.Seat, card.CostUsd, card.Consultations, card.ThinkTime)
-        {
-            ModelLabel = card.Model is { } id ? _settings?.ModelLabelOf(id) ?? id : null,
-            Effort = card.Model is null ? null : _settings?.EffortOf(card.Seat),
-            BuiltIn = card.Model is null,
-        })];
+        return StandingCommander.FromCards(_model.Cards, id => _settings?.ModelLabelOf(id), seat => _settings?.EffortOf(seat));
     }
 
     /// <summary>Applies every waiting report.</summary>

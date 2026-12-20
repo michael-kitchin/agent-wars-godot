@@ -278,6 +278,7 @@ internal sealed partial class PlayedMatch : Node
         {
             _players = new MatchPlayers(_chrome, (SeatRequestSession)_session, Network);
             _chrome.AddChild(_players);
+            _chrome.Options.Hosting = () => (true, _players.Feed.Context.Dedicated);
             _waiting = new MatchWaiting(_chrome, (SeatRequestSession)_session, _players, new WaitingParts(() => (_orders?.Drafts ?? OrderDrafts.Empty).ToOrderSet(), () => LeaveChosen?.Invoke(), () => _reader?.MatchEnded == true, notice => _reports?.FileNotice(notice)) { Battle = () => _battles?.Others.Banner(), Watch = () => _battles?.Others.Watch(), BeatDrafts = beat => _battles?.Others.TimedBeat(beat) });
             _chrome.AddChild(_waiting);
         }
@@ -509,7 +510,7 @@ internal sealed partial class PlayedMatch : Node
                 ResultReady?.Invoke(MatchResults.Build(Start.Loaded.Map, view.View, player, _commanders?.Standings() ?? []));
             }
 
-            if (EndDialogs.ShowsEverySide(view.View, player))
+            if (KnockedOutChoices.Of(view.View, player).WatchesEverySide)
             {
                 _session?.Observe(null);
             }

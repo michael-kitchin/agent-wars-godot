@@ -99,6 +99,33 @@ public sealed record MatchOptionsDraft
     /// <summary>Whether sight cues are on.</summary>
     public bool SightCues { get; init; } = true;
 
+    /// <summary>The turn timer in minutes, with 0 for off.</summary>
+    /// <remarks>
+    /// <para>Purpose: The draft of the timer that a match between computers runs.</para>
+    /// <para>When to use: Read and set through <see cref="Value"/> and <see cref="With"/>.</para>
+    /// <para>Expected outcome: 0 or one of the offered timers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int TurnTimerMinutes { get; init; }
+
+    /// <summary>What happens to the side of a player who drops.</summary>
+    /// <remarks>
+    /// <para>Purpose: The draft of the option for a dropped player.</para>
+    /// <para>When to use: Read and set through <see cref="Value"/> and <see cref="With"/>.</para>
+    /// <para>Expected outcome: Standing orders unless the settings say otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PlayerDrops PlayerDrops { get; init; } = PlayerDrops.StandingOrders;
+
+    /// <summary>When the match pauses for lack of a human.</summary>
+    /// <remarks>
+    /// <para>Purpose: The draft of the pause option.</para>
+    /// <para>When to use: Read and set through <see cref="Value"/> and <see cref="With"/>.</para>
+    /// <para>Expected outcome: Any match unless the settings say otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PauseOnDisconnect PauseOnDisconnect { get; init; } = PauseOnDisconnect.AnyMatch;
+
     /// <summary>Reads the values from a match's settings.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the settings in force comparable with a draft.</para>
@@ -122,6 +149,9 @@ public sealed record MatchOptionsDraft
             AiMessages = settings.Diplomacy.AiMessages,
             Agreements = settings.Diplomacy.Agreements,
             SightCues = settings.SightCues,
+            TurnTimerMinutes = settings.Humans.TurnTimerMinutes ?? 0,
+            PlayerDrops = settings.Humans.PlayerDrops,
+            PauseOnDisconnect = settings.Humans.PauseOnDisconnect,
         };
     }
 
@@ -144,6 +174,9 @@ public sealed record MatchOptionsDraft
         MatchField.Weather => (int)Weather,
         MatchField.AiMessages => AiMessages ? 1 : 0,
         MatchField.SightCues => SightCues ? 1 : 0,
+        MatchField.TurnTimer => TurnTimerMinutes,
+        MatchField.PlayerDrops => (int)PlayerDrops,
+        MatchField.PauseOnDisconnect => (int)PauseOnDisconnect,
         MatchField.NonAggression => (int)Agreements.NonAggression,
         MatchField.CeasefireInPlace => (int)Agreements.CeasefireInPlace,
         MatchField.NoEntryZone => (int)Agreements.NoEntryZone,
@@ -172,6 +205,9 @@ public sealed record MatchOptionsDraft
         MatchField.Weather => this with { Weather = (BonusLevel)value },
         MatchField.AiMessages => this with { AiMessages = value != 0 },
         MatchField.SightCues => this with { SightCues = value != 0 },
+        MatchField.TurnTimer => this with { TurnTimerMinutes = value },
+        MatchField.PlayerDrops => this with { PlayerDrops = (PlayerDrops)value },
+        MatchField.PauseOnDisconnect => this with { PauseOnDisconnect = (PauseOnDisconnect)value },
         MatchField.NonAggression => this with { Agreements = Agreements with { NonAggression = (AgreementAllowance)value } },
         MatchField.CeasefireInPlace => this with { Agreements = Agreements with { CeasefireInPlace = (AgreementAllowance)value } },
         MatchField.NoEntryZone => this with { Agreements = Agreements with { NoEntryZone = (AgreementAllowance)value } },

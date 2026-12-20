@@ -114,7 +114,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ### Not Built Yet
 
-- **A joined client shows no commander lines.** The host now sends every client the model, state, planning time and cost of each AI seat (`commanderStatus`), but the client's screens do not read it yet, so until they do a joined client's AI sides show no commander line and the total reads "$0.00".
+- **A joined client's result lines come from the host's `commanderStatus`.** The client reads the model, state, planning time and cost of each AI seat from it, and a unit test builds the results from such cards. No trial with a model-led side on a joined client was run yet.
 - **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
 - **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
 - **The preview does not follow the starting month,** because it draws no weather yet.

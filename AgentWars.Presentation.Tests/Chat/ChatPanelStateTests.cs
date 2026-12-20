@@ -218,6 +218,27 @@ public sealed class ChatPanelStateTests
         Assert.Equal(" (battle)", ChatTexts.BattleMark);
     }
 
+    /// <summary>A line that the stand-in commander wrote names its sender with a mark.</summary>
+    /// <remarks>
+    /// <para>Purpose: The other players should know that the player did not write the line.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The marked row's sender reads "{name} (stand-in)", and the other row's does not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARowWrittenByTheStandInIsMarked()
+    {
+        ChatPanelState state = Start().Take(false, [Line(Three, Two, 2, "marked") with { FromStandIn = true }, Line(Three, Two, 2, "plain")]);
+
+        ChatTurnGroup group = Assert.Single(state.Choose(ChatTabKey.Of(Three)).History());
+
+        ChatRow marked = group.Rows.Single(row => row.Text == "marked");
+        ChatRow plain = group.Rows.Single(row => row.Text == "plain");
+        Assert.EndsWith(" (stand-in)", marked.FromName, StringComparison.Ordinal);
+        Assert.DoesNotContain("stand-in", plain.FromName, StringComparison.Ordinal);
+        Assert.Equal(plain.FromName + ChatTexts.StandInMark, marked.FromName);
+    }
+
     /// <summary>An observer gets a tab per seat, cannot send, and gets Public once a Public line exists.</summary>
     /// <remarks>
     /// <para>Purpose: Watchers read, but never write.</para>

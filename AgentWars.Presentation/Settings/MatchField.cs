@@ -119,4 +119,13 @@ public enum MatchField
 
     /// <summary>Whether sight cues are on. It is not a rule, so it goes with the options for messages.</summary>
     SightCues,
+
+    /// <summary>The turn timer in minutes, with 0 for off. The host seat of a match between computers changes it.</summary>
+    TurnTimer,
+
+    /// <summary>What happens to the side of a player who drops. The host seat of a match between computers changes it.</summary>
+    PlayerDrops,
+
+    /// <summary>When a match pauses because no human is connected. The host seat of a match between computers changes it.</summary>
+    PauseOnDisconnect,
 }

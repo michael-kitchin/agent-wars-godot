@@ -132,7 +132,7 @@ internal sealed class MatchChat : IDisposable
     {
         if (update is MessagesArrived arrived)
         {
-            _state = _state.Take(arrived.IsRestart, arrived.Messages.Select(line => new ChatMessage(line.From, line.To, line.Text, line.TurnNumber) { InBattle = line.InBattle }));
+            _state = _state.Take(arrived.IsRestart, arrived.Messages.Select(line => new ChatMessage(line.From, line.To, line.Text, line.TurnNumber) { InBattle = line.InBattle, FromStandIn = line.FromStandIn }));
             _dirty = true;
         }
     }
