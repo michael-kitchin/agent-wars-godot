@@ -97,7 +97,8 @@ internal static class LobbyAdapter
         seat.Model,
         seat.NameFixed,
         seat.HomeFixed,
-        seat.KnockedOut);
+        seat.KnockedOut,
+        seat.PlayedBy);
 
     /// <summary>Names the waiting reason that a code stands for.</summary>
     /// <remarks>

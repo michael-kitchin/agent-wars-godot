@@ -69,13 +69,13 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
                 Setup.Update(model, row => KeyOf(model, row));
             }
         };
-        lobby.ConfirmationNeeded += sentence => screen.Confirm(sentence, () => Repeat?.Invoke());
+        lobby.ConfirmationNeeded += sentence => screen.Confirm(sentence, () => Repeat?.Invoke(), _heading);
         screen.SeatKindChosen += (seat, kind) => Change(confirmed => client => client.Lobby.SetSeatKindAsync(seat, Kind(kind), confirmed));
         screen.AddSeatRequested += seat => Change(confirmed => client => client.Lobby.SetSeatKindAsync(seat, LobbySeatKind.Human, confirmed));
         screen.OptionPicked += (key, index) => SendSettings(input => HostOptionCycle.Pick(key, input.Settings, index));
         screen.OptionToggled += key => SendSettings(input => HostOptionCycle.Next(key, input.Settings));
         screen.SetupChanged += options => SendSettings(input => input.Settings with { Setup = options });
-        screen.MapPicked += id => Change(confirmed => client => client.Lobby.PickMapAsync(id, confirmed));
+        screen.MapPicked += id => Change(confirmed => client => client.Lobby.PickMapAsync(id, confirmed), "Change the map?");
         screen.CommandersChanged += CommandersChanged;
         Door = new HostDoor(screen.Door, session, thisComputerOnly, screen.SetAddresses);
         Door.Connect();
@@ -196,6 +196,9 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
     /// <summary>The change to send again once the player says yes.</summary>
     private Action? Repeat { get; set; }
 
+    /// <summary>The question that heads the dialog for the change that was last sent.</summary>
+    private string _heading = "Change this seat?";
+
     /// <summary>Forgets the door and the pending question, for a lobby that closed.</summary>
     /// <remarks>
     /// <para>Purpose: A new lobby starts with a shut door.</para>
@@ -228,8 +231,10 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="make">Makes the request, given whether the player confirmed it.</param>
-    private void Change(Func<bool, Func<SeatClient, Task>> make)
+    /// <param name="heading">The question to ask if the host wants it confirmed.</param>
+    private void Change(Func<bool, Func<SeatClient, Task>> make, string heading = "Change this seat?")
     {
+        _heading = heading;
         Repeat = () => JoinedLobby.Send(session(), make(true));
         JoinedLobby.Send(session(), make(false));
     }

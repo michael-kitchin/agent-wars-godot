@@ -266,6 +266,25 @@ public sealed class HostLobbyModelTests
         Assert.All(view.Rows, row => Assert.False(row.Controls.CanPickHome));
     }
 
+    /// <summary>A loaded lobby says which person plays each saved side, to the host and to the person.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat keeps its saved side's name, so a guest called Corsair at the side Halyard must be told apart in the rows.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The rows read the side, then who plays it, and the person's own row says "played by you".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALoadedLobbyNamesTheSideAndWhoPlaysIt()
+    {
+        LobbyInput saved = Lobby(youHost: true, youControl: true, yourSeat: 1) with
+        {
+            Loaded = true,
+            Seats = [.. Seats().Select(seat => seat.Number == 2 ? seat with { PlayerName = "Halyard", PlayedBy = "Corsair" } : seat.Number == 3 ? seat with { PlayedBy = "Halyard" } : seat)],
+        };
+        Assert.Equal(["You", "Halyard, played by Corsair", "Halyard", "E. Asia"], HostLobbyModel.Of(saved).Rows.Select(row => row.Player));
+        Assert.Equal("Halyard, played by you", HostLobbyModel.Of(saved with { YouHost = false, YouControl = false, YourSeat = 2 }).Rows[1].Player);
+    }
+
     /// <summary>The counts and the door are in the header and the bottom line.</summary>
     /// <remarks>
     /// <para>Purpose: The counts and the door are in the header and the bottom line.</para>

@@ -57,8 +57,22 @@ internal static class LobbySeatRows
     {
         LobbySeatKindInput.Ai => string.IsNullOrWhiteSpace(seat.CommanderName) ? "AI commander" : seat.CommanderName,
         LobbySeatKindInput.Closed => "Closed seat",
-        _ => isYou ? "You" : held ? Nicknames.Normalize(seat.PlayerName) is { Length: > 0 } clean ? clean : "Player" : "Open seat",
+        _ => held ? HeldCell(seat, isYou) : isYou ? "You" : "Open seat",
     };
+
+    /// <summary>Names a held human seat: its side, with the person beside it when they differ, as the Players tab does.</summary>
+    private static string HeldCell(LobbySeatInput seat, bool isYou)
+    {
+        string side = Nicknames.Normalize(seat.PlayerName) is { Length: > 0 } clean ? clean : "Player";
+        string? person = Nicknames.Normalize(seat.PlayedBy) is { Length: > 0 } own && !string.Equals(own, side, StringComparison.Ordinal) ? own : null;
+        return (isYou, person) switch
+        {
+            (true, not null) => $"{side}, played by you",
+            (true, null) => "You",
+            (false, not null) => $"{side}, played by {person}",
+            _ => side,
+        };
+    }
 
     private static string KindCell(LobbySeatInput seat, bool isHost) => seat.Kind switch
     {

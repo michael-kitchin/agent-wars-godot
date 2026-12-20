@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Host.Lobby;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
@@ -192,6 +193,44 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.NotNull(other);
         await host.SendAsync(new LobbyMapRequest("unknown", true));
         await lobby.BarrierAsync(host);
+    }
+
+    /// <summary>A host player who is alone is not asked about a change of map, and others are named with what happens to them.</summary>
+    [Fact]
+    public async Task ChangingTheMapAsksOnlyAboutOtherPlayers()
+    {
+        await using var lobby = new LobbyHarness(LobbyHarness.Specs("HHA"));
+        TestClient host = await lobby.ConnectLocalAsync();
+        await host.SendAsync(new LobbyTakeSeatRequest(1));
+        await StateAsync(host, state => state.YourSeat == 1);
+        await host.SendAsync(new LobbyMapRequest(LobbyHarness.OtherMap.Id, false));
+        await StateAsync(host, state => state.MapId == LobbyHarness.OtherMap.Id);
+        Assert.DoesNotContain(host.Received.OfType<RequestRejected>(), rejected => rejected.Reason == RejectionReason.NeedsConfirmation);
+
+        await host.SendAsync(new LobbyMapRequest(LobbyHarness.Map.Id, false));
+        await StateAsync(host, state => state.MapId == LobbyHarness.Map.Id);
+        (TestClient guest, _) = await lobby.ConnectPlayerAsync("Halyard", [LobbyHarness.Map.Id, LobbyHarness.OtherMap.Id]);
+        await guest.SendAsync(new LobbyTakeSeatRequest(2));
+        await StateAsync(host, state => state.Seats[1].PlayerName == "Halyard");
+        await host.SendAsync(new LobbyMapRequest(LobbyHarness.OtherMap.Id, false));
+        RequestRejected asked = await host.WaitForAsync<RequestRejected>(rejected => rejected.Reason == RejectionReason.NeedsConfirmation);
+        Assert.Contains("Halyard", asked.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("Host", asked.Detail, StringComparison.Ordinal);
+        Assert.Contains("opens every seat", asked.Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>A seat that keeps its saved side's name also tells which person holds it.</summary>
+    [Fact]
+    public async Task ASavedSeatNamesThePersonWhoHoldsIt()
+    {
+        ImmutableArray<LobbySeatSpec> seats = [.. LobbyHarness.Specs("HH").Select((spec, index) => index == 1 ? spec with { FixedName = "Halyard" } : spec)];
+        await using var lobby = new LobbyHarness(seats, loaded: true);
+        TestClient host = await lobby.ConnectLocalAsync();
+        (TestClient guest, _) = await lobby.ConnectPlayerAsync("Corsair");
+        await guest.SendAsync(new LobbyTakeSeatRequest(2));
+        LobbyStateUpdate seen = await StateAsync(host, state => state.Seats[1].PlayerName == "Halyard");
+        Assert.Equal("Corsair", seen.Seats[1].PlayedBy);
+        Assert.Null(seen.Seats[0].PlayedBy);
     }
 
     /// <summary>The match starts only when every seat has a connected player with a home, and the seats that are left out renumber the rest.</summary>

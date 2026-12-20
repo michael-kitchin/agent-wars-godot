@@ -31,4 +31,5 @@ internal sealed record SeatView(int Number, LobbySeatKind Kind, string? HomeId, 
 /// <param name="Name">The name the player is shown with.</param>
 /// <param name="Connected">Whether the player is connected.</param>
 /// <param name="PlayerId">The register's ID, or null for the host player's own client.</param>
-internal sealed record HolderView(string Name, bool Connected, string? PlayerId);
+/// <param name="Person">The name the person signed in with when <paramref name="Name"/> is the side's saved name, else null.</param>
+internal sealed record HolderView(string Name, bool Connected, string? PlayerId, string? Person = null);

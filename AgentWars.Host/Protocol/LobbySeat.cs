@@ -17,4 +17,5 @@ namespace AgentWars.Host.Protocol;
 /// <param name="NameFixed">Whether the settings file fixed the name.</param>
 /// <param name="HomeFixed">Whether the settings file fixed the home.</param>
 /// <param name="KnockedOut">Whether the seat of a loaded match was out of the match when it was saved.</param>
-public sealed record LobbySeat(int Number, LobbySeatKind Kind, string? PlayerName, PlayerPresence Presence, string? HomeId, string CommanderName, string? Model, bool NameFixed, bool HomeFixed, bool KnockedOut);
+/// <param name="PlayedBy">The name the person signed in with, when the seat keeps another name for its side, as a loaded match does; else null.</param>
+public sealed record LobbySeat(int Number, LobbySeatKind Kind, string? PlayerName, PlayerPresence Presence, string? HomeId, string CommanderName, string? Model, bool NameFixed, bool HomeFixed, bool KnockedOut, string? PlayedBy = null);

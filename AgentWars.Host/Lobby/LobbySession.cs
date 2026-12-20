@@ -445,5 +445,5 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
     /// <summary>Makes the row that clients see.</summary>
     /// <param name="view">The seat.</param>
     private static LobbySeat ToSeat(SeatView view) =>
-        new(view.Number, view.Kind, view.Holder?.Name, view.Holder is null ? PlayerPresence.Open : view.Holder.Connected ? PlayerPresence.Connected : PlayerPresence.Away, view.HomeId, view.CommanderName, view.Model, view.FixedName is not null, view.HomeFixed, view.KnockedOut);
+        new(view.Number, view.Kind, view.Holder?.Name, view.Holder is null ? PlayerPresence.Open : view.Holder.Connected ? PlayerPresence.Connected : PlayerPresence.Away, view.HomeId, view.CommanderName, view.Model, view.FixedName is not null, view.HomeFixed, view.KnockedOut, view.Holder?.Person);
 }

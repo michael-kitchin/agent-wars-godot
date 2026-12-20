@@ -389,10 +389,11 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
             }
         }
 
-        string[] holders = [.. Enumerable.Range(1, _rows.Count).SelectMany(HolderNames)];
+        // The host player asks for the change, so only the other players are named and asked about.
+        string[] holders = [.. Enumerable.Range(1, _rows.Count).Select(seat => RowAt(seat) is { } row ? HolderOf(seat, row, register.Players()) : null).OfType<HolderView>().Where(holder => holder.PlayerId is not null).Select(holder => holder.Name)];
         if (holders.Length > 0 && !confirmed)
         {
-            return Confirmation($"{string.Join(", ", holders)} would lose their seats.");
+            return Confirmation($"Changing the map opens every seat. {string.Join(", ", holders)} would lose {(holders.Length == 1 ? "their seat" : "their seats")} and would have to take one again.");
         }
 
         for (int seat = 1; seat <= _rows.Count; seat++)
@@ -471,12 +472,18 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
 
         if (row.Local is not null)
         {
-            return new HolderView(row.FixedName ?? HostName, true, null);
+            return new HolderView(row.FixedName ?? HostName, true, null, PersonIf(row, HostName));
         }
 
         PlayerSnapshot? kept = players.FirstOrDefault(player => player.Seat == new SeatId(seat) && player.HasToken);
-        return kept is null ? null : new HolderView(row.FixedName ?? kept.Name, kept.Connected, kept.Id);
+        return kept is null ? null : new HolderView(row.FixedName ?? kept.Name, kept.Connected, kept.Id, PersonIf(row, kept.Name));
     }
+
+    /// <summary>Gives the person's own name when the seat shows its side's saved name instead.</summary>
+    /// <param name="row">The seat's row.</param>
+    /// <param name="person">The name the person signed in with.</param>
+    private static string? PersonIf(Row row, string person) =>
+        row.FixedName is { } side && !string.Equals(side, person, StringComparison.Ordinal) ? person : null;
 
     /// <summary>Tells whether a text is plain enough to keep.</summary>
     /// <param name="text">The text.</param>

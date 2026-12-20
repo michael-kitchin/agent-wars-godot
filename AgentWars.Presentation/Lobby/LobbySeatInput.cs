@@ -17,4 +17,5 @@ namespace AgentWars.Presentation.Lobby;
 /// <param name="NameFixed">Whether a settings file fixed the name.</param>
 /// <param name="HomeFixed">Whether a settings file fixed the home.</param>
 /// <param name="KnockedOut">Whether the seat was knocked out, in a loaded match.</param>
-public sealed record LobbySeatInput(int Number, LobbySeatKindInput Kind, string? PlayerName, LobbyPresenceInput Presence, string? HomeId, string CommanderName, string? Model, bool NameFixed, bool HomeFixed, bool KnockedOut);
+/// <param name="PlayedBy">The name the person signed in with when the seat keeps another name for its side, else null.</param>
+public sealed record LobbySeatInput(int Number, LobbySeatKindInput Kind, string? PlayerName, LobbyPresenceInput Presence, string? HomeId, string CommanderName, string? Model, bool NameFixed, bool HomeFixed, bool KnockedOut, string? PlayedBy = null);

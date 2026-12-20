@@ -316,10 +316,11 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// </remarks>
     /// <param name="sentence">The host's sentence.</param>
     /// <param name="then">What a yes does.</param>
-    public void Confirm(string sentence, Action then)
+    /// <param name="heading">The question that heads the dialog.</param>
+    public void Confirm(string sentence, Action then, string heading = "Change this seat?")
     {
         _confirmed = then;
-        _confirm.Ask("Change this seat?", sentence, "Change it");
+        _confirm.Ask(heading, sentence, "Change it");
     }
 
     /// <summary>Shows a lobby.</summary>
