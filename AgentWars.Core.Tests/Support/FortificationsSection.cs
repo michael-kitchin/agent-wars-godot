@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace AgentWars.Core.Tests.Support;
 
 /// <summary>The four exported prompts that no longer hold the Fortifications rule, and the way to compare them.</summary>
@@ -46,4 +48,56 @@ internal static class FortificationsSection
     /// <param name="label">The label of the consultation.</param>
     /// <param name="text">Electron's system prompt.</param>
     public static string FromElectron(string label, string text) => Applies(label) ? CorrectedPrompt.WithoutSection(text, Heading) : text;
+}
+
+/// <summary>Gives Electron's prompt text as the corrected rules write it.</summary>
+/// <remarks>
+/// <para>Purpose: One entry point for every comparison of an exported prompt message: the Fortifications section is cut where the corrected rule leaves it out, and the fixed phrases that changed on purpose are translated. Everything else is compared as it was.</para>
+/// <para>When to use: On every exported message that a test compares with the port's.</para>
+/// <para>Expected outcome: The translated text. The label names the consultation as "match turn N seat".</para>
+/// <para>Exceptions: An invalid operation exception when a listed consultation has no Fortifications section.</para>
+/// </remarks>
+internal static class ElectronPrompt
+{
+    /// <summary>Translates one message of an exported consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: See the type.</para>
+    /// <para>When to use: For each message, with the same label for all of a consultation.</para>
+    /// <para>Expected outcome: The message without the cut section and with the fixed phrases translated.</para>
+    /// <para>Exceptions: See the type.</para>
+    /// </remarks>
+    /// <param name="label">The label of the consultation.</param>
+    /// <param name="position">The position of the message in the first request, or -1 for a later message.</param>
+    /// <param name="text">Electron's message.</param>
+    /// <param name="portText">The port's message, whose option rows replace Electron's in the listed consultations, or null to leave the rows alone.</param>
+    public static string Message(string label, int position, string text, string? portText = null)
+    {
+        return Rows(label, CorrectedPrompt.Translate(position == 0 ? FortificationsSection.FromElectron(label, text) : text), position == 2 ? portText : null, true);
+    }
+
+    /// <summary>Translates a section of an exported consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: A section test compares one section of the prompt, which may hold the table whose rows differ in the listed consultations.</para>
+    /// <para>When to use: By the tests that compare one section.</para>
+    /// <para>Expected outcome: The translated section. In a listed consultation whose section and whose port text both hold the Operation Options table, Electron's rows are replaced by the port's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The label of the consultation.</param>
+    /// <param name="text">Electron's section.</param>
+    /// <param name="portText">The port's section.</param>
+    public static string Section(string label, string text, string portText) => Rows(label, CorrectedPrompt.Translate(text), portText, false);
+
+    private static string Rows(string label, string translated, string? portText, bool strict)
+    {
+        if (portText is null || !OptionRowDifferences.Applies(label) || !translated.Contains(OptionRowDifferences.Heading, StringComparison.Ordinal) || !portText.Contains(OptionRowDifferences.Heading, StringComparison.Ordinal))
+        {
+            return translated;
+        }
+
+        ImmutableArray<string> electron = CorrectedPrompt.SplitTable(translated, OptionRowDifferences.Heading).Rows;
+        ImmutableArray<string> port = CorrectedPrompt.SplitTable(portText, OptionRowDifferences.Heading).Rows;
+        return strict && electron.SequenceEqual(port, StringComparer.Ordinal)
+            ? throw new InvalidOperationException($"{label}: the rows of the Operation Options table no longer differ from Electron's.")
+            : CorrectedPrompt.ReplaceRows(translated, OptionRowDifferences.Heading, port);
+    }
 }

@@ -64,7 +64,15 @@ internal static class CorrectedPrompt
     /// <para>Expected outcome: A list in the order the phrases are applied.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<Phrase> Phrases { get; } = [];
+    public static ImmutableArray<Phrase> Phrases { get; } =
+    [
+        Phrase.Matching("risk cell", @"(\d+) enemy (units?) within 2 hexes;", "$1 enemy $2 in sight within 2 hexes;"),
+        Phrase.Exact("times the enemy units within", "times the enemy units in sight within"),
+        Phrase.Exact("onto a city that holds no enemy unit.", "onto a city that holds no enemy unit in sight."),
+        Phrase.Exact("an undefended row, or a lightly held one when your posture allows it", "a row with no enemy unit in sight, or with very few when your posture allows it"),
+        Phrase.Matching("blitz posture", @"launches against an objective with (\d+) defender\.", "launches against an objective with $1 defender in sight."),
+        Phrase.Exact("launches only against undefended objectives.", "launches only against objectives with no defender in sight."),
+    ];
 
     /// <summary>Translates Electron's text with the fixed list.</summary>
     /// <remarks>
@@ -167,6 +175,27 @@ internal static class CorrectedPrompt
         ImmutableArray<string> rows = [.. lines.Skip(rowsStart).Take(rowsEnd - rowsStart)];
         lines.RemoveRange(rowsStart, rowsEnd - rowsStart);
         return (string.Join('\n', lines), rows);
+    }
+
+    /// <summary>Replaces the rows of the table under a heading.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test that has checked that the rows of Electron's table differ on purpose puts the port's rows in its copy, so the rest of the comparison is unchanged.</para>
+    /// <para>When to use: After <see cref="SplitTable"/> showed that the rows differ.</para>
+    /// <para>Expected outcome: The text with the new rows in place of the old.</para>
+    /// <para>Exceptions: An invalid operation exception when the heading or its table is missing.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    /// <param name="heading">The whole heading line.</param>
+    /// <param name="rows">The new rows.</param>
+    public static string ReplaceRows(string text, string heading, IEnumerable<string> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        (string without, ImmutableArray<string> old) = SplitTable(text, heading);
+        List<string> lines = [.. without.Split('\n')];
+        int start = lines.IndexOf(heading);
+        int header = lines.FindIndex(start + 1, line => line.StartsWith('|'));
+        lines.InsertRange(Math.Min(header + 2, lines.Count), rows);
+        return string.Join('\n', lines);
     }
 
     private static string[] SplitLines(string text)

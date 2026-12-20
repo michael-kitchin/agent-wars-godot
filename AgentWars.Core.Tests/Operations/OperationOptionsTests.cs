@@ -31,6 +31,20 @@ public sealed partial class OperationOptionsTests
     public void EveryBriefedTableIsTheReferences()
     {
         List<string> differences = [];
+        HashSet<string> explained = new(StringComparer.Ordinal);
+        void Report(string text)
+        {
+            string at = text[..text.IndexOf(':', StringComparison.Ordinal)];
+            if (OptionRowDifferences.Applies(at))
+            {
+                explained.Add(at);
+            }
+            else
+            {
+                differences.Add(text);
+            }
+        }
+
         int tables = 0;
         int rows = 0;
         int none = 0;
@@ -74,7 +88,7 @@ public sealed partial class OperationOptionsTests
                     none++;
                     if (candidates.Length != 0)
                     {
-                        differences.Add($"{label}: the port lists {candidates.Length} rows and the reference none");
+                        Report($"{label}: the port lists {candidates.Length} rows and the reference none");
                     }
 
                     continue;
@@ -85,12 +99,16 @@ public sealed partial class OperationOptionsTests
                 string? difference = Compare(MapCodes.For(map), [.. candidates.Take(OperationRules.OptionLetters.Length)], briefed);
                 if (difference is not null)
                 {
-                    differences.Add($"{label}: {difference}");
+                    Report($"{label}: {difference}");
                 }
             }
         }
 
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(6)));
+
+        // Operations are planned with the enemy units in sight, so the rows of exactly these 23 consultations differ from Electron's. A listed one that no longer differs, and an unlisted one that does, both fail.
+        Assert.Equal([.. OptionRowDifferences.All.Where(label => label.StartsWith("europe ", StringComparison.Ordinal) || label.StartsWith("world ", StringComparison.Ordinal)).Order(StringComparer.Ordinal)], [.. explained.Order(StringComparer.Ordinal)]);
+        Assert.Equal(23, explained.Count);
         Assert.True(tables > 0, "no exported situation has an Operation Options table");
         Assert.True(rows >= tables && quiet + none > 0);
     }

@@ -66,9 +66,9 @@ public static class PostureSection
             Posture.Maritime => string.Create(c, $"Sea and air options are listed first. Production Priorities asks for ships up to your full naval cap, and up to {Percent(settings.LiftGroundShare)} of your ground units may be lifted."),
             Posture.Strangle => "Production Priorities names another city for a missile even when one is already queued, and names a larger city for credits. Strike city, airport, and seaport cells before units.",
             Posture.Blitz => campaignEnabled
-                ? string.Create(c, $"Air options are listed first and you may run {settings.AirOperationSlotFactor} times as many. The campaign assaults with {CampaignRules.AssaultMinUnitsFor(settings.CampaignAssaultFactor)} ground units massed instead of {CampaignRules.AssaultMinUnits}, and the engine launches against an objective with {settings.EngineLaunchMaxDefenders} defender.")
-                : string.Create(c, $"Air options are listed first and you may run {settings.AirOperationSlotFactor} times as many, and the engine launches against an objective with {settings.EngineLaunchMaxDefenders} defender."),
-            _ => campaignEnabled ? "Land options are listed first, and the engine launches only against undefended objectives." : "The engine launches only against undefended objectives.",
+                ? string.Create(c, $"Air options are listed first and you may run {settings.AirOperationSlotFactor} times as many. The campaign assaults with {CampaignRules.AssaultMinUnitsFor(settings.CampaignAssaultFactor)} ground units massed instead of {CampaignRules.AssaultMinUnits}, and the engine launches against an objective with {settings.EngineLaunchMaxDefenders} defender in sight.")
+                : string.Create(c, $"Air options are listed first and you may run {settings.AirOperationSlotFactor} times as many, and the engine launches against an objective with {settings.EngineLaunchMaxDefenders} defender in sight."),
+            _ => campaignEnabled ? "Land options are listed first, and the engine launches only against objectives with no defender in sight." : "The engine launches only against objectives with no defender in sight.",
         };
     }
 

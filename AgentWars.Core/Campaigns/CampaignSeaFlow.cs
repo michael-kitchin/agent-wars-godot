@@ -36,7 +36,7 @@ public static class CampaignSeaFlow
         }
 
         CommanderView view = CommanderView.For(input.Map, state, input.Seat);
-        var terrain = new LiftTerrain(view, state.Units);
+        var terrain = new LiftTerrain(view);
         ImmutableArray<CampaignSeaPort> ports = [.. state.Control
             .Where(pair => pair.Value.Seat == input.Seat && input.Map.Hexes.ContainsKey(pair.Key) && view.KnownInfrastructure(pair.Key).Seaports > 0
                 && terrain.EmbarkLegal(pair.Key) && terrain.ShipCanEnter(pair.Key)
@@ -51,7 +51,7 @@ public static class CampaignSeaFlow
             View = view,
             Terrain = terrain,
             Active = own.Memory.Operations,
-            ProtectedUnitIds = LiftRules.ProtectedUnitIds(state.Units, input.Seat, terrain.EnemyUnitsWithin, []),
+            ProtectedUnitIds = LiftRules.ProtectedUnitIds(view.Units, input.Seat, terrain.EnemyUnitsWithin, []),
             GroundShare = new SeaLiftGroundShare(true, PostureSettings.For(own.Memory.Posture?.Posture ?? Postures.Default).LiftGroundShare, false),
         });
         return CampaignSeaRules.ChooseRoutes(new CampaignSeaRouteInput
@@ -63,7 +63,7 @@ public static class CampaignSeaFlow
             LandingHexes = terrain.LandingHexes,
             HopDistance = HexRange.Distance,
             DefendersNear = city => terrain.EnemyUnitsWithin(city, LiftRules.ObjectiveClearRadius),
-            ReinforcersFor = (city, eta) => LiftRules.CountObjectiveReinforcers(state.Units, input.Seat, city, eta),
+            ReinforcersFor = (city, eta) => LiftRules.CountObjectiveReinforcers(view.Units, input.Seat, city, eta),
             LiftCapacity = force?.Units.Length ?? 0,
             MustTest = input.MustTest,
             Skip = input.Skip,

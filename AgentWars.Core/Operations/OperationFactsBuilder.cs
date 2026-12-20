@@ -34,8 +34,8 @@ public static class OperationFactsBuilder
         ArgumentNullException.ThrowIfNull(operation);
         MatchState state = view.State;
         SeatId seat = view.Seat;
-        var terrain = new LiftTerrain(view, state.Units);
-        MatchUnit[] own = [.. state.Units.Where(unit => unit.Owner.Seat == seat)];
+        var terrain = new LiftTerrain(view);
+        MatchUnit[] own = [.. view.Units.Where(unit => unit.Owner.Seat == seat)];
         HashSet<HexCell> enemyCities = [.. CampaignObjectiveFlow.KnownCitiesFor(view, ImmutableHashSet<SeatId>.Empty).Select(city => city.Cell)];
         ImmutableArray<HexCell> landings = operation.PurposeOrRaid == OperationPurpose.Campaign
             ? CampaignLiftLaunch.Landings(view, terrain, operation.Objective)

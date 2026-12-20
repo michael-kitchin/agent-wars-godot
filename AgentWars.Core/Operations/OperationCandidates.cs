@@ -119,19 +119,17 @@ public static class OperationCandidates
             return [];
         }
 
-        ImmutableArray<MatchUnit> units = searchSea || searchAir ? state.Units : view.Units;
-        if (!searchSea && !includeLand && !onlyLand && !units.Any(unit => unit.Owner.Seat == view.Seat && unit.Type == UnitType.Air))
+        if (!searchSea && !includeLand && !onlyLand && !view.Units.Any(unit => unit.Owner.Seat == view.Seat && unit.Type == UnitType.Air))
         {
             return [];
         }
 
-        var terrain = new LiftTerrain(view, units);
-        LiftTerrain landTerrain = includeLand || onlyLand ? new LiftTerrain(view, view.Units) : terrain;
+        var terrain = new LiftTerrain(view);
         CampaignPlan? plan = CampaignObjectiveFlow.PlanFor(view);
-        HashSet<UnitId> protectedIds = LiftRules.ProtectedUnitIds(units, view.Seat, terrain.EnemyUnitsWithin, [.. plan?.Defenders ?? [], .. request.WithheldIds]);
+        HashSet<UnitId> protectedIds = LiftRules.ProtectedUnitIds(view.Units, view.Seat, terrain.EnemyUnitsWithin, [.. plan?.Defenders ?? [], .. request.WithheldIds]);
         HexCell? named = request.Only?.Objective;
         ImmutableArray<OperationCandidate> land = includeLand || onlyLand
-            ? LandOperationCandidates.List(view, landTerrain, onlyLand ? named : null)
+            ? LandOperationCandidates.List(view, terrain, onlyLand ? named : null)
             : [];
         if (onlyLand)
         {
@@ -148,7 +146,7 @@ public static class OperationCandidates
                 HasCampaignPlan = plan is not null,
                 OnlyObjective = request.Only?.Method == OperationChoiceMethod.Sea ? named : null,
                 Settings = settings,
-                ReserveForCampaignLift = CampaignStrandedUnits.ReserveApplies(view, units, request.Active, protectedIds),
+                ReserveForCampaignLift = CampaignStrandedUnits.ReserveApplies(view, view.Units, request.Active, protectedIds),
             })
             : [];
         ImmutableArray<OperationCandidate> air = searchAir

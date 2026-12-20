@@ -21,6 +21,15 @@ namespace AgentWars.Core.Tests.Replies;
 /// </remarks>
 public sealed class ReplyOrdersReplayTests
 {
+    /// <summary>The cause that the listed operation differences name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Operations are planned with the enemy units in sight, so a reply that names another row of the Operation Options table launches another objective.</para>
+    /// <para>When to use: In the lists of differences that this test checks.</para>
+    /// <para>Expected outcome: The constant text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string OperationsInSight = "a reply names another objective because the seat plans with the enemy units it sees";
+
     /// <summary>Replays every successful exported consultation and compares the orders, the reasons and the tables with the export.</summary>
     /// <remarks>
     /// <para>Purpose: Proves that the reply pipeline gives the same orders, refusal reasons and state as the reference for the real model replies of four matches.</para>
@@ -54,7 +63,11 @@ public sealed class ReplyOrdersReplayTests
         // One known difference: in the islands match, turn 4 of the second AI, two armored units march one hex further than the reference's route ends its first turn. The route is the same in both. The reference gives the armor a range of 1 on that turn, because the pathfinding session that the turn's operations tick built has units with no weather tags and the later routes of the seat reuse it (A Reference Bug the Port Does Not Copy, in doc/combat-rules-v4.md). The port reads the units' tags, so the armor has a range of 2. The golden tables do not say that the tick assigned an order that turn, so the port cannot copy the cache from them. Every other row of that consultation matches.
         differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
         Assert.Equal(133, replayed);
-        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused stays aboard its carrier (the reply sends passenger a2-i2 from its port hex to 831865fffffffff, and the move check refuses it with: infantry can move at most 1 hex(es))", "europe turn 2 opponent2: cargo: the port has 2 rows and the reference 1; only the port [a2-i2|a2-n2], only the reference []"));
+        NamedDifferences.Check(StoredOperationDifferences.Reduce(differences),
+            new NamedDifference("an AI unit whose move is refused stays aboard its carrier (the reply sends passenger a2-i2 from its port hex to 831865fffffffff, and the move check refuses it with: infantry can move at most 1 hex(es))", "europe turn 2 opponent2: cargo: the port has 2 rows and the reference 1; only the port [a2-i2|a2-n2], only the reference []"),
+            new NamedDifference(OperationsInSight, "europe turn 7 opponent3 operations [opponent3-op7].objectiveH3: port \"831fb4fffffffff\", reference \"831f90fffffffff\""),
+            new NamedDifference(OperationsInSight, "europe turn 7 opponent3 operations [opponent3-op7].landingH3: port \"83196bfffffffff\", reference \"831fb1fffffffff\""),
+            new NamedDifference(OperationsInSight, "world turn 9 opponent operations [opponent-op9].objectiveH3: port \"811ebffffffffff\", reference \"8131bffffffffff\""));
     }
 
     /// <summary>Replays one consultation and lists how its result differs from the export.</summary>

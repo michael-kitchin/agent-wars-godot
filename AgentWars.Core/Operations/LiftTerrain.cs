@@ -94,23 +94,22 @@ public sealed class LiftTerrain
 
     /// <summary>Builds the terrain a seat plans its lifts on.</summary>
     /// <remarks>
-    /// <para>Purpose: Takes the seaports and control that the seat knows, and the units the caller names. Sea and air planning name every unit on the map, as the reference does, so a sailing avoids hexes where the seat has never seen an enemy. That is kept until the end of the port. Land planning names the units the seat sees.</para>
+    /// <para>Purpose: Takes the seaports and control that the seat knows, and the units the seat sees. Land, sea and air planning all count only the enemy units in sight, so a plan can lead to a place that turns out to be defended. The reference counted every unit on the map for sea and air planning.</para>
     /// <para>When to use: Once for each consultation.</para>
     /// <para>Expected outcome: The terrain.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The commander's view, which holds the map and the match.</param>
-    /// <param name="units">The units that count as enemies and blockers.</param>
-    public LiftTerrain(CommanderView view, ImmutableArray<MatchUnit> units)
+    public LiftTerrain(CommanderView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        _units = units;
+        _units = view.Units;
         _map = view.Map;
         _state = view.State;
         _seat = view.Seat;
         _sea = new MovementGround(_map, view.Perspective.KnownDamage());
         _land = new MovementGround(_map, new Dictionary<HexCell, HexInfrastructure>());
-        _otherSideCells = [.. units.Where(unit => unit.Owner.Seat != _seat).Select(unit => unit.Cell)];
+        _otherSideCells = [.. view.Units.Where(unit => unit.Owner.Seat != _seat).Select(unit => unit.Cell)];
     }
 
     /// <summary>The units that count as enemies and blockers</summary>

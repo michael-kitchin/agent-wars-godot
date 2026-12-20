@@ -43,7 +43,7 @@ public sealed class SystemPromptTests
                 MatchState state = AiStates.Build(map, start, names, step.Before);
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
                 string label = $"{name} turn {step.Json.GetProperty("turn").GetInt32()} {seatName}";
-                string expected = FortificationsSection.FromElectron(label, ExportedConsultations.SystemPrompt(step));
+                string expected = ElectronPrompt.Message(label, 0, ExportedConsultations.SystemPrompt(step));
                 applied += FortificationsSection.Applies(label) ? 1 : 0;
                 ImmutableArray<string> tools = ExportedPromptFacts.ListedTools(expected);
                 string got = SystemPrompt.Build(new SystemPromptInput(CommanderView.For(map, state, seat), tools, Structured(expected), true));

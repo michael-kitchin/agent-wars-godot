@@ -63,10 +63,10 @@ public static class CampaignLiftLaunch
             return null;
         }
 
-        var terrain = new LiftTerrain(view, state.Units);
+        var terrain = new LiftTerrain(view);
         CampaignPlan? plan = CampaignObjectiveFlow.PlanFor(view);
-        HashSet<UnitId> protectedIds = LiftRules.ProtectedUnitIds(state.Units, seat, terrain.EnemyUnitsWithin, [.. plan?.Defenders ?? [], .. withheld]);
-        IReadOnlySet<UnitId> eligible = CampaignStrandedUnits.StrandedUnitIds(view.Map, state.Units, seat, objective, active, protectedIds);
+        HashSet<UnitId> protectedIds = LiftRules.ProtectedUnitIds(view.Units, seat, terrain.EnemyUnitsWithin, [.. plan?.Defenders ?? [], .. withheld]);
+        IReadOnlySet<UnitId> eligible = CampaignStrandedUnits.StrandedUnitIds(view.Map, view.Units, seat, objective, active, protectedIds);
         ImmutableArray<HexCell> landings = Landings(view, terrain, objective.Target);
         if (eligible.Count < OperationRules.MinGroundUnits || landings.IsEmpty)
         {
@@ -89,10 +89,10 @@ public static class CampaignLiftLaunch
 
         int eta = force.MusterTurns + sail + 1;
         Dictionary<HexCell, int> nearTarget = CampaignLand.Steps(view.Map, [objective.Target], CampaignSeaConstants.LiftLandingMaxSteps);
-        int friendlyNearby = state.Units.Count(unit => unit.Owner.Seat == seat && LiftRules.IsGround(unit.Type) && unit.Carrier is null && nearTarget.ContainsKey(unit.Cell));
+        int friendlyNearby = view.Units.Count(unit => unit.Owner.Seat == seat && LiftRules.IsGround(unit.Type) && unit.Carrier is null && nearTarget.ContainsKey(unit.Cell));
         int required = CampaignSeaRules.LiftRequiredUnits(
             terrain.EnemyUnitsWithin(objective.Target, LiftRules.ObjectiveClearRadius),
-            LiftRules.CountObjectiveReinforcers(state.Units, seat, objective.Target, CampaignSeaRules.LiftReinforcerTurns(eta)),
+            LiftRules.CountObjectiveReinforcers(view.Units, seat, objective.Target, CampaignSeaRules.LiftReinforcerTurns(eta)),
             friendlyNearby);
         if (force.Units.Length < required)
         {

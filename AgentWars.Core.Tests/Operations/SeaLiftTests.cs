@@ -143,7 +143,7 @@ public sealed class SeaLiftTests
             .First(cell => map.Hexes[cell].Infrastructure.Seaports > 0 && map.Hexes[cell].Terrain != TerrainKind.Water);
         MatchState staged = Staged(state, seat, port, 4);
         CommanderView view = CommanderView.For(map, staged, seat);
-        var terrain = new LiftTerrain(view, view.State.Units);
+        var terrain = new LiftTerrain(view);
         SeaLiftForceInput input = new()
         {
             View = view,
@@ -230,7 +230,7 @@ public sealed class SeaLiftTests
         SeaLiftForceInput input = new()
         {
             View = view,
-            Terrain = new LiftTerrain(view, view.State.Units),
+            Terrain = new LiftTerrain(view),
             Active = [],
             ProtectedUnitIds = new HashSet<UnitId>(),
             GroundShare = new SeaLiftGroundShare(false, null, false),
@@ -251,7 +251,7 @@ public sealed class SeaLiftTests
     /// <param name="map">The map.</param>
     /// <param name="state">The match.</param>
     /// <param name="seat">The seat that plans.</param>
-    private static LiftTerrain AllUnits(GameMap map, MatchState state, SeatId seat) => new(CommanderView.For(map, state, seat), state.Units);
+    private static LiftTerrain AllUnits(GameMap map, MatchState state, SeatId seat) => new(CommanderView.For(map, state, seat));
 
     /// <summary>Builds the start of the Western Europe match.</summary>
     /// <remarks>

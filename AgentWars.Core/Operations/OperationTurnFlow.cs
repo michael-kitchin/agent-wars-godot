@@ -76,7 +76,7 @@ public static class OperationTurnFlow
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        CommanderView view = CommanderView.ForEngine(map, state, seat);
+        CommanderView view = CommanderView.For(map, state, seat);
         MatchSeat own = state.Seats.First(candidate => candidate.Id == seat);
         SeatTick tick = StepStored(view, state, seat);
         MatchState live = tick.State;

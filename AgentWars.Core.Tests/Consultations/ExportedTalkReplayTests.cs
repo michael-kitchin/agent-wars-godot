@@ -13,6 +13,15 @@ namespace AgentWars.Core.Tests.Consultations;
 /// </remarks>
 public sealed class ExportedTalkReplayTests
 {
+    /// <summary>The cause that the listed operation differences name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Operations are planned with the enemy units in sight, so a reply that names another row of the Operation Options table launches another objective.</para>
+    /// <para>When to use: In the lists of differences that this test checks.</para>
+    /// <para>Expected outcome: The constant text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string OperationsInSight = "a reply names another objective because the seat plans with the enemy units it sees";
+
     /// <summary>Replays every consultation of the four talk matches.</summary>
     /// <remarks>
     /// <para>Purpose: Compares what the port asks, answers and stores with the export.</para>
@@ -40,6 +49,12 @@ public sealed class ExportedTalkReplayTests
 
         Assert.Equal(106, replayed);
         Assert.Equal(7, failedCalls);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
+        NamedDifferences.Check(StoredOperationDifferences.Reduce(differences),
+            new NamedDifference(OperationsInSight, "concert turn 6 opponent operations [opponent-op6].objectiveH3: port \"831f83fffffffff\", reference \"831f84fffffffff\""),
+            new NamedDifference(OperationsInSight, "player turn 2 opponent operations [opponent-op2].objectiveH3: port \"811ebffffffffff\", reference \"8144bffffffffff\""),
+            new NamedDifference(OperationsInSight, "player turn 3 opponent3 operations [opponent3-op3].objectiveH3: port \"812e7ffffffffff\", reference \"8164bffffffffff\""),
+            new NamedDifference(OperationsInSight, "player turn 4 opponent3 operations [opponent3-op4].objectiveH3: port \"812e7ffffffffff\", reference \"8144bffffffffff\""),
+            new NamedDifference(OperationsInSight, "player turn 8 opponent2 operations [opponent2-op8].objectiveH3: port \"811fbffffffffff\", reference \"8164bffffffffff\""),
+            new NamedDifference(OperationsInSight, "player turn 9 opponent3 operations [opponent3-op9].objectiveH3: port \"812e7ffffffffff\", reference \"813c3ffffffffff\""));
     }
 }
