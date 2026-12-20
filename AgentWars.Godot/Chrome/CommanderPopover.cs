@@ -384,6 +384,8 @@ internal sealed partial class CommanderPopover : PanelContainer
         grid.AddChild(WithNote(_key, _keyNote));
         _model = new OptionButton { Name = "Model", SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, FitToLongestItem = false, CustomMinimumSize = new Vector2(0f, 30f) };
         _model.ItemSelected += index => ChooseModel((int)index);
+        // The list takes no focus, so a click on it does not leave the key field. A key that was just typed must count here, because the list of models needs it.
+        _model.ButtonDown += CommitKey;
         _refresh = new Button { Text = "↻", Name = "RefreshModels", CustomMinimumSize = new Vector2(30f, 30f), FocusMode = FocusModeEnum.None };
         _refresh.SetTip(CommanderTexts.RefreshModelsTip);
         _refresh.Pressed += () =>
