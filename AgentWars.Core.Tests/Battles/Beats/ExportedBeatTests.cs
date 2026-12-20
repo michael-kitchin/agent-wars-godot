@@ -77,6 +77,7 @@ public sealed class ExportedBeatTests
     {
         int compared = 0;
         List<string> differences = [];
+        List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
@@ -95,7 +96,7 @@ public sealed class ExportedBeatTests
             List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty("human")))];
             if (battle.Parties.Opposing.Seat is { } seat)
             {
-                plans.Add((seat, ExportedBeatOrders.Read(orders.GetProperty("opposing"))));
+                plans.Add((seat, ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "opposing", changes)));
             }
 
             BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, new SeededRandomSources());
@@ -114,6 +115,7 @@ public sealed class ExportedBeatTests
         }
 
         Assert.Equal(1622, compared);
+        Assert.Equal(ExportedBeatOrders.FerriesLostByElectron.AsEnumerable(), changes.Order(StringComparer.Ordinal));
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} marches differ. First: {string.Join(" | ", differences.Take(5))}");
     }
 
@@ -131,6 +133,7 @@ public sealed class ExportedBeatTests
         int refused = 0;
         int changedWhenRefused = 0;
         List<string> differences = [];
+        List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
@@ -149,7 +152,7 @@ public sealed class ExportedBeatTests
             List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty("human")))];
             if (battle.Parties.Opposing.Seat is { } seat)
             {
-                plans.Add((seat, ExportedBeatOrders.Read(orders.GetProperty("opposing"))));
+                plans.Add((seat, ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "opposing", changes)));
             }
 
             var random = new RememberingRandomSources(new SeededRandomSources());
@@ -221,6 +224,7 @@ public sealed class ExportedBeatTests
         Assert.Equal(13, refused);
         Assert.Equal(3, changedWhenRefused);
         Assert.Equal(150, compared);
+        Assert.Equal(ExportedBeatOrders.FerriesLostByElectron.AsEnumerable(), changes.Order(StringComparer.Ordinal));
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} beats differ. First: {string.Join(" | ", differences.Take(6))}");
     }
 

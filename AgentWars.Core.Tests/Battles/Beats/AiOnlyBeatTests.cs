@@ -415,4 +415,61 @@ public sealed class AiOnlyBeatTests
         Assert.Equal(1, note.Beat);
         Assert.Equal(playback.MeleeRemoved.Length, note.Losses.ByOwner.Sum(row => row.Summary.UnitIds().Count()));
     }
+
+    /// <summary>Plays an AI side's air drop whole: the infantry lands when the dice miss, and is lost when they hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference lost every drop of an AI side in its cleaning, so the drop never reached the beat (fixed). This plays the beat from the draft through the cleaning, the drop and the melee.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: With every die at the top the infantry stands free on the target hex, and with every die at the bottom it is not alive there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnAiSidesAirDropLandsItsInfantryOrIsShotDown()
+    {
+        var world = BattleWorld.Start();
+        HexCell origin = world.Center;
+        HexCell target = AgentWars.Core.Tests.Battles.Fire.FireFixtures.Ring(world, origin, 1)[0];
+        SubUnitId plane = BattleWorld.Id(UnitType.Air, 1);
+        SubUnitId foot = BattleWorld.Id(UnitType.Infantry, 1);
+        BattleContext start = AgentWars.Core.Tests.Battles.Fire.FireFixtures.Over(world.With(
+            BattleWorld.Sub(world.Ai, UnitType.Air, 1, origin),
+            BattleWorld.Sub(world.Ai, UnitType.Infantry, 1, origin, plane),
+            BattleWorld.Sub(world.Human, UnitType.Infantry, 11, target)), AgentWars.Core.Tests.Battles.Fire.FireFixtures.Terrain([]));
+        BeatOrders draft = BeatOrders.None with { Drops = [new BeatDrop(plane, target)] };
+
+        BeatResult landed = AiOnlyBeat.Apply(start, null, draft, new AgentWars.Core.Tests.Diplomacy.CountingSources(0.99));
+        BeatResult shot = AiOnlyBeat.Apply(start, null, draft, new AgentWars.Core.Tests.Diplomacy.CountingSources(0.0));
+
+        SubUnit down = landed.Battle.SubUnits.First(unit => unit.Id == foot);
+        Assert.Equal(target, down.Cell);
+        Assert.Null(down.EmbarkedOn);
+        Assert.DoesNotContain(shot.Battle.SubUnits, unit => unit.Id == foot && unit.Cell == target);
+    }
+
+    /// <summary>Plays an AI side's ferry whole: the air unit arrives at the other airport and takes no automatic strike.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's sweep gave a ferrying unit a strike and the cleaning then dropped the ferry, so the unit never arrived. Now the draft's ferry is flown.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The air unit stands on the destination airport after the beat, and the enemy next to it lost nothing to a strike.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnAiSidesFerryArrivesAtTheOtherAirportAndTheUnitDoesNotStrike()
+    {
+        var world = BattleWorld.Start();
+        HexCell origin = world.Center;
+        HexCell airport = AgentWars.Core.Tests.Battles.Fire.FireFixtures.Ring(world, origin, 1)[0];
+        HexCell enemy = AgentWars.Core.Tests.Battles.Fire.FireFixtures.Ring(world, origin, 1)[1];
+        SubUnitId plane = BattleWorld.Id(UnitType.Air, 1);
+        BattleContext start = AgentWars.Core.Tests.Battles.Fire.FireFixtures.Over(world.With(
+            BattleWorld.Sub(world.Ai, UnitType.Air, 1, origin),
+            BattleWorld.Sub(world.Human, UnitType.Infantry, 11, enemy)), AgentWars.Core.Tests.Battles.Fire.FireFixtures.Terrain([]));
+        start = start with { Battle = start.Battle with { Airports = [origin, airport] } };
+        BeatOrders draft = BeatOrders.None with { Ferries = [new BeatFerry(plane, airport)] };
+
+        BeatResult result = Play(start, null, draft);
+
+        Assert.Equal(airport, result.Battle.SubUnits.First(unit => unit.Id == plane).Cell);
+        Assert.Empty(result.Fire.AirDice);
+    }
 }

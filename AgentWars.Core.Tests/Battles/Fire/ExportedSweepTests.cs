@@ -78,7 +78,7 @@ public sealed class ExportedSweepTests
 
     /// <summary>Reads a side's draft of orders from the export.</summary>
     /// <remarks>
-    /// <para>Purpose: Only the ranged attacks and strikes matter to the sweep, but the draft keeps all it can.</para>
+    /// <para>Purpose: Only the ranged attacks and strikes matter to the sweep, but the draft keeps all it can. It reads no drops and no ferries, so it already gives the reference's input and needs no correction for the drops and ferries that the port now respects.</para>
     /// <para>When to use: By the case above.</para>
     /// <para>Expected outcome: The orders.</para>
     /// <para>Exceptions: None.</para>

@@ -62,6 +62,7 @@ public sealed class ExportedBeatAfterTests
         int compared = 0;
         int refusals = 0;
         List<string> differences = [];
+        List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
@@ -83,10 +84,10 @@ public sealed class ExportedBeatAfterTests
 
             state = ExportedBeatTests.WithStanding(state with { Seed = (uint)beat.Number(1), Battle = battle }, before, opening, names);
             JsonElement orders = answer.GetProperty("orders");
-            List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty(twoAi ? "lead" : "human")))];
+            List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), twoAi ? ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "lead", changes) : ExportedBeatOrders.Read(orders.GetProperty("human")))];
             if (battle.Parties.Opposing.Seat is { } seat)
             {
-                plans.Add((seat, ExportedBeatOrders.Read(orders.GetProperty("opposing"))));
+                plans.Add((seat, ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "opposing", changes)));
             }
 
             BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, new SeededRandomSources());
@@ -113,6 +114,7 @@ public sealed class ExportedBeatAfterTests
 
         Assert.Equal(ExpectedRefusals, refusals);
         Assert.Equal(ExpectedBeats, compared);
+        Assert.Equal(ExportedBeatOrders.LostByElectron, changes.Order(StringComparer.Ordinal));
         return new Findings(compared, differences);
     }
 

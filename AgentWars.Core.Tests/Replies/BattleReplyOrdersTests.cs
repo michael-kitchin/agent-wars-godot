@@ -214,6 +214,34 @@ public sealed class BattleReplyOrdersTests
         Assert.Empty(outcome.BattleOrders.Ferries);
     }
 
+    /// <summary>A model's air drop row reaches the orders and survives the cleaning of the AI draft.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference lost every drop of an AI side in its cleaning (fixed), so a model's drop never reached the beat. This reads the reply, builds the orders and cleans them.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The reply's orders hold the drop, and the cleaned draft holds it too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AModelsAirDropRowReachesTheCleanedDraft()
+    {
+        var world = BattleWorld.Start();
+        HexCell center = world.Center;
+        HexCell beside = HexGrid.Disk(center, 1).First(cell => cell != center);
+        SubUnit plane = BattleWorld.Sub(world.Ai, UnitType.Air, 1, center);
+        BattleContext made = world.With(plane, BattleWorld.Sub(world.Ai, UnitType.Infantry, 1, center, plane.Id), BattleWorld.Sub(world.Human, UnitType.Infantry, 2, beside));
+        Battle plains = made.Battle with { TerrainKinds = made.Area.Cells.ToImmutableSortedDictionary(cell => cell, _ => AgentWars.Core.Terrain.TerrainKind.Plains) };
+        var workspace = new ConsultWorkspace(world.Map, made.State with { Battle = plains }, world.Ai.Seat!.Value);
+        var context = new ReplyContext(workspace.View.Codes, workspace.View.Units, true, false) { Area = workspace.Battle!.Area, SubUnits = plains.SubUnits };
+        string json = "{\"strategy\":\"s\",\"orders\":[],\"airDrops\":[{\"unitId\":\"" + plane.Id + "\",\"destination\":\"" + Code(workspace, beside) + "\"}]}";
+
+        ReplyOutcome outcome = Run(workspace, context, json);
+        BeatOrders? cleaned = OpponentDrafts.Sanitize(BattleContext.Of(world.Map, made.State with { Battle = plains }, plains), new MarchPlanCache(), outcome.BattleOrders, world.Ai);
+
+        Assert.True(!outcome.DropReasons.Any(), string.Join(" | ", outcome.DropReasons));
+        Assert.Equal([new BeatDrop(plane.Id, beside)], outcome.BattleOrders!.Drops);
+        Assert.Equal([new BeatDrop(plane.Id, beside)], cleaned!.Drops);
+    }
+
     /// <summary>A march for a unit of the other commander is dropped.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the reference case that keeps the consulted seat's march and drops the other seat's.</para>
