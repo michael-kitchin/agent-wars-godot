@@ -91,9 +91,10 @@ internal static class SocketAccepting
         GateAdmission? admission;
         try
         {
+            // The handshake has its own ten seconds inside the secure channel, and the sign-in gets ten more from the moment the handshake is done, so a host that is busy for a moment during the handshake does not leave the player no time to sign in.
+            SecureConnection connection = await SecureChannel.AcceptAsync(client, context.Certificate, TimeProvider.System, stopToken).ConfigureAwait(false);
             using var deadline = new CancellationTokenSource(SecureChannelSettings.HandshakeTimeout, context.Gate.Time);
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(stopToken, deadline.Token);
-            SecureConnection connection = await SecureChannel.AcceptAsync(client, context.Certificate, TimeProvider.System, limit.Token).ConfigureAwait(false);
             var transport = new SocketTransport<SignInHostMessage, SignInClientMessage>(connection, SignInLimits.UnsignedLineBytes);
             admission = await context.Gate.AdmitAsync(transport, address, limit.Token).ConfigureAwait(false);
         }
@@ -104,10 +105,10 @@ internal static class SocketAccepting
         }
         catch (OperationCanceledException)
         {
-            // Either the match ended, which is not a refusal, or the ten seconds ran out.
+            // Either the match ended, which is not a refusal, or the ten seconds ran out. A slow sign-in is not a hostile one, so it has its own reason.
             if (!stopToken.IsCancellationRequested)
             {
-                context.Gate.Refusals.Record(RefusalReason.NotAHost);
+                context.Gate.Refusals.Record(RefusalReason.NoSignIn);
             }
 
             return;

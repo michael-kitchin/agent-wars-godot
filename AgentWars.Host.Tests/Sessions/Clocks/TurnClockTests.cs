@@ -179,6 +179,23 @@ public sealed class TurnClockTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Equal(RejectionReason.StaleTurn, late.Reason);
     }
 
+    /// <summary>Drafts that were sent when the clock ran out are not taken twice, even though the other seat has not answered yet.</summary>
+    [Fact]
+    public async Task DraftsThatWereSentAtZeroAreNotTakenTwice()
+    {
+        var time = new ManualTimeProvider();
+        await using SessionTestHarness harness = Harness(time);
+        (TestClient first, TestClient second) = await StartedAsync(harness);
+        UnitMove good = TestPlans.FirstMove(first.Received.OfType<SeatViewUpdate>().Last().View, maps.Map);
+        await ClockTestKit.AdvanceUntilAsync(time, () => first.Received.OfType<SendNow>().Any() && second.Received.OfType<SendNow>().Any(), stepSeconds: 15);
+
+        await first.SendAsync(new TimedReadyRequest(1, OrderSet.Empty with { Moves = [good] }));
+        await first.SendAsync(new TimedReadyRequest(1, OrderSet.Empty with { Moves = [good] }));
+
+        RequestRejected again = await ClockTestKit.ReceivedAsync<RequestRejected>(first, _ => true);
+        Assert.Equal(RejectionReason.StaleTurn, again.Reason);
+    }
+
     /// <summary>The next turn gets a fresh clock.</summary>
     [Fact]
     public async Task TheNextTurnGetsAFreshClock()

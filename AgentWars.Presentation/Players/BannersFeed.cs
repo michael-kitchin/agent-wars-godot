@@ -36,13 +36,8 @@ public static class BannersFeed
                 .OrderBy(human => human.Seat)
                 .Select(human => NameOf(feed, human.Seat)),
         ];
-        return new MatchBannersInput(connection, new BannerPause(pause.Paused, pause.Cause, waited, pause.QuestionOpen, pause.CanAnswer, pause.ResumedAfterEmpty), dropped, clock, battle);
+        return new MatchBannersInput(connection, new BannerPause(pause.Paused, pause.Cause, waited, pause.QuestionOpen, pause.CanAnswer, pause.ResumedAfterEmpty, feed.Context.InBattle), dropped, clock, battle);
     }
 
-    private static string NameOf(PlayersFeed feed, int seat)
-    {
-        PlayersFeedSeat? row = feed.Seats.FirstOrDefault(candidate => candidate.Seat == seat);
-        string? own = feed.Humans.FirstOrDefault(human => human.Seat == seat)?.Name;
-        return !string.IsNullOrWhiteSpace(own) ? own : !string.IsNullOrWhiteSpace(row?.Nickname) ? row!.Nickname! : row?.SideName ?? $"Seat {seat}";
-    }
+    private static string NameOf(PlayersFeed feed, int seat) => SeatNaming.Sentence(feed, seat);
 }

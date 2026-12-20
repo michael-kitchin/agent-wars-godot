@@ -107,7 +107,7 @@ public static class PlayersTabModel
 
     private static string DetailOf(PlayerRowInput row, bool human)
     {
-        string who = row.StandIn ? "Stand-in commander plays this seat" : human ? "Human" : row.Model ?? LobbySeatRows.ScriptedCommander;
+        string who = row.StandIn ? "Stand-in commander plays this seat" : human ? (string.IsNullOrWhiteSpace(row.PlayedBy) ? "Human" : "Played by " + row.PlayedBy) : row.Model ?? LobbySeatRows.ScriptedCommander;
         string home = string.IsNullOrWhiteSpace(row.HomeName) || string.Equals(row.HomeName, who, StringComparison.Ordinal) ? string.Empty : " · " + row.HomeName;
         string detail = who + home;
         if (row.CostUsd is { } cost && (!human || row.StandIn))

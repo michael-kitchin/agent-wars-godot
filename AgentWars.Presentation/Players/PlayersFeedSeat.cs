@@ -15,4 +15,5 @@ namespace AgentWars.Presentation.Players;
 /// <param name="SideName">The side's name, such as its region.</param>
 /// <param name="Nickname">The seat's nickname, or null.</param>
 /// <param name="KnockedOut">Whether the seat is out of the match.</param>
-public sealed record PlayersFeedSeat(int Seat, bool IsAi, string SideName, string? Nickname, bool KnockedOut);
+/// <param name="Name">The name that the top bar, the chat and the battle banner use for the seat, or null when the feed has not got it.</param>
+public sealed record PlayersFeedSeat(int Seat, bool IsAi, string SideName, string? Nickname, bool KnockedOut, string? Name = null);

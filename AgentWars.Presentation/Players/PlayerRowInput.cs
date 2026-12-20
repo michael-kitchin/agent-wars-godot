@@ -23,6 +23,7 @@ namespace AgentWars.Presentation.Players;
 /// <param name="CostUsd">What the commander cost so far, or null for a person.</param>
 /// <param name="Consultations">How many times the commander was asked.</param>
 /// <param name="Waiting">Whether the match is waiting for this seat.</param>
+/// <param name="PlayedBy">The name of the person who plays the seat when it differs from <paramref name="Name"/>, or null.</param>
 public sealed record PlayerRowInput(
     int Seat,
     string? Name,
@@ -37,4 +38,5 @@ public sealed record PlayerRowInput(
     string? Model,
     double? CostUsd,
     int Consultations,
-    bool Waiting);
+    bool Waiting,
+    string? PlayedBy = null);

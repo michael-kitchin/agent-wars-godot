@@ -41,4 +41,7 @@ public enum RefusalReason
 
     /// <summary>What answered is not an Agent Wars host, or the line was not a sign-in.</summary>
     NotAHost,
+
+    /// <summary>The connection ended, or ran out of time, before it signed in. It says nothing about who it was.</summary>
+    NoSignIn,
 }

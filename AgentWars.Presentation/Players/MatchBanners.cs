@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Presentation.Battles;
 
 namespace AgentWars.Presentation.Players;
 
@@ -100,9 +101,11 @@ public static class MatchBanners
             return;
         }
 
-        string text = pause.CanAnswer
-            ? "The turn resolves when they are back or you stop waiting."
-            : "The host chose to wait. The turn resolves when they are back or the host stops waiting.";
+        string text = pause.InBattle
+            ? BattleWatchText.Paused(pause.WaitedNames)
+            : pause.CanAnswer
+                ? "The turn resolves when they are back or you stop waiting."
+                : "The host chose to wait. The turn resolves when they are back or the host stops waiting.";
         banners.Add(new Banner(BannerKind.WaitingForPlayer, $"Waiting for {names} to rejoin.", text, pause.CanAnswer ? BannerAction.StopWaiting : BannerAction.None, pause.CanAnswer ? StopWaitingLabel : null, BannerTone.Warning, false));
     }
 

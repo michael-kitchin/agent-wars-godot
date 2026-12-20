@@ -20,6 +20,15 @@ public static class RefusalTexts
     /// </remarks>
     public const string WrongHost = "This is not the host you were looking for, or someone is in between.";
 
+    /// <summary>Said when the host did not answer, or the connection ended, before the sign-in was done.</summary>
+    /// <remarks>
+    /// <para>Purpose: A host that is busy for a moment, such as while it loads a map, is not a wrong program, so the player is told to try again.</para>
+    /// <para>When to use: By the client when the greeting or the answer did not come in time or the connection was cut.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string NoAnswer = "The host did not answer in time. Try again in a moment.";
+
     /// <summary>Said when the client typed a password and the host needs none.</summary>
     /// <remarks>
     /// <para>Purpose: A false host could otherwise skip the check by not asking.</para>
@@ -56,6 +65,7 @@ public static class RefusalTexts
             RefusalReason.SeatNotKept => "Your seat is no longer kept for you.",
             RefusalReason.MatchOver => "The match is over.",
             RefusalReason.NotAHost => "This is not an Agent Wars host.",
+            RefusalReason.NoSignIn => NoAnswer,
             _ => "The host refused the connection.",
         };
     }
@@ -80,6 +90,7 @@ public static class RefusalTexts
         RefusalReason.EverySeatTaken => "every seat is taken",
         RefusalReason.SeatNotKept => "the seat is not kept",
         RefusalReason.MatchOver => "the match is over",
+        RefusalReason.NoSignIn => "no sign-in in time",
         _ => "not a sign-in",
     };
 }

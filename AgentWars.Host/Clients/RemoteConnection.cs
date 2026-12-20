@@ -409,7 +409,7 @@ public sealed class RemoteConnection : IAsyncDisposable
                 return true;
             }
 
-            if (result.Outcome != SignInOutcome.NotAHost)
+            if (result.Outcome is not (SignInOutcome.NotAHost or SignInOutcome.NoAnswer))
             {
                 if (result.Refusal?.Reason == RefusalReason.SeatNotKept)
                 {

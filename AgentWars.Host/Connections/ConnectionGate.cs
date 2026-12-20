@@ -170,7 +170,7 @@ internal sealed class ConnectionGate(SignInSecrets secrets, PlayerRegister regis
                 throw;
             }
 
-            refusals.Record(RefusalReason.NotAHost);
+            refusals.Record(RefusalReason.NoSignIn);
             return null;
         }
     }

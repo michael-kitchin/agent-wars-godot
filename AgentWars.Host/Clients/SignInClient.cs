@@ -55,7 +55,9 @@ public static class SignInClient
         {
             await transport.DisposeAsync().ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            return NotAHost();
+
+            // Only a line that was not a sign-in marks a wrong program. A connection that was cut, or a limit that ran out, means a host that is busy.
+            return exception is FormatException ? NotAHost() : Stopped(SignInOutcome.NoAnswer, RefusalTexts.NoAnswer);
         }
     }
 
@@ -91,7 +93,14 @@ public static class SignInClient
     /// <param name="cancellationToken">Ends the exchange.</param>
     private static async Task<SignInResult> ExchangeAsync(SocketTransport<SignInClientMessage, SignInHostMessage> transport, SignInAttempt attempt, CancellationToken cancellationToken)
     {
-        if (await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false) is not Greeting greeting)
+        SignInHostMessage? first = await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+        if (first is null)
+        {
+            // The connection ended before the host said anything, which is a host that is busy and not a wrong program.
+            return Stopped(SignInOutcome.NoAnswer, RefusalTexts.NoAnswer);
+        }
+
+        if (first is not Greeting greeting)
         {
             return NotAHost();
         }
@@ -139,6 +148,8 @@ public static class SignInClient
 
                 transport.RaiseLineLimit();
                 return new SignInResult(SignInOutcome.SignedIn, string.Empty, transport.Reframe<ClientMessage, HostMessage>(), welcome, null) { RunId = greeting.RunId };
+            case null:
+                return Stopped(SignInOutcome.NoAnswer, RefusalTexts.NoAnswer);
             default:
                 return NotAHost();
         }

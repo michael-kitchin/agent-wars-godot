@@ -287,12 +287,12 @@ public sealed class RemoteConnectionTests : IDisposable
         Assert.Null(connection.Token);
     }
 
-    /// <summary>A first connection that is cut before the greeting, or after it, ends as something that is not a host.</summary>
+    /// <summary>A first connection that is cut before the greeting, or after it, ends as a host that did not answer, which the player may try again.</summary>
     /// <param name="sendGreeting">Whether the host sends its greeting before it cuts.</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AFirstConnectionCutDuringTheSignInEndsAsNotAHost(bool sendGreeting)
+    public async Task AFirstConnectionCutDuringTheSignInEndsAsNoAnswer(bool sendGreeting)
     {
         await using var host = new RemoteHostRig();
         await using RemoteConnection connection = Make(host, new ManualTimeProvider());
@@ -308,7 +308,25 @@ public sealed class RemoteConnectionTests : IDisposable
         RemoteState state = await connecting;
 
         Assert.Equal(RemoteStage.Ended, state.Stage);
-        Assert.Equal(RemoteEnd.NotAHost, state.End);
+        Assert.Equal(RemoteEnd.NoAnswer, state.End);
+        Assert.Equal(RefusalTexts.NoAnswer, state.Message);
+    }
+
+    /// <summary>A host that answers with a line that is not a greeting ends as something that is not a host.</summary>
+    [Fact]
+    public async Task AnAnswerThatIsNoGreetingEndsAsNotAHost()
+    {
+        await using var host = new RemoteHostRig();
+        await using RemoteConnection connection = Make(host, new ManualTimeProvider());
+        Task<SocketTransport<SignInHostMessage, SignInClientMessage>> accepting = host.AcceptRawAsync();
+        Task<RemoteState> connecting = connection.ConnectAsync(TestContext.Current.CancellationToken);
+        SocketTransport<SignInHostMessage, SignInClientMessage> raw = await accepting;
+        await raw.SendAsync(new Refused(RefusalReason.Full, 0, string.Empty, null), TestContext.Current.CancellationToken);
+        await using (raw)
+        {
+            RemoteState state = await connecting;
+            Assert.Equal(RemoteEnd.NotAHost, state.End);
+        }
     }
 
     /// <summary>A first connection that breaks during the handshake ends as unreachable.</summary>

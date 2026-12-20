@@ -84,7 +84,7 @@ internal static class PlayersAdapter
     /// <param name="map">The map, for the side names.</param>
     /// <param name="view">The view.</param>
     public static ImmutableArray<PlayersFeedSeat> Seats(GameMap map, MatchView view) =>
-        [.. view.Seats.Select(seat => new PlayersFeedSeat(seat.Id.Number, seat.Kind == AgentWars.Core.Seats.SeatKind.Ai, SideNames.HomeOf(map, seat), seat.Nickname, seat.Knockout is not null))];
+        [.. view.Seats.Select(seat => new PlayersFeedSeat(seat.Id.Number, seat.Kind == AgentWars.Core.Seats.SeatKind.Ai, SideNames.HomeOf(map, seat), seat.Nickname, seat.Knockout is not null, SideNames.Of(map, seat)))];
 
     private static LobbyPresenceInput PresenceOf(PlayerPresence presence) => presence switch
     {

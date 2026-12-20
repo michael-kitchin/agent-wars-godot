@@ -15,4 +15,6 @@ namespace AgentWars.Presentation.Players;
 /// <param name="QuestionOpen">Whether the host is still deciding.</param>
 /// <param name="CanAnswer">Whether this client may answer.</param>
 /// <param name="ResumedAfterEmpty">Whether the match was paused while nobody was connected and this client is the first back.</param>
-public sealed record BannerPause(bool Paused, PauseCauseInput Cause, ImmutableArray<string> WaitedNames, bool QuestionOpen, bool CanAnswer, bool ResumedAfterEmpty);
+/// <param name="InBattle">Whether a battle is on, so the waiting banner says that the battle is paused.</param>
+public sealed record BannerPause(bool Paused, PauseCauseInput Cause, ImmutableArray<string> WaitedNames, bool QuestionOpen, bool CanAnswer, bool ResumedAfterEmpty,
+    bool InBattle = false);

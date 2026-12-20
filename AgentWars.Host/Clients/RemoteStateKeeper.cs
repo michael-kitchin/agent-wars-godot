@@ -116,6 +116,7 @@ internal sealed class RemoteStateKeeper
             SignInOutcome.WrongHost => RemoteEnd.WrongHost,
             SignInOutcome.OtherRun => RemoteEnd.OtherRun,
             SignInOutcome.NotAHost => RemoteEnd.NotAHost,
+            SignInOutcome.NoAnswer => RemoteEnd.NoAnswer,
             SignInOutcome.PasswordNotUsed => RemoteEnd.PasswordNotUsed,
             _ => RemoteEnd.Refused,
         };

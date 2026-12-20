@@ -24,6 +24,9 @@ public enum RemoteEnd
     /// <summary>What answered did not speak the sign-in.</summary>
     NotAHost,
 
+    /// <summary>The host did not answer in time, or the connection was cut, during the first sign-in.</summary>
+    NoAnswer,
+
     /// <summary>A password was given to a host that uses none.</summary>
     PasswordNotUsed,
 

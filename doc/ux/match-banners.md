@@ -18,7 +18,7 @@ In a match that this computer hosts or has joined. In solo play nothing is built
   - *A connection that ended for good.* The title says why and the sentence says what to do next, with **Leave match**. Every cause has its own words ([Connection Ends](#connection-ends)).
   - *The match was paused.* "Nobody was connected, so the host waited. It plays on now." It shows for 15 seconds to the first player who comes back to a match that was paused with nobody in it.
   - *{Names} dropped out.* With a question open, the person who may answer reads "The match is paused until you choose what their seat does." with **Answer…**, which opens the drop dialog again. Every other player reads "The host is deciding."
-  - *Waiting for {names} to rejoin.* The person in control gets **Stop waiting**. The others read that the host chose to wait.
+  - *Waiting for {names} to rejoin.* The person in control gets **Stop waiting**. The others read that the host chose to wait. While a battle is on, the sentence says "The battle is paused until {names} is back." for the parties and the watchers alike. A name is the person's own name with the side's name in brackets when they differ, such as "Halyard (Player 2)".
   - *{Names} lost connection.* "Their side plays its standing orders until they rejoin." for a person who is away while no stand-in plays the seat and the match does not wait. This is the only banner that is also filed in Reports.
   - *{n} seconds left.* In the last 15 seconds of a clock, with what happens when it runs out.
   - *Another player is fighting a battle,* with Watch. It comes with watching a battle ([tactical-battle-controls.md](tactical-battle-controls.md)).

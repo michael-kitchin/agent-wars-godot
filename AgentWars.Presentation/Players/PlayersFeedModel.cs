@@ -31,7 +31,7 @@ public static class PlayersFeedModel
         if (feed.Pause.QuestionOpen && feed.Pause.CanAnswer && !feed.Pause.Seats.IsDefaultOrEmpty)
         {
             dropSeat = feed.Pause.Seats[0];
-            string name = rows.FirstOrDefault(row => row.Seat == dropSeat)?.Name is { Length: > 0 } known ? known : "A player";
+            string name = rows.FirstOrDefault(row => row.Seat == dropSeat)?.Name is { Length: > 0 } ? SeatNaming.Sentence(feed, dropSeat.Value) : "A player";
             bool standIn = context.StandIn is not null || context.StandInUnknown;
             drop = DropDialogModel.Of(new DropDialogInput(name, context.Turn, standIn, context.StandIn, context.InBattle, context.YouControl ? DropAsker.Control : DropAsker.OtherAfterWait));
         }
@@ -72,7 +72,7 @@ public static class PlayersFeedModel
             bool isYou = context.OwnSeat == seat.Seat;
             rows.Add(new PlayerRowInput(
                 seat.Seat,
-                isHuman ? human?.Name ?? seat.Nickname : seat.SideName,
+                isHuman ? (!string.IsNullOrWhiteSpace(seat.Name) ? seat.Name : human?.Name ?? seat.Nickname) : !string.IsNullOrWhiteSpace(seat.Name) ? seat.Name : seat.SideName,
                 isHuman ? PlayerKindInput.Human : PlayerKindInput.Ai,
                 human?.Presence ?? LobbyPresenceInput.Connected,
                 standIn,
@@ -84,7 +84,8 @@ public static class PlayersFeedModel
                 commander?.Model,
                 !isHuman || standIn ? commander?.CostUsd : null,
                 commander?.Consultations ?? 0,
-                waiting.Contains(seat.Seat)));
+                waiting.Contains(seat.Seat),
+                isHuman ? SeatNaming.PlayedBy(feed, seat.Seat) : null));
         }
 
         return rows.ToImmutable();

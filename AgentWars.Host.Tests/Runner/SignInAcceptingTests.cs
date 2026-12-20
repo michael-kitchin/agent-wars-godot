@@ -82,6 +82,7 @@ public sealed class SignInAcceptingTests(MapFixture maps) : IClassFixture<MapFix
     [Fact]
     public async Task TheTenSecondsOfAnUnsignedConnectionEndIt()
     {
+        GameLog.Configure(LogLevel.Trace, new Capture(_lines));
         var topology = new GateTopology();
         await using var harness = new SessionTestHarness(maps.Map, "HH", topology: topology);
         using var silent = new TcpClient();
@@ -100,6 +101,10 @@ public sealed class SignInAcceptingTests(MapFixture maps) : IClassFixture<MapFix
         }
         while (read > 0);
         Assert.Equal(0, read);
+
+        // A sign-in that ran out of time is not a stranger's try, so the log names it as slow.
+        await harness.WaitUntilAsync(() => _lines.Any(line => line.Contains("no sign-in in time", StringComparison.Ordinal)));
+        Assert.DoesNotContain(_lines, line => line.Contains("not a sign-in", StringComparison.Ordinal));
     }
 
     /// <summary>A connection that is reset before its handshake does not end the loop.</summary>
