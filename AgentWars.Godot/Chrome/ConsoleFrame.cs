@@ -462,6 +462,16 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         Refresh();
     }
 
+    /// <summary>Shows or hides the controls of the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match whose commanders another computer hosts shows read-only cards, with no planning switch, tool groups or log.</para>
+    /// <para>When to use: Once, when the match's interface is built.</para>
+    /// <para>Expected outcome: The tab shows the cards alone when <paramref name="available"/> is false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="available">Whether this computer hosts the commanders.</param>
+    public void SetCommanderControls(bool available) => _commandersTab.ReadOnly = !available;
+
     /// <summary>Draws the tool groups of the Commanders tab.</summary>
     /// <remarks>
     /// <para>Purpose: The cells show the counts and which groups are on.</para>

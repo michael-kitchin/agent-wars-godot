@@ -52,7 +52,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <para>Expected outcome: A press of the next-beat button calls the host.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Listen() => parts.Chrome.ReadyChosen += (press, _) =>
+    public void Listen() => parts.Chrome.Events.ReadyChosen += (press, _) =>
     {
         if (press == ReadyPress.NextBeat)
         {

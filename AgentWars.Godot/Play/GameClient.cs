@@ -161,15 +161,13 @@ public sealed partial class GameClient : Node
             }
         };
         _title = new TitleScreen { Name = "Title" };
-        _title.Chosen += ChooseTitle;
-        _lobby.BackRequested += ShowTitle;
         _overMatch = new NewGameOverMatch(_lobby, _lobbyRoot, () => _chosen);
         _lobby.CloseRequested += () => _overMatch.Close();
         _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
         _preview.StatusChanged += _lobby.SetPreviewStatus;
         AddChild(_preview);
-        _lobby.ModelChanged += _ => SyncPreview();
-        _lobby.VisibilityChanged += SyncPreview;
+        _lobby.ModelChanged += _ => _preview.Sync(_lobby);
+        _lobby.VisibilityChanged += () => _preview.Sync(_lobby);
         _lobby.SettingsRequested += () => _settingsDialog.Toggle();
         _lobby.SavedNickname = _settings.Current.Nickname;
         _commanders.Attach(_lobby);
@@ -185,6 +183,9 @@ public sealed partial class GameClient : Node
         root.AddChild(_settingsDialog);
         _questions = new StartQuestions(root, BeginStart);
         _settingsDialog.Show(_settings.Relief);
+        var titles = new TitleRouter(_title, _lobby, _settingsDialog, this);
+        _title.Chosen += titles.Choose;
+        _lobby.BackRequested += titles.Show;
         layer.AddChild(root);
         AddChild(layer);
         _tips = new TooltipLayer { Name = "Tips" };
@@ -286,31 +287,19 @@ public sealed partial class GameClient : Node
             return;
         }
 
-        if (_options.Match is not string id)
+        if (_options.Match is null)
         {
             return;
         }
 
-        MapSummary? summary = _maps.FirstOrDefault(map => string.Equals(map.Id, id, StringComparison.Ordinal));
-        if (summary is null)
+        if (MatchLaunch.ModelOf(_options, _maps, out string? refusal) is { } model)
         {
-            Refuse($"The map '{id}' is not installed.");
-            return;
+            BeginStart(model);
         }
-
-        if (_options.Sides > summary.MaxSides)
+        else
         {
-            Refuse($"The map '{id}' takes at most {summary.MaxSides} sides, and sides={_options.Sides} was given.");
-            return;
+            Refuse(refusal!);
         }
-
-        LobbyModel model = LobbyModel.Create(_maps, id);
-        while (model.Rows.Length < _options.Sides)
-        {
-            model = model.AddSide();
-        }
-
-        BeginStart(_options.Battles.Applied(_options.Observe ? model.WithObserveOnly(true) : model));
     }
 
     /// <summary>Loads the saved match of <c>load=</c> in the background.</summary>
@@ -410,67 +399,6 @@ public sealed partial class GameClient : Node
     private RecordingSetup RecordingSetupNow() =>
         new(_packs, _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, _maps);
 
-    /// <summary>Does what a title button says.</summary>
-    /// <remarks>
-    /// <para>Purpose: Leads from the title screen to the new-game screen, the recording dialog, Settings or the exit.</para>
-    /// <para>When to use: When the title screen raises a choice.</para>
-    /// <para>Expected outcome: The matching screen shows. Watch a recording opens the system's file dialog through the new-game screen's own button.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="action">The button's action.</param>
-    private void ChooseTitle(TitleAction action)
-    {
-        switch (action)
-        {
-            case TitleAction.NewGame:
-                _title.Visible = false;
-                _lobby.Visible = true;
-                _lobby.ResetOptions();
-                break;
-            case TitleAction.WatchRecording:
-                _lobby.PickRecording();
-                break;
-            case TitleAction.Settings:
-                _settingsDialog.Toggle();
-                break;
-            case TitleAction.Quit:
-                ProgramExit.Quit(this);
-                break;
-        }
-    }
-
-    /// <summary>Shows the map preview while the new-game screen shows without a match, and frees it otherwise.</summary>
-    /// <remarks>
-    /// <para>Purpose: Two terrains need too much memory, so the preview exists only behind the bare new-game screen.</para>
-    /// <para>When to use: When the screen's choices or its visibility change.</para>
-    /// <para>Expected outcome: The preview follows the choices, or is closed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void SyncPreview()
-    {
-        if (_lobby.IsVisibleInTree() && !_lobby.OverMatch && _lobby.Model is { } model)
-        {
-            _preview.Use(model);
-        }
-        else
-        {
-            _preview.Close();
-        }
-    }
-
-    /// <summary>Shows the title screen again.</summary>
-    /// <remarks>
-    /// <para>Purpose: The new-game screen's Back.</para>
-    /// <para>When to use: When Back is pressed.</para>
-    /// <para>Expected outcome: The title shows and the new-game screen hides with its choices kept.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void ShowTitle()
-    {
-        _lobby.Visible = false;
-        _title.Visible = true;
-    }
-
     /// <summary>Shows the new-game screen again after a recording.</summary>
     /// <remarks>
     /// <para>Purpose: Close recording, P and Escape return with the choices kept.</para>
@@ -523,21 +451,8 @@ public sealed partial class GameClient : Node
 
         if (start.IsFaulted)
         {
-            Exception error = start.Exception?.GetBaseException() ?? new InvalidOperationException("The start failed");
-            string sentence;
-            if (_options.Load is null)
-            {
-                GameLog.Error(error, "The match could not be started");
-                sentence = Presentation.Diagnostics.FailureTexts.ForStart(start.Exception);
-            }
-            else
-            {
-                // The load's own sentences name no path, and neither does the log.
-                sentence = Presentation.Diagnostics.FailureTexts.ForLoad(start.Exception);
-                GameLog.Error(new InvalidOperationException(sentence), "The saved match could not be loaded ({0})", error.GetType().Name);
-            }
-
-            _loading.Fail(sentence);
+            // The load's own sentences name no path, and neither does the log.
+            _loading.Fail(MatchLaunch.FailureSentence(start, _options.Load is not null));
             _failed = true;
             return;
         }
@@ -548,24 +463,7 @@ public sealed partial class GameClient : Node
             _commanders.Started(_chosen, _lobby);
         }
 
-        var played = new PlayedMatch
-        {
-            Name = "PlayedMatch",
-            Start = started,
-            Options = _options,
-            Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief),
-            Settings = _settings,
-            InterfaceRoot = _lobbyRoot,
-            Look = _options.Look is string look ? HexCell.TryParse(look) : null,
-            Desk = _commanders,
-            CommanderSeeds = !started.Seeds.IsDefault ? started.Seeds : _chosen is not null && _options.Match is null ? _commanders.SeedsOf(_chosen) : default,
-            RememberCommanders = (last, key) => _commanders.Remember(last, key, _lobby),
-            Tips = _tips,
-            NewGameIsOpen = () => _lobby.Visible && _lobby.OverMatch,
-        };
-        played.LeaveChosen += ReturnToLobby;
-        played.NewGameRequested += () => _overMatch.Open(_match is not null);
-        played.ResultReady += result => _overMatch.ShowResult(_match is not null, result);
+        PlayedMatch played = MatchLaunch.Build(started, _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby });
         _match = played;
         AddChild(played);
         if (_options.Battles.Mode != AgentWars.Core.Battles.AiOnlyBattles.None && _options.Screenshot is not null)

@@ -13,7 +13,7 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 /// <param name="settings">The computer's settings, where the tick is kept.</param>
 /// <param name="session">The match's session.</param>
-internal sealed class BattleOfferSwitch(ClientSettings settings, MatchSession session)
+internal sealed class BattleOfferSwitch(ClientSettings settings, IMatchSession session)
 {
     private bool _sent;
 

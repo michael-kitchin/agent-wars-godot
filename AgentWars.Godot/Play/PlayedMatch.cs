@@ -101,7 +101,7 @@ internal sealed partial class PlayedMatch : Node
     /// <para>Expected outcome: False once the match has ended or its result shows.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsRunning => !_matchEnded && !_resultShown;
+    public bool IsRunning => _reader?.MatchEnded != true && !_resultShown;
 
     /// <summary>The match's map on screen.</summary>
     private MatchMap? _map;
@@ -118,7 +118,7 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>Keeps what the commanders say and shows it in the message window.</summary>
     /// <remarks>
     /// <para>Purpose: Words arrive apart from the views and open a window of their own.</para>
-    /// <para>When to use: Read by <see cref="ReadUpdates"/> and each frame.</para>
+    /// <para>When to use: Read by <see cref="MatchUpdateReader"/> and each frame.</para>
     /// <para>Expected outcome: Null before the interface is built and after it is freed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -127,7 +127,7 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The chat panel of this match.</summary>
     /// <remarks>
     /// <para>Purpose: Players write to other sides from it.</para>
-    /// <para>When to use: Read by <see cref="ReadUpdates"/>, <see cref="ShowView"/> and each frame.</para>
+    /// <para>When to use: Read by <see cref="MatchUpdateReader"/>, <see cref="ShowView"/> and each frame.</para>
     /// <para>Expected outcome: Null until the match screen is built.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -182,7 +182,7 @@ internal sealed partial class PlayedMatch : Node
     private PlaybackRunner? _runner;
 
     /// <summary>The match's session, or null once closed.</summary>
-    private MatchSession? _session;
+    private IMatchSession? _session;
 
     /// <summary>The battles that the match tells this client about.</summary>
     private BattleHost? _battles;
@@ -190,17 +190,11 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The match's battle state apart from the battle host: the theater and the newest battle view.</summary>
     private MatchBattles? _matchBattles;
 
-    /// <summary>The seats of the newest view that has arrived, whether or not it is shown yet.</summary>
-    private ImmutableArray<SeatStatus> _queuedSeats = [];
-
     /// <summary>The turn on which the camera was last framed on the units.</summary>
     private int _framedTurn;
 
-    /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
-    private bool _matchEnded;
-
-    /// <summary>Whether the connection to the host closed.</summary>
-    private bool _connectionClosed;
+    /// <summary>Reads the session's updates and hands them to the screen, or null before the interface is built.</summary>
+    private MatchUpdateReader? _reader;
 
     /// <summary>Whether the result of the match has been shown.</summary>
     private bool _resultShown;
@@ -253,15 +247,15 @@ internal sealed partial class PlayedMatch : Node
         _map.Build(Start.Loaded.Content, Options.View, Options.Turn);
         _map.WarmUp(Start.Loaded.Map.Profile.MaxSides);
         _chrome = new MatchChrome { Name = "MatchChrome", Preferences = Settings };
-        _chrome.ReadyChosen += OnReadyChosen;
+        _chrome.Events.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _reports = new MatchReports(_chrome);
         MatchCommanderSettings? settings = null;
-        if (Desk is not null)
+        if (Desk is not null && _session.Commanders is { } controls)
         {
             var popover = new AgentWars.Godot.Chrome.CommanderPopover();
             _chrome.AddChild(popover);
-            settings = new MatchCommanderSettings(_session, Desk, popover, (last, key) => RememberCommanders?.Invoke(last, key));
+            settings = new MatchCommanderSettings(controls, Desk, popover, (last, key) => RememberCommanders?.Invoke(last, key));
         }
 
         _commanders = new MatchCommanders(_session, _chrome.Console, settings);
@@ -287,10 +281,10 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _matchBattles.Theater.UseTips(Tips, _tips);
-        _matchBattles.UseReady(new AutomaticReadySources(() => _matchEnded || _connectionClosed, () => _battles?.Active == true || _runner?.Busy == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
+        _matchBattles.UseReady(new AutomaticReadySources(() => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => _battles?.Active == true || _runner?.Busy == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
         _session.Acted += _matchBattles.TakeOver;
 
-        _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
+        _chrome.Events.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
         _orders.Gestured += _matchBattles.TakeOver;
         _orders.DraftsChanged += () =>
@@ -298,7 +292,7 @@ internal sealed partial class PlayedMatch : Node
             _chrome.Drafts = _orders.Drafts;
             _chrome.RefreshPanel();
         };
-        _chrome.OrderCancelled += (unit, isDraft) =>
+        _chrome.Events.OrderCancelled += (unit, isDraft) =>
         {
             if (_matchBattles.Theater.InBattle)
             {
@@ -310,7 +304,7 @@ internal sealed partial class PlayedMatch : Node
             }
         };
         _chrome.Options.Send = (draft, rules, talk) => _session?.ChangeOptions(draft, rules, talk);
-        _chrome.Options.Planning = () => _session?.PlanningOn == true;
+        _chrome.Options.Planning = () => _session?.Commanders?.PlanningOn == true;
         _chrome.ShowRelief(MapLoader.ParseRelief(Relief));
         _chrome.Options.Dialog.ReliefChosen += relief =>
         {
@@ -327,15 +321,16 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
         _map.Inspection.Modes = Settings.MapModes;
         _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
-        _chrome.ViewAsChosen += seat => _session?.Observe(seat);
+        _chrome.Events.ViewAsChosen += seat => _session?.Observe(seat);
         _chrome.Ends.WatchRequested += () =>
         {
             _session?.Observe(null);
-            _chrome.SetAutoAdvance(true);
+            _chrome.Console.AutoAdvance.ButtonPressed = true;
         };
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
-        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _matchEnded || _connectionClosed });
+        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
+        _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 
@@ -346,7 +341,7 @@ internal sealed partial class PlayedMatch : Node
     /// <para>Expected outcome: The tick box is on.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void AutoAdvance() => _chrome?.SetAutoAdvance(true);
+    public void AutoAdvance() => _chrome?.Console.AutoAdvance.ButtonPressed = true;
 
     /// <summary>Reads the match's updates and plays the queue.</summary>
     /// <remarks>
@@ -363,7 +358,7 @@ internal sealed partial class PlayedMatch : Node
             return;
         }
 
-        ReadUpdates();
+        _reader?.Read();
         _runner?.Process(delta);
         _battles?.Process(delta);
         _matchBattles?.Process();
@@ -400,6 +395,7 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _runner = null;
+        _reader = null;
         _battles?.Dispose();
         _matchBattles?.Dispose();
         _matchBattles = null;
@@ -439,76 +435,6 @@ internal sealed partial class PlayedMatch : Node
         _battles = null;
     }
 
-    /// <summary>Queues every view and finished match that waits.</summary>
-    /// <remarks>
-    /// <para>Purpose: Takes every update that waits and builds a board for each view, in order. The playback runner shows them.</para>
-    /// <para>When to use: From <see cref="_Process"/>.</para>
-    /// <para>Expected outcome: Each view is queued behind the ones before it.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void ReadUpdates()
-    {
-        while (_session!.TryRead(out ClientUpdate? update))
-        {
-            switch (update)
-            {
-                case ViewArrived arrived:
-                    _queuedSeats = arrived.Seats;
-                    _messages?.EndHistory();
-                    _matchBattles?.NoteArrived(arrived.View.TurnNumber);
-                    _battles?.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving, arrived.Births);
-                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights });
-                    break;
-                case MatchFinished finished:
-                    _matchEnded = true;
-                    _battles?.Note(finished.View, default, finished.Viewer, finished.IsObserving, finished.Births);
-                    _battles!.Queue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
-                    break;
-                case RelationsArrived or StatisticsArrived:
-                    _chartData.Take(update);
-                    _charts?.MarkChanged();
-                    break;
-                case BattleOffered or BattleArrived:
-                    _messages?.EndHistory();
-                    _matchBattles?.Take(update);
-                    _battles?.Take(update);
-                    break;
-                case RequestRefused refused:
-                    GameLog.Info("A request was refused: {0}", refused.Detail);
-                    if (_battles?.Refused(refused) != true && _chrome?.Options.Refused(refused.Detail) != true)
-                    {
-                        _chrome?.Toast(refused.Detail);
-                    }
-
-                    break;
-                case ConnectionClosed:
-                    GameLog.Info("The match connection closed");
-                    _connectionClosed = true;
-                    if (!_matchEnded)
-                    {
-                        _chrome?.Ends.ShowStopped();
-                    }
-
-                    break;
-                default:
-                    _messages?.Take(update);
-                    _chat?.Take(update);
-                    break;
-            }
-        }
-    }
-
-    /// <summary>Names the units that the host says are hired.</summary>
-    /// <remarks>
-    /// <para>Purpose: The Forces readout leaves other sides' mercenaries out of a side's count, as Electron does.</para>
-    /// <para>When to use: When a view is queued.</para>
-    /// <para>Expected outcome: The hired units' numbers.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="births">The host's birth records.</param>
-    private static HashSet<AgentWars.Core.Units.UnitId> HiredOf(System.Collections.Immutable.ImmutableArray<AgentWars.Core.Views.UnitBirth> births) =>
-        births.IsDefaultOrEmpty ? [] : [.. births.Where(birth => birth.IsMercenary).Select(birth => birth.Unit)];
-
     /// <summary>Shows a view for good, after its playback.</summary>
     /// <remarks>
     /// <para>Purpose: Draws the board, hands the view to the order input and updates the chrome. When the player has just been knocked out, it also asks to watch every side, so the map behind the dialog is not blank.</para>
@@ -542,6 +468,7 @@ internal sealed partial class PlayedMatch : Node
         _buildTab?.OnView(Start.Loaded.Map, view.View, player);
         _forcesTab?.OnView(Start.Loaded.Map, view.View, player);
         _chrome?.ViewShown(view.View.Result is not null);
+        _session?.PlaybackFinished(view.View.TurnNumber);
         _chartData.OnView(Start.Loaded.Map, view.View, player);
         _charts?.MarkChanged();
         _resultShown = view.View.Result is not null;

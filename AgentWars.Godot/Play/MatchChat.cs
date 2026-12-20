@@ -27,7 +27,7 @@ internal sealed class MatchChat : IDisposable
     private readonly MatchChrome _chrome;
 
     /// <summary>The session that sends the requests.</summary>
-    private readonly MatchSession _session;
+    private readonly IMatchSession _session;
 
     /// <summary>Tells whether the result screen or an end dialog shows.</summary>
     private readonly Func<bool> _endScreenShowing;
@@ -66,7 +66,7 @@ internal sealed class MatchChat : IDisposable
     /// <param name="chrome">The match screen.</param>
     /// <param name="session">The session.</param>
     /// <param name="endScreenShowing">Tells whether the result screen or an end dialog shows.</param>
-    public MatchChat(MatchChrome chrome, MatchSession session, Func<bool> endScreenShowing)
+    public MatchChat(MatchChrome chrome, IMatchSession session, Func<bool> endScreenShowing)
     {
         _chrome = chrome;
         _session = session;

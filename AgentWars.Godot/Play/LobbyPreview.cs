@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
@@ -123,6 +124,26 @@ internal sealed partial class LobbyPreview : Node3D
 
         ApplyLooks();
         Announce();
+    }
+
+    /// <summary>Shows the preview while the new-game screen shows without a match, and frees it otherwise.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two terrains need too much memory, so the preview exists only behind the bare new-game screen.</para>
+    /// <para>When to use: When the screen's choices or its visibility change.</para>
+    /// <para>Expected outcome: The preview follows the choices, or is closed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lobby">The new-game screen.</param>
+    public void Sync(LobbyScreen lobby)
+    {
+        if (lobby.IsVisibleInTree() && !lobby.OverMatch && lobby.Model is { } model)
+        {
+            Use(model);
+        }
+        else
+        {
+            Close();
+        }
     }
 
     /// <summary>Frees the preview and its map.</summary>

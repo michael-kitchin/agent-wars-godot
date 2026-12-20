@@ -3,6 +3,8 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
+using AgentWars.Godot.Net;
+using AgentWars.Host.Clients;
 using AgentWars.Host.Commanders;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Commanders;
@@ -23,7 +25,7 @@ internal sealed class MatchCommanders
     private const double ClockStep = 0.25;
 
     /// <summary>The match's session.</summary>
-    private readonly MatchSession _session;
+    private readonly IMatchSession _session;
 
     /// <summary>The console that shows the commanders.</summary>
     private readonly ConsoleFrame _console;
@@ -65,13 +67,18 @@ internal sealed class MatchCommanders
     /// <param name="session">The match's session.</param>
     /// <param name="console">The console.</param>
     /// <param name="settings">The settings of the commanders during the match, or null.</param>
-    public MatchCommanders(MatchSession session, ConsoleFrame console, MatchCommanderSettings? settings = null)
+    public MatchCommanders(IMatchSession session, ConsoleFrame console, MatchCommanderSettings? settings = null)
     {
         _session = session;
         _console = console;
         _settings = settings;
-        console.PlanningTogglePressed += OnToggle;
-        console.ToolToggled += OnToolToggled;
+        console.SetCommanderControls(session.Commanders is not null);
+        if (session.Commanders is not null)
+        {
+            console.PlanningTogglePressed += OnToggle;
+            console.ToolToggled += OnToolToggled;
+        }
+
         if (settings is not null)
         {
             console.CommanderButtonPressed += settings.Toggle;
@@ -148,9 +155,13 @@ internal sealed class MatchCommanders
             _console.ShowActivity(_activity, _sides);
         }
 
-        CommandersModel planning = _model.WithPlanning(_session.PlanningOn).WithModelWanted(_session.AnySideHasModel);
-        _changed |= !ReferenceEquals(planning, _model);
-        _model = planning;
+        if (_session.Commanders is { } controls)
+        {
+            CommandersModel planning = _model.WithPlanning(controls.PlanningOn).WithModelWanted(controls.AnySideHasModel);
+            _changed |= !ReferenceEquals(planning, _model);
+            _model = planning;
+        }
+
         _sinceDrawn += delta;
         if (_changed || _sinceDrawn >= ClockStep)
         {
@@ -187,7 +198,7 @@ internal sealed class MatchCommanders
     /// </remarks>
     private void TakeWaitingNews()
     {
-        while (_session.TryReadNews(out CommanderNewsItem? item))
+        while (_session.Commanders is { } controls && controls.TryReadNews(out CommanderNewsItem? item))
         {
             if (item is not null)
             {
@@ -250,7 +261,7 @@ internal sealed class MatchCommanders
     {
         _tools = _tools.Toggle(id);
         _toolsChanged = true;
-        _session.ChangeTools(_tools.Groups, _tools.EventsOn);
+        _session.Commanders?.ChangeTools(_tools.Groups, _tools.EventsOn);
     }
 
     /// <summary>Handles a press of Start or Stop.</summary>
@@ -262,12 +273,34 @@ internal sealed class MatchCommanders
     /// </remarks>
     private void OnToggle()
     {
-        bool starting = !_session.PlanningOn;
-        _session.TogglePlanning();
+        bool starting = _session.Commanders?.PlanningOn == false;
+        _session.Commanders?.TogglePlanning();
         if (starting && _model.CanStart)
         {
             _console.FoldKeepingTab();
         }
+    }
+
+    /// <summary>Takes the host's status of every commander, as a joined player's cards follow it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match with no commander controls on this computer gets its cards, their state, model and cost from the host's status messages, read-only.</para>
+    /// <para>When to use: When a <see cref="CommanderStatusArrived"/> update is read.</para>
+    /// <para>Expected outcome: The cards follow the rows. A model's name stands on the card where the commander button would be.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="status">The update.</param>
+    public void Take(CommanderStatusArrived status)
+    {
+        foreach (CommanderReport report in CommanderStatusAdapter.Reports(status.Rows, DateTimeOffset.UtcNow))
+        {
+            _model = _model.Report(report);
+            if (report.Model is not null)
+            {
+                _model = _model.WithSummary(report.Seat, CommanderTexts.ModelDisplayName(report.Model));
+            }
+        }
+
+        _changed = true;
     }
 
     /// <summary>Copies a host status into the client's own report type.</summary>
@@ -281,15 +314,7 @@ internal sealed class MatchCommanders
     /// <returns>The report.</returns>
     private static CommanderReport Reported(CommanderStatus status) => new(
         status.Seat,
-        status.State switch
-        {
-            CommanderState.Planning => CommanderPhase.Planning,
-            CommanderState.Ready => CommanderPhase.Ready,
-            CommanderState.TimedOut => CommanderPhase.TimedOut,
-            CommanderState.Out => CommanderPhase.Out,
-            CommanderState.StandingOrders => CommanderPhase.StandingOrders,
-            _ => CommanderPhase.BuiltIn,
-        })
+        CommanderStatusAdapter.PhaseOf(status.State))
     {
         Model = status.Model,
         PlanningSince = status.PlanningSince,
