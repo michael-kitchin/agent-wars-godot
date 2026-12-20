@@ -8,7 +8,7 @@ Show every seat with its player or its AI commander, whether a player is connect
 
 ## Availability
 
-In a match that this computer hosts or has joined. In solo play the tab stays shown disabled, with the tip "Players is not available in this version." It is built from the host's players, pause and commander messages: a seat's row needs no message of its own, because the view names every seat.
+In a match that this computer hosts or has joined (built with G6.1). In solo play the tab stays shown disabled, with the tip "Players is not available in this version." It is built from the host's players, pause and commander messages: a seat's row needs no message of its own, because the view names every seat.
 
 ## Information Displayed
 

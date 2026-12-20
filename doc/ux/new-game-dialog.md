@@ -66,7 +66,7 @@ Empty (no map), ready, and not ready (a row lacks a home). The result state is a
 
 ## Invariants
 
-- The client plays one human seat until networked multiplayer exists. The screen never offers a second human.
+- This screen starts a match of this computer with one human seat and never offers a second human. Several people meet in the multiplayer lobby ([network-lobby.md](network-lobby.md)), which Host multiplayer opens.
 - No two sides share a home.
 - The screen never starts a match for a map whose packs are missing.
 

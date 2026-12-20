@@ -278,7 +278,7 @@ The reference's setup panel, grown into a lobby (board 2):
 - AI commanders: one note says AI seats run on the host's OpenRouter key and machine, other players never need a key, and the costs show in the Commanders tab (labeled Command on the rail) and the Players tab. Every client that holds a seat or watches is told which model leads each AI seat, its state and what it cost, at most twice a second, and never a key, a prompt or the activity log. The host's own Command tab also keeps the activity log. A joined client's Players tab lists each human seat with its name, whether the player is connected, away or the seat is open, whether a stand-in plays it, and the round trip, and tells the client whether it may use the host's controls.
 - Stand-in commander: an optional commander that can take over a dropped player's seat, with the same fields as an AI seat's commander. It is empty by default, and only the host sees its set-up. Every client is told that a stand-in plays a seat, but never what it was told to do.
 - No AI seats: every seat may be Human. The lobby then asks for no key, hides the AI note unless a stand-in commander is set up, and lets the host start without one.
-- Invite: the host's address and port, with Copy, and an optional match password. A note says that the connection isn't encrypted and that the password shouldn't be one used elsewhere. The first release joins by address only, with no join code. Steam invites come with the free Steam build, after the first release ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)).
+- Invite: the host's address and port, with Copy, and an optional match password. A note says what the encryption does and does not do (the host's certificate is made for each run and nobody vouches for it) and that the password shouldn't be one used elsewhere. The first release joins by address only, with no join code. Steam invites come with the free Steam build, after the first release ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)).
 - Lobby chat for everyone connected. It doesn't carry over into the match.
 - Start game: enabled when every seat is filled or closed and every human has picked a home. The footer says what it's waiting for ("Waiting for Halyard to pick a home region").
 
@@ -360,7 +360,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Build and Forces tabs.** Designed now (boards 8 and 9), built on December 16, 2026 ([ux/build-tab.md](ux/build-tab.md), [ux/forces-tab.md](ux/forces-tab.md)).
 - **Camera rotation.** Allowed, with Q and E.
 - **Camera tilt.** Added December 14, 2026: fixed at 55 degrees, with no setting.
-- **What is not built yet.** Added December 14, 2026: the title screen hides Continue, Load game, Host and Join, and in a match Save, Load, Playback and Help show disabled, with the tip that they are not available in this version.
+- **What is not built yet.** Added December 14, 2026: the title screen hid Continue, Load game, Host and Join, and in a match Save, Load, Playback and Help showed disabled (Host and Join are built since G6.1; the rest are still disabled), with the tip that they are not available in this version.
 - **What a human sees.** Added December 14, 2026: what Electron shows its one human. Where several humans make it unclear, the point goes under Open Questions and to the user instead of a guess ([multiplayer-v1.md](multiplayer-v1.md)).
 - **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
 - **Next idle unit key.** N.

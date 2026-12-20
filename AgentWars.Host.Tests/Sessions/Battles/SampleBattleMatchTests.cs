@@ -39,6 +39,8 @@ public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapF
         var humans = new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every) { HumanBeatLimit = 20 };
         var againstAi = new BattleSettings(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
 
+        var aiOnly = new BattleSettings(AiOnlyBattles.Balanced, null, HumanBattles.Off);
+        await WriteAsync(target!, "ai-only", "AAA", state => BattleScenes.Contested(maps.Map, state, aiOnly, 2, 3));
         await WriteAsync(target!, "human-vs-ai", "HHA", state => BattleScenes.Contested(maps.Map, state, againstAi, 2, 3));
         await WriteAsync(target!, "two-humans-seen", "HHH", state => BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3));
         await WriteAsync(target!, "two-humans-unseen", "HHH", state => BattleScenes.Contested(maps.Map, state, humans, 1, 2));
