@@ -149,18 +149,18 @@ internal sealed class SeatClaims(SessionSeats seating, Func<SeatId, bool>? isAct
     /// <param name="seat">The seat.</param>
     public void MarkClaimed(SeatId seat) => _everClaimed.Add(seat);
 
-    /// <summary>Tells whether an active seat of a person has nobody and is kept for nobody.</summary>
+    /// <summary>Tells whether a seat of a person has nobody and is kept for nobody.</summary>
     /// <remarks>
-    /// <para>Purpose: A new player who signs in when no such seat is open is refused, because they could only wait.</para>
+    /// <para>Purpose: A new player who signs in when no such seat is open is refused, because they could only wait. A seat that is knocked out counts as open, because its player can still watch the match, as the friend of a loaded match whose own side was out.</para>
     /// <para>When to use: On the loop, by the session, after each event.</para>
-    /// <para>Expected outcome: True when some active human seat has no holder and no player who keeps it.</para>
+    /// <para>Expected outcome: True when some human seat, active or out, has no holder and no player who keeps it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="register">The players of the run.</param>
     public bool AnyOpen(PlayerRegister register)
     {
         ArgumentNullException.ThrowIfNull(register);
-        return seating.Humans.Any(seat => (isActive?.Invoke(seat.Id) ?? true) && !_holders.ContainsKey(seat.Id) && register.HolderOf(seat.Id) is null);
+        return seating.Humans.Any(seat => !_holders.ContainsKey(seat.Id) && register.HolderOf(seat.Id) is null);
     }
 
     /// <summary>Gives a returning player's new connection the seat that is kept for them.</summary>

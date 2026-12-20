@@ -76,7 +76,8 @@ public sealed class HostSessionSeatlessTests(MapFixture maps) : IClassFixture<Ma
 
     /// <summary>Makes a match of three humans in which seat 1 is out and the option says what it sees.</summary>
     /// <param name="see">What the knocked-out player sees.</param>
-    private SessionTestHarness Knocked(KnockedOutSee see) => new(maps.Map, "HHHA", turnLimit: 3, prepare: state =>
+    /// <param name="topology">The gate and register, or null for the default.</param>
+    private SessionTestHarness Knocked(KnockedOutSee see, GateTopology? topology = null) => new(maps.Map, "HHHA", turnLimit: 3, topology: topology, prepare: state =>
     {
         state = state with { Settings = state.Settings with { Humans = state.Settings.Humans with { KnockedOutSee = see } } };
         var seat = new SeatId(1);
@@ -118,5 +119,32 @@ public sealed class HostSessionSeatlessTests(MapFixture maps) : IClassFixture<Ma
 
         Assert.Equal(RejectionReason.ObserveRefused, refused.Reason);
         Assert.Empty(knocked.Received.OfType<ObserverViewUpdate>());
+    }
+
+    /// <summary>A newcomer may take the knocked-out seat of a match that others play, and a knocked-out player who comes back with the token gets the seat again.</summary>
+    [Theory]
+    [InlineData(KnockedOutSee.OwnView)]
+    [InlineData(KnockedOutSee.EverySide)]
+    public async Task AKnockedOutSeatIsOpenToANewcomerAndKeptForItsPlayer(KnockedOutSee see)
+    {
+        var topology = new GateTopology();
+        await using SessionTestHarness harness = Knocked(see, topology);
+        topology.Gate.SeatOpen = () => harness.Session.AnySeatOpen;
+        await harness.ConnectSeatedClientAsync(2);
+        await harness.ConnectSeatedClientAsync(3);
+        await harness.WaitUntilAsync(() => harness.Session.AnySeatOpen);
+
+        TestClient friend = await harness.ConnectClientAsync();
+        await friend.SendAsync(new ClaimSeatRequest(new SeatId(1)));
+        await friend.WaitForViewAsync(update => update.View.Seat == new SeatId(1));
+        string friendId = topology.Register.HolderOf(new SeatId(1))!;
+        await harness.WaitUntilAsync(() => !harness.Session.AnySeatOpen);
+        await friend.DisposeAsync();
+        await harness.WaitUntilAsync(() => !topology.Register.Players().Single(player => player.Id == friendId).Connected);
+        topology.Attempt = new SignInAttempt("Player", null, [], new RejoinToken(topology.Secrets.RunId, friendId, topology.Register.TokenOf(friendId)!));
+        TestClient back = await harness.ConnectClientAsync();
+
+        await back.WaitForViewAsync(update => update.View.Seat == new SeatId(1));
+        Assert.False(harness.Session.AnySeatOpen);
     }
 }
