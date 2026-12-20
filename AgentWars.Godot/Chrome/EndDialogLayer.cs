@@ -76,8 +76,10 @@ internal sealed partial class EndDialogLayer : Control
     /// <para>Expected outcome: The dialog is open, over any other end dialog.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void ShowStopped()
+    /// <param name="reason">The host's reason for ending the connection, or null for the usual sentence about an error.</param>
+    public void ShowStopped(string? reason = null)
     {
+        _stopped.SetReason(reason);
         _knockedOut.Close();
 
         // A list that waits for an answer has no host to answer any more.

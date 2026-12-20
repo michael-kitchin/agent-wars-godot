@@ -59,6 +59,9 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
     /// <summary>The seats of the newest view that has arrived, whether or not it is shown yet.</summary>
     private ImmutableArray<SeatStatus> _queuedSeats = [];
 
+    /// <summary>The host's sentence about why it ended the connection, when it said.</summary>
+    private string? _goodbye;
+
     /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
     public bool MatchEnded { get; private set; }
 
@@ -110,12 +113,15 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                     }
 
                     break;
+                case GoodbyeArrived goodbye:
+                    _goodbye = RemoteTexts.For(goodbye.Reason);
+                    break;
                 case ConnectionClosed:
                     GameLog.Info("The match connection closed");
                     ConnectionEnded = true;
                     if (!MatchEnded)
                     {
-                        sinks.Chrome.Ends.ShowStopped();
+                        sinks.Chrome.Ends.ShowStopped(_goodbye);
                     }
 
                     break;

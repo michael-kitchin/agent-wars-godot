@@ -21,6 +21,19 @@ internal sealed partial class MatchStoppedDialog : ModalDialog
     /// </remarks>
     public event Action? LeaveRequested;
 
+    /// <summary>The sentence under the heading.</summary>
+    private readonly Label _copy = Copy();
+
+    /// <summary>Gives the sentence under the heading.</summary>
+    /// <remarks>
+    /// <para>Purpose: A guest whose host said why the connection ended reads the host's sentence, and not a sentence about an error.</para>
+    /// <para>When to use: Before the dialog opens.</para>
+    /// <para>Expected outcome: The reason, or the sentence about an error when none is given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reason">The host's sentence, or null.</param>
+    public void SetReason(string? reason) => _copy.Text = string.IsNullOrEmpty(reason) ? FailureTexts.MatchStopped : reason;
+
     /// <summary>Builds the dialog's words and button.</summary>
     /// <remarks>
     /// <para>Purpose: Lays out the heading, the sentence and the button.</para>
@@ -31,9 +44,8 @@ internal sealed partial class MatchStoppedDialog : ModalDialog
     public MatchStoppedDialog()
     {
         Body.AddChild(Heading("The match stopped"));
-        Label copy = Copy();
-        copy.Text = FailureTexts.MatchStopped;
-        Body.AddChild(copy);
+        Body.AddChild(_copy);
+        _copy.Text = FailureTexts.MatchStopped;
         var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         Button leave = DialogButton("New game", "Leave");
         leave.Pressed += () =>
