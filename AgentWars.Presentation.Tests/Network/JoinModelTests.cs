@@ -100,8 +100,8 @@ public sealed class JoinModelTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
-    [InlineData(JoinPhase.Connecting, "Connecting…")]
-    [InlineData(JoinPhase.SigningIn, "Signing in…")]
+    [InlineData(JoinPhase.Connecting, "Connectingâ€¦")]
+    [InlineData(JoinPhase.SigningIn, "Signing inâ€¦")]
     [InlineData(JoinPhase.Reconnecting, "Reconnecting, attempt 3")]
     public void WhileConnectingTheFieldsLockAndCancelShows(JoinPhase phase, string text)
     {

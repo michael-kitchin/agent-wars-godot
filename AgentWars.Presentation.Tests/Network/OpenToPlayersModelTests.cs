@@ -136,7 +136,7 @@ public sealed class OpenToPlayersModelTests
         OpenToPlayersView view = OpenToPlayersModel.Of(Input("47800", "pw", OpenToPlayersPhase.Opening));
         Assert.False(view.FieldsEditable);
         Assert.False(view.CanPress);
-        Assert.Equal("Opening…", view.Status);
+        Assert.Equal("Openingâ€¦", view.Status);
     }
 
     /// <summary>The launch option is stated, and another failure shows its own sentence.</summary>

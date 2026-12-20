@@ -72,7 +72,7 @@ public sealed class TopBarSeveralHumansTests : IClassFixture<MapFixture>
     public void AnAwaySeatAndAVacantSeatSayWhatTheirSidesDo()
     {
         TopBarModel bar = Bar(new(new SeatId(1), SeatKind.Human, false, false), new(new SeatId(2), SeatKind.Human, false, false) { Presence = SeatPresence.Away }, new(new SeatId(3), SeatKind.Human, false, false) { Presence = SeatPresence.Vacant });
-        Assert.Equal(["Planning", "Away · standing orders", "Vacant seat"], bar.Chips.Select(chip => chip.StatusText));
+        Assert.Equal(["Planning", "Away Â· standing orders", "Vacant seat"], bar.Chips.Select(chip => chip.StatusText));
         Assert.Equal([SeatStatusKind.Planning, SeatStatusKind.Away, SeatStatusKind.Vacant], bar.Chips.Select(chip => chip.Status));
     }
 

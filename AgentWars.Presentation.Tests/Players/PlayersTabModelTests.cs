@@ -58,8 +58,8 @@ public sealed class PlayersTabModelTests
         PlayersTabView view = PlayersTabModel.Of(Tab(youControl: false));
         Assert.Equal([1, 2, 3, 4], view.Rows.Select(row => row.Seat));
         Assert.Equal(["You", "Corsair", "Halyard", "E. Asia"], view.Rows.Select(row => row.Name));
-        Assert.Equal("Human · N. America", view.Rows[0].Detail);
-        Assert.Equal("google/gemini · Eastern Asia · Cost so far $0.12 · 3 consultations", view.Rows[3].Detail);
+        Assert.Equal("Human Â· N. America", view.Rows[0].Detail);
+        Assert.Equal("google/gemini Â· Eastern Asia Â· Cost so far $0.12 Â· 3 consultations", view.Rows[3].Detail);
         Assert.Equal(["Host"], view.Rows[0].Badges);
         Assert.Equal(["AI"], view.Rows[3].Badges);
         Assert.Equal("44 ms", view.Rows[1].Right);
@@ -168,7 +168,7 @@ public sealed class PlayersTabModelTests
         PlayerRowInput standIn = Row(2, "Corsair", standIn: true) with { Model = "m", CostUsd = 0.5, Consultations = 1 };
         PlayersRowView row = PlayersTabModel.Of(Tab(false) with { Rows = [standIn] }).Rows[0];
         Assert.Equal(["Stand-in"], row.Badges);
-        Assert.Equal("Stand-in commander plays this seat · Cost so far $0.50 · 1 consultation", row.Detail);
+        Assert.Equal("Stand-in commander plays this seat Â· Cost so far $0.50 Â· 1 consultation", row.Detail);
     }
 
     /// <summary>Open and knocked-out seats have their words.</summary>

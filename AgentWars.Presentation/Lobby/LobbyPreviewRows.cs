@@ -40,4 +40,14 @@ public static class LobbyPreviewRows
         ];
         return LobbyModel.Create(maps, mapId) with { Rows = rows };
     }
+
+    /// <summary>Words the map that is still loading behind a lobby.</summary>
+    /// <remarks>
+    /// <para>Purpose: A large map takes seconds to load, and the right side of the screen must say why it is dark.</para>
+    /// <para>When to use: When the preview reports the map it loads.</para>
+    /// <para>Expected outcome: A sentence that names the map, or an empty text when nothing loads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="loading">The display name of the map that loads, or null.</param>
+    public static string LoadingText(string? loading) => string.IsNullOrEmpty(loading) ? string.Empty : "Loading " + loading + "\u2026";
 }

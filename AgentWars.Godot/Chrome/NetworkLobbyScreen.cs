@@ -83,6 +83,9 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// <summary>Whether the map behind the screen is drawn.</summary>
     private bool _previewDrawn;
 
+    /// <summary>The words that name the map still loading, shown on the dark ground right of the panel.</summary>
+    private readonly Label _previewName = new() { Name = "PreviewName", Visible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+
     /// <summary>Raised when the player takes a seat.</summary>
     /// <remarks>
     /// <para>Purpose: Tells the client which seat.</para>
@@ -175,6 +178,11 @@ internal sealed partial class NetworkLobbyScreen : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _backdrop = NetworkFrame.AddBackdrop(this);
+        _previewName.AddThemeFontSizeOverride("font_size", 22);
+        _previewName.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        _previewName.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _previewName.OffsetLeft = LobbyPanelPlace.Inset + PanelWidth;
+        AddChild(_previewName);
         NetworkFrame.AddTopBar(this, HostLobbyModel.Title, () => LeaveRequested?.Invoke(), "Leave");
         var panel = new PanelContainer { Name = "LobbyPanel", CustomMinimumSize = new Vector2(PanelWidth, 0f) };
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide);
@@ -245,8 +253,9 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// <param name="drawn">Whether the map is drawn.</param>
     public void SetPreviewStatus(string? loading, bool drawn)
     {
-        _ = loading;
         _previewDrawn = drawn;
+        _previewName.Text = LobbyPreviewRows.LoadingText(loading);
+        _previewName.Visible = _previewName.Text.Length > 0;
         ApplyGround();
     }
 

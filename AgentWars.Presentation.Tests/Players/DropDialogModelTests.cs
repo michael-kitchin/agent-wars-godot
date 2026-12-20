@@ -23,13 +23,13 @@ public sealed class DropDialogModelTests
     [Fact]
     public void TheThreeChoicesAreWordedForThePlayerInControl()
     {
-        DropDialogView view = DropDialogModel.Of(new("Halyard", 15, true, "Gemini 3.5 Flash Lite · Balanced", false, DropAsker.Control));
+        DropDialogView view = DropDialogModel.Of(new("Halyard", 15, true, "Gemini 3.5 Flash Lite Â· Balanced", false, DropAsker.Control));
         Assert.Equal("Halyard dropped out", view.Title);
         Assert.Contains("turn 15", view.Body, StringComparison.Ordinal);
         Assert.Equal([DropAnswerKind.Wait, DropAnswerKind.StandingOrders, DropAnswerKind.StandIn], view.Options.Select(option => option.Kind));
         Assert.Equal("Wait for Halyard", view.Options[0].Title);
         Assert.Equal("Run standing orders", view.Options[1].Title);
-        Assert.Equal("Gemini 3.5 Flash Lite · Balanced. Halyard takes it back on rejoin.", view.Options[2].Description);
+        Assert.Equal("Gemini 3.5 Flash Lite Â· Balanced. Halyard takes it back on rejoin.", view.Options[2].Description);
         Assert.All(view.Options, option => Assert.True(option.Enabled));
         Assert.Equal("Halyard dropped out. The host is deciding.", view.OthersSee);
         Assert.Null(view.Reason);

@@ -25,7 +25,7 @@ public sealed class RecentGameRowsTests
         var rows = RecentGameRows.Of([new("a.example", 47800, "Halyard", now.AddMinutes(-5), true), new("b.example", 47800, "Corsair", now.AddMinutes(-9), false)], now);
         Assert.Equal(["Rejoin", "Join"], rows.Select(row => row.ButtonLabel));
         Assert.Equal([RecentGameAction.Rejoin, RecentGameAction.Join], rows.Select(row => row.Action));
-        Assert.Equal("As Halyard · 5 min ago", rows[0].Detail);
+        Assert.Equal("As Halyard Â· 5 min ago", rows[0].Detail);
     }
 
     /// <summary>The newest entry is first and keeps its position in the input list.</summary>

@@ -77,7 +77,7 @@ public sealed class HostLobbyModelTests
     {
         HostLobbyView view = HostLobbyModel.Of(Lobby(youHost: true, youControl: true, yourSeat: 1));
         Assert.Equal(["Ready", "Ready", "Picking region", "Ready"], view.Rows.Select(row => row.Status));
-        Assert.Equal("Choosing…", view.Rows[2].Home);
+        Assert.Equal("Choosingâ€¦", view.Rows[2].Home);
         Assert.Equal("N. America", view.Rows[0].Home);
         Assert.Equal(SeatTone.Waiting, view.Rows[2].Tone);
         HostLobbyView away = HostLobbyModel.Of(Lobby(youHost: true, youControl: true, yourSeat: 1) with { Seats = Seats(corsairPresence: LobbyPresenceInput.Away) });
@@ -277,9 +277,9 @@ public sealed class HostLobbyModelTests
     public void TheHeaderAndTheStatusLineCountSeatsAndSayWhetherTheDoorIsOpen()
     {
         HostLobbyView view = HostLobbyModel.Of(Lobby(youHost: true, youControl: true, yourSeat: 1));
-        Assert.Equal("4 of 4 filled · Host sets AI seats", view.SeatsHeader);
-        Assert.Equal("Lobby open · 3 humans · 1 AI · Global", view.StatusLine);
-        Assert.Equal("Lobby closed to new players · 3 humans · 1 AI · Global", HostLobbyModel.Of(Lobby(youHost: true, youControl: true, yourSeat: 1) with { HostOpen = false }).StatusLine);
+        Assert.Equal("4 of 4 filled Â· Host sets AI seats", view.SeatsHeader);
+        Assert.Equal("Lobby open Â· 3 humans Â· 1 AI Â· Global", view.StatusLine);
+        Assert.Equal("Lobby closed to new players Â· 3 humans Â· 1 AI Â· Global", HostLobbyModel.Of(Lobby(youHost: true, youControl: true, yourSeat: 1) with { HostOpen = false }).StatusLine);
         Assert.Equal("3 of 4 filled", HostLobbyModel.Of(Lobby(youHost: false, youControl: false, yourSeat: 3) with { Seats = Seats(openSeat: true) }).SeatsHeader);
     }
 
