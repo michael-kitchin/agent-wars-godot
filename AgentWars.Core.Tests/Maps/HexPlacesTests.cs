@@ -147,7 +147,7 @@ public sealed class HexPlacesTests
             GameMap map = GameMapLoader.Load(PackFolder.Root(), mapId);
             Assert.NotEmpty(map.Places);
             Assert.All(map.Places.Keys, cell => Assert.True(map.Hexes.ContainsKey(cell)));
-            HexCell[] land = [.. map.MajorityCountries.Keys];
+            HexCell[] land = [.. ElectronOriginMaps.CountryHexes(map)];
             Assert.NotEmpty(land);
             Assert.All(land, cell =>
             {

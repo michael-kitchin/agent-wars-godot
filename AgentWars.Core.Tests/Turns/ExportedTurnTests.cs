@@ -37,7 +37,7 @@ public sealed class ExportedTurnTests
         foreach (ReplayCase replay in cases)
         {
             Dictionary<SeatId, OrderSet> orders = replay.Orders.Where(row => row.Owner.Seat is not null).ToDictionary(row => row.Owner.Seat ?? default, row => row.Orders);
-            MatchState after = StrategicTurn.Resolve(ExportedTurnTables.WithUnitCounters(replay), replay.Map, orders, new SeededRandomSources()).State;
+            MatchState after = StrategicTurn.Resolve(ExportedTurnTables.WithUnitCounters(replay), ElectronOriginMaps.For(replay.Map), orders, new SeededRandomSources()).State;
             JsonElement wanted = replay.Result.GetProperty("after");
             foreach ((string field, string[] got, string[] expected) in ExportedTurnTables.Tables(replay, after, wanted))
             {

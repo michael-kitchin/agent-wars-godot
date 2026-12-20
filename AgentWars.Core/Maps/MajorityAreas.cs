@@ -31,28 +31,16 @@ internal static class MajorityAreas
             : areas.Select(pair => (pair.Key, pair.Value.Id)));
     }
 
-    /// <summary>Finds the country with the most tactical cells in each strategic hex.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's strategic origin bonus compares a unit's area with this country name on every map. On a regional map an area ID never equals a country name, so the bonus never applies there.</para>
-    /// <para>When to use: By the loader.</para>
-    /// <para>Expected outcome: A tie goes to the lowest name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="profile">The map profile.</param>
-    /// <param name="countries">The birth country of each tactical cell.</param>
-    public static FrozenDictionary<HexCell, string> BuildCountries(MapProfile profile, IReadOnlyDictionary<HexCell, BirthCountry> countries) =>
-        Majority(profile, countries.Select(pair => (pair.Key, pair.Value.Name)));
-
     /// <summary>Counts names by strategic hex and takes the most common.</summary>
     /// <remarks>
-    /// <para>Purpose: The shared body of the two builders.</para>
-    /// <para>When to use: By the builders above.</para>
+    /// <para>Purpose: The body of the builder. Test support calls it with country names to rebuild the table that the reference compared.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
     /// <para>Expected outcome: One entry for each hex with a named cell.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="profile">The map profile.</param>
     /// <param name="named">Each tactical cell with its name.</param>
-    private static FrozenDictionary<HexCell, string> Majority(MapProfile profile, IEnumerable<(HexCell Cell, string Name)> named)
+    internal static FrozenDictionary<HexCell, string> Majority(MapProfile profile, IEnumerable<(HexCell Cell, string Name)> named)
     {
         Dictionary<HexCell, Dictionary<string, int>> counts = [];
         foreach ((HexCell cell, string name) in named)

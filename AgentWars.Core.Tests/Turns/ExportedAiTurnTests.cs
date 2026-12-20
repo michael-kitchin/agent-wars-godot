@@ -182,7 +182,7 @@ public sealed class ExportedAiTurnTests
         }
 
         List<SeatHireOrder> hires = HiresInOrder(merged, names, step.Before);
-        TurnResult result = StrategicTurn.ResolveMerged(merged, map, sets, new HashSet<HexCell>(), random, new TurnExtras(hires, ImmutableHashSet<SeatId>.Empty));
+        TurnResult result = StrategicTurn.ResolveMerged(merged, ElectronOriginMaps.For(map), sets, new HashSet<HexCell>(), random, new TurnExtras(hires, ImmutableHashSet<SeatId>.Empty));
         List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, AiComparison.TurnTables);
         differences.AddRange(DrawDifferences(label, random, step.Json.GetProperty("draws")));
         return (differences, result, state);
@@ -258,7 +258,7 @@ public sealed class ExportedAiTurnTests
         if (step.Json.TryGetProperty("fought", out JsonElement fought))
         {
             // A turn that offers a battle pauses before its melee, and the hex that is fought is left out of it, as the reference's intercept does.
-            PausedTurn paused = StrategicTurn.ResolveToMelee(state, map, orders, random, led);
+            PausedTurn paused = StrategicTurn.ResolveToMelee(state, ElectronOriginMaps.For(map), orders, random, led);
             offerDifferences = BattleMatch.BattleMatchOffers.Differences(label, map, paused, state, names, step.Json.GetProperty("offer"), random);
             HashSet<HexCell> fightHexes = fought.ValueKind == JsonValueKind.String ? [HexCell.Parse(fought.GetString() ?? string.Empty)] : [];
             offerDifferences.AddRange(fightHexes.Where(hex => paused.Candidates.All(candidate => candidate.Cell != hex)).Select(hex => $"{label}: the fought hex {hex} is not a melee candidate."));
@@ -266,7 +266,7 @@ public sealed class ExportedAiTurnTests
         }
         else
         {
-            result = StrategicTurn.Resolve(state, map, orders, random, led);
+            result = StrategicTurn.Resolve(state, ElectronOriginMaps.For(map), orders, random, led);
         }
 
         List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, talk ? [.. AiComparison.LedTurnTables, .. AiDiplomacyStates.Tables] : AiComparison.LedTurnTables);

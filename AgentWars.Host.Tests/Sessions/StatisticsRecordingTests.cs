@@ -134,7 +134,13 @@ public sealed class StatisticsRecordingTests(MapFixture maps) : IClassFixture<Ma
     {
         MatchState opening = Open().State with { Statistics = StatisticsHistory.Empty };
         MatchUnit home = opening.Units.First(unit => unit.Owner == Owner.Of(One));
-        var hired = new MatchUnit(new UnitId(opening.Seats[0].Code, UnitType.Infantry, 91), home.Owner, home.Cell, home.Origin, 91) { IsMercenary = true };
+        // The mercenary stands alone on the land hex that is farthest from every other unit, so that only the dismissal can take it from its seat.
+        HexCell remote = maps.Map.Hexes.Values
+            .Where(hex => hex.Terrain != AgentWars.Core.Terrain.TerrainKind.Water)
+            .Select(hex => hex.Cell)
+            .MaxBy(cell => opening.Units.Min(unit => HexRange.Distance(cell, unit.Cell) ?? 0));
+        Assert.True(opening.Units.All(unit => (HexRange.Distance(remote, unit.Cell) ?? 0) > maps.Map.Profile.Rules.MissileRangeHexes), "No other unit may be able to reach or shoot at the hired unit.");
+        var hired = new MatchUnit(new UnitId(opening.Seats[0].Code, UnitType.Infantry, 91), home.Owner, remote, home.Origin, 91) { IsMercenary = true };
         var match = new HostedMatch(maps.Map, opening with { Units = [.. opening.Units, hired] }, new SeededRandomSources());
 
         match.ChangeOptions(state => UnitTransfer.ToNeutral(state, [hired.Id]));

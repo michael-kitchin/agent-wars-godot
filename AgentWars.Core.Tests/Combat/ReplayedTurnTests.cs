@@ -50,7 +50,7 @@ public sealed class ReplayedTurnTests
     private static PlayedCase Play(ReplayCase replay)
     {
         var sources = new RememberingRandomSources(new SeededRandomSources());
-        CombatLedger ledger = TurnCombat.ResolveToMelee(replay.Map, replay.State, replay.Orders, sources);
+        CombatLedger ledger = TurnCombat.ResolveToMelee(ElectronOriginMaps.For(replay.Map), replay.State, replay.Orders, sources);
         TurnCombat.ResumeMelee(ledger, TurnCombat.CombatSeed(replay.State), ledger.Dice.Drawn, BattleHexes(replay), sources);
         return new PlayedCase(replay, ledger, sources);
     }

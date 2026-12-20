@@ -200,7 +200,7 @@ public sealed class RecordedTurnTests
         JsonElement facts = replay.Result;
         HashSet<HexCell> battle = facts.TryGetProperty("battleHex", out JsonElement hex) && hex.ValueKind == JsonValueKind.String ? new HashSet<HexCell> { HexCell.Parse(hex.GetString() ?? string.Empty) } : new HashSet<HexCell>();
         var random = new SeededRandomSources();
-        PausedTurn paused = StrategicTurn.ResolveMergedToMelee(state, replay.Map, replay.Orders, random, new TurnExtras(placed, ImmutableHashSet<SeatId>.Empty));
+        PausedTurn paused = StrategicTurn.ResolveMergedToMelee(state, ElectronOriginMaps.For(replay.Map), replay.Orders, random, new TurnExtras(placed, ImmutableHashSet<SeatId>.Empty));
         Assert.True(battle.Count == 0 || paused.Candidates.Any(candidate => battle.Contains(candidate.Cell)), "The recorded battle hex is not a melee candidate");
         return StrategicTurn.Finish(paused, battle, random);
     }

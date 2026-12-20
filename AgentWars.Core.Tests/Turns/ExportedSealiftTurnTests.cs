@@ -101,7 +101,7 @@ public sealed class ExportedSealiftTurnTests
 
             JsonElement wanted = entry.Answer.GetProperty("after");
             var replay = new ReplayCase($"sealift {number}", map, state, [], entry.Answer, names, null);
-            MatchState after = StrategicTurn.Resolve(ExportedTurnTables.WithUnitCounters(replay), map, kept, new SeededRandomSources()).State;
+            MatchState after = StrategicTurn.Resolve(ExportedTurnTables.WithUnitCounters(replay), ElectronOriginMaps.For(map), kept, new SeededRandomSources()).State;
             foreach ((string field, string[] got, string[] expected) in ExportedTurnTables.Tables(replay, after, wanted))
             {
                 if (!got.SequenceEqual(expected, StringComparer.Ordinal))
