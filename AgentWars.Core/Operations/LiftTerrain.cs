@@ -29,11 +29,11 @@ public sealed class LiftTerrain
     /// </remarks>
     private readonly GameMap _map;
 
-    /// <summary>The match as the commander's view holds it.</summary>
+    /// <summary>The match with the seaports as the seat knows them.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the boarding and unloading checks of <see cref="TransportHexes"/> see who holds each hex.</para>
+    /// <para>Purpose: Lets the boarding and unloading checks of <see cref="TransportHexes"/> see who holds each hex and the seaports of each hex as the seat knows them, so that planning cannot learn that a seaport it cannot see was destroyed.</para>
     /// <para>When to use: Read by the terrain queries of this class.</para>
-    /// <para>Expected outcome: The state of the commander's view, set once.</para>
+    /// <para>Expected outcome: The state from <see cref="KnownTransportState"/>, set once.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly MatchState _state;
@@ -105,7 +105,7 @@ public sealed class LiftTerrain
         ArgumentNullException.ThrowIfNull(view);
         _units = view.Units;
         _map = view.Map;
-        _state = view.State;
+        _state = KnownTransportState.Of(view);
         _seat = view.Seat;
         _sea = new MovementGround(_map, view.Perspective.KnownDamage());
         _land = new MovementGround(_map, new Dictionary<HexCell, HexInfrastructure>());
@@ -132,7 +132,7 @@ public sealed class LiftTerrain
 
     /// <summary>Tells whether the seat's units may board at a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>embarkLegal</c> with <see cref="TransportHexes.CanBoard"/>.</para>
+    /// <para>Purpose: Ports <c>embarkLegal</c> with <see cref="TransportHexes.CanBoard"/> on the seaports the seat knows. The reference read the true seaports.</para>
     /// <para>When to use: When ports are listed.</para>
     /// <para>Expected outcome: True when boarding is legal.</para>
     /// <para>Exceptions: None.</para>
@@ -142,7 +142,7 @@ public sealed class LiftTerrain
 
     /// <summary>Tells whether the seat's units may unload at a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>debarkLegal</c> with <see cref="TransportHexes.CanUnload"/>.</para>
+    /// <para>Purpose: Ports <c>debarkLegal</c> with <see cref="TransportHexes.CanUnload"/> on the seaports the seat knows. The reference read the true seaports.</para>
     /// <para>When to use: When landing hexes are listed.</para>
     /// <para>Expected outcome: True when unloading is legal.</para>
     /// <para>Exceptions: None.</para>
