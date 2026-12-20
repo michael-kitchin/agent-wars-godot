@@ -33,7 +33,7 @@ public sealed class BattleMatchConsultationTests
         Assert.Equal(known.Length, differences.RemoveAll(line => known.Any(prefix => line.StartsWith(prefix, StringComparison.Ordinal))));
         Assert.Equal(62, replayed);
         Assert.Equal(3, failed);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
+        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused or held at sea stays aboard its carrier", "battle-match/quiet-front turn 8 opponent: cargo: the port has 3 rows and the reference 2; only the port [a1-t2|a1-n1], only the reference []"));
     }
 
     /// <summary>The battle consultations.</summary>

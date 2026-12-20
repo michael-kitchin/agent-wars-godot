@@ -18,7 +18,7 @@ namespace AgentWars.Host.Tests.Sessions;
 
 /// <summary>Checks that every kind of seat loads, sails and unloads through the host by its own rule for going ashore.</summary>
 /// <remarks>
-/// <para>Purpose: A human seat unloads on a landing hex before it moves, and an AI seat's move takes the unit off its carrier, also where the move is then refused.</para>
+/// <para>Purpose: A human seat unloads on a landing hex before it moves, and an AI seat's legal move takes the unit off its carrier, and a refused move leaves it aboard.</para>
 /// <para>When to use: Runs with the host tests.</para>
 /// <para>Expected outcome: Each kind of seat follows its own rule, with more than one human seat in the match.</para>
 /// <para>Exceptions: None.</para>
@@ -105,15 +105,15 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Null(hosted.State.Units.First(unit => unit.Id == passenger).Carrier);
     }
 
-    /// <summary>An AI seat's passenger on open water whose move is refused is off its ship and still on the water.</summary>
+    /// <summary>An AI seat's passenger on open water whose move is refused stays aboard its ship.</summary>
     /// <remarks>
-    /// <para>Purpose: Copies a bug of the reference on purpose: the unit leaves its carrier before the move is checked.</para>
+    /// <para>Purpose: A unit leaves its carrier only when its move is allowed. The reference took it off before the move was checked and left it in the water.</para>
     /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: The move is dropped, and the passenger has no carrier and stands on the water hex.</para>
+    /// <para>Expected outcome: The move is dropped, and the passenger is still aboard the same ship on the water hex.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void AnAiPassengerOnOpenWaterIsLeftOffItsShipWhenItsMoveIsRefused()
+    public void AnAiPassengerOnOpenWaterStaysAboardWhenItsMoveIsRefused()
     {
         HexCell water = maps.Map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Water).Select(hex => hex.Cell).Order().First();
         HexCell far = maps.Map.Hexes.Keys.Order().Last();
@@ -128,7 +128,8 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
 
         MatchUnit left = hosted.State.Units.First(unit => unit.Id == passenger);
         Assert.Empty(kept.Moves);
-        Assert.Null(left.Carrier);
+        Assert.Equal(opening.Units.First(unit => unit.Id == passenger).Carrier, left.Carrier);
+        Assert.NotNull(left.Carrier);
         Assert.Equal(water, left.Cell);
     }
 

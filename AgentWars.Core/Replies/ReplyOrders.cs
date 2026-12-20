@@ -443,6 +443,8 @@ public static class ReplyOrders
                     StandingOrderRows.Cancel(_workspace, unit);
                 }
             }
+
+            RefusedLandings.Restore(_workspace, _effects.Landings, _validMoves, _mergedMoves);
         }
 
         /// <summary>Moves the defend posts of moved units and releases operations whose units moved.</summary>

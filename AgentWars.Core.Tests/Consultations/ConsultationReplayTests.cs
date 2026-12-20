@@ -76,7 +76,7 @@ public sealed partial class ConsultationReplayTests
         differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
         Assert.Equal(140, replayed);
         Assert.Equal(7, failedCalls);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
+        NamedDifferences.Check(differences, new NamedDifference("an AI unit whose move is refused or held at sea stays aboard its carrier", "europe turn 2 opponent2: cargo: the port has 2 rows and the reference 1; only the port [a2-i2|a2-n2], only the reference []"));
     }
 
     /// <summary>Tells whether the reference's call of a consultation failed.</summary>

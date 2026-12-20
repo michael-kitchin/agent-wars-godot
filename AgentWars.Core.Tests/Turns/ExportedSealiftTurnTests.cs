@@ -52,6 +52,7 @@ public sealed class ExportedSealiftTurnTests
     public void EveryExportedSealiftTurnEndsAsInTheReference()
     {
         List<string> differences = [];
+        int keptAboard = 0;
         IReadOnlyList<GoldenCase> cases = ExportedSealift.Turns();
         Assert.Equal(30, cases.Count);
         for (int number = 0; number < cases.Count; number++)
@@ -81,6 +82,10 @@ public sealed class ExportedSealiftTurnTests
                 }
                 else
                 {
+                    // The reference takes a unit with a move to a hex of the map off its carrier before the move is checked. The port keeps it aboard when the move is refused, so the test does what the reference did and counts the units that the port would have kept aboard.
+                    (MatchState corrected, _) = AshoreRules.UnloadForMoves(map, state, seat, sent);
+                    state = ElectronUnloading(map, state, seat, sent);
+                    keptAboard += state.Units.Count(unit => unit.Carrier is null && corrected.Units.First(other => other.Id == unit.Id).Carrier is not null);
                     (state, OrderSet unloaded) = AshoreRules.UnloadForMoves(map, state, seat, sent);
                     used = OrderRules.KeepLegal(map, state, seat, unloaded).Orders;
                 }
@@ -120,5 +125,23 @@ public sealed class ExportedSealiftTurnTests
         }
 
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(6)));
+        Assert.Equal(106, keptAboard);
+    }
+
+    /// <summary>Takes the units of an AI plan that have a move to a hex of the map off their carriers, as the reference did.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the corrected code the input of the reference, so that the whole rest of the turn stays compared.</para>
+    /// <para>When to use: Before <see cref="AshoreRules.UnloadForMoves"/>, for an AI seat.</para>
+    /// <para>Expected outcome: The state with every such unit ashore, whether or not its move is legal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat that sent the plan.</param>
+    /// <param name="sent">The plan.</param>
+    private static MatchState ElectronUnloading(GameMap map, MatchState state, SeatId seat, OrderSet sent)
+    {
+        HashSet<UnitId> leaving = [.. sent.Moves.Where(move => map.Hexes.ContainsKey(move.To) && state.Units.Any(unit => unit.Id == move.Unit && unit.Owner == Owner.Of(seat))).Select(move => move.Unit)];
+        return state with { Units = [.. state.Units.Select(unit => leaving.Contains(unit.Id) ? unit with { Carrier = null } : unit)] };
     }
 }
