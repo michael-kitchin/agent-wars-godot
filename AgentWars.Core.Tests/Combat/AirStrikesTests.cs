@@ -1,4 +1,6 @@
+using System.Collections.Frozen;
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -213,6 +215,38 @@ public sealed class AirStrikesTests
         Assert.Equal([(carrier.Id, LossCause.AirStrike), (passenger.Id, LossCause.AirStrike)], scene.Ledger.Losses.Select(loss => (loss.Unit, loss.Cause)));
         Assert.Contains(scene.Ledger.AirDice, roll => roll.Kind == DieRollKind.AntiAir && roll.Unit == UnitType.Armor);
         Assert.Empty(scene.Ledger.LostCarriers);
+    }
+
+    /// <summary>A defender that the strike destroys fires back with its own acclimation tags.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference looked the tags of the destroyed defender up after it had deleted the unit, so an acclimated armored unit took the snow penalty. The port gives every shot its tags.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Armor born in a snowy place, in snow, rolls the same number whether the strike destroyed it or missed. An armored unit without the tag rolls 3 less at the low level, which proves the weather counts here.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ADestroyedDefenderFiresBackWithItsOwnWeatherTags()
+    {
+        // Low weather costs armor 3 in snow unless it has the snow tag, so a tagged unit rolls the printed number and an untagged one 3 less.
+        int Threshold(bool strikeHits, bool tagged)
+        {
+            Scene plain = Start(strikeHits ? 1 : 20, 20);
+            ImmutableArray<WeatherMonth> year = [.. Enumerable.Repeat(new WeatherMonth(WeatherState.Snow, false), 12)];
+            GameMap snowy = plain.Ledger.Map with { Weather = new Dictionary<HexCell, ImmutableArray<WeatherMonth>> { [plain.Target] = year }.ToFrozenDictionary() };
+            Scene scene = plain with { Ledger = new CombatLedger(snowy, plain.Ledger.State with { Settings = plain.Ledger.State.Settings with { Bonuses = MatchBonuses.Off with { Weather = BonusLevel.Low } } }, plain.Source) };
+            MatchUnit striker = Add(scene, 2, UnitType.Air, scene.Base, 1);
+            MatchUnit armor = Add(scene, 1, UnitType.Armor, scene.Target, 1);
+            HexCell birth = tagged ? scene.Target : scene.Base;
+            scene.Ledger.State = scene.Ledger.State with { Units = [.. scene.Ledger.State.Units.Select(unit => unit.Id == armor.Id ? unit with { Origin = unit.Origin with { StrategicCell = birth } } : unit)] };
+            AirStrikes.Resolve(scene.Ledger, [new AirStrike(striker.Id, scene.Target, StrikeTarget.Units)]);
+            Assert.Equal(strikeHits, scene.Ledger.Losses.Any(loss => loss.Unit == armor.Id));
+            return scene.Ledger.AirDice.Single(roll => roll.Kind == DieRollKind.AntiAir).Threshold;
+        }
+
+        int survivor = Threshold(strikeHits: false, tagged: true);
+        Assert.Equal(survivor, Threshold(strikeHits: true, tagged: true));
+        Assert.Equal(survivor - 3, Threshold(strikeHits: false, tagged: false));
+        Assert.Equal(survivor - 3, Threshold(strikeHits: true, tagged: false));
     }
 
     /// <summary>An urban strike on a fully fortified hex strips fortifications and rubbles nothing.</summary>

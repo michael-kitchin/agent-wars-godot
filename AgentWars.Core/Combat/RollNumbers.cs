@@ -43,11 +43,10 @@ internal static class RollNumbers
     /// <param name="ledger">The turn's ledger.</param>
     /// <param name="shooter">The shooter.</param>
     /// <param name="cover">The cover the target gives.</param>
-    /// <param name="withoutTags">Whether the shooter has no acclimation tags, as the reference gives a unit that was just removed.</param>
-    public static int Ranged(CombatLedger ledger, MatchUnit shooter, int cover, bool withoutTags = false)
+    public static int Ranged(CombatLedger ledger, MatchUnit shooter, int cover)
     {
         MatchBonuses bonuses = ledger.State.Settings.Bonuses;
-        int penalty = WeatherRules.RangedPenalty(shooter.Type, WeatherAt(ledger, shooter.Cell), withoutTags ? [] : WeatherRules.TagsFor(ledger.Map, shooter.Origin.StrategicCell), bonuses.Weather);
+        int penalty = WeatherRules.RangedPenalty(shooter.Type, WeatherAt(ledger, shooter.Cell), WeatherRules.TagsFor(ledger.Map, shooter.Origin.StrategicCell), bonuses.Weather);
         return Attack(ledger, shooter, penalty, cover);
     }
 

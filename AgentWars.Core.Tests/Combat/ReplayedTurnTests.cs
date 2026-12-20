@@ -171,11 +171,11 @@ public sealed class ReplayedTurnTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
     }
 
-    /// <summary>Every air strike of the reference is carried out with the same dice and the same losses.</summary>
+    /// <summary>Every air strike of the reference is carried out with the same dice and the same losses, except for the shots of a defender that a strike destroyed.</summary>
     /// <remarks>
-    /// <para>Purpose: Compares the whole list of air dice, the whole list of strike losses and every infrastructure row. Drops are in them too, because they share the phase.</para>
+    /// <para>Purpose: Compares the whole list of air dice, the whole list of strike losses and every infrastructure row. Drops are in them too, because they share the phase. The reference gave a defender that the strike had just destroyed no acclimation tags, so five of its anti-air shots needed a number 3 lower than the port's, and one of them missed where the port's now hits. The list names those rows and is checked both ways.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: 548 air dice in all, and no row missing, extra or different.</para>
+    /// <para>Expected outcome: 548 air dice in all, and no row missing, extra or different, apart from the five shots and the one loss that follows.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -192,17 +192,25 @@ public sealed class ReplayedTurnTests
             }
 
             dice += ledger.AirDice.Count;
-            Compare(differences, replay, "air dice", RecordedDice(replay, 0), [.. ledger.AirDice.Select(roll => DiceText(replay, roll))]);
+            CompareEvery(differences, replay, "air dice", RecordedDice(replay, 0), [.. ledger.AirDice.Select(roll => DiceText(replay, roll))]);
             string[] losses = [.. ledger.Losses.Where(loss => loss.Cause is LossCause.AirStrike or LossCause.AntiAir or LossCause.AirBaseLost or LossCause.DropLost).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")];
             string[] wantedLosses = [.. replay.Result.GetProperty("strikeLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")];
-            Compare(differences, replay, "losses", wantedLosses, losses);
+            CompareEvery(differences, replay, "losses", wantedLosses, losses);
             string[] destroyed = [.. ledger.InfrastructureLosses.Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")];
             string[] wantedDestroyed = [.. replay.Result.GetProperty("destroyed").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")];
-            Compare(differences, replay, "destroyed", wantedDestroyed, destroyed);
+            CompareEvery(differences, replay, "destroyed", wantedDestroyed, destroyed);
         }
 
         Assert.Equal(548, dice);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
+        const string Bug = "a defender that a strike just destroyed keeps its weather tags";
+        NamedDifferences.Check(
+            differences,
+            new NamedDifference(Bug, "fog-off turn 3: air dice row 1: port antiAir|opponent3|armor|12|16|812d7ffffffffff, reference antiAir|opponent3|armor|9|16|812d7ffffffffff"),
+            new NamedDifference(Bug, "fog-off turn 7: air dice row 6: port antiAir|opponent4|armor|10|6|81677ffffffffff, reference antiAir|opponent4|armor|7|6|81677ffffffffff"),
+            new NamedDifference(Bug, "fog-on turn 3: air dice row 1: port antiAir|opponent2|armor|12|12|812d7ffffffffff, reference antiAir|opponent2|armor|9|12|812d7ffffffffff"),
+            new NamedDifference(Bug, "fog-on turn 3: losses: port has a1-a1|opponent|812d7ffffffffff, reference has not"),
+            new NamedDifference(Bug, "fog-on turn 4: air dice row 2: port antiAir|opponent2|armor|12|15|812d7ffffffffff, reference antiAir|opponent2|armor|9|15|812d7ffffffffff"),
+            new NamedDifference(Bug, "exported 6 (seed 1006, global): air dice row 1: port antiAir|human|armor|12|16|81593ffffffffff, reference antiAir|human|armor|9|16|81593ffffffffff"));
     }
 
     /// <summary>Every air drop of the reference lands or is shot down in the same way.</summary>
@@ -353,6 +361,37 @@ public sealed class ReplayedTurnTests
                 return;
             }
         }
+    }
+
+    /// <summary>Adds every difference between two lists, whole.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists each row that differs with both values, so that a list of differences that a fix explains can name it. Lists of the same length are compared row by row, and others by the rows that only one of them holds.</para>
+    /// <para>When to use: By the cases that name the differences that a corrected bug causes.</para>
+    /// <para>Expected outcome: Nothing added when the lists are equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list of differences.</param>
+    /// <param name="replay">The case.</param>
+    /// <param name="label">What is compared.</param>
+    /// <param name="wanted">The recorded rows.</param>
+    /// <param name="got">The rows of the port.</param>
+    private static void CompareEvery(List<string> differences, ReplayCase replay, string label, string[] wanted, string[] got)
+    {
+        if (wanted.Length == got.Length)
+        {
+            for (int index = 0; index < wanted.Length; index++)
+            {
+                if (!string.Equals(wanted[index], got[index], StringComparison.Ordinal))
+                {
+                    differences.Add($"{replay.Label}: {label} row {index}: port {got[index]}, reference {wanted[index]}");
+                }
+            }
+
+            return;
+        }
+
+        differences.AddRange(got.Except(wanted, StringComparer.Ordinal).Select(row => $"{replay.Label}: {label}: port has {row}, reference has not"));
+        differences.AddRange(wanted.Except(got, StringComparer.Ordinal).Select(row => $"{replay.Label}: {label}: reference has {row}, port has not"));
     }
 
     /// <summary>Gives the name a file uses for an owner.</summary>
