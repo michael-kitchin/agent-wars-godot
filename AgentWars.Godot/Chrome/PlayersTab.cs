@@ -157,8 +157,8 @@ internal sealed partial class PlayersTab : ScrollContainer
         if (row.Actions.ShowWaitSwitch)
         {
             bool on = row.Actions.WaitOn;
-            Button wait = Make(on ? "Waiting: on" : "Waiting: off", true, () => WaitToggled?.Invoke(seat, !on));
-            wait.SetTip("Whether the match waits for this player to come back.");
+            Button wait = Make(on ? MatchBanners.StopWaitingLabel : PlayersTabModel.WaitLabel, true, () => WaitToggled?.Invoke(seat, !on));
+            wait.SetTip(on ? "Let the turn go on without this player." : "Pause the turn until this player comes back.");
             actions.AddChild(wait);
         }
 

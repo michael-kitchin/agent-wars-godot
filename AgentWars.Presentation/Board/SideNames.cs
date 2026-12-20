@@ -74,6 +74,22 @@ public static class SideNames
         return Clean(homeName.Trim().Length > 0 ? homeName : seat.Id.ToString());
     }
 
+    /// <summary>Names the home region of one seat, whatever its kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human seat's name is Human or a nickname, and the Players tab also needs where that seat plays.</para>
+    /// <para>When to use: When a row shows a seat's home next to its player.</para>
+    /// <para>Expected outcome: The short name of the home region, else the seat's ID.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map, which holds the home regions.</param>
+    /// <param name="seat">The seat to name.</param>
+    public static string HomeOf(GameMap map, SeatSummary seat)
+    {
+        HomeRegion? home = map.Homes.FirstOrDefault(candidate => string.Equals(candidate.Id, seat.HomeId, StringComparison.Ordinal));
+        string homeName = home is null ? string.Empty : ShortSideName.Of(home.DisplayName);
+        return Clean(homeName.Trim().Length > 0 ? homeName : seat.Id.ToString());
+    }
+
     /// <summary>Names an owner as seen in a view.</summary>
     /// <remarks>
     /// <para>Purpose: Units and ground belong to owners, not seat summaries.</para>

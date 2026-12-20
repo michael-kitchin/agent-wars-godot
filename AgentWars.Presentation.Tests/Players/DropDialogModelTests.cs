@@ -48,6 +48,7 @@ public sealed class DropDialogModelTests
         DropOption standIn = DropDialogModel.Of(new("Halyard", 2, false, null, false, DropAsker.Control)).Options[2];
         Assert.False(standIn.Enabled);
         Assert.Equal("No stand-in commander is set up", standIn.DisabledTip);
+        Assert.StartsWith("Set up a stand-in commander in the lobby", standIn.Description, StringComparison.Ordinal);
     }
 
     /// <summary>After 2 minutes another player gets the dialog with the reason.</summary>

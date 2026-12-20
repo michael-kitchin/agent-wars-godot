@@ -58,6 +58,9 @@ public static class PlayersTabModel
         return new PlayersTabView(Note, rows, controls, hostPlayer && !input.DoorOpen ? ClosedDoorNote : null);
     }
 
+    /// <summary>The wait switch's label when the match does not wait for the player yet.</summary>
+    public const string WaitLabel = "Wait for this player";
+
     /// <summary>Words a cost.</summary>
     /// <remarks>
     /// <para>Purpose: One format for what a commander cost.</para>
@@ -104,8 +107,8 @@ public static class PlayersTabModel
 
     private static string DetailOf(PlayerRowInput row, bool human)
     {
-        string home = string.IsNullOrWhiteSpace(row.HomeName) ? string.Empty : " · " + row.HomeName;
         string who = row.StandIn ? "Stand-in commander plays this seat" : human ? "Human" : row.Model ?? LobbySeatRows.ScriptedCommander;
+        string home = string.IsNullOrWhiteSpace(row.HomeName) || string.Equals(row.HomeName, who, StringComparison.Ordinal) ? string.Empty : " · " + row.HomeName;
         string detail = who + home;
         if (row.CostUsd is { } cost && (!human || row.StandIn))
         {

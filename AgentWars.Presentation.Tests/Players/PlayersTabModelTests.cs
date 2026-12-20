@@ -59,6 +59,7 @@ public sealed class PlayersTabModelTests
         Assert.Equal([1, 2, 3, 4], view.Rows.Select(row => row.Seat));
         Assert.Equal(["You", "Corsair", "Halyard", "E. Asia"], view.Rows.Select(row => row.Name));
         Assert.Equal("Human · N. America", view.Rows[0].Detail);
+        Assert.DoesNotContain("Human · Human", view.Rows.Select(row => row.Detail));
         Assert.Equal("google/gemini · Eastern Asia · Cost so far $0.12 · 3 consultations", view.Rows[3].Detail);
         Assert.Equal(["Host"], view.Rows[0].Badges);
         Assert.Equal(["AI"], view.Rows[3].Badges);

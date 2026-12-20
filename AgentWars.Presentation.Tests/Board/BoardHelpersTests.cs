@@ -49,6 +49,7 @@ public sealed class BoardHelpersTests
         Assert.Equal(ShortSideName.Of(home.DisplayName), SideNames.Of(map, ai));
         Assert.Equal("Rex", SideNames.Of(map, ai with { Nickname = "  Rex " }));
         Assert.Equal("Human", SideNames.Of(map, ai with { Kind = SeatKind.Human }));
+        Assert.Equal(ShortSideName.Of(home.DisplayName), SideNames.HomeOf(map, ai with { Kind = SeatKind.Human, Nickname = "Rex" }));
         Assert.Equal("seat1", SideNames.Of(map, ai with { HomeId = "missing" }));
         MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Human, SeatKind.Ai), 1);
         Assert.Equal("Neutral", SideNames.Of(map, view, Owner.Neutral));

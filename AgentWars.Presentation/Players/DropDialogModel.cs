@@ -12,7 +12,10 @@ namespace AgentWars.Presentation.Players;
 /// </remarks>
 public static class DropDialogModel
 {
-    /// <summary>The tip of the stand-in choice when none is set up.</summary>
+    /// <summary>The words under the stand-in choice when none is set up.</summary>
+    public const string NoStandInBody = "Set up a stand-in commander in the lobby to use this. It would play the seat until the player returns.";
+
+    /// <summary>The tip of the disabled stand-in answer.</summary>
     public const string NoStandInTip = "No stand-in commander is set up";
 
     /// <summary>Why another player is asked.</summary>
@@ -48,7 +51,7 @@ public static class DropDialogModel
         [
             new(DropAnswerKind.Wait, $"Wait for {name}", "Stay paused until they come back, or until the answer changes. Anyone can leave and resume from the host's save.", true, null),
             new(DropAnswerKind.StandingOrders, "Run standing orders", standing, true, null),
-            new(DropAnswerKind.StandIn, "Hand the seat to an AI commander", input.StandInAvailable ? (input.StandInDescription is { Length: > 0 } text ? text + $". {name} takes it back on rejoin." : $"{name} takes it back on rejoin.") : "The stand-in commander plays the seat until the player returns.", input.StandInAvailable, input.StandInAvailable ? null : NoStandInTip),
+            new(DropAnswerKind.StandIn, "Hand the seat to an AI commander", input.StandInAvailable ? (input.StandInDescription is { Length: > 0 } text ? text + $". {name} takes it back on rejoin." : $"{name} takes it back on rejoin.") : NoStandInBody, input.StandInAvailable, input.StandInAvailable ? null : NoStandInTip),
         ];
         return new DropDialogView($"{name} dropped out", body, options, input.Asker == DropAsker.Control ? OthersSee(name) : null, input.Asker == DropAsker.OtherAfterWait ? OtherReason : null);
     }
