@@ -8,7 +8,7 @@ namespace AgentWars.Core.Storage.Tables;
 /// <para>Purpose: Stores <c>consult_basis</c>, JSON that holds the open turn, the facts of the last turn for each seat that a model led, and the sides that the open battle's next beat leaves alone. A file without the key loads as before and asks every led side.</para>
 /// <para>When to use: In <see cref="ConfigGroups.All"/>.</para>
 /// <para>Expected outcome: <see cref="MatchState.ConsultBasis"/> comes back unchanged. An empty basis writes no key.</para>
-/// <para>Exceptions: <see cref="MatchStorageException"/> for unreadable JSON or an ID that is not one.</para>
+/// <para>Exceptions: <see cref="MatchStorageException"/> for unreadable JSON, an ID that is not one, or a missing list.</para>
 /// </remarks>
 internal sealed class ConsultBasisConfig : IConfigGroup
 {
@@ -36,6 +36,20 @@ internal sealed class ConsultBasisConfig : IConfigGroup
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(state);
-        return values.TryGetValue(Key, out string? json) ? state with { ConsultBasis = StoredJson.Read<ConsultBasis>(json) } : state;
+        return values.TryGetValue(Key, out string? json) ? state with { ConsultBasis = StoredJson.ReadWhole<ConsultBasis>(json, IsWhole) } : state;
     }
+
+    /// <summary>Says whether the basis holds every list, with each seat once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A damaged value is refused when the file is read, and not in the middle of the load.</para>
+    /// <para>When to use: By <see cref="Read"/>.</para>
+    /// <para>Expected outcome: True for every value that <see cref="Write"/> writes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="basis">The basis.</param>
+    private static bool IsWhole(ConsultBasis basis) =>
+        !basis.Seats.IsDefault && !basis.Removed.IsDefault && !basis.Destroyed.IsDefault
+        && basis.Seats.All(entry => entry is not null && !entry.Combatants.IsDefault && !entry.RemovedOwn.IsDefault)
+        && basis.Seats.DistinctBy(entry => entry.Seat).Count() == basis.Seats.Length
+        && (basis.Battle is not { } skips || (skips.Battle is not null && !skips.Skipped.IsDefault));
 }

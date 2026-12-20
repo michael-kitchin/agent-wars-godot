@@ -8,7 +8,7 @@ namespace AgentWars.Core.Storage.Tables;
 /// <para>Purpose: Stores <c>turn_plans</c>, JSON that holds the open turn and, for each seat whose plan the written state already holds, its orders. The key exists only for such a turn, so a file without it is complete and loads as before.</para>
 /// <para>When to use: In <see cref="ConfigGroups.All"/>.</para>
 /// <para>Expected outcome: <see cref="MatchState.TurnPlans"/> comes back unchanged. A missing key reads as null.</para>
-/// <para>Exceptions: <see cref="MatchStorageException"/> for unreadable JSON or an ID that is not one.</para>
+/// <para>Exceptions: <see cref="MatchStorageException"/> for unreadable JSON, an ID that is not one, or a missing list.</para>
 /// </remarks>
 internal sealed class TurnPlansConfig : IConfigGroup
 {
@@ -36,6 +36,17 @@ internal sealed class TurnPlansConfig : IConfigGroup
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(state);
-        return values.TryGetValue(Key, out string? json) ? state with { TurnPlans = StoredJson.Read<TurnPlans>(json) } : state;
+        return values.TryGetValue(Key, out string? json) ? state with { TurnPlans = StoredJson.ReadWhole<TurnPlans>(json, IsWhole) } : state;
     }
+
+    /// <summary>Says whether the plans hold their list, with each seat once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A damaged value is refused when the file is read, and not in the middle of the load.</para>
+    /// <para>When to use: By <see cref="Read"/>.</para>
+    /// <para>Expected outcome: True for every value that <see cref="Write"/> writes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="plans">The plans.</param>
+    private static bool IsWhole(TurnPlans plans) =>
+        !plans.Seats.IsDefault && plans.Seats.All(entry => entry is not null) && plans.Seats.DistinctBy(entry => entry.Seat).Count() == plans.Seats.Length;
 }

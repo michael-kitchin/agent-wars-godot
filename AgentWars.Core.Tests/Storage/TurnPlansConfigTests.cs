@@ -5,6 +5,7 @@ using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage;
 using AgentWars.Core.Storage.Tables;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Units;
@@ -78,5 +79,27 @@ public sealed class TurnPlansConfigTests
         Assert.Equal("turn_plans", pair.Key);
         Assert.Null(StoredStates.RoundTrip(map, state).TurnPlans);
         Assert.Empty(StoredStates.RoundTrip(map, state with { TurnPlans = new TurnPlans(state.TurnNumber, []) }).TurnPlans!.Seats);
+    }
+
+    /// <summary>A value with a missing, empty or repeated part is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file that was changed outside the game must be refused as damaged, like any other bad value, and must not stop the load with another error.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: A <see cref="MatchStorageException"/> for each text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="json">The damaged value.</param>
+    [Theory]
+    [InlineData("""{""")]
+    [InlineData("""null""")]
+    [InlineData("""{}""")]
+    [InlineData("""{"turn":1}""")]
+    [InlineData("""{"turn":1,"seats":[null]}""")]
+    [InlineData("""{"turn":1,"seats":[{"seat":1},{"seat":1}]}""")]
+    public void ADamagedValueIsRefused(string json)
+    {
+        GameMap map = StoredStates.Map("caribbean");
+        var values = new Dictionary<string, string> { ["turn_plans"] = json };
+        Assert.Throws<MatchStorageException>(() => new TurnPlansConfig().Read(values, map, StoredStates.TwoSeats()));
     }
 }

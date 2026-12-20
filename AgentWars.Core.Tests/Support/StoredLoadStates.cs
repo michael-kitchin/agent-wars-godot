@@ -108,6 +108,12 @@ public static class StoredLoadStates
                 AirDrops = [new AgentWars.Core.Orders.AirDropOrder(units[1].Id, land[0])],
                 MissileLaunches = [new AgentWars.Core.Orders.MissileLaunch(units[0].Id, land[1])],
             })]),
+            ConsultBasis = new ConsultBasis(
+                seated.TurnNumber,
+                [new SeatConsultFacts(new SeatId(1), [units[0].Id, units[1].Id], [units[1].Id], true, true)],
+                [units[1].Id],
+                [],
+                new BattleSkips(open.Value, 1, [new SeatId(1), new SeatId(2)])),
             Battle = battle with
             {
                 DestroyedParents =

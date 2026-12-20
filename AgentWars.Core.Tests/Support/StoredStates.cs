@@ -7,6 +7,7 @@ using AgentWars.Core.Relations;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Losses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Orders;
@@ -144,6 +145,7 @@ public static class StoredStates
             Units = [.. units],
             TurnNumber = 12,
             Phase = MatchPhase.Resolving,
+            ConsultBasis = new ConsultBasis(12, [new SeatConsultFacts(new SeatId(3), [], [], true, true)], [units[0].Id, units[1].Id], [], null),
             Diplomacy = MatchDiplomacy.Empty with { LimitNotes = [new AgreementLimitNote(new SeatId(3), 10, [new NotRecordedAgreement(NotRecordedCause.OverLimit, AgreementKind.CeasefireInPlace, new SeatId(5), 2)])] },
             Control = state.Control.SetItem(land[0], Owner.Neutral).SetItem(land[1], Owner.Of(new SeatId(2))).Remove(land[2]),
             Production = state.Production
@@ -340,6 +342,12 @@ public static class StoredStates
                 AirDrops = [new AgentWars.Core.Orders.AirDropOrder(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5), HexCell.Parse("831f9dfffffffff")), new AgentWars.Core.Orders.AirDropOrder(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), HexCell.Parse("8329a2fffffffff"))],
                 MissileLaunches = [new AgentWars.Core.Orders.MissileLaunch(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Air, 5), HexCell.Parse("8329a2fffffffff")), new AgentWars.Core.Orders.MissileLaunch(new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3), HexCell.Parse("831f9dfffffffff"))],
             }), new SeatTurnPlan(new SeatId(3), true, false, null)]),
+        ConsultBasis = new ConsultBasis(
+            31,
+            [new SeatConsultFacts(new SeatId(2), [new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Armor, 3)], [], true, false), new SeatConsultFacts(new SeatId(3), [], [new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Air, 6)], false, true)],
+            [new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Air, 6)],
+            [new InfrastructureEvent(HexCell.Parse("831f9dfffffffff"), StrikeTarget.Airport, 2, 1), new InfrastructureEvent(HexCell.Parse("8329a2fffffffff"), StrikeTarget.Urban, 4, 3)],
+            new BattleSkips("tb-831f9dfffffffff-31-1", 3, [new SeatId(2)])),
         SightCueMemory = ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>>.Empty.Add(new SeatId(2), [new UnitId(new SideCode(SeatKind.Ai, 1), UnitType.Infantry, 1), new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Armor, 2)]).Add(new SeatId(5), []),
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),

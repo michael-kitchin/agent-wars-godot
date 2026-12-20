@@ -55,6 +55,23 @@ internal static class StoredJson
         }
     }
 
+    /// <summary>Reads JSON and refuses a value with a missing part.</summary>
+    /// <remarks>
+    /// <para>Purpose: A list that the JSON leaves out would come back as an unset array, which fails later and far from the file.</para>
+    /// <para>When to use: For a value with lists that the rest of the load reads.</para>
+    /// <para>Expected outcome: The value, or the refusal of a damaged file.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for unreadable JSON or a missing part.</para>
+    /// </remarks>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="json">The JSON.</param>
+    /// <param name="isWhole">Says whether every part is there.</param>
+    public static T ReadWhole<T>(string json, Func<T, bool> isWhole)
+    {
+        ArgumentNullException.ThrowIfNull(isWhole);
+        T value = Read<T>(json);
+        return isWhole(value) ? value : throw new MatchStorageException($"The match file holds a {typeof(T).Name} value with a missing or repeated part.");
+    }
+
     /// <summary>Builds the options.</summary>
     /// <remarks>
     /// <para>Purpose: Adds the ID converters of the views and the stored enum converter.</para>
