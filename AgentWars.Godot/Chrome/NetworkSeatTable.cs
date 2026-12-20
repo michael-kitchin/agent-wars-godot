@@ -221,6 +221,7 @@ internal sealed class NetworkSeatTable
         _wait.VerticalAlignment = VerticalAlignment.Center;
         _wait.AddThemeFontSizeOverride("font_size", 14);
         bottom.AddChild(_wait);
+        _start.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _start.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         bottom.AddChild(_start);
         body.AddChild(bottom);

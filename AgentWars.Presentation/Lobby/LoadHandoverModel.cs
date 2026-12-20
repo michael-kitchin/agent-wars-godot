@@ -107,14 +107,14 @@ public static class LoadHandoverModel
             .. live.Select(seat =>
             {
                 bool human = seat.Kind == SeatKind.Human;
-                string was = string.IsNullOrWhiteSpace(seat.Nickname) ? string.Empty : $" (was {seat.Nickname})";
+                string? name = string.IsNullOrWhiteSpace(seat.Nickname) ? null : seat.Nickname;
                 ImmutableArray<LoadSeatChoice> choices = human
                     ? [LoadSeatChoice.Me, LoadSeatChoice.OpenHuman, LoadSeatChoice.Ai]
                     : seat.WasHuman
                         ? [LoadSeatChoice.Ai, LoadSeatChoice.Me, LoadSeatChoice.OpenHuman]
                         : [LoadSeatChoice.Ai];
                 LoadSeatChoice first = !human ? LoadSeatChoice.Ai : seat.Id.Number == firstHuman ? LoadSeatChoice.Me : LoadSeatChoice.OpenHuman;
-                return new LoadDialogRow(seat.Id.Number, string.Create(CultureInfo.InvariantCulture, $"Seat {seat.Id.Number}{was}"), choices, first);
+                return new LoadDialogRow(seat.Id.Number, SeatName(seat, name), choices, first);
             }),
         ];
     }
@@ -191,4 +191,16 @@ public static class LoadHandoverModel
     /// </remarks>
     /// <param name="rows">The rows.</param>
     public static ImmutableArray<LoadSeatChoice> Defaults(ImmutableArray<LoadDialogRow> rows) => [.. rows.Select(row => row.Default)];
+
+    /// <summary>Words a seat for its row, after its colored number badge.</summary>
+    private static string SeatName(MatchFileSeat seat, string? nickname)
+    {
+        bool human = seat.Kind == SeatKind.Human;
+        if (nickname is null)
+        {
+            return human ? "Human seat" : "AI commander";
+        }
+
+        return human ? nickname : seat.WasHuman ? $"{nickname} (AI now)" : $"{nickname} (AI)";
+    }
 }

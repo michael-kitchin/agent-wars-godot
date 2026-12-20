@@ -43,11 +43,11 @@ public static class LobbyWaiting
         };
     }
 
-    /// <summary>The sentences of every reason.</summary>
+    /// <summary>The sentences of every reason, each kind said once.</summary>
     /// <remarks>
-    /// <para>Purpose: Words the whole footer.</para>
+    /// <para>Purpose: Words the whole footer. Empty seats, players who still pick a home and players who are away are each one sentence that names all of them, so the footer does not repeat itself for each seat.</para>
     /// <para>When to use: By the lobby screen.</para>
-    /// <para>Expected outcome: One sentence for each reason, in order. An empty list when nothing holds the start back.</para>
+    /// <para>Expected outcome: One sentence for each kind of reason, in the order of the first reason of each kind. An empty list when nothing holds the start back. A kind with one reason reads as <see cref="Sentence"/> does.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="reasons">The reasons.</param>
@@ -55,8 +55,38 @@ public static class LobbyWaiting
     public static ImmutableArray<string> Describe(IEnumerable<LobbyWaitInput> reasons, bool dedicated)
     {
         ArgumentNullException.ThrowIfNull(reasons);
-        return [.. reasons.Select(reason => Sentence(reason, dedicated))];
+        ImmutableArray<string>.Builder lines = ImmutableArray.CreateBuilder<string>();
+        foreach (IGrouping<WaitingKind, LobbyWaitInput> group in reasons.GroupBy(reason => reason.Kind))
+        {
+            LobbyWaitInput[] members = [.. group];
+            lines.Add(members.Length == 1 ? Sentence(members[0], dedicated) : Group(group.Key, members, dedicated));
+        }
+
+        return lines.ToImmutable();
     }
+
+    private static string Group(WaitingKind kind, LobbyWaitInput[] members, bool dedicated)
+    {
+        string names = Listed([.. members.Select(reason => string.IsNullOrWhiteSpace(reason.Name) ? "a player" : reason.Name)]);
+        switch (kind)
+        {
+            case WaitingKind.NeedsHome:
+                return $"Waiting for {names} to pick a home region";
+            case WaitingKind.PlayerAway:
+                return $"Waiting for {names} to come back, or for their seats to be released";
+            case WaitingKind.SeatEmpty:
+                string seats = Listed([.. members.Select(reason => reason.Seat.ToString(CultureInfo.InvariantCulture))]);
+                return dedicated
+                    ? $"Seats {seats} have no player and will be left out"
+                    : $"Seats {seats} have no player. Close them or give them to an AI commander";
+            default:
+                return Sentence(members[0], dedicated);
+        }
+    }
+
+    /// <summary>Joins items as "a, b and c".</summary>
+    private static string Listed(string[] items) =>
+        items.Length == 1 ? items[0] : string.Join(", ", items[..^1]) + " and " + items[^1];
 
     /// <summary>The question that a start with empty seats asks.</summary>
     /// <remarks>

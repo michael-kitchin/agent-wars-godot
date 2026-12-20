@@ -54,6 +54,9 @@ internal sealed partial class JoinFlow : Node
     /// <summary>Whether the map of the match is loading.</summary>
     private bool _starting;
 
+    /// <summary>Opens the lobby of a match that this player hosts.</summary>
+    private HostedLobbyOpener _opener = null!;
+
     /// <summary>The join screen.</summary>
     public required JoinScreen Join { get; init; }
 
@@ -140,6 +143,29 @@ internal sealed partial class JoinFlow : Node
     {
         Join.Warning = ConnectionWarning.Text;
         _lobby = new JoinedLobby(Lobby, Preview, Maps);
+        _opener = new HostedLobbyOpener
+        {
+            Name = "HostedLobbyOpener",
+            Stage = _hosting,
+            Screen = Lobby,
+            Joined = _lobby,
+            Commanders = Commanders,
+            Settings = Settings,
+            Packs = () => Packs,
+            Options = Options,
+            Maps = () => Maps(),
+            ThisComputerOnly = () => ThisComputerOnly,
+            FlowIsIdle = () => _session is null && _connecting is null,
+            Session = () => _session as HostingMatchSession,
+            ResetFlow = () =>
+            {
+                CloseSession();
+                DropConnection();
+                _lobby.Reset();
+            },
+            NameChosen = name => _name = name,
+        };
+        AddChild(_opener);
         Join.JoinRequested += request => Begin(request, null);
         Join.RecentChosen += ChooseRecent;
         Join.RecentRemoved += index =>
@@ -206,6 +232,30 @@ internal sealed partial class JoinFlow : Node
         string? password = System.Environment.GetEnvironmentVariable(NetworkLaunchOptions.PasswordVariable);
         RejoinToken? token = Recent.Entries.FirstOrDefault(game => game.Port == address.Port && string.Equals(game.Host, address.Host, StringComparison.OrdinalIgnoreCase))?.ToToken();
         Begin(new JoinRequest(name, text, password ?? string.Empty), token);
+    }
+
+    /// <summary>Opens a lobby that this player hosts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Host multiplayer on the title screen, <c>host=on</c> and <c>host=on</c> with <c>load=</c> end here.</para>
+    /// <para>When to use: By the title screen's router and the game client.</para>
+    /// <para>Expected outcome: The opener starts the hosted game on a worker.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HostedLobbyOpener Hosting => _opener;
+
+    /// <summary>Takes the hosted game that a worker started.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seats the host player at the seat that the lobby was opened for, under their own name.</para>
+    /// <para>When to use: When the start's poll reports a result.</para>
+    /// <para>Expected outcome: The session is the hosted one, and the lobby shows when its first state arrives.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="session">The hosted session.</param>
+    private void FinishHosting(HostingMatchSession session)
+    {
+        _session = session;
+        _starting = false;
+        HostedLobbyOpener.SeatHost(session, _hosting.HostSeat, _name);
     }
 
     /// <summary>Leaves the match or the lobby and goes back to the title screen.</summary>

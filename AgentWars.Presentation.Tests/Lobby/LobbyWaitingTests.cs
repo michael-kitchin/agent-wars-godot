@@ -49,6 +49,21 @@ public sealed class LobbyWaitingTests
         Assert.Empty(LobbyWaiting.Describe([], false));
     }
 
+    /// <summary>Several empty seats, several players picking a home and several away are each said once.</summary>
+    [Fact]
+    public void SeveralOfAKindAreSaidOnce()
+    {
+        LobbyWaitInput[] empties = [new(WaitingKind.SeatEmpty, 2, null), new(WaitingKind.SeatEmpty, 4, null), new(WaitingKind.SeatEmpty, 5, null), new(WaitingKind.SeatEmpty, 6, null)];
+        LobbyWaitInput[] homes = [new(WaitingKind.NeedsHome, 1, "Ann"), new(WaitingKind.NeedsHome, 3, "Bob")];
+        LobbyWaitInput[] away = [new(WaitingKind.PlayerAway, 1, "Ann"), new(WaitingKind.PlayerAway, 2, "Bob"), new(WaitingKind.PlayerAway, 3, "Cy")];
+
+        Assert.Equal(["Seats 2, 4, 5 and 6 have no player. Close them or give them to an AI commander"], LobbyWaiting.Describe(empties, false));
+        Assert.Equal(["Seats 2, 4, 5 and 6 have no player and will be left out"], LobbyWaiting.Describe(empties, true));
+        Assert.Equal(["Waiting for Ann and Bob to pick a home region"], LobbyWaiting.Describe(homes, false));
+        Assert.Equal(["Waiting for Ann, Bob and Cy to come back, or for their seats to be released"], LobbyWaiting.Describe(away, false));
+        Assert.Equal(2, LobbyWaiting.Describe([.. homes, .. empties], false).Length);
+    }
+
     /// <summary>The question names one empty seat or several.</summary>
     [Fact]
     public void TheQuestionNamesTheEmptySeats()

@@ -40,7 +40,7 @@ internal sealed class TitleRouter(TitleScreen title, LobbyScreen lobby, Settings
                 join.Open();
                 break;
             case TitleAction.HostMultiplayer:
-                title.Visible = !join.OpenHosted();
+                title.Visible = !join.Hosting.OpenHosted();
                 break;
             case TitleAction.WatchRecording:
                 lobby.PickRecording();

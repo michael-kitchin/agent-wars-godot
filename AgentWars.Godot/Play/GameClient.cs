@@ -304,13 +304,13 @@ public sealed partial class GameClient : Node
 
         if (_options.Network.Host && _options.Load is null)
         {
-            _title.Visible = !_join.OpenHosted();
+            _title.Visible = !_join.Hosting.OpenHosted();
             return;
         }
 
         if (_options.Network.Host && _options.Load is { } saved)
         {
-            _title.Visible = !_join.OpenHostedLoad(saved, [.. _options.AiSeats], [.. _options.HumanSeats]);
+            _title.Visible = !_join.Hosting.OpenHostedLoad(saved, [.. _options.AiSeats], [.. _options.HumanSeats]);
             return;
         }
 

@@ -96,6 +96,9 @@ internal sealed partial class LoadSavedDialog : ModalDialog
             int row = index;
             var line = new HBoxContainer();
             line.AddThemeConstantOverride("separation", 16);
+            var badge = new SeatBadge();
+            badge.Show(rows[row].Seat);
+            line.AddChild(badge);
             line.AddChild(new Label { Text = rows[row].Label, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(220f, 0f) });
             var picker = new OptionButton { Name = $"LoadSeat{rows[row].Seat}", CustomMinimumSize = new Vector2(170f, 32f) };
             foreach (LoadSeatChoice choice in rows[row].Choices)

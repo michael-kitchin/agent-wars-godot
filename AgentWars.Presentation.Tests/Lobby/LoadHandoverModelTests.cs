@@ -38,7 +38,7 @@ public sealed class LoadHandoverModelTests
         Assert.Equal([LoadSeatChoice.Me, LoadSeatChoice.OpenHuman, LoadSeatChoice.Ai, LoadSeatChoice.Ai], rows.Select(row => row.Default));
         Assert.Equal([LoadSeatChoice.Ai], rows[2].Choices);
         Assert.Equal(3, rows[3].Choices.Length);
-        Assert.Contains("was Corsair", rows[0].Label, StringComparison.Ordinal);
+        Assert.Contains("Corsair", rows[0].Label, StringComparison.Ordinal);
     }
 
     /// <summary>The defaults change nothing in the file.</summary>
