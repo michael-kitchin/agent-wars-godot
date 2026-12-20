@@ -53,7 +53,9 @@ internal static class MatchBuilder
     private static async Task<BuiltMatch> BuildNewAsync(HostedMatchPlan plan, LobbyStart start, MatchParts parts, CancellationToken cancellationToken)
     {
         GameMap map = await Task.Run(() => plan.LoadMap(start.MapId), cancellationToken).ConfigureAwait(false);
-        ImmutableArray<SeatRequest> requests = [.. start.Seats.Select(seat => new SeatRequest(seat.Kind == LobbySeatKind.Human ? SeatKind.Human : SeatKind.Ai, seat.HomeId, seat.Kind == LobbySeatKind.Ai ? plan.DoctrineFor?.Invoke(seat.Original) ?? DoctrineChoice.Balanced : DoctrineChoice.Balanced, Nickname: seat.Kind == LobbySeatKind.Human ? seat.Name : Nicknames.ForAiSeat(seat.CommanderName, string.Empty)))];
+        // A seat with no home takes one that no player picked, whatever its place in the order.
+        ImmutableArray<string?> homes = HomeAssignment.Fill(map, [.. start.Seats.Select(seat => seat.HomeId)]);
+        ImmutableArray<SeatRequest> requests = [.. start.Seats.Select((seat, index) => new SeatRequest(seat.Kind == LobbySeatKind.Human ? SeatKind.Human : SeatKind.Ai, homes[index],seat.Kind == LobbySeatKind.Ai ? plan.DoctrineFor?.Invoke(seat.Original) ?? DoctrineChoice.Balanced : DoctrineChoice.Balanced, Nickname: seat.Kind == LobbySeatKind.Human ? seat.Name : Nicknames.ForAiSeat(seat.CommanderName, string.Empty)))];
         SeatList seats = SeatList.Create(requests.Select(request => request.Kind));
         MatchSettings chosen = start.Settings.Setup?.Apply(plan.Settings) ?? plan.Settings;
         MatchSettings settings = chosen with

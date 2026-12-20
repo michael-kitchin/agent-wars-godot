@@ -139,6 +139,35 @@ public sealed class HostedGameTests(MapFixture maps) : IClassFixture<MapFixture>
         await run.Running.WaitAsync(rig.Token);
     }
 
+    /// <summary>An AI seat ahead of a player never takes the home that the player picked.</summary>
+    /// <remarks>
+    /// <para>Purpose: The opening gives an unpicked seat the first free home among the seats before it, so an AI seat in the middle took the second home of the map and the start failed for the player who had picked it.</para>
+    /// <para>When to use: Run it after a change to how a lobby's seats become a match.</para>
+    /// <para>Expected outcome: The match starts, the player holds the home they picked and the AI side holds another.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AnAiSeatAheadOfAPlayerLeavesThePlayersHomeAlone()
+    {
+        await using var rig = new HostedGameRig(maps.Map);
+        rig.Game.BeginLobby(rig.Lobby("HAH"));
+        await rig.OpenAsync();
+        TestClient host = await rig.LocalAsync();
+        TestClient guest = await rig.JoinAsync("Guest");
+        await rig.SitAsync(host, 1);
+        string wanted = rig.Summary.Homes[1].Id;
+        await guest.SendAsync(new LobbyTakeSeatRequest(3));
+        await guest.SendAsync(new LobbyHomeRequest(3, wanted));
+        await HostedGameRig.CanStartAsync(host);
+        await host.SendAsync(new LobbyStartRequest(false));
+
+        HostedRun? run = await rig.Game.StartMatchAsync(rig.Token);
+
+        Assert.NotNull(run);
+        await Task.WhenAll(host.PlayToEndAsync(), guest.PlayToEndAsync());
+        await run.Running.WaitAsync(rig.Token);
+    }
+
     /// <summary>A player who signs in while the match is being built waits for it and lands in it.</summary>
     /// <remarks>
     /// <para>Purpose: A sign-in that finishes during the change must not reach the lobby that is closing, nor be lost.</para>
