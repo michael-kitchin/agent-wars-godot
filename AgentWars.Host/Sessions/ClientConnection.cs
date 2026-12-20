@@ -496,7 +496,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
         {
             // Any failure here concerns this client only, and the drop below must still be posted.
             // Only the kind is logged, because the text of a connection's exception can quote its address or the input.
-            GameLog.Error("Stopped reading from a client ({0})", exception.GetType().Name);
+            PeerLoss.Log("Stopped reading from a client", exception);
         }
 
         await _route.PostAsync(this, new ClientDropped(this)).ConfigureAwait(false);
@@ -585,7 +585,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
         catch (Exception exception)
         {
             // Any failure here concerns this client only. Cancelling ends the reader, which posts the drop.
-            GameLog.Error("Stopped writing to a client ({0})", exception.GetType().Name);
+            PeerLoss.Log("Stopped writing to a client", exception);
             await _stop.CancelAsync().ConfigureAwait(false);
         }
     }
