@@ -24,6 +24,9 @@ public enum BannerKind
     /// <summary>The host is deciding what to do about a dropped player.</summary>
     HostDeciding,
 
+    /// <summary>The match waits for this client to answer for a dropped player.</summary>
+    AnswerNeeded,
+
     /// <summary>A player lost connection and their side plays standing orders.</summary>
     PlayerDropped,
 

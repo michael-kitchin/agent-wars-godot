@@ -18,7 +18,7 @@ One button across the width of the footer, 46 px high, under the commander statu
 
 | State | Label | Second line | Pressed means |
 |---|---|---|---|
-| Ready | A check mark and "Ready" | "{ready} of {humans} ready" when the match has more than one human, otherwise none | Send the drafts and mark this seat ready |
+| Ready | A check mark and "Ready" | "{ready} of {humans} ready" under the word, in smaller muted type, when more than one person is present in the match, otherwise none. The check, the word and the line are centered on each other, and the button is 46 px high | Send the drafts and mark this seat ready |
 | A commander is planning | "AI: {mm:ss} (x{n})" with no check mark, where mm:ss is the longest current wait, with two digits for the minutes as in the reference, and n counts the commanders still planning | none | Nothing. The button is disabled |
 | Un-ready | "Un-ready" | "Waiting on {n}", where n counts every seat still in the match that isn't ready, or "AI: {mm:ss} (x{n})" when only AI seats are left | Take Ready back. The drafts stay |
 | Resolving and Playback | A check mark and "Ready" | none | Nothing. The button is disabled |

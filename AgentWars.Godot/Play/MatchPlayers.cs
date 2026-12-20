@@ -7,6 +7,7 @@ using AgentWars.Godot.Net;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Lobby;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Players;
 using Godot;
 
@@ -57,6 +58,9 @@ internal sealed partial class MatchPlayers : Node
     /// <summary>The action that the confirmation is for.</summary>
     private Action? _pending;
 
+    /// <summary>Whether each seat's person is here, away or never came, from the newest players message.</summary>
+    private ImmutableDictionary<int, SeatPresence> _presence = ImmutableDictionary<int, SeatPresence>.Empty;
+
     /// <summary>Whether the feed changed since the last draw.</summary>
     private bool _dirty = true;
 
@@ -81,6 +85,7 @@ internal sealed partial class MatchPlayers : Node
         chrome.AddChild(_confirm);
         chrome.AddChild(_drop);
         chrome.AddChild(_doorDialog);
+        chrome.Presence = seat => _presence.GetValueOrDefault(seat.Number, SeatPresence.Present);
         chrome.Console.UsePlayers();
         PlayersTab tab = chrome.Console.Players;
         tab.WaitToggled += (seat, wait) => Send(client => client.Controls.WaitForPlayerAsync(new SeatId(seat), wait));
@@ -120,6 +125,39 @@ internal sealed partial class MatchPlayers : Node
     /// </remarks>
     public LeaveKind Leave => PlayersFeedModel.LeaveOf(_feed);
 
+    /// <summary>What the console shows now, which the banner strip reads for who dropped and whom the match waits for.</summary>
+    /// <remarks>
+    /// <para>Purpose: One feed serves the tab and the banners.</para>
+    /// <para>When to use: Each frame, by the banner strip.</para>
+    /// <para>Expected outcome: The newest feed. The reference changes when a message changes it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PlayersFeed Feed => _feed;
+
+    /// <summary>Asks the host to stop waiting for every player that the match waits for.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Stop waiting button of the banner does what the Players tab's switch does for each waited seat.</para>
+    /// <para>When to use: When the banner's button is pressed. The host decides whether this client may.</para>
+    /// <para>Expected outcome: One request for each seat that the pause names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void StopWaiting()
+    {
+        foreach (int seat in _feed.Pause.Seats)
+        {
+            Send(client => client.Controls.WaitForPlayerAsync(new SeatId(seat), false));
+        }
+    }
+
+    /// <summary>Opens the question about a dropped player again.</summary>
+    /// <remarks>
+    /// <para>Purpose: The banner's Answer button does what the row's Answer button does.</para>
+    /// <para>When to use: When the banner's button is pressed.</para>
+    /// <para>Expected outcome: The drop dialog opens if a question is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ReopenQuestion() => _drop.Reopen();
+
     /// <summary>Takes the updates that this feed is made of.</summary>
     /// <remarks>
     /// <para>Purpose: Players, pause and commander status messages change the tab.</para>
@@ -138,6 +176,8 @@ internal sealed partial class MatchPlayers : Node
                     Humans = PlayersAdapter.Humans(changed.Players),
                     Context = _feed.Context with { YouControl = changed.Players.YouControl, Dedicated = changed.Players.Dedicated },
                 };
+                _presence = PlayersAdapter.Presences(changed.Players);
+                _chrome.RefreshSeats();
                 break;
             case PauseChanged paused:
                 _feed = _feed with { Pause = PlayersAdapter.Pause(paused.Pause) };

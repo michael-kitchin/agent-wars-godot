@@ -118,6 +118,17 @@ internal abstract class SeatRequestSession : IMatchSession
     /// <inheritdoc />
     public void Ready(int turnNumber, OrderSet orders) => Act(client => client.ReadyAsync(turnNumber, orders));
 
+    /// <summary>Sends the drafts because the host asked for them when the turn clock ran out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The answer to a send-now message, which takes the same orders as Ready and is not the player's own press.</para>
+    /// <para>When to use: Only after <see cref="SendNowArrived"/> for a turn.</para>
+    /// <para>Expected outcome: The request goes out in line with the player's earlier edits. The host keeps the legal orders and says what it dropped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn that was asked for.</param>
+    /// <param name="orders">The draft orders.</param>
+    public void TimedReady(int turnNumber, OrderSet orders) => Line(client => client.TimedReadyAsync(turnNumber, orders));
+
     /// <inheritdoc />
     public void Unready(int turnNumber) => Act(client => client.UnreadyAsync(turnNumber));
 

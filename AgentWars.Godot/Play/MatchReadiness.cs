@@ -24,8 +24,9 @@ internal static class MatchReadiness
     /// </remarks>
     /// <param name="seats">The public status of every seat.</param>
     /// <param name="view">The view on screen.</param>
-    public static ImmutableArray<SeatReadiness> Of(ImmutableArray<SeatStatus> seats, MatchView view) =>
-        [.. seats.Select(status => new SeatReadiness(status.Seat, status.Kind, status.Phase == SeatPhase.Ready, view.Seats.Any(summary => summary.Id == status.Seat && summary.Knockout is not null)))];
+    /// <param name="presence">Whether each seat's person is here, away or never came. Solo play passes nothing, and every seat is here.</param>
+    public static ImmutableArray<SeatReadiness> Of(ImmutableArray<SeatStatus> seats, MatchView view, Func<SeatId, SeatPresence>? presence = null) =>
+        [.. seats.Select(status => new SeatReadiness(status.Seat, status.Kind, status.Phase == SeatPhase.Ready, view.Seats.Any(summary => summary.Id == status.Seat && summary.Knockout is not null)) { IsStandIn = status.IsStandIn, Presence = presence?.Invoke(status.Seat) ?? SeatPresence.Present })];
 
     /// <summary>Works out the state of the Ready button.</summary>
     /// <remarks>

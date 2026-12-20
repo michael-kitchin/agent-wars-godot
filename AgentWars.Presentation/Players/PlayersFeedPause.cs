@@ -14,4 +14,23 @@ namespace AgentWars.Presentation.Players;
 /// <param name="Seats">The seats that the match waits for.</param>
 /// <param name="QuestionOpen">Whether somebody has yet to answer for a seat.</param>
 /// <param name="CanAnswer">Whether this client may answer now.</param>
-public sealed record PlayersFeedPause(bool Paused, ImmutableArray<int> Seats, bool QuestionOpen, bool CanAnswer);
+public sealed record PlayersFeedPause(bool Paused, ImmutableArray<int> Seats, bool QuestionOpen, bool CanAnswer)
+{
+    /// <summary>Why the match is paused.</summary>
+    /// <remarks>
+    /// <para>Purpose: A wait for players and a pause with nobody connected read differently.</para>
+    /// <para>When to use: Set by the adapter from the pause message.</para>
+    /// <para>Expected outcome: None until the host sends a pause.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PauseCauseInput Cause { get; init; }
+
+    /// <summary>Whether this is the first client back to a match that was paused with nobody in it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one-time notice that the match was paused.</para>
+    /// <para>When to use: Set by the adapter from the pause message.</para>
+    /// <para>Expected outcome: False for every other message.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ResumedAfterEmpty { get; init; }
+}

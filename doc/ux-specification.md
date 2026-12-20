@@ -151,6 +151,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | New game dialog ([new-game-dialog.md](ux/new-game-dialog.md)) | The reference's setup panel over the map preview. Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
 | Join screen ([join-screen.md](ux/join-screen.md)) | Its own screen after Join multiplayer: name, address, password, the connection warning and the recent games. The new-game screen's panel look decides, because the reference has no such screen | The whole screen. The password comes from the field or the environment, and never from the command line |
+| Match banners ([match-banners.md](ux/match-banners.md)) | The strip at the top of the map and the clock pill | Built, except the battle banner |
 | Players tab ([players-tab.md](ux/players-tab.md)) | The console tab of a match between computers | Built, with the user's decisions: costs show to everyone and the button is Remove player |
 | Multiplayer lobby ([network-lobby.md](ux/network-lobby.md)) | Its own screen over the preview of the host's map: seat rows, read-only options, chat and Start for the player in control | A guest's view is built. The host's view comes with Host multiplayer |
 | Save and load (`save-and-load.md`) | Native file dialogs | Load opens the lobby with each human seat vacant; the host maps old seats to people or AI. The host's part is built ([save-files.md](save-files.md)), and the screens come with G4.3 |
@@ -305,6 +306,8 @@ A non-blocking strip at the top of the map, for events that concern the whole ma
 - Another player is fighting a battle, with Watch.
 
 Banners stay until their condition ends. They don't take focus and don't go to the Reports tab, except the disconnect notice.
+
+As built ([ux/match-banners.md](ux/match-banners.md)): the strip sits beside the minimap, a connection that ends for good has its own words and a Leave match button for each of eight causes, a question that waits for this player's answer has an Answer… button, and the turn clock has a pill in the top bar as well as the banner of its last 15 seconds. The battle banner comes with watching a battle.
 
 ### Watching a Battle
 

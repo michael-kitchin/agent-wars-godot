@@ -56,10 +56,11 @@ public sealed class MatchBannersTests
     [Fact]
     public void AGoodbyeShowsItsReasonWithLeave()
     {
-        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Ended, 0, 10, "The host left the game."), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], null, null)));
+        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Ended, 0, 10, ConnectionEndCause.HostLeft), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], null, null)));
         Assert.Equal(BannerKind.Ended, banner.Kind);
-        Assert.Equal("The host left the game.", banner.Text);
-        Assert.Equal("Leave", banner.ActionLabel);
+        Assert.Equal("The host left the game.", banner.Title);
+        Assert.Equal("Leave match", banner.ActionLabel);
+        Assert.Equal(BannerAction.LeaveMatch, banner.Action);
     }
 
     /// <summary>A dropped player is named, with standing orders, and filed in Reports.</summary>
@@ -106,6 +107,17 @@ public sealed class MatchBannersTests
     /// <para>Expected outcome: The assertions hold.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    [Fact]
+    public void AnOpenQuestionAsksThePlayerInControlToAnswerAndIsNotCalledWaiting()
+    {
+        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard"], true, true, false);
+        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, ["Halyard"], null, null)));
+        Assert.Equal(BannerKind.AnswerNeeded, banner.Kind);
+        Assert.Equal("Halyard dropped out.", banner.Title);
+        Assert.Equal(BannerAction.Answer, banner.Action);
+        Assert.Equal("Answer\u2026", banner.ActionLabel);
+    }
+
     [Fact]
     public void PlayersWithoutControlReadThatTheHostIsDeciding()
     {

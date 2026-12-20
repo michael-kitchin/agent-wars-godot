@@ -60,6 +60,15 @@ internal sealed partial class TopBar : PanelContainer
     /// <summary>The cells that a battle header takes the place of.</summary>
     private readonly List<Control> _swapped = [];
 
+    /// <summary>The pill of the clock that the match runs, hidden while there is none.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match between computers may run a turn, beat or offer clock, and the bar shows its time.</para>
+    /// <para>When to use: Call <see cref="ClockPill.Show"/> when the clock's text or state changes.</para>
+    /// <para>Expected outcome: Left of the date, hidden in solo play.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ClockPill Clock { get; } = new();
+
     /// <summary>The bar's own style box, which a battle recolors.</summary>
     private StyleBoxFlat _barBox = null!;
 
@@ -144,6 +153,7 @@ internal sealed partial class TopBar : PanelContainer
         when.AddChild(_date);
         when.AddChild(_turn);
         PanelContainer whenCell = Cell(when, 14, 14);
+        row.AddChild(Clock);
         row.AddChild(whenCell);
         _swapped.Add(whenCell);
         row.AddChild(SettingsButton);
@@ -195,6 +205,7 @@ internal sealed partial class TopBar : PanelContainer
             _row.MoveChild(header, 1);
         }
 
+        Clock.Suppress(header is not null);
         _barBox.BgColor = ChromeTheme.ToColor(header is null ? ChromeColors.Bar : ChromeColors.BattleBar);
         _barBox.BorderColor = ChromeTheme.ToColor(header is null ? ChromeColors.Border : ChromeColors.BattleBorder);
     }
@@ -402,7 +413,15 @@ internal sealed partial class TopBar : PanelContainer
 
             if (chip.Status != SeatStatusKind.KnockedOut)
             {
-                box.AddChild(new SeatStatusMark { Status = chip.Status, Tint = ChromeTheme.ToColor(SeatPalettes.Of(chip.Seat).Text) });
+                var mark = new SeatStatusMark { Status = chip.Status, Tint = ChromeTheme.ToColor(SeatPalettes.Of(chip.Seat).Text) };
+                if (chip.Status is SeatStatusKind.Away or SeatStatusKind.StandIn or SeatStatusKind.Vacant)
+                {
+                    // Only the seats that people left have a word, because the mark alone does not say which of the three it is.
+                    mark.MouseFilter = MouseFilterEnum.Stop;
+                    mark.SetTip(chip.StatusText);
+                }
+
+                box.AddChild(mark);
             }
 
             if (chip.Counts is { } counts)

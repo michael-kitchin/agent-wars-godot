@@ -45,6 +45,15 @@ internal sealed record UpdateSinks
 
     /// <summary>The Players tab's feed, or null in solo play.</summary>
     public MatchPlayers? Players { get; init; }
+
+    /// <summary>The banner strip, the clock pill and the end of a connection, or null in solo play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Clock, send-now, drop and goodbye updates go to it.</para>
+    /// <para>When to use: Read by <see cref="MatchUpdateReader"/>.</para>
+    /// <para>Expected outcome: Null for a match in this process alone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchWaiting? Waiting { get; init; }
 }
 
 /// <summary>Reads the updates of a match session and hands each one to the part of the screen that it is for.</summary>
@@ -69,7 +78,10 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
     public bool MatchEnded { get; private set; }
 
     /// <summary>Whether the connection to the host closed for good.</summary>
-    public bool ConnectionEnded { get; private set; }
+    public bool ConnectionEnded => _ended && session.Link is not { Stage: not RemoteStage.Ended };
+
+    /// <summary>Whether a close was read. A retry by hand makes <see cref="ConnectionEnded"/> false again while the link is up.</summary>
+    private bool _ended;
 
     /// <summary>Queues every view and finished match that waits.</summary>
     /// <remarks>
@@ -120,13 +132,26 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                     }
 
                     break;
+                case ClockChanged or SendNowArrived or OrdersDroppedArrived:
+                    sinks.Waiting?.Take(update!);
+                    break;
                 case GoodbyeArrived goodbye:
                     _goodbye = RemoteTexts.For(goodbye.Reason);
+                    sinks.Waiting?.Take(goodbye);
                     break;
                 case ConnectionClosed:
                     GameLog.Info("The match connection closed");
-                    ConnectionEnded = true;
-                    if (!MatchEnded)
+                    _ended = true;
+                    if (MatchEnded)
+                    {
+                        break;
+                    }
+
+                    if (sinks.Waiting is { } waiting)
+                    {
+                        waiting.Ended();
+                    }
+                    else
                     {
                         sinks.Chrome.Ends.ShowStopped(_goodbye);
                     }

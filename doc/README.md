@@ -46,6 +46,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/title-screen.md](ux/title-screen.md) | The screen the client opens on | **Current.** Built, except what its Known Deviations list |
 | [ux/join-screen.md](ux/join-screen.md) | The screen where a player types a host's address and joins, with the recent games | **Current.** Built, except what its Known Deviations list |
 | [ux/players-tab.md](ux/players-tab.md) | The console tab that lists who is in a match between computers, with the host's seat controls and the drop dialog | **Current** |
+| [ux/match-banners.md](ux/match-banners.md) | The strip of notices at the top of the map, the clock pill and the words for every way a connection ends | **Current.** Built, except the battle banner |
 | [ux/network-lobby.md](ux/network-lobby.md) | The room where players who joined a host take seats and homes, chat and wait for the start | **Current.** The guest's view is built, and the host's view is not yet |
 | [ux/game-menu.md](ux/game-menu.md) | The menu under the top bar's button and the questions that guard leaving | **Current.** Built, except what its Known Deviations list |
 | [ux/console.md](ux/console.md) | The docked console, its rail and footer | **Current.** Built, except what its Known Deviations list |

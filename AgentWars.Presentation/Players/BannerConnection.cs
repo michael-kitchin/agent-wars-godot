@@ -10,5 +10,5 @@ namespace AgentWars.Presentation.Players;
 /// <param name="State">Where the connection is.</param>
 /// <param name="Attempt">The attempt number while reconnecting.</param>
 /// <param name="MaxAttempts">How many attempts there are.</param>
-/// <param name="EndText">The sentence of the end, or null.</param>
-public sealed record BannerConnection(ConnectionStateInput State, int Attempt, int MaxAttempts, string? EndText);
+/// <param name="Cause">Why the connection ended for good, or null while it has not.</param>
+public sealed record BannerConnection(ConnectionStateInput State, int Attempt, int MaxAttempts, ConnectionEndCause? Cause);

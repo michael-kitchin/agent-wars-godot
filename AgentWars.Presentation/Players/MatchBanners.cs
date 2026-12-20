@@ -15,8 +15,11 @@ public static class MatchBanners
     /// <summary>The label of the button that stops the wait.</summary>
     public const string StopWaitingLabel = "Stop waiting";
 
+    /// <summary>The label of the button that opens the question about a dropped player.</summary>
+    public const string AnswerLabel = "Answer\u2026";
+
     /// <summary>The label of the button that leaves the match.</summary>
-    public const string LeaveLabel = "Leave match";
+    public const string LeaveLabel = ConnectionEndText.LeaveLabel;
 
     /// <summary>Works out the banners.</summary>
     /// <remarks>
@@ -61,9 +64,11 @@ public static class MatchBanners
             LeaveLabel,
             BannerTone.Alert,
             false),
-        ConnectionStateInput.Ended => new Banner(BannerKind.Ended, "Disconnected.", connection.EndText ?? "The connection to the host ended.", BannerAction.LeaveMatch, "Leave", BannerTone.Alert, false),
+        ConnectionStateInput.Ended => EndedBanner(ConnectionEndText.Of(connection.Cause ?? ConnectionEndCause.Lost)),
         _ => null,
     };
+
+    private static Banner EndedBanner(ConnectionEndView end) => new(BannerKind.Ended, end.Title, end.Text, BannerAction.LeaveMatch, end.LeaveLabel, BannerTone.Alert, false);
 
     private static void AddPause(ImmutableArray<Banner>.Builder banners, BannerPause pause)
     {
@@ -86,6 +91,12 @@ public static class MatchBanners
         if (pause.QuestionOpen && !pause.CanAnswer)
         {
             banners.Add(new Banner(BannerKind.HostDeciding, $"{names} dropped out.", "The host is deciding.", BannerAction.None, null, BannerTone.Warning, false));
+            return;
+        }
+
+        if (pause.QuestionOpen)
+        {
+            banners.Add(new Banner(BannerKind.AnswerNeeded, $"{names} dropped out.", "The match is paused until you choose what their seat does.", BannerAction.Answer, AnswerLabel, BannerTone.Warning, false));
             return;
         }
 

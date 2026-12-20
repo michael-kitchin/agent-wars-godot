@@ -127,6 +127,9 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The Players tab's feed, or null in solo play.</summary>
     private MatchPlayers? _players;
 
+    /// <summary>The banner strip and the clock pill, or null in solo play.</summary>
+    private MatchWaiting? _waiting;
+
     /// <summary>Keeps what the commanders say and shows it in the message window.</summary>
     /// <remarks>
     /// <para>Purpose: Words arrive apart from the views and open a window of their own.</para>
@@ -275,6 +278,8 @@ internal sealed partial class PlayedMatch : Node
         {
             _players = new MatchPlayers(_chrome, (SeatRequestSession)_session, Network);
             _chrome.AddChild(_players);
+            _waiting = new MatchWaiting(_chrome, (SeatRequestSession)_session, _players, new WaitingParts(() => (_orders?.Drafts ?? OrderDrafts.Empty).ToOrderSet(), () => LeaveChosen?.Invoke(), () => _reader?.MatchEnded == true, notice => _reports?.FileNotice(notice)));
+            _chrome.AddChild(_waiting);
         }
         settings?.Seed(CommanderSeeds);
         _reports.Toasted += _commanders.NoteToast;
@@ -298,7 +303,7 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _matchBattles.Theater.UseTips(Tips, _tips);
-        _matchBattles.UseReady(new AutomaticReadySources(() => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => _battles?.Active == true || _runner?.Busy == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
+        _matchBattles.UseReady(new AutomaticReadySources(() => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => _battles?.Active == true || _runner?.Busy == true || _waiting?.Holds == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
         _session.Acted += _matchBattles.TakeOver;
 
         _chrome.Events.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
@@ -347,7 +352,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
         _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
-        _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Players = _players });
+        _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Players = _players, Waiting = _waiting });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 

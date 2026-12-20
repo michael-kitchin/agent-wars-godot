@@ -13,14 +13,14 @@ In a match that this computer hosts or has joined. In solo play the tab stays sh
 ## Information Displayed
 
 - **A card for each seat,** in seat order, with the seat's colored number, its name ("You" for this client's own seat, "Open seat" for a human seat nobody holds, the side's name for an AI seat) and small tags: Host (only on the hosting computer's own row), Stand-in while the stand-in commander plays a dropped player's seat, and AI. On the right: the round trip of a connected player in milliseconds, "Away" for a player who dropped, "Open" for an open seat, "Knocked out".
-- **A detail line:** "Human" or the AI commander's model, then the side's name. A seat that an AI commander plays, or that the stand-in plays for a player who dropped, adds "Cost so far $0.00" and the number of consultations. Costs show to every player, as the user decided, and a guest sees the cost of every AI seat. No key, prompt or activity log is ever sent.
+- **A detail line:** "Human" or the AI commander's model, then the home region of the seat ("Human · N. America"). A part that repeats the one before it is left out. A seat that an AI commander plays, or that the stand-in plays for a player who dropped, adds "Cost so far $0.00" and the number of consultations. Costs show to every player, as the user decided, and a guest sees the cost of every AI seat. No key, prompt or activity log is ever sent.
 - **A red outline** on a row that the match waits for.
 - **The header's subtitle** counts the people: "2 players".
 - **HOST CONTROLS,** for the person in control only: Copy join address, Save match (disabled, with the tip "The host saves the match by itself, every turn."), and on the hosting computer Open to players or Stop letting players in. A closed door shows its sentence above them.
 
 ## Inputs and Responses
 
-- **Waiting: on or off** on the row of a player who is away, for the person in control. The host decides whether the match waits for that player. The button shows the state it is in.
+- **Stop waiting** or **Wait for this player** on the row of a player who is away, for the person in control. The button is worded by what a press does. The host decides whether the match waits for that player.
 - **Release seat** on a row whose player is away, and **Remove player** on a human seat that someone holds and that is not this client's own or the host player's. Both ask first with the sentences of `RemovePlayerText`. The wording is "Remove player", not "Kick".
 - **Answer…** on the row that a drop question is open for. It opens the drop dialog again after the person closed it.
 - **Copy join address** puts the address on the clipboard and toasts "Join address copied". On the hosting computer it is disabled while the door is closed, because there is no address to join by. A guest copies the address that it joined by.
@@ -28,7 +28,7 @@ In a match that this computer hosts or has joined. In solo play the tab stays sh
 
 ### The drop dialog
 
-When the host says that a question is open and this client may answer, a dialog names the player who dropped and offers three answers: wait for them, run standing orders, or hand the seat to an AI commander (disabled with the tip "No stand-in commander is set up" on the computer that knows there is none). It blocks nothing: "Decide later" closes it, the match stays paused, and the question stays on the player's row. The first answer, from anyone, closes it for everyone. On a dedicated host it also opens for another player after the host has been silent for two minutes, with the sentence that says so. A guest's computer cannot tell whether a stand-in is set up, so it offers the answer and the host refuses it when there is none.
+When the host says that a question is open and this client may answer, a dialog names the player who dropped and offers three answers: wait for them, run standing orders, or hand the seat to an AI commander (disabled, with the tip "No stand-in commander is set up" and the sentence "Set up a stand-in commander in the lobby to use this." on the computer that knows there is none). It blocks nothing: "Decide later" closes it, the match stays paused, and the question stays on the player's row. The first answer, from anyone, closes it for everyone. On a dedicated host it also opens for another player after the host has been silent for two minutes, with the sentence that says so. A guest's computer cannot tell whether a stand-in is set up, so it offers the answer and the host refuses it when there is none.
 
 ### Leaving
 

@@ -399,6 +399,24 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     internal ReadyControl ReadyDriver { get; } = new();
 
+    /// <summary>Whether each seat's person is here, away or never came, in a match between computers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seat chips and the Ready count tell people from the stand-in and from empty seats.</para>
+    /// <para>When to use: Set once by the class that follows the players of a network match. Solo play leaves it null.</para>
+    /// <para>Expected outcome: Null means that every seat is here.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<SeatId, SeatPresence>? Presence { get; set; }
+
+    /// <summary>Draws the bar and the button again after a seat's presence changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player who drops or comes back changes a chip with no new view.</para>
+    /// <para>When to use: When the players list changed.</para>
+    /// <para>Expected outcome: The chips and the Ready button follow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void RefreshSeats() => Redraw();
+
     /// <summary>The build markers and the build popup.</summary>
     /// <remarks>
     /// <para>Purpose: The game client connects them to the map's camera.</para>
@@ -465,7 +483,7 @@ internal sealed partial class MatchChrome : Control
             return;
         }
 
-        ImmutableArray<SeatReadiness> readiness = MatchReadiness.Of(_seats, _view);
+        ImmutableArray<SeatReadiness> readiness = MatchReadiness.Of(_seats, _view, Presence);
         ReadyState ready = ReadyDriver.Resolve(readiness, _viewer, _playing, _playingTurn);
         _chimes.Feed(ready);
         TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, ReadyDriver.Shown, _viewAs);
@@ -502,7 +520,7 @@ internal sealed partial class MatchChrome : Control
             return;
         }
 
-        ReadyState ready = ReadyDriver.Resolve(MatchReadiness.Of(_seats, _view), _viewer, _playing, _playingTurn);
+        ReadyState ready = ReadyDriver.Resolve(MatchReadiness.Of(_seats, _view, Presence), _viewer, _playing, _playingTurn);
         Console.ReadyControl.Show(ready);
         _chimes.Feed(ready);
     }

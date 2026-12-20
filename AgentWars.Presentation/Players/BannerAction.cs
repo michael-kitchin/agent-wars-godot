@@ -18,6 +18,9 @@ public enum BannerAction
     /// <summary>Stop waiting for the players.</summary>
     StopWaiting,
 
+    /// <summary>Open the question about a dropped player again.</summary>
+    Answer,
+
     /// <summary>Open the battle to watch it.</summary>
     Watch,
 }

@@ -4,6 +4,7 @@ using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Lobby;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Players;
 
 namespace AgentWars.Godot.Net;
@@ -37,7 +38,30 @@ internal static class PlayersAdapter
     /// </remarks>
     /// <param name="update">The message.</param>
     public static PlayersFeedPause Pause(PauseUpdate update) =>
-        new(update.Paused, [.. update.Seats.Select(seat => seat.Number)], update.QuestionOpen, update.CanAnswer);
+        new(update.Paused, [.. update.Seats.Select(seat => seat.Number)], update.QuestionOpen, update.CanAnswer) { Cause = CauseOf(update.Cause), ResumedAfterEmpty = update.ResumedAfterEmpty };
+
+    /// <summary>Copies who is here, away or never came.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seat chips and the Ready count tell people from the stand-in and from empty seats.</para>
+    /// <para>When to use: When <see cref="PlayersUpdate"/> arrives.</para>
+    /// <para>Expected outcome: The presence of each seat that a row names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">The message.</param>
+    public static ImmutableDictionary<int, SeatPresence> Presences(PlayersUpdate update) =>
+        update.Rows.ToImmutableDictionary(row => row.Seat.Number, row => row.Presence switch
+        {
+            PlayerPresence.Away => SeatPresence.Away,
+            PlayerPresence.Open => SeatPresence.Vacant,
+            _ => SeatPresence.Present,
+        });
+
+    private static PauseCauseInput CauseOf(PauseCause cause) => cause switch
+    {
+        PauseCause.WaitingForSeats => PauseCauseInput.WaitingForSeats,
+        PauseCause.NobodyConnected => PauseCauseInput.NobodyConnected,
+        _ => PauseCauseInput.None,
+    };
 
     /// <summary>Copies the commander rows of a status message.</summary>
     /// <remarks>
