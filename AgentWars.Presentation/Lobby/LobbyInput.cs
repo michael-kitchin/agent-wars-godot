@@ -23,6 +23,7 @@ namespace AgentWars.Presentation.Lobby;
 /// <param name="YourSeat">This client's seat number, or null.</param>
 /// <param name="HomeNames">The display name of each home region id.</param>
 /// <param name="Chat">The chat lines, oldest first.</param>
+/// <param name="MaxSides">The most sides that the map takes, or 0 when the map is not installed here.</param>
 public sealed record LobbyInput(
     string MapName,
     ImmutableArray<LobbySeatInput> Seats,
@@ -37,4 +38,5 @@ public sealed record LobbyInput(
     bool Loaded,
     int? YourSeat,
     IReadOnlyDictionary<string, string> HomeNames,
-    ImmutableArray<LobbyChatLineInput> Chat);
+    ImmutableArray<LobbyChatLineInput> Chat,
+    int MaxSides = 0);

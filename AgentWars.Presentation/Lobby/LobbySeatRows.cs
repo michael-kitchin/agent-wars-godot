@@ -50,7 +50,7 @@ internal static class LobbySeatRows
             CanRelease: input.YouControl && held && seat.Presence == LobbyPresenceInput.Away && !isYou,
             CanRemove: input.YouControl && held && !isYou);
         (string status, SeatTone tone) = Status(seat, held);
-        return new LobbySeatRow(seat.Number, PlayerCell(seat, isYou, held), isYou, KindCell(seat, isYou && input.YouHost), HomeCell(input, seat, held), CommanderCell(seat, isYou), status, tone, controls);
+        return new LobbySeatRow(seat.Number, PlayerCell(seat, isYou, held), isYou, KindCell(seat, isYou && input.YouHost), HomeCell(input, seat, held), CommanderCell(seat, isYou), status, tone, controls, seat.Kind == LobbySeatKindInput.Closed);
     }
 
     private static string PlayerCell(LobbySeatInput seat, bool isYou, bool held) => seat.Kind switch

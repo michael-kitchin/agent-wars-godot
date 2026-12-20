@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Godot.Chrome;
+using AgentWars.Godot.Net;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
@@ -13,17 +14,15 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>Sends the host player's lobby changes and runs the door of a hosted lobby.</summary>
 /// <remarks>
-/// <para>Purpose: Joins the host's controls (<see cref="HostLobbyBar"/> and the host's parts of <see cref="NetworkLobbyScreen"/>) to the host's requests, and opens and closes the listener of the <see cref="AgentWars.Host.Hosting.HostedGame"/>. It decides nothing: the options step through <see cref="HostOptionCycle"/>, and the host refuses what the rules do not allow.</para>
+/// <para>Purpose: Joins the host's controls (the host's parts of <see cref="NetworkLobbyScreen"/>) to the host's requests, and opens and closes the listener of the <see cref="AgentWars.Host.Hosting.HostedGame"/>. It decides nothing: the options are picked through <see cref="HostOptionCycle"/>, and the host refuses what the rules do not allow. The commander choices and keys stay on this computer in <see cref="HostSetupSnapshot"/>, and only the model of an AI seat goes to the lobby.</para>
 /// <para>When to use: Built once by <see cref="JoinFlow"/>, and read each frame while a hosted lobby is up.</para>
 /// <para>Expected outcome: A change goes to the host from the thread pool. A change that needs a yes asks first and then repeats itself with the yes. The door opens only from the dialog's button, and a busy port is a sentence in the dialog.</para>
 /// <para>Exceptions: None thrown. A failed request is logged by its type.</para>
 /// </remarks>
 /// <param name="screen">The lobby screen.</param>
-/// <param name="bar">The host's controls.</param>
 /// <param name="session">Gives the hosted session, or null when none is up.</param>
-/// <param name="maps">Gives the maps installed here.</param>
 /// <param name="thisComputerOnly">Whether the launch option limits the door to this computer.</param>
-internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, HostLobbyBar bar, Func<HostingMatchSession?> session, Func<ImmutableArray<MapSummary>> maps, bool thisComputerOnly)
+internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMatchSession?> session, bool thisComputerOnly)
 {
     /// <summary>The newest lobby the host's controls were drawn for.</summary>
     private LobbyInput? _input;
@@ -38,38 +37,110 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, HostLobbyBar ba
     /// <param name="Phase">The door's phase after the request.</param>
     /// <param name="Addresses">The addresses to show while open.</param>
     /// <param name="Problem">The sentence of a refusal, or null.</param>
-    private sealed record DoorResult(OpenToPlayersPhase Phase, IReadOnlyList<string> Addresses, string? Problem);
+    private sealed record DoorResult(OpenToPlayersPhase Phase, IReadOnlyList<string> Addresses, string? Problem, int Port = 0);
 
-    /// <summary>Joins the controls to their handlers.</summary>
+    /// <summary>The host player's commander keys and model list.</summary>
     /// <remarks>
-    /// <para>Purpose: Subscribes to every event of the host's controls once.</para>
-    /// <para>When to use: Once, after the screen is ready.</para>
-    /// <para>Expected outcome: Each control reaches its request.</para>
+    /// <para>Purpose: The commander pop-over reads and writes them.</para>
+    /// <para>When to use: Set when the driver is built.</para>
+    /// <para>Expected outcome: Never null after construction.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="lobby">The reader of the lobby, whose draws and questions this driver follows.</param>
+    public required CommanderDesk Desk { get; init; }
+
+    /// <summary>The copy of the commander choices that the host's plan reads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the host's threads off the pop-over's state.</para>
+    /// <para>When to use: Set when the driver is built.</para>
+    /// <para>Expected outcome: Updated after each commander change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HostSetupSnapshot Setup { get; init; }
+
+    /// <summary>Joins the screen's events to the host's requests.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every control of the host player ends in one request, which the host checks again.</para>
+    /// <para>When to use: Once, when the lobby is first shown.</para>
+    /// <para>Expected outcome: The screen's host events send requests, and the door's dialog opens and closes the listener.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lobby">The reader of the lobby.</param>
     public void Connect(JoinedLobby lobby)
     {
         ArgumentNullException.ThrowIfNull(lobby);
-        bar.Attach(screen);
-        lobby.Shown += (view, input, mapId) =>
+        screen.Setup.Commanders.Keys = Desk.Keys;
+        screen.Setup.Commanders.Models = Desk.List;
+        lobby.Shown += (_, input, _) =>
         {
             _input = input;
-            bar.Update(view.Controls, maps(), mapId);
+            if (screen.Setup.Model is { } model)
+            {
+                Setup.Update(model, Desk.Keys);
+            }
         };
         lobby.ConfirmationNeeded += sentence => screen.Confirm(sentence, () => Repeat?.Invoke());
         screen.SeatKindChosen += (seat, kind) => Change(confirmed => client => client.Lobby.SetSeatKindAsync(seat, Kind(kind), confirmed));
-        screen.OptionPressed += key =>
+        screen.AddSeatRequested += seat => Change(confirmed => client => client.Lobby.SetSeatKindAsync(seat, LobbySeatKind.Human, confirmed));
+        screen.OptionPicked += (key, index) => SendSettings(input => HostOptionCycle.Pick(key, input.Settings, index));
+        screen.OptionToggled += key => SendSettings(input => HostOptionCycle.Next(key, input.Settings));
+        screen.SetupChanged += options => SendSettings(input => input.Settings with { Setup = options });
+        screen.MapPicked += id => Change(confirmed => client => client.Lobby.PickMapAsync(id, confirmed));
+        screen.CommandersChanged += CommandersChanged;
+        screen.Door.OpenRequested += OpenDoor;
+        screen.Door.CloseRequested += CloseDoor;
+    }
+
+    /// <summary>The model that was last sent to the lobby for each seat, by seat number.</summary>
+    private readonly Dictionary<int, (string Name, string? Model)> _sent = [];
+
+    /// <summary>Sends the changed settings of the lobby to the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: One path for the option drop-downs, the check boxes and the options panel.</para>
+    /// <para>When to use: When the host player changes an option.</para>
+    /// <para>Expected outcome: The host gets the whole settings. Nothing is sent before the first lobby state arrived.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="next">Makes the new settings from the shown ones.</param>
+    private void SendSettings(Func<LobbyInput, LobbySettingsInput> next)
+    {
+        if (_input is { } input)
         {
-            if (_input is { } input)
+            LobbySettingsInput settings = next(input);
+            Change(_ => client => client.Lobby.SetOptionsAsync(Settings(settings)));
+        }
+    }
+
+    /// <summary>Keeps the copy of the commanders and sends the model of each AI seat to the lobby.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lobby shows who leads each AI side and what it costs, to everyone, and never receives a key. Keys stay in <see cref="Desk"/>.</para>
+    /// <para>When to use: When the commander pop-over changes a choice.</para>
+    /// <para>Expected outcome: The snapshot is updated, and a seat whose name or model changed sends one request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The shadow model.</param>
+    private void CommandersChanged(LobbyModel model)
+    {
+        Setup.Update(model, Desk.Keys);
+        int standIn = NetworkShadow.StandInRow(model);
+        for (int row = 0; row < standIn; row++)
+        {
+            if (model.Rows[row].Kind != AgentWars.Core.Seats.SeatKind.Ai)
             {
-                LobbySettingsInput next = HostOptionCycle.Next(key, input.Settings);
-                Change(_ => client => client.Lobby.SetOptionsAsync(Settings(next)));
+                continue;
             }
-        };
-        bar.MapPicked += id => Change(confirmed => client => client.Lobby.PickMapAsync(id, confirmed));
-        bar.Dialog.OpenRequested += OpenDoor;
-        bar.Dialog.CloseRequested += CloseDoor;
+
+            AgentWars.Presentation.Commanders.CommanderChoice choice = model.CommanderAt(row);
+            int seat = row + 1;
+            string? modelId = choice.HasModel ? choice.ModelId : null;
+            (string, string?) now = (choice.Nickname, modelId);
+            if (_sent.TryGetValue(seat, out (string Name, string? Model) before) && before == now)
+            {
+                continue;
+            }
+
+            _sent[seat] = now;
+            JoinedLobby.Send(session(), client => client.Lobby.SetCommanderAsync(seat, choice.Nickname, modelId));
+        }
     }
 
     /// <summary>The change to send again once the player says yes.</summary>
@@ -88,7 +159,9 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, HostLobbyBar ba
         Repeat = null;
         _door = null;
         _state = new DoorResult(OpenToPlayersPhase.Closed, [], null);
-        bar.Dialog.Apply(OpenToPlayersPhase.Closed, [], thisComputerOnly, null);
+        _sent.Clear();
+        screen.Door.Apply(OpenToPlayersPhase.Closed, [], thisComputerOnly, null);
+        screen.SetAddresses([]);
     }
 
     /// <summary>Shows the result of a door request when it is done.</summary>
@@ -104,7 +177,8 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, HostLobbyBar ba
         {
             _door = null;
             _state = done.IsFaulted ? new DoorResult(OpenToPlayersPhase.Failed, [], "The door could not be opened.") : done.Result;
-            bar.Dialog.Apply(_state.Phase, _state.Addresses, thisComputerOnly, _state.Problem);
+            screen.Door.Apply(_state.Phase, _state.Addresses, thisComputerOnly, _state.Problem);
+            screen.SetAddresses(_state.Phase == OpenToPlayersPhase.Open ? [.. _state.Addresses.Select(address => $"{address}:{_state.Port}")] : []);
         }
     }
 
@@ -139,13 +213,13 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, HostLobbyBar ba
         }
 
         ListenScope scope = thisComputerOnly ? ListenScope.ThisComputer : ListenScope.EveryNetwork;
-        bar.Dialog.Apply(OpenToPlayersPhase.Opening, [], thisComputerOnly, null);
+        screen.Door.Apply(OpenToPlayersPhase.Opening, [], thisComputerOnly, null);
         _door = Task.Run(async () =>
         {
             try
             {
-                _ = await hosting.Game.OpenAsync(port, password.Length > 0 ? password : null, scope).ConfigureAwait(false);
-                return new DoorResult(OpenToPlayersPhase.Open, Addresses(scope), null);
+                int opened = await hosting.Game.OpenAsync(port, password.Length > 0 ? password : null, scope).ConfigureAwait(false);
+                return new DoorResult(OpenToPlayersPhase.Open, Addresses(scope), null, opened);
             }
             catch (Exception exception) when (exception is SocketException or IOException)
             {
@@ -200,6 +274,7 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, HostLobbyBar ba
         {
             KnockedOutMayMessage = set.KnockedOutMayMessage,
             RevealDirectMessages = set.RevealDirectMessages,
+            Setup = set.Setup is { } setup ? LobbySetupMap.ToSetup(setup) : null,
         };
 
     /// <summary>Converts a seat kind of the screen into the host's.</summary>

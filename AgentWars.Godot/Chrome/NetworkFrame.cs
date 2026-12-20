@@ -59,6 +59,46 @@ internal static class NetworkFrame
         return row;
     }
 
+    /// <summary>Adds the top bar of the multiplayer lobby: the game's name and the screen's title with a NEW tag at the left, and the player's role with Leave lobby at the right.</summary>
+    /// <remarks>
+    /// <para>Purpose: The mockup of the lobby has its own bar, where the join screen keeps Back at the left.</para>
+    /// <para>When to use: By <see cref="NetworkLobbyScreen"/>.</para>
+    /// <para>Expected outcome: The bar is added to the screen. The role label is returned so that the screen can set its words, and Leave lobby calls <paramref name="leave"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="screen">The screen.</param>
+    /// <param name="title">The title.</param>
+    /// <param name="leave">What Leave lobby does.</param>
+    public static Label AddLobbyBar(Control screen, string title, Action leave)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        var bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight), Name = "LobbyBar" };
+        bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
+        bar.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 20f, ContentMarginRight = 20f });
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 14);
+        var brand = new Label { Text = "AGENT WARS", VerticalAlignment = VerticalAlignment.Center };
+        brand.AddThemeFontSizeOverride("font_size", 14);
+        brand.AddThemeFontOverride("font", ChromeTheme.Bold);
+        brand.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Accent));
+        row.AddChild(brand);
+        var name = new Label { Text = title, VerticalAlignment = VerticalAlignment.Center };
+        name.AddThemeFontSizeOverride("font_size", 17);
+        name.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        row.AddChild(name);
+        row.AddChild(NetworkFields.NewTag());
+        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
+        var role = new Label { VerticalAlignment = VerticalAlignment.Center, Name = "Role" };
+        role.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        row.AddChild(role);
+        var button = new Button { Text = "Leave lobby", Name = "Back", FocusMode = Control.FocusModeEnum.None, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        button.Pressed += leave;
+        row.AddChild(button);
+        bar.AddChild(row);
+        screen.AddChild(bar);
+        return role;
+    }
+
     /// <summary>Makes the box of a bordered panel.</summary>
     /// <remarks>
     /// <para>Purpose: The same fill, border and corners as the lobby panel.</para>

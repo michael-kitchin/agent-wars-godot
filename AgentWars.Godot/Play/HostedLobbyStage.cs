@@ -33,6 +33,15 @@ internal sealed class HostedLobbyStage
     /// <summary>The host's controls, once a lobby has been hosted.</summary>
     public HostLobbyDriver? Driver { get; private set; }
 
+    /// <summary>The commander choices that the host player made, copied for the host's threads.</summary>
+    /// <remarks>
+    /// <para>Purpose: The plan of the hosted game reads them when the match starts.</para>
+    /// <para>When to use: By the driver and the start.</para>
+    /// <para>Expected outcome: One copy for the stage.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HostSetupSnapshot Setup { get; } = new();
+
     /// <summary>Whether a start is running.</summary>
     public bool IsStarting => _starting is not null;
 
@@ -46,16 +55,16 @@ internal sealed class HostedLobbyStage
     /// <param name="screen">The lobby screen.</param>
     /// <param name="lobby">The reader of the lobby.</param>
     /// <param name="session">Gives the hosted session, or null.</param>
-    /// <param name="maps">Gives the installed maps.</param>
+    /// <param name="desk">The host player's commander keys and model list.</param>
     /// <param name="thisComputerOnly">Whether the door listens on this computer only.</param>
-    public void Ensure(NetworkLobbyScreen screen, JoinedLobby lobby, Func<HostingMatchSession?> session, Func<ImmutableArray<MapSummary>> maps, bool thisComputerOnly)
+    public void Ensure(NetworkLobbyScreen screen, JoinedLobby lobby, Func<HostingMatchSession?> session, CommanderDesk desk, bool thisComputerOnly)
     {
         if (Driver is not null)
         {
             return;
         }
 
-        Driver = new HostLobbyDriver(screen, new HostLobbyBar(), session, maps, thisComputerOnly);
+        Driver = new HostLobbyDriver(screen, session, thisComputerOnly) { Desk = desk, Setup = Setup };
         Driver.Connect(lobby);
     }
 
@@ -69,8 +78,9 @@ internal sealed class HostedLobbyStage
     /// <param name="packs">The folder of the map packs.</param>
     /// <param name="maps">The installed maps.</param>
     /// <param name="matchesFolder">The folder of the match file, or null.</param>
-    public void Begin(string packs, ImmutableArray<MapSummary> maps, string? matchesFolder) =>
-        _starting = HostedLobbyStart.BeginAsync(packs, maps, matchesFolder, CancellationToken.None);
+    /// <param name="desk">The host player's commander keys and model list.</param>
+    public void Begin(string packs, ImmutableArray<MapSummary> maps, string? matchesFolder, CommanderDesk desk) =>
+        _starting = HostedLobbyStart.BeginAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf), CancellationToken.None);
 
     /// <summary>Reads the start's result when it is done.</summary>
     /// <remarks>

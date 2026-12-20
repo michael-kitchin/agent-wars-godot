@@ -45,4 +45,29 @@ public static class HostSeatKindChoices
             _ => [new SeatKindChoice("Open for a player", LobbySeatKindInput.Human), new SeatKindChoice("Make AI", LobbySeatKindInput.Ai)],
         };
     }
+
+    /// <summary>Lists what a seat's kind drop-down offers, the seat's own kind first.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seat table shows the kind as a drop-down in the row, as the mockup does, where the buttons that stood under the row broke the table.</para>
+    /// <para>When to use: For a seat that the host player may change.</para>
+    /// <para>Expected outcome: The current kind, then each kind it may become. A saved match offers only Human and Give to AI for a human seat, and the current kind alone for the rest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The seat's kind now.</param>
+    /// <param name="loaded">Whether the lobby is that of a saved match.</param>
+    public static ImmutableArray<SeatKindChoice> Items(LobbySeatKindInput kind, bool loaded)
+    {
+        string own = kind switch
+        {
+            LobbySeatKindInput.Ai => "AI",
+            LobbySeatKindInput.Closed => "Closed",
+            _ => "Human",
+        };
+        return [new SeatKindChoice(own, kind), .. For(kind, loaded).Select(choice => choice.Becomes switch
+        {
+            LobbySeatKindInput.Ai => new SeatKindChoice(loaded ? "Give to AI" : "AI", choice.Becomes),
+            LobbySeatKindInput.Closed => new SeatKindChoice("Closed", choice.Becomes),
+            _ => new SeatKindChoice("Human", choice.Becomes),
+        })];
+    }
 }

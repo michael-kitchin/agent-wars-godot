@@ -40,7 +40,7 @@ internal static class LobbyAdapter
         return new LobbyInput(
             map?.DisplayName ?? state.MapId,
             [.. state.Seats.Select(Seat)],
-            new LobbySettingsInput(set.TurnTimerMinutes, set.PlayerDrops, set.PauseOnDisconnect, set.KnockedOutSee, set.HumanBeatLimit, set.Battles, set.KnockedOutMayMessage, set.RevealDirectMessages),
+            new LobbySettingsInput(set.TurnTimerMinutes, set.PlayerDrops, set.PauseOnDisconnect, set.KnockedOutSee, set.HumanBeatLimit, set.Battles, set.KnockedOutMayMessage, set.RevealDirectMessages, LobbySetupMap.ToOptions(set.Setup)),
             state.HostOpen,
             [.. state.StartWaits.Select(wait => new LobbyWaitInput(WaitOf(wait.Code), wait.Seat, wait.Name))],
             state.CanStart,
@@ -51,7 +51,8 @@ internal static class LobbyAdapter
             state.Loaded,
             state.YourSeat,
             names,
-            [.. chat.Select(line => new LobbyChatLineInput(line.From, line.Text))]);
+            [.. chat.Select(line => new LobbyChatLineInput(line.From, line.Text))],
+            map?.MaxSides ?? 0);
     }
 
     /// <summary>Copies the recent games of this computer.</summary>

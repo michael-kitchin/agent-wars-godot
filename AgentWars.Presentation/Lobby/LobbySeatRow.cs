@@ -16,4 +16,5 @@ namespace AgentWars.Presentation.Lobby;
 /// <param name="Status">The status cell.</param>
 /// <param name="Tone">The status color.</param>
 /// <param name="Controls">What this client may do here.</param>
-public sealed record LobbySeatRow(int Number, string Player, bool IsYou, string Seat, string Home, string Commander, string Status, SeatTone Tone, LobbySeatControls Controls);
+/// <param name="Closed">Whether the seat is closed, so that the table leaves it out.</param>
+public sealed record LobbySeatRow(int Number, string Player, bool IsYou, string Seat, string Home, string Commander, string Status, SeatTone Tone, LobbySeatControls Controls, bool Closed = false);

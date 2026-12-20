@@ -227,7 +227,7 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
         LobbyInput input = LobbyAdapter.Input(state, map, _chat);
         HostLobbyView view = HostLobbyModel.Of(input);
         screen.Visible = true;
-        screen.Show(view, input, map?.Homes ?? []);
+        screen.Show(view, input, installed, map);
         Shown?.Invoke(view, input, state.MapId);
         if (LobbyPreviewRows.For(installed, state.MapId, input.Seats) is { } model)
         {

@@ -26,122 +26,117 @@ internal sealed record LobbyRowActions(Action<int> Take, Action Leave, Action<in
     public Action<int, LobbySeatKindInput>? Kind { get; init; }
 }
 
-/// <summary>Builds the lines of the multiplayer lobby.</summary>
+/// <summary>What one seat row shows besides the model's row.</summary>
 /// <remarks>
-/// <para>Purpose: Draws a seat row and an option row from the model's view. Nothing here decides: a control is enabled only by the flag the model gave it.</para>
-/// <para>When to use: By <see cref="NetworkLobbyScreen"/> each time the lobby changes.</para>
-/// <para>Expected outcome: Controls that the screen adds to its own boxes.</para>
+/// <para>Purpose: Bundles the pieces that the screen works out for a row: the homes to pick from, the seat's kind choices and the host player's commander button.</para>
+/// <para>When to use: Built by the seat table for each row and passed to <see cref="NetworkLobbyRows.Row"/>.</para>
+/// <para>Expected outcome: Empty parts for a control that this player may not use.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Homes">The homes this seat may pick from, or empty.</param>
+/// <param name="CurrentHome">The seat's home id, or null.</param>
+/// <param name="Kinds">What the seat's kind drop-down offers, or empty when the kind is fixed.</param>
+/// <param name="CommanderButton">The button that opens the commander pop-over, or null.</param>
+internal sealed record SeatRowParts(ImmutableArray<HomeChoice> Homes, string? CurrentHome, ImmutableArray<SeatKindChoice> Kinds, Control? CommanderButton);
+
+/// <summary>Builds the lines of the multiplayer lobby's seat table.</summary>
+/// <remarks>
+/// <para>Purpose: Draws the table's heading and a seat row from the model's view, with the columns Player, Seat, Home region, Commander and Status. Nothing here decides: a control is enabled only by the flag the model gave it.</para>
+/// <para>When to use: By <see cref="NetworkSeatTable"/> each time the lobby changes.</para>
+/// <para>Expected outcome: Controls that the table adds to its own box.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal static class NetworkLobbyRows
 {
-    /// <summary>Builds the line of one seat.</summary>
+    /// <summary>The narrowest and the stretch of each column: Player, Seat, Home region, Commander and Status.</summary>
+    private static readonly (float Min, float Ratio)[] Columns = [(76f, 2.2f), (64f, 1.6f), (92f, 2f), (84f, 2.2f), (56f, 1.3f)];
+
+    /// <summary>The width of the column of the row's own buttons.</summary>
+    private const float ActionWidth = 72f;
+
+    /// <summary>Builds the heading line of the table.</summary>
     /// <remarks>
-    /// <para>Purpose: The seat's flag, who sits there, its kind, its home, its status and the actions that the model allows for this player.</para>
-    /// <para>When to use: For each row of the view.</para>
-    /// <para>Expected outcome: One line. A home that the player may pick is a drop-down with the homes that others hold disabled, and otherwise a text.</para>
+    /// <para>Purpose: Names the columns in small capitals, on the same widths as the rows.</para>
+    /// <para>When to use: Once, when the table is built.</para>
+    /// <para>Expected outcome: A line of five labels and a spacer for the buttons.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="row">The row.</param>
-    /// <param name="choices">The homes to pick from, or none.</param>
-    /// <param name="currentHome">The ID of the seat's home, or null.</param>
-    /// <param name="actions">Where the row's buttons report.</param>
-    /// <param name="kinds">The buttons that change what the seat is, for the host player, or none.</param>
-    public static Control Row(LobbySeatRow row, ImmutableArray<HomeChoice> choices, string? currentHome, LobbyRowActions actions, ImmutableArray<SeatKindChoice> kinds = default)
+    public static Control Heading()
     {
-        var line = new HBoxContainer { Name = "Seat" + row.Number, CustomMinimumSize = new Vector2(0f, 32f) };
-        line.AddThemeConstantOverride("separation", 8);
-        var badge = new SeatBadge();
-        badge.Show(row.Number);
-        line.AddChild(badge);
-        var who = new VBoxContainer { CustomMinimumSize = new Vector2(150f, 0f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        who.AddThemeConstantOverride("separation", 0);
-        var player = new Label { Text = row.Player, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, ClipText = true };
+        var line = new HBoxContainer { Name = "SeatHeading" };
+        line.AddThemeConstantOverride("separation", 4);
+        string[] names = ["Player", "Seat", "Home region", "Commander", "Status"];
+        for (int index = 0; index < names.Length; index++)
+        {
+            Label caps = NetworkFields.Caps(names[index]);
+            Place(caps, index);
+            if (index == 0)
+            {
+                caps.CustomMinimumSize = new Vector2(Columns[0].Min + 28f, 0f);
+            }
+
+            line.AddChild(caps);
+        }
+
+        line.AddChild(new Control { CustomMinimumSize = new Vector2(ActionWidth, 0f) });
+        return line;
+    }
+
+    /// <summary>Builds the line of one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seat's colored number, who sits there, its kind, its home, its commander, its status and the buttons that the model allows for this player.</para>
+    /// <para>When to use: For each seat that is not closed.</para>
+    /// <para>Expected outcome: One line. A kind or home that the player may change is a drop-down in the line, and the line has no second row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The model's row.</param>
+    /// <param name="parts">The homes, the kind choices and the commander button.</param>
+    /// <param name="actions">Where the row reports.</param>
+    public static Control Row(LobbySeatRow row, SeatRowParts parts, LobbyRowActions actions)
+    {
+        var line = new HBoxContainer { Name = "Seat" + row.Number, CustomMinimumSize = new Vector2(0f, 46f) };
+        line.AddThemeConstantOverride("separation", 4);
+        var who = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        who.AddThemeConstantOverride("separation", 8);
+        who.AddChild(Swatch(row.Number));
+        var player = new Label { Text = row.Player, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, TooltipText = row.Player };
         if (row.IsYou)
         {
             player.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         }
 
         who.AddChild(player);
-        if (row.Commander.Length > 0)
-        {
-            Label commander = Small(row.Commander, ChromeColors.MutedText);
-            commander.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            commander.ClipText = true;
-            commander.AutowrapMode = TextServer.AutowrapMode.Off;
-            commander.CustomMinimumSize = new Vector2(150f, 0f);
-            who.AddChild(commander);
-        }
-
+        Place(who, 0);
+        who.CustomMinimumSize = new Vector2(Columns[0].Min + 28f, 0f);
         line.AddChild(who);
-        line.AddChild(new Label { Text = row.Seat, CustomMinimumSize = new Vector2(78f, 0f) });
-        line.AddChild(row.Controls.CanPickHome && !choices.IsDefaultOrEmpty ? Homes(row, choices, currentHome, actions) : new Label { Text = row.Home, CustomMinimumSize = new Vector2(240f, 0f), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TooltipText = row.Home });
+        line.AddChild(Place<Control>(parts.Kinds.IsDefaultOrEmpty || actions.Kind is null ? Plain(row.Seat) : Kinds(row, parts.Kinds, actions.Kind), 1));
+        line.AddChild(Place<Control>(row.Controls.CanPickHome && !parts.Homes.IsDefaultOrEmpty ? Homes(row, parts.Homes, parts.CurrentHome, actions) : Plain(row.Home), 2));
+        line.AddChild(Place(parts.CommanderButton ?? Muted(row.Commander), 3));
         Label status = Small(row.Status, ToneColor(row.Tone));
-        status.CustomMinimumSize = new Vector2(96f, 0f);
-        line.AddChild(status);
-        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, CustomMinimumSize = new Vector2(150f, 0f) };
-        buttons.AddThemeConstantOverride("separation", 6);
+        status.AutowrapMode = TextServer.AutowrapMode.Off;
+        status.ClipText = true;
+        status.VerticalAlignment = VerticalAlignment.Center;
+        status.AddThemeFontSizeOverride("font_size", 14);
+        line.AddChild(Place(status, 4));
+        var buttons = new VBoxContainer { CustomMinimumSize = new Vector2(ActionWidth, 0f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        buttons.AddThemeConstantOverride("separation", 4);
         AddButton(buttons, "Take seat", row.Controls.CanTake, () => actions.Take(row.Number));
         AddButton(buttons, "Leave seat", row.Controls.CanLeave, actions.Leave);
         AddButton(buttons, "Release", row.Controls.CanRelease, () => actions.Release(row.Number));
-        AddButton(buttons, "Remove", row.Controls.CanRemove, () => actions.Remove(row.Number));
+        AddButton(buttons, "Remove player", row.Controls.CanRemove, () => actions.Remove(row.Number));
         line.AddChild(buttons);
-        if (kinds.IsDefaultOrEmpty || actions.Kind is not { } change)
-        {
-            return line;
-        }
-
-        var kindLine = new HBoxContainer { Name = "SeatKinds" + row.Number, Alignment = BoxContainer.AlignmentMode.End };
-        kindLine.AddThemeConstantOverride("separation", 6);
-        foreach (SeatKindChoice choice in kinds)
-        {
-            AddButton(kindLine, choice.Label, true, () => change(row.Number, choice.Becomes));
-        }
-
-        var stack = new VBoxContainer { Name = "SeatBlock" + row.Number };
-        stack.AddThemeConstantOverride("separation", 2);
-        stack.AddChild(line);
-        stack.AddChild(kindLine);
-        return stack;
+        var block = new VBoxContainer { Name = "SeatBlock" + row.Number };
+        block.AddThemeConstantOverride("separation", 0);
+        block.AddChild(line);
+        block.AddChild(LobbyParts.Rule());
+        return block;
     }
 
-    /// <summary>Builds one line of the options.</summary>
+    /// <summary>Makes a small, wrapped text label in a color.</summary>
     /// <remarks>
-    /// <para>Purpose: A guest reads the options and cannot change them.</para>
-    /// <para>When to use: For each option row of the view.</para>
-    /// <para>Expected outcome: A label and its value.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="option">The option row.</param>
-    /// <param name="cycle">What pressing the value does, or null when the player cannot change it. An editable row shows its value as a button.</param>
-    public static Control Option(HostLobbyOptionRow option, Action<string>? cycle = null)
-    {
-        var line = new HBoxContainer { Name = "Option" + option.Key };
-        line.AddThemeConstantOverride("separation", 8);
-        var label = new Label { Text = option.Label, CustomMinimumSize = new Vector2(250f, 0f), TooltipText = option.Tip };
-        label.AddThemeFontSizeOverride("font_size", 13);
-        var value = new Label { Text = option.Value, TooltipText = option.Tip };
-        value.AddThemeFontSizeOverride("font_size", 13);
-        value.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        line.AddChild(label);
-        if (option.Editable && cycle is not null)
-        {
-            var button = new Button { Text = option.Value, TooltipText = option.Tip, Name = "Cycle" + option.Key };
-            button.AddThemeFontSizeOverride("font_size", 13);
-            button.Pressed += () => cycle(option.Key);
-            line.AddChild(button);
-            return line;
-        }
-
-        line.AddChild(value);
-        return line;
-    }
-
-    /// <summary>Makes a label of the small size.</summary>
-    /// <remarks>
-    /// <para>Purpose: Notes and statuses share one look.</para>
-    /// <para>When to use: When such a label is made.</para>
-    /// <para>Expected outcome: A label.</para>
+    /// <para>Purpose: Notes and small values.</para>
+    /// <para>When to use: For any text that is smaller than the body.</para>
+    /// <para>Expected outcome: A 12 pixel label.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">The text.</param>
@@ -154,14 +149,14 @@ internal static class NetworkLobbyRows
         return label;
     }
 
-    /// <summary>Gives the color of a status.</summary>
+    /// <summary>Gives a status tone its color.</summary>
     /// <remarks>
-    /// <para>Purpose: Ready is green, waiting is the accent and the rest is muted.</para>
-    /// <para>When to use: When a status label is made.</para>
+    /// <para>Purpose: Ready is green, waiting is amber and the rest is muted.</para>
+    /// <para>When to use: For a status label.</para>
     /// <para>Expected outcome: A color.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="tone">The tone of the model.</param>
+    /// <param name="tone">The tone.</param>
     private static RgbColor ToneColor(SeatTone tone) => tone switch
     {
         SeatTone.Ready => ChromeColors.ReadyMark,
@@ -169,18 +164,84 @@ internal static class NetworkLobbyRows
         _ => ChromeColors.MutedText,
     };
 
-    /// <summary>Adds a button to a line only when the model allows it.</summary>
+    /// <summary>Sizes a control as a cell of a column.</summary>
     /// <remarks>
-    /// <para>Purpose: A control that the model does not allow is not drawn.</para>
-    /// <para>When to use: For each action of a row.</para>
-    /// <para>Expected outcome: A button, or nothing.</para>
+    /// <para>Purpose: The heading and every row share the same column widths.</para>
+    /// <para>When to use: For each cell.</para>
+    /// <para>Expected outcome: The control stretches by the column's ratio and is never narrower than its minimum.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="line">The line.</param>
+    /// <param name="cell">The control.</param>
+    /// <param name="column">The column's index.</param>
+    private static T Place<T>(T cell, int column)
+        where T : Control
+    {
+        cell.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        cell.SizeFlagsStretchRatio = Columns[column].Ratio;
+        cell.CustomMinimumSize = new Vector2(Columns[column].Min, cell.CustomMinimumSize.Y);
+        return cell;
+    }
+
+    /// <summary>Makes the colored number of a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The mockup marks each seat with its side color.</para>
+    /// <para>When to use: At the left of a row.</para>
+    /// <para>Expected outcome: A 20 pixel square of the seat's map color with its number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat number.</param>
+    private static PanelContainer Swatch(int seat)
+    {
+        SeatColors colors = SeatPalettes.Of(new AgentWars.Core.Seats.SeatId(seat));
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(colors.Map), ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 0f, ContentMarginBottom = 0f };
+        box.SetCornerRadiusAll(3);
+        var swatch = new PanelContainer { CustomMinimumSize = new Vector2(22f, 22f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Name = "Swatch" };
+        swatch.AddThemeStyleboxOverride("panel", box);
+        var number = new Label { Text = seat.ToString(System.Globalization.CultureInfo.InvariantCulture), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        number.AddThemeFontSizeOverride("font_size", 11);
+        number.AddThemeFontOverride("font", ChromeTheme.Bold);
+        number.AddThemeColorOverride("font_color", Colors.White);
+        swatch.AddChild(number);
+        return swatch;
+    }
+
+    /// <summary>Makes a plain text cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: A value that this player may not change.</para>
+    /// <para>When to use: For the seat kind and home of a row with no drop-down.</para>
+    /// <para>Expected outcome: A clipped label with the whole text in its tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    private static Label Plain(string text) => new() { Text = text, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = text, VerticalAlignment = VerticalAlignment.Center };
+
+    /// <summary>Makes a muted text cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander column of a seat with no commander to set up.</para>
+    /// <para>When to use: For that cell.</para>
+    /// <para>Expected outcome: A muted, clipped label.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    private static Label Muted(string text)
+    {
+        Label label = Plain(text);
+        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        return label;
+    }
+
+    /// <summary>Adds a button when the model allows it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A control exists only where the model enabled it.</para>
+    /// <para>When to use: For each of the row's buttons.</para>
+    /// <para>Expected outcome: A small button with its action, or nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="box">The box.</param>
     /// <param name="text">The button's text.</param>
-    /// <param name="allowed">The model's flag.</param>
+    /// <param name="allowed">Whether the model allows it.</param>
     /// <param name="press">What it does.</param>
-    private static void AddButton(HBoxContainer line, string text, bool allowed, Action press)
+    private static void AddButton(Container box, string text, bool allowed, Action press)
     {
         if (!allowed)
         {
@@ -188,26 +249,57 @@ internal static class NetworkLobbyRows
         }
 
         var button = new Button { Text = text, Name = text.Replace(" ", string.Empty, StringComparison.Ordinal) };
+        button.AddThemeFontSizeOverride("font_size", 12);
         button.Pressed += press;
-        line.AddChild(button);
+        box.AddChild(button);
     }
 
-    /// <summary>Builds the drop-down of the homes that a player may pick.</summary>
+    /// <summary>Makes the seat kind's drop-down.</summary>
     /// <remarks>
-    /// <para>Purpose: A home that another seat holds is shown with its player and cannot be picked.</para>
-    /// <para>When to use: For a row whose model allows picking.</para>
-    /// <para>Expected outcome: A drop-down with the seat's home selected.</para>
+    /// <para>Purpose: Human, AI and Closed are choices of one drop-down in the row, as the mockup shows.</para>
+    /// <para>When to use: For a seat that the host player may change.</para>
+    /// <para>Expected outcome: The seat's own kind is selected. Picking another asks the host.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row.</param>
-    /// <param name="choices">The choices.</param>
-    /// <param name="currentHome">The ID of the seat's home, or null.</param>
+    /// <param name="kinds">The choices, the seat's own kind first.</param>
+    /// <param name="change">The action that asks the host.</param>
+    private static OptionButton Kinds(LobbySeatRow row, ImmutableArray<SeatKindChoice> kinds, Action<int, LobbySeatKindInput> change)
+    {
+        var pick = new OptionButton { Name = "SeatKind" + row.Number, FitToLongestItem = false, ClipText = true, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        foreach (SeatKindChoice choice in kinds)
+        {
+            pick.AddItem(choice.Label);
+        }
+
+        pick.Select(0);
+        pick.ItemSelected += index =>
+        {
+            if (index > 0)
+            {
+                change(row.Number, kinds[(int)index].Becomes);
+                pick.Select(0);
+            }
+        };
+        return pick;
+    }
+
+    /// <summary>Makes the home drop-down of a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player who holds the seat picks a home here. A home that another seat holds is shown and cannot be picked.</para>
+    /// <para>When to use: For a seat whose home this player may pick.</para>
+    /// <para>Expected outcome: The placeholder shows until a home is picked, and the whole name is in the tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row.</param>
+    /// <param name="choices">The homes.</param>
+    /// <param name="currentHome">The seat's home id, or null.</param>
     /// <param name="actions">Where the pick reports.</param>
     private static OptionButton Homes(LobbySeatRow row, ImmutableArray<HomeChoice> choices, string? currentHome, LobbyRowActions actions)
     {
-        var homes = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(240f, 0f), FitToLongestItem = false, ClipText = true, Name = "Home" };
+        var homes = new OptionButton { FitToLongestItem = false, ClipText = true, Name = "Home", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         homes.ItemSelected += index => homes.TooltipText = homes.GetItemText((int)index);
-        homes.AddItem("Choose a home region…", -1);
+        homes.AddItem("Choosing…", -1);
         int selected = 0;
         for (int item = 0; item < choices.Length; item++)
         {

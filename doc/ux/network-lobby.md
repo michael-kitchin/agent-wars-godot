@@ -30,8 +30,9 @@ Every text and every flag that enables a control comes from `HostLobbyModel` in 
 - Release and Remove, shown only to the player in control on a dedicated host, ask first. Release opens the seat of an away player to anyone, and Remove takes a player out.
 - Start game asks the host to start. A start with empty seats asks first, in a dialog headed "Start with empty seats?" that names the seats, says that those sides are left out of the match and that the seats after them move up (in a saved match, that they play their standing orders until somebody takes them), and confirms with "Start without them", which differs from the Start game button under it.
 - The host player sits at seat 1 under their own name when the lobby opens, and the lobby starts with three seats (the host player, a second person and a scripted AI commander) on the first installed map. Everything below goes to the host as a request, and the host refuses what the rules do not allow, with a sentence.
-- A map drop-down above the seats changes the map. A seat's Make AI, Make human, Close and Open for a player buttons change what it is, and a change that would remove a player who sits there asks first with the host's own sentence. In a saved match a human seat can only be given to the AI.
-- Each option row shows its value as a button that steps to the next choice, wrapping around. Only the host player has these buttons.
+- The screen has three columns, as the mockup of the host lobby has: the map, forces and game options on the left, the seat table with the start row in the middle, and the invitation and the chat on the right, under a bar with Leave lobby and over a footer with the lobby's state.
+- The map tabs (Global and Regional) at the top of the left column change the map. The forces (game size and starting month, with the unit caps and costs) and the game options (victory, fog of war and agreements) are the new-game screen's own parts, and Edit game options opens the same panel as the solo screen. The options for several humans are drop-downs and check boxes with a NEW tag. A guest sees the same values as text.
+- The seats are a table with the headings Player, Seat, Home region, Commander and Status. The Seat drop-down in the row (Human, AI or Closed, and Give to AI in a saved match) changes what a seat is, and a change that would remove a player who sits there asks first with the host's own sentence. Add a seat opens the first closed seat, up to the most the map takes. An AI seat's commander button opens the commander panel of the solo screen. When Player drops is Pause and ask the host, a stand-in commander row appears under it, set up with the same panel. Keys stay on the host player's computer and are never sent: the lobby carries only the model of an AI seat, so its cost shows to everyone.
 - **Open to players…** opens a dialog for the port (47800 to start with) and a password. Only its button starts the listener. The dialog repeats the warning of a door with no password, the firewall and router note, and, while the door is open, each address with a Copy button. A busy port is a sentence. The button then reads "Stop letting players in", which says first that nobody can join or come back until the door is opened again, and players who are connected stay. The password field never shows its letters, and the password goes to the listener and nowhere else.
 - The game option `network=this-computer` makes the door listen on this computer only, and the dialog says so.
 - Leaving the lobby, or closing the window, says goodbye to every guest and closes the hosted game before the program ends.
@@ -66,10 +67,12 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 
 ## Known Deviations
 
-- **The host's view is partly built.** There is no Load saved match button yet, and an AI seat has no commander set-up (its model, its key and the stand-in), so every AI seat is a scripted commander. A new lobby always starts with the three seats above on the first installed map, where the new-game screen's own forces, options and commander parts are not reused yet.
+- **No map thumbnail in the left column.** The map shows full screen behind the columns, because the preview is a 3D scene that cannot sit inside a panel without a second viewport. At 1,280 by 720 the three columns use the whole width and the map shows only at their edges, and in wider windows it shows to the right. This is clearer than stepping through the settings in one panel, and the columns need the width of the new-game screen's own forces row.
+- **The table is tight at 1,280 by 720.** Long names and the Seat drop-down are clipped there, where the mockup is drawn wider.
+- **Load saved match is not built in this screen yet,** so its button stays hidden.
+- **A new lobby starts with three seats on the first installed map,** the rest closed up to the most any installed map takes.
 - **Homes are picked from a drop-down in the seat row,** as on the new-game screen, with the map behind painting each home. A click on the map does not pick one.
 - **The map behind the lobby is loaded a second time for the match.** The match reads its pack again where a solo start reuses the preview.
-- **The options show no "New" mark** that the mockup draws beside the new rows.
 
 ## Open Questions
 
@@ -77,4 +80,4 @@ None.
 
 ## Code Entry Points
 
-`HostLobbyModel`, `LobbyHomeChoices`, `LobbyPreviewRows` and `LobbyInput` in `AgentWars.Presentation/Lobby`, `LobbyAdapter` in `AgentWars.Godot/Net`, `HostOptionCycle` and `HostSeatKindChoices` in `AgentWars.Presentation/Lobby`, `NetworkLobbyScreen`, `NetworkLobbyRows`, `HostLobbyBar` and `OpenToPlayersDialog` in `AgentWars.Godot/Chrome`, and `JoinFlow`, `JoinedLobby`, `HostedLobbyStage`, `HostedLobbyStart`, `HostLobbyDriver` and `HostingMatchSession` in `AgentWars.Godot/Play`.
+`HostLobbyModel`, `LobbyHomeChoices`, `LobbyPreviewRows` and `LobbyInput` in `AgentWars.Presentation/Lobby`, `LobbyAdapter` in `AgentWars.Godot/Net`, `HostOptionCycle` and `HostSeatKindChoices` in `AgentWars.Presentation/Lobby`, `NetworkLobbyColumns`, `NetworkShadow` and `HostLobbySetup` in `AgentWars.Presentation/Lobby`, `NetworkLobbyScreen`, `NetworkSetupColumn`, `NetworkSeatTable`, `NetworkInviteColumn`, `NetworkLobbyRows` and `OpenToPlayersDialog` in `AgentWars.Godot/Chrome`, and `JoinFlow`, `JoinedLobby`, `HostedLobbyStage`, `HostedLobbyStart`, `HostSetupSnapshot`, `HostLobbyDriver` and `HostingMatchSession` in `AgentWars.Godot/Play`.

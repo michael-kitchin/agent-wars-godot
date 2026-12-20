@@ -18,4 +18,5 @@ namespace AgentWars.Presentation.Lobby;
 /// <param name="Battles">Which battles are offered.</param>
 /// <param name="KnockedOutMayMessage">Whether a knocked-out player may still write to other humans.</param>
 /// <param name="RevealDirectMessages">Whether direct messages between humans are revealed after the match.</param>
-public sealed record LobbySettingsInput(int? TurnTimerMinutes, PlayerDrops PlayerDrops, PauseOnDisconnect PauseOnDisconnect, KnockedOutSee KnockedOutSee, int? HumanBeatLimit, HumanBattles Battles, bool KnockedOutMayMessage = false, bool RevealDirectMessages = false);
+/// <param name="Setup">The game options of the solo screen (size, month, victory, fog, bonuses, agreements), or null when the host sent none.</param>
+public sealed record LobbySettingsInput(int? TurnTimerMinutes, PlayerDrops PlayerDrops, PauseOnDisconnect PauseOnDisconnect, KnockedOutSee KnockedOutSee, int? HumanBeatLimit, HumanBattles Battles, bool KnockedOutMayMessage = false, bool RevealDirectMessages = false, LobbyOptions? Setup = null);

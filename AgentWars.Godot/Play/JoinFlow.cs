@@ -75,6 +75,15 @@ internal sealed partial class JoinFlow : Node
     /// <summary>The gate for engine calls from workers.</summary>
     public required EngineGate Gate { get; init; }
 
+    /// <summary>The host player's commander keys and model list, which a hosted lobby edits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keys stay on this computer and go only to the host's plan.</para>
+    /// <para>When to use: Set by the client.</para>
+    /// <para>Expected outcome: The same desk as the new-game screen's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required CommanderDesk Commanders { get; init; }
+
     /// <summary>The folder of the map packs.</summary>
     public string Packs { get; set; } = string.Empty;
 
@@ -411,10 +420,10 @@ internal sealed partial class JoinFlow : Node
             return false;
         }
 
-        _hosting.Ensure(Lobby, _lobby, () => _session as HostingMatchSession, Maps, ThisComputerOnly);
+        _hosting.Ensure(Lobby, _lobby, () => _session as HostingMatchSession, Commanders, ThisComputerOnly);
         string cleaned = Nicknames.Normalize(Settings.Current.Nickname);
         _name = cleaned.Length > 0 ? cleaned : "Player";
-        _hosting.Begin(Packs, Maps(), Options().Matches);
+        _hosting.Begin(Packs, Maps(), Options().Matches, Commanders);
         return true;
     }
 

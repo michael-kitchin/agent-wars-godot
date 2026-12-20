@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
-using AgentWars.Core.Seats;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Players;
 using AgentWars.Presentation.Style;
@@ -10,57 +9,36 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The lobby of a match that several people play, as a guest and as a player in control see it.</summary>
 /// <remarks>
-/// <para>Purpose: Shows <see cref="HostLobbyView"/>: the seat rows, the options, who the start waits for, the chat and the buttons. A control exists only where the model enabled it, and the host checks every request again.</para>
+/// <para>Purpose: Shows <see cref="HostLobbyView"/> in three columns, as the mockup of the host lobby does: the map, forces and game options on the left (<see cref="NetworkSetupColumn"/>), the seat table with the start row in the middle (<see cref="NetworkSeatTable"/>), and the invitation and the chat on the right (<see cref="NetworkInviteColumn"/>), under a bar with Leave lobby and over a footer with the lobby's state. A control exists only where the model enabled it, and the host checks every request again.</para>
 /// <para>When to use: After a sign-in to a host that is still in its lobby, until the match starts or the player leaves.</para>
-/// <para>Expected outcome: Raises one event for each request that the player makes. Nothing here sends it.</para>
+/// <para>Expected outcome: Raises one event for each request that the player makes. Nothing here sends it. The map of the lobby shows behind the columns where the window is wider than they are.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class NetworkLobbyScreen : Control
 {
-    /// <summary>The width of the panel, wide enough for a long home name in its drop-down.</summary>
-    private const float PanelWidth = 880f;
-
     /// <summary>The ground that clears while the map behind the screen is drawn.</summary>
     private ColorRect _backdrop = null!;
 
-    /// <summary>The role line at the top of the panel.</summary>
-    private readonly Label _role = new();
+    /// <summary>The role words at the top right.</summary>
+    private Label _role = null!;
 
-    /// <summary>The status line.</summary>
+    /// <summary>The box of the three columns.</summary>
+    private readonly HBoxContainer _columns = new() { Name = "Columns" };
+
+    /// <summary>The left column.</summary>
+    private readonly NetworkSetupColumn _setup = new();
+
+    /// <summary>The middle column.</summary>
+    private readonly NetworkSeatTable _seats = new();
+
+    /// <summary>The right column.</summary>
+    private readonly NetworkInviteColumn _invite = new();
+
+    /// <summary>The state of the lobby at the bottom left.</summary>
     private readonly Label _statusLine = NetworkLobbyRows.Small(string.Empty, ChromeColors.MutedText);
 
-    /// <summary>The header over the seat rows.</summary>
-    private readonly Label _seatsHeader = NetworkLobbyRows.Small(string.Empty, ChromeColors.MutedText);
-
-    /// <summary>The seat rows.</summary>
-    private readonly VBoxContainer _seats = new() { Name = "Seats" };
-
-    /// <summary>The option rows.</summary>
-    private readonly VBoxContainer _options = new() { Name = "Options" };
-
-    /// <summary>The notes under the options and the waiting sentences.</summary>
-    private readonly VBoxContainer _notes = new();
-
-    /// <summary>The row with the player's own name, shown while the model lets the player rename.</summary>
-    private readonly HBoxContainer _nameRow = new() { Name = "NameRow", Visible = false };
-
-    /// <summary>The field of the player's own name.</summary>
-    private readonly LineEdit _name = new() { MaxLength = Nicknames.MaxLength, CustomMinimumSize = new Vector2(170f, 0f) };
-
-    /// <summary>The chat lines.</summary>
-    private readonly VBoxContainer _chat = new();
-
-    /// <summary>The scroll that holds the chat lines.</summary>
-    private readonly ScrollContainer _chatScroll = new() { CustomMinimumSize = new Vector2(0f, 64f), Name = "ChatScroll" };
-
-    /// <summary>The field of the chat line to send.</summary>
-    private readonly LineEdit _chatLine = new() { MaxLength = 300, PlaceholderText = "Say something to the lobby", SizeFlagsHorizontal = SizeFlags.ExpandFill, Name = "ChatLine" };
-
-    /// <summary>The button that starts the match.</summary>
-    private readonly Button _start = new() { Name = "StartGame", CustomMinimumSize = new Vector2(0f, 40f) };
-
-    /// <summary>The line that says why the match cannot start, or that it can.</summary>
-    private readonly Label _footer = NetworkLobbyRows.Small(string.Empty, ChromeColors.MutedText);
+    /// <summary>The hint at the bottom right.</summary>
+    private readonly Label _hint = NetworkLobbyRows.Small(string.Empty, ChromeColors.MutedText);
 
     /// <summary>The line that shows a refusal or a lost connection for a few seconds.</summary>
     private readonly Label _notice = NetworkLobbyRows.Small(string.Empty, ChromeColors.ErrorText);
@@ -74,16 +52,10 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// <summary>The question that the confirm dialog's answer belongs to.</summary>
     private Action? _confirmed;
 
-    /// <summary>The question to ask before the start, or null for none.</summary>
-    private string? _startQuestion;
-
-    /// <summary>Whether the chat should scroll to its end on the next frame.</summary>
-    private bool _stick;
-
     /// <summary>Whether the map behind the screen is drawn.</summary>
     private bool _previewDrawn;
 
-    /// <summary>The words that name the map still loading, shown on the dark ground right of the panel.</summary>
+    /// <summary>The words that name the map still loading, shown on the dark ground right of the columns.</summary>
     private readonly Label _previewName = new() { Name = "PreviewName", Visible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
 
     /// <summary>Raised when the player takes a seat.</summary>
@@ -158,7 +130,7 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// </remarks>
     public event Action<int>? RemoveConfirmed;
 
-    /// <summary>Raised when Leave is pressed.</summary>
+    /// <summary>Raised when Leave lobby is pressed.</summary>
     /// <remarks>
     /// <para>Purpose: Leaves the lobby.</para>
     /// <para>When to use: Subscribe once.</para>
@@ -176,27 +148,114 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// </remarks>
     public event Action<int, LobbySeatKindInput>? SeatKindChosen;
 
-    /// <summary>Raised when the host player presses the value of an option row.</summary>
+    /// <summary>Raised when the host player presses Load saved match.</summary>
     /// <remarks>
-    /// <para>Purpose: The row steps to its next choice, which <see cref="HostOptionCycle"/> works out.</para>
+    /// <para>Purpose: Opens the system's file dialog.</para>
     /// <para>When to use: Subscribe once, in the host's role.</para>
-    /// <para>Expected outcome: Raised with the row's key.</para>
+    /// <para>Expected outcome: Raised once for each press.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public event Action<string>? OptionPressed;
+    public event Action? LoadRequested;
 
-    /// <summary>The box above the seats where the host's own controls go.</summary>
+    /// <summary>Raised when the host player picks another map.</summary>
     /// <remarks>
-    /// <para>Purpose: The host's controls are built by a class of their own and placed here, so this screen holds no host-only widget.</para>
-    /// <para>When to use: By <see cref="HostLobbyBar"/>.</para>
-    /// <para>Expected outcome: An empty box that shows only when something is in it.</para>
+    /// <para>Purpose: A map change is a request to the host.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Carries the map's ID.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public VBoxContainer HostSlot { get; } = new() { Name = "HostSlot" };
+    public event Action<string>? MapPicked
+    {
+        add => _setup.MapPicked += value;
+        remove => _setup.MapPicked -= value;
+    }
+
+    /// <summary>Raised when the host player changes a game option or the forces.</summary>
+    /// <remarks>
+    /// <para>Purpose: The options go to the host as one request.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Carries the whole set of options.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<LobbyOptions>? SetupChanged
+    {
+        add => _setup.SetupChanged += value;
+        remove => _setup.SetupChanged -= value;
+    }
+
+    /// <summary>Raised when the host player picks a choice in an option row for several humans.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each such row is a drop-down.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Carries the row's key and the index of the choice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<string, int>? OptionPicked
+    {
+        add => _setup.OptionPicked += value;
+        remove => _setup.OptionPicked -= value;
+    }
+
+    /// <summary>Raised when the host player flips a check box in an option row for several humans.</summary>
+    /// <remarks>
+    /// <para>Purpose: The on-or-off rows are check boxes.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Carries the row's key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<string>? OptionToggled
+    {
+        add => _setup.OptionToggled += value;
+        remove => _setup.OptionToggled -= value;
+    }
+
+    /// <summary>Raised when the host player changes a commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: The driver sends the model to the lobby and keeps the keys on this computer.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Carries the model after the change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<LobbyModel>? CommandersChanged
+    {
+        add => _setup.CommandersChanged += value;
+        remove => _setup.CommandersChanged -= value;
+    }
+
+    /// <summary>Raised when the host player presses Add a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens the next closed seat for a player.</para>
+    /// <para>When to use: Subscribe once, in the host's role.</para>
+    /// <para>Expected outcome: Carries the seat's number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<int>? AddSeatRequested
+    {
+        add => _seats.AddSeatRequested += value;
+        remove => _seats.AddSeatRequested -= value;
+    }
+
+    /// <summary>The dialog of the door.</summary>
+    /// <remarks>
+    /// <para>Purpose: Open to players asks for a port and a password in it, and only its button starts the listener.</para>
+    /// <para>When to use: By the host's driver.</para>
+    /// <para>Expected outcome: Opens from the invitation card's button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public OpenToPlayersDialog Door { get; } = new();
+
+    /// <summary>The left column, for the host's driver to read the commanders from.</summary>
+    /// <remarks>
+    /// <para>Purpose: The driver reads the model's commander choices and sets the keys and the model list.</para>
+    /// <para>When to use: By the host's driver.</para>
+    /// <para>Expected outcome: The column.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public NetworkSetupColumn Setup => _setup;
 
     /// <summary>Builds the screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws the ground, the top bar and the panel with its fixed parts.</para>
+    /// <para>Purpose: Draws the ground, the top bar, the three columns and the footer.</para>
     /// <para>When to use: Called by Godot when the node enters the tree.</para>
     /// <para>Expected outcome: An empty lobby that waits for <see cref="Show"/>.</para>
     /// <para>Exceptions: None.</para>
@@ -208,66 +267,27 @@ internal sealed partial class NetworkLobbyScreen : Control
         _previewName.AddThemeFontSizeOverride("font_size", 22);
         _previewName.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         _previewName.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _previewName.OffsetLeft = LobbyPanelPlace.Inset + PanelWidth;
         AddChild(_previewName);
-        NetworkFrame.AddTopBar(this, HostLobbyModel.Title, () => LeaveRequested?.Invoke(), "Leave");
-        var panel = new PanelContainer { Name = "LobbyPanel", CustomMinimumSize = new Vector2(PanelWidth, 0f) };
-        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide);
-        panel.OffsetLeft = LobbyPanelPlace.Inset;
-        panel.OffsetRight = LobbyPanelPlace.Inset + PanelWidth;
-        panel.OffsetTop = TopBar.BarHeight + LobbyPanelPlace.Inset;
-        panel.OffsetBottom = -LobbyPanelPlace.Inset;
-        panel.AddThemeStyleboxOverride("panel", NetworkFrame.PanelBox());
-        AddChild(panel);
-        var body = new VBoxContainer();
-        body.AddThemeConstantOverride("separation", 6);
-        var top = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        top.AddThemeConstantOverride("separation", 6);
-        var topScroll = new ScrollContainer { Name = "LobbyScroll", SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        topScroll.AddChild(top);
-        body.AddChild(topScroll);
-        _role.AddThemeFontSizeOverride("font_size", 15);
-        _role.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        top.AddChild(_role);
-        top.AddChild(_statusLine);
-        top.AddChild(HostSlot);
-        top.AddChild(_seatsHeader);
-        _seats.AddThemeConstantOverride("separation", 4);
-        top.AddChild(_seats);
-        _nameRow.AddThemeConstantOverride("separation", 8);
-        _nameRow.AddChild(new Label { Text = "Your name" });
-        _nameRow.AddChild(_name);
-        var rename = new Button { Text = "Rename", Name = "Rename" };
-        rename.Pressed += SendName;
-        _name.TextSubmitted += _ => SendName();
-        _nameRow.AddChild(rename);
-        top.AddChild(_nameRow);
-        top.AddChild(Rule());
-        _options.AddThemeConstantOverride("separation", 2);
-        top.AddChild(_options);
-        top.AddChild(_notes);
-        body.AddChild(Rule());
-        _chat.AddThemeConstantOverride("separation", 2);
-        _chat.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _chatScroll.AddChild(_chat);
-        body.AddChild(_chatScroll);
-        var chatRow = new HBoxContainer();
-        chatRow.AddThemeConstantOverride("separation", 8);
-        chatRow.AddChild(_chatLine);
-        var send = new Button { Text = "Send", Name = "Send" };
-        send.Pressed += SendChat;
-        _chatLine.TextSubmitted += _ => SendChat();
-        chatRow.AddChild(send);
-        body.AddChild(chatRow);
-        body.AddChild(_footer);
-        _notice.Visible = false;
-        body.AddChild(_notice);
-        _start.Pressed += OnStart;
-        _start.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        body.AddChild(_start);
-        panel.AddChild(NetworkFrame.Padded(body));
+        _role = NetworkFrame.AddLobbyBar(this, HostLobbyModel.Title, () => LeaveRequested?.Invoke());
+        _columns.AddThemeConstantOverride("separation", (int)NetworkLobbyColumns.Gap);
+        _columns.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide);
+        _columns.OffsetLeft = NetworkLobbyColumns.Gap;
+        _columns.OffsetTop = TopBar.BarHeight + NetworkLobbyColumns.Gap;
+        _columns.OffsetBottom = -(FooterHeight + NetworkLobbyColumns.Gap);
+        _columns.AddChild(_setup.Root);
+        _columns.AddChild(_seats.Root);
+        _columns.AddChild(_invite.Root);
+        AddChild(_columns);
+        AddFooter();
+        AddChild(Door);
         AddChild(_confirm);
+        AddChild(_setup.Options.Popover);
+        AddChild(_setup.Commanders.Popover);
+        _setup.Options.Popover.ForLobby();
         _confirm.Confirmed += () => _confirmed?.Invoke();
+        Wire();
+        Resized += Arrange;
+        Arrange();
     }
 
     /// <summary>Clears the ground while the map behind the screen is drawn.</summary>
@@ -304,68 +324,38 @@ internal sealed partial class NetworkLobbyScreen : Control
 
     /// <summary>Shows a lobby.</summary>
     /// <remarks>
-    /// <para>Purpose: Redraws the rows, the options, the notes, the chat and the buttons from the model's view.</para>
+    /// <para>Purpose: Hands the view to the three columns, the bar and the footer.</para>
     /// <para>When to use: After each lobby message and each chat line.</para>
     /// <para>Expected outcome: A field that the player is typing in keeps its text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The view that the model made.</param>
     /// <param name="input">The lobby that the view was made from.</param>
-    /// <param name="homes">The homes of the lobby's map, or none when the map is not installed here.</param>
-    public void Show(HostLobbyView view, LobbyInput input, ImmutableArray<HomeSummary> homes)
+    /// <param name="maps">The maps installed on this computer.</param>
+    /// <param name="map">The lobby's map when it is installed here.</param>
+    public void Show(HostLobbyView view, LobbyInput input, ImmutableArray<MapSummary> maps, MapSummary? map)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(input);
         _role.Text = view.Role;
         _statusLine.Text = view.StatusLine;
-        _seatsHeader.Text = view.SeatsHeader;
-        Clear(_seats);
-        var actions = new LobbyRowActions(
-            seat => TakeSeatRequested?.Invoke(seat),
-            () => LeaveSeatRequested?.Invoke(),
-            (seat, home) => HomePicked?.Invoke(seat, home),
-            seat => Ask(RemovePlayerText.Release(view.Rows.First(row => row.Number == seat).Player), () => ReleaseConfirmed?.Invoke(seat)),
-            seat => Ask(RemovePlayerText.Remove(view.Rows.First(row => row.Number == seat).Player, false), () => RemoveConfirmed?.Invoke(seat)))
-        {
-            Kind = (seat, kind) => SeatKindChosen?.Invoke(seat, kind),
-        };
-        LobbySeatRow? mine = null;
-        foreach (LobbySeatRow row in view.Rows)
-        {
-            ImmutableArray<HomeChoice> choices = row.Controls.CanPickHome ? LobbyHomeChoices.For(input, view, row.Number, homes) : [];
-            string? home = input.Seats.FirstOrDefault(seat => seat.Number == row.Number)?.HomeId;
-            LobbySeatKindInput? kind = input.Seats.FirstOrDefault(seat => seat.Number == row.Number)?.Kind;
-            ImmutableArray<SeatKindChoice> kinds = row.Controls.CanChangeKind && kind is { } now ? HostSeatKindChoices.For(now, input.Loaded) : [];
-            _seats.AddChild(NetworkLobbyRows.Row(row, choices, home, actions, kinds));
-            mine = row.Controls.CanRename ? row : mine;
-        }
-
-        _nameRow.Visible = mine is not null;
-        if (mine is not null && !_name.HasFocus() && input.Seats.FirstOrDefault(seat => seat.Number == mine.Number)?.PlayerName is { } own)
-        {
-            _name.Text = own;
-        }
-
-        Clear(_options);
-        foreach (HostLobbyOptionRow option in view.Options)
-        {
-            _options.AddChild(NetworkLobbyRows.Option(option, key => OptionPressed?.Invoke(key)));
-        }
-
-        Clear(_notes);
-        AddNote(view.DefaultsNote);
-        AddNote(view.AiNote);
-        AddNote(view.Hint);
-        ShowChat(view.Chat);
-        _footer.Text = view.Footer;
-        _start.Visible = view.Controls.CanStart;
-        _start.Text = view.StartLabel;
-        _start.Disabled = !view.StartEnabled;
-        _startQuestion = view.StartQuestion;
-        _chatLine.Editable = view.Controls.CanChat;
+        _hint.Text = view.Hint;
+        _setup.Show(view, input, maps, map);
+        _seats.Show(view, input, map?.Homes ?? []);
+        _invite.Show(view, input);
     }
 
-    /// <summary>Keeps the chat at its newest line.</summary>
+    /// <summary>Shows the addresses that the open door has.</summary>
+    /// <remarks>
+    /// <para>Purpose: The invitation card shows where players join.</para>
+    /// <para>When to use: When the door opens or closes.</para>
+    /// <para>Expected outcome: One field with Copy for each address, or none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="addresses">The addresses with their port, empty while the door is closed.</param>
+    public void SetAddresses(IReadOnlyList<string> addresses) => _invite.SetAddresses(addresses);
+
+    /// <summary>Keeps the chat at its newest line and hides the notice in time.</summary>
     /// <remarks>
     /// <para>Purpose: The scroll bar's range is known only after the lines have a size.</para>
     /// <para>When to use: Called by the engine each frame.</para>
@@ -381,14 +371,10 @@ internal sealed partial class NetworkLobbyScreen : Control
             _notice.Visible = _noticeLeft > 0.0;
         }
 
-        if (_stick)
-        {
-            _stick = false;
-            _chatScroll.ScrollVertical = (int)_chatScroll.GetVScrollBar().MaxValue;
-        }
+        _invite.Tick();
     }
 
-    /// <summary>Shows a sentence under the footer for a few seconds.</summary>
+    /// <summary>Shows a sentence in the footer for a few seconds.</summary>
     /// <remarks>
     /// <para>Purpose: A refused request, or a connection that is being mended, must not pass unseen.</para>
     /// <para>When to use: When the host refuses a request or the link reconnects.</para>
@@ -403,14 +389,108 @@ internal sealed partial class NetworkLobbyScreen : Control
         _notice.Visible = _noticeLeft > 0.0;
     }
 
-    /// <summary>Makes the divider line.</summary>
+    /// <summary>The height of the footer.</summary>
+    private const float FooterHeight = 34f;
+
+    /// <summary>Joins the columns' events to this screen's events.</summary>
     /// <remarks>
-    /// <para>Purpose: Separates the parts of the panel.</para>
-    /// <para>When to use: When the panel is built.</para>
-    /// <para>Expected outcome: A thin rule.</para>
+    /// <para>Purpose: The flows subscribe to this screen alone.</para>
+    /// <para>When to use: Once, when the screen is built.</para>
+    /// <para>Expected outcome: Each column event raises the screen's event, with the questions that need a yes asked first.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static ColorRect Rule() => LobbyParts.Rule();
+    private void Wire()
+    {
+        _seats.TakeSeatRequested += seat => TakeSeatRequested?.Invoke(seat);
+        _seats.LeaveSeatRequested += () => LeaveSeatRequested?.Invoke();
+        _seats.HomePicked += (seat, home) => HomePicked?.Invoke(seat, home);
+        _seats.NameChanged += name => NameChanged?.Invoke(name);
+        _seats.SeatKindChosen += (seat, kind) => SeatKindChosen?.Invoke(seat, kind);
+        _seats.LoadRequested += () => LoadRequested?.Invoke();
+        _seats.Asked += (text, then) =>
+        {
+            _confirmed = then;
+            _confirm.Ask(text.Heading, text.Body, text.ConfirmLabel);
+        };
+        _seats.RemovalConfirmed += (seat, remove) =>
+        {
+            if (remove)
+            {
+                RemoveConfirmed?.Invoke(seat);
+            }
+            else
+            {
+                ReleaseConfirmed?.Invoke(seat);
+            }
+        };
+        _seats.StartPressed += question =>
+        {
+            if (question is not null)
+            {
+                _confirmed = () => StartRequested?.Invoke(true);
+                _confirm.Ask(LobbyWaiting.ConfirmHeading, question, LobbyWaiting.ConfirmLabel);
+            }
+            else
+            {
+                StartRequested?.Invoke(false);
+            }
+        };
+        _invite.ChatSent += text => ChatSent?.Invoke(text);
+        _invite.DoorPressed += _ => Door.Open();
+        _seats.CommanderButton = index => _setup.Model is { } model ? _setup.Commanders.ButtonFor(model, index) : null;
+    }
+
+    /// <summary>Adds the footer with the lobby's state, the notice and the hint.</summary>
+    /// <remarks>
+    /// <para>Purpose: The mockup shows the state at the bottom left and the hint at the bottom right.</para>
+    /// <para>When to use: Once, when the screen is built.</para>
+    /// <para>Expected outcome: A bar along the bottom edge.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void AddFooter()
+    {
+        var bar = new PanelContainer { Name = "LobbyFooter", CustomMinimumSize = new Vector2(0f, FooterHeight) };
+        bar.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+        bar.OffsetTop = -FooterHeight;
+        bar.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthTop = 1, ContentMarginLeft = 20f, ContentMarginRight = 20f });
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 16);
+        _statusLine.AutowrapMode = TextServer.AutowrapMode.Off;
+        _statusLine.VerticalAlignment = VerticalAlignment.Center;
+        _statusLine.AddThemeFontSizeOverride("font_size", 14);
+        row.AddChild(_statusLine);
+        _notice.Visible = false;
+        _notice.AutowrapMode = TextServer.AutowrapMode.Off;
+        _notice.VerticalAlignment = VerticalAlignment.Center;
+        _notice.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _notice.HorizontalAlignment = HorizontalAlignment.Center;
+        row.AddChild(_notice);
+        _hint.AutowrapMode = TextServer.AutowrapMode.Off;
+        _hint.VerticalAlignment = VerticalAlignment.Center;
+        _hint.HorizontalAlignment = HorizontalAlignment.Right;
+        _hint.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _hint.AddThemeFontSizeOverride("font_size", 14);
+        row.AddChild(_hint);
+        bar.AddChild(row);
+        AddChild(bar);
+    }
+
+    /// <summary>Sizes the columns to the window.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="NetworkLobbyColumns"/> works out the widths, and the map's name shows right of them.</para>
+    /// <para>When to use: When the screen is built and each time its size changes.</para>
+    /// <para>Expected outcome: The columns have their widths, and the preview's name is centered on the ground that remains.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Arrange()
+    {
+        NetworkLobbyColumns widths = NetworkLobbyColumns.For(Size.X);
+        _setup.Root.CustomMinimumSize = new Vector2(widths.Left, 0f);
+        _seats.Root.CustomMinimumSize = new Vector2(widths.Middle, 0f);
+        _invite.Root.CustomMinimumSize = new Vector2(widths.Right, 0f);
+        _columns.OffsetRight = widths.Total - NetworkLobbyColumns.Gap;
+        _previewName.OffsetLeft = widths.Total;
+    }
 
     /// <summary>Sets the ground's color from the preview's state.</summary>
     /// <remarks>
@@ -428,129 +508,5 @@ internal sealed partial class NetworkLobbyScreen : Control
 
         _backdrop.Color = _previewDrawn ? new Color(0f, 0f, 0f, 0f) : ChromeTheme.ToColor(ChromeColors.Bar);
         _backdrop.MouseFilter = _previewDrawn ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
-    }
-
-    /// <summary>Removes every child of a box.</summary>
-    /// <remarks>
-    /// <para>Purpose: The rows are rebuilt for each lobby state.</para>
-    /// <para>When to use: Before a box is filled again.</para>
-    /// <para>Expected outcome: The box is empty and the old children are freed at the end of the frame.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="box">The box.</param>
-    private static void Clear(Container box)
-    {
-        foreach (Node child in box.GetChildren())
-        {
-            box.RemoveChild(child);
-            child.QueueFree();
-        }
-    }
-
-    /// <summary>Adds a note when it has text.</summary>
-    /// <remarks>
-    /// <para>Purpose: The option notes show only when they apply.</para>
-    /// <para>When to use: When the notes are rebuilt.</para>
-    /// <para>Expected outcome: A muted, wrapped line.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The text, or null.</param>
-    private void AddNote(string? text)
-    {
-        if (!string.IsNullOrWhiteSpace(text))
-        {
-            Label note = NetworkLobbyRows.Small(text, ChromeColors.MutedText);
-            note.CustomMinimumSize = new Vector2(PanelWidth - 70f, 0f);
-            _notes.AddChild(note);
-        }
-    }
-
-    /// <summary>Redraws the chat lines.</summary>
-    /// <remarks>
-    /// <para>Purpose: Shows the last lines of the lobby's chat, each with its sender.</para>
-    /// <para>When to use: After each lobby state.</para>
-    /// <para>Expected outcome: One wrapped label for each line, and the scroll goes to the end.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="lines">The lines.</param>
-    private void ShowChat(ImmutableArray<LobbyChatLineInput> lines)
-    {
-        Clear(_chat);
-        foreach (LobbyChatLineInput line in lines)
-        {
-            var label = new Label { Text = $"{line.From}: {line.Text}", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(PanelWidth - 70f, 0f) };
-            label.AddThemeFontSizeOverride("font_size", 13);
-            _chat.AddChild(label);
-        }
-
-        _stick = true;
-    }
-
-    /// <summary>Asks a question before an action that cannot be undone.</summary>
-    /// <remarks>
-    /// <para>Purpose: Removing a player and releasing a seat each ask first.</para>
-    /// <para>When to use: When such a button is pressed.</para>
-    /// <para>Expected outcome: The dialog opens, and the action runs only on its confirm.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The question's words.</param>
-    /// <param name="then">What to do on confirm.</param>
-    private void Ask(ConfirmText text, Action then)
-    {
-        _confirmed = then;
-        _confirm.Ask(text.Heading, text.Body, text.ConfirmLabel);
-    }
-
-    /// <summary>Starts the match, after a question when the model has one.</summary>
-    /// <remarks>
-    /// <para>Purpose: A start with empty seats is confirmed first.</para>
-    /// <para>When to use: When Start game is pressed.</para>
-    /// <para>Expected outcome: Raises <see cref="StartRequested"/>, now or after the confirm.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void OnStart()
-    {
-        if (_startQuestion is { } question)
-        {
-            _confirmed = () => StartRequested?.Invoke(true);
-            _confirm.Ask(LobbyWaiting.ConfirmHeading, question, LobbyWaiting.ConfirmLabel);
-        }
-        else
-        {
-            StartRequested?.Invoke(false);
-        }
-    }
-
-    /// <summary>Sends the chat line.</summary>
-    /// <remarks>
-    /// <para>Purpose: Enter and Send do the same.</para>
-    /// <para>When to use: When either is pressed.</para>
-    /// <para>Expected outcome: Raises <see cref="ChatSent"/> for a line with text and clears the field.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void SendChat()
-    {
-        string text = _chatLine.Text.Trim();
-        if (text.Length > 0)
-        {
-            ChatSent?.Invoke(text);
-            _chatLine.Text = string.Empty;
-        }
-    }
-
-    /// <summary>Sends the player's name.</summary>
-    /// <remarks>
-    /// <para>Purpose: Enter and Rename do the same.</para>
-    /// <para>When to use: When either is pressed.</para>
-    /// <para>Expected outcome: Raises <see cref="NameChanged"/> for a name with text.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void SendName()
-    {
-        string name = Nicknames.Normalize(_name.Text);
-        if (name.Length > 0)
-        {
-            NameChanged?.Invoke(name);
-        }
     }
 }

@@ -101,7 +101,7 @@ internal static class LobbyForces
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="forces">The section's rows.</param>
-    private static HBoxContainer Units(ForcesSection forces)
+    internal static HBoxContainer Units(ForcesSection forces)
     {
         var units = new HBoxContainer { Name = "Units", Alignment = BoxContainer.AlignmentMode.Center };
         units.AddThemeConstantOverride("separation", 4);

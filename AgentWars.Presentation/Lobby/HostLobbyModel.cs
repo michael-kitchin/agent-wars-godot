@@ -76,7 +76,10 @@ public static class HostLobbyModel
             StatusLine(input),
             Hint,
             [.. input.Chat.TakeLast(MaxChatLines)],
-            controls);
+            controls,
+            AddSeatOf(input, hostEdits),
+            HostLobbySetup.Forces(input.Settings.Setup),
+            HostLobbySetup.Game(input.Settings.Setup));
     }
 
     private static string SeatsHeader(LobbyInput input, bool hostEdits)
@@ -109,18 +112,56 @@ public static class HostLobbyModel
     {
         LobbySettingsInput set = input.Settings;
         ImmutableArray<HostLobbyOptionRow>.Builder rows = ImmutableArray.CreateBuilder<HostLobbyOptionRow>();
-        rows.Add(new("TurnTimer", HumanOptionTexts.TurnTimerLabel, HumanOptionTexts.TurnTimerValue(set.TurnTimerMinutes), HumanOptionTexts.TurnTimerTip, editable, true));
-        rows.Add(new("Battles", HumanOptionTexts.BattlesLabel, HumanOptionTexts.BattlesValue(set.Battles), HumanOptionTexts.BattlesTip, editable, true));
+        rows.Add(Choice(set, "TurnTimer", HumanOptionTexts.TurnTimerLabel, HumanOptionTexts.TurnTimerValue(set.TurnTimerMinutes), HumanOptionTexts.TurnTimerTip, editable));
+        rows.Add(Choice(set, "Battles", HumanOptionTexts.BattlesLabel, HumanOptionTexts.BattlesValue(set.Battles), HumanOptionTexts.BattlesTip, editable));
         if (set.Battles == HumanBattles.Every)
         {
-            rows.Add(new("HumanBeatLimit", HumanOptionTexts.HumanBeatLimitLabel, HumanOptionTexts.HumanBeatLimitValue(set.HumanBeatLimit), HumanOptionTexts.HumanBeatLimitTip, editable, true));
+            rows.Add(Choice(set, "HumanBeatLimit", HumanOptionTexts.HumanBeatLimitLabel, HumanOptionTexts.HumanBeatLimitValue(set.HumanBeatLimit), HumanOptionTexts.HumanBeatLimitTip, editable));
         }
 
-        rows.Add(new("PlayerDrops", HumanOptionTexts.PlayerDropsLabel, HumanOptionTexts.DropsValue(set.PlayerDrops), HumanOptionTexts.PlayerDropsTip, editable, true));
-        rows.Add(new("Pause", HumanOptionTexts.PauseLabel, HumanOptionTexts.PauseValue(set.PauseOnDisconnect), HumanOptionTexts.PauseTip, editable, true));
-        rows.Add(new("KnockedOutSee", HumanOptionTexts.KnockedOutSeeLabel, HumanOptionTexts.KnockedOutValue(set.KnockedOutSee), HumanOptionTexts.KnockedOutSeeTip, editable, true));
+        rows.Add(Choice(set, "PlayerDrops", HumanOptionTexts.PlayerDropsLabel, HumanOptionTexts.DropsValue(set.PlayerDrops), HumanOptionTexts.PlayerDropsTip, editable));
+        rows.Add(Choice(set, "Pause", HumanOptionTexts.PauseLabel, HumanOptionTexts.PauseValue(set.PauseOnDisconnect), HumanOptionTexts.PauseTip, editable));
+        rows.Add(Choice(set, "KnockedOutSee", HumanOptionTexts.KnockedOutSeeLabel, HumanOptionTexts.KnockedOutValue(set.KnockedOutSee), HumanOptionTexts.KnockedOutSeeTip, editable));
         rows.Add(new("KnockedOutMessage", AgreementTexts.KnockedOutLabel, HumanOptionTexts.OnOff(set.KnockedOutMayMessage), AgreementTexts.KnockedOutTip, editable, true));
         rows.Add(new("RevealDirect", AgreementTexts.RevealLabel, HumanOptionTexts.OnOff(set.RevealDirectMessages), AgreementTexts.RevealTip, editable, true));
         return rows.ToImmutable();
+    }
+
+    /// <summary>Makes an option row that is a drop-down for the host player.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each row carries the words of every choice and the current one, so that the screen needs no rule of its own.</para>
+    /// <para>When to use: By <see cref="Options"/>.</para>
+    /// <para>Expected outcome: A new row with its choices.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="set">The settings.</param>
+    /// <param name="key">The row's key.</param>
+    /// <param name="label">The label.</param>
+    /// <param name="value">The value in words.</param>
+    /// <param name="tip">The tip.</param>
+    /// <param name="editable">Whether this client may edit.</param>
+    private static HostLobbyOptionRow Choice(LobbySettingsInput set, string key, string label, string value, string tip, bool editable) =>
+        new(key, label, value, tip, editable, true) { Choices = HostOptionCycle.Labels(key), Selected = HostOptionCycle.Selected(key, set) };
+
+    /// <summary>Makes the Add a seat control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host player opens one more seat, up to the most that the map takes.</para>
+    /// <para>When to use: By <see cref="Of"/>.</para>
+    /// <para>Expected outcome: Null for a client that may not edit seats or for a saved match, else a row that is enabled while a closed seat is left and the map takes another side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The lobby.</param>
+    /// <param name="hostEdits">Whether this client is the host player of a lobby with a player.</param>
+    private static AddSeatRow? AddSeatOf(LobbyInput input, bool hostEdits)
+    {
+        if (!hostEdits || input.Loaded)
+        {
+            return null;
+        }
+
+        int closed = input.Seats.FirstOrDefault(seat => seat.Kind == LobbySeatKindInput.Closed)?.Number ?? 0;
+        int open = input.Seats.Count(seat => seat.Kind != LobbySeatKindInput.Closed);
+        string label = input.MaxSides > 0 ? string.Create(CultureInfo.InvariantCulture, $"Add a seat ({input.MaxSides} is the most)") : "Add a seat";
+        return new AddSeatRow(label, closed > 0 && (input.MaxSides == 0 || open < input.MaxSides), closed);
     }
 }

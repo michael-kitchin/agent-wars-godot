@@ -25,6 +25,9 @@ namespace AgentWars.Presentation.Lobby;
 /// <param name="Hint">The line at the bottom right.</param>
 /// <param name="Chat">The chat lines as "Name: text" with the writer apart.</param>
 /// <param name="Controls">The role flags.</param>
+/// <param name="AddSeat">The Add a seat control, or null when this client may not add one.</param>
+/// <param name="ForcesRows">The game size and starting month in words, empty when the host sent no setup.</param>
+/// <param name="GameRows">Victory, fog of war and agreements in words, empty when the host sent no setup.</param>
 public sealed record HostLobbyView(
     string Title,
     string Role,
@@ -41,4 +44,7 @@ public sealed record HostLobbyView(
     string StatusLine,
     string Hint,
     ImmutableArray<LobbyChatLineInput> Chat,
-    LobbyRoleControls Controls);
+    LobbyRoleControls Controls,
+    AddSeatRow? AddSeat = null,
+    ImmutableArray<HostLobbySetupRow> ForcesRows = default,
+    ImmutableArray<HostLobbySetupRow> GameRows = default);

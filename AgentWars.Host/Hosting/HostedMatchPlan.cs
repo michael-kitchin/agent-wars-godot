@@ -47,6 +47,15 @@ public sealed record HostedMatchPlan(Func<string, GameMap> LoadMap, MatchSetting
     /// </remarks>
     public AgentWars.Host.Sessions.StandIns.StandInSetup? StandIn { get; init; }
 
+    /// <summary>Gives the stand-in commander when the match is built, instead of one fixed beforehand.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host player may set the stand-in up in the lobby, after the plan was made, and its key stays on the host.</para>
+    /// <para>When to use: Set it for a lobby that edits the stand-in. The result wins over <see cref="StandIn"/> when it is not null.</para>
+    /// <para>Expected outcome: Called once, when the host builds the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<AgentWars.Host.Sessions.StandIns.StandInSetup?>? StandInFor { get; init; }
+
     /// <summary>Chooses a seat's doctrine, from the seat's number in the lobby, or null for the default.</summary>
     /// <remarks>
     /// <para>Purpose: A settings file may fix the doctrine of an AI commander.</para>

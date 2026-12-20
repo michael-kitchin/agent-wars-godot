@@ -127,7 +127,7 @@ internal static class MatchBuilder
             IsLoaded = start.Loaded,
             HandedSeats = handed,
             EmptySeats = [.. start.Seats.Where(seat => seat.Empty).Select(seat => new SeatId(seat.Number))],
-            StandIn = plan.StandIn,
+            StandIn = plan.StandInFor?.Invoke() ?? plan.StandIn,
             Handback = parts.Handback,
             StopReason = parts.StopReason,
         };

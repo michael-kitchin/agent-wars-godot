@@ -198,7 +198,7 @@ public sealed partial class GameClient : Node
         root.AddChild(_settingsDialog);
         _questions = new StartQuestions(root, BeginStart);
         _settingsDialog.Show(_settings.Relief);
-        _join = new JoinFlow { Name = "JoinFlow", Join = joinScreen, Lobby = networkLobby, Loading = _loading, Preview = _preview, Recent = new RecentGames(ProjectSettings.GlobalizePath("user://")), Settings = _settings, Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, Maps = () => _maps };
+        _join = new JoinFlow { Name = "JoinFlow", Join = joinScreen, Lobby = networkLobby, Loading = _loading, Preview = _preview, Recent = new RecentGames(ProjectSettings.GlobalizePath("user://")), Settings = _settings, Gate = _gate, Commanders = _commanders, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, Maps = () => _maps };
         _join.MatchReady += started => ShowMatch(started, true);
         AddChild(_join);
         _titles = new TitleRouter(_title, _lobby, _settingsDialog, _join, this);

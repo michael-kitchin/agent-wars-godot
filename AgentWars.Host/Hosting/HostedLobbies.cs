@@ -53,6 +53,9 @@ public sealed record NewLobbyRequest(MapSummary Map, ImmutableArray<NewLobbySeat
     /// <summary>The stand-in commander that the host may give a dropped player's seat, or null for none.</summary>
     public StandInSetup? StandIn { get; init; }
 
+    /// <summary>Gives the stand-in when the match is built, for a lobby that edits it, or null.</summary>
+    public Func<StandInSetup?>? StandInFor { get; init; }
+
     /// <summary>The most turns to play.</summary>
     public int TurnLimit { get; init; } = int.MaxValue;
 }
@@ -96,6 +99,7 @@ public static class HostedLobbies
             Models = request.Models,
             TurnLimit = request.TurnLimit,
             StandIn = request.StandIn,
+            StandInFor = request.StandInFor,
             CommanderFor = request.CommanderFor,
             DoctrineFor = request.DoctrineFor,
         };
