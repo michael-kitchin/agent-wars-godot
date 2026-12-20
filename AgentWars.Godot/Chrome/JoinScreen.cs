@@ -38,13 +38,13 @@ internal sealed record JoinRequest(string Name, string Address, string Password)
 internal sealed partial class JoinScreen : Control
 {
     /// <summary>The name field.</summary>
-    private readonly LineEdit _name = new() { MaxLength = Nicknames.MaxLength, PlaceholderText = "Your name", CustomMinimumSize = new Vector2(0f, 32f) };
+    private readonly LineEdit _name = NetworkFields.Light(new LineEdit { MaxLength = Nicknames.MaxLength, PlaceholderText = "Your name" });
 
     /// <summary>The address field.</summary>
-    private readonly LineEdit _address = new() { MaxLength = 255, PlaceholderText = "192.168.1.20:47800", CustomMinimumSize = new Vector2(0f, 32f) };
+    private readonly LineEdit _address = NetworkFields.Light(new LineEdit { MaxLength = 255, PlaceholderText = "192.168.1.20:47800" });
 
     /// <summary>The password field, which shows dots.</summary>
-    private readonly LineEdit _password = new() { Secret = true, MaxLength = JoinModel.MaxPassword + 8, PlaceholderText = "Password, if the host set one", CustomMinimumSize = new Vector2(0f, 32f) };
+    private readonly LineEdit _password = NetworkFields.Light(new LineEdit { Secret = true, MaxLength = JoinModel.MaxPassword + 8, PlaceholderText = "Password, if the host set one" });
 
     /// <summary>The line under the name.</summary>
     private readonly Label _nameHint = Small(ChromeColors.MutedText);
@@ -65,10 +65,10 @@ internal sealed partial class JoinScreen : Control
     private readonly Label _status = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
     /// <summary>The button that joins.</summary>
-    private readonly Button _join = new() { Name = "JoinLobby" };
+    private readonly Button _join = new() { Name = "JoinLobby", CustomMinimumSize = new Vector2(0f, 42f), SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
     /// <summary>The button that stops an attempt.</summary>
-    private readonly Button _cancel = new() { Text = "Cancel", Name = "CancelAttempt" };
+    private readonly Button _cancel = new() { Text = "Cancel", Name = "CancelAttempt", CustomMinimumSize = new Vector2(0f, 42f) };
 
     /// <summary>The list of recent games.</summary>
     private readonly VBoxContainer _recent = new() { Name = "RecentGames" };
@@ -152,10 +152,10 @@ internal sealed partial class JoinScreen : Control
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         center.OffsetTop = TopBar.BarHeight;
         AddChild(center);
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(540f, 0f) };
-        panel.AddThemeStyleboxOverride("panel", NetworkFrame.PanelBox());
+        var panel = new NetworkCard("Join multiplayer", "JoinCard") { CustomMinimumSize = new Vector2(540f, 0f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        panel.AddTitleTag(NetworkFields.NewTag());
         center.AddChild(panel);
-        var form = new VBoxContainer();
+        VBoxContainer form = panel.Body;
         form.AddThemeConstantOverride("separation", 6);
         form.AddChild(Field("Your name", _name, _nameHint));
         form.AddChild(Field("Host address", _address, _addressProblem));
@@ -164,16 +164,16 @@ internal sealed partial class JoinScreen : Control
         _warning.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _note.CustomMinimumSize = new Vector2(480f, 0f);
         _warning.CustomMinimumSize = new Vector2(480f, 0f);
-        form.AddChild(_note);
-        form.AddChild(_warning);
-        form.AddChild(_status);
-        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
+        _join.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 8);
         buttons.AddChild(_cancel);
         buttons.AddChild(_join);
         form.AddChild(buttons);
+        form.AddChild(_status);
         form.AddChild(_recent);
-        panel.AddChild(NetworkFrame.Padded(form));
+        form.AddChild(_note);
+        form.AddChild(_warning);
         _name.TextChanged += _ => Refresh();
         _address.TextChanged += _ => Refresh();
         _password.TextChanged += _ => Refresh();
@@ -270,10 +270,9 @@ internal sealed partial class JoinScreen : Control
             return;
         }
 
-        _recent.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 6f) });
-        var heading = Small(ChromeColors.MutedText);
-        heading.Text = RecentGameRows.Heading;
-        _recent.AddChild(heading);
+        _recent.AddThemeConstantOverride("separation", 8);
+        _recent.AddChild(new NetworkDashedRule());
+        _recent.AddChild(NetworkFields.Caps(RecentGameRows.Heading));
         foreach (RecentGameRow row in rows)
         {
             _recent.AddChild(RecentLine(row));
@@ -342,9 +341,7 @@ internal sealed partial class JoinScreen : Control
     {
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 2);
-        var label = Small(ChromeColors.MutedText);
-        label.Text = caption;
-        box.AddChild(label);
+        box.AddChild(NetworkFields.Caps(caption));
         box.AddChild(edit);
         box.AddChild(note);
         return box;

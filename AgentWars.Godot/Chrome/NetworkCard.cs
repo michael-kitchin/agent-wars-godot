@@ -15,6 +15,9 @@ internal sealed partial class NetworkCard : PanelContainer
     /// <summary>The title label.</summary>
     private readonly Label _title = new() { VerticalAlignment = VerticalAlignment.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
+    /// <summary>The row of the title and its tag.</summary>
+    private readonly HBoxContainer _titleRow = new();
+
     /// <summary>The padded box that holds the content.</summary>
     private readonly MarginContainer _padding = new();
 
@@ -44,7 +47,9 @@ internal sealed partial class NetworkCard : PanelContainer
             _title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
             var left = new MarginContainer();
             left.AddThemeConstantOverride("margin_left", 16);
-            left.AddChild(_title);
+            _titleRow.AddThemeConstantOverride("separation", 10);
+            _titleRow.AddChild(_title);
+            left.AddChild(_titleRow);
             bar.AddChild(left);
             bar.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
             var right = new MarginContainer();
@@ -61,6 +66,7 @@ internal sealed partial class NetworkCard : PanelContainer
         {
             _title.QueueFree();
             Aside.QueueFree();
+            _titleRow.QueueFree();
         }
 
         _padding.AddThemeConstantOverride("margin_left", 16);
@@ -73,6 +79,16 @@ internal sealed partial class NetworkCard : PanelContainer
         Body.AddThemeConstantOverride("separation", 8);
         _padding.AddChild(Body);
     }
+
+    /// <summary>Puts a tag, such as NEW, after the title.</summary>
+    /// <remarks>
+    /// <para>Purpose: Board 01 marks the join card as new.</para>
+    /// <para>When to use: Once, on a card that has a title.</para>
+    /// <para>Expected outcome: The tag sits right of the title.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tag">The tag.</param>
+    public void AddTitleTag(Control tag) => _titleRow.AddChild(tag);
 
     /// <summary>The note at the right end of the title bar.</summary>
     /// <remarks>
