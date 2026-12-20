@@ -23,9 +23,6 @@ internal sealed partial class ClockPill : PanelContainer
     /// <summary>The last view shown, so a frame with no change redraws nothing.</summary>
     private ClockView? _shown;
 
-    /// <summary>Whether the bar's battle header hides the pill.</summary>
-    private bool _suppressed;
-
     /// <summary>Builds the pill.</summary>
     /// <remarks>
     /// <para>Purpose: A rounded pill with 12 px type.</para>
@@ -50,20 +47,6 @@ internal sealed partial class ClockPill : PanelContainer
         AddChild(_text);
     }
 
-    /// <summary>Hides the pill while a battle header takes the bar.</summary>
-    /// <remarks>
-    /// <para>Purpose: The header has its own clock text.</para>
-    /// <para>When to use: When the bar swaps its header.</para>
-    /// <para>Expected outcome: The pill follows the last view.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="suppressed">Whether the header is up.</param>
-    public void Suppress(bool suppressed)
-    {
-        _suppressed = suppressed;
-        Visible = _shown is not null && !_suppressed;
-    }
-
     /// <summary>Shows a clock, or hides the pill.</summary>
     /// <remarks>
     /// <para>Purpose: Copies the model's words and state.</para>
@@ -80,7 +63,7 @@ internal sealed partial class ClockPill : PanelContainer
         }
 
         _shown = view;
-        Visible = view is not null && !_suppressed;
+        Visible = view is not null;
         if (view is null)
         {
             return;

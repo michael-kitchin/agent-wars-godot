@@ -205,7 +205,6 @@ internal sealed partial class TopBar : PanelContainer
             _row.MoveChild(header, 1);
         }
 
-        Clock.Suppress(header is not null);
         _barBox.BgColor = ChromeTheme.ToColor(header is null ? ChromeColors.Bar : ChromeColors.BattleBar);
         _barBox.BorderColor = ChromeTheme.ToColor(header is null ? ChromeColors.Border : ChromeColors.BattleBorder);
     }

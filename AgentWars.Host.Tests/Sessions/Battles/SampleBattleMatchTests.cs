@@ -1,6 +1,7 @@
 using AgentWars.Core.Battles;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Outcomes;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -41,6 +42,10 @@ public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapF
         await WriteAsync(target!, "human-vs-ai", "HHA", state => BattleScenes.Contested(maps.Map, state, againstAi, 2, 3));
         await WriteAsync(target!, "two-humans-seen", "HHH", state => BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3));
         await WriteAsync(target!, "two-humans-unseen", "HHH", state => BattleScenes.Contested(maps.Map, state, humans, 1, 2));
+        await WriteAsync(target!, "two-humans-timer", "HHH", state => TimedAtTwoMinutes(BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3)));
+        await WriteAsync(target!, "two-humans-ask-timer", "HHH", state => AskingHostWithTimer(BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3)));
+        await WriteAsync(target!, "two-humans-ends-own-view", "HHH", state => EndingWithThirdOut(state, KnockedOutSee.OwnView));
+        await WriteAsync(target!, "two-humans-ends-every-side", "HHH", state => EndingWithThirdOut(state, KnockedOutSee.EverySide));
         await WriteAsync(target!, "two-humans-ask", "HHH", state => AskingHost(BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, state, humans, 1, 2), near, 3)));
     }
 
@@ -53,6 +58,45 @@ public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapF
     /// </remarks>
     /// <param name="state">The state.</param>
     private static MatchState AskingHost(MatchState state) => state with { Settings = state.Settings with { Humans = state.Settings.Humans with { PlayerDrops = PlayerDrops.AskHost } } };
+
+    /// <summary>Makes the match ask the host about a dropped player, with the shortest turn timer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a trial see a dropped player's question and the beat clock in the same battle.</para>
+    /// <para>When to use: By <see cref="WritesTheSampleFiles"/>.</para>
+    /// <para>Expected outcome: The same state with both options set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    private static MatchState AskingHostWithTimer(MatchState state) => TimedAtTwoMinutes(AskingHost(state));
+
+    /// <summary>Gives the match the shortest turn timer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a trial see the turn, offer and beat clocks run out, with a beat of 30 seconds.</para>
+    /// <para>When to use: By <see cref="WritesTheSampleFiles"/>.</para>
+    /// <para>Expected outcome: The same state with a two-minute turn timer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    private static MatchState TimedAtTwoMinutes(MatchState state) => state with { Settings = state.Settings with { Humans = state.Settings.Humans with { TurnTimerMinutes = 2 } } };
+
+    /// <summary>Makes a match whose last planned turn is the turn limit, with the third seat already out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a trial play a match to its real end with two people, and see what a knocked-out third person is shown.</para>
+    /// <para>When to use: By <see cref="WritesTheSampleFiles"/>.</para>
+    /// <para>Expected outcome: Turn 30 of a 30-turn match, so the first resolved turn ends it, and seat 3 knocked out under the given rule for what it sees.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The opening state.</param>
+    /// <param name="sees">What a knocked-out person sees.</param>
+    private static MatchState EndingWithThirdOut(MatchState state, KnockedOutSee sees)
+    {
+        MatchState out3 = KnockoutConsequences.Apply(state.WithSeat(new SeatId(3), seat => seat with { Knockout = new SeatKnockout(1, null, []) }), new SeatId(3));
+        return out3 with
+        {
+            TurnNumber = 30,
+            Settings = out3.Settings with { Victory = new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), Humans = out3.Settings.Humans with { KnockedOutSee = sees } },
+        };
+    }
 
     private async Task WriteAsync(string folder, string name, string seatCode, Func<MatchState, MatchState> contest)
     {
