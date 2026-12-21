@@ -162,7 +162,7 @@ internal sealed partial class HostLoadFlow : Node
 
         if (header.IsFinished)
         {
-            _dialog.ShowProblem("This match is finished, so it cannot be played on.");
+            _dialog.ShowProblem(AgentWars.Host.Lobby.LobbyRefusedException.FinishedMatch);
             return;
         }
 

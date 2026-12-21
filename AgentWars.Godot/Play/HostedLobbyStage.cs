@@ -169,7 +169,9 @@ internal sealed class HostedLobbyStage
         if (done.IsFaulted || done.IsCanceled)
         {
             GameLog.Info("The lobby could not be hosted ({0})", done.Exception?.GetBaseException().GetType().Name ?? "canceled");
-            Problem = _loads ? AgentWars.Presentation.Diagnostics.FailureTexts.ForLoad(done.Exception) : AgentWars.Presentation.Diagnostics.FailureTexts.ForStart(done.Exception);
+            // A refusal of the lobby, such as one for a finished match, carries its own sentence for the player.
+            Problem = done.Exception?.GetBaseException() is AgentWars.Host.Lobby.LobbyRefusedException refused ? refused.Message
+                : _loads ? AgentWars.Presentation.Diagnostics.FailureTexts.ForLoad(done.Exception) : AgentWars.Presentation.Diagnostics.FailureTexts.ForStart(done.Exception);
             return HostingProgress.Failed;
         }
 

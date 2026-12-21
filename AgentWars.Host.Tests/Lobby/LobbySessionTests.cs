@@ -398,7 +398,7 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
 
         var refusal = Assert.Throws<LobbyRefusedException>(() => LobbyContents.ForLoaded(state, LobbyHarness.Map, false));
 
-        Assert.Contains("over", refusal.Message, StringComparison.Ordinal);
+        Assert.Equal(LobbyRefusedException.FinishedMatch, refusal.Message);
     }
 
     /// <summary>A saved match that is still on gives a lobby with its homes fixed and its seats kept.</summary>

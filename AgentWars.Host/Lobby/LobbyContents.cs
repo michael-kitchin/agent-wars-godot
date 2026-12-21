@@ -31,7 +31,7 @@ internal static class LobbyContents
         ArgumentNullException.ThrowIfNull(map);
         if (state.Phase == MatchPhase.Ended)
         {
-            throw new LobbyRefusedException("This match is over, so there is nothing to host.");
+            throw new LobbyRefusedException(LobbyRefusedException.FinishedMatch);
         }
 
         ImmutableArray<LobbySeatSpec> seats = [.. state.Seats.Select(seat => new LobbySeatSpec(
