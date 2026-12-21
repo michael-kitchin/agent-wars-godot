@@ -19,7 +19,7 @@ A seat's doctrine (balanced, aggressive, cautious or random) adds its own block 
 | `ConsultEvents`, `ConsultOpening` | `AgentWars.Core/Consultations` | Decides on the live state whether a seat is consulted, and makes its workspace |
 | `ConsultWorkspace` | `AgentWars.Core/Consultations` | A lock-guarded copy of the match that the commander's tools change. It is frozen when the consultation ends |
 | `Consultation` | `AgentWars.Core/Consultations` | The tool rounds, the final round and the repair (see [consultation-flow.md](ai-commander-prompts/consultation-flow.md)) |
-| `ReplyReader`, `ReplyApplication`, `ReplyOrders` | `AgentWars.Core/Replies` | Reads a reply, applies its rows and choices and builds the orders |
+| `ReplyReader`, `ReplyApplication`, `ReplyOrders` | `AgentWars.Core/Replies` | Reads a reply, applies its rows and choices and builds the orders (`ReplyOrderRun` holds the steps of `ReplyOrders`) |
 | `SeatPlanning` | `AgentWars.Core/Consultations` | The part of the workspace that belongs to the seat, put back into the live state |
 | `ModelCommander`, `CommanderPool` | `AgentWars.Core/Commanders` | Runs the consultation against the pool's deadline and returns a `ModelPlan` |
 | `OpenRouterClient` | `AgentWars.Core/ModelCalls` | The model calls ([architecture-v1.md](architecture-v1.md), Model Calls as Built) |
