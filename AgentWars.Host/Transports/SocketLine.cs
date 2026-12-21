@@ -220,9 +220,16 @@ internal sealed class SocketLine : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _closed = true;
-        _connection.Break();
+
+        // With no receive running, the close holds the reader gate already and may take unread bytes from the socket.
+        bool idle = _readerGate.Wait(0);
+        _connection.Break(discardUnread: idle);
         _reader.CancelPendingRead();
-        await _readerGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        if (!idle)
+        {
+            await _readerGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+
         try
         {
             await _reader.CompleteAsync().ConfigureAwait(false);

@@ -372,9 +372,11 @@ The host makes a certificate for each run (`HostCertificate`: ECDSA on P-256, `C
 
 Nobody vouches for it, so a client accepts any certificate for the handshake only, refuses a missing one, and keeps the SHA-256 hash of the whole certificate as the connection's fingerprint. The connection counts as unchecked until a sign-in has compared the fingerprints, so TLS alone keeps out somebody who only listens and does not stop one who sits between the two computers. The client sends the fixed server name `agent-wars`, so the address that a player typed never leaves the computer in the handshake.
 
-Renegotiation is off. A handshake that is not finished in 10 seconds ends, and no more than 8 run at once (`SecureChannelSettings`). `SocketListener.AcceptAsync` returns the accepted socket and does not run the handshake, so one silent client cannot hold up the others: `SocketAccepting` runs each in its own task. A failed handshake raises `SecureChannelException`, whose message is fixed, and logs one line with the type of the cause and no address.
+Renegotiation and resumption are off. Each run has its own certificate, so resuming gains nothing, and a TLS 1.3 host on Windows then sends no session tickets after the handshake. A handshake that is not finished in 10 seconds ends, and no more than 8 run at once (`SecureChannelSettings`). `SocketListener.AcceptAsync` returns the accepted socket and does not run the handshake, so one silent client cannot hold up the others: `SocketAccepting` runs each in its own task. A failed handshake raises `SecureChannelException`, whose message is fixed, and logs one line with the type of the cause and no address.
 
 An encrypted stream allows one write at a time, so `SocketTransport` sends through a gate and flushes after each line.
+
+A close ends the sending side of the socket before it closes it, and a close with no receive running first discards the bytes that arrived unread (at most 1 MiB). A socket closed with a read pending, or with unread bytes, is reset instead, and on Windows a reset drops what the other side has received and not read yet, such as a goodbye sent just before the close.
 
 #### Where the Host Listens
 

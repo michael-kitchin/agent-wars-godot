@@ -17,7 +17,7 @@ public static class SecureChannel
 {
     /// <summary>Answers a handshake as the host.</summary>
     /// <remarks>
-    /// <para>Purpose: Presents the host's certificate, asks for no certificate of the client, and allows no renegotiation. The socket is closed when this fails.</para>
+    /// <para>Purpose: Presents the host's certificate, asks for no certificate of the client, and allows no renegotiation and no resumption. Each run makes its own certificate, so a resumed session gains nothing, and without it a TLS 1.3 host on Windows sends no session tickets after the handshake, which a client that has read nothing would hold unread and which Windows handles as a renegotiation inside a read. The socket is closed when this fails.</para>
     /// <para>When to use: Once for each accepted socket.</para>
     /// <para>Expected outcome: The connection, with the fingerprint of the host's own certificate.</para>
     /// </remarks>
@@ -36,6 +36,7 @@ public static class SecureChannel
                 ClientCertificateRequired = false,
                 EnabledSslProtocols = SecureChannelSettings.Protocols,
                 AllowRenegotiation = false,
+                AllowTlsResume = false,
                 CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck,
             };
             await stream.AuthenticateAsServerAsync(options, token).ConfigureAwait(false);
@@ -61,6 +62,7 @@ public static class SecureChannel
                 TargetHost = SecureChannelSettings.TargetHost,
                 EnabledSslProtocols = SecureChannelSettings.Protocols,
                 AllowRenegotiation = false,
+                AllowTlsResume = false,
                 CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck,
                 // Only an absent certificate is refused. Every other error is expected, because the host made the certificate itself.
                 RemoteCertificateValidationCallback = static (_, certificate, _, _) => certificate is not null,

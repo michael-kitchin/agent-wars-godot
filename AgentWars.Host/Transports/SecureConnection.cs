@@ -55,14 +55,58 @@ public sealed class SecureConnection : IAsyncDisposable
     /// </remarks>
     public byte[] Fingerprint { get; }
 
-    /// <summary>Breaks the connection under a waiting read.</summary>
+    /// <summary>Breaks the connection under a waiting read, after the bytes already sent.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a close wake a read before the stream is disposed.</para>
-    /// <para>When to use: First in the close of the transport.</para>
-    /// <para>Expected outcome: Pending reads and writes fail.</para>
+    /// <para>Purpose: Lets a close wake a read before the stream is disposed, and keeps the close from becoming a reset. A socket closed with a read pending, or with received bytes nobody read, is reset, and Windows then drops what the peer has received and not read yet, such as a goodbye sent just before the close. Ending the sending side first keeps .NET from aborting the socket, and discarding the unread bytes keeps the system from resetting it.</para>
+    /// <para>When to use: First in the close of the transport. Pass true only while no read runs, because the bytes are taken from the socket itself.</para>
+    /// <para>Expected outcome: The peer reads everything sent and then the end of the stream. Pending reads and writes here fail.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    internal void Break() => _client.Dispose();
+    /// <param name="discardUnread">True to discard the bytes that arrived and were not read, such as the session tickets that a TLS 1.3 host sends after the handshake.</param>
+    internal void Break(bool discardUnread)
+    {
+        try
+        {
+            if (_client.Client is { } socket)
+            {
+                socket.Shutdown(SocketShutdown.Send);
+                if (discardUnread)
+                {
+                    Discard(socket);
+                }
+            }
+        }
+        catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
+        {
+            // The socket is already broken or closed, so there is nothing to end gracefully.
+        }
+
+        _client.Dispose();
+    }
+
+    /// <summary>Takes the bytes that wait on the socket, without blocking.</summary>
+    /// <remarks>
+    /// <para>Purpose: A socket closed with unread bytes is reset. The amount is bounded, so a peer that keeps sending cannot hold the close.</para>
+    /// <para>When to use: By <see cref="Break"/>, while nothing reads.</para>
+    /// <para>Expected outcome: Nothing waits on the socket, unless the peer sent more than the bound.</para>
+    /// </remarks>
+    /// <param name="socket">The socket, whose sending side has ended.</param>
+    /// <exception cref="SocketException">The socket failed.</exception>
+    private static void Discard(Socket socket)
+    {
+        byte[] scrap = new byte[16 * 1024];
+        long left = SocketLimits.MaxLineBytes;
+        while (left > 0 && socket.Available > 0)
+        {
+            int read = socket.Receive(scrap, (int)Math.Min(scrap.Length, Math.Min(left, socket.Available)), SocketFlags.None);
+            if (read <= 0)
+            {
+                return;
+            }
+
+            left -= read;
+        }
+    }
 
     /// <summary>Closes the stream and the socket.</summary>
     /// <remarks>

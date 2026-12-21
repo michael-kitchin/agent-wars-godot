@@ -85,6 +85,15 @@ internal sealed class TlsPair : IAsyncDisposable
     /// <summary>The host's end of the secure connection, for a test that writes bytes as a hostile host would.</summary>
     public SecureConnection HostRaw { get; }
 
+    /// <summary>The client's socket under <see cref="Raw"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test see that bytes from the host have arrived and wait unread, which nothing above the socket shows.</para>
+    /// <para>When to use: Only to read <see cref="TcpClient.Available"/>. Reading or closing it would bypass the transport.</para>
+    /// <para>Expected outcome: The connected socket, until the pair is disposed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required TcpClient ClientSocket { get; init; }
+
     /// <summary>The port of the listener.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test connect another socket.</para>
@@ -114,7 +123,7 @@ internal sealed class TlsPair : IAsyncDisposable
         Task<SecureConnection> hosting = SecureChannel.AcceptAsync(accepted, certificate, new ManualTimeProvider(), cancellationToken);
         SecureConnection raw = await SecureChannel.ConnectAsync(client, new ManualTimeProvider(), cancellationToken);
         SecureConnection hostSide = await hosting;
-        return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide, hostLineLimit), new SocketTransport<ClientMessage, HostMessage>(raw), raw, hostSide);
+        return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide, hostLineLimit), new SocketTransport<ClientMessage, HostMessage>(raw), raw, hostSide) { ClientSocket = client };
     }
 
     /// <summary>Closes both ends, the listener and the certificate.</summary>

@@ -131,6 +131,51 @@ public sealed class SecureChannelTests
         }
     }
 
+    /// <summary>A peer that closes with bytes it has not read still delivers its last line, and then the end of the stream.</summary>
+    /// <remarks>
+    /// <para>Purpose: A socket closed with unread bytes is reset, and Windows drops what the other side has received and not read. A TLS 1.3 host's session tickets are such bytes for a client that has read nothing, so a client's last line could vanish.</para>
+    /// <para>When to use: Run it after a change to the transport's close.</para>
+    /// <para>Expected outcome: The line, then null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task APeerThatClosesWithUnreadBytesStillDeliversItsLastLine()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using TlsPair pair = await TlsPair.CreateAsync(token);
+        await pair.Host.SendAsync(new RequestRejected(RejectionReason.SeatTaken, "never read"), token);
+        await Waiting.UntilAsync(() => pair.ClientSocket.Available > 0, "the host's line at the client");
+
+        await pair.Client.SendAsync(new ClaimSeatRequest(new SeatId(1)), token);
+        await pair.Client.DisposeAsync();
+
+        Assert.Equal(new ClaimSeatRequest(new SeatId(1)), await pair.Host.ReceiveAsync(token));
+        Assert.Null(await pair.Host.ReceiveAsync(token));
+    }
+
+    /// <summary>A line sent just before a close, while a receive waits, reaches a peer that reads it later.</summary>
+    /// <remarks>
+    /// <para>Purpose: Closing a socket under a waiting read makes .NET reset it, unless its sending side was ended first, and a reset drops the goodbye that the host sent last on Windows.</para>
+    /// <para>When to use: Run it after a change to the transport's close.</para>
+    /// <para>Expected outcome: The line, then null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ALineSentBeforeACloseUnderAWaitingReadArrives()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using TlsPair pair = await TlsPair.CreateAsync(token);
+        var goodbye = new Goodbye(GoodbyeReason.MatchOver);
+        Task<ClientMessage?> waiting = pair.Host.ReceiveAsync(token);
+
+        await pair.Host.SendAsync(goodbye, token);
+        await pair.Host.DisposeAsync();
+        Assert.Null(await waiting);
+
+        Assert.Equal(goodbye, await pair.Client.ReceiveAsync(token));
+        Assert.Null(await pair.Client.ReceiveAsync(token));
+    }
+
     /// <summary>A client that speaks plain text is refused and nothing is read from it.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the host's handshake fails for a peer that is not speaking TLS.</para>
