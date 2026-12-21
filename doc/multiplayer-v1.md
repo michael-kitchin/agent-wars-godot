@@ -286,7 +286,7 @@ Battles are offered after resolution, one at a time. While one is fought, the ot
 - A seat's own view says whether it has fought a battle this turn (`FoughtThisTurn`). No other seat's view does.
 - An offer lists the seat's own units in each offered hex. Apart from those, it lists the contested hexes that the seat sees and cannot fight. It never lists a hex that the seat does not see.
 - The notice that ends a battle lists the strategic units the battle destroyed: all of them for a viewer that sees the hex, and only its own for any other.
-- A human whose beat is refused as it resolves gets the reason.
+- A human whose beat is refused as it resolves gets the reason. A beat is refused only for a reason that no dice decide, so the reason never tells the player part of the beat's dice: a boarding that the beat's fire makes impossible is dropped, and the beat is played ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port, item 11).
 - A message written during a battle reaches its readers marked as such, and the mark carries no battle or beat.
 
 The sides of a battle are public. Its view goes to the parties and to the seats that see the hex. A seat that sees the hex but does not fight sees the battle and each beat through its own fog: units, marches, shots and losses on hexes it does not see are left out, the rubble and fortifications of cells in hexes it has not explored are hidden, and other sides' units show no cargo or mercenary mark (`BattleWatch`). A seat that does not see the hex gets one notice with the sides and the battle's continents when it starts and one when it ends, never one for each beat, so it cannot count the beats. Every seat that is not a party shows as waiting.

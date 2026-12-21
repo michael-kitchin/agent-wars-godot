@@ -383,7 +383,7 @@ Milestone G8.2 fixed the 16 bugs that the port had copied from the reference ([c
 | 8 Empty ranged stages of the playback | By a list | `ReplayFramesTests.StagesAgreeWithElectron` | 6 turns, 3 in each recording, 1.5 seconds shorter |
 | 9 Seaports with no sea access in the tooltip | By unit test | `HexTooltipTests` | No reference result reads it |
 | 10 The turn named in a finished match | By unit test | `LastTurnPlayedTests`, `MatchResultsTests` | The host's number is unchanged. The result and the top bar name the turn before it |
-| 11 A refused battle beat | By a list | `ExportedBeatTests`, `RefusedBeatChangesNothingTests` | 3 of the 13 refusals in `reference/battle-rules/` |
+| 11 A refused battle beat | By a list | `ExportedBeatTests`, `RefusedBeatChangesNothingTests` | 4 of the 13 refusals in `reference/battle-rules/` are played |
 | 12 A ship unloading in a battle | By a list | `ExportedSlotEditTests` | 7 edits, 4 unload at a port and 3 name slot 0 |
 | 13 An AI party's air drops in a battle | By input | `ExportedBeatOrders.AsElectronUsed` in the exported beat tests | 1 draft with a drop |
 | 14 An AI air unit ordered to ferry | By input | The same | 3 ferries in 2 drafts |
