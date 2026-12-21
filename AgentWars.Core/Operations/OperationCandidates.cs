@@ -94,7 +94,7 @@ public static class OperationCandidates
 
     /// <summary>Lists the operations a seat could launch.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>operationCandidatesForSeat</c>. Sea and air planning read every unit of the match, as the reference does, and land planning reads the units the seat sees. The rows come in the order of the seat's posture.</para>
+    /// <para>Purpose: Ports <c>operationCandidatesForSeat</c>. Every method plans with the units the seat sees, where the reference let sea and air planning read every unit of the match. The rows come in the order of the seat's posture.</para>
     /// <para>When to use: When the table is built, a reply names a row or the engine looks for an operation to launch.</para>
     /// <para>Expected outcome: The table's rows, or the rows of the one method asked for.</para>
     /// <para>Exceptions: None.</para>

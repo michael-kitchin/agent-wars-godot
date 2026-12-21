@@ -155,7 +155,7 @@ public sealed partial class OperationOptionsTests
     /// <param name="codes">The map's hex codes.</param>
     /// <param name="index">The row's place.</param>
     /// <param name="candidate">The candidate.</param>
-    private static string Facts(MapCodes codes, int index, OperationCandidate candidate)
+    internal static string Facts(MapCodes codes, int index, OperationCandidate candidate)
     {
         bool land = candidate.Method == OperationChoiceMethod.Land;
         return string.Join(
@@ -181,7 +181,7 @@ public sealed partial class OperationOptionsTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The seven cells of the row.</param>
-    private static string Wanted(string[] cells)
+    internal static string Wanted(string[] cells)
     {
         Match impact = ImpactCell().Match(cells[4]);
         Match risk = RiskCell().Match(cells[6]);

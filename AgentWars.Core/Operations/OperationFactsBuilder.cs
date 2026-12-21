@@ -11,7 +11,7 @@ namespace AgentWars.Core.Operations;
 
 /// <summary>Gathers the facts that one step of an operation reads.</summary>
 /// <remarks>
-/// <para>Purpose: Ports <c>buildOperationFacts</c> and the landing and port choices of <c>operationTurnFlow.ts</c>. The terrain sees every unit of the match, as the reference's lift planners do.</para>
+/// <para>Purpose: Ports <c>buildOperationFacts</c> and the landing and port choices of <c>operationTurnFlow.ts</c>. The terrain sees the units the seat sees, where the reference's lift planners read every unit of the match.</para>
 /// <para>When to use: By the turn flow before each step.</para>
 /// <para>Expected outcome: Static helpers.</para>
 /// <para>Exceptions: None.</para>

@@ -219,7 +219,7 @@ public sealed partial class ConsultationReplayTests
     /// <param name="seat">The seat that is consulted.</param>
     /// <param name="seatName">The reference's name for the seat.</param>
     /// <param name="step">The exported consultation step.</param>
-    private static MatchState NumberedLikeTheReference(MatchState state, SeatId seat, string seatName, ExportedAiStep step)
+    internal static MatchState NumberedLikeTheReference(MatchState state, SeatId seat, string seatName, ExportedAiStep step)
     {
         HashSet<int> before = [.. step.Before.Of("res_s_hire_orders").Select(row => row.GetProperty("id").GetInt32())];
         int[] added = [.. step.After.Of("res_s_hire_orders").Where(row => row.GetProperty("player_id").GetString() == seatName).Select(row => row.GetProperty("id").GetInt32()).Where(id => !before.Contains(id))];

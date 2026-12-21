@@ -19,7 +19,7 @@ public static class CampaignSeaFlow
 {
     /// <summary>Gives the sea route to each city a lift could reach.</summary>
     /// <remarks>
-    /// <para>Purpose: The one place the land rules ask for sea routes. The lift planning reads every unit of the match and not only the ones the seat sees, as the reference does. This is a reference bug that is kept until the end of the port.</para>
+    /// <para>Purpose: The one place the land rules ask for sea routes. The lift planning reads the units the seat sees. The reference read every unit of the match, which was a bug that is fixed.</para>
     /// <para>When to use: Once for each consultation.</para>
     /// <para>Expected outcome: The routes by city.</para>
     /// <para>Exceptions: None.</para>
