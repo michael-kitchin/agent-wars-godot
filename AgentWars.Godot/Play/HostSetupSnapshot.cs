@@ -19,13 +19,14 @@ namespace AgentWars.Godot.Play;
 internal sealed class HostSetupSnapshot
 {
     /// <summary>The choices copied by the last update.</summary>
-    private volatile Copy _copy = new([], [], null);
+    private volatile Copy _copy = new([], [], null, []);
 
     /// <summary>The copy of the choices.</summary>
     /// <param name="Setups">One set-up for each seat, null for a seat with none.</param>
     /// <param name="Doctrines">The doctrine of each seat.</param>
     /// <param name="StandIn">The stand-in, or null.</param>
-    private sealed record Copy(ImmutableArray<CommanderSetup?> Setups, ImmutableArray<DoctrineChoice> Doctrines, StandInSetup? StandIn);
+    /// <param name="Seeds">What the commander pop-over of the match starts from, one for each AI seat.</param>
+    private sealed record Copy(ImmutableArray<CommanderSetup?> Setups, ImmutableArray<DoctrineChoice> Doctrines, StandInSetup? StandIn, ImmutableArray<CommanderSeed> Seeds);
 
     /// <summary>Copies the choices from the model.</summary>
     /// <remarks>
@@ -49,7 +50,10 @@ internal sealed class HostSetupSnapshot
         StandInSetup? stand = keyOf(standIn) is { } key && choice.HasModel
             ? new StandInSetup(key, choice.ModelId!, choice.Effort, choice.Sort, choice.Doctrine)
             : null;
-        _copy = new Copy(setups, doctrines, stand);
+        ImmutableArray<CommanderSeed> seeds = [.. Enumerable.Range(0, standIn)
+            .Where(row => model.Rows[row].Kind == SeatKind.Ai)
+            .Select(row => new CommanderSeed(new SeatId(row + 1), model.CommanderAt(row) with { HasKey = keyOf(row) is not null }, keyOf(row)))];
+        _copy = new Copy(setups, doctrines, stand, seeds);
     }
 
     /// <summary>Gives the set-up of the AI seat with this lobby seat number.</summary>
@@ -79,6 +83,15 @@ internal sealed class HostSetupSnapshot
         Copy copy = _copy;
         return seat >= 1 && seat <= copy.Doctrines.Length ? copy.Doctrines[seat - 1] : null;
     }
+
+    /// <summary>Gives what the commander pop-over of the match starts from.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Command tab of the host player edits a seat from what the lobby chose. A seat without a seed would be edited from an empty choice, and a change would take its model and key away.</para>
+    /// <para>When to use: When the hosted match is handed to the client.</para>
+    /// <para>Expected outcome: One seed for each AI seat, numbered as in the match. The keys stay in this process.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<CommanderSeed> Seeds() => _copy.Seeds;
 
     /// <summary>Gives the stand-in commander.</summary>
     /// <remarks>

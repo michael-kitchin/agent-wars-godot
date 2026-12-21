@@ -49,7 +49,7 @@ The tab shows the last players message. Before the first one arrives, in a match
 
 - Every sentence comes from `PlayersTabModel`, `DropDialogModel`, `RemovePlayerText` or `LeaveMatchText`. The client decides nothing, and the host checks every press.
 - No address, token or password is shown except the join address that the person in control copies.
-- Other people's AI seats are read-only: the Command tab has no controls in a match between computers.
+- Other people's AI seats are read-only: the Command tab of a guest has no controls in a match between computers. The host player's Command tab has the solo controls.
 
 ## Strategic and Tactical Differences
 

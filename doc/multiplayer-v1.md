@@ -26,7 +26,6 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 ### Not Built Yet
 
 - **Handing a seat to the AI in the lobby of a saved match.** The host accepts the change, but the lobby screen has no control for it. Choose Play as AI in the load dialog instead. No screen sends the request that hands over a vacant seat while a loaded match waits (`handSeatToAi`) either.
-- **Changing commanders during a hosted match.** The host player's Command tab shows the same read-only cards as a guest's. Commanders are set in the lobby.
 - **Changing the battle options during a match** from the client. The host accepts them (`changeOptions`), and the lobby sets them before the start.
 - **Two settings of a dedicated host's file,** `consult` and `full-detail`. They are read and checked, and then have no effect.
 - **Replay of the port's own matches,** for any number of humans. The rules for it are under Charts, Relationship Graph and Replay.

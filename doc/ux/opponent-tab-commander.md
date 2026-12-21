@@ -77,7 +77,7 @@ None. The tab shows the world match's commanders, and a tactical consultation ad
 
 ## Several Humans
 
-The controls on this tab work in a solo match and for an observer of this computer's own match. In a match between computers everyone, the host player included, sees read-only cards with each commander's model, state and cost. The host player sets the commanders in the lobby, with the same popover ([network-lobby.md](network-lobby.md)), and no other player ever sees a key. Changing them during a hosted match is not built yet ([../multiplayer-v1.md](../multiplayer-v1.md), Not Built Yet).
+The controls on this tab work in a solo match, for an observer of this computer's own match, and for the host player of a hosted match, who also reads the activity log: the user decided that the keys, the log and the commander controls belong to the host only. The host player changes a model, a key or the doctrine where a solo player can, and pauses planning, from the same popover as in the lobby ([network-lobby.md](network-lobby.md)), which starts from what the lobby chose. The keys stay in the host player's process. A guest sees read-only cards with each commander's model, state and cost, and never a key or the log.
 
 ## Related Documents
 

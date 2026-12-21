@@ -53,7 +53,7 @@ internal static class HostedLobbyStart
             try
             {
                 HostedLobbies.BeginNew(game, request);
-                return await HostingMatchSession.AttachAsync(game, null, cancellationToken).ConfigureAwait(false);
+                return await HostingMatchSession.AttachAsync(game, new HostedCommanderControls(game), cancellationToken).ConfigureAwait(false);
             }
             catch
             {
@@ -105,7 +105,7 @@ internal static class HostedLobbyStart
                     throw;
                 }
 
-                return await HostingMatchSession.AttachAsync(game, null, CancellationToken.None).ConfigureAwait(false);
+                return await HostingMatchSession.AttachAsync(game, new HostedCommanderControls(game), CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {
