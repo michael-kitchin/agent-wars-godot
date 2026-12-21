@@ -123,6 +123,7 @@ internal sealed partial class HostedLobbyOpener : Node
 
         Prepare();
         Stage.SeatAtFirst();
+        Stage.FullDetail = Options().FullDetail;
         Stage.Begin(Packs(), Maps(), Options().Matches, Commanders);
         return true;
     }
@@ -158,6 +159,7 @@ internal sealed partial class HostedLobbyOpener : Node
         }
 
         ShowLoading();
+        Stage.FullDetail = Options().FullDetail;
         Stage.BeginLoaded(Packs(), Maps(), Options().Matches, Commanders, file, new LoadHandover(toAi, toHuman, host));
         return true;
     }
@@ -213,6 +215,7 @@ internal sealed partial class HostedLobbyOpener : Node
         ResetFlow();
         Stage.Driver?.Reset();
         ShowLoading();
+        Stage.FullDetail = Options().FullDetail;
         Stage.BeginLoaded(Packs(), Maps(), Options().Matches, Commanders, file, handover);
     }
 

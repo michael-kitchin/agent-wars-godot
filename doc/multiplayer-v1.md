@@ -27,7 +27,6 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 
 - **A screen for handing a vacant seat to the AI while a loaded match waits** (`handSeatToAi`). The host accepts the request, and the lobby of a saved match hands seats over before the start.
 - **Changing the battle options during a match** from the client. The host accepts them (`changeOptions`), and the lobby sets them before the start.
-- **Two settings of a dedicated host's file,** `consult` and `full-detail`. They are read and checked, and then have no effect.
 - **Replay of the port's own matches,** for any number of humans. The rules for it are under Charts, Relationship Graph and Replay.
 - **Saving and loading from the menus of a match.** The lobby opens a saved match, and the other screens come with G4.3.
 
@@ -334,7 +333,7 @@ The file is JSON, at most 256 KiB, and [samples/dedicated-host.json](samples/ded
 | `map`, `seed` | As the console's options |
 | `turns` | The number of turns after which the host ends the match. No limit by default |
 | `ai-messages`, `agreements`, `knocked-out-messages`, `reveal-direct`, `ai-only-battles`, `beat-limit`, `battles`, `human-beat-limit`, `turn-timer`, `player-drops`, `pause-on-disconnect`, `knocked-out-see`, `sight-cues` | The match options, with the names, values and defaults of the console's options without the dashes. So `battles` is off unless the file sets it |
-| `consult`, `full-detail` | Read and checked, with no effect yet |
+| `consult`, `full-detail` | As `--consult` and `--full-detail` are for `host`: when a model-led commander is consulted, and whether the match file keeps every prompt, reply and random draw, with the warning that full detail has |
 | `seats` | Two to six, each with `kind` (`human` or `ai`), and optionally `name` and `home`. An AI seat may also have `model`, `effort`, `sort` and `doctrine` |
 | `standIn` | `model`, `effort`, `sort` and `doctrine` |
 

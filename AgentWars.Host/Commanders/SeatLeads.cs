@@ -49,8 +49,10 @@ internal static class SeatLeads
     /// <param name="client">The client that makes the calls.</param>
     /// <param name="seats">The seats of the match.</param>
     /// <param name="setups">One setup for each seat in order, or empty for none.</param>
+    /// <param name="board">The board that shows each commander's status, or null.</param>
+    /// <param name="mode">When each commander is consulted.</param>
     /// <returns>The led seats.</returns>
-    public static Dictionary<SeatId, ModelSeat> Led(OpenRouterClient client, SeatList seats, IReadOnlyList<CommanderSetup?> setups, CommanderStatusBoard? board = null)
+    public static Dictionary<SeatId, ModelSeat> Led(OpenRouterClient client, SeatList seats, IReadOnlyList<CommanderSetup?> setups, CommanderStatusBoard? board = null, ConsultMode mode = ConsultMode.Events)
     {
         ArgumentNullException.ThrowIfNull(seats);
         ArgumentNullException.ThrowIfNull(setups);
@@ -59,7 +61,7 @@ internal static class SeatLeads
         {
             if (seat.Id.Number - 1 < setups.Count && setups[seat.Id.Number - 1] is { CanPlan: true } setup)
             {
-                led[seat.Id] = Lead(client, setup, ConsultMode.Events, board is null ? null : new SeatWatcher(seat.Id, board));
+                led[seat.Id] = Lead(client, setup, mode, board is null ? null : new SeatWatcher(seat.Id, board));
             }
         }
 

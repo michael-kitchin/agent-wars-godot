@@ -35,6 +35,24 @@ public sealed record HostedMatchPlan(Func<string, GameMap> LoadMap, MatchSetting
     /// <summary>Whether the AI commanders plan from the first turn.</summary>
     public bool AutoStartAi { get; init; } = true;
 
+    /// <summary>Whether the match file keeps every prompt, reply and random draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's <c>full-detail</c> choice for a match that a lobby starts, as <c>--full-detail</c> is for a match that the console starts.</para>
+    /// <para>When to use: Set by the dedicated host from its file and by the client from <c>full-detail=</c>.</para>
+    /// <para>Expected outcome: False by default. When on, the build logs the warning that <see cref="AgentWars.Host.Recording.FullDetail"/> logs, and the file holds everything every commander was told.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FullDetail { get; init; }
+
+    /// <summary>When a model-led commander is consulted.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's <c>consult</c> choice, as <c>--consult</c> is for the console.</para>
+    /// <para>When to use: Set by the dedicated host from its file.</para>
+    /// <para>Expected outcome: Events by default. Every model-led seat of the match uses it, also one that is given a model after the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Core.Consultations.ConsultMode Consult { get; init; } = AgentWars.Core.Consultations.ConsultMode.Events;
+
     /// <summary>The number of turns to play. A match plays until it ends by its own rules by default.</summary>
     public int TurnLimit { get; init; } = int.MaxValue;
 

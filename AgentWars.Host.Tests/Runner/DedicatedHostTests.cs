@@ -175,4 +175,20 @@ public sealed class DedicatedHostTests
         Assert.Null(lobby.Content.Seats[1].FixedName);
         Assert.Equal(("Rook", "northern_france_belgium"), (lobby.Content.Seats[2].CommanderName, lobby.Content.Seats[2].FixedHome));
     }
+
+    /// <summary>The file's consult and full-detail settings reach the plan of the match that the lobby starts.</summary>
+    [Fact]
+    public void TheFilesConsultAndFullDetailReachThePlan()
+    {
+        using var folder = new TemporaryFolder();
+        MapSummary summary = GameMapLoader.ReadSummary(PackFolder.Root(), "western_europe");
+        RunnerOptions on = Options(folder, """{ "map": "western_europe", "consult": "every-turn", "full-detail": true, "seats": [ { "kind": "human" }, { "kind": "ai" } ] }""");
+        RunnerOptions off = Options(folder, """{ "map": "western_europe", "seats": [ { "kind": "human" }, { "kind": "ai" } ] }""");
+
+        AgentWars.Host.Hosting.HostedMatchPlan asked = DedicatedLobby.ForNew(on, summary, null).Plan;
+        AgentWars.Host.Hosting.HostedMatchPlan quiet = DedicatedLobby.ForNew(off, summary, null).Plan;
+
+        Assert.Equal((true, AgentWars.Core.Consultations.ConsultMode.EveryTurn), (asked.FullDetail, asked.Consult));
+        Assert.Equal((false, AgentWars.Core.Consultations.ConsultMode.Events), (quiet.FullDetail, quiet.Consult));
+    }
 }

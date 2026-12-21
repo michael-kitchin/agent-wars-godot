@@ -33,7 +33,7 @@ internal static class LocalSessions
             }
         }
 
-        return new CommanderOptions { Calls = request.Models?.Client, Setups = setups, PlanningOn = request.AutoStartAi, Board = board };
+        return new CommanderOptions { Calls = request.Models?.Client, Setups = setups, PlanningOn = request.AutoStartAi, Board = board, Mode = request.Consult };
     }
 
     /// <summary>Makes the model seats of a request.</summary>
@@ -53,6 +53,6 @@ internal static class LocalSessions
             return null;
         }
 
-        return SeatLeads.Led((request.Models ?? throw new ArgumentException("A led seat needs the shelf of the client.", nameof(request))).Client, seats, request.Commanders, board);
+        return SeatLeads.Led((request.Models ?? throw new ArgumentException("A led seat needs the shelf of the client.", nameof(request))).Client, seats, request.Commanders, board, request.Consult);
     }
 }

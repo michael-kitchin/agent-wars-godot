@@ -64,13 +64,14 @@ internal static class MatchBuilder
             Battles = chosen.Battles with { HumanBeatLimit = start.Settings.HumanBeatLimit, WithHumans = start.Settings.Battles },
             Diplomacy = chosen.Diplomacy with { KnockedOutMayMessage = start.Settings.KnockedOutMayMessage, RevealDirectMessages = start.Settings.RevealDirectMessages },
         };
-        HostedMatch match = HostedMatch.Create(map, new MatchOpening(requests, settings, plan.Seed), AgentWars.Host.Recording.FullDetail.SourcesFor(null));
+        AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(plan.FullDetail);
+        HostedMatch match = HostedMatch.Create(map, new MatchOpening(requests, settings, plan.Seed), AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
         string folder = plan.MatchesFolder ?? MatchesFolder.Default();
         ImmutableArray<CommanderSetup?> setups = [.. start.Seats.Select(seat => seat.Kind == LobbySeatKind.Ai ? plan.CommanderFor?.Invoke(seat.Original) : null)];
         MatchDatabase database = await MatchDatabase.CreateAsync(folder, map, cancellationToken, new AutosaveFolder(folder)).ConfigureAwait(false);
         try
         {
-            return new BuiltMatch(Session(plan, start, parts, seats, match, setups, database, []), database);
+            return new BuiltMatch(Session(plan, start, parts, new Wiring(seats, match, setups, detail), database, []), database);
         }
         catch
         {
@@ -95,9 +96,17 @@ internal static class MatchBuilder
                 ? new CommanderSetup(plan.KeyOf?.Invoke(seat.Id), commander.ModelId, commander.Effort, commander.Sort)
                 : null),
         ];
-        var match = new HostedMatch(opened.Map, state, AgentWars.Host.Recording.FullDetail.SourcesFor(null));
-        return Task.FromResult(new BuiltMatch(Session(plan, start, parts, seats, match, setups, opened.Database, [.. handed, .. opened.Handed]), opened.Database));
+        AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(plan.FullDetail);
+        var match = new HostedMatch(opened.Map, state, AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
+        return Task.FromResult(new BuiltMatch(Session(plan, start, parts, new Wiring(seats, match, setups, detail), opened.Database, [.. handed, .. opened.Handed]), opened.Database));
     }
+
+    /// <summary>What the two builders hand to the session.</summary>
+    /// <param name="Seats">The seats.</param>
+    /// <param name="Match">The match.</param>
+    /// <param name="Setups">The commander set-ups.</param>
+    /// <param name="Detail">The full-detail choice, or null. The match draws from its sources, so one choice serves both.</param>
+    private sealed record Wiring(SeatList Seats, HostedMatch Match, ImmutableArray<CommanderSetup?> Setups, AgentWars.Host.Recording.FullDetail? Detail);
 
     /// <summary>Makes the session around a match.</summary>
     /// <remarks>
@@ -109,15 +118,14 @@ internal static class MatchBuilder
     /// <param name="plan">The plan.</param>
     /// <param name="start">The start.</param>
     /// <param name="parts">The shared parts.</param>
-    /// <param name="seats">The seats.</param>
-    /// <param name="match">The match.</param>
-    /// <param name="setups">The commander set-ups.</param>
+    /// <param name="wiring">The seats, the match, the commander set-ups and the full-detail choice.</param>
     /// <param name="database">The match file.</param>
     /// <param name="handed">The seats that were handed to the AI.</param>
-    private static HostSession Session(HostedMatchPlan plan, LobbyStart start, MatchParts parts, SeatList seats, HostedMatch match, ImmutableArray<CommanderSetup?> setups, MatchDatabase database, ImmutableArray<SeatId> handed)
+    private static HostSession Session(HostedMatchPlan plan, LobbyStart start, MatchParts parts, Wiring wiring, MatchDatabase database, ImmutableArray<SeatId> handed)
     {
+        (SeatList seats, HostedMatch match, ImmutableArray<CommanderSetup?> setups, AgentWars.Host.Recording.FullDetail? detail) = wiring;
         var board = new CommanderStatusBoard(parts.News, parts.Time);
-        var request = new LocalMatchRequest([], plan.Seed, null) { Commanders = setups, Models = plan.Models, AutoStartAi = plan.AutoStartAi };
+        var request = new LocalMatchRequest([], plan.Seed, null) { Commanders = setups, Models = plan.Models, AutoStartAi = plan.AutoStartAi, Consult = plan.Consult };
         LobbyStartSeat? host = parts.Dedicated ? null : start.Seats.FirstOrDefault(seat => seat.PlayerId is null && seat.Kind == LobbySeatKind.Human && !seat.Empty);
         var options = new SessionOptions(plan.TurnLimit, LocalSessions.LedSeats(request, seats, board), WaitsForObserver: !parts.Dedicated)
         {
@@ -132,6 +140,7 @@ internal static class MatchBuilder
             StandIn = plan.StandInFor?.Invoke() ?? plan.StandIn,
             Handback = parts.Handback,
             StopReason = parts.StopReason,
+            Detail = detail,
         };
         return new HostSession(seats, options, MatchRunner.CreateCommanderPool(), match, database);
     }

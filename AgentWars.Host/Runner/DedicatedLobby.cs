@@ -53,6 +53,8 @@ internal static class DedicatedLobby
             StandIn = options.StandIn.SetupFor(options.StandInKey),
             CommanderFor = number => CommanderOf(settings, number),
             DoctrineFor = number => settings.Seats[number - 1].Commander.Doctrine,
+            FullDetail = settings.FullDetail,
+            Consult = settings.Consult,
         };
         return new HostedLobby(content, plan);
     }
@@ -79,6 +81,8 @@ internal static class DedicatedLobby
             TurnLimit = settings.Turns == int.MaxValue ? int.MaxValue : opened.State.TurnNumber + settings.Turns - 1,
             StandIn = options.StandIn.SetupFor(options.StandInKey),
             MatchesFolder = options.MatchesFolder,
+            FullDetail = settings.FullDetail,
+            Consult = settings.Consult,
         };
         return new HostedLobby(LobbyContents.ForLoaded(opened.State, summary, true), plan);
     }

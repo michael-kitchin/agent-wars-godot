@@ -59,6 +59,9 @@ public sealed record NewLobbyRequest(MapSummary Map, ImmutableArray<NewLobbySeat
 
     /// <summary>The most turns to play.</summary>
     public int TurnLimit { get; init; } = int.MaxValue;
+
+    /// <summary>Whether the match file keeps every prompt, reply and random draw.</summary>
+    public bool FullDetail { get; init; }
 }
 
 /// <summary>Opens the lobby of a game that a player hosts from the game itself.</summary>
@@ -104,6 +107,7 @@ public static class HostedLobbies
             StandInFor = request.StandInFor,
             CommanderFor = request.CommanderFor,
             DoctrineFor = request.DoctrineFor,
+            FullDetail = request.FullDetail,
         };
         game.BeginLobby(new HostedLobby(content, plan));
     }
@@ -137,6 +141,7 @@ public static class HostedLobbies
                 DoctrineFor = hostChoices.DoctrineFor,
                 StandIn = hostChoices.StandIn,
                 StandInFor = hostChoices.StandInFor,
+                FullDetail = hostChoices.FullDetail,
             };
         }
 

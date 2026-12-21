@@ -42,6 +42,15 @@ internal sealed class HostedLobbyStage
     /// </remarks>
     public HostSetupSnapshot Setup { get; } = new();
 
+    /// <summary>Whether the matches that the lobby starts keep every prompt, reply and random draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: The launch option <c>full-detail=</c> for a hosted game.</para>
+    /// <para>When to use: Set before <see cref="Begin"/> or <see cref="BeginLoaded"/>.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FullDetail { get; set; }
+
     /// <summary>Whether a start is running.</summary>
     public bool IsStarting => _starting is not null;
 
@@ -82,7 +91,7 @@ internal sealed class HostedLobbyStage
     public void Begin(string packs, ImmutableArray<MapSummary> maps, string? matchesFolder, CommanderDesk desk)
     {
         Problem = string.Empty;
-        _starting = HostedLobbyStart.BeginAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf), CancellationToken.None);
+        _starting = HostedLobbyStart.BeginAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf, FullDetail), CancellationToken.None);
     }
 
     /// <summary>Starts hosting a saved match in place of a new lobby.</summary>
@@ -103,7 +112,7 @@ internal sealed class HostedLobbyStage
         HostSeat = handover.HostSeat;
         _loads = true;
         Problem = string.Empty;
-        _starting = HostedLobbyStart.BeginLoadedAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf), file, handover, _ => desk.Keys.FirstKey);
+        _starting = HostedLobbyStart.BeginLoadedAsync(new HostedLobbyPlan(packs, maps, matchesFolder, Setup, desk.List.Shelf, FullDetail), file, handover, _ => desk.Keys.FirstKey);
     }
 
     /// <summary>The seat that the host player takes in the lobby, or null for none.</summary>

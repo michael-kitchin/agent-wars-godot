@@ -71,6 +71,15 @@ public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint S
     /// </remarks>
     public bool FullDetail { get; init; }
 
+    /// <summary>When the model-led commanders are consulted.</summary>
+    /// <remarks>
+    /// <para>Purpose: The dedicated host's <c>consult</c> setting for a match that its lobby starts. The client's own starts keep the default.</para>
+    /// <para>When to use: Set before the session is made.</para>
+    /// <para>Expected outcome: Events by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Core.Consultations.ConsultMode Consult { get; init; } = AgentWars.Core.Consultations.ConsultMode.Events;
+
     /// <summary>The full-detail choice of this run, or null. <see cref="LocalMatch"/> makes it from the switch before the match draws its first number.</summary>
     internal AgentWars.Host.Recording.FullDetail? Detail { get; init; }
 }

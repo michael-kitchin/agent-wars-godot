@@ -17,7 +17,8 @@ namespace AgentWars.Godot.Play;
 /// <param name="MatchesFolder">The folder of the match file, or null for the default one.</param>
 /// <param name="Setup">The commander choices, copied for the host's threads.</param>
 /// <param name="Models">The model list that AI commanders call, or null.</param>
-internal sealed record HostedLobbyPlan(string Packs, ImmutableArray<MapSummary> Maps, string? MatchesFolder, HostSetupSnapshot Setup, AgentWars.Host.Commanders.ModelShelf? Models);
+/// <param name="FullDetail">Whether the match file keeps every prompt, reply and random draw, from the launch option <c>full-detail=</c>.</param>
+internal sealed record HostedLobbyPlan(string Packs, ImmutableArray<MapSummary> Maps, string? MatchesFolder, HostSetupSnapshot Setup, AgentWars.Host.Commanders.ModelShelf? Models, bool FullDetail);
 
 /// <summary>Opens the lobby that the host player of the game hosts.</summary>
 /// <remarks>
@@ -139,5 +140,6 @@ internal static class HostedLobbyStart
             CommanderFor = plan.Setup.CommanderFor,
             DoctrineFor = plan.Setup.DoctrineFor,
             StandInFor = plan.Setup.StandIn,
+            FullDetail = plan.FullDetail,
         };
 }
