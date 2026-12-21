@@ -97,6 +97,20 @@ internal sealed class StandInModelCalls : IModelCalls
     /// <param name="modelId">The model's identifier.</param>
     public Call[] Of(string modelId) => [.. Calls.Where(call => call.ModelId == modelId)];
 
+    /// <summary>The calls that a model was asked for orders, leaving out its talks.</summary>
+    /// <remarks>
+    /// <para>Purpose: A commander talks before it is asked for orders, and only the call for orders is held, so a test that acts during the held call waits for this one.</para>
+    /// <para>When to use: By tests that hold a seat's call.</para>
+    /// <para>Expected outcome: The calls in order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="modelId">The model's identifier.</param>
+    public Call[] OrdersOf(string modelId) => [.. Of(modelId).Where(call => !IsTalk(call.Prompt))];
+
+    /// <summary>Tells whether a prompt asks for a round of talks.</summary>
+    /// <param name="prompt">Every message of the request, joined.</param>
+    private static bool IsTalk(string prompt) => prompt.Contains("# Diplomacy: turn", StringComparison.Ordinal);
+
     /// <inheritdoc />
     public async Task<ChatResult> SendAsync(SeatModel model, ChatRequest request, CancellationToken cancellationToken)
     {
@@ -104,7 +118,7 @@ internal sealed class StandInModelCalls : IModelCalls
         string system = request.Messages[0]["content"]?.ToString() ?? string.Empty;
         int seat = Read!().Seats.FirstOrDefault(row => system.Contains($"commander of {row.Home.DisplayName} in", StringComparison.Ordinal) || system.Contains($"You command {row.Home.DisplayName} in", StringComparison.Ordinal))?.Id.Number ?? 0;
         Calls.Enqueue(new Call(model.ModelId, seat, prompt));
-        if (prompt.Contains("# Diplomacy: turn", StringComparison.Ordinal))
+        if (IsTalk(prompt))
         {
             return ChatResult.Success(new ChatCompletion { Content = """{"messages":[],"stances":[]}""", HasMessage = true });
         }

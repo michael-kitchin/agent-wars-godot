@@ -100,8 +100,6 @@ public sealed class SocketLimitTests
         byte[] over = new byte[SocketLimits.MaxLineBytes + 1];
         Array.Fill(over, (byte)'x');
 
-        await pair.Raw.Stream.WriteAsync(over, token);
-
-        await Assert.ThrowsAsync<FormatException>(() => pair.Host.ReceiveAsync(token));
+        Assert.IsType<FormatException>(await pair.HostReceivesWhileWritingAsync(over, token));
     }
 }

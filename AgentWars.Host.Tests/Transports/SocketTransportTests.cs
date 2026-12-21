@@ -79,12 +79,9 @@ public sealed class SocketTransportTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TlsPair pair = await TlsPair.CreateAsync(token);
-        SocketTransport<HostMessage, ClientMessage> host = pair.Host;
         string line = tooLong ? new string('x', SocketLimits.MaxLineBytes + 10) + "\n" : "this is not json\n";
 
-        await pair.Raw.Stream.WriteAsync(Encoding.UTF8.GetBytes(line), token);
-
-        await Assert.ThrowsAsync<FormatException>(() => host.ReceiveAsync(token));
+        Assert.IsType<FormatException>(await pair.HostReceivesWhileWritingAsync(Encoding.UTF8.GetBytes(line), token));
     }
 
     /// <summary>A receive on a transport that this end has closed reports the end instead of failing.</summary>

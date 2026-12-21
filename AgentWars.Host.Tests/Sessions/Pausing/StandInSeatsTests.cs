@@ -124,7 +124,9 @@ public sealed class StandInSeatsTests(MapFixture maps) : IClassFixture<MapFixtur
         await ClockTestKit.ReceivedAsync<PauseUpdate>(host, update => update.Paused && update.QuestionOpen);
         await host.SendAsync(new AnswerDropRequest(new SeatId(2), DropAnswer.StandIn));
         await host.SendAsync(new ReadyRequest(1, OrderSet.Empty));
-        await harness.WaitUntilAsync(() => calls.Of(StandInModel).Length > 0);
+        // The stand-in talks before it is asked for orders, and only the call for orders is held, so the player returns during that one.
+        await harness.WaitUntilAsync(() => calls.OrdersOf(StandInModel).Length > 0);
+        int callsBefore = calls.Of(StandInModel).Length;
 
         TestClient back = await harness.ConnectSeatedClientAsync(2);
         await harness.WaitUntilAsync(() => harness.Match.State.Seats[1].Kind == SeatKind.Human);
@@ -134,7 +136,7 @@ public sealed class StandInSeatsTests(MapFixture maps) : IClassFixture<MapFixtur
         await RoundTripAsync(host);
         SeatStatus after = StatusOf(host.Received.OfType<SeatViewUpdate>().Last(), 2);
 
-        Assert.Equal((SeatPhase.Planning, 1), (after.Phase, calls.Of(StandInModel).Length));
+        Assert.Equal((SeatPhase.Planning, callsBefore, 1), (after.Phase, calls.Of(StandInModel).Length, calls.OrdersOf(StandInModel).Length));
         Assert.False(after.IsStandIn);
     }
 

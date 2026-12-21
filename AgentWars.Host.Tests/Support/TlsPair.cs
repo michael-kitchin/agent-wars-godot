@@ -126,6 +126,36 @@ internal sealed class TlsPair : IAsyncDisposable
         return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide, hostLineLimit), new SocketTransport<ClientMessage, HostMessage>(raw), raw, hostSide) { ClientSocket = client };
     }
 
+    /// <summary>Writes exact bytes from the client while the host receives, and returns how that receive ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: A peer that does not read can hold up a long write for good, because the system buffers only so much. Each TLS record of a long write waits for its own send, and a Windows Server check machine buffers less than the megabyte of the longest line on loopback, so a test that wrote the whole line before the host read never got to the read. The host here reads while the client writes, as a real host does.</para>
+    /// <para>When to use: For bytes that the host refuses, such as a line over the limit, which the host stops reading partway through. The host's end is closed afterwards, which ends a write that still waits, cleanly or with a reset.</para>
+    /// <para>Expected outcome: The exception of the receive, or null when it returned. A receive or write that hangs fails after five minutes instead of holding the test run.</para>
+    /// </remarks>
+    /// <param name="bytes">The bytes, written inside TLS exactly as given.</param>
+    /// <param name="cancellationToken">Cancels the receive and the write.</param>
+    /// <exception cref="TimeoutException">The receive or the write did not end in five minutes.</exception>
+    public async Task<Exception?> HostReceivesWhileWritingAsync(byte[] bytes, CancellationToken cancellationToken)
+    {
+        TimeSpan hangLimit = TimeSpan.FromMinutes(5);
+        Task<ClientMessage?> receiving = Host.ReceiveAsync(cancellationToken);
+        Task writing = Raw.Stream.WriteAsync(bytes, cancellationToken).AsTask();
+        Exception? ending = await Record.ExceptionAsync(() => receiving.WaitAsync(hangLimit, cancellationToken));
+        Assert.False(ending is TimeoutException, "The host's receive did not end.");
+
+        await Host.DisposeAsync();
+        try
+        {
+            await writing.WaitAsync(hangLimit, cancellationToken);
+        }
+        catch (IOException)
+        {
+            // The host closed with the rest of the write unread, so the socket was reset. The receive is what the caller checks.
+        }
+
+        return ending;
+    }
+
     /// <summary>Closes both ends, the listener and the certificate.</summary>
     /// <remarks>
     /// <para>Purpose: Leaves no socket open after a test.</para>
