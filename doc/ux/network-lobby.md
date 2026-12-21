@@ -79,7 +79,7 @@ The host answers every request, and a refusal shows as a sentence in the footer.
 - **The opening.** The host player sits at seat 1 under their own name, and the lobby starts with three seats (the host player, a second person and a scripted AI commander) on the first installed map.
 - **The map.** The tabs Global and Regional at the top of the left column change it. The change opens every seat and clears the homes. When other people hold seats, a dialog headed "Change the map?" names them and says that every seat opens. The host player's own seat is never named in it, because they asked for the change. A map that takes fewer sides than the lobby has is refused with "That map takes at most {n} sides."
 - **The forces and the game options** (size and starting month, with the unit caps and costs; victory, fog of war and agreements) are the new-game screen's own parts, and Edit game options opens the same panel as the solo screen. The options for several humans are drop-downs and check boxes with a NEW tag.
-- **A seat's kind.** The Seat drop-down in the row (Human, AI or Closed) changes what a seat is, and a change that would remove a player who sits there asks first with the host's own sentence. Add a seat opens the first closed seat, up to the most the map takes.
+- **A seat's kind.** The Seat drop-down in the row (Human, AI or Closed) changes what a seat is, and a change that would remove a player who sits there asks first with the host's own sentence. Add a seat opens the first closed seat, up to the most the map takes. In the lobby of a saved match the drop-down of every human seat but the host player's own offers Human and Give to AI, so a seat that nobody will take no longer blocks the start. Giving a seat to the AI does what Play as AI does in the load dialog, and asks first when a player sits there.
 - **AI commanders.** An AI seat's commander button opens the commander panel of the solo screen. When Player drops is Pause and ask the host, a stand-in commander row appears under it, set up with the same panel, also in the lobby of a saved match. Keys stay on the host player's computer and are never sent: the lobby carries only the model of an AI seat.
 - **Leave lobby,** or closing the window, says goodbye to every guest and closes the hosted game before the program ends.
 
@@ -144,7 +144,6 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 
 ### Missing or Different
 
-- **No way to give a seat to the AI in the lobby of a saved match.** The seat's kind is fixed there, and an open human seat blocks the start. The load dialog offers the choice, so the host loads the file again. The host accepts the request already ([../multiplayer-v1.md](../multiplayer-v1.md), Not Built Yet).
 - **No ping on a seat row.** The host measures the round trip during a match, and the Players tab shows it.
 - **No chat lines for people who join.** The seat table shows who sits where.
 - **A stand-in commander row,** which the board was drawn without.

@@ -46,6 +46,19 @@ public static class HostSeatKindChoices
         };
     }
 
+    /// <summary>Lists what the kind drop-down of a seat row offers, or nothing when its controls change no kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: The row's two kind controls, the swap of a new match and the hand-over to the AI of a saved match, show the same drop-down, so the table asks one place whether a row has it.</para>
+    /// <para>When to use: For each seat row of the host's lobby.</para>
+    /// <para>Expected outcome: The drop-down's items when the row may change its kind or hand the seat to the AI, and an empty list otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="controls">What the row allows.</param>
+    /// <param name="kind">The seat's kind now.</param>
+    /// <param name="loaded">Whether the lobby is that of a saved match.</param>
+    public static ImmutableArray<SeatKindChoice> ForRow(LobbySeatControls controls, LobbySeatKindInput kind, bool loaded) =>
+        controls.CanChangeKind || controls.CanHandToAi ? Items(kind, loaded) : [];
+
     /// <summary>Lists what a seat's kind drop-down offers, the seat's own kind first.</summary>
     /// <remarks>
     /// <para>Purpose: The seat table shows the kind as a drop-down in the row, as the mockup does, where the buttons that stood under the row broke the table.</para>

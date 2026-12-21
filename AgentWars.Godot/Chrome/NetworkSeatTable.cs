@@ -319,7 +319,7 @@ internal sealed class NetworkSeatTable
         {
             LobbySeatInput? seat = input.Seats.FirstOrDefault(candidate => candidate.Number == row.Number);
             ImmutableArray<HomeChoice> choices = row.Controls.CanPickHome ? LobbyHomeChoices.For(input, view, row.Number, homes) : [];
-            ImmutableArray<SeatKindChoice> kinds = row.Controls.CanChangeKind && seat is not null ? HostSeatKindChoices.Items(seat.Kind, input.Loaded) : [];
+            ImmutableArray<SeatKindChoice> kinds = seat is not null ? HostSeatKindChoices.ForRow(row.Controls, seat.Kind, input.Loaded) : [];
             Control? commander = row.Controls.CanSetCommander ? CommanderButton?.Invoke(row.Number - 1) : null;
             _rows.AddChild(NetworkLobbyRows.Row(row, new SeatRowParts(choices, seat?.HomeId, kinds, commander) { Compact = Compact, HasActions = hasActions }, actions));
             mine = row.Controls.CanRename ? row : mine;

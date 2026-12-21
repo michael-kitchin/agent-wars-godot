@@ -105,6 +105,20 @@ public sealed class HostLobbyColumnsTests
         Assert.Equal(["AI"], HostSeatKindChoices.Items(LobbySeatKindInput.Ai, true).Select(choice => choice.Label));
     }
 
+    /// <summary>A saved match's lobby offers the hand-over to the AI on the human seats other than the host player's own.</summary>
+    [Fact]
+    public void ASavedMatchesHumanSeatsOfferGiveToAi()
+    {
+        LobbyInput saved = Lobby(3, true, LobbySeatKindInput.Human, LobbySeatKindInput.Human, LobbySeatKindInput.Ai);
+        HostLobbyView view = HostLobbyModel.Of(saved);
+
+        Assert.Empty(HostSeatKindChoices.ForRow(view.Rows[0].Controls, LobbySeatKindInput.Human, true));
+        Assert.Equal(["Human", "Give to AI"], HostSeatKindChoices.ForRow(view.Rows[1].Controls, LobbySeatKindInput.Human, true).Select(choice => choice.Label));
+        Assert.Empty(HostSeatKindChoices.ForRow(view.Rows[2].Controls, LobbySeatKindInput.Ai, true));
+        HostLobbyView fresh = HostLobbyModel.Of(Lobby(3, false, LobbySeatKindInput.Human, LobbySeatKindInput.Human, LobbySeatKindInput.Ai));
+        Assert.Equal(["Human", "AI", "Closed"], HostSeatKindChoices.ForRow(fresh.Rows[1].Controls, LobbySeatKindInput.Human, false).Select(choice => choice.Label));
+    }
+
     /// <summary>Every choice row picks its own setting by index and opens on the current choice.</summary>
     [Theory]
     [InlineData("TurnTimer")]
