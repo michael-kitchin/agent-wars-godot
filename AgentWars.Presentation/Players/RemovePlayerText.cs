@@ -23,6 +23,33 @@ public static class RemovePlayerText
         (connected ? $"{name} is disconnected. " : string.Empty) + $"Their seat opens to anyone, and they cannot come back to it. They may join again as a new player if a seat is open.",
         "Remove player");
 
+    /// <summary>The question about removing the player of a Players tab row.</summary>
+    /// <remarks>
+    /// <para>Purpose: One reading of the row for the question: its name, and whether the player is connected. An away player is not, so the question does not say that they are disconnected.</para>
+    /// <para>When to use: When Remove player is pressed on a row.</para>
+    /// <para>Expected outcome: <see cref="Remove"/> with the row's name, or "this player" when the row is missing or an open seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row, or null when it is gone.</param>
+    public static ConfirmText RemoveRow(PlayersRowView? row) => Remove(NameOf(row), row?.Right is not AwayText);
+
+    /// <summary>The question about releasing the seat of a Players tab row.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same reading of the row's name as <see cref="RemoveRow"/>.</para>
+    /// <para>When to use: When Release seat is pressed on a row.</para>
+    /// <para>Expected outcome: <see cref="Release"/> with the row's name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row, or null when it is gone.</param>
+    public static ConfirmText ReleaseRow(PlayersRowView? row) => Release(NameOf(row));
+
+    /// <summary>What the right-hand cell of an away player's row says.</summary>
+    private const string AwayText = "Away";
+
+    /// <summary>Names the player of a row for a question.</summary>
+    /// <param name="row">The row, or null.</param>
+    private static string NameOf(PlayersRowView? row) => row is null || row.Name is "Open seat" ? "this player" : row.Name;
+
     /// <summary>The question about releasing a seat.</summary>
     /// <remarks>
     /// <para>Purpose: Says what release does.</para>

@@ -310,7 +310,7 @@ internal sealed class NetworkSeatTable
             () => LeaveSeatRequested?.Invoke(),
             (seat, home) => HomePicked?.Invoke(seat, home),
             seat => Asked?.Invoke(RemovePlayerText.Release(view.Rows.First(row => row.Number == seat).Player), () => RemovalConfirmed?.Invoke(seat, false)),
-            seat => Asked?.Invoke(RemovePlayerText.Remove(view.Rows.First(row => row.Number == seat).Player, false), () => RemovalConfirmed?.Invoke(seat, true)))
+            seat => Asked?.Invoke(RemovePlayerText.Remove(view.Rows.First(row => row.Number == seat).Player, view.Rows.First(row => row.Number == seat).Status is not "Away"), () => RemovalConfirmed?.Invoke(seat, true)))
         {
             Kind = (seat, kind) => SeatKindChosen?.Invoke(seat, kind),
         };

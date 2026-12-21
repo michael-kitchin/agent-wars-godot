@@ -290,19 +290,11 @@ internal sealed partial class MatchPlayers : Node
         }
     }
 
-    private void AskRemove(int seat)
-    {
-        (string name, bool away) = Describe(seat);
-        Confirm(RemovePlayerText.Remove(name, away), client => client.Controls.RemovePlayerAsync(new SeatId(seat)));
-    }
+    private void AskRemove(int seat) => Confirm(RemovePlayerText.RemoveRow(RowOf(seat)), client => client.Controls.RemovePlayerAsync(new SeatId(seat)));
 
-    private void AskRelease(int seat) => Confirm(RemovePlayerText.Release(Describe(seat).Name), client => client.Controls.ReleaseSeatAsync(new SeatId(seat)));
+    private void AskRelease(int seat) => Confirm(RemovePlayerText.ReleaseRow(RowOf(seat)), client => client.Controls.ReleaseSeatAsync(new SeatId(seat)));
 
-    private (string Name, bool Away) Describe(int seat)
-    {
-        PlayersRowView? row = _view?.Tab.Rows.FirstOrDefault(candidate => candidate.Seat == seat);
-        return (row is null || row.Name is "Open seat" ? "this player" : row.Name, row?.Right is "Away");
-    }
+    private PlayersRowView? RowOf(int seat) => _view?.Tab.Rows.FirstOrDefault(candidate => candidate.Seat == seat);
 
     private void Confirm(ConfirmText text, Func<SeatClient, Task> send)
     {

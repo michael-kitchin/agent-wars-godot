@@ -31,6 +31,31 @@ public sealed class ConfirmTextTests
         Assert.DoesNotContain("disconnected", RemovePlayerText.Remove("Corsair", false).Body, StringComparison.Ordinal);
     }
 
+    /// <summary>The question for a row says that a connected player is disconnected and an away one is not, and names an open seat as this player.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Players tab passes its row to the question, so the away state must not be read as the connected one.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Both texts of the removal and the name of the release hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheQuestionForARowReadsItsNameAndPresence()
+    {
+        PlayersRowView connected = Row("Corsair", "Connected");
+        PlayersRowView away = Row("Corsair", "Away");
+        PlayersRowView open = Row("Open seat", null);
+
+        Assert.Contains("Corsair is disconnected.", RemovePlayerText.RemoveRow(connected).Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("disconnected", RemovePlayerText.RemoveRow(away).Body, StringComparison.Ordinal);
+        Assert.Equal("Remove this player?", RemovePlayerText.RemoveRow(open).Heading);
+        Assert.Equal("Remove this player?", RemovePlayerText.RemoveRow(null).Heading);
+        Assert.Equal("Release Corsair's seat?", RemovePlayerText.ReleaseRow(away).Heading);
+        Assert.Equal("Release this player's seat?", RemovePlayerText.ReleaseRow(null).Heading);
+    }
+
+    /// <summary>Makes a row with a name and the right-hand cell.</summary>
+    private static PlayersRowView Row(string name, string? right) => new(2, name, string.Empty, right, [], new RowActions(false, false, false, false), false);
+
     /// <summary>Release words the open seat and the standing orders.</summary>
     /// <remarks>
     /// <para>Purpose: Release words the open seat and the standing orders.</para>
