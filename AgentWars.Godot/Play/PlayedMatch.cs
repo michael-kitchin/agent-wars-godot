@@ -531,6 +531,7 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer, view.Births);
+        _reports?.NoteBirths(view.Births);
         if (_battles?.HoldReport(view) != true)
         {
             _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);

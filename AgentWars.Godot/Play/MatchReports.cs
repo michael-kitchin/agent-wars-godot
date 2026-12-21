@@ -29,7 +29,7 @@ internal sealed class MatchReports
     private readonly MatchChrome _chrome;
 
     /// <summary>Where each unit came from, as far as any view has shown it, so a lost unit still has its flag.</summary>
-    private readonly Dictionary<UnitId, string?> _origins = [];
+    private readonly UnitOriginLedger _origins = new();
 
     /// <summary>The log.</summary>
     private ReportLog _log = ReportLog.Empty;
@@ -74,6 +74,16 @@ internal sealed class MatchReports
         chrome.Console.ReportFilterChosen += seat => Change(_log.Filtered(seat));
     }
 
+    /// <summary>Notes the origins that the host's birth records give.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit that the turn removed, and that this client never saw, still shows its flag in the summary.</para>
+    /// <para>When to use: For each view that is shown, before <see cref="OnView"/>.</para>
+    /// <para>Expected outcome: The origins are kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="births">The records that came beside the view.</param>
+    public void NoteBirths(ImmutableArray<UnitBirth> births) => _origins.Note(births);
+
     /// <summary>Files what the shown view tells.</summary>
     /// <remarks>
     /// <para>Purpose: A turn summary from the viewing seat's last turn, and a notice for each side that is newly out. Both go on one toast.</para>
@@ -98,7 +108,7 @@ internal sealed class MatchReports
         {
             _reportedTurn = view.TurnNumber;
             TurnSummaryContext context = Context(map, view, viewer) with { UnseenBattles = UnknownBattleSentence.Of(playback?.UnseenBattles ?? []), DestroyedInBattle = _destroyed.Take() };
-            ReportText? summary = (report is not null ? TurnSummary.Build(report, context) : ObserverTurnSummary.Build(reports, context))?.WithOrigins(unit => _origins.GetValueOrDefault(unit));
+            ReportText? summary = (report is not null ? TurnSummary.Build(report, context) : ObserverTurnSummary.Build(reports, context))?.WithOrigins(_origins.OriginOf);
             if (summary is not null)
             {
                 _log = _log.File(ReportKind.Turn, ReportLog.Tag(view.TurnNumber - 1), summary);
@@ -210,20 +220,7 @@ internal sealed class MatchReports
     /// <param name="view">The view, or null.</param>
     private void Remember(MatchView? view)
     {
-        if (view is null)
-        {
-            return;
-        }
-
-        foreach (OwnUnit unit in view.Own.Units)
-        {
-            _origins[unit.Id] = unit.OriginCode;
-        }
-
-        foreach (SeenUnit unit in view.OtherUnits)
-        {
-            _origins[unit.Id] = unit.OriginCode;
-        }
+        _origins.Note(view);
     }
 
     /// <summary>Makes the context of a summary.</summary>
