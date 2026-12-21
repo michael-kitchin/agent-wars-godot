@@ -118,6 +118,16 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <param name="seat">The seat.</param>
     public void Forget(SeatId seat) => _started.RemoveWhere(entry => entry.Seat == seat);
 
+    /// <summary>Takes a seat out of the open beat's verdict.</summary>
+    /// <remarks>
+    /// <para>Purpose: The verdict left the seat alone for its earlier leader. Its new leader must be asked.</para>
+    /// <para>When to use: When the seat changes hands during a running match.</para>
+    /// <para>Expected outcome: The seat is in no skipped list, so <see cref="Wants"/> asks it if a model leads it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Unskip(SeatId seat) => _decided?.Skipped.Remove(seat);
+
     /// <summary>Starts the consultation of a seat for the beat in progress, once.</summary>
     /// <remarks>
     /// <para>Purpose: Takes the state now, on the loop's thread, and lets the model think apart from it.</para>

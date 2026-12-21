@@ -107,6 +107,7 @@ The facts are kept, and not the verdict on each seat, because evaluating a turn 
 - **When it is written:** when a seat entry or a battle verdict exists.
 - **When it counts:** only for the open turn, and the verdict only for the open battle's beat that it names.
 - **Who is asked anyway:** a seat with no entry. So a seat that changes hands at the load, and a seat that no model led before, are asked. A file without the key asks every led seat on its open turn and at its open beat.
+- **A seat that changes hands during the match:** when the stand-in takes a seat or its player gets it back, the host drops the seat's entry and takes it out of the open beat's `skipped`, so the file written next holds neither. A load gives a stand-in's seat back to its player, so its entry is dropped there too.
 
 ### What the Two Keys Have in Common
 

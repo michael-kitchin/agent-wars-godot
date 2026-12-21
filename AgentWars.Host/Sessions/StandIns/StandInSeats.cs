@@ -135,6 +135,7 @@ internal sealed class StandInSeats(StandInParts parts)
         parts.Roster.Release(seat);
         parts.Match.SetLedSeats(parts.Roster.LedSeats);
         parts.Commitments().Withdraw(seat);
+        LeaderChange.Forget(parts.Match, parts.Battling, seat);
         parts.Keeper.Recorder.WantFrame();
         if (parts.Match.Battles.Parties.Contains(seat))
         {
@@ -173,6 +174,7 @@ internal sealed class StandInSeats(StandInParts parts)
         }
 
         parts.Match.SetLedSeats(parts.Roster.LedSeats);
+        LeaderChange.Forget(parts.Match, parts.Battling, seat);
         parts.Keeper.Recorder.WantFrame();
         if (parts.Match.Battles.Parties.Contains(seat))
         {
