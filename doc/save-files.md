@@ -70,7 +70,7 @@ A load restarts the turn or the beat that it finds. Every human seat is open aga
 
 While the AI sides plan, the live state already holds half of their work, and writing it would give them a different turn. The keeper (`SessionKeeper`) therefore keeps a copy of the state from just before the consultations start. It applies every accepted change of a human or of the host to the copy too, and writes the copy during planning. The results of the AI plans reach the file with the resolved turn.
 
-In a turn that opens with a battle, the copy is kept until every asked AI seat has answered. The live state is written after that. When a player or the observer leaves the battle earlier, the battle ends in the copy too, and the battle that waited behind it starts there.
+In a turn that opens with a battle, the copy is kept until every asked AI seat has answered. The live state is written after that. When a player or the observer leaves the battle earlier, or the person in control gives up an absent party with standing orders, the battle ends in the copy too, and the battle that waited behind it starts there.
 
 If the copy cannot take that exit, which needs the battle functions to fail on the copy alone, the file keeps the copy as it was, with the battle still open and the battle that followed it waiting. A load before every side has answered then opens the battle that the player had left. The live state isn't written there, because it holds the turn's talks without the plans, and a load would play the talks a second time.
 

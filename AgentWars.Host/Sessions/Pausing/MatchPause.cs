@@ -389,7 +389,7 @@ internal sealed class MatchPause(PauseParts parts)
             return false;
         }
 
-        bool ended = BattleLeaving.Leave(parts.Match, seats);
+        bool ended = BattleLeaving.Leave(parts.Match, parts.Keeper, seats);
         if (ended)
         {
             GameLog.Info("The seats of a battle that waited for them left it");

@@ -166,25 +166,11 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
 
         if (left is not null && step.Ended)
         {
-            NoteLeft(BattleEndings.ModeOf(left));
+            keeper.BattleLeft(BattleEndings.ModeOf(left));
         }
 
         return null;
     }
-
-    /// <summary>Ends the battle in the state that the file holds while the AI sides plan.</summary>
-    /// <remarks>
-    /// <para>Purpose: A player can leave the battle that opened the turn while the AI sides still plan. The file then holds the state from before their plans, so the battle ends there too, and the battle that waited behind it starts there as it did in the match.</para>
-    /// <para>When to use: After a battle ended at once because a player or the observer left it.</para>
-    /// <para>Expected outcome: The stored state follows the match. The placement of a battle is seeded by its ID, so the next battle is the same one, and its draws are not recorded again.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="mode">How the battle ended in the match.</param>
-    private void NoteLeft(BattleEndMode mode) => keeper.Changed("battle exit", state =>
-    {
-        MatchState ended = BattleSession.End(match.Map, state, mode).State;
-        return match.State.Battle is { } next ? BattleSession.Start(match.Map, ended, next.Hex, new SeededRandomSources(), id: next.Id).State : ended;
-    });
 
     /// <summary>Edits a cargo slot for a party.</summary>
     /// <param name="seat">The seat.</param>
@@ -240,7 +226,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
                 return null;
             case ExitBattleRequest:
                 match.Battles.ExitAsObserver();
-                NoteLeft(BattleEndMode.TwoParty);
+                keeper.BattleLeft(BattleEndMode.TwoParty);
                 return null;
             default:
                 return new RequestRejected(RejectionReason.StaleTurn, "The beat has changed.");

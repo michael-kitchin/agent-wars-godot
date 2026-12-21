@@ -20,10 +20,12 @@ internal static class BattleLeaving
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="match">The match.</param>
+    /// <param name="keeper">The keeper, whose stored state ends the battle too while the AI sides plan.</param>
     /// <param name="absent">The human parties of the battle, all of them absent.</param>
-    public static bool Leave(HostedMatch match, ImmutableArray<SeatId> absent)
+    public static bool Leave(HostedMatch match, Saving.SessionKeeper keeper, ImmutableArray<SeatId> absent)
     {
         ArgumentNullException.ThrowIfNull(match);
+        ArgumentNullException.ThrowIfNull(keeper);
         if (absent.IsDefaultOrEmpty)
         {
             return false;
@@ -34,6 +36,13 @@ internal static class BattleLeaving
             match.Battles.TakeBackBeat(seat);
         }
 
-        return match.Battles.Exit(absent[0]).Refusal is null;
+        AgentWars.Core.Battles.Battle? left = match.State.Battle;
+        Battles.BeatStep step = match.Battles.Exit(absent[0]);
+        if (left is not null && step.Ended)
+        {
+            keeper.BattleLeft(Battles.BattleEndings.ModeOf(left));
+        }
+
+        return step.Refusal is null;
     }
 }
