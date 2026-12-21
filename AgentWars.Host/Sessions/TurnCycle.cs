@@ -202,6 +202,8 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     public bool Resume(CancellationToken stop)
     {
+        // A battle that ended before its beat resolved ends its calls before anything asks a seat again.
+        parts.Battling.EndCalls();
         if (parts.Pause.Holds)
         {
             // Nothing starts while the match waits for a player: no beat, no offer to an absent seat and no consultation.
