@@ -63,7 +63,7 @@ Host multiplayer and Join multiplayer lead to the two screens for several humans
 - **Not built yet.** Continue, Load game and the faint map behind the screen. The list of recent games is on the [join screen](join-screen.md) and not here. Load game and Continue wait for the screens for loading (G4.3). The host loads a match already, and `load=` opens one.
 - **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
-- **No NEW tags** on Host multiplayer and Join multiplayer, which board 1 draws, and both have a caption that the board does not.
+- **The caption of Host multiplayer and Join multiplayer is a tip,** not text on the button. Board 1 draws only the NEW tag at the right of each, and the tags are drawn.
 - **"Electron recordings"** is the caption of Watch a recording, because the port's own matches cannot be replayed yet.
 - **The footer does not point to the map data credits,** as board 1's does ("Map data credits in Settings › About").
 - **The footer says "Development build"** until the build tools give a version.

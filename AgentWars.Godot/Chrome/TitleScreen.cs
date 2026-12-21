@@ -117,7 +117,17 @@ internal sealed partial class TitleScreen : Control
         button.AddThemeStyleboxOverride("pressed", lit);
         button.AddThemeStyleboxOverride("focus", lit);
         button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        if (entry.Caption.Length > 0)
+        if (entry.IsNew)
+        {
+            // The mockup shows only the NEW tag at the right of a multiplayer button, so the caption moves into the tip.
+            Control tag = NetworkFields.NewTag();
+            tag.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight, LayoutPresetMode.Minsize);
+            tag.OffsetRight = -14f;
+            tag.OffsetLeft = tag.OffsetRight - tag.GetCombinedMinimumSize().X;
+            button.AddChild(tag);
+            button.TooltipText = entry.Caption;
+        }
+        else if (entry.Caption.Length > 0)
         {
             var caption = new Label { Text = entry.Caption, HorizontalAlignment = HorizontalAlignment.Right, MouseFilter = MouseFilterEnum.Ignore };
             caption.AddThemeFontSizeOverride("font_size", 12);
