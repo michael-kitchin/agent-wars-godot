@@ -69,6 +69,7 @@ internal static class LoadedRun
             {
                 AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(options.FullDetail);
                 var match = new HostedMatch(opened.Map, state, AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
+                LoadedBirths.Seed(match, opened);
                 SeatId? host = state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive)?.Id;
                 var commanders = new CommanderOptions { Calls = wiring.Calls, Setups = wiring.Setups, Board = wiring.Board };
                 int limit = state.TurnNumber + options.Turns - 1;

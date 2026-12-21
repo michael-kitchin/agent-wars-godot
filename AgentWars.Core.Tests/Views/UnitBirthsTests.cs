@@ -162,6 +162,48 @@ public sealed class UnitBirthsTests
         await Task.CompletedTask;
     }
 
+    /// <summary>An observer of every side gets a record for a casualty that any seat's report names.</summary>
+    /// <remarks>
+    /// <para>Purpose: The view of every side has no last report, so the first summary of a loaded match, built from the seats' reports, needs the casualties from the seats themselves.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Records for the casualties of both seats' reports, and none for a unit that no report names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AnObserverOfEverySideGetsTheCasualtiesOfEverySeatReport()
+    {
+        var scene = new CombatScene(2);
+        scene.Place(1, UnitType.Infantry, scene.Land(0));
+        MatchUnit first = scene.Place(2, UnitType.Armor, scene.Land(3));
+        MatchUnit second = scene.Place(1, UnitType.Armor, scene.Land(6));
+        MatchUnit other = scene.Place(2, UnitType.Armor, scene.Land(9));
+        Dictionary<UnitId, MatchUnit> gone = new() { [first.Id] = first, [second.Id] = second, [other.Id] = other };
+        scene.Change(state => state with { Units = [.. state.Units.Where(unit => !gone.ContainsKey(unit.Id))] });
+        scene.Change(state => state with { Seats = [.. state.Seats.Select(seat => seat with { LastTurn = ReportNaming(seat.Id, seat.Id == scene.State.Seats[0].Id ? second : first) })] });
+
+        ImmutableArray<UnitBirth> births = UnitBirths.Of(scene.Map, scene.State, AllSidesView.For(scene.Map, scene.State), gone, null);
+
+        Assert.Contains(births, birth => birth.Unit == first.Id);
+        Assert.Contains(births, birth => birth.Unit == second.Id);
+        Assert.DoesNotContain(births, birth => birth.Unit == other.Id);
+        await Task.CompletedTask;
+    }
+
+    /// <summary>Makes the report of a seat whose turn removed one unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the last report of a seat the loss that a record must name.</para>
+    /// <para>When to use: After the unit is removed from the state.</para>
+    /// <para>Expected outcome: A report with the unit as an own loss.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat of the report.</param>
+    /// <param name="lost">The unit that was removed.</param>
+    private static TurnReport ReportNaming(AgentWars.Core.Seats.SeatId seat, MatchUnit lost) =>
+        new(seat, new AgentWars.Core.Production.ProductionReport(seat, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], [])
+        {
+            Combat = new CombatReport { OwnLosses = [new UnitLoss(lost.Id, lost.Owner, lost.Cell, LossCause.Melee, null)] },
+        };
+
     /// <summary>The view as JSON names no birth of an enemy unit.</summary>
     /// <remarks>
     /// <para>Purpose: A scripted commander gets the view, and its briefing must not change.</para>

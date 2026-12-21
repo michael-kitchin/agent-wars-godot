@@ -233,6 +233,7 @@ public sealed class LocalMatch : IAsyncDisposable
             AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(load.FullDetail);
             var request = new LocalMatchRequest([], state.Seed, null) { Commanders = setups, Models = load.Models, AutoStartAi = load.AutoStartAi, Detail = detail };
             HostedMatch match = new(opened.Map, state, AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
+            LoadedBirths.Seed(match, opened);
             SeatId? human = (state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive) ?? state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human))?.Id;
             return await LaunchAsync(request, seats, match, opened.Database, opened.Handed, human).ConfigureAwait(false);
         }
