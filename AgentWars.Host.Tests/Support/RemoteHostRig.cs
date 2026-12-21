@@ -99,7 +99,7 @@ internal sealed class RemoteHostRig : IAsyncDisposable
         /// <param name="seat">The seat number.</param>
         public async Task<byte[]> GiveSeatAsync(int seat)
         {
-            byte[] token = Rig.Register.IssueToken(PlayerId)!;
+            byte[] token = Rig.Register.IssueToken(PlayerId, seat)!;
             await Transport.SendAsync(new SeatToken(new SeatId(seat), token), CancellationToken.None);
             return token;
         }

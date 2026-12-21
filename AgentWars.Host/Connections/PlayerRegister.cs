@@ -130,28 +130,6 @@ public sealed class PlayerRegister
         }
     }
 
-    /// <summary>Gives a player a new random token.</summary>
-    /// <remarks>
-    /// <para>Purpose: The token is what lets a player who holds a seat rejoin without the password. A new one replaces the old one.</para>
-    /// <para>When to use: When a player gets a seat.</para>
-    /// <para>Expected outcome: The 32 bytes of the token, or null when the player is not known.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="playerId">The player's ID.</param>
-    public byte[]? IssueToken(string playerId)
-    {
-        lock (_gate)
-        {
-            if (!_players.TryGetValue(playerId, out Entry? player))
-            {
-                return null;
-            }
-
-            player.Token = RandomNumberGenerator.GetBytes(32);
-            return [.. player.Token];
-        }
-    }
-
     /// <summary>Ends a player's token.</summary>
     /// <remarks>
     /// <para>Purpose: A player who gives up the seat or is removed can no longer rejoin with the token, and no longer holds the seat. A player who is away and has no token is forgotten.</para>

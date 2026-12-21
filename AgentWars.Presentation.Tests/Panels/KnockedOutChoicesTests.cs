@@ -67,11 +67,11 @@ public sealed class KnockedOutChoicesTests
         Assert.True(every.IsOut);
         Assert.True(every.OthersStillPlay);
         Assert.True(every.WatchesEverySide);
-        Assert.True(every.ShowsViewPicker);
+        Assert.True(every.WatchesEverySide);
         Assert.True(own.IsOut);
         Assert.True(own.OthersStillPlay);
         Assert.False(own.WatchesEverySide);
-        Assert.False(own.ShowsViewPicker);
+        Assert.False(own.WatchesEverySide);
     }
 
     /// <summary>With no human left in, the player watches every side whatever the option says.</summary>
@@ -90,7 +90,7 @@ public sealed class KnockedOutChoicesTests
 
             Assert.False(choice.OthersStillPlay);
             Assert.True(choice.WatchesEverySide);
-            Assert.True(choice.ShowsViewPicker);
+            Assert.True(choice.WatchesEverySide);
         }
     }
 

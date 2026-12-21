@@ -54,8 +54,8 @@ public sealed class HumanOptionTextsTests
     [Fact]
     public void BattlesStartAtEveryBattleWhenAllSeatsAreHumanAndAtHumanAgainstAiOtherwise()
     {
-        Assert.Equal(HumanBattles.Every, HumanOptionTexts.DefaultBattles(true));
-        Assert.Equal(HumanBattles.HumanAgainstAi, HumanOptionTexts.DefaultBattles(false));
+        Assert.Equal(HumanBattles.Every, AgentWars.Core.Battles.HumanBattleDefault.For(true));
+        Assert.Equal(HumanBattles.HumanAgainstAi, AgentWars.Core.Battles.HumanBattleDefault.For(false));
     }
 
     /// <summary>Each value of each option has its own label.</summary>

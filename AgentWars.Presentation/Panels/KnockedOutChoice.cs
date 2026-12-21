@@ -13,12 +13,4 @@ namespace AgentWars.Presentation.Panels;
 /// <param name="MayWrite">Whether the player may write to anyone. The host's view says so.</param>
 public sealed record KnockedOutChoice(bool IsOut, bool OthersStillPlay, bool WatchesEverySide, bool MayWrite)
 {
-    /// <summary>Whether the View as picker is shown.</summary>
-    /// <remarks>
-    /// <para>Purpose: The picker belongs to a player who watches every side, and to nobody else.</para>
-    /// <para>When to use: When the top bar is built.</para>
-    /// <para>Expected outcome: The same as <see cref="WatchesEverySide"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public bool ShowsViewPicker => WatchesEverySide;
 }

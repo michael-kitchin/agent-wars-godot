@@ -1,3 +1,4 @@
+using AgentWars.Host.Tests.Support;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Connections;
 
@@ -97,7 +98,7 @@ public sealed class PlayerRegisterTests
         PlayerConnection a = register.TryAdd("A", 12)!.Value;
         register.TryAdd("B", 12);
         byte[] first = register.IssueToken(a.PlayerId)!;
-        byte[] second = register.IssueToken(a.PlayerId)!;
+        byte[] second = register.IssueToken(a.PlayerId, 2)!;
 
         Assert.Equal(["A", "B"], register.Players().Select(player => player.Name));
         Assert.NotEqual(first, second);

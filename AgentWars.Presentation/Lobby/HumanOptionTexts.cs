@@ -71,16 +71,6 @@ public static class HumanOptionTexts
     /// <summary>The knocked-out view choices.</summary>
     public static ImmutableArray<KnockedOutSee> KnockedOutChoices { get; } = [KnockedOutSee.OwnView, KnockedOutSee.EverySide];
 
-    /// <summary>The value the battles row starts at.</summary>
-    /// <remarks>
-    /// <para>Purpose: Battles between players are offered at once when no AI seat plays, and only against AI otherwise, until the host picks a value.</para>
-    /// <para>When to use: While the host has not touched the row.</para>
-    /// <para>Expected outcome: Every battle when all seats are human, otherwise human against AI.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="allSeatsHuman">Whether every open seat is a human seat.</param>
-    public static HumanBattles DefaultBattles(bool allSeatsHuman) => HumanBattleDefault.For(allSeatsHuman);
-
     /// <summary>The label of a turn timer choice.</summary>
     /// <remarks>
     /// <para>Purpose: Words one choice of the list.</para>
