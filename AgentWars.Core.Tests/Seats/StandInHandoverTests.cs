@@ -107,6 +107,27 @@ public sealed class StandInHandoverTests
         Assert.Equal("unsent", Assert.Single(back.Diplomacy.Drafts).Text);
     }
 
+    /// <summary>The stand-in starts with the new contacts that the player's last turn wrote, and the player gets back those of the stand-in's turns.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn writes the new contacts of a human seat that nobody leads, so the first evaluation of the stand-in reads what its player's turn saw. The contacts are not a promise, so the return keeps them too.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The same contacts after the hand-over in each direction.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheNewContactsGoToTheStandInAndBack()
+    {
+        (_, MatchState match) = Prepared(SeatKind.Human, SeatKind.Ai);
+        UnitId seen = match.Units.First(unit => unit.Owner == Owner.Of(Two)).Id;
+        MatchState noted = match.WithSeat(One, seat => seat with { Memory = seat.Memory with { NewContacts = [seen] } });
+
+        MatchState away = SeatHandover.ToStandIn(noted, One, Doctrine);
+        MatchState back = SeatHandover.FromStandIn(away, One);
+
+        Assert.Equal([seen], away.Seats[0].Memory.NewContacts);
+        Assert.Equal([seen], back.Seats[0].Memory.NewContacts);
+    }
+
     /// <summary>Only an active human seat goes to the stand-in.</summary>
     [Fact]
     public void AnAiSeatAStandInSeatAndAKnockedOutSeatCannotGoToTheStandIn()

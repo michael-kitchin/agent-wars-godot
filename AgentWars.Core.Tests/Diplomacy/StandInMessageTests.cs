@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
@@ -71,6 +72,20 @@ public sealed class StandInMessageTests
             .Add(4, TalkResult.Spoke(new ParsedTalkReply([new TalkMessage(One, "to the stand-in")], [], [], 0), 0));
 
         TalkStored stored = TalkResults.Store(StoredStates.Map("western_europe"), away, 1, results, new SeededRandomSources());
+
+        Assert.Equal([("from the stand-in", true, false), ("to the stand-in", false, true)], stored.State.Diplomacy.Messages.Select(message => (message.Text, message.FromStandIn, message.ToStandIn)).ToArray());
+    }
+
+    /// <summary>What the stand-in says in a battle's talk is stored with its mark, though a battle's talk stores no agreement.</summary>
+    [Fact]
+    public void WhatTheStandInSaysInABattlesTalkIsStoredMarked()
+    {
+        MatchState away = SeatHandover.ToStandIn(Match(), One, Doctrine);
+        ImmutableSortedDictionary<int, TalkResult> results = ImmutableSortedDictionary<int, TalkResult>.Empty
+            .Add(1, TalkResult.Spoke(new ParsedTalkReply([new TalkMessage(Four, "from the stand-in")], [], [], 0), 0))
+            .Add(4, TalkResult.Spoke(new ParsedTalkReply([new TalkMessage(One, "to the stand-in")], [], [], 0), 0));
+
+        TalkStored stored = TalkResults.Store(StoredStates.Map("western_europe"), away, 1, results, new SeededRandomSources(), (new BattleId("battle-1"), 2));
 
         Assert.Equal([("from the stand-in", true, false), ("to the stand-in", false, true)], stored.State.Diplomacy.Messages.Select(message => (message.Text, message.FromStandIn, message.ToStandIn)).ToArray());
     }

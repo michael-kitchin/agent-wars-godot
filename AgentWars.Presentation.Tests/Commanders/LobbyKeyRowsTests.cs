@@ -135,4 +135,34 @@ public sealed class LobbyKeyRowsTests
         rows.Follow(model);
         Assert.Null(rows.KeyOf(1));
     }
+
+    /// <summary>In the host's lobby, a first key typed for an AI seat or the stand-in survives a lobby state that arrives before the flag.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's lobby reuses the solo screen's commander parts on a shadow model, and a lobby state from the network redraws it while the model list loads. A first-time host's key must not be lost there either.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The keys of the AI seat and of the stand-in row are held after the stale redraw and after the flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AKeyTypedInTheHostsLobbySurvivesALobbyStateThatHasNotHeardOfIt()
+    {
+        ImmutableArray<MapSummary> maps = [new("global", "Global", 6, [.. Enumerable.Range(1, 8).Select(number => new HomeSummary($"g{number}", $"Home {number}"))])];
+        var settings = new LobbySettingsInput(null, AgentWars.Core.State.PlayerDrops.StandingOrders, AgentWars.Core.State.PauseOnDisconnect.AnyMatch, AgentWars.Core.State.KnockedOutSee.OwnView, 50, AgentWars.Core.Battles.HumanBattles.Every);
+        LobbySeatInput Seat(int number, LobbySeatKindInput kind) => new(number, kind, kind == LobbySeatKindInput.Human ? "Host" : null, kind == LobbySeatKindInput.Human ? LobbyPresenceInput.Connected : LobbyPresenceInput.Open, null, string.Empty, null, false, false, false);
+        var lobby = new LobbyInput("Global", [Seat(1, LobbySeatKindInput.Human), Seat(2, LobbySeatKindInput.Ai)], settings, true, [], false, false, true, true, false, false, 1, new Dictionary<string, string>(), [], 6);
+        LobbyModel shadow = NetworkShadow.Sync(null, lobby, maps, maps[0]);
+        int standIn = NetworkShadow.StandInRow(shadow);
+        LobbyKeyRows<string> rows = Rows(null);
+        rows.Follow(shadow);
+
+        Assert.True(rows.Accept(1, "sk-made-up-host-0123456789", out _));
+        Assert.True(rows.Accept(standIn, "sk-made-up-stand-0123456789", out _));
+        LobbyModel stale = NetworkShadow.Sync(shadow, lobby, maps, maps[0]);
+        rows.Follow(stale);
+        Assert.Equal(("sk-made-up-host-0123456789", "sk-made-up-stand-0123456789"), (rows.KeyOf(1), rows.KeyOf(standIn)));
+
+        LobbyModel flagged = stale.WithCommander(1, stale.CommanderAt(1) with { HasKey = true }).WithCommander(standIn, stale.CommanderAt(standIn) with { HasKey = true });
+        rows.Follow(flagged);
+        Assert.Equal(("sk-made-up-host-0123456789", "sk-made-up-stand-0123456789"), (rows.KeyOf(1), rows.KeyOf(standIn)));
+    }
 }
