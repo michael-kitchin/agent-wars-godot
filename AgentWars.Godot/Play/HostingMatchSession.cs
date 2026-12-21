@@ -133,10 +133,10 @@ internal sealed class HostingMatchSession : SeatRequestSession
     public override bool TryRead(out ClientUpdate? update) => TryReadHeld(out update) || _client.TryRead(out update);
 
     /// <inheritdoc />
+    /// <remarks>The game closes before the client goes, so that the turn the host player left stays open in the file.</remarks>
     protected override async Task CloseAsync()
     {
-        await _client.DisposeAsync().ConfigureAwait(false);
-        await _game.CloseAsync().ConfigureAwait(false);
+        await _game.LeaveAsync(_client).ConfigureAwait(false);
         await _starter.ConfigureAwait(false);
     }
 }

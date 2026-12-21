@@ -433,6 +433,27 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await CloseAsync().ConfigureAwait(false);
 
+    /// <summary>Closes the game for the host player who leaves, and then the player's own client.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that went first would leave the host's seat vacant, and a vacant seat counts as ready, so the open turn could be played and written without the player before the match stops.</para>
+    /// <para>When to use: In place of closing the two, when the host player leaves. Neither may be closed again.</para>
+    /// <para>Expected outcome: The file holds the turn that the player left, and the client is disposed also when the close fails.</para>
+    /// <para>Exceptions: An argument null exception without a client.</para>
+    /// </remarks>
+    /// <param name="client">The host player's client, made on <see cref="AttachLocalAsync"/>.</param>
+    public async Task LeaveAsync(Clients.SeatClient client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        try
+        {
+            await CloseAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
     /// <summary>What a goodbye says when the host ends the connections.</summary>
     private GoodbyeReason StopReason => _hosted?.Content.Dedicated == true ? GoodbyeReason.HostStopped : GoodbyeReason.HostLeft;
 

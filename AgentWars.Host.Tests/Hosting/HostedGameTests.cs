@@ -168,6 +168,45 @@ public sealed class HostedGameTests(MapFixture maps) : IClassFixture<MapFixture>
         await run.Running.WaitAsync(rig.Token);
     }
 
+    /// <summary>A host player who leaves while every other side is ready finds the turn still open in the file.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat whose client has gone is vacant and counts as ready, so a host player's client that closed before the game would let the host play the turn without the player.</para>
+    /// <para>When to use: Run it after a change to how the host player leaves.</para>
+    /// <para>Expected outcome: The match has ended before the client gives up its seat, and the match file holds turn 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AHostPlayerWhoLeavesKeepsTheOpenTurnInTheFile()
+    {
+        await using var rig = new HostedGameRig(maps.Map);
+        rig.Game.BeginLobby(rig.Lobby("HHA"));
+        await rig.OpenAsync();
+        HostedRun? run = null;
+        bool matchHadEnded = false;
+        var recording = new RecordingTransport(await rig.Game.AttachLocalAsync(rig.Token)) { Closing = () => matchHadEnded = run?.Running.IsCompleted == true };
+        var host = new SeatClient(recording);
+        TestClient guest = await rig.JoinAsync("Guest");
+        await host.Lobby.TakeSeatAsync(1);
+        await host.Lobby.PickHomeAsync(1, rig.Summary.Homes[0].Id);
+        await rig.SitAsync(guest, 2);
+        while (!recording.Received.OfType<LobbyStateUpdate>().Any(state => state.CanStart))
+        {
+            await Task.Delay(10, rig.Token);
+        }
+
+        await host.Lobby.StartAsync();
+        run = (await rig.Game.StartMatchAsync(rig.Token))!;
+        await guest.WaitForAsync<MatchStarting>(_ => true);
+        await guest.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await guest.WaitForViewAsync(shown => shown.Seats.Count(seat => seat.Seat.Number > 1 && seat.Phase == SeatPhase.Ready) == 2);
+
+        await rig.Game.LeaveAsync(host);
+
+        Assert.True(matchHadEnded);
+        string file = Assert.Single(Directory.GetFiles(rig.Folder, "*.sqlite"));
+        Assert.Equal(1, MatchStateReader.Read(file, maps.Map).TurnNumber);
+    }
+
     /// <summary>A player who signs in while the match is being built waits for it and lands in it.</summary>
     /// <remarks>
     /// <para>Purpose: A sign-in that finishes during the change must not reach the lobby that is closing, nor be lost.</para>
