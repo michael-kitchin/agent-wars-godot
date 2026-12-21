@@ -12,7 +12,7 @@ namespace AgentWars.Core.Battles.Air;
 
 /// <summary>The air drops of a battle.</summary>
 /// <remarks>
-/// <para>Purpose: Ported from the reference's <c>tacticalAirDrop.ts</c>. An air unit with infantry aboard drops all of it on a cell of the battle that is not its own, not fortified for the other side and not ground that infantry cannot enter. Every enemy there that can fire at air may shoot the drop down, with a die and not with the raw number that the strategic drop reads.</para>
+/// <para>Purpose: Ported from the reference's <c>tacticalAirDrop.ts</c>. An air unit with infantry aboard drops all of it on a cell of the battle that is not its own, not fortified for the other side and not ground that infantry cannot enter. Every enemy there that can fire at air may shoot the drop down, each with a die from 1 to 20 against its hit number.</para>
 /// <para>When to use: In the air phase, after the strikes and before ranged fire, and when a human or an AI checks a drop order.</para>
 /// <para>Expected outcome: The reference's refusal texts, and a result that keeps the order of its ledgers.</para>
 /// <para>Exceptions: None.</para>

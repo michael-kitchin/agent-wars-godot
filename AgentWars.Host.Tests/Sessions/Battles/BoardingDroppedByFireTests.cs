@@ -15,7 +15,7 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 /// <remarks>
 /// <para>Purpose: A refusal that the dice decide would tell the player part of the dice before the beat is played. Only a boarding that is wrong from the start, whatever the dice do, refuses a beat.</para>
 /// <para>When to use: Run by the test runner.</para>
-/// <para>Expected outcome: A boarding on a carrier that the fire destroys is dropped and the beat is played; a boarding that is wrong from the start is refused with its text.</para>
+/// <para>Expected outcome: A boarding whose passenger or carrier the fire destroys is dropped and the beat is played; a boarding that is wrong from the start is refused with its text.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="maps">The map the cases play on.</param>
@@ -84,7 +84,56 @@ public sealed class BoardingDroppedByFireTests(MapFixture maps) : IClassFixture<
             return;
         }
 
-        Assert.Fail("No seed in the range makes the fire destroy the carrier.");
+        Assert.Fail("No seed in the range makes the fire destroy the passenger.");
+    }
+
+    /// <summary>A boarding on a carrier that the beat's fire destroys is dropped, and the beat is played.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the new rule for a destroyed carrier with no seed search. Every die rolls a 1, so the enemy armor's fire at the cell of the boarding hits, and the aircraft, which has the lowest defense there, is the first casualty.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: No refusal, a result without the carrier, no boarding kept in the orders, and no unit of the player aboard anything.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABoardingOnACarrierThatTheFireDestroysIsDroppedAndTheBeatIsPlayed()
+    {
+        MatchState scene = Fighting();
+        BeatEmbark boarding = Boarding(ref scene);
+        SubUnit carrier = scene.Battle!.SubUnits.First(unit => unit.Id == boarding.Carrier);
+        BeatOrders orders = BeatOrders.None with { Embarks = [boarding] };
+        BeatOrders theirs = BeatOrders.None with
+        {
+            Ranged = [.. scene.Battle.SubUnits.Where(unit => unit.Owner == Owner.Of(new SeatId(2)) && unit.Type == UnitType.Armor).Select(unit => new BeatFire(unit.Id, carrier.Cell))],
+        };
+
+        BeatAttempt attempt = BattleBeat.Resolve(maps.Map, scene, [(Me, orders), (new SeatId(2), theirs)], new LowestFaces());
+
+        Assert.Null(attempt.Failure);
+        BeatResult result = attempt.Result ?? throw new InvalidOperationException("No result");
+        Assert.DoesNotContain(result.Battle.SubUnits, unit => unit.Id == carrier.Id);
+        Assert.Empty(attempt.Lead.Embarks);
+        Assert.Equal(scene.Battle!.Beat + 1, result.Battle.Beat);
+        Assert.All(result.Battle.SubUnits, unit => Assert.NotEqual(carrier.Id, unit.EmbarkedOn));
+        Assert.All(result.State.Units.Where(unit => unit.Owner == Owner.Of(Me)), unit => Assert.Null(unit.Carrier));
+    }
+
+    /// <summary>Random sources whose every draw is 0, so every die rolls a 1 and hits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the fire of a beat certain without a seed search.</para>
+    /// <para>When to use: By the destroyed-carrier case.</para>
+    /// <para>Expected outcome: Every stream answers 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private sealed class LowestFaces : IRandomSources
+    {
+        /// <summary>Opens a stream that always answers 0.</summary>
+        /// <param name="stream">The stream.</param>
+        public IRandomSource Open(RandomSequence stream) => new Zero();
+
+        private sealed class Zero : IRandomSource
+        {
+            public double NextDouble() => 0.0;
+        }
     }
 
     /// <summary>A boarding that is wrong from the start is refused with its text before anything is played.</summary>
@@ -100,10 +149,33 @@ public sealed class BoardingDroppedByFireTests(MapFixture maps) : IClassFixture<
         MatchState scene = Fighting();
         SubUnit[] own = [.. scene.Battle!.SubUnits.Where(unit => unit.Owner == Owner.Of(Me))];
         BeatOrders orders = BeatOrders.None with { Embarks = [new BeatEmbark(own.First(unit => unit.Type == UnitType.Armor).Id, own.First(unit => unit.Type == UnitType.Air).Id)] };
-        BeatAttempt attempt = BattleBeat.Resolve(maps.Map, scene, [(Me, orders)], new SeededRandomSources());
+        var counting = new CountingSources();
+        BeatAttempt attempt = BattleBeat.Resolve(maps.Map, scene, [(Me, orders)], counting);
         Assert.Equal("An air unit can carry only infantry.", attempt.Failure);
         Assert.Null(attempt.Result);
+        Assert.Equal(0, counting.Opened);
         Assert.Equal(attempt.Failure, CommitCheck(scene, orders));
+    }
+
+    /// <summary>Random sources that count the streams opened.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that a refused beat opens no stream, so it leaves the match's draws alone.</para>
+    /// <para>When to use: By the refused-boarding case.</para>
+    /// <para>Expected outcome: <see cref="Opened"/> is the number of calls to <see cref="Open"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private sealed class CountingSources : IRandomSources
+    {
+        /// <summary>The number of streams opened.</summary>
+        public int Opened { get; private set; }
+
+        /// <summary>Counts the call and opens a seeded stream.</summary>
+        /// <param name="stream">The stream.</param>
+        public IRandomSource Open(RandomSequence stream)
+        {
+            Opened++;
+            return new SeededRandomSources().Open(stream);
+        }
     }
 
     private string? CommitCheck(MatchState state, BeatOrders orders) =>

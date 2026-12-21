@@ -91,7 +91,7 @@ public static class BattleBeat
     /// <remarks>
     /// <para>Purpose: One call from the plans of the seats to the new state. A party with no plan gives no orders. In a two-party battle an AI party's plan is treated as a draft, and a human party's plan is checked like the lead's of a battle with a human, with no sweep.</para>
     /// <para>When to use: When every party's orders for the beat are in.</para>
-    /// <para>Expected outcome: The attempt. It refuses when the lead's rows fail their checks or a boarding is wrong against the battle after the lead's own marches, or when a human party of a two-party battle gives a row that fails its checks.</para>
+    /// <para>Expected outcome: The attempt. It refuses when the lead's rows fail their checks or a boarding is wrong against the battle after the lead's own marches, or when a human party of a two-party battle gives a row that fails its checks. Every refusal comes before a random stream is opened, so a refused beat draws nothing.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument. <see cref="InvalidOperationException"/> when the state has no battle.</para>
     /// </remarks>
     /// <param name="map">The map.</param>

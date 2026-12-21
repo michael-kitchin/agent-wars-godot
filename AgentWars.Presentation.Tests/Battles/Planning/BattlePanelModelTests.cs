@@ -107,7 +107,7 @@ public sealed class BattlePanelModelTests(MapFixture maps)
         Assert.Null(TransportTabModel.ForBattle(planning, planning.Own.First(unit => unit.Type == UnitType.Armor).Cell));
     }
 
-    /// <summary>A loaded ship offers its landing button where the battle's hex allows unloading, and not where it does not.</summary>
+    /// <summary>A loaded ship offers its landing button where the battle's hex allows unloading, and not where it does not, and the press passes the client's own check only where it shows.</summary>
     [Fact]
     public void ALoadedShipOffersLandingOnlyWhereItsHexAllowsIt()
     {
@@ -127,6 +127,8 @@ public sealed class BattlePanelModelTests(MapFixture maps)
         Assert.True(TransportHexes.CanUnload(map, atPort.Context.State, atPort.Player, hex));
         Assert.True(port.Slots[0].DebarkEnabled);
         Assert.False(dry.Slots[0].DebarkEnabled);
+        Assert.Null(BattleCargo.Check(atPort, ship.Cell, ship.Id, 1, null).Refusal);
+        Assert.Equal(SlotEdits.DebarkNotAvailable, BattleCargo.Check(PlanningBattles.Rebuild(inland, bare), ship.Cell, ship.Id, 1, null).Refusal);
     }
 
     /// <summary>A party that pressed Ready waits with no wait text, and an observer shows the commanders' wait.</summary>

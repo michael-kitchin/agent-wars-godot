@@ -425,15 +425,13 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// <remarks>
     /// <para>Purpose: Plays the committed orders of the parties, keeps the new state and ends the battle when it is over. A party with no orders gives none, so a vacant seat misses its beat.</para>
     /// <para>When to use: When <see cref="BeatIsReady"/> is true, or the session decides the beat is due.</para>
-    /// <para>Expected outcome: The beat, with the battle ended when a party was wiped out, a human party exited, or the two-party rules ended it. A refused beat changes nothing, not even the match's random draws, because it is played first with a throwaway random source of the same seeds, and takes the refusing party's orders back, so it can plan again.</para>
+    /// <para>Expected outcome: The beat, with the battle ended when a party was wiped out, a human party exited, or the two-party rules ended it. A refused beat changes nothing, not even the match's random draws, because <see cref="BattleBeat"/> refuses a beat only before it opens a random stream, and it takes the refusing party's orders back, so it can plan again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public BeatStep ResolveBeat()
     {
         Battle battle = match.State.Battle ?? throw new InvalidOperationException("No battle is active.");
-        (SeatId Seat, BeatOrders Orders)[] plans = [.. _plans.Select(pair => (pair.Key, pair.Value))];
-        BeatAttempt attempt = BattleBeat.Resolve(map, match.State, plans, new SeededRandomSources());
-        attempt = attempt.Result is null ? attempt : BattleBeat.Resolve(map, match.State, plans, random);
+        BeatAttempt attempt = BattleBeat.Resolve(map, match.State, [.. _plans.Select(pair => (pair.Key, pair.Value))], random);
         if (attempt.Result is not { } result)
         {
             SeatId? refused = BeatChecks.RefusedParty(map, match.State, _plans);
