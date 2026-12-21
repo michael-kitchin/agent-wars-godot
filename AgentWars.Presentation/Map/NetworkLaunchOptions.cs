@@ -33,11 +33,15 @@ public sealed record NetworkLaunchOptions
     public const string ThisComputerValue = "this-computer";
 
     /// <summary>The options that a hosted lobby cannot take, because the lobby holds the map, the seats and the options. <c>load=</c> is not among them.</summary>
+    /// <remarks><c>ai-seats=</c> and <c>human-seats=</c> are in the list but are let through when <c>load=</c> is given, because they say who sits where in the saved match.</remarks>
     private static readonly string[] HostClashes =
     [
         "match", "map", "select", "battle", "busy", "recording", "recording-turn", "ai-seats", "human-seats",
         "sides", "observe", "seed", "ai-only-battles", "beat-limit", "battles",
     ];
+
+    /// <summary>The options that say who sits where in a saved match.</summary>
+    private static readonly string[] SavedSeatOptions = ["ai-seats", "human-seats"];
 
     /// <summary>The options that a join cannot share, because each starts or opens something else.</summary>
     private static readonly string[] JoinClashes =
@@ -203,12 +207,14 @@ public sealed record NetworkLaunchOptions
             else
             {
                 host = true;
-                foreach (string clash in HostClashes.Where(name => rest.Any(argument => NameOf(argument) == name)))
+                bool loading = rest.Any(argument => NameOf(argument) == "load");
+                string[] clashes = [.. HostClashes.Where(name => !loading || !SavedSeatOptions.Contains(name, StringComparer.Ordinal))];
+                foreach (string clash in clashes.Where(name => rest.Any(argument => NameOf(argument) == name)))
                 {
                     problems.Add($"Bad option '{clash}'. It cannot be used with host=on. The lobby sets it and it is ignored.");
                 }
 
-                rest = [.. rest.Where(argument => !HostClashes.Contains(NameOf(argument), StringComparer.Ordinal))];
+                rest = [.. rest.Where(argument => !clashes.Contains(NameOf(argument), StringComparer.Ordinal))];
             }
         }
 

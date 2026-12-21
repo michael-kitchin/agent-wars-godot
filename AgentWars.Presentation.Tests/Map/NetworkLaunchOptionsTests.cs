@@ -256,6 +256,26 @@ public sealed class NetworkLaunchOptionsTests
         Assert.DoesNotContain("C:/x", string.Join('\n', options.Problems), StringComparison.Ordinal);
     }
 
+    /// <summary>A saved match opened in the lobby takes the seats that the launch hands over.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>host=on</c> with <c>load=</c> opens the saved match at once, and <c>ai-seats=</c> and <c>human-seats=</c> say who sits where in it, as they do for a solo load.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: Both are read with <c>load=</c> and are a problem without it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HostOnWithLoadTakesTheSavedSeatsAndWithoutLoadRefusesThem()
+    {
+        MapLaunchOptions loaded = MapLaunchOptions.Parse(["host=on", "load=saved.sqlite", "ai-seats=2,3", "human-seats=4"]);
+        Assert.Empty(loaded.Problems);
+        Assert.Equal([2, 3], loaded.AiSeats);
+        Assert.Equal([4], loaded.HumanSeats);
+        MapLaunchOptions without = MapLaunchOptions.Parse(["host=on", "ai-seats=2", "human-seats=3"]);
+        Assert.Equal(["ai-seats", "human-seats"], without.Problems.Select(problem => problem.Split('\'')[1]));
+        Assert.Empty(without.AiSeats);
+        Assert.Contains("'sides'", Assert.Single(MapLaunchOptions.Parse(["host=on", "load=saved.sqlite", "sides=3"]).Problems), StringComparison.Ordinal);
+    }
+
     /// <summary>Host with a join, and a bad value, are problems.</summary>
     /// <remarks>
     /// <para>Purpose: A player is a guest or a host, and a typo must be said and not guessed.</para>
