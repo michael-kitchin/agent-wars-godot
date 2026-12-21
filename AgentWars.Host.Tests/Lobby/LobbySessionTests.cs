@@ -93,7 +93,7 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
         await guest.SendAsync(new LobbyChatRequest(new string('x', 301)));
         await guest.SendAsync(new LobbyChatRequest("bad\u0007line"));
         await lobby.BarrierAsync(guest);
-        Assert.Equal(3, guest.Received.OfType<RequestRejected>().Count(rejected => rejected.Reason == RejectionReason.LobbyRefused));
+        Assert.Equal(2, guest.Received.OfType<RequestRejected>().Count(rejected => rejected.Reason == RejectionReason.LobbyRefused));
 
         for (int line = 0; line < 8; line++)
         {
@@ -436,8 +436,9 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
         await using var lobby = new LobbyHarness(LobbyHarness.Specs("HA"));
         TestClient host = await lobby.ConnectLocalAsync();
         await host.SendAsync(new ReadyRequest(1, AgentWars.Core.Orders.OrderSet.Empty));
-        await lobby.BarrierAsync(host);
 
-        Assert.Contains(host.Received.OfType<RequestRejected>(), rejected => rejected.Reason == RejectionReason.NotInLobby);
+        RequestRejected rejected = await host.WaitForAsync<RequestRejected>(_ => true);
+
+        Assert.Equal(RejectionReason.NotInLobby, rejected.Reason);
     }
 }

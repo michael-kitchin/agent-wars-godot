@@ -48,6 +48,31 @@ public sealed class DedicatedHostTests
         return (running, await port.Task);
     }
 
+    /// <summary>Starts a host on a saved match once the run before it has let go of the file.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stop ends the program after four seconds even when the earlier match is still closing its file, which on a busy machine it may be. A real program's end lets go of the file, and here the earlier run's close goes on in the background until it does.</para>
+    /// <para>When to use: For the run after a stop.</para>
+    /// <para>Expected outcome: The host and its port, or the hang limit's cancellation.</para>
+    /// <para>Exceptions: A refusal of the load for any other reason.</para>
+    /// </remarks>
+    /// <param name="options">The options of the run.</param>
+    /// <param name="token">The hang limit.</param>
+    private static async Task<(Task<int> Running, int Port)> StartAfterStopAsync(RunnerOptions options, CancellationToken token)
+    {
+        string inUse = AgentWars.Core.Storage.MatchFileMessages.For(AgentWars.Core.Storage.MatchFileProblem.InUse);
+        while (true)
+        {
+            try
+            {
+                return await StartAsync(options, token);
+            }
+            catch (LoadRefusedException refused) when (string.Equals(refused.Message, inUse, StringComparison.Ordinal))
+            {
+                await Task.Delay(100, token);
+            }
+        }
+    }
+
     /// <summary>Joins as a player and takes a seat.</summary>
     private static async Task<TestClient> SitAsync(int port, string name, int seat, MapSummary summary, CancellationToken token)
     {
@@ -63,7 +88,8 @@ public sealed class DedicatedHostTests
     {
         TestClient first = await SitAsync(port, "Ann", 1, summary, token);
         TestClient second = await SitAsync(port, "Bob", 2, summary, token);
-        await HostedGameRig.CanStartAsync(first);
+        // A saved match on a dedicated host may start with an empty human seat, so the start waits until the lobby shows both players seated.
+        await first.WaitForAsync<LobbyStateUpdate>(state => state.Seats[0].PlayerName is not null && state.Seats[1].PlayerName is not null && (state.CanStart || state.StartNeedsConfirmation));
         await first.SendAsync(new LobbyStartRequest(true));
         await first.WaitForAsync<MatchStarting>(_ => true);
         await second.WaitForAsync<MatchStarting>(_ => true);
@@ -115,7 +141,7 @@ public sealed class DedicatedHostTests
 
         string saved = Directory.GetFiles(Path.Combine(folder.Path, "matches"), "*.sqlite").Single();
         RunnerOptions again = Options(folder, """{ "port": 0, "turns": 1 }""", "--load", saved);
-        (Task<int> restarted, int newPort) = await StartAsync(again, limit.Token);
+        (Task<int> restarted, int newPort) = await StartAfterStopAsync(again, limit.Token);
         (TestClient third, TestClient fourth) = await StartMatchAsync(newPort, summary, limit.Token);
         await using (third)
         await using (fourth)

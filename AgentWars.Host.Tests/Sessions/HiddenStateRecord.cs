@@ -31,7 +31,7 @@ internal sealed class HiddenStateRecord
     /// <remarks>
     /// <para>Purpose: Keeps the messages before the first one that satisfies the cut, that one included, because what comes after it is a matter of timing.</para>
     /// <para>When to use: After the client has received the message that ends the cut.</para>
-    /// <para>Expected outcome: The record. A moment is a view's turn, phase and the phase of each seat, which every seat is told.</para>
+    /// <para>Expected outcome: The record. A moment is a view's turn, phase and the phase of each seat, which every seat is told. A players list has no round trips, and one that repeats the list before it is left out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="received">The messages in the order that they arrived.</param>
@@ -39,10 +39,28 @@ internal sealed class HiddenStateRecord
     public static HiddenStateRecord Of(IEnumerable<HostMessage> received, Func<HostMessage, bool>? isCut = null)
     {
         List<(string? Moment, string Text)> parts = [];
+        string? lastPlayers = null;
         foreach (HostMessage message in received)
         {
             // A seat token is drawn at random for each run and goes only to its own seat, so it is kept without its bytes.
-            string text = Encoding.UTF8.GetString(MessageCodec.Encode(message is SeatToken token ? token with { Token = [] } : message));
+            // A round trip is measured by the heartbeat, so the players list is kept without it, and a list that then repeats the one before is a matter of timing.
+            HostMessage kept = message switch
+            {
+                SeatToken token => token with { Token = [] },
+                PlayersUpdate players => players with { Rows = [.. players.Rows.Select(row => row with { RoundTripMilliseconds = null })] },
+                _ => message,
+            };
+            string text = Encoding.UTF8.GetString(MessageCodec.Encode(kept));
+            if (kept is PlayersUpdate)
+            {
+                if (string.Equals(text, lastPlayers, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                lastPlayers = text;
+            }
+
             parts.Add((message is SeatViewUpdate view ? $"turn {view.View.TurnNumber}, {view.View.Phase}, {string.Join(' ', view.Seats.Select(seat => $"{seat.Seat}={seat.Phase}"))}" : null, text));
             if (isCut is not null && isCut(message))
             {

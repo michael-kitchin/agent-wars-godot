@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Connections;
 using AgentWars.Host.Protocol;
@@ -35,7 +36,7 @@ public sealed class SignInRelayTests
         Task<GateAdmission?> admitting = rig.AcceptAsync();
         SocketTransport<SignInClientMessage, SignInHostMessage> client = await SignInRig.ConnectClientAsync(relay.Port);
 
-        Task<SignInResult> signingIn = SignInClient.RunAsync(client, new SignInAttempt("Halyard", Password, [], null), TimeProvider.System, TestContext.Current.CancellationToken);
+        Task<SignInResult> signingIn = SignInClient.RunAsync(client, new SignInAttempt("Halyard", Password, [], null), new ManualTimeProvider(), TestContext.Current.CancellationToken);
         await rig.AdvanceUntilAsync(Task.WhenAll(admitting, signingIn));
 
         Assert.Null(await admitting);
@@ -53,7 +54,7 @@ public sealed class SignInRelayTests
         Task<GateAdmission?> admitting = rig.AcceptAsync();
         SocketTransport<SignInClientMessage, SignInHostMessage> client = await SignInRig.ConnectClientAsync(relay.Port);
 
-        Task<SignInResult> signingIn = SignInClient.RunAsync(client, rejoin, TimeProvider.System, TestContext.Current.CancellationToken);
+        Task<SignInResult> signingIn = SignInClient.RunAsync(client, rejoin, new ManualTimeProvider(), TestContext.Current.CancellationToken);
         await rig.AdvanceUntilAsync(Task.WhenAll(admitting, signingIn));
 
         Assert.Null(await admitting);
@@ -69,7 +70,7 @@ public sealed class SignInRelayTests
         Task<GateAdmission?> admitting = rig.AcceptAsync();
         SocketTransport<SignInClientMessage, SignInHostMessage> client = await SignInRig.ConnectClientAsync(relay.Port);
 
-        SignInResult result = await SignInClient.RunAsync(client, SignInAttempt.Plain("Halyard"), TimeProvider.System, TestContext.Current.CancellationToken);
+        SignInResult result = await SignInClient.RunAsync(client, SignInAttempt.Plain("Halyard"), new ManualTimeProvider(), TestContext.Current.CancellationToken);
 
         Assert.Equal(SignInOutcome.SignedIn, result.Outcome);
         await result.Transport!.DisposeAsync();
@@ -179,7 +180,7 @@ public sealed class SignInRelayTests
         byte[] runId = new byte[16];
         await host.SendAsync(new Greeting(SignInProtocol.Number, SignInProtocol.GameVersion, passwordRequired, hostNonce, salt, runId), TestContext.Current.CancellationToken);
 
-        Task<SignInResult> signingIn = SignInClient.RunAsync(client, new SignInAttempt("Halyard", Password, [], null), TimeProvider.System, TestContext.Current.CancellationToken);
+        Task<SignInResult> signingIn = SignInClient.RunAsync(client, new SignInAttempt("Halyard", Password, [], null), new ManualTimeProvider(), TestContext.Current.CancellationToken);
         var request = (SignInRequest)(await host.ReceiveAsync(TestContext.Current.CancellationToken))!;
         var context = new ProofContext(1, host.Fingerprint, hostNonce, request.Nonce, salt, runId);
         PasswordKey key = PasswordKey.Create(Password, salt);
@@ -275,8 +276,8 @@ public sealed class SignInRelayTests
                 TcpClient accepted = await _listener.AcceptAsync(cancellation.Token);
                 var toHost = new TcpClient();
                 await toHost.ConnectAsync(IPAddress.Loopback, hostPort, cancellation.Token);
-                await using SecureConnection clientSide = await SecureChannel.AcceptAsync(accepted, _certificate, TimeProvider.System, cancellation.Token);
-                await using SecureConnection hostSide = await SecureChannel.ConnectAsync(toHost, TimeProvider.System, cancellation.Token);
+                await using SecureConnection clientSide = await SecureChannel.AcceptAsync(accepted, _certificate, new ManualTimeProvider(), cancellation.Token);
+                await using SecureConnection hostSide = await SecureChannel.ConnectAsync(toHost, new ManualTimeProvider(), cancellation.Token);
                 Task up = CopyAsync(clientSide, hostSide, cancellation.Token);
                 Task down = CopyAsync(hostSide, clientSide, cancellation.Token);
                 await Task.WhenAny(up, down);

@@ -38,9 +38,21 @@ public sealed class EarlyBattleEndTests(MapFixture maps) : IClassFixture<MapFixt
     public async Task LeavingABattleEndsTheBeatCallThatIsStillOut()
     {
         ConcurrentQueue<string> events = [];
+        CancellationToken? beat = null;
+        ConcurrentQueue<bool> beatEndedAtTurnStart = [];
         var calls = new FakeModelCalls(async (_, request, token) =>
         {
             string kind = IsBattle(request) ? "beat" : "turn";
+            if (kind == "beat")
+            {
+                beat = token;
+            }
+            else if (beat is { } cut)
+            {
+                // The call's own catch block may run after the next call starts, so the order is read from the token, which the host cancels first.
+                beatEndedAtTurnStart.Enqueue(cut.IsCancellationRequested);
+            }
+
             events.Enqueue($"{kind} started");
             try
             {
@@ -87,7 +99,7 @@ public sealed class EarlyBattleEndTests(MapFixture maps) : IClassFixture<MapFixt
 
         Assert.False(harness.Running.IsCompleted);
         string[] order = [.. events];
-        Assert.True(Array.IndexOf(order, "beat cancelled") < Array.LastIndexOf(order, "turn started"), string.Join(", ", order));
+        Assert.Equal([true], beatEndedAtTurnStart);
         Assert.Single(order, item => item == "beat started");
     }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
 
@@ -109,8 +110,9 @@ internal sealed class TlsPair : IAsyncDisposable
         var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, listener.Port, cancellationToken);
         TcpClient accepted = await listener.AcceptAsync(cancellationToken);
-        Task<SecureConnection> hosting = SecureChannel.AcceptAsync(accepted, certificate, TimeProvider.System, cancellationToken);
-        SecureConnection raw = await SecureChannel.ConnectAsync(client, TimeProvider.System, cancellationToken);
+        // The handshake's limit is not what these tests check, and a busy machine can take longer than it, so its clock never moves.
+        Task<SecureConnection> hosting = SecureChannel.AcceptAsync(accepted, certificate, new ManualTimeProvider(), cancellationToken);
+        SecureConnection raw = await SecureChannel.ConnectAsync(client, new ManualTimeProvider(), cancellationToken);
         SecureConnection hostSide = await hosting;
         return new TlsPair(listener, certificate, new SocketTransport<HostMessage, ClientMessage>(hostSide, hostLineLimit), new SocketTransport<ClientMessage, HostMessage>(raw), raw, hostSide);
     }

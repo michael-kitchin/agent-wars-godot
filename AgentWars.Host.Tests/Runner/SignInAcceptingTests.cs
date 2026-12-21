@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Host.Connections;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Runner;
@@ -48,7 +49,7 @@ public sealed class SignInAcceptingTests(MapFixture maps) : IClassFixture<MapFix
         await using var harness = new SessionTestHarness(maps.Map, "HH", turnLimit: 2, topology: topology);
         using var plain = new TcpClient();
         await plain.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
-        await using SecureConnection raw = await SecureChannel.ConnectAsync(plain, TimeProvider.System, harness.Token);
+        await using SecureConnection raw = await SecureChannel.ConnectAsync(plain, new ManualTimeProvider(), harness.Token);
         await raw.Stream.WriteAsync(Encoding.UTF8.GetBytes("{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\n"), harness.Token);
 
         byte[] answer = new byte[4096];
@@ -69,7 +70,7 @@ public sealed class SignInAcceptingTests(MapFixture maps) : IClassFixture<MapFix
         await using var harness = new SessionTestHarness(maps.Map, "HH", turnLimit: 2, topology: topology);
         using var silent = new TcpClient();
         await silent.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
-        await using SecureConnection raw = await SecureChannel.ConnectAsync(silent, TimeProvider.System, harness.Token);
+        await using SecureConnection raw = await SecureChannel.ConnectAsync(silent, new ManualTimeProvider(), harness.Token);
 
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
@@ -87,7 +88,7 @@ public sealed class SignInAcceptingTests(MapFixture maps) : IClassFixture<MapFix
         await using var harness = new SessionTestHarness(maps.Map, "HH", topology: topology);
         using var silent = new TcpClient();
         await silent.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
-        await using SecureConnection raw = await SecureChannel.ConnectAsync(silent, TimeProvider.System, harness.Token);
+        await using SecureConnection raw = await SecureChannel.ConnectAsync(silent, new ManualTimeProvider(), harness.Token);
         await harness.WaitUntilAsync(() => topology.Clock.WaitingTimers > 0);
 
         topology.Clock.Advance(SecureChannelSettings.HandshakeTimeout);

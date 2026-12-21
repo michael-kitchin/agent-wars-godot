@@ -1,8 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using AgentWars.Core.Seats;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
@@ -66,7 +67,7 @@ public sealed class HostSessionSocketTests(MapFixture maps) : IClassFixture<MapF
         await using var harness = new SessionTestHarness(maps.Map, "HH", turnLimit: 3, topology: topology);
         using var plain = new TcpClient();
         await plain.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
-        await using SecureConnection raw = await SecureChannel.ConnectAsync(plain, TimeProvider.System, harness.Token);
+        await using SecureConnection raw = await SecureChannel.ConnectAsync(plain, new ManualTimeProvider(), harness.Token);
         // The sign-in is sent without waiting for the greeting, which is enough when no password is asked for.
         byte[] signIn = MessageCodec.Encode<SignInClientMessage>(new SignInRequest(SignInProtocol.Number, SignInProtocol.GameVersion, "Garbage", new byte[32], [], null, null, null));
         byte[] rest = Encoding.UTF8.GetBytes("\n{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\nthis is not json\n");

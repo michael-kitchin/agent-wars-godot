@@ -120,8 +120,8 @@ public sealed class HiddenStateBattleDifferenceTests(MapFixture maps) : IClassFi
         HiddenStateRecord[] plain = await PlayAsync(scene, false, overSockets);
         HiddenStateRecord[] other = await PlayAsync(scene, true, overSockets, marks);
 
-        Assert.Null(plain[0].DifferenceFrom(other[0]));
-        Assert.Null(plain[1].DifferenceFrom(other[1]));
+        Assert.True(plain[0].DifferenceFrom(other[0]) is null, plain[0].DifferenceFrom(other[0]));
+        Assert.True(plain[1].DifferenceFrom(other[1]) is null, plain[1].DifferenceFrom(other[1]));
         Assert.NotNull(plain[2].DifferenceFrom(other[2]));
         Assert.Empty(HiddenStateDifferenceTests.UnpairedLeaks(plain, other, marks));
     }

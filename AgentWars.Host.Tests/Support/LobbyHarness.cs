@@ -133,7 +133,7 @@ internal sealed class LobbyHarness : IAsyncDisposable
 
     /// <summary>Waits until the lobby has handled everything that a client sent before.</summary>
     /// <remarks>
-    /// <para>Purpose: A chat line that is always refused shows that earlier requests of the client are done, because the lobby answers in order. It waits for one more rejection than the client had, and the test's own limit ends the wait.</para>
+    /// <para>Purpose: A request of a match, which a lobby always refuses as not in a lobby, shows that earlier requests of the client are done, because the lobby answers in order. It waits for one more refusal of that kind than the client had, so that a refusal of an earlier lobby request that arrives late is not taken for it, and the test's own limit ends the wait.</para>
     /// <para>When to use: Before a test counts what a client has received.</para>
     /// <para>Expected outcome: The rejection has arrived.</para>
     /// <para>Exceptions: None.</para>
@@ -141,9 +141,11 @@ internal sealed class LobbyHarness : IAsyncDisposable
     /// <param name="client">The client.</param>
     public async Task BarrierAsync(TestClient client)
     {
-        int seen = client.Received.OfType<RequestRejected>().Count();
-        await client.SendAsync(new LobbyChatRequest(string.Empty));
-        while (client.Received.OfType<RequestRejected>().Count() <= seen)
+        // Only the barrier's own kind of refusal counts, because a refusal of an earlier lobby request may still be on its way.
+        int Barriers() => client.Received.OfType<RequestRejected>().Count(rejected => rejected.Reason == RejectionReason.NotInLobby);
+        int seen = Barriers();
+        await client.SendAsync(new ReadyRequest(0, AgentWars.Core.Orders.OrderSet.Empty));
+        while (Barriers() <= seen)
         {
             await Task.Delay(1, Token);
         }

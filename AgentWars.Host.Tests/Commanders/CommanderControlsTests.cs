@@ -288,8 +288,9 @@ public sealed class CommanderControlsTests(MapFixture maps) : IClassFixture<MapF
 
         harness.Session.Commanders.Change(new SeatId(2), Setup());
         await WaitForCallsAsync(harness, gates, 2, 2);
+        // A cancellation may run its callbacks on another thread, after the new call has started.
+        await harness.WaitUntilAsync(() => gates.Cancelled.ContainsKey(2));
 
-        Assert.True(gates.Cancelled.ContainsKey(2));
         Assert.False(gates.Cancelled.ContainsKey(3) || gates.Cancelled.ContainsKey(4));
         Assert.Equal(1, CallsOf(gates, 3));
     }
@@ -441,6 +442,8 @@ public sealed class CommanderControlsTests(MapFixture maps) : IClassFixture<MapF
         await using ModelSessionHarness harness = Start(gates, new ModelSessionSetup { LedSeats = new HashSet<int> { 2, 3 } });
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await WaitForCallsAsync(harness, gates, 1, 2, 3);
+        // The built-in commander's plan settles on the loop, and a change that came before it would count in this turn already.
+        await harness.WaitUntilAsync(() => human.Received.OfType<SeatViewUpdate>().Any(update => SessionTestHarness.PhaseOf(update, 4) == SeatPhase.Ready));
 
         harness.Session.Commanders.Change(new SeatId(4), Setup());
         await Task.Delay(200, TestContext.Current.CancellationToken);
@@ -470,9 +473,9 @@ public sealed class CommanderControlsTests(MapFixture maps) : IClassFixture<MapF
         Assert.True(harness.Session.Commanders.AnySideHasModel);
 
         harness.Session.Commanders.Change(new SeatId(2), Nothing());
-        await harness.WaitUntilAsync(() => !harness.Session.Commanders.PlanningOn);
+        // A cancellation may run its callbacks on another thread, so the call's end is waited for beside the switch.
+        await harness.WaitUntilAsync(() => !harness.Session.Commanders.PlanningOn && gates.Cancelled.ContainsKey(2));
 
-        Assert.True(gates.Cancelled.ContainsKey(2));
         Assert.False(harness.Session.Commanders.AnySideHasModel);
     }
 

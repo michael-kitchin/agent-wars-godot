@@ -125,7 +125,8 @@ internal sealed class SignInRig : IAsyncDisposable
     {
         CancellationToken token = new CancellationTokenSource(HangLimit).Token;
         TcpClient accepted = await _listener.AcceptAsync(token);
-        SecureConnection hostSide = await SecureChannel.AcceptAsync(accepted, Certificate, TimeProvider.System, token);
+        // The handshake's limit is not what these tests check, and a busy machine can take longer than it, so its clock never moves.
+        SecureConnection hostSide = await SecureChannel.AcceptAsync(accepted, Certificate, new ManualTimeProvider(), token);
         return new SocketTransport<SignInHostMessage, SignInClientMessage>(hostSide, SignInLimits.UnsignedLineBytes);
     }
 
@@ -154,7 +155,8 @@ internal sealed class SignInRig : IAsyncDisposable
         CancellationToken token = new CancellationTokenSource(HangLimit).Token;
         var plain = new TcpClient();
         await plain.ConnectAsync(IPAddress.Loopback, port, token);
-        SecureConnection clientSide = await SecureChannel.ConnectAsync(plain, TimeProvider.System, token);
+        // The handshake's limit is not what these tests check, and a busy machine can take longer than it, so its clock never moves.
+        SecureConnection clientSide = await SecureChannel.ConnectAsync(plain, new ManualTimeProvider(), token);
         return new SocketTransport<SignInClientMessage, SignInHostMessage>(clientSide, SignInLimits.UnsignedLineBytes);
     }
 
@@ -221,7 +223,7 @@ internal sealed class SignInRig : IAsyncDisposable
     public async Task<(GateAdmission? Admission, SignInResult Result)> SignInAsync(SignInAttempt attempt, string address = "127.0.0.1")
     {
         (SocketTransport<SignInClientMessage, SignInHostMessage> client, Task<GateAdmission?> admitting) = await OpenAsync(address);
-        Task<SignInResult> signingIn = SignInClient.RunAsync(client, attempt, TimeProvider.System, CancellationToken.None);
+        Task<SignInResult> signingIn = SignInClient.RunAsync(client, attempt, new ManualTimeProvider(), CancellationToken.None);
         await AdvanceUntilAsync(Task.WhenAll(admitting, signingIn));
         return (await admitting, await signingIn);
     }
