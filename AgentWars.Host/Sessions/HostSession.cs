@@ -291,7 +291,13 @@ public sealed class HostSession : IClientSink
         _feed = new MessageFeed(match, _claims, _observers) { Live = new LiveFeeds(status, new PlayersFeed(match, new PlayersFeedParts { Claims = _claims, Observers = _observers, Players = Players, Control = control, Time = options.Time, Clients = () => _roster?.Clients ?? [], Wake = () => _queue.TryPostNow(new FeedWake()) })) };
         var standIns = new StandIns.StandInSeats(new StandIns.StandInParts { Setup = options.StandIn, Match = match, Seating = _seating, Roster = roster, Keeper = _keeper, Consultations = _consultations, Battling = _battling, Claims = _claims, Commitments = () => _cycle!.Commitments });
         _pause = new Pausing.MatchPause(new Pausing.PauseParts { StandIns = standIns, Match = match, Seating = _seating, Claims = _claims, Control = control, Keeper = _keeper, Time = options.Time, Post = _queue.PostAsync });
-        _cycle = new TurnCycle(new TurnCycleParts { StandIns = standIns, Pause = _pause, Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
+        Opening = new TurnOpening(options.IsLoaded, () => match.Battles.Busy, () => match.State.Battle is not null, () => _consultations.Pending.Seats, match.IsActive);
+        _consultations.MayAskNow = Opening.MayAskNow;
+        Opening.Restored = match.State.TurnPlans;
+        match.Adopt(match.State with { TurnPlans = null });
+        Opening.ExpectTurn();
+        _cycle = new TurnCycle(new TurnCycleParts { Opening = Opening, StandIns = standIns, Pause = _pause, Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster, Control = control });
+        _keeper.Plans = new TurnPlansSource(match, Opening, _consultations, () => _cycle.Commitments);
         _roster = new ClientRoster(_claims, _observers, _feed, _cycle, standIns);
         foreach (SeatId empty in options.EmptySeats)
         {
@@ -471,6 +477,12 @@ public sealed class HostSession : IClientSink
     /// </remarks>
     public CommanderControls Commanders { get; }
 
+    /// <summary>How the consultations of the turn relate to the battles that open it: the loop reads which consultation answers still count, and tests read the gate and the number of times planning opened.</summary>
+    internal TurnOpening Opening { get; }
+
+    /// <summary>How many talks of the turn's round have not ended, for tests that stop the round, from any thread.</summary>
+    internal int StillTalking => _consultations.StillTalking;
+
     /// <summary>Stops one commander's consultation.</summary>
     /// <remarks>
     /// <para>Purpose: The Stop of one AI seat's commander. The seat's standing orders run and the others' calls go on.</para>
@@ -527,8 +539,8 @@ public sealed class HostSession : IClientSink
                 await _roster.DropAsync(dropped.Client).ConfigureAwait(false);
                 break;
             case ConsultationSettled or CommanderCancelRequested:
-                // While a battle holds the turn, an answer was made on the state from before it and counts for nothing.
-                if (!_match.Battles.Busy && _consultations.Take(sessionEvent) is { } plan)
+                // While the turn is held, or its consultations wait for a battle that a human started, an answer was made on an older state and counts for nothing.
+                if (!_cycle.Held && !Opening.Due && _consultations.Take(sessionEvent) is { } plan)
                 {
                     _seatRequests.CommitPlan(plan, _cycle.Commitments);
                     _cycle.SendViews();

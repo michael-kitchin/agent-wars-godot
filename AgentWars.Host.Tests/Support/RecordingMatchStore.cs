@@ -70,6 +70,26 @@ public sealed class RecordingMatchStore : IMatchStore
     /// <summary>The steps that were appended, oldest first.</summary>
     private readonly List<MatchStep> _steps = [];
 
+    /// <summary>Every write in the order it was made.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="States"/> and <see cref="Steps"/> are two lists, so they lose the order of the loose stores among the steps. A file that stopped at any write holds exactly the writes up to it.</para>
+    /// <para>When to use: By tests that write a file as it was at a chosen moment.</para>
+    /// <para>Expected outcome: One entry for each call of <see cref="Append"/> or <see cref="Store"/>, in call order. A step has its record, and a loose store has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyList<StoredOperation> Operations
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _operations];
+            }
+        }
+    }
+
+    private readonly List<StoredOperation> _operations = [];
+
     /// <summary>Keeps a step, and its state as the newest state.</summary>
     /// <remarks>
     /// <para>Purpose: Records the whole step and counts its state as a stored state, as the file does.</para>
@@ -84,6 +104,7 @@ public sealed class RecordingMatchStore : IMatchStore
         {
             _steps.Add(recorded);
             _states.Add(recorded.State);
+            _operations.Add(new StoredOperation(recorded, recorded.State));
         }
     }
 
@@ -100,6 +121,7 @@ public sealed class RecordingMatchStore : IMatchStore
         lock (_lock)
         {
             _states.Add(state);
+            _operations.Add(new StoredOperation(null, state));
         }
     }
 
@@ -113,3 +135,14 @@ public sealed class RecordingMatchStore : IMatchStore
     /// <param name="cancellationToken">Not used.</param>
     public Task WaitForRoomAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
+
+/// <summary>One write to a match store.</summary>
+/// <remarks>
+/// <para>Purpose: Lets a test write a file as it stood after any write.</para>
+/// <para>When to use: Read from <see cref="RecordingMatchStore.Operations"/>.</para>
+/// <para>Expected outcome: The state that the write left, and the step when it was an append.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Step">The step that was appended, or null for a store of the state alone.</param>
+/// <param name="State">The state after the write.</param>
+public sealed record StoredOperation(MatchStep? Step, MatchState State);

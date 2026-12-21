@@ -195,7 +195,7 @@ public sealed class BattleAreaTests
             compared++;
         }
 
-        Assert.True(compared >= 60, $"Only {compared} battles were compared.");
+        Assert.Equal(68, compared);
     }
 
     /// <summary>Reads a list of cells from the golden file.</summary>

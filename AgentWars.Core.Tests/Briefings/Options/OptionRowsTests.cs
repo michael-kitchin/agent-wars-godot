@@ -65,7 +65,7 @@ public sealed class OptionRowsTests
         }
 
         Assert.Equal(140, compared);
-        Assert.True(rows > 100, $"Only {rows} table rows were compared.");
+        Assert.Equal(2246, rows);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First:\n" + string.Join("\n", differences.Take(8)));
     }
 

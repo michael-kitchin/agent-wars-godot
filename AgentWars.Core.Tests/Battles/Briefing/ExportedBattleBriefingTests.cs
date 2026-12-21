@@ -56,7 +56,7 @@ public sealed class ExportedBattleBriefingTests
             }
         }
 
-        Assert.True(briefings >= 20, $"Only {briefings} briefings were compared.");
+        Assert.Equal(21, briefings);
         Assert.True(differences.Count == 0, $"{differences.Count} of {briefings} differ. First: " + string.Join(" || ", differences.Take(3)));
     }
 

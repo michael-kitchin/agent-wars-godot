@@ -21,7 +21,7 @@ namespace AgentWars.Core.Consultations;
 /// <summary>Decides whether a commander is consulted at the opening of a planning turn.</summary>
 /// <remarks>
 /// <para>Purpose: Ports <c>evaluateMandatoryOverrides</c>, <c>evaluateSubscriptionEvents</c>, <c>computePostResolutionConsultTriggers</c> and the strategic part of <c>afterResolution</c>. The facts of the last turn are read for the seat itself and for every other seat, where the reference asks about its one human.</para>
-/// <para>When to use: At the opening of each planning turn, for each seat a model leads. The first turn has no facts of a last one, and neither has a match that was just loaded, so <c>first_consultation</c> fires there. Messages that a seat has not read also call for a consultation in the reference, and wait for the milestone that brings messages.</para>
+/// <para>When to use: At the opening of each planning turn, for each seat a model leads. The first turn has no facts of a last one, and neither has a match that was loaded from a file without them, so <c>first_consultation</c> fires there. Messages that a seat has not read also call for a consultation in the reference, and wait for the milestone that brings messages.</para>
 /// <para>Expected outcome: A <see cref="ConsultDecision"/>. In every-turn mode the state is not touched and the answer is yes.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -46,7 +46,7 @@ public static class ConsultEvents
     /// <param name="map">The map.</param>
     /// <param name="state">The match at the opening of the turn.</param>
     /// <param name="seat">The led seat.</param>
-    /// <param name="facts">The facts of the turn that was just resolved, or null on the first turn and after a match is loaded.</param>
+    /// <param name="facts">The facts of the turn that was just resolved, or null on the first turn and after a load from a file that holds none.</param>
     /// <param name="mode">When commanders are consulted.</param>
     /// <param name="ordersEnabled">Whether the orders tool group is on for the seat.</param>
     public static ConsultDecision Evaluate(GameMap map, MatchState state, SeatId seat, TurnFacts? facts, ConsultMode mode, bool ordersEnabled)

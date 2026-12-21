@@ -157,9 +157,9 @@ internal sealed class BeatClock
             _key = key;
         }
 
-        if (battle is not null && _parts.Cycle.PauseHolds)
+        if (battle is not null && (_parts.Cycle.PauseHolds || _parts.Cycle.WaitsForTurnPlans))
         {
-            // The match waits for a player, so the beat's time stands still.
+            // The match waits for a player, or the beat for the AI sides' plans of the turn, so the beat's time stands still.
             _clock.Stop();
             _drafts.Stop();
         }

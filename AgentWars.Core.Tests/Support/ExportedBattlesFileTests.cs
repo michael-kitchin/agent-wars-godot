@@ -46,10 +46,10 @@ public sealed partial class ExportedBattlesFileTests
     public void TheStartsCoverMapsLevelsAndFailures()
     {
         IReadOnlyList<GoldenCase> starts = ExportedBattles.Starts();
-        Assert.True(starts.Count >= 60);
+        Assert.Equal(72, starts.Count);
         Assert.Equal(["global", "northern_america", "western_europe"], MapIds(starts));
         AssertEveryLevel(starts);
-        Assert.True(starts.Count(entry => entry.Answer.GetProperty("failure").ValueKind == JsonValueKind.String) >= 3);
+        Assert.Equal(4, starts.Count(entry => entry.Answer.GetProperty("failure").ValueKind == JsonValueKind.String));
         IEnumerable<JsonElement> snapshots = starts.Select(entry => entry.Answer.GetProperty("snapshot")).Where(snapshot => snapshot.ValueKind == JsonValueKind.Object);
         Assert.Contains(snapshots, snapshot => snapshot.GetProperty("leadPartyId").ValueKind == JsonValueKind.String);
         Assert.Contains(snapshots, snapshot => snapshot.GetProperty("opposingPartyId").GetString() == "neutral");
@@ -61,7 +61,7 @@ public sealed partial class ExportedBattlesFileTests
             Assert.Contains(snapshots, snapshot => snapshot.GetProperty("subUnits").EnumerateArray().Any(row => row[3].GetString() == type));
         }
 
-        Assert.True(ExportedBattles.Moves().Count >= 300);
+        Assert.Equal(408, ExportedBattles.Moves().Count);
     }
 
     /// <summary>The beats reach every end reason and use every order kind on every map.</summary>
@@ -75,7 +75,7 @@ public sealed partial class ExportedBattlesFileTests
     public void TheBeatsReachEveryEndAndEveryOrder()
     {
         IReadOnlyList<GoldenCase> beats = ExportedBattles.Beats();
-        Assert.True(beats.Count >= 120);
+        Assert.Equal(177, beats.Count);
         Assert.Equal(["global", "northern_america", "western_europe"], MapIds(beats));
         AssertEveryLevel(beats);
         string[] ends = [.. beats.Select(entry => entry.Answer.GetProperty("endReason")).Where(reason => reason.ValueKind == JsonValueKind.String)
@@ -115,7 +115,7 @@ public sealed partial class ExportedBattlesFileTests
     public void TheExitsCoverEveryModeAndScenario()
     {
         IReadOnlyList<GoldenCase> exits = ExportedBattles.Exits();
-        Assert.True(exits.Count >= 12);
+        Assert.Equal(24, exits.Count);
         Assert.Equal(["human", "plain", "twoParty"], exits.Select(entry => entry.Text(3)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         Assert.Equal(["annihilated", "cut", "half", "overHalf", "plain", "played"], exits.Select(entry => entry.Text(4)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         Assert.Contains(exits, entry => entry.Answer.GetProperty("destroyed").GetArrayLength() > 0);
@@ -134,7 +134,7 @@ public sealed partial class ExportedBattlesFileTests
     public void TheOffersPauseProbeAndResume()
     {
         IReadOnlyList<GoldenCase> offers = ExportedBattles.Offers();
-        Assert.True(offers.Count >= 40);
+        Assert.Equal(48, offers.Count);
         Assert.Equal(["global", "northern_america", "western_europe"], MapIds(offers));
         Assert.Contains(offers, entry => entry.Answer.GetProperty("awaiting").GetBoolean());
         Assert.Contains(offers, entry => !entry.Answer.GetProperty("awaiting").GetBoolean());

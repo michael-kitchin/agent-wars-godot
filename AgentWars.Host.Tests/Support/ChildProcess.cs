@@ -86,7 +86,7 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <remarks>
     /// <para>Purpose: Runs <c>dotnet AgentWars.Host.dll</c> from the test's own folder, where the build copied it.</para>
     /// <para>When to use: Once for the host and once for each joiner.</para>
-    /// <para>Expected outcome: A running child process.</para>
+    /// <para>Expected outcome: A running child process whose environment holds no OpenRouter key, whatever the test run's own environment holds.</para>
     /// </remarks>
     /// <param name="arguments">The program's arguments, mode first.</param>
     /// <exception cref="InvalidOperationException">The process did not start.</exception>
@@ -113,6 +113,7 @@ internal sealed class ChildProcess : IAsyncDisposable
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
+        startInfo.Environment.Remove(AgentWars.Host.Runner.RunnerOptions.KeyVariable);
         if (variable is { } extra)
         {
             startInfo.Environment[extra.Name] = extra.Value;

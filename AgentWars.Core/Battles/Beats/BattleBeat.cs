@@ -78,7 +78,7 @@ public static class BattleBeat
         Battle synced = opposingFerry.Battle with { SubUnits = EmbarkedCargo.Sync(opposingFerry.Battle.SubUnits) };
         MeleeResult melee = BattleMelee.Run(BattleContext.Of(start.Map, opposingFerry.State, synced), new BattleDice(next));
         Battle advanced = BattleRefresh.Fortifications(start.Map, melee.State, melee.Battle with { Beat = start.Battle.Beat + 1, DestroyedParents = start.Battle.DestroyedParents });
-        IReadOnlyList<DestroyedBattleParent> destroyed = BattleDestroyed.Describe([.. fired.DestroyedParents, .. BasedRemoved(start.State, fired), .. leadFerry.Destroyed, .. opposingFerry.Destroyed, .. melee.DestroyedParents], start.State.Units);
+        IReadOnlyList<DestroyedBattleParent> destroyed = BattleDestroyed.Describe([.. fired.DestroyedParents, .. leadFerry.Destroyed, .. opposingFerry.Destroyed, .. melee.DestroyedParents], start.State.Units);
         (MatchState noted, advanced) = BattleDestroyed.Record(melee.State, advanced, destroyed);
         return (new BeatResult
         {
@@ -90,22 +90,6 @@ public static class BattleBeat
             Melee = melee,
             FerryRemoved = [.. leadFerry.Removed, .. opposingFerry.Removed],
         }, null, null);
-    }
-
-    /// <summary>Finds the units that an infrastructure strike removed from the roster in the air and ranged phase.</summary>
-    /// <remarks>
-    /// <para>Purpose: A strike on an airport destroys the air units based there, and the reference lists them with the parents that the phase destroyed.</para>
-    /// <para>When to use: By <see cref="Run"/>, for the air and ranged phase.</para>
-    /// <para>Expected outcome: The units that are gone from the roster after the phase and that the phase did not already report, in id order.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="before">The match before the phase.</param>
-    /// <param name="fired">The result of the phase.</param>
-    private static IEnumerable<MatchUnit> BasedRemoved(MatchState before, AirRangedResult fired)
-    {
-        HashSet<UnitId> remaining = [.. fired.State.Units.Select(unit => unit.Id)];
-        HashSet<UnitId> reported = [.. fired.DestroyedParents.Select(unit => unit.Id)];
-        return before.Units.Where(unit => !remaining.Contains(unit.Id) && !reported.Contains(unit.Id)).OrderBy(unit => unit.Id.ToString(), StringComparer.Ordinal);
     }
 
     /// <summary>Resolves the beat of the active battle from each party's orders.</summary>

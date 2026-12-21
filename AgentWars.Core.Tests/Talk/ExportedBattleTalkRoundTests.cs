@@ -80,7 +80,7 @@ public sealed class ExportedBattleTalkRoundTests
     /// <param name="scope">The battle and beat, or null for a strategic round.</param>
     /// <param name="label">The label of the round.</param>
     /// <param name="differences">The list the differences go to.</param>
-    private static TalkStored StoreWithRecordedDraws(GameMap map, MatchState state, int turn, ImmutableSortedDictionary<int, TalkResult> results, double[] recorded, (BattleId, int)? scope, string label, List<string> differences)
+    internal static TalkStored StoreWithRecordedDraws(GameMap map, MatchState state, int turn, ImmutableSortedDictionary<int, TalkResult> results, double[] recorded, (BattleId, int)? scope, string label, List<string> differences)
     {
         var all = new ListedSources(recorded);
         TalkResults.Store(map, state, turn, results, all, scope);

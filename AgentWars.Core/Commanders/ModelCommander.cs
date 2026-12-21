@@ -114,7 +114,8 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
             };
             run.Done(result.Kind.ToString(), result, LoggedModelCalls.CountsOf(orders));
             request.Workspace.Close();
-            return new ModelPlan(orders, SeatPlanning.Take(request.Workspace)) { Outcome = result.Kind };
+            SeatPlanning planning = SeatPlanning.Take(request.Workspace);
+            return new ModelPlan(orders, result.Kind == ConsultOutcomeKind.Finished ? planning : planning with { KeepsLiveCallbacks = true }) { Outcome = result.Kind };
         }
         catch (OperationCanceledException)
         {
@@ -201,7 +202,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
             return new BattleModelPlan(BeatOrders.None, null) { AbsenceReason = BattleModelPlan.NoUnitsInBattle, OnlyMissilesRemain = onlyMissiles };
         }
 
-        var workspace = new ConsultWorkspace(map, state, seat);
+        var workspace = new ConsultWorkspace(map, state, seat, withBattleView: true);
         using ModelRunLog run = Begin(seat, ConsultKind.BeatOrders, new ConsultPlace(state.TurnNumber, battle.Id, battle.Beat), calls);
         try
         {

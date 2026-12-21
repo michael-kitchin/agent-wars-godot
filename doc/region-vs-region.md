@@ -4,7 +4,7 @@
 
 The only scenario is region against region: every seat has a home, and the match ends by knocking seats out. This document covers the start and the end. Combat resolution is in [combat-rules-v4.md](combat-rules-v4.md), and the seat rules for several humans are in [multiplayer-v1.md](multiplayer-v1.md).
 
-Until the core passes its parity gate, the reference code at `v3.10.3` wins a disagreement about mechanics, and then the C# engine wins ([README.md](README.md)). Either way, the document gets fixed.
+The C# engine wins a disagreement about mechanics. The core passed its parity gate on December 19, 2026, and until then the reference code at `v3.10.3` won ([README.md](README.md)). Either way, the document gets fixed.
 
 ---
 
@@ -144,7 +144,7 @@ A unit's ID is its seat's side code, a hyphen, a letter for its type and a numbe
 
 The reference ranks hexes by the distance to the average of all candidates. When a home has exactly two candidates, both are equally far from it, and the reference picks whichever came out smaller in the last digits of a floating-point number. C# gets other last digits, and Linux may get others again. The port rounds the squared distance to nine decimals and breaks a tie by the lower cell.
 
-Six of the 215 combinations have a tie, and all six have exactly two candidates. The lower cell is the reference's answer in five. The sixth is the land of Central Thailand on the South-Eastern Asia map, where the reference puts `82658ffffffffff` ahead of the lower `8264a7fffffffff`. The port keeps that answer with one named constant, `ReferenceTieWinner` in `OpeningPlacement`, because behavior does not change before the parity gate. No other gap between two candidates is below 0.000001, and the reference gives the same order under Node and under its own Electron runtime.
+Six of the 215 combinations have a tie, and all six have exactly two candidates. The lower cell is the reference's answer in five. The sixth is the land of Central Thailand on the South-Eastern Asia map, where the reference puts `82658ffffffffff` ahead of the lower `8264a7fffffffff`. The port keeps that answer with one named constant, `ReferenceTieWinner` in `OpeningPlacement`, because behavior did not change before the parity gate. The gate has passed, so removing the constant is allowed now, and it belongs with the bug fixes of G8.2, because it changes an opening. No other gap between two candidates is below 0.000001, and the reference gives the same order under Node and under its own Electron runtime.
 
 ---
 

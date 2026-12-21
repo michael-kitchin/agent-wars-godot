@@ -71,12 +71,23 @@ internal static class AiOrderSets
     /// <param name="match">The match.</param>
     /// <param name="turn">The turn.</param>
     /// <param name="seat">The exported seat name.</param>
-    public static OrderSet? StoredPlan(ExportedAiMatch match, int turn, string seat)
-    {
-        JsonElement answer = match.Steps
-            .Where(candidate => candidate.Kind == "consult" && candidate.Json.GetProperty("turn").GetInt32() == turn && candidate.Json.GetProperty("seat").GetString() == seat)
-            .Select(candidate => candidate.Json.GetProperty("answer"))
-            .LastOrDefault(candidate => candidate.GetProperty("success").GetBoolean());
-        return answer.ValueKind == JsonValueKind.Object ? PlanOf(answer) : null;
-    }
+    public static OrderSet? StoredPlan(ExportedAiMatch match, int turn, string seat) =>
+        StoredStep(match, turn, seat) is { } step ? PlanOf(step.Json.GetProperty("answer")) : null;
+
+    /// <summary>Finds the consultation step that stored a seat's plan on a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the tests that need the tables as they were when the plan was made the step they belong to.</para>
+    /// <para>When to use: By <see cref="StoredPlan"/> and the tests that aim a plan again after a battle.</para>
+    /// <para>Expected outcome: The seat's last successful strategic consultation of the turn, or null when none succeeded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="match">The match.</param>
+    /// <param name="turn">The turn.</param>
+    /// <param name="seat">The exported seat name.</param>
+    public static ExportedAiStep? StoredStep(ExportedAiMatch match, int turn, string seat) =>
+        match.Steps
+            .Where(candidate => candidate.Kind == "consult" && candidate.Json.GetProperty("turn").GetInt32() == turn && candidate.Json.GetProperty("seat").GetString() == seat
+                && !candidate.Json.TryGetProperty("beat", out _) // A consultation inside a battle has a beat and plans the battle, not the world map.
+                && candidate.Json.GetProperty("answer").GetProperty("success").GetBoolean())
+            .LastOrDefault();
 }

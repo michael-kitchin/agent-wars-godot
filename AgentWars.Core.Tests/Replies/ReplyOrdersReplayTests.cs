@@ -7,6 +7,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Replies;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Tests.Consultations;
 using AgentWars.Core.Tests.Support;
 
 namespace AgentWars.Core.Tests.Replies;
@@ -24,7 +25,7 @@ public sealed class ReplyOrdersReplayTests
     /// <remarks>
     /// <para>Purpose: Proves that the reply pipeline gives the same orders, refusal reasons and state as the reference for the real model replies of four matches.</para>
     /// <para>When to use: Run with the Core tests.</para>
-    /// <para>Expected outcome: More than 100 consultations are replayed and no difference is found, apart from the one islands consultation that the comment inside the test explains.</para>
+    /// <para>Expected outcome: 133 consultations are replayed (the 140 exported ones less the 7 whose call failed) and no difference is found, apart from the one islands consultation that the comment inside the test explains.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -52,7 +53,7 @@ public sealed class ReplyOrdersReplayTests
 
         // One known difference: in the islands match, turn 4 of the second AI, two armored units march one hex further than the reference's route ends its first turn. The route is the same in both. The reference gives the armor a range of 1 on that turn, because the pathfinding session that the turn's operations tick built has units with no weather tags and the later routes of the seat reuse it (A Reference Bug the Port Does Not Copy, in doc/combat-rules-v4.md). The port reads the units' tags, so the armor has a range of 2. The golden tables do not say that the tick assigned an order that turn, so the port cannot copy the cache from them. Every other row of that consultation matches.
         differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
-        Assert.True(replayed > 100);
+        Assert.Equal(133, replayed);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
     }
 
@@ -76,6 +77,7 @@ public sealed class ReplyOrdersReplayTests
         string label = $"{name} turn {turn} {seatName}";
         MatchState state = AiStates.Build(map, start, names, step.Before);
         SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
+        state = ConsultationReplayTests.ContactsTakenLikeTheReference(state, seat);
         ImmutableArray<string> listed = ExportedPromptFacts.ListedTools(ExportedConsultations.SystemPrompt(step));
         ToolFlags flags = ToolGroups.FlagsFor(listed);
         var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
@@ -146,7 +148,7 @@ public sealed class ReplyOrdersReplayTests
         }
 
         ReplyOrders.StoreConsultedPlan(workspace, outcome);
-        found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, AiComparison.AllTables).Where(line => !line.Contains("fog_new_contacts", StringComparison.Ordinal) && !line.Contains("ai_combat", StringComparison.Ordinal)));
+        found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, AiComparison.AllTables));
         return found;
     }
 

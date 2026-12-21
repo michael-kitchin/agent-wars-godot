@@ -1,0 +1,405 @@
+// The stand-in models, the talk replies, the tables and the line table of export-battle-match.cjs.
+// It needs nothing from the reference, so the script that plays the matches stays short. Copy both files into the compiled reference.
+'use strict';
+const byText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+
+/** What the stand-in model is said to support, in turn: nothing known, an answer format, and no tools. */
+const PROFILES = [null, ['tools', 'tool_choice', 'response_format', 'structured_outputs'], null, ['tools', 'tool_choice', 'response_format', 'structured_outputs'], ['temperature']];
+
+/** The tables of the match file that a commander, a tool or a turn reads or changes. Secrets, times and the recorder's rows stay out. */
+const TABLES = {
+  units: 'SELECT * FROM units ORDER BY rowid',
+  turn_state: 'SELECT * FROM turn_state',
+  seats: 'SELECT seat_id, seat_order, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place FROM seats ORDER BY seat_order',
+  unit_transport_assignments: 'SELECT * FROM unit_transport_assignments ORDER BY land_unit_id',
+  standing_orders: 'SELECT * FROM standing_orders ORDER BY player_id, unit_id',
+  ai_memory: 'SELECT * FROM ai_memory ORDER BY player_id, key',
+  ai_callback_subscriptions: 'SELECT player_id, event_type, params, subscribed_turn FROM ai_callback_subscriptions ORDER BY id',
+  ai_combat_since_consultation: 'SELECT * FROM ai_combat_since_consultation ORDER BY player_id, unit_id',
+  ai_loss_events_since_consultation: 'SELECT * FROM ai_loss_events_since_consultation ORDER BY player_id, turn_number, victim_unit_id',
+  turn_notes_history: 'SELECT * FROM turn_notes_history ORDER BY seat_id, scope, battle_id, turn_number',
+  commander_propaganda: 'SELECT seat_id, scope, turn_number, battle_id, beat_number, body FROM commander_propaganda ORDER BY seat_id, turn_number, battle_id, beat_number',
+  player_hex_intel: 'SELECT * FROM player_hex_intel ORDER BY player_id, h3_index',
+  player_unit_intel: 'SELECT * FROM player_unit_intel ORDER BY player_id, enemy_unit_id',
+  res_s_control: 'SELECT * FROM res_s_control ORDER BY h3_index',
+  res_s_build_queue: 'SELECT h3_index, queue_index, unit_type, remaining_count FROM res_s_build_queue ORDER BY h3_index, queue_index',
+  res_s_build_progress: 'SELECT * FROM res_s_build_progress ORDER BY h3_index',
+  res_s_treasury: 'SELECT * FROM res_s_treasury ORDER BY player_id',
+  res_s_hire_orders: 'SELECT * FROM res_s_hire_orders ORDER BY id',
+  rubble: 'SELECT * FROM res_t_feature_overrides WHERE is_rubble = 1 OR is_fortified = 1 ORDER BY h3_index',
+  infrastructure: `SELECT * FROM res_s_infrastructure WHERE h3_index IN
+    (SELECT parent_h3_index FROM res_t_feature_overrides WHERE is_rubble = 1 OR is_fortified = 1) ORDER BY h3_index`,
+  side_messages: 'SELECT * FROM side_messages ORDER BY message_id',
+  side_stances: 'SELECT * FROM side_stances ORDER BY seat_id, toward_seat_id',
+  side_agreements: 'SELECT * FROM side_agreements ORDER BY agreement_id',
+  ai_pending_orders: 'SELECT * FROM ai_pending_orders ORDER BY player_id',
+  game_config: "SELECT key, value FROM game_config WHERE key NOT LIKE 'openrouter%' AND key NOT IN ('match_id', 'playthrough_id') ORDER BY key",
+};
+
+/** Returns the rows that were added or changed and the keys of rows that are gone, for each table that differs. */
+function changesBetween(before, after) {
+  const changes = {};
+  for (const name of Object.keys(TABLES)) {
+    const old = before[name].map((row) => JSON.stringify(row));
+    const now = after[name].map((row) => JSON.stringify(row));
+    if (old.length === now.length && old.every((row, index) => row === now[index])) continue;
+    const kept = new Map();
+    old.forEach((row, index) => { if (!kept.has(row)) kept.set(row, index); });
+    // A number is the place of an unchanged row in the table before, and an object is a new row.
+    changes[name] = now.map((row, index) => kept.get(row) ?? after[name][index]);
+  }
+  return changes;
+}
+
+/** Holds every line of every text once, because the prompts of one match repeat most of their lines. */
+function createLineTable() {
+  const places = new Map();
+  const lines = [];
+  return {
+    lines,
+    add: (text) => text.split('\n').map((line) => {
+      if (!places.has(line)) { places.set(line, lines.length); lines.push(line); }
+      return places.get(line);
+    }),
+  };
+}
+
+/** Reads the rows of the Markdown table that follows `heading` in a briefing. */
+function tableAfter(text, heading) {
+  const start = text.indexOf(`${heading}\n`);
+  if (start < 0) return [];
+  const rows = [];
+  for (const line of text.slice(start + heading.length + 1).split('\n')) {
+    if (line.startsWith('#')) break;
+    if (line.startsWith('| ') && !line.startsWith('| ---')) rows.push(line.slice(2, -2).split(' | '));
+  }
+  return rows.slice(1);
+}
+
+/** Reads the second table of the missile section, which lists the targets. */
+function missileTargets(text) {
+  const start = text.indexOf('| Target | Owner | City Cells |');
+  return start < 0 ? [] : tableAfter(`## Targets\n${text.slice(start)}`, '## Targets');
+}
+
+/** Reads the agreements that a prompt lists. */
+const agreementsIn = (text) => [...text.matchAll(/^- Agreement (\d+) with .*? \(([ah]\d)\): (\w+), turns (\d+) to (\d+), (\w+)/gm)]
+  .map(([, id, code, kind, start, end, standing]) => ({ id: Number(id), code, kind, start: Number(start), end: Number(end), standing }));
+
+const KINDS = ['non_aggression', 'ceasefire_in_place', 'no_entry_zone', 'joint_action', 'information_sharing'];
+const SAYINGS = ['Hold your line and we hold ours.', 'We offer peace until the next season.', 'Your ships are too close to our ports.', 'Strike them from the east, we strike from the west.',
+  'He said "never" and we believe him.', 'Two\nlines  and\ttabs.', 'Hidden\u200bmarks \u202eturn back.', 'Café, naïve, 東京, \u{1F6A2}.', `Long words: ${'on and on '.repeat(40)}`];
+
+/** Writes one reply of the talk round: messages, stances and agreements, with odd and bad rows among them. */
+function talkReply(random, text, codes) {
+  const pick = (items) => items[Math.floor(random() * items.length)];
+  const chance = (share) => random() < share;
+  const turn = Number(text.match(/# Diplomacy: turn (\d+)/)[1]);
+  const sides = tableAfter(text, '## Sides');
+  const own = sides.find((row) => row[0].endsWith('(you)'))[1];
+  const others = sides.filter((row) => row[1] !== own && row[2] === 'Active').map((row) => row[1]);
+  const messages = others.filter(() => chance(0.6)).map((to) => ({ to, text: pick(SAYINGS) }));
+  if (chance(0.2)) messages.push(pick([{ to: own, text: 'To myself.' }, { to: 'q7', text: 'To nobody.' }, { to: others[0], text: ' \u200b ' }, { to: others[0], text: 'Again.' }, 'no object', { to: 7 }]));
+  const stances = others.filter(() => chance(0.6)).map((toward) => ({ toward, stance: pick(['hostile', 'wary', 'neutral', 'cordial', 'friendly']),
+    trust: pick([0, 1, 2, 3, 4, 2.5, 9, '3']), threat: pick([0, 1, 2, 3, 4, -1]), reason: pick(['They kept their word.', 'They broke it.', '']) }));
+  if (chance(0.15)) stances.push(pick([{ toward: others[0], stance: 'jealous' }, { toward: own, stance: 'friendly' }, null]));
+  const changes = agreementsIn(text).filter(() => chance(0.35)).map((row) => ({ id: chance(0.05) ? 9999 : row.id, with: row.code, kind: row.kind, terms: pick(['Keep to it.', 'Changed terms.']),
+    zone: row.kind === 'no_entry_zone' ? [pick(codes) ?? 'ZZ'] : [], against: 'none', endTurn: row.end + pick([0, 1, 3]), status: pick(['active', 'active', 'proposed', 'ended', 'broken_by_them', 'broken_by_me']), intent: 'keep', reason: 'Reviewed.' }));
+  const added = Array.from({ length: pick([0, 1, 2, 4]) }, () => {
+    const partner = chance(0.95) ? pick(others) : pick([own, 'q7']);
+    const kind = pick([KINDS[0], KINDS[0], ...KINDS, KINDS[3], 'marriage']);
+    return { id: 0, with: partner, kind, terms: pick(['No attacks on each other.', 'NO ATTACKS ON EACH OTHER.', 'Share what we see.', '']),
+      zone: kind === 'no_entry_zone' ? Array.from({ length: pick([1, 3, 8]) }, () => (chance(0.9) ? pick(codes) ?? 'ZZ' : 'ZZ')) : [],
+      against: kind === 'joint_action' ? pick([...others, 'none']) : 'none', endTurn: turn + pick([-1, 0, 2, 5, 15]), status: chance(0.8) ? 'active' : pick(['proposed', 'ended']), intent: pick(['keep', 'opportunistic', 'plan_to_break']), reason: 'It suits us.' };
+  });
+  const json = JSON.stringify({ messages, stances, agreements: chance(0.5) ? [...changes, ...added] : [...added, ...changes] });
+  return pick([json, json, json, `Here it is:\n\`\`\`json\n${json}\n\`\`\``]);
+}
+
+/** A stand-in for a model. It reads the briefing as a model would and answers with a mix of good, odd and bad rows. */
+function createScriptedModel(random, style) {
+  const pick = (items) => items[Math.floor(random() * items.length)];
+  const chance = (share) => random() < share;
+  const codesIn = (text) => [...new Set([...text.matchAll(/\| ([A-Z0-9]{2}) \|/g)].map((match) => match[1]))].filter((code) => /[A-Z]/.test(code));
+
+  /** Asks each offered tool for something that the briefing names, and sometimes for nonsense. */
+  function toolCalls(body, text) {
+    const units = tableAfter(text, '## Unit Status and Threats').map((row) => row[0]);
+    const codes = codesIn(text);
+    const unit = () => (chance(0.1) ? 'x9-i9' : pick(units) ?? 'x9-i9');
+    const code = () => (chance(0.08) ? 'ZZ' : pick(codes) ?? 'ZZ');
+    const args = {
+      plan_route: () => ({ unitId: unit(), destination: code(), ...(chance(0.4) ? { options: { avoidEnemies: chance(0.5), maxTurns: 1 + Math.floor(random() * 6) } } : {}) }),
+      check_distance: () => ({ from: code(), to: code(), unitType: pick(['infantry', 'armor', 'naval', 'air']) }),
+      get_map: () => ({ center: code(), ...(chance(0.7) ? { radius: Math.floor(random() * 10) } : {}) }),
+      rules: () => ({ topic: pick(body.tools.find((tool) => tool.function.name === 'rules').function.parameters.properties.topic.enum) }),
+      assess_unit: () => ({ unitId: unit(), ...(chance(0.5) ? { radius: 1 + Math.floor(random() * 6) } : {}) }),
+      assess_hex: () => ({ position: code(), ...(chance(0.5) ? { forUnitType: pick(['infantry', 'armor', 'naval', 'air', 'missile']) } : {}) }),
+      estimate_combat: () => ({ engagementType: pick(['ranged', 'melee']), attackers: chance(0.7) ? { units: [unit(), unit()] } : { assumed: [{ type: pick(['infantry', 'armor', 'naval']), count: 1 + Math.floor(random() * 3) }] },
+        targetHex: code(), ...(chance(0.6) ? { defenders: { assumed: [{ type: pick(['infantry', 'armor', 'naval']), count: 1 + Math.floor(random() * 3) }] } } : {}) }),
+      memory_read: () => pick([{ all: true }, { tier: 'persistent' }, { key: 'plan' }, {}]),
+      query_orders: () => (chance(0.5) ? { all: true } : { unitId: unit() }),
+      query_production: () => (chance(0.4) ? { all: true } : { hex: code() }),
+      set_build_queue: () => ({ hex: code(), unitType: pick(['infantry', 'armor', 'naval', 'air', 'missile', 'fortification', 'credits']), count: pick([1, 2, 3, 0, 100]) }),
+      query_mercenaries: () => (chance(0.5) ? {} : { hex: code() }),
+      hire_mercenaries: () => pick([{ action: 'raise', hex: code(), unitType: pick(['infantry', 'armor']), count: 1 }, { action: 'cancel', orderId: 1 }, { action: 'rehire', unitId: unit() }]),
+    };
+    return (body.tools ?? []).filter(() => chance(0.75)).flatMap((tool) => Array.from({ length: chance(0.3) ? 2 : 1 }, () => [tool.function.name, args[tool.function.name]()]));
+  }
+
+  /** Writes one answer with every field that the reply format offers. */
+  function envelope(body, text) {
+    const turn = Number(text.match(/Current turn: (\d+)/)[1]);
+    const orders = [];
+    const airStrikes = [];
+    const ferryOrders = [];
+    const airDrops = [];
+    const missileLaunches = [];
+    const codes = codesIn(text);
+    for (const [ids, action, hexes] of tableAfter(text, '### Best Options This Turn')) {
+      const unitIds = ids.split(', ');
+      const target = pick(hexes.split(', '));
+      if (chance(style.idle)) continue;
+      if (action === 'air strike') airStrikes.push({ unitIds, targetHexCode: target, targetType: pick(['units', 'urban', 'airport', 'seaport']) });
+      else if (action === 'ferry') ferryOrders.push({ unitIds, destination: target });
+      else if (action === 'air drop') airDrops.push({ unitIds, destination: target });
+      else if (action.includes('ranged')) orders.push({ action: 'ranged_attack', unitIds, targetHexCode: target });
+      else orders.push({ action: 'explicit_move', unitIds, destination: target });
+    }
+    for (const [target, , , , , , , missiles] of missileTargets(text)) {
+      if (chance(0.15)) missileLaunches.push({ unitId: pick(missiles.split(', ')), targetHexCode: target });
+    }
+    for (const [unit, type, destination] of tableAfter(text, '### Units Without Standing Orders')) {
+      const to = /^[A-Z0-9]{2}$/.test(destination ?? '') ? destination : pick(codes);
+      const order = type === 'air' || type === 'missile' ? { type: 'hold_fire' } : pick([
+        { type: 'march', destination: to }, { type: 'march', destination: to, engageEnRoute: true, avoidEnemies: chance(0.5) },
+        { type: 'defend', defendHex: to }, { type: 'patrol', waypoints: [to, pick(codes)] }, { type: 'hold_fire' }]);
+      if (chance(0.7)) orders.push({ action: 'assign_order', unitId: unit, order });
+    }
+    const roster = tableAfter(text, '## Unit Status and Threats');
+    const ships = roster.filter((row) => row[1] === 'naval' || row[1] === 'air');
+    for (const [unit, type, hex] of roster) {
+      const ship = ships.find((row) => row[2] === hex);
+      if (ship && (type === 'infantry' || type === 'armor') && chance(0.35 * style.noise)) orders.push({ action: 'embark', unitId: unit, navalUnitId: ship[0] });
+      if (chance(0.08 * style.noise)) orders.push({ action: 'cancel_order', unitId: unit });
+      if (chance(0.1 * style.noise)) orders.push({ action: 'explicit_move', unitId: unit, destination: pick(codes) });
+      if (chance(0.05 * style.noise)) orders.push({ action: pick(['disembark', 'transport_move', 'dance']), unitId: unit, destination: pick(codes), navalUnitId: ships[0]?.[0] });
+    }
+    for (const [unit, , , campaign] of tableAfter(text, '### Campaign Orders')) {
+      const to = campaign?.match(/\b([A-Z0-9]{2})\b(?!.*\b[A-Z0-9]{2}\b)/)?.[1];
+      if (unit !== '—' && to && chance(0.8)) orders.push({ action: 'assign_order', unitId: unit, order: { type: 'march', destination: to } });
+    }
+    const queues = tableAfter(text, '### Controlled Hex Queues').filter(() => chance(0.5)).map(([hex, , , , , , types]) =>
+      ({ action: 'set_build_queue', hex, unitType: chance(0.95) ? pick(types.split(', ')) : 'zeppelin', count: 1 + Math.floor(random() * 3) }));
+    const raises = tableAfter(text, '### Raise Options').filter(() => chance(0.2))
+      .map(([hex, , , , , , types]) => ({ action: 'raise_mercenaries', hex, unitType: chance(0.9) ? pick(types.split('; ')).split(' ')[0] : 'armor', count: 1 }));
+    const rehires = tableAfter(text, '### Rehire Candidates').filter(() => chance(0.4)).map(([unitId]) => ({ action: 'rehire_mercenary', unitId }));
+    const dismissals = tableAfter(text, '### Your Mercenaries').filter((row) => chance(0.15) || (turn === 1 && row[1] === 'naval')).map(([unitId]) => ({ action: 'dismiss_mercenary', unitId }));
+    const options = tableAfter(text, '### Operation Options').map((row) => row[0]);
+    const active = [...text.matchAll(/^- (campaign|[a-z0-9]+-op\d+): /gm)].map((match) => match[1]);
+    const operations = chance(0.6 * style.noise) && options.length > 0 ? [{ action: 'launch', option: pick(options) }]
+      : chance(0.25 * style.noise) && active.length > 0 ? [{ action: 'cancel', id: pick(active) }] : chance(0.2) ? [{ action: 'launch', objective: pick(codes), method: pick(['land', 'sea', 'air']) }] : [];
+    const others = [...new Set([...text.matchAll(/\(([ah]\d)\)/g)].map((match) => match[1]))];
+    const decisions = agreementsIn(text).filter(() => chance(0.5)).map((row) => ({ id: row.id, decision: pick(['keep', 'keep', 'break']), reason: pick(['It still suits us.', '']) }));
+    if (chance(0.15)) decisions.push(pick([{ id: 9999, decision: 'keep', reason: 'x' }, { id: '1', decision: 'keep' }, { id: 1, decision: 'maybe' }]));
+    return {
+      strategy: `Turn ${turn}: take ${pick(codes)} and hold ${pick(codes)}.`,
+      propaganda: `Day ${turn}. ${pick(['Our lines hold.', 'The enemy tires.', 'Forward!'])}`,
+      orders: chance(0.5) ? orders : orders.reverse(), airStrikes, ferryOrders, airDrops, missileLaunches,
+      callbacks: [pick(['turns(2)', 'unit_destroyed(own)', { event: 'turns', params: { n: 3 } }, { event: 'unit_arrived', params: { unitId: roster[0]?.[0] } }, { event: 'infrastructure_destroyed', params: { targetType: 'urban' } }, { event: 'weather' }])],
+      memoryUpdates: [pick([{ action: 'write', key: 'plan', content: `Turn ${turn}: press on.`, tier: 'persistent' }, { action: 'write', key: `note_${turn}`, content: 'Seen.', tier: 'stored' }, { action: 'delete', key: 'plan' }, { action: 'write', key: 'bad key', content: 'x', tier: 'stored' }])],
+      productionOrders: [...queues, ...raises, ...rehires, ...dismissals],
+      ...(chance(0.2 * style.noise) ? { campaignTarget: pick([...codes, 'nowhere']) } : {}),
+      operations,
+      posture: pick(style.postures),
+      ...(decisions.length > 0 || chance(0.1) ? { agreementDecisions: decisions } : {}),
+      ...(chance(0.4) ? { holdAutomaticFireAgainst: pick([['none'], [], others.slice(0, 1), ['q7']]) } : {}),
+    };
+  }
+
+  // A mute model never answers with JSON, so its consultation fails after the repair.
+  const mute = chance(0.05);
+  let rounds = 0;
+  return {
+    reply(body) {
+      const text = body.messages.map((message) => message.content ?? '').find((content) => content.includes('# Current Situation')) ?? '';
+      rounds += 1;
+      const calls = rounds === 1 && (body.tools ?? []).length > 0 && chance(0.8) ? toolCalls(body, text) : [];
+      if (calls.length > 0) {
+        return { content: null, tool_calls: calls.map(([name, args], index) => ({ id: `call_${index}`, type: 'function', function: { name, arguments: JSON.stringify(args) } })) };
+      }
+      if (mute || (rounds <= 2 && chance(0.08))) return { content: 'I will hold the line. No JSON today.' };
+      const json = JSON.stringify(envelope(body, text));
+      return { content: pick([json, json, json, `Here is my plan.\n\`\`\`json\n${json}\n\`\`\``]) };
+    },
+  };
+}
+
+/** A random number generator of the script's own. It never reads the clock or Math.random. */
+function mulberry32(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+    t = (t ^ (t + Math.imul(t ^ (t >>> 7), t | 61))) >>> 0;
+    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
+  };
+}
+const picker = (random) => (items) => items[Math.floor(random() * items.length)];
+
+/** The side codes that a talk prompt names, with the commander's own first. */
+function sideCodesIn(text) {
+  const sides = tableAfter(text, '## Sides');
+  const own = sides.find((row) => row[0].endsWith('(you)'))?.[1] ?? null;
+  // The talk prompt's table and the orders prompt's differ in their columns, so the status is found by its value.
+  const others = sides.filter((row) => row[1] !== own && row.includes('Active')).map((row) => row[1]);
+  return { own, others };
+}
+
+/** Writes one reply of a talk inside a battle: messages and stances, with odd and bad rows among them. */
+function battleTalkReply(random, text) {
+  const pick = (items) => items[Math.floor(random() * items.length)];
+  const chance = (share) => random() < share;
+  const { own, others } = sideCodesIn(text);
+  const partners = others.length > 0 ? others : [...new Set([...text.matchAll(/\(([ah]\d)\)/g)].map((found) => found[1]))].filter((code) => code !== own);
+  const messages = partners.filter(() => chance(0.8)).map((to) => ({ to, text: pick(SAYINGS) }));
+  if (chance(0.25)) messages.push(pick([{ to: own ?? 'a1', text: 'To myself.' }, { to: 'q7', text: 'To nobody.' }, { to: partners[0] ?? 'a2', text: ' ​ ' }, 'no object', { to: 7 }]));
+  const stances = partners.filter(() => chance(0.6)).map((toward) => ({ toward, stance: pick(['hostile', 'wary', 'neutral', 'cordial', 'friendly']), trust: pick([0, 1, 2, 3, 4, 9]),
+    threat: pick([0, 1, 2, 3, 4, -1]), reason: pick(['They kept their word.', 'They broke it.', '']) }));
+  const agreements = chance(0.3) ? [{ id: 0, with: partners[0] ?? 'a2', kind: 'non_aggression', terms: 'Stop the fighting.', zone: [], against: 'none', endTurn: 9, status: 'active', intent: 'keep', reason: 'Enough.' }] : [];
+  const json = JSON.stringify({ messages, stances, ...(chance(0.5) ? { agreements } : {}) });
+  return pick([json, json, json, `Here it is:\n\`\`\`json\n${json}\n\`\`\``]);
+}
+
+/** What the stand-in model does in one consultation. `number` counts the consultations of the match. */
+function planFor(match, number, beat) {
+  const forceExit = match.exitFrom !== undefined && beat >= match.exitFrom;
+  return {
+    number,
+    allTools: number % 3 === 0,
+    forbid: match.style.quiet !== true && number % 2 === 0,
+    unreadable: !forceExit && match.style.quiet !== true && number % 9 === 5,
+    exitOnly: !forceExit && match.style.quiet !== true && number % 7 === 3,
+    quiet: match.style.quiet === true,
+    forceExit,
+    idle: match.style.idle,
+    noise: match.style.noise,
+  };
+}
+
+/** A stand-in for a model. It reads the briefing as a model would and answers with a mix of good, odd and bad rows. */
+function createBattleModel(random, plan) {
+  const pick = (items) => items[Math.floor(random() * items.length)];
+  const chance = (share) => random() < share;
+  const codesIn = (text) => [...new Set([...text.matchAll(/\| ([A-Z0-9]{2}) \|/g)].map((match) => match[1]))].filter((code) => /[A-Z]/.test(code));
+
+  /** Asks each offered tool for something that the briefing names, and sometimes for nonsense. */
+  function toolCalls(body, text) {
+    const units = tableAfter(text, '## Unit Status and Threats').map((row) => row[0]);
+    const enemies = [...text.matchAll(/([a-z]\d-[a-z]\d+-s\d+) \(/g)].map((found) => found[1]).filter((id) => !units.includes(id));
+    const codes = codesIn(text);
+    const mapCodes = [...new Set([...text.matchAll(/^\s*((?:[A-Z0-9]{2} ?)+)$/gm)].flatMap((found) => found[1].trim().split(' ')))].filter((code) => /[A-Z]/.test(code));
+    const cells = mapCodes.length > 0 ? mapCodes : codes;
+    const unit = (bad) => (bad ? 'x9-i9' : pick(units) ?? 'x9-i9');
+    const code = (bad) => (bad ? 'ZZ' : pick(cells) ?? 'ZZ');
+    const args = {
+      plan_route: (bad) => ({ unitId: unit(bad), destination: code(bad), ...(chance(0.4) ? { options: { avoidEnemies: chance(0.5), maxTurns: 1 + Math.floor(random() * 6) } } : {}) }),
+      check_distance: (bad) => ({ from: code(bad), to: code(false), unitType: pick(['infantry', 'armor', 'naval', 'air']) }),
+      get_map: (bad) => ({ center: code(bad), ...(chance(0.7) ? { radius: Math.floor(random() * 10) } : {}) }),
+      rules: () => ({ topic: pick(body.tools.find((tool) => tool.function.name === 'rules').function.parameters.properties.topic.enum) }),
+      assess_unit: (bad) => ({ unitId: unit(bad), ...(chance(0.5) ? { radius: 1 + Math.floor(random() * 6) } : {}) }),
+      estimate_combat: (bad) => ({ engagementType: pick(['ranged', 'melee']), attackers: chance(0.7) ? { units: [unit(bad), unit(false)] } : { assumed: [{ type: pick(['infantry', 'armor', 'naval']), count: 1 + Math.floor(random() * 3) }] },
+        targetHex: code(bad), ...(chance(0.6) ? { defenders: chance(0.5) && enemies.length > 0 ? { units: [pick(enemies)] } : { assumed: [{ type: pick(['infantry', 'armor', 'naval']), count: 1 + Math.floor(random() * 3) }] } } : {}) }),
+    };
+    const offered = (body.tools ?? []).map((tool) => tool.function.name).filter((name) => args[name] !== undefined);
+    const chosen = plan.allTools ? offered : offered.filter(() => chance(0.6));
+    return chosen.flatMap((name) => (plan.allTools ? [[name, args[name](false)], [name, args[name](chance(0.5))]] : [[name, args[name](chance(0.15))]]));
+  }
+
+  /** Writes one answer with every field that the battle reply format offers. */
+  function envelope(body, text) {
+    const beat = Number(text.match(/tactical beat: (\d+)/)?.[1] ?? 1);
+    // The Sides table is in the system message, which comes before the situation.
+    const wholePrompt = body.messages.map((message) => message.content ?? '').join('\n');
+    const orders = [];
+    const airStrikes = [];
+    const ferryOrders = [];
+    const airDrops = [];
+    const codes = codesIn(text);
+    const roster = tableAfter(text, '## Unit Status and Threats');
+    const own = roster.map((row) => row[0]);
+    const enemies = [...text.matchAll(/([a-z]\d-[a-z]\d+-s\d+) \(/g)].map((found) => found[1]).filter((id) => !own.includes(id));
+    if (plan.exitOnly) {
+      return { strategy: `Beat ${beat}: nothing to do.`, propaganda: `Day ${beat}. We stand down.`, orders: [], exitBattle: true };
+    }
+    for (const [ids, action, hexes, targetUnits] of tableAfter(text, '### Best Options This Turn')) {
+      const unitIds = ids.split(', ');
+      const target = pick(hexes.split(', '));
+      if (chance(plan.idle)) continue;
+      if (action === 'air strike') airStrikes.push({ unitIds, targetHexCode: target, targetType: pick(['units', 'units', 'urban', 'airport', 'seaport']) });
+      else if (action === 'ferry') ferryOrders.push({ unitIds, destination: target });
+      else if (action === 'air drop') airDrops.push({ unitIds, destination: target });
+      else if (action.includes('ranged')) {
+        const named = (targetUnits ?? '').split(', ').find((id) => enemies.includes(id));
+        orders.push({ action: 'ranged_attack', unitIds, ...(named && chance(0.4) ? { targetUnitId: named } : { targetHexCode: target }) });
+      } else orders.push({ action: 'explicit_move', unitIds, destination: target });
+    }
+    const ships = roster.filter((row) => row[1] === 'naval' || row[1] === 'air');
+    for (const [unit, type, hex] of roster) {
+      const ship = ships.find((row) => row[2] === hex);
+      if (ship && type === 'infantry' && chance(0.35 * plan.noise)) orders.push({ action: 'embark', unitId: unit, navalUnitId: ship[0] });
+      if (type === 'naval' && chance(0.1 * plan.noise)) orders.push({ action: 'transport_move', unitId: unit, navalUnitId: unit, destination: pick(codes) });
+      if (type === 'infantry' && chance(0.1 * plan.noise)) orders.push({ action: 'disembark', unitId: unit, destination: pick(codes) });
+      // A far destination is clamped to the first leg that the beat's budget reaches.
+      if (type !== 'air' && type !== 'missile' && chance(0.12 * plan.noise)) orders.push({ action: 'explicit_move', unitId: unit, destination: pick(codes) });
+      // A target that cannot be shot: the unit's own cell, a cell off the map, a friend, or a row with no target at all.
+      if (chance(0.06 * plan.noise)) orders.push(pick([{ action: 'ranged_attack', unitId: unit, targetHexCode: hex }, { action: 'ranged_attack', unitId: unit, targetHexCode: 'ZZ' },
+        { action: 'ranged_attack', unitId: unit, targetUnitId: pick(own) }, { action: 'ranged_attack', unitId: unit }, { action: 'ranged_attack', unitId: 'x9-i9-s1', targetHexCode: pick(codes) }]));
+      if (chance(0.04 * plan.noise)) orders.push({ action: pick(['march', 'dance']), unitId: unit, destination: pick(codes) });
+    }
+    const missiles = roster.filter((row) => row[1] === 'missile').map((row) => row[0]);
+    const forbidden = plan.forbid ? {
+      ...(chance(0.5) ? { agreementDecisions: [{ id: 1, decision: 'keep', reason: 'x' }] } : {}),
+      ...(chance(0.5) ? { missileLaunches: [{ unitId: pick([...missiles, own[0]]), targetHexCode: pick(codes) }] } : {}),
+      ...(chance(0.5) ? { campaignTarget: pick(codes) } : {}),
+      ...(chance(0.5) ? { operations: [{ action: 'launch', objective: pick(codes), method: 'land' }] } : {}),
+      ...(chance(0.5) ? { posture: 'blitz' } : {}),
+      productionOrders: [{ action: 'set_build_queue', hex: pick(codes), unitType: 'infantry', count: 1 }],
+      memoryUpdates: [{ action: 'write', key: 'plan', content: `Beat ${beat}: press on.`, tier: 'persistent' }],
+    } : {};
+    if (plan.forbid) orders.push({ action: 'assign_order', unitId: own[0], order: { type: 'march', destination: pick(codes) } }, { action: 'cancel_order', unitId: own[0] });
+    return {
+      strategy: `Beat ${beat}: take ${pick(codes)} and hold ${pick(codes)}.`,
+      propaganda: `Day ${beat}. ${pick(['Our lines hold.', 'The enemy tires.', 'Forward!'])}`,
+      orders: chance(0.5) ? orders : orders.reverse(), airStrikes, ferryOrders, airDrops,
+      ...(plan.forceExit || chance(0.7) ? { exitBattle: plan.forceExit ? true : plan.quiet ? false : chance(0.2) } : {}),
+      callbacks: [pick(['turns(2)', 'unit_destroyed(own)', { event: 'unit_destroyed', params: { side: 'enemy' } }, { event: 'unit_engaged', params: { unitId: pick(own) } },
+        { event: 'infrastructure_destroyed', params: { targetType: 'urban' } }, { event: 'weather' }])],
+      ...forbidden,
+      // A commander that leaves the other side alone, while that side does the same, fires no shot and the battle goes quiet.
+      ...(plan.quiet ? { holdAutomaticFireAgainst: sideCodesIn(wholePrompt).others } : chance(0.4) ? { holdAutomaticFireAgainst: pick([['none'], [], sideCodesIn(wholePrompt).others.slice(0, 1), ['q7']]) } : {}),
+    };
+  }
+
+  let rounds = 0;
+  return {
+    reply(body) {
+      const text = body.messages.map((message) => message.content ?? '').find((content) => content.includes('# Current Situation')) ?? '';
+      rounds += 1;
+      const calls = rounds === 1 && (body.tools ?? []).length > 0 && (plan.allTools || chance(0.8)) ? toolCalls(body, text) : [];
+      if (calls.length > 0) {
+        return { content: null, tool_calls: calls.map(([name, args], index) => ({ id: `call_${index}`, type: 'function', function: { name, arguments: JSON.stringify(args) } })) };
+      }
+      if (plan.unreadable || (rounds <= 2 && !plan.forceExit && chance(0.04))) return { content: 'I will hold the line. No JSON today.' };
+      const json = JSON.stringify(envelope(body, text));
+      return { content: pick([json, json, json, `Here is my plan.\n\`\`\`json\n${json}\n\`\`\``]) };
+    },
+  };
+}
+
+/** Every kind of agreement with one allowance. */
+const everyKind = (allowance) => Object.fromEntries(KINDS.map((kind) => [kind, allowance]));
+
+module.exports = { byText, PROFILES, TABLES, changesBetween, createLineTable, tableAfter, agreementsIn, KINDS, SAYINGS, talkReply, createScriptedModel,
+  mulberry32, picker, sideCodesIn, battleTalkReply, planFor, createBattleModel, everyKind };

@@ -61,7 +61,7 @@ Milestone names stay the same, because other documents refer to them.
 
 ### What Carries Forward
 
-- **The rules, the AI design and the prompts.** The port reproduces the reference game's behavior. Rule changes wait until the core passes its parity gate.
+- **The rules, the AI design and the prompts.** The port reproduces the reference game's behavior. Rule changes waited until the core passed its parity gate on December 19, 2026, and are allowed now, each in its own change with its tests.
 - **The documentation suite.** The reference `doc/` folder is the primary input, and this repository grows its own copy of it ([README.md](README.md)).
 - **The generated data.** Terrain, region, weather, naming and basemap packs are reused as data. The packs and the Python pipelines that build them are copied into this repository, not rewritten (G2.2). The basemap pipeline gains one step, which writes elevation tiles for the 3D relief (G2.4).
 - **The process.** Coding agents, the cycle of plan, audit, implement and audit, the coding rules, and `.spec` execution plans.
@@ -86,7 +86,7 @@ Milestone names stay the same, because other documents refer to them.
 
 **Every review point is a safe place to pause.** It leaves something that builds, passes its tests and can be run.
 
-**Prompts are frozen during the core port.** The briefing format, system prompts and response contract do not change until the core parity gate passes, so AI behavior stays comparable across builds.
+**Prompts are frozen during the core port.** The core port is done: the core parity gate passed on December 19, 2026. Until then the briefing format, system prompts and response contract did not change, so AI behavior stayed comparable across builds. A change is allowed now, on purpose, in its own change with the tests that compare the prompts.
 
 **The Electron build stays live.** It remains the build for YouTube matches and talks until the port beats it. It takes fixes only, so it stops being a moving target.
 
@@ -99,7 +99,7 @@ Milestone names stay the same, because other documents refer to them.
 | Step | Milestones | Starts when | Ends when |
 |---|---|---|---|
 | Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested, or the user skips that test. Neither holds up later work |
-| 1. Port the core | G2.2, G2.3 and G3 | Started. Built up to G3.8, with G2.3 | The core parity gate passes |
+| 1. Port the core | G2.2, G2.3 and G3 | Built | The core parity gate passes. It passed on December 19, 2026 ([evidence](parity-gate.md)) |
 | 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance. It passed on December 12, 2026 |
 | 3. Build the client and release it | G4 to G8 | Step 2 has ended and the check that joins the map with the host has passed, both on December 12, 2026. G4.1, G4.5, G4.2, G7.4 and G4.6 are built, and the rest goes on beside step 1 | The preview is out first, then the first release, which has passed its playtest (G8) |
 
@@ -111,7 +111,7 @@ The Preview Release, below, gives the order of work across steps 1 and 3.
 - **One slice at a time within a step.** Port the reference's tests with the code they cover, make them pass, compare with the reference, have a fresh agent audit the result, and fix what it finds. Update the documents it changes, and write the port's copy of a reference document when [README.md](README.md) says its milestone needs one. A slice with an unexplained mismatch is not done.
 - **Two branches at a time.** One works on the core and the other on the client. They meet in the seat views, the host protocol and the documents. The core's branch owns changes to the first two. Whichever branch merges second takes the new `main`, and every test runs again on the combined code.
 - **No pause between slices or at core review points.** At each core review point, agents open a pull request and continue on a branch built on top of it. Fixes the user asks for go into the branch under review and are then carried into the later ones.
-- **Stop only when needed:** for a question only the user can answer, a mismatch the agents cannot explain, or work that depends on a check that has not passed. The full release waits for the core parity gate. The preview waits only for the checks in its own section.
+- **Stop only when needed:** for a question only the user can answer, a mismatch the agents cannot explain, or work that depends on a check that has not passed. The full release waited for the core parity gate, which passed on December 19, 2026. The preview waits only for the checks in its own section.
 - **Real model calls need the user's go-ahead.** Develop and test with scripted commanders and recorded replies, which cost nothing. Before the first real call, the user creates a separate OpenRouter key with a spending limit. Agents read it from the environment and never log or commit it.
 - **Every pull request is checked automatically** on Windows and Linux, from the first slice of G2.2. A slice with a failing check is not done. The checks need no model key, no Godot window and no elevation sources.
 - **Commits and pull requests still need the user's permission,** given for the run. Agents never merge, so a stack of open pull requests waits for the user, who merges them in order.
@@ -180,7 +180,7 @@ The new-game screen of G4.1 used scripted commanders, and only the console could
 
 The core's column of the preview is done, and G4.6 is built, so G8.5 waits for G8.4 and its own work. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
 
-**After the preview:** G3.7 and G3.8 (both done) and the core parity gate, then the rest of G4, G5, G6, the rest of G7, and last G8.1 to G8.3 in order.
+**After the preview:** G3.7 and G3.8 (both done) and the core parity gate (passed on December 19, 2026), then the rest of G4, G5, G6, the rest of G7, and last G8.1 to G8.3 in order.
 
 ### The Video
 
@@ -197,7 +197,7 @@ The Electron replay also opens a turn report and the commanders' messages on eac
 3. A person who has not built the project downloads the Windows build, types a key and finishes a match.
 4. The release workflow and checks in G8.4 and G8.5 are done.
 
-**What starting the client early costs.** Views and orders still change as the core grows, so some client code will be changed twice. The preview also goes out before the core parity gate, so a difference from the reference may be found after it. The README says that this is a preview.
+**What starting the client early costs.** Views and orders still change as the core grows, so some client code will be changed twice. The plan was also to publish the preview before the core parity gate. The gate passed first, on December 19, 2026, so a preview built after it has the checked rules. The README says that this is a preview.
 
 ---
 
@@ -401,7 +401,7 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **State and starts.** `MatchState` and `MatchSetup.Create` resolve the seats, place the opening units, pick each unit's birth cell and decide opening control. Side codes are `h1` to `h6` and `a1` to `a6`, each numbered in seat order (decided December 12, 2026, [multiplayer-v1.md](multiplayer-v1.md)). [region-vs-region.md](region-vs-region.md) describes it.
 - **Outcomes.** `HomeLoss`, `CityHexes`, `EndOfTurnRules` and `KnockoutConsequences` port the end of turn rules, and `TurnLifecycle` is the only code that changes a match's phase, turn number or result. Knockout consequences cover owner and control only. Standing orders, treasury, build queues, fog intel, AI memory and agreement limits come with the code that holds them, and the type's comment lists them.
 - **No AI seats.** A test plays an all-human session of three turns with a commander that counts its calls, and the count is 0. No test reads a key.
-- **Compared with the reference itself, not with recorded turns.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches it starts, exported by running its own engine. All 24 maps and all 35 starts match, hex by hex and unit by unit, with every birth field and the control map, and no case is exempt. A start has no turn in it, so this proves the start and nothing after it. One reference answer, the order of two equally distant hexes in Central Thailand, is kept as a named constant until the parity gate.
+- **Compared with the reference itself, not with recorded turns.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches it starts, exported by running its own engine. All 24 maps and all 35 starts match, hex by hex and unit by unit, with every birth field and the control map, and no case is exempt. A start has no turn in it, so this proves the start and nothing after it. One reference answer, the order of two equally distant hexes in Central Thailand, is kept as a named constant, which may go with the bug fixes of G8.2 ([region-vs-region.md](region-vs-region.md)).
 - **Size.** About 6,350 lines of core code and 4,400 lines of tests in the core and host test projects, both including the comments that the rules require.
 - **Ported tests.** The reference tests ported are the 16 of `endOfTurnOutcomeRules`, the 10 of `homeControlProgress`, the 8 of `tacticalBirthCountry`, the 5 of `initialFlexAirSlot`, the 5 of `unitBirthCellSelection`, the 3 of `endOfTurnOutcome` and the request, share, city hex and ranking cases of `victoryRules`, with the seat and home cases of `newMatchSeats`, the placement cases of `regionScenarioSeeding` and `initialPlacementSides`, and the home spawning case of `sideGroupSeed`. The beat limit and sight cue cases and the case that refuses two humans are left out, because the beat limit and sight cues are not built and several humans are allowed.
 - **Left for later.** Combat between `BeginResolution` and `FinishTurn`, regenerating any pack (after the parity gate), and a playtest of five and six sides. G3.2 then added orders, movement, fog, the views and most of the other knockout consequences, and moved the host onto `MatchState`.
@@ -541,7 +541,9 @@ Briefings without battles are compared whole, character by character, and so are
 
 ### Core Parity Gate (G3)
 
-Step 1 ends when:
+**Status: passed on December 19, 2026,** which ends step 1. [parity-gate.md](parity-gate.md) holds the evidence for each criterion, the known mismatches with their reasons, and what has not run yet.
+
+The six criteria:
 
 1. The verification suite passes for every turn of the recorded matches and every exported result, or each remaining mismatch is documented and explained.
 2. pocketken.H3 matches h3-js on the golden set, or every mismatch has a verified workaround.
@@ -550,7 +552,15 @@ Step 1 ends when:
 5. All-human matches finish with every number of scripted players from two to six on the global map and on one regional map that allows six, with no key and no model call.
 6. With the real game state, a three-seat match runs over the socket transport and no client receives another seat's hidden state.
 
-After this gate the C# engine becomes first authority on the rules, and prompt tuning may resume. The reference bugs that the port copied stay until G8.2, so that builds remain comparable with the reference while the client is built. If a criterion fails, fix it before the work goes on to G5.
+**What the gate changes.** The C# engine is first authority on the rules, and prompt tuning may resume. The reference bugs that the port copied stay until G8.2, so that builds remain comparable with the reference while the client is built.
+
+**What comes next:**
+
+- **The pull request checks** run on the gate's branch before it merges. The full test suites passed on the development machine on December 19, 2026.
+- **The checks that the network work touches** run again when the gate's branch and the network play branch (G6.1) are both merged. The branch that merges second runs them ([parity-gate.md](parity-gate.md), What to Run Again).
+- **The rest of G5** goes on. G5.1 and G5.2 were built before the gate was declared, beside the core's last work.
+
+If a criterion fails in a later run, fix it before any more G5 work.
 
 ---
 
@@ -1049,4 +1059,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7.1 and G7.2 can end early at the hypothesis test, or stop at a plainer 3D look. The short visual pass (G7.4) can't: the preview needs all of it. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**What comes next** is the rest of the client's column in Order of Work, after G4.2, G7.4 and G4.6: G8.4 and G8.5. G3.8 is built, so the core's next step is its parity gate, and the preview does not wait for it. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.
+**What comes next** is the rest of the client's column in Order of Work, after G4.2, G7.4 and G4.6: G8.4 and G8.5. The core's column is done: G3.8 is built and the core parity gate passed on December 19, 2026. After it come the checks to run again once the network play work (G6.1) has merged ([parity-gate.md](parity-gate.md), What to Run Again). **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.

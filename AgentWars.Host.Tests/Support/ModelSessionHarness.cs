@@ -73,11 +73,11 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         var board = chosen.News is null ? null : new AgentWars.Host.Commanders.CommanderStatusBoard(chosen.News, chosen.Time ?? TimeProvider.System);
         Board = board;
         var model = new SeatModel(new ApiKey(chosen.Key ?? "test-key-not-real"), "test/model", null, ProviderSort.Throughput);
-        Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && (chosen.LedSeats is null || chosen.LedSeats.Contains(seat.Id.Number)))
+        Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => chosen.LedSeats is null ? seat.Kind == SeatKind.Ai : chosen.LedSeats.Contains(seat.Id.Number))
             .ToDictionary(seat => seat.Id, seat => new ModelSeat(new ModelCommander(calls, model, settings, null, board is null ? null : new AgentWars.Host.Commanders.SeatWatcher(seat.Id, board)), chosen.Mode));
-        var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
+        var pool = new CommanderPool(chosen.Commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
         _time = chosen.Time;
-        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, chosen.WaitsForObserver ?? Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { StandIn = chosen.StandIn, Detail = chosen.Detail, Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Mode = chosen.Mode, Calls = calls, PlanningOn = chosen.PlanningOn, Board = board, Setups = chosen.Setups } }, pool, Match, Store);
+        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, chosen.WaitsForObserver ?? Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { IsLoaded = chosen.IsLoaded, StandIn = chosen.StandIn, Detail = chosen.Detail, Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Mode = chosen.Mode, Calls = calls, PlanningOn = chosen.PlanningOn, Board = board, Setups = chosen.Setups } }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));
@@ -154,6 +154,20 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public async Task<TestClient> ConnectClientAsync() => new(await _topology.ConnectAsync(Token), Token) { Explain = () => SessionEnd.Describe(Running) };
+
+    /// <summary>Connects a client that the host takes as the local observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the local observer may press Ready for a battle between AI sides.</para>
+    /// <para>When to use: In a test that watches such a battle.</para>
+    /// <para>Expected outcome: A client with no seat, attached as local.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public async Task<TestClient> ConnectLocalClientAsync()
+    {
+        InProcessConnection connection = InProcessConnection.Create();
+        await Session.AttachAsync(connection.HostEnd, Token, true);
+        return new TestClient(connection.ClientEnd, Token) { Explain = () => SessionEnd.Describe(Running) };
+    }
 
     /// <summary>Connects a client and claims a seat for it.</summary>
     /// <remarks>

@@ -62,7 +62,8 @@ public static class BattleSession
     /// <param name="hex">The strategic hex that is fought over.</param>
     /// <param name="random">The random sources.</param>
     /// <param name="duringResolution">Whether a battle may start while the turn resolves.</param>
-    public static BattleStartResult Start(GameMap map, MatchState state, HexCell hex, IRandomSources random, bool duringResolution = false)
+    /// <param name="id">The battle's id, or null for the next id of the turn. Its text seeds the placement, so a test that replays the reference's battle, and the host when it starts a running battle again in the copy that the match file holds, give that battle's id.</param>
+    public static BattleStartResult Start(GameMap map, MatchState state, HexCell hex, IRandomSources random, bool duringResolution = false, BattleId? id = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
@@ -72,7 +73,7 @@ public static class BattleSession
             return new BattleStartResult(null, AlreadyRunning, 0);
         }
 
-        BattlePlacement placed = BattleStart.Place(map, state, hex, BattleId.For(hex, state.TurnNumber, state.BattlesThisTurn + 1), random, duringResolution);
+        BattlePlacement placed = BattleStart.Place(map, state, hex, id ?? BattleId.For(hex, state.TurnNumber, state.BattlesThisTurn + 1), random, duringResolution);
         if (placed.Battle is not { } battle)
         {
             return new BattleStartResult(null, placed.Failure ?? CouldNotStart, placed.Skipped);
@@ -82,6 +83,8 @@ public static class BattleSession
         HashSet<UnitId> parents = [.. battle.SubUnits.Select(unit => unit.Id.Parent)];
         MatchState started = state with
         {
+            // The reference clears every tactical turn note when a battle starts, so a commander's strategy of an earlier battle is gone, and only the broadcasts stay.
+            Seats = [.. state.Seats.Select(seat => seat.Memory.BattleBeats.Any(entry => entry.Strategy is not null) ? seat with { Memory = seat.Memory with { BattleBeats = [.. seat.Memory.BattleBeats.Select(entry => entry with { Strategy = null }).Where(entry => entry.Propaganda.Length > 0)] } } : seat)],
             Battle = battle,
             BattlesThisTurn = state.BattlesThisTurn + 1,
             FoughtThisTurn = state.FoughtThisTurn.Union(new[] { battle.Parties.Lead, battle.Parties.Opposing }.Where(state.CountsAsHuman).Select(owner => owner.Seat ?? default)),

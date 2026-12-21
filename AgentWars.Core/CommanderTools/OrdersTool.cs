@@ -55,6 +55,20 @@ public static class OrdersTool
         return new JsonObject { ["status"] = "ok", ["error"] = null, ["orders"] = new JsonArray([.. own.Select(order => (JsonNode)Row(order, codes, workspace.Map, workspace.State.TurnNumber))]) };
     }
 
+    /// <summary>Tells whether the reference stores no route at all for an order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows null when the order's route column is empty, and the dummy center when the column holds a route with no next move. A hold fire order, an air order made this turn, and a defend order that is on its way but has no cached segments have no route column: only the refresh of a unit on the ground writes one, and the refresh walks a defender back with segments, or leaves a unit aboard a carrier alone.</para>
+    /// <para>When to use: By <c>Row</c> when the order has no next move.</para>
+    /// <para>Expected outcome: True when the reference answers null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="order">The order.</param>
+    /// <param name="turn">The current turn.</param>
+    private static bool HasNoStoredRoute(StandingOrder order, int turn) =>
+        order.Type == StandingOrderType.HoldFire
+        || (order.Unit.Type == UnitType.Air && order.CreatedTurn >= turn)
+        || (order.Type == StandingOrderType.Defend && order.Status == StandingOrderStatus.EnRoute && order.RouteSegments.IsDefaultOrEmpty);
+
     /// <summary>Writes one order as the tool shows it.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the reference's fields in its order, with each hex as its briefing code. An order that has a stored route but no next move shows the hex nearest to latitude 0 and longitude 0, as the reference does. A hold fire order, and the order of an air unit made this turn, have no stored route and show null, because only the refresh of a unit on the ground writes one.</para>
@@ -74,7 +88,7 @@ public static class OrdersTool
             ["type"] = StoredText.Of(order.Type),
             ["status"] = StoredText.Of(order.Status),
             ["turnsRemaining"] = order.TurnsRemaining,
-            ["nextMoveHex"] = order.NextMove is { } next ? codes.Code(next) : order.Type == StandingOrderType.HoldFire || (order.Unit.Type == UnitType.Air && order.CreatedTurn >= turn) ? null : codes.Code(ToolHexCodes.NearestToOrigin(map)),
+            ["nextMoveHex"] = order.NextMove is { } next ? codes.Code(next) : HasNoStoredRoute(order, turn) ? null : codes.Code(ToolHexCodes.NearestToOrigin(map)),
         };
         System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<HexCell>> segments = order.RouteSegments;
         if (!segments.IsDefaultOrEmpty)

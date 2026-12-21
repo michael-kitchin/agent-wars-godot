@@ -89,11 +89,8 @@ internal sealed class MatchSession : SeatRequestSession
     public override bool TryRead(out ClientUpdate? update) => _client.TryRead(out update);
 
     /// <inheritdoc />
-    protected override async Task CloseAsync()
-    {
-        await _client.DisposeAsync().ConfigureAwait(false);
-        await _match.DisposeAsync().ConfigureAwait(false);
-    }
+    /// <remarks>The match ends before the client goes, so that the turn the player left stays open in the file.</remarks>
+    protected override Task CloseAsync() => _match.LeaveAsync(_client);
 
     /// <summary>Names the seat that a request gives to a person.</summary>
     /// <remarks>

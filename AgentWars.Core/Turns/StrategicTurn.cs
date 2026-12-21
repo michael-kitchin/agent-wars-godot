@@ -241,10 +241,11 @@ public static class StrategicTurn
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map) with { FoughtThisTurn = [], BattlesThisTurn = 0 };
         ImmutableArray<SeatId> active = [.. finished.Seats.Where(seat => seat.IsActive && extras.LedSeats.Contains(seat.Id)).Select(seat => seat.Id)];
         Dictionary<SeatId, ImmutableArray<UnitId>> contacts = active.ToDictionary(seat => seat, seat => IntelRefresh.NewContacts(map, finished, seat));
+        Dictionary<SeatId, ImmutableArray<UnitId>> watchers = finished.Seats.Where(seat => seat.IsActive && seat.Kind == SeatKind.Human && !extras.LedSeats.Contains(seat.Id)).ToDictionary(seat => seat.Id, seat => IntelRefresh.NewContacts(map, finished, seat.Id));
         MatchState known = OperationTurnFlow.AdvanceAfterTurn(map, IntelRefresh.Apply(map, finished, ledger.Traversed), extras.LedSeats);
         ImmutableArray<(SeatId Seat, CombatReport Report)> combat = [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))];
         ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, combat));
-        MatchState reported = known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] };
+        MatchState reported = TurnMemoryWrites.WithContacts(known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] }, watchers);
         var result = new TurnResult(reported, reports)
         {
             Playbacks = [.. combat.Select(row => new SeatPlayback(row.Seat, TurnPlaybacks.For(map, ledger, resolving, known, row.Seat, row.Report)))],

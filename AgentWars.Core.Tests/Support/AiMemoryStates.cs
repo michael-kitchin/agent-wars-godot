@@ -27,7 +27,30 @@ internal static class AiMemoryStates
     /// <para>Expected outcome: The seven keys that the port reads into the memory.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly string[] SeatObjectKeys = ["campaign_objectives", "postures", "operations", "operation_offers", "operation_events", "operation_notes", "hold_automatic_fire_against", "hold_automatic_fire_against_plan_picks"];
+    private static readonly string[] SeatObjectKeys = ["campaign_objectives", "postures", "operations", "operation_offers", "operation_events", "operation_notes", "hold_automatic_fire_against", "hold_automatic_fire_against_plan_picks", "queue_paused_hexes", "sight_cue_seen_units"];
+
+    /// <summary>The prefixes of config keys that another reader compares.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the keys that <see cref="Config"/> does not read because a more specific reader owns them: the notes that cut an agreement short (<c>side_agreement_limit_note_</c>, compared with the agreement tables) and the open battle with its stash and baseline (<c>tactical_</c>, rebuilt from the battle snapshot by the battle tests).</para>
+    /// <para>When to use: By <see cref="Config"/>.</para>
+    /// <para>Expected outcome: Two prefixes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly string[] ReadElsewhere = ["side_agreement_limit_note_", "tactical_"];
+
+    /// <summary>The match settings that the config table holds and that no turn or consultation writes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the keys that <see cref="Config"/> leaves out on purpose. They are the options of the match, chosen at its start and read when the opening state is built, so a replay of a turn or a consultation cannot change them, and the port keeps them in the match settings and not in the commander config.</para>
+    /// <para>When to use: By <see cref="Config"/>, which fails on any other key that it does not compare.</para>
+    /// <para>Expected outcome: The option keys of the exports.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly string[] SettingKeys =
+    [
+        "ai_messages", "ai_only_battles", "ai_only_beat_limit", "fog_of_war_enabled", "game_map_id", "game_seed", "game_size", "origin_bonus_enabled", "origin_bonus_level",
+        "scenario_id", "side_agreement_options", "sight_cues", "start_month", "tech_bonus_enabled", "tech_bonus_level", "terrain_bonus_enabled", "terrain_bonus_level",
+        "turn_limit", "victory_rule", "weather_bonus_enabled", "weather_bonus_level",
+    ];
 
     /// <summary>Gives the memory of each seat from the exported rows.</summary>
     /// <remarks>
@@ -46,7 +69,13 @@ internal static class AiMemoryStates
         {
             Seats = [.. state.Seats.Select((seat, index) => seat with { Memory = MemoryOf(state, names, tables, names[index]) })],
         };
-        return new Core.Storage.Tables.CommanderConfig().Read(Config(tables, names, state), map, filled);
+        SortedDictionary<string, string> values = Config(tables, names, state);
+        filled = new Core.Storage.Tables.CommanderConfig().Read(values, map, filled);
+        filled = new Core.Storage.Tables.UnitSequenceConfig().Read(values, map, filled);
+        filled = new Core.Storage.Tables.QueuePauseConfig().Read(values, map, filled);
+        // The option is a setting, so it is not among the commander values, and a missing row would read as off.
+        string cues = tables.Of("game_config").Where(row => AiStates.Text(row, "key") == "sight_cues").Select(row => AiStates.Text(row, "value")).FirstOrDefault() ?? "0";
+        return new Core.Storage.Tables.SightCueConfig().Read(new SortedDictionary<string, string>(values, StringComparer.Ordinal) { ["sight_cues"] = cues }, map, filled);
     }
 
     /// <summary>Lists the commander config values of the tables in the port's seat names.</summary>
@@ -63,10 +92,16 @@ internal static class AiMemoryStates
     {
         string Port(string name) => StoredText.Of(state.Seats[Array.IndexOf(names, name)].Id);
         var values = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        List<string> unknown = [];
         foreach (JsonElement row in tables.Of("game_config"))
         {
             string key = AiStates.Text(row, "key");
             string value = AiStates.Text(row, "value");
+            if (SettingKeys.Contains(key, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
             if (SeatObjectKeys.Contains(key, StringComparer.Ordinal))
             {
                 JsonNode? renamed = Rename(JsonNode.Parse(value), names, Port, key);
@@ -78,8 +113,23 @@ internal static class AiMemoryStates
                 continue;
             }
 
+            bool known = false;
             foreach (string name in names)
             {
+                if (key == $"ai_last_consultation_turn_{name}" || key == $"fog_new_contacts_{name}" || key == $"ai_tool_limit_exceeded_last_turn_{name}")
+                {
+                    known = true;
+                }
+
+                foreach (string prefix in new[] { "unit_id_sequence_", "unit_display_sequence_" })
+                {
+                    if (key.StartsWith($"{prefix}{name}_", StringComparison.Ordinal))
+                    {
+                        values[$"{prefix}{Port(name)}_{key[(prefix.Length + name.Length + 1)..]}"] = value;
+                        known = true;
+                    }
+                }
+
                 if (key == $"ai_last_consultation_turn_{name}" && value != "0")
                 {
                     values[$"ai_last_consultation_turn_{Port(name)}"] = value;
@@ -93,6 +143,16 @@ internal static class AiMemoryStates
                     values[$"ai_tool_limit_exceeded_last_turn_{Port(name)}"] = value;
                 }
             }
+
+            if (!known && !ReadElsewhere.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal)))
+            {
+                unknown.Add(key);
+            }
+        }
+
+        if (unknown.Count > 0)
+        {
+            throw new InvalidDataException($"These config keys are neither compared, nor read elsewhere, nor listed as match settings: {string.Join(", ", unknown.Distinct())}.");
         }
 
         return values;
@@ -171,9 +231,10 @@ internal static class AiMemoryStates
         Callbacks = [.. tables.Of("ai_callback_subscriptions").Where(row => AiStates.Text(row, "player_id") == name).Select(row => new CallbackSubscription(AiStates.Text(row, "event_type"), AiStates.Text(row, "params"), AiStates.Number(row, "subscribed_turn")))],
         CombatSinceConsultation = [.. tables.Of("ai_combat_since_consultation").Where(row => AiStates.Text(row, "player_id") == name).Select(row => AiStates.Unit(row, "unit_id"))],
         LossEvents = [.. tables.Of("ai_loss_events_since_consultation").Where(row => AiStates.Text(row, "player_id") == name).Select(row => LossOf(state, names, row))],
-        TurnNotes = [.. tables.Of("turn_notes_history").Where(row => AiStates.Text(row, "seat_id") == name && AiStates.Text(row, "scope") == "strategic").Select(row => NoteOf(state, names, row))],
+        TurnNotes = [.. tables.Of("turn_notes_history").Where(row => AiStates.Text(row, "seat_id") == name && AiStates.Text(row, "scope") == "strategic" && string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => NoteOf(state, names, row))],
+        BattleLosses = [.. tables.Of("turn_notes_history").Where(row => AiStates.Text(row, "seat_id") == name && AiStates.Text(row, "scope") == "strategic" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => new BattleLossEntry(new BattleId(AiStates.Text(row, "battle_id")), AiStates.Number(row, "turn_number"), PortNames(state, names, AiStates.OptionalText(row, "own_loss_json")), PortNames(state, names, AiStates.OptionalText(row, "enemy_loss_json"))))],
         Broadcasts = [.. tables.Of("commander_propaganda").Where(row => AiStates.Text(row, "seat_id") == name && string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).Select(row => new Broadcast(AiStates.Number(row, "turn_number"), AiStates.Text(row, "body")))],
-        BattleBeats = [.. tables.Of("commander_propaganda").Where(row => AiStates.Text(row, "seat_id") == name && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).GroupBy(row => AiStates.Text(row, "battle_id")).SelectMany(group => group.Select((row, index) => new BattleBeatEntry(new BattleId(group.Key), index + 1, null, AiStates.Text(row, "body")) { StrategicTurn = AiStates.Number(row, "turn_number") }))],
+        BattleBeats = [.. tables.Of("commander_propaganda").Where(row => AiStates.Text(row, "seat_id") == name && !string.IsNullOrEmpty(AiStates.OptionalText(row, "battle_id"))).GroupBy(row => AiStates.Text(row, "battle_id")).SelectMany(group => group.Select((row, index) => new BattleBeatEntry(new BattleId(group.Key), row.TryGetProperty("beat_number", out JsonElement beat) ? beat.GetInt32() : index + 1, null, AiStates.Text(row, "body")) { StrategicTurn = AiStates.Number(row, "turn_number") })).Concat(tables.Of("turn_notes_history").Where(row => AiStates.Text(row, "seat_id") == name && AiStates.Text(row, "scope") == "tactical" && !string.IsNullOrEmpty(AiStates.OptionalText(row, "strategy_text"))).Select(row => new BattleBeatEntry(new BattleId(AiStates.Text(row, "battle_id")), AiStates.Number(row, "turn_number"), AiStates.Text(row, "strategy_text"), string.Empty)))],
     };
 
     /// <summary>Builds one note from its row.</summary>

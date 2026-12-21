@@ -14,7 +14,7 @@ Shown on the Commanders tab below the cards and above the [AI activity log](ai-a
 
 - The heading "Tool groups", with "uses this consult, all" at its right in muted type.
 - Two columns of cells. A cell has a count button and the group's label. The groups are those of `ToolGroups.Registry` in this order: Precomputation, Planning, Assessment, Estimation, Memory, Orders, Production. The last cell is Events.
-- The count is the sum, over every commander, of the uses that the commander reported in its present consult. The host sets a commander's count to zero when its consult starts, so the cell shows 0 for a group that nobody has used. Events shows 0 always, because it is a rule and not a tool.
+- The count is the sum, over every commander, of the uses that the commander reported in its present consult. The host sets a commander's count to zero when its consult starts, so the cell shows 0 for a group that nobody has used. Precomputation counts the assessments that the briefing was built from (the commander's units and the hexes that hold other sides' units), and Events counts the subscriptions that the applied answer set, both as in the reference. Events is a rule and not a tool, so the host adds its count once the answer is applied.
 - A button that is on is the chrome's button teal with its light border. A button that is off is the dimmed teal and grey text, so both read as buttons.
 - Each cell has the reference's control tip ([control-tooltips.md](control-tooltips.md)).
 - What the groups do is in [AI tools](../ai-tools.md).

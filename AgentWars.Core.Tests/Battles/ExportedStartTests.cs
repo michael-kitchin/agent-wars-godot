@@ -53,7 +53,7 @@ public sealed class ExportedStartTests
             }
         }
 
-        Assert.True(compared >= 60, "Too few starts were compared: " + compared);
+        Assert.Equal(72, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} starts differ. First: {string.Join(" | ", differences.Take(3))}");
     }
 
@@ -110,7 +110,7 @@ public sealed class ExportedStartTests
     /// <param name="want">The exported battle.</param>
     /// <param name="got">The port's battle.</param>
     /// <param name="skippedEqual">Whether the skipped counts match.</param>
-    private static string? Compare(Battle want, Battle got, bool skippedEqual)
+    internal static string? Compare(Battle want, Battle got, bool skippedEqual)
     {
         if (!skippedEqual)
         {

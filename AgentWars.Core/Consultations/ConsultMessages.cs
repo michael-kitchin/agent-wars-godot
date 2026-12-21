@@ -25,6 +25,15 @@ public sealed record ConsultMessages(string System, ImmutableArray<string> Users
     /// </remarks>
     public ImmutableArray<int> ShownMessageIds { get; init; } = [];
 
+    /// <summary>How many precomputed assessments the briefing holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The consultation counts them as uses of the precomputation group, as the reference does.</para>
+    /// <para>When to use: Read by the consultation after the prompt is built.</para>
+    /// <para>Expected outcome: The seat's unit assessments plus the hexes that hold other owners' units, and 0 for a battle prompt.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Assessed { get; init; }
+
     /// <summary>Whether the answer may carry decisions about agreements.</summary>
     /// <remarks>
     /// <para>Purpose: Turns on the decisions field of the schema and the reader.</para>

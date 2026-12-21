@@ -49,10 +49,19 @@ public sealed class FortificationSoak
     /// <remarks>
     /// <para>Purpose: Backs <see cref="Reports"/>.</para>
     /// <para>When to use: By <see cref="Absorb"/> and <see cref="Reports"/>.</para>
-    /// <para>Expected outcome: Cells in cell order.</para>
+    /// <para>Expected outcome: Cells in the order of their first absorbed hit, as the reference's <c>Map</c> keeps them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly SortedDictionary<HexCell, int> _absorbed = [];
+    private readonly Dictionary<HexCell, int> _absorbed = [];
+
+    /// <summary>The cells in the order of their first absorbed hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A JavaScript <c>Map</c> lists its keys in insertion order, and the reports follow it.</para>
+    /// <para>When to use: By <see cref="Absorb"/> and <see cref="Reports"/>.</para>
+    /// <para>Expected outcome: Each absorbed cell once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly List<HexCell> _absorbedOrder = [];
 
     /// <summary>Starts a soak over a state and a battle.</summary>
     /// <remarks>
@@ -125,17 +134,22 @@ public sealed class FortificationSoak
 
         State = State with { FortifiedCells = State.FortifiedCells.SetItem(hex, fortified.Remove(cell)) };
         Battle = Battle with { FortificationOwners = Battle.FortificationOwners.Remove(cell) };
+        if (!_absorbed.ContainsKey(cell))
+        {
+            _absorbedOrder.Add(cell);
+        }
+
         _absorbed[cell] = _absorbed.GetValueOrDefault(cell) + 1;
         GameLog.Debug("A fortified cell soaked a hit for {0}", victim);
         return true;
     }
 
-    /// <summary>Lists the fortifications that were lost, in cell order.</summary>
+    /// <summary>Lists the fortifications that were lost, in the order of their first hit.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's <c>absorbedReports</c>, with 0 remaining.</para>
     /// <para>When to use: After the phase.</para>
     /// <para>Expected outcome: Empty when nothing was soaked.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableArray<FortificationReport> Reports() => [.. _absorbed.Select(pair => new FortificationReport(pair.Key, _controller, pair.Value, 0))];
+    public ImmutableArray<FortificationReport> Reports() => [.. _absorbedOrder.Select(cell => new FortificationReport(cell, _controller, _absorbed[cell], 0))];
 }

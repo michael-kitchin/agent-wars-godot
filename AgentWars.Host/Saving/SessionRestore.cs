@@ -40,6 +40,17 @@ internal static class SessionRestore
             battling.Restore(battle.Id, state.Seats.Where(seat => !seat.BattleNotes.IsDefaultOrEmpty).ToDictionary(seat => seat.Id, seat => seat.BattleNotes));
         }
 
+        if (state.ConsultBasis is { } basis && basis.Turn == state.TurnNumber)
+        {
+            match.LastFacts = basis.Seats.IsEmpty ? null : basis.ToFacts();
+            if (basis.Battle is { } skips)
+            {
+                battling.RestoreSkips(skips);
+            }
+        }
+
+        // The queue of the runner and the notes of the battle hold these from here on, and the state only carries them in a file, as it does in a run that was never loaded.
+        match.Adopt(state with { ConsultBasis = null, ChosenBattles = [], Seats = [.. state.Seats.Select(seat => seat.BattleNotes.IsDefaultOrEmpty ? seat : seat with { BattleNotes = [] })] });
         match.Battles.Restore(state.ChosenBattles);
     }
 }

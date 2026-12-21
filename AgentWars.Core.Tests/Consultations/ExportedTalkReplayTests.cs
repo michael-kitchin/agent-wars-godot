@@ -25,20 +25,21 @@ public sealed class ExportedTalkReplayTests
     {
         List<string> differences = [];
         int replayed = 0;
+        int failedCalls = 0;
         var kind = new ReplayKind(ExportedTalk.Text, true, AiComparison.TalkTables);
         foreach (string name in ExportedTalk.MatchNames)
         {
-            ExportedAiMatch match = ExportedTalk.Match(name);
-            (GameMap map, MatchState start) = AiStates.Start(match);
-            string[] names = AiStates.NamesOf(match);
-            foreach (ExportedAiStep step in ExportedConsultations.Consultations(match))
+            ReplayMatch match = ReplayMatch.Of(ExportedTalk.Match(name));
+            foreach (ExportedAiStep step in ExportedConsultations.Consultations(match.Match))
             {
                 replayed++;
-                differences.AddRange(await ConsultationReplayTests.ReplayAsync(name, map, start, names, step, kind));
+                failedCalls += ConsultationReplayTests.FailedCall(step) ? 1 : 0;
+                differences.AddRange(await ConsultationReplayTests.ReplayAsync(match, step, kind));
             }
         }
 
         Assert.Equal(106, replayed);
+        Assert.Equal(7, failedCalls);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
     }
 }

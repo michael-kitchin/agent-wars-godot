@@ -60,7 +60,7 @@ public sealed class ExportedBattleConsultTests
             }
         }
 
-        Assert.True(compared >= 6, $"Only {compared} decisions were compared.");
+        Assert.Equal(11, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {compared} decisions:\n{string.Join("\n", differences.Take(25))}");
     }
 

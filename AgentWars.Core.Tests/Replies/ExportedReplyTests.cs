@@ -62,7 +62,7 @@ public sealed class ExportedReplyTests
             }
         }
 
-        Assert.True(read > 100, $"only {read} replies were read");
+        Assert.Equal(133, read);
         Assert.True(differences.Count == 0, string.Join('\n', differences.Take(15)));
     }
 

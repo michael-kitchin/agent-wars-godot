@@ -572,6 +572,8 @@ Battles in different hexes never run at the same time. That was considered and l
 - **After resolution.** After the strategic ranged phase, the host works out the offers (`BattleOffers`) and asks each human who plays, one at a time in seat order, which of its offered hexes to fight, if any (`battleChoice`). A human picks at most one hex, and a hex that an earlier choice claimed drops out of later offers. While the offers are open, an offered seat's view shows its offered hexes as seen this turn, as the reference's does (`BattleOffers.Widen`).
 - **During planning.** A human may start a battle from a contested hex it sees (`startBattle`), which holds the turn until the battle ends. A human who has already fought a battle in the turn cannot.
 
+**The AI sides plan while an offered battle is open (December 18, 2026).** When a turn starts with an offered battle, the host asks the AI sides about the turn at once and the battle waits for their answers, as in the reference. `TurnOpening.WaitsForTurnPlans` is true only while the battle waits, and the beat clock starts only when it is false, so a slow model costs the players no time. The turn clock waits until planning opens after the last battle.
+
 #### Fighting It
 
 The parties commit their beats (`beatReady`, `beatUnready`), edit cargo slots (`battleCargoSlot`) and leave (`exitBattle`), and a model-led party is consulted. Between two humans, lead and opposing follow seat order, and either may exit. A human's orders are checked and refused with a reason whichever party it is, and are never cleaned as an AI's draft is. What happens when a party's player drops is under A Battle That Waits for Its Players.

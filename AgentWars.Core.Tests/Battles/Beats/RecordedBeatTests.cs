@@ -148,7 +148,7 @@ public sealed class RecordedBeatTests
                     BattleEndReason.Mutual => "mutual",
                     BattleEndReason other => other.ToString(),
                 };
-                if (recordedReason != "unknown" && recordedReason != reason)
+                if (recordedReason != reason)
                 {
                     differences.Add($"{where}: ended as {reason}, recorded {recordedReason}");
                 }
@@ -161,10 +161,13 @@ public sealed class RecordedBeatTests
             endedState = ended.State;
             JsonElement end = recorded.Result.GetProperty("end");
             string[] wantDestroyed = [.. end.GetProperty("destroyedParents").EnumerateArray().Select(row => row.GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
-            string[] gotDestroyed = [.. ended.Destroyed.Select(parent => parent.Id.ToString()).Order(StringComparer.Ordinal)];
-            if (!wantDestroyed.SequenceEqual(gotDestroyed))
+            // The recording lists every unit that is gone from the roster when the battle ends. The reference's list of destroyed parents holds only the parents that a battle phase deleted itself, so the air units that were based at a rubbled airport are gone from the roster and are not on that list.
+            HashSet<UnitId> remaining = [.. endedState.Units.Select(unit => unit.Id)];
+            string[] gotDestroyed = [.. opening.Where(id => !remaining.Contains(id)).Select(id => id.ToString()).Order(StringComparer.Ordinal)];
+            string[] unlisted = [.. ended.Destroyed.Select(parent => parent.Id.ToString()).Where(id => !wantDestroyed.Contains(id, StringComparer.Ordinal))];
+            if (!wantDestroyed.SequenceEqual(gotDestroyed) || unlisted.Length > 0)
             {
-                differences.Add($"{recorded.BattleId} ({end.GetProperty("reason").GetString()}): destroyed parents differ: want {string.Join(",", wantDestroyed)} got {string.Join(",", gotDestroyed)}");
+                differences.Add($"{recorded.BattleId} ({end.GetProperty("reason").GetString()}): destroyed parents differ: want {string.Join(",", wantDestroyed)} got {string.Join(",", gotDestroyed)} and listed {string.Join(",", unlisted)} that are not gone");
             }
 
             HashSet<UnitId> left = [.. ended.State.Units.Select(unit => unit.Id)];
@@ -197,8 +200,8 @@ public sealed class RecordedBeatTests
             beats += Play(recorded, differences).Beats;
         }
 
-        Assert.True(battles >= 20, "Too few battles were played: " + battles);
-        Assert.True(beats >= 170, "Too few beats were played: " + beats);
+        Assert.Equal(20, battles);
+        Assert.Equal(173, beats);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {beats} beats of {battles} battles. First: {string.Join(" | ", differences.Take(8))}");
     }
 

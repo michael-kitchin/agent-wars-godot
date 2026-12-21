@@ -136,7 +136,7 @@ A regional map also has origin areas from its origin units pack, joined with the
 
 ## What This Is Not
 
-- Not a live GIS query at play time. Regeneration is an offline act, and data that the game rules read must stay as it is until the core passes its parity gate.
+- Not a live GIS query at play time. Regeneration is an offline act, and data that the game rules read stayed as it was until the core passed its parity gate on December 19, 2026. Changing it is allowed now, on purpose and in its own change, with the tests that read it.
 - Not save data. Destroyed urban cells, airports and seaports are match state on top of the generated baseline.
 - Not the classification rasters. The match picture is the hillshade.
 

@@ -124,7 +124,8 @@ public static class TalkResults
         }
 
         ImmutableArray<AgreementRecorded> recorded = [];
-        if (DiplomacyGates.AiMessagesEnabled(current, true))
+        // The reference stores agreements and writes the limit note only for a strategic talk, so a talk inside a battle leaves the note of the last strategic reply as it was.
+        if (battle is null && DiplomacyGates.AiMessagesEnabled(current, true))
         {
             AgreementRecordResult? outcome = reply.Agreements.IsEmpty ? null : AgreementRecording.Record(current, codes, seat, reply.Agreements, AgreementAvailability.Read(current).Limits, random);
             if (outcome is not null)

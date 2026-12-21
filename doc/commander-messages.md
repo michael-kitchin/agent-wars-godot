@@ -10,7 +10,8 @@ Everything below is the world map unless it says battle. The battle forms are po
 - **What the talk prompt shows.** The heading names the beat, the opponent and the one side that may be written to. There is no Standings section, no Your agreements section and no limits text. A battle between two commanders shows a truce section instead (`BattleTalk.TruceText`): the commander's own agreements with the opponent, shown for reference, and the game's count of the attack shots of the last beat. With no agreement kind offered the section is headed Last beat and holds only the count.
 - **What the orders prompt shows.** The Messages section of a battle gives the same truce section in place of the agreement and contact lines, and a listed opponent carries its attack shots of the last beat in the Holding automatic fire text. The Broadcasts section lists the commander's own and the opponent's broadcasts only.
 - **The host runs a battle's talk** at each beat: the model-led parties whose messages are on talk in one round, stored with the battle and the beat (`BattleTalkSettled`), before any of them is asked for orders. A human party does not talk through the host, and a model-led party against a human has no one to write to (see Who may be written to).
-- **Battle broadcasts and strategies** are kept in the commander's memory (`CommanderMemory.BattleBeats`), dated with the turn and the beat, and in the match file.
+- **Battle broadcasts and strategies** are kept in the commander's memory (`CommanderMemory.BattleBeats`), dated with the turn and the beat, and in the match file. The start of a battle clears every commander's strategies of earlier battles and keeps the broadcasts, as in the reference (`BattleSession.Start`).
+- **A talk inside a battle** stores no agreement and leaves the note about the limits of agreements as the last talk of a turn wrote it, as in the reference (`TalkResults`).
 
 ## What Changes With Several Humans
 
@@ -102,7 +103,7 @@ A refused message changes nothing, and the sender gets one of these texts (`Huma
 
 ## Propaganda
 
-Every orders reply carries a required `propaganda` field: one short broadcast to the commander's own people. It does not depend on the message options. It is stored with the strategy note, and every AI commander reads the last three broadcasts of each other AI seat in the Broadcasts section, and its own last three under `Yours`. Fog does not hide a broadcast.
+Every orders reply carries a required `propaganda` field: one short broadcast to the commander's own people. It does not depend on the message options. It is stored with the strategy note, and every AI commander reads the last three broadcasts of each other AI seat in the Broadcasts section, and its own last three under `Yours`. A broadcast that a commander made at a battle beat counts among them, also in the prompts of a turn. They stand in the order they were written: by turn, the turn's own broadcast first and then its battle beats. Fog does not hide a broadcast.
 
 ## Agreements
 
@@ -195,7 +196,7 @@ Turning AI messages off keeps every stored message, stance and agreement untouch
 - `commander_propaganda` holds the broadcasts, and the beat of one made in a battle.
 - `game_config` holds the eight options, under `ai_messages`, `side_agreement_options`, `knocked_out_messages` and `reveal_direct_messages`. It also holds the notes of the agreements that a limit left out of a commander's latest talk, under `side_agreement_limit_note_` and the seat.
 
-The host writes the file at the start and after each resolved turn, and a draft or a changed option reaches it at once. The file holds no unfinished plan of the AI sides, so a later load starts that turn again, with its talks. It holds neither the host seat nor what each client has already received ([save-files.md](save-files.md)). `DiplomacyLog` writes the options at the start and the counts after each turn to the log, and never a message text.
+The host writes the file at the start and after each resolved turn, and a draft or a changed option reaches it at once. The file holds no unfinished plan of the AI sides, so a later load starts that turn again, with its talks. Only in a turn that opened with a battle does the file keep finished plans, and a load that uses them holds no second round of talks. It holds neither the host seat nor what each client has already received ([save-files.md](save-files.md)). `DiplomacyLog` writes the options at the start and the counts after each turn to the log, and never a message text.
 
 ## Differences From the Reference
 

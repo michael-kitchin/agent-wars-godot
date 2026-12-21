@@ -216,12 +216,11 @@ internal sealed class HeldModelCalls
         int seat = SeatOf(State!, request);
         if (IsTalk(request))
         {
-            Talking[seat] = true;
             TalkCounts.AddOrUpdate(seat, 1, (_, count) => count + 1);
+            Talking[seat] = true;
             return seat == HangingTalk ? new TaskCompletionSource<ChatResult>().Task : Task.FromResult(TalkReply(seat));
         }
 
-        Started[seat] = true;
         token.Register(() => Cancelled[seat] = true);
         var call = new TaskCompletionSource<ChatResult>();
         List<TaskCompletionSource<ChatResult>> list = Held.GetOrAdd(seat, _ => []);
@@ -229,6 +228,9 @@ internal sealed class HeldModelCalls
         {
             list.Add(call);
         }
+
+        // Last, because a test that sees the seat as started may release or cancel the call at once.
+        Started[seat] = true;
 
         Task<ChatResult> held = call.Task;
         return HonorToken ? held.WaitAsync(token) : held;

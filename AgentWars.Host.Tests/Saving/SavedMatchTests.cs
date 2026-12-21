@@ -58,15 +58,15 @@ public sealed class SavedMatchTests(MapFixture maps) : IClassFixture<MapFixture>
     /// <remarks>
     /// <para>Purpose: Gives the tests a file that a run left, with the open state of the next turn.</para>
     /// <para>When to use: By the tests below.</para>
-    /// <para>Expected outcome: One match file in the folder that holds turn 3 or later.</para>
+    /// <para>Expected outcome: One match file in the folder that holds turn 3.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="folder">The matches folder.</param>
     private async Task PlayAsync(TemporaryFolder folder)
     {
         var request = new LocalMatchRequest([new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai), new SeatRequest(SeatKind.Ai)], 1, folder.Path);
-        await using LocalMatch match = await LocalMatch.StartAsync(request, maps.Map, TestContext.Current.CancellationToken);
-        await using var client = new SeatClient(match.Client);
+        LocalMatch match = await LocalMatch.StartAsync(request, maps.Map, TestContext.Current.CancellationToken);
+        var client = new SeatClient(match.Client);
         await client.ClaimAsync(new SeatId(1));
         for (int turn = 1; turn <= 2; turn++)
         {
@@ -75,6 +75,7 @@ public sealed class SavedMatchTests(MapFixture maps) : IClassFixture<MapFixture>
         }
 
         await NextViewAsync(client, shown => shown.View.TurnNumber == 3);
+        await match.LeaveAsync(client);
     }
 
     /// <summary>A loaded match goes on from the turn that its file holds, and the file holds the later turn.</summary>

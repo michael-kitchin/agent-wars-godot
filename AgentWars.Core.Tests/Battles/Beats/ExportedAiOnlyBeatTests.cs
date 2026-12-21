@@ -130,7 +130,7 @@ public sealed class ExportedAiOnlyBeatTests
             }
         }
 
-        Assert.True(compared >= 20, "Too few beats were compared: " + compared);
+        Assert.Equal(27, compared);
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} beats differ. First: {string.Join(" | ", differences.Take(8))}");
     }
 }

@@ -307,6 +307,24 @@ public sealed class ChatPanelStateTests
         Assert.Equal(ChatTabKey.Of(Two), state.ChosenKey());
     }
 
+    /// <summary>A Public tab that only holds a line is not the default while a seat can be written to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loaded match has Public lines in its history, and the field must not start dead.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The first writable seat is chosen, and Public only when nothing else can be written to.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ReadOnlyPublicIsNotTheDefaultTab()
+    {
+        ChatPanelState state = ChatPanelState.Start.WithSides(Sides(One, false, Two, Three)).Take(false, [Line(Three, null, text: "all")]);
+
+        Assert.Equal(ChatTabKey.Public, state.Tabs()[0].Key);
+        Assert.False(state.Tabs()[0].Writable);
+        Assert.Equal(ChatTabKey.Of(Two), state.ChosenKey());
+        Assert.True(state.ChosenWritable);
+    }
+
     /// <summary>Side codes in a text become names, and the original is kept for the tip.</summary>
     /// <remarks>
     /// <para>Purpose: Texts name sides by codes.</para>

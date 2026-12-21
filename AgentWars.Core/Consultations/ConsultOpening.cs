@@ -89,7 +89,7 @@ public static class ConsultOpening
             return new ConsultOpened(decision, null, SeatPlanning.Of(state, state, seat));
         }
 
-        var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, OrdersEnabled(settings)), seat);
+        var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, OrdersEnabled(settings)), seat, withBattleView: false);
         return new ConsultOpened(unread ? decision with { Consult = true } : decision, workspace, SeatPlanning.Take(workspace));
     }
 
