@@ -61,6 +61,7 @@ public sealed class ExportedBeatAfterTests
     {
         int compared = 0;
         int refusals = 0;
+        List<string> played = [];
         List<string> differences = [];
         List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
@@ -94,9 +95,19 @@ public sealed class ExportedBeatAfterTests
             if (exportedRefusal)
             {
                 refusals++;
-                if (attempt.Failure is null)
+                string key = $"{battle.Id} beat {battle.Beat}";
+                if (ExportedBeatTests.BoardingsDroppedAfterTheFire.Contains(key))
                 {
-                    differences.Add($"{battle.Id}: the reference refused the beat, but the port resolved it");
+                    // The reference refused after its fire because a boarding no longer held, and the port drops the boarding and plays the beat.
+                    played.Add(key);
+                    if (attempt.Failure is not null)
+                    {
+                        differences.Add($"{key}: the port should play the beat, but refused '{attempt.Failure}'");
+                    }
+                }
+                else if (attempt.Failure is null)
+                {
+                    differences.Add($"{key}: the reference refused the beat, but the port resolved it");
                 }
 
                 continue;
@@ -113,6 +124,7 @@ public sealed class ExportedBeatAfterTests
         }
 
         Assert.Equal(ExpectedRefusals, refusals);
+        Assert.Equal(ExportedBeatTests.BoardingsDroppedAfterTheFire.Order(StringComparer.Ordinal), played.Order(StringComparer.Ordinal));
         Assert.Equal(ExpectedBeats, compared);
         Assert.Equal(ExportedBeatOrders.LostByElectron, changes.Order(StringComparer.Ordinal));
         return new Findings(compared, differences);

@@ -87,7 +87,7 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 - **The result waits until the last beat has played.** The reference shows it at once. The user decided this on December 17, 2026.
 - **One human plays on each client.** Watching another player's battle, the beat timer and the screen for a paused battle wait for the multiplayer milestone.
 - **A message that the player writes during a battle** goes out when the turn resolves and has no mark ([chat-panel.md](chat-panel.md)). The reference sends it with the beat.
-- **A boarding is sent only as a cargo edit,** never with a beat's orders, because a boarding refused after fire leaves side effects in the host, a bug kept from the reference.
+- **A boarding is sent only as a cargo edit,** never with a beat's orders, so that the host checks it at once and the player sees at the slot whether it holds. A boarding in a beat's orders that the beat's fire makes impossible is dropped by the host and the beat is played.
 - **The tip of a battle's cell leaves out** what [hex-tooltips.md](hex-tooltips.md) lists.
 - **Scripted commanders do not march in a battle** and only fire automatically, by the user's decision. The reference has no scripted commanders.
 - **The window is the end layer's.** The reference reuses the annihilation overlay. The port keeps a window of its own beside the other end dialogs of the match screen, with the same sentences, because those dialogs already block the map and the chrome.

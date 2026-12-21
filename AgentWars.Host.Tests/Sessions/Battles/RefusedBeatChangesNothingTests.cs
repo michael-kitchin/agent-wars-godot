@@ -14,7 +14,7 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 
 /// <summary>A beat that the host refuses changes nothing in the match, the battle or the random draws.</summary>
 /// <remarks>
-/// <para>Purpose: The reference kept what a beat's fire did to the match when it refused a boarding after the fire. The port refuses the beat before any of it is kept, in the commit check and in the beat itself, and the match's own random sources are not opened for a refused beat.</para>
+/// <para>Purpose: The reference kept what a beat's fire did to the match when it refused a boarding after the fire. The port refuses a beat only for a reason that no dice decide, before any of it is played, in the commit check and in the beat itself, and the match's own random sources are not opened for a refused beat.</para>
 /// <para>When to use: Run by the test runner.</para>
 /// <para>Expected outcome: Repeating a refused commit, and resolving a refused beat, leave the state, the battle and the draws as they were.</para>
 /// <para>Exceptions: None.</para>
@@ -68,13 +68,13 @@ public sealed class RefusedBeatChangesNothingTests(MapFixture maps) : IClassFixt
         return (new HostedMatch(maps.Map, state, random), random);
     }
 
-    /// <summary>Finds orders whose fire changes the match and whose boarding is refused after it.</summary>
+    /// <summary>Finds orders whose fire changes the match and whose boarding is wrong from the start, which refuses the beat before any of it is played.</summary>
     private BeatOrders Refused(MatchState state)
     {
         Battle battle = state.Battle ?? throw new InvalidOperationException("No battle.");
         SubUnit[] own = [.. battle.SubUnits.Where(unit => unit.Owner == Owner.Of(Me))];
         SubUnit flying = own.First(unit => unit.Type == UnitType.Air);
-        BeatEmbark[] boardings = [.. own.Where(unit => unit.Type is UnitType.Infantry or UnitType.Armor).Select(unit => new BeatEmbark(unit.Id, flying.Id))];
+        BeatEmbark[] boardings = [.. own.Where(unit => unit.Type == UnitType.Armor).Select(unit => new BeatEmbark(unit.Id, flying.Id))];
         StrikeTarget[] kinds = [StrikeTarget.Units, StrikeTarget.Urban, StrikeTarget.Airport, StrikeTarget.Seaport];
         foreach (BeatEmbark boarding in boardings)
         {
@@ -94,7 +94,7 @@ public sealed class RefusedBeatChangesNothingTests(MapFixture maps) : IClassFixt
             }
         }
 
-        throw new InvalidOperationException("The scene has no refused boarding after a fire that changes the match.");
+        throw new InvalidOperationException("The scene has no strike that changes the match.");
     }
 
     /// <summary>A refused commit check, repeated, changes nothing.</summary>

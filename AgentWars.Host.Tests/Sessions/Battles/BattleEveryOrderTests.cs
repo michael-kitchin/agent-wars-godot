@@ -141,7 +141,7 @@ public sealed class BattleEveryOrderTests(MapFixture maps) : IClassFixture<MapFi
         BattleUnitView flying = own.First(unit => unit.Type == UnitType.Air);
         BeatAttempt Dry(BeatOrders orders) => BattleBeat.Resolve(harness.Match.Map, before, [(Me, orders)], new SeededRandomSources());
 
-        // A land unit boarding a unit that carries nothing is refused only after the fire.
+        // A land unit boarding a unit that carries nothing is refused before anything is played.
         BeatEmbark boarding = own.Where(unit => unit.Type is UnitType.Infantry or UnitType.Armor)
             .SelectMany(unit => own.Where(carrier => carrier.Type == UnitType.Air).Select(carrier => new BeatEmbark(Id(unit), Id(carrier))))
             .First(row => Dry(BeatOrders.None with { Embarks = [row] }).Failure is not null);
