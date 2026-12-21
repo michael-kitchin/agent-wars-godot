@@ -61,16 +61,16 @@ public sealed class EarlierMatchLoadTests(MapFixture maps) : IClassFixture<MapFi
     /// <remarks>
     /// <para>Purpose: With fog on the operation is planned with the units in sight, so it stays on its way, where the earlier build ended it because it read the hidden defender.</para>
     /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: The operation is in the loaded memory as stored, the turn resolves, and the operation is still in transit or ended by a rule that exists.</para>
+    /// <para>Expected outcome: The operation is in the loaded memory as stored. After one turn it is still the same operation in transit, with its infantry aboard its carrier, because the seat sees no defender. With the same defender in sight the same stored operation ends and the infantry is unloaded.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public async Task AnAirOperationToACityWithAHiddenDefenderResolvesTheNextTurn()
+    public async Task AnAirOperationInTransitToACityWithAHiddenDefenderGoesOnAfterTheLoad()
     {
         MatchState opening = Opening("AA");
         MatchState fogged = opening with { Settings = opening.Settings with { FogOfWar = true } };
         SeatId seat = fogged.Seats[1].Id;
-        HexCell home = fogged.Units.First(unit => unit.Owner.Seat == seat).Cell;
+        HexCell home = fogged.Control.Where(pair => pair.Value == Owner.Of(seat) && fogged.Infrastructure.GetValueOrDefault(pair.Key).Airports > 0).Select(pair => pair.Key).Order().First();
         fogged = BattleScenes.With(fogged, home, 2, UnitType.Air, UnitType.Infantry);
         FrozenSet<HexCell> sight = SeatPerspective.For(maps.Map, fogged, seat).Visible;
         HexCell city = maps.Map.Hexes.Values.Where(hex => hex.Infrastructure.UrbanCells > 0 && !sight.Contains(hex.Cell)).Select(hex => hex.Cell).Order().First();
@@ -81,7 +81,7 @@ public sealed class EarlierMatchLoadTests(MapFixture maps) : IClassFixture<MapFi
         MatchUnit infantry = fogged.Units[^2] with { Carrier = carrier.Id };
         fogged = fogged with { Units = [.. fogged.Units.Select(unit => unit.Id == infantry.Id ? infantry : unit)] };
         var operation = new Operation { Id = "seat2-op1", Method = OperationMethod.Air, Objective = defender.Cell, Muster = home, Units = [infantry.Id], Carriers = [carrier.Id], Phase = OperationPhase.Transit, Source = OperationSource.Commander, LaunchedTurn = 1, PhaseTurn = 1 };
-        MatchState stored = fogged.WithSeat(seat, own => own with { Memory = own.Memory with { Operations = [operation] } });
+        MatchState stored = fogged.WithSeat(seat, own => own with { Memory = own.Memory with { Operations = [operation] }, Intel = own.Intel with { Hexes = own.Intel.Hexes.SetItem(city, new HexIntel(false, 1)) } });
         Assert.False(SeatPerspective.For(maps.Map, stored, seat).Visible.Contains(defender.Cell), "The defender must be out of sight.");
 
         MatchState loaded = await LoadedFiles.ThroughAFileAsync(maps.Map, stored);
@@ -92,8 +92,16 @@ public sealed class EarlierMatchLoadTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Equal((operation.Id, operation.Method, operation.Objective, operation.Muster, operation.Phase, operation.PhaseTurn), (reloaded.Id, reloaded.Method, reloaded.Objective, reloaded.Muster, reloaded.Phase, reloaded.PhaseTurn));
         Assert.Equal(operation.Units.AsEnumerable(), reloaded.Units.AsEnumerable());
         Assert.Equal(operation.Carriers.AsEnumerable(), reloaded.Carriers.AsEnumerable());
-        ImmutableArray<Operation> after = result.State.Seats[1].Memory.Operations;
-        Assert.All(after, kept => Assert.Contains(kept.Phase, new[] { OperationPhase.Transit, OperationPhase.Assault, OperationPhase.Return }));
+        // The seat cannot see the defender, so the drop is still legal as far as it knows: the operation stays in transit with its infantry aboard.
+        Operation kept = Assert.Single(result.State.Seats[1].Memory.Operations);
+        Assert.Equal((operation.Id, OperationPhase.Transit), (kept.Id, kept.Phase));
+        Assert.Equal(carrier.Id, result.State.Units.Single(unit => unit.Id == infantry.Id).Carrier);
+
+        // With the defender in sight the same stored operation ends and unloads its infantry, which is what the earlier build did for a defender nobody saw.
+        MatchState seen = loaded with { Settings = loaded.Settings with { FogOfWar = false } };
+        TurnResult withSight = StrategicTurn.Resolve(seen, maps.Map, orders, new SeededRandomSources(), new HashSet<SeatId> { seat });
+        Assert.Empty(withSight.State.Seats[1].Memory.Operations);
+        Assert.Null(withSight.State.Units.Single(unit => unit.Id == infantry.Id).Carrier);
     }
 
     /// <summary>Makes the state that a refused beat of the earlier build left: a battle on beat 2 with a unit fewer in the world than when the battle began.</summary>
