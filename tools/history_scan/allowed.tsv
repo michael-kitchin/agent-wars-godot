@@ -16,4 +16,5 @@ home-folder-path	AgentWars.Core.Tests/Support/ExportedBattleAiFileTests.cs	A tes
 home-folder-path	AgentWars.Presentation.Tests/Diagnostics/LogLinesTests.cs	Made-up home folders (Alex Doe, alex, x) that test how the client hides the home folder in its log.
 home-folder-path	(commit message)	Made-up home folders (bob, bobby) in the message of the commit that hides the home folder in the client's log.	13d85be98b25
 home-folder-path	.spec/completed/2026-12/2026-12-16-feature-vg8-1-client-resilience-execution-plan.md	Made-up home folders (Alex Doe, alex, bob, bobby) in the plan's examples of how the client hides the home folder in its log.
-openai-key	AgentWars.Host.Tests/Runner/DedicatedSettingsTests.cs	Made-up keys (sk-invented-secret-value, sk-invented-key-1234) that test how a dedicated host refuses a settings file with a secret and reads keys from the environment.
+openai-key	AgentWars.Host.Tests/Runner/DedicatedSettingsTests.cs	Made-up keys, whose values spell out that they are invented, that test how a dedicated host refuses a settings file with a secret and reads keys from the environment.
+openai-key	tools/history_scan/allowed.tsv	The made-up keys of the dedicated settings tests, named in an earlier wording of their own entry here.	3d90be38b80e
