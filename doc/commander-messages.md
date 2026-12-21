@@ -19,7 +19,7 @@ The reference has one human, and its messages name "the player". The port has an
 - A human may write to every other active seat, and to Public when another human is in the match. The table is `MessageAudience` in `AgentWars.Core/Diplomacy`.
 - An AI commander may write to every other active seat. With AI messages off it may write only to the active humans.
 - Only an AI seat that a model leads talks or makes agreements. A scripted commander does neither. A match with only humans has messages and calls no model.
-- Direct messages between humans are private. They stay so after the match, unless the reveal option is on. The privacy belongs to the seat: the next person in a seat reads its whole history, and after a load that hands both seats to the AI every player can read the messages between them. Both are open questions ([multiplayer-v1.md](multiplayer-v1.md), Open Decisions).
+- Direct messages between humans are private. They stay so after the match, unless the reveal option is on. The privacy belongs to the seat: the next person in a seat reads its whole history, and after a load that hands both seats to the AI every player can read the messages between them. The user decided on December 20, 2026 that both stay so ([multiplayer-v1.md](multiplayer-v1.md), Open Decisions).
 - Public is a channel that every human reads and only humans write to. A human can use it only while another human can read it. No AI commander sees it, and no prompt mentions it.
 - The reference's wording for one human is kept for exactly one active human. With two or more, the orders prompt and the talk prompt name each of them and say "the only sides" instead of "the only side".
 

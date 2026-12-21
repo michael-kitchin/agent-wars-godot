@@ -152,7 +152,7 @@ While another human party is still there, the absent party misses its beats with
 
 **Diplomacy.** The stand-in acts like any AI commander: it sends and receives messages and makes agreements in the seat's name. Its messages are marked as coming from the stand-in, and the option for AI-to-AI messages applies to it. It never sees Public, the player's earlier messages, or a direct message from another human, which waits for the player.
 
-**Privacy.** **Decided December 18, 2026:** other players cannot read the stand-in's private notes until the match ends, and the seat's own player can read them after returning.
+**Privacy.** **Decided December 18, 2026:** other players cannot read the stand-in's private notes until the match ends, and the seat's own player can read them after returning. **Decided December 20, 2026:** a person who takes the seat after a release or a removal reads them too, as the seat's history goes with the seat.
 
 | What the stand-in made | Other players and observers | The person who has the seat back |
 |---|---|---|
@@ -224,7 +224,7 @@ When a signed-in player takes a seat, the seat is kept for them, and the host gi
 
 **Opening a kept seat.** The person in control may release a seat whose player is away, or remove a player, connected or away. Both open the seat to anyone, end the token and delete the messages that the player had not sent. The seat follows its standing orders until somebody claims it. A removed player may sign in again as a new player, and the host seat cannot be removed.
 
-**The next person in the seat** takes over the side as it stands, after a release, a removal or a load. They can read every message the side sent or received, including the direct messages of the person before them, and the notes and agreements of a stand-in that played the seat. Whether that should stay so is an open question (see Open Decisions).
+**The next person in the seat** takes over the side as it stands, after a release, a removal or a load. They can read every message the side sent or received, including the direct messages of the person before them, and the notes and agreements of a stand-in that played the seat. **Decided December 20, 2026:** that stays so. The seat's history, its stand-in's notes and agreements go with the seat, while other players still read none of a stand-in's private records before the match ends.
 
 **Players without a seat.** A client that signed in and holds no seat is told the list of players and nothing else about the match, and may only claim a seat. A client that came over the network must hold a human seat to observe, so a stranger cannot read every side or hold up the match.
 
@@ -521,7 +521,7 @@ The seat is the reader, and not the person. Two things follow:
 - The next person in a seat reads the whole history of that seat.
 - When a load hands a human seat to the AI, its old messages count as an AI side's. So its messages with other AI sides become readable to every player, and when both seats of a conversation go to the AI, so do the direct messages between the two people.
 
-Both are open questions (see Open Decisions). A stand-in does not change who may read a seat's messages, because its seat stays a person's.
+**Decided December 20, 2026:** both stay as they are, and the next person in a seat reads the direct messages of the person before them. A stand-in does not change who may read a seat's messages, because its seat stays a person's.
 
 The host sends messages in a `messages` update of their own, once: the whole history when a player first holds a seat, and then only new lines. The lobby has its own chat, which doesn't carry over into the match.
 
@@ -706,10 +706,7 @@ Once the match ends, fog is lifted for everyone. Public messages and every messa
 
 ### Waiting for the User
 
-| Question | What the code does now |
-|---|---|
-| May the next person in a seat read the direct messages of the person before them? It arises when a seat is released, its player is removed, or another person claims it after a load | They can. A seat's holder reads the seat's whole history, and only unsent messages are deleted |
-| Do direct messages between two people become readable to the other players when both seats go to the AI after a load? | They do, at once and during the match, because both seats then count as AI sides and everyone reads messages between AI sides |
+Nothing is waiting for the user.
 
 ### Decided
 
@@ -731,7 +728,9 @@ Once the match ends, fog is lifted for everyone. Public messages and every messa
 | Who controls a match on a dedicated host | December 12, 2026 | A settings file for setup, and the first connected human seat for in-match choices |
 | Starting a dedicated host's match with empty seats | December 18, 2026 | Allowed after a confirmation when at least two sides remain |
 | Which commander takes over a dropped seat | December 12, 2026 | An optional stand-in commander set up on the host, with full diplomacy. Without one, a seat cannot be handed to an AI |
-| Who reads a stand-in's private notes | December 18, 2026 | Nobody else until the match ends, and the seat's own player after returning |
+| Who reads a stand-in's private notes | December 18 and 20, 2026 | Nobody else until the match ends, and the seat's own player after returning. The next person in a released or removed seat reads them too |
+| Whether the next person in a seat reads the direct messages of the person before | December 20, 2026 | Yes. The messages belong to the seat |
+| Whether direct messages between two people open up when a load gives both seats to the AI | December 20, 2026 | Yes, as messages between AI sides are readable to everyone |
 | Whether two players may have the same name | December 12, 2026 | Yes. A numbered flag goes with every name, and code identifies seats by ID |
 | How many sides a match may have | December 12, 2026 | Each map sets its maximum: six on the global map, and one for each home region on a regional map, three to six today. An experiment, to be judged by playtests |
 | Who can save a match | December 12, 2026 | Only the host. The file never goes to a client |

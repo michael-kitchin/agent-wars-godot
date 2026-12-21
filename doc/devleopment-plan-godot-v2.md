@@ -834,7 +834,7 @@ People on different computers play one match. One hosts from the game, or from `
 
 - NAT traversal, relays, accounts and a vouched certificate.
 - Saving and loading from the game menu, which belongs to G4.3.
-- The smaller gaps in [multiplayer-v1.md](multiplayer-v1.md), Not Built Yet, such as the default for battles in an all-human match.
+- The smaller gaps in [multiplayer-v1.md](multiplayer-v1.md), Not Built Yet, such as changing the battle options during a match from the client.
 
 **Not tried in a window:** a battle between two people that ends because one side is wiped out. The tests cover it, and a battle between two people was played in a window to its 20-beat limit. No trial used two separate computers. That is the playtest of G6.2.
 
