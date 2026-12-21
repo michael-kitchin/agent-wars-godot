@@ -41,7 +41,8 @@ internal sealed class HiddenStateRecord
         List<(string? Moment, string Text)> parts = [];
         foreach (HostMessage message in received)
         {
-            string text = Encoding.UTF8.GetString(MessageCodec.Encode(message));
+            // A seat token is drawn at random for each run and goes only to its own seat, so it is kept without its bytes.
+            string text = Encoding.UTF8.GetString(MessageCodec.Encode(message is SeatToken token ? token with { Token = [] } : message));
             parts.Add((message is SeatViewUpdate view ? $"turn {view.View.TurnNumber}, {view.View.Phase}, {string.Join(' ', view.Seats.Select(seat => $"{seat.Seat}={seat.Phase}"))}" : null, text));
             if (isCut is not null && isCut(message))
             {
