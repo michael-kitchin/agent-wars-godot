@@ -46,7 +46,7 @@ The reviews found five faults in what the criteria cover. Each is fixed, and eac
 | When the stored copy could not take a player's exit from that battle, the file held the talks without the plans. No real match is known to have reached this | 4 | `OpeningTalkSaveTests` |
 | A `turn_plans` or `consult_basis` value with a missing or repeated part failed later in the load. The file is now refused as damaged | 4 | `TurnPlansConfigTests`, `ConsultBasisConfigTests` |
 
-The matrices, the whole recordings and the full suites ran again after these fixes. The run with a real model was not repeated, so it used the code from before them.
+The matrices, the whole recordings and the full suites ran again after these fixes. The run with a real model was not repeated then, so it used the code from before them. Three of its matches were played again later on the corrected rules (**Run Again on the Corrected Rules**).
 
 ### After the Network Work Merges
 
@@ -217,6 +217,21 @@ So nothing is added or repeated. What remains of the gap comes from the maps and
 A real model can lead every side of a short match on these maps. The host and the consultation loop handle its replies without a fault, and a model can lead the parties of a tactical battle.
 
 It doesn't prove that a match with a model ends in a victory, or that the model plays well.
+
+##### Run Again on the Corrected Rules
+
+The corrected rules change what an AI commander is told: it plans with only the enemy units in sight, and its drops, ferries and battle boardings changed. So the first three matches were played again on December 21, 2026 at commit `065691a`, with the same model, provider sort, seed and options, from a copy of the program in a scratch folder. The public model list gave the same list price before the run.
+
+| # | Map | Sides | Turns | Options | Calls | Tokens in | Tokens out | Cost (USD) | Wall time (s) | Outcomes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | maghreb | 2 | 4 | every-turn | 16 | 167,984 | 7,027 | 0.0451 | 30 | 8 of 8 orders and 8 of 8 talks finished |
+| 2 | western_europe | 3 | 6 | every-turn, AI-only battles balanced, beat limit 20 | 100 | 829,892 | 33,851 | 0.2217 | 98 | 50 of 50 orders and 50 of 50 talks finished (18 strategic and 32 in battles) |
+| 3 | global | 6 | 6 | events (default) | 72 | 928,742 | 36,384 | 0.2570 | 54 | 36 of 36 orders and 36 of 36 talks finished |
+| | Total | | | | 188 | 1,926,618 | 77,262 | 0.5238 | | |
+
+The wall time runs from the match file's creation to the console's last line. The key's own usage rose by the same $0.5238.
+
+Each run exited with 0 and played all its turns, and every consultation finished in one round with no tool call. Match 2 played two battles, of 9 beats, which ended by elimination, and 8 beats, which ended quiet, and its two led parties were consulted 16 times each, with a talk each time. The console logs hold no key, prompt or reply (their longest line is 206 characters), and no OpenRouter key prefix is in any match file, in its bytes or in its decompressed records. The files hold 16, 100 and 72 `consultation_exchange` records.
 
 ### 4. Save, Load and Finish
 
@@ -468,4 +483,4 @@ Whichever branch merges second, this one or the network play work, runs these ag
 | The `BattleMatch` tests, `ExportedAiTurnTests` and `ConsultationReplayTests` | The same, in the rules and prompts |
 | The tests of the corrected rules in Corrected Rules, and the exported prompts | Three rule texts (Fortifications, the Operation Options table and the lines of the postures) and the seaport lines of the Naval Transport Status changed |
 
-The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop. It was not repeated after the corrected rules either, because a prompt text changed there too, and it is repeated only when the user asks.
+The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop. The corrected rules changed prompt texts too, so at the user's request its first three matches were played again on them on December 21, 2026 (**Run Again on the Corrected Rules**). Otherwise it is repeated only when the user asks.
