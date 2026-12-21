@@ -205,7 +205,7 @@ public sealed class AirOperationCandidatesTests
     /// <para>Expected outcome: Hexes that satisfy the rules above.</para>
     /// <para>Exceptions: <see cref="InvalidOperationException"/> when the map has no such place.</para>
     /// </remarks>
-    private sealed record Field(GameMap Map, MatchState Start, SeatId Seat, HexCell Airport, HexCell Mid, HexCell Two, ImmutableArray<HexCell> Ring2, HexCell Second, HexCell FarCity)
+    internal sealed record Field(GameMap Map, MatchState Start, SeatId Seat, HexCell Airport, HexCell Mid, HexCell Two, ImmutableArray<HexCell> Ring2, HexCell Second, HexCell FarCity)
     {
         /// <summary>Searches the exported with-human map for the geometry the cases need.</summary>
         /// <remarks>
