@@ -25,6 +25,15 @@ public static class MessageCodec
     /// </remarks>
     private static readonly JsonSerializerOptions Options = BuildOptions();
 
+    /// <summary>The deepest nesting of objects and arrays that a message may have.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hostile line of thousands of opening brackets costs the parser time and stack before it is refused, so the codec stops at the depth that the deepest legal message needs, with a little room.</para>
+    /// <para>When to use: Set in <see cref="BuildOptions"/>, and read by the tests that prove it is deep enough.</para>
+    /// <para>Expected outcome: Deeper input is refused as an invalid message, and so is the encoding of a message that deep.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int MaxDepth = 32;
+
     /// <summary>The edit types and the names they carry in the <c>kind</c> field.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the codec tell the edit types apart without any attribute on a core type. A name not in the list is an invalid message.</para>
@@ -58,6 +67,7 @@ public static class MessageCodec
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             RespectNullableAnnotations = true,
             RespectRequiredConstructorParameters = true,
+            MaxDepth = MaxDepth,
             TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { AddEditKinds } },
         };
         options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
@@ -120,10 +130,11 @@ public static class MessageCodec
         {
             return JsonSerializer.Deserialize<TMessage>(utf8Json, Options) ?? throw new FormatException("The line holds no message.");
         }
-        catch (Exception exception) when (exception is JsonException or NotSupportedException)
+        catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException or ArgumentException)
         {
-            GameLog.Error(exception, "A received line is not a valid message");
-            throw new FormatException("The line is not a valid message.", exception);
+            // Only the kind is logged, because the text of a JSON error can quote the input.
+            GameLog.Info("A received line is not a valid message ({0})", exception.GetType().Name);
+            throw new FormatException("The line is not a valid message.");
         }
     }
 }

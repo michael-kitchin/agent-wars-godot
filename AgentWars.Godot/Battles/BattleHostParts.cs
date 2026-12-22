@@ -28,7 +28,7 @@ internal sealed record BattleHostParts
     public required MatchChrome Chrome { get; init; }
 
     /// <summary>The match's session.</summary>
-    public required MatchSession Session { get; init; }
+    public required IMatchSession Session { get; init; }
 
     /// <summary>The map, its elevation pack and its content.</summary>
     public required LoadedMap Loaded { get; init; }

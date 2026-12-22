@@ -49,6 +49,29 @@ internal sealed partial class SeatStatusMark : Control
         {
             DrawPolyline([new Vector2(2f, 7.5f), new Vector2(5.5f, 11f), new Vector2(12f, 3.5f)], ReadyGreen, 2f, true);
         }
+        else if (Status == SeatStatusKind.Away)
+        {
+            // A ring with a slash: the person's connection is gone.
+            Color alert = ChromeTheme.ToColor(ChromeColors.ErrorText);
+            DrawArc(new Vector2(7f, 7f), 5f, 0f, Mathf.Tau, 20, alert, 1.5f, true);
+            DrawLine(new Vector2(3.5f, 10.5f), new Vector2(10.5f, 3.5f), alert, 1.5f, true);
+        }
+        else if (Status == SeatStatusKind.StandIn)
+        {
+            // A small diamond: the stand-in commander plays.
+            Color gold = ChromeTheme.ToColor(ChromeColors.Selection);
+            DrawColoredPolygon([new Vector2(7f, 1.5f), new Vector2(12.5f, 7f), new Vector2(7f, 12.5f), new Vector2(1.5f, 7f)], gold);
+        }
+        else if (Status == SeatStatusKind.Vacant)
+        {
+            // A dotted ring: nobody sits here.
+            Color muted = ChromeTheme.ToColor(ChromeColors.MutedText);
+            for (int dot = 0; dot < 8; dot++)
+            {
+                float angle = dot * Mathf.Tau / 8f;
+                DrawCircle(new Vector2(7f + (5f * Mathf.Cos(angle)), 7f + (5f * Mathf.Sin(angle))), 1f, muted);
+            }
+        }
         else
         {
             DrawArc(new Vector2(7f, 7f), 5f, -Mathf.Pi / 2f, Mathf.Pi, 16, Tint, 2f, true);

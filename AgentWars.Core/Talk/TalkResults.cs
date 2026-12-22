@@ -106,9 +106,10 @@ public static class TalkResults
                 continue;
             }
 
-            (MatchDiplomacy withMessage, SideMessage stored) = MessageRules.AddSent(current.Diplomacy, seat, message.To, message.Text, turn, battle);
-            current = current with { Diplomacy = withMessage };
-            messages.Add(stored);
+            (MatchDiplomacy withMessage, SideMessage added) = MessageRules.AddSent(current.Diplomacy, seat, message.To, message.Text, turn, battle);
+            (MatchDiplomacy marked, ImmutableArray<SideMessage> stored) = StandInMessages.Stamp(current, withMessage, [added]);
+            current = current with { Diplomacy = marked };
+            messages.Add(stored[0]);
         }
 
         foreach (TalkStance stance in reply.Stances)

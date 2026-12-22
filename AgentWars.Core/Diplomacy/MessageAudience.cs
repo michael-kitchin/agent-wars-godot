@@ -34,7 +34,7 @@ public static class MessageAudience
 
         MatchSeat? own = state.Seats.FirstOrDefault(candidate => candidate.Id == seat);
         return own is { Kind: SeatKind.Human }
-            && (own.IsActive || (state.Settings.Diplomacy.KnockedOutMayMessage && state.Seats.Any(candidate => candidate.Id != seat && candidate.Kind == SeatKind.Human && candidate.IsActive)));
+            && (own.IsActive || (state.Settings.Diplomacy.KnockedOutMayMessage && state.Seats.Any(candidate => candidate.Id != seat && candidate.CountsAsHuman && candidate.IsActive)));
     }
 
     /// <summary>Tells whether one seat's message may reach another seat.</summary>
@@ -55,8 +55,8 @@ public static class MessageAudience
         }
 
         return target.IsActive
-            ? sender.IsActive || target.Kind == SeatKind.Human
-            : target.Kind == SeatKind.Human && state.Settings.Diplomacy.KnockedOutMayMessage;
+            ? sender.IsActive || target.CountsAsHuman
+            : target.CountsAsHuman && state.Settings.Diplomacy.KnockedOutMayMessage;
     }
 
     /// <summary>Tells whether a seat may write to a recipient.</summary>
@@ -79,7 +79,7 @@ public static class MessageAudience
 
         MatchSeat own = state.Seats.First(candidate => candidate.Id == sender);
         return to is not { } recipient
-            ? state.Seats.Any(candidate => candidate.Kind == SeatKind.Human && Reaches(state, own, candidate))
+            ? state.Seats.Any(candidate => candidate.CountsAsHuman && Reaches(state, own, candidate))
             : state.Seats.Any(candidate => candidate.Id == recipient && Reaches(state, own, candidate));
     }
 

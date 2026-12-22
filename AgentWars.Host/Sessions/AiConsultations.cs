@@ -127,6 +127,29 @@ internal sealed partial class AiConsultations(CommanderPool commanders, HostedMa
     /// </remarks>
     private readonly ConsultationRuns _runs = new(commanders, match, post, time);
 
+    /// <summary>The seats that the stand-in commander left this round, whose late answers count for nothing.</summary>
+    private readonly HashSet<SeatId> _released = [];
+
+    /// <summary>Stops the consultation of a seat that its player took back from the stand-in.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cancels the running call and drops the answer that may still arrive, with no plan committed in its place, because the seat is a person's again.</para>
+    /// <para>When to use: When the player of a stand-in seat returns.</para>
+    /// <para>Expected outcome: Nothing of the seat waits, and a late answer is ignored for the rest of the round.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Release(SeatId seat)
+    {
+        GameLog.Debug("The consultation of {0} was released to its player", seat);
+        _attempts.Cancel(seat);
+        _waiting = [.. _waiting.Where(waiting => waiting.Seat != seat)];
+        _cancelledTalking = [.. _cancelledTalking.Where(other => other != seat)];
+        _restartAfterRound = [.. _restartAfterRound.Where(other => other != seat)];
+        _standing.Remove(seat);
+        _own.Remove(seat);
+        _released.Add(seat);
+    }
+
     /// <summary>Starts the consultation of one seat that was handed to an AI commander.</summary>
     /// <remarks>
     /// <para>Purpose: The other seats' consultations and talks of the turn go on untouched.</para>
@@ -158,6 +181,7 @@ internal sealed partial class AiConsultations(CommanderPool commanders, HostedMa
         _running.RemoveAll(task => task.IsCompleted);
         _round++;
         _stop = stop;
+        _released.Clear();
         _waiting = [];
         _cancelledTalking = [];
         _restartAfterRound = [];
@@ -459,7 +483,8 @@ internal sealed partial class AiConsultations(CommanderPool commanders, HostedMa
 
         // The built-in commander's answer has no attempt. It counts only while the seat is still the built-in commander's, so a
         // model that took the seat over in the meantime is not beaten by it.
-        bool current = (settled.Round is null || settled.Round == _round)
+        bool current = !_released.Contains(settled.Seat)
+            && (settled.Round is null || settled.Round == _round)
             && (settled.Attempt == 0 ? roster.SeatOf(settled.Seat) is null : _attempts.Settle(settled.Seat, settled.Attempt));
         if (current)
         {

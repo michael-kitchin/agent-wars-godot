@@ -34,8 +34,8 @@ public sealed record BattleParties(Owner Lead, Owner Opposing, BattleShape Shape
 
         Owner first = owners[0];
         Owner second = owners[1];
-        bool firstHuman = state.IsHuman(first);
-        bool secondHuman = state.IsHuman(second);
+        bool firstHuman = state.CountsAsHuman(first);
+        bool secondHuman = state.CountsAsHuman(second);
         if (firstHuman != secondHuman)
         {
             return firstHuman ? new BattleParties(first, second, BattleShape.WithHuman) : new BattleParties(second, first, BattleShape.WithHuman);

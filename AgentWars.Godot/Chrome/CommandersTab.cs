@@ -35,6 +35,51 @@ internal sealed partial class CommandersTab : VBoxContainer
     /// <summary>The commanders' activity log at the bottom of the tab.</summary>
     private readonly ActivityLogView _activity = new() { Name = "ActivityLog" };
 
+    /// <summary>The parts that only the computer that hosts the commanders may use.</summary>
+    private readonly List<Control> _controls = [];
+
+    /// <summary>Whether the tab shows the cards and nothing to change.</summary>
+    private bool _readOnly;
+
+    /// <summary>Whether the tab shows the cards and nothing to change.</summary>
+    /// <remarks>
+    /// <para>Purpose: A joined player has no keys, no planning switch, no tool groups and no activity log. The cards stay, with the model's name in place of the button's text.</para>
+    /// <para>When to use: Once, when the match's interface is built, before the first view.</para>
+    /// <para>Expected outcome: The start row, the tool groups and the log are hidden, and the cards' buttons are disabled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ReadOnly
+    {
+        get => _readOnly;
+        set
+        {
+            _readOnly = value;
+            foreach (Control control in _controls)
+            {
+                control.Visible = !value;
+            }
+
+            foreach (CommanderCardRow row in _rows.Values)
+            {
+                row.ReadOnly = value;
+            }
+        }
+    }
+
+    /// <summary>Adds a part that a read-only tab hides.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the list of hidden parts in step with what is built.</para>
+    /// <para>When to use: By <see cref="_Ready"/>.</para>
+    /// <para>Expected outcome: The control is a child of the tab and is hidden with <see cref="ReadOnly"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="control">The control.</param>
+    private void AddControl(Control control)
+    {
+        _controls.Add(control);
+        AddChild(control);
+    }
+
     /// <summary>Raised when the player presses Start or Stop.</summary>
     /// <remarks>
     /// <para>Purpose: The tab does not know the host. Whoever owns the match starts or stops planning.</para>
@@ -75,8 +120,8 @@ internal sealed partial class CommandersTab : VBoxContainer
         top.AddThemeConstantOverride("separation", 10);
         top.AddChild(_toggle);
         top.AddChild(_sentence);
-        AddChild(top);
-        AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
+        AddControl(top);
+        AddControl(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
         var head = new HBoxContainer();
         var heading = new Label { Text = "Commanders" };
         heading.AddThemeFontSizeOverride("font_size", 13);
@@ -89,12 +134,12 @@ internal sealed partial class CommandersTab : VBoxContainer
         AddChild(head);
         _cards.AddThemeConstantOverride("separation", 0);
         AddChild(_cards);
-        AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
+        AddControl(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
         _tools.Toggled += id => ToolToggled?.Invoke(id);
-        AddChild(_tools);
+        AddControl(_tools);
         _tools.Show(ToolGroupsModel.Start);
-        AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
-        AddChild(_activity);
+        AddControl(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
+        AddControl(_activity);
         _activity.Show(ActivityLog.Empty, []);
         Show(CommandersModel.Empty, DateTimeOffset.UtcNow);
     }
@@ -157,6 +202,7 @@ internal sealed partial class CommandersTab : VBoxContainer
             {
                 row = CommanderCardRow.Build(card.Seat);
                 row.SummaryPressed += (seat, anchor) => SummaryPressed?.Invoke(seat, anchor);
+                row.ReadOnly = _readOnly;
                 _rows[card.Seat] = row;
                 _cards.AddChild(row);
             }

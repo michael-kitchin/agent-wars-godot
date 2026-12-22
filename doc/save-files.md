@@ -11,12 +11,12 @@ The code is the authority. The symbols named below are the ones to check when th
 One SQLite file holds one match, from its first turn on. `MatchDatabase` (in `AgentWars.Core/Storage`) writes it on a background loop while the match runs, and nothing else touches its connection.
 
 - **Where it goes.** The folder of `--matches` or `matches=`, or `AgentWars/matches` under the local application data folder (`MatchesFolder.Default`), which is `%LOCALAPPDATA%\AgentWars\matches` on Windows. The log names the file in the line `Match database: <path>`. The name is `match-YYYYMMDDTHHMMSSZ-<id>.sqlite`, with the time in UTC and the match's ID (`MatchFileSettings.FileName`).
-- **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 8 today. A file of any other version is refused and never upgraded. Raise the version whenever a table or a stored value changes. `turn_plans` and `consult_basis` are the two exceptions (below).
+- **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 9 today. A file of version 8 is upgraded once, in place, when a load opens it for writing (`MatchFileUpgrade`): one transaction adds the three columns of version 9 and sets the version, so a failure leaves version 8 untouched, and no row changes. **An upgraded file no longer opens in an earlier build.** A file outside the matches folder is copied first, so its original stays version 8, and inspecting a file never changes it. Every other version, older or newer, is refused. Raise the version whenever a table or a stored value changes, and add the upgrade from the version before it. `turn_plans` and `consult_basis` are the two exceptions (below).
 - **One program at a time.** The file is locked exclusively while it is open. `SaveCopyAsync` copies it with SQLite's online backup, so a copy can be made during a match.
 - **Nobody has to save.** The host writes every match it hosts by itself. The client's `load=` option and the console's `--load` open one.
-- **No screens yet.** The screens for saving and loading come with G4.3. Until then no menu of the client saves or loads a match.
+- **One screen so far.** The multiplayer lobby's Load saved match opens a file ([ux/network-lobby.md](ux/network-lobby.md)). The screens for saving and loading in a match come with G4.3.
 
-**Two keys without a new version.** By the owner's decision, `turn_plans` and `consult_basis` in `game_config` (see What a Load Brings Back) were added while the version stayed 8. A file without them is complete and loads as before. An earlier program of version 8 ignores both keys in a newer file: it asks every led side, and in a turn that opened with a battle it applies the AI sides' plans twice. The rule stands for every other change.
+**Two keys without a new version.** By the owner's decision, `turn_plans` and `consult_basis` in `game_config` (see What a Load Brings Back) were added while the version stayed 8. A file without them is complete and loads as before. The upgrade from version 8 to 9 neither adds nor removes them, so an upgraded file keeps them as they were. An earlier program of version 8 ignores both keys in a newer file: it asks every led side, and in a turn that opened with a battle it applies the AI sides' plans twice. The rule stands for every other change.
 
 ### How to Load a Match
 
@@ -37,6 +37,11 @@ Everything that a load needs to go on with the turn or the battle it finds:
 - **Each AI seat's model settings,** the model's ID, the reasoning effort and the provider sort, and its tally: the cost, the number of consultations and the thinking time.
 - **Who held a seat.** A seat that was handed to the AI keeps that a person held it and their nickname. The file never sends either to a client.
 - **The options of the match,** including Sight cues and the units that each seat saw the turn before (`sight_cues` and `sight_cue_seen_units` in `game_config`), so an old contact is not new again after a load.
+- **The options for several people.** The turn timer, what a drop does, when the match pauses, what a knocked-out player sees and the beat limit of a battle between two humans are `game_config` keys, and a missing key reads as its default.
+- **The marks of a stand-in commander.** A seat that the stand-in plays, and a message that it wrote or received, carry a mark.
+  - Handing a seat to the stand-in (`SeatHandover.ToStandIn`) sets the seat's mark and leaves its player's name, orders and unsent messages in the state. A message that is stored gets the marks of who plays its two seats at that moment.
+  - A load turns every marked seat back into a vacant human seat (`LoadedStates.Prepare`), so a loaded match never starts with a stand-in. The messages keep their marks, so the returning player can still tell what the stand-in said.
+  - The stand-in's model and key are never stored.
 - **The recorder's table,** `match_records` (see The Recorder).
 
 ## What the File Leaves Out
@@ -65,7 +70,7 @@ A load restarts the turn or the beat that it finds. Every human seat is open aga
 
 While the AI sides plan, the live state already holds half of their work, and writing it would give them a different turn. The keeper (`SessionKeeper`) therefore keeps a copy of the state from just before the consultations start. It applies every accepted change of a human or of the host to the copy too, and writes the copy during planning. The results of the AI plans reach the file with the resolved turn.
 
-In a turn that opens with a battle, the copy is kept until every asked AI seat has answered. The live state is written after that. When a player or the observer leaves the battle earlier, the battle ends in the copy too, and the battle that waited behind it starts there.
+In a turn that opens with a battle, the copy is kept until every asked AI seat has answered. The live state is written after that. When a player or the observer leaves the battle earlier, or the person in control gives up an absent party with standing orders, the battle ends in the copy too, and the battle that waited behind it starts there.
 
 If the copy cannot take that exit, which needs the battle functions to fail on the copy alone, the file keeps the copy as it was, with the battle still open and the battle that followed it waiting. A load before every side has answered then opens the battle that the player had left. The live state isn't written there, because it holds the turn's talks without the plans, and a load would play the talks a second time.
 
@@ -102,6 +107,7 @@ The facts are kept, and not the verdict on each seat, because evaluating a turn 
 - **When it is written:** when a seat entry or a battle verdict exists.
 - **When it counts:** only for the open turn, and the verdict only for the open battle's beat that it names.
 - **Who is asked anyway:** a seat with no entry. So a seat that changes hands at the load, and a seat that no model led before, are asked. A file without the key asks every led seat on its open turn and at its open beat.
+- **A seat that changes hands during the match:** when the stand-in takes a seat or its player gets it back, the host drops the seat's entry and takes it out of the open beat's `skipped`, so the file written next holds neither. A load gives a stand-in's seat back to its player, so its entry is dropped there too.
 
 ### What the Two Keys Have in Common
 
@@ -109,11 +115,13 @@ Neither key is shown to a client or written to a log, and the loaded session cle
 
 ## Where a Loaded Match Writes
 
-A file directly in the matches folder is opened where it is, and the match goes on writing to it.
+A file directly in the matches folder is opened where it is, and the match goes on writing to it. A file of version 8 there is upgraded in place first (see Its own format), so it no longer opens in an earlier build.
 
 A file from anywhere else is copied into the matches folder first, with its journal, checked, and given a new file name and a new match ID (`MatchFileCopy.PrepareAsync`). An original is never opened for writing, and the original and the copy go on as two matches. The copy can be written also when the original is marked as read-only, such as a file from a backup. An automatic save is such a file, because it lies in a folder below, so loading one leaves it unchanged.
 
 A load that is refused or canceled after the copy was made, such as one with a wrong model list, deletes the copy again (`OpenedMatch.DiscardAsync`).
+
+A dedicated host (`dedicated --load <file>`) opens the file the same way, then waits in a lobby whose map, options and seats the file fixes. Its active human seats are open to anyone who joins. A stop of the host, from a signal, finishes the file first, so a later `dedicated --load` plays on from the last turn that was resolved. A finished match is reported and not hosted.
 
 ## When a File Is Refused
 
@@ -173,12 +181,13 @@ A stored model leads its seat when a key is there. Without one, the built-in scr
 
 ## Handing Over a Seat and Giving It Back
 
-The host can turn an active human seat into an AI seat at two moments:
+The host can turn an active human seat into an AI seat at three moments:
 
-- **While it loads,** with `--ai-seats` or `ai-seats=`.
-- **While the loaded match waits for its players,** when the host seat sends `HandSeatToAiRequest`. Some human seat must not have been claimed since the load, and the named seat must be human, active and itself never claimed. No screen sends the request yet.
+- **While it loads,** with `--ai-seats`, `ai-seats=` or Play as AI in the lobby's load dialog.
+- **In the lobby of the saved match,** when the host player makes a human seat an AI seat. No control of the lobby screen sends that yet.
+- **While the loaded match waits for its players,** when the player in control sends `HandSeatToAiRequest`. Some human seat must not have been claimed since the load, and the named seat must be human, active and itself never claimed. No screen sends the request yet.
 
-Only a later load can turn the seat back, with `--human-seats` or `human-seats=`. Nothing turns a seat back in a running match.
+Only a later load can turn the seat back, with `--human-seats`, `human-seats=` or the load dialog. Nothing turns a seat back in a running match.
 
 This is what happens to each part of the seat:
 
@@ -209,14 +218,14 @@ The AI fights on in an open battle. The parties are worked out again from the ne
 - The sub-units, the beat number, the battle's id, the transports and the destroyed list stay. The dice come from the seed, the turn, the beat and the unit layout, so a handover draws no number.
 - The beat limit counts all beats from the battle's start, so a battle already past the limit ends after one more beat.
 - A scripted party commits empty orders and the sweep fires for it. A model-led party is not asked for orders in a battle against Neutral.
-- **How the beats advance.** With an observer, each beat waits for the observer's Ready. Without one, in the console, the beats play by themselves. While another human seat plays, nobody may observe, so the beats play by themselves once every human seat has claimed. This is the one case where a battle between AI sides runs while a human plays ([multiplayer-v1.md](multiplayer-v1.md)).
+- **How the beats advance.** With an observer, each beat waits for the observer's Ready. Without one, in the console, the beats play by themselves. While another human seat plays, the beats play by themselves once every human seat has claimed. A battle between AI sides runs while a human plays only after such a handover, or when a stand-in takes over a party ([multiplayer-v1.md](multiplayer-v1.md), Battles of AI Sides).
 - A battle that was chosen and has not started when its human side is handed over starts as a battle of two AI sides. Against Neutral it cannot start, and the next one in the queue does.
-- A handover of a party while the match waits takes back the plans given for the open beat and a wish to leave, so a second human party readies the beat again. Each client gets the battle again in the same beat. A handover of any other seat leaves the battle's plans alone.
+- A handover of a party while the match waits takes back the plan that this seat gave for the open beat and its wish to leave. What the other party gave stands. Each client gets the battle again in the same beat. A handover of any other seat leaves the battle's plans alone.
 - A person who only watches the battle gets Ready and Exit Battle disabled, because the host refuses both from a seat that is no party.
 
 ## Automatic Saves
 
-A match that the client starts or loads keeps the newest five automatic saves in the folder `autosaves` inside the matches folder. All matches of that folder share the five, so a new match replaces the saves of the one before. The console writes none.
+A match that the client or a dedicated host starts or loads keeps the newest five automatic saves in the folder `autosaves` inside the matches folder. All matches of that folder share the five, so a new match replaces the saves of the one before. The console's `local` and `host` modes write none.
 
 An automatic save is a whole copy of the match file, so it is as private as the file. It holds the prompts and replies when the match was recorded with full detail.
 
@@ -261,7 +270,7 @@ A payload is JSON, compressed with Deflate (`RecordPayload`). `record_version` i
 - **Order.** Steps wait in an ordered list that only a successful write shortens. A step's state replaces a waiting loose state, and a state stored after it is written after it.
 - **A failed write** leaves the step at the head, and the next wake, flush, copy or close tries it again. Steps that still wait when the file closes are tried once more, and what is left is logged with its turns.
 - **Quitting the client** waits until the file is complete, for at most ten seconds, and shows "Saving the match…" meanwhile. After that the program ends anyway, and the log says that the last turns may be missing. `ProgramExit` in the client owns the wait, for the window's close button and for every Quit.
-- **Leaving a match keeps the open turn open.** The match stops before the player's seat is given up (`LocalMatch.LeaveAsync`). In the other order the seat would be vacant for a moment, and the host could play the turn without the player and write it.
+- **Leaving a match keeps the open turn open.** The match stops before the player's seat is given up (`LocalMatch.LeaveAsync`, and `HostedGame.LeaveAsync` for the host player of a hosted game). In the other order the seat would be vacant for a moment, and the host could play the turn without the player and write it.
 - **A match that plays faster than its file is written waits for it.** The session starts no new turn or beat while more than four steps wait (`IMatchStore.WaitForRoomAsync`), so a crash costs about five steps at most. A match of scripted sides can wait. One at a person's pace hardly ever does.
 - **While a write fails the match does not wait,** so a full disk never holds it. When more than 50 steps wait, the host logs one error with the count.
 

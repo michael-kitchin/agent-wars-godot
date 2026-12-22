@@ -40,7 +40,7 @@ public static class BattleConsultPrompt
         BattleView view = workspace.Battle ?? throw new InvalidOperationException("The consultation is not in a battle.");
         GameLog.Debug("Writing the battle consultation prompt of {0} in battle {1}", view.Seat, view.Battle.Id);
         MatchState state = view.Context.State;
-        bool exitAllowed = view.Battle.Parties.Shape == BattleShape.TwoParty;
+        bool exitAllowed = BattleExitRule.MayOffer(state, view.Battle, view.Own);
         ImmutableArray<string> tools = settings.ToolCalling
             ? ToolGroups.ForConsult(settings.EnabledGroups is { } groups ? ToolGroups.NamesForGroups(groups) : null, false, true)
             : [];

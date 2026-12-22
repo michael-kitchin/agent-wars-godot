@@ -89,7 +89,7 @@ public static class MatchFileInspector
     /// </remarks>
     private static MatchFileHeader Read(SqliteConnection connection)
     {
-        string mapId = MatchFileChecks.Check(connection, null);
+        string mapId = MatchFileChecks.Check(connection, null, MatchFileSettings.OldestUpgradable);
         try
         {
             var reader = new RowReader(connection);

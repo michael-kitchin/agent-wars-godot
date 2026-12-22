@@ -93,7 +93,7 @@ internal sealed class BattleEnding(BattleHostParts parts, Action finish)
 
     /// <summary>Shows the result of a battle that the player fought.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's human form: the sentence, the summary and one Exit Battle button. There is no timer, whatever the "Start the next turn…" box says, and nothing but the button closes it.</para>
+    /// <para>Purpose: The reference's human form: the sentence, the summary and one Exit Battle button. There is no timer, whatever the "Start the next turnâ€¦" box says, and nothing but the button closes it.</para>
     /// <para>When to use: After the last beat of a battle that the player fought was wiped out.</para>
     /// <para>Expected outcome: The dialog shows until the player presses its button, which finishes the battle.</para>
     /// <para>Exceptions: None.</para>

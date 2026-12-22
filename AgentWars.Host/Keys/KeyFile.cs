@@ -118,19 +118,10 @@ public sealed class KeyFile
             return false;
         }
 
-        string temporary = _path + ".tmp";
         try
         {
             byte[] encrypted = key.EncryptWith(_cipher.Encrypt);
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            using (FileStream stream = new(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(Mark);
-                stream.WriteByte(Version);
-                stream.Write(encrypted);
-            }
-
-            File.Move(temporary, _path, overwrite: true);
+            AtomicFile.Write(_path, Mark, new[] { Version }, encrypted);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or PlatformNotSupportedException)
@@ -151,8 +142,7 @@ public sealed class KeyFile
     {
         try
         {
-            File.Delete(_path);
-            File.Delete(_path + ".tmp");
+            AtomicFile.Delete(_path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

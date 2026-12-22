@@ -52,7 +52,7 @@ Strategic only: the log shows the world match's commanders, although the core an
 
 ## Several Humans
 
-Only the host seat's client has the log, as [../ux-specification.md](../ux-specification.md) says. A joining client has no Commanders tab yet.
+The log shows in a solo match and for an observer of this computer's own match. In a match between computers only the host player has it, with the commander controls: a guest's Commanders tab shows read-only cards ([opponent-tab-commander.md](opponent-tab-commander.md)).
 
 ## Related Documents
 

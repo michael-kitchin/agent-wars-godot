@@ -174,7 +174,7 @@ internal sealed class MatchFile : IDisposable
     /// <remarks>
     /// <para>Purpose: Lets a match continue in a file that an earlier run wrote, with the same connection settings as <see cref="Create"/>, and tells a file that is open elsewhere from one that is free.</para>
     /// <para>When to use: When a saved match is loaded, and on the copy that a load made of a file from elsewhere.</para>
-    /// <para>Expected outcome: A file that holds the exclusive lock from now on, with its stored match ID. It sets neither the application ID nor the format version, and checks both. It never creates a file, and it undoes an unfinished write that a journal beside it describes.</para>
+    /// <para>Expected outcome: A file that holds the exclusive lock from now on, with its stored match ID. It sets neither the application ID nor the format version, and checks both. A file of the version before the current one is upgraded first, in one transaction, by <see cref="MatchFileUpgrade"/>. It never creates a file, and it undoes an unfinished write that a journal beside it describes.</para>
     /// <para>Exceptions: <see cref="MatchStorageException"/> with a <see cref="MatchStorageException.Problem"/> for a missing, busy, foreign, other-version or empty file, and without one for a failure of the disk. No message holds the path.</para>
     /// </remarks>
     /// <param name="path">The path of the match file.</param>
@@ -197,7 +197,8 @@ internal sealed class MatchFile : IDisposable
             // An empty exclusive transaction takes the lock at once, so that a busy file is found here and not at the first write.
             Execute(connection, "BEGIN EXCLUSIVE");
             Execute(connection, "COMMIT");
-            MatchFileChecks.Check(connection, null);
+            MatchFileChecks.Check(connection, null, MatchFileSettings.OldestUpgradable);
+            MatchFileUpgrade.Apply(connection);
             Execute(connection, "PRAGMA journal_mode=DELETE");
             Execute(connection, "PRAGMA synchronous=NORMAL");
             Execute(connection, "PRAGMA foreign_keys=ON");

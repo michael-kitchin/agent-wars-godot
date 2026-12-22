@@ -208,4 +208,22 @@ public sealed record MatchSeat(SeatId Id, SeatKind Kind, SideCode Code, HomeRegi
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool OffersBattles { get; init; } = true;
+
+    /// <summary>Whether the stand-in commander plays this seat for a person who has dropped.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stand-in seat has kind AI so that consultations and orders work, and this mark says that it belongs to a person.</para>
+    /// <para>When to use: Set when a human seat is handed to the stand-in, and cleared when it returns.</para>
+    /// <para>Expected outcome: False for every other seat. A load turns a marked seat back into a vacant human seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsStandIn { get; init; }
+
+    /// <summary>Tells whether the seat belongs to a person, whoever plays it now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Answers "whose seat is it?" and not "who makes the orders?". A seat of kind Human is a person's, and so is a seat of kind AI that the stand-in plays for a person who has dropped.</para>
+    /// <para>When to use: For reading rights, the audience of Public, the battle option for humans against AI sides, and any rule that counts the people in a match. Use <see cref="Kind"/> where the rule is about who gives the orders, such as how a draft is cleaned.</para>
+    /// <para>Expected outcome: True for a seat of kind Human or for a stand-in seat. False for every other AI seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CountsAsHuman => Kind == SeatKind.Human || IsStandIn;
 }

@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Talk;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -114,5 +116,32 @@ public sealed class BattlePlanningTests(MapFixture maps) : IClassFixture<MapFixt
 
         Assert.False(match.Battles.HasPlan(Two));
         Assert.True(match.Battles.HasPlan(new SeatId(1)));
+    }
+
+    /// <summary>The settled talks of a seat whose player came back leave the seat out of the beat's consultations.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stand-in's talks can settle after its player came back and its commander was released. The loop must not read a commander that is gone, because that fault ends the session and so the match.</para>
+    /// <para>When to use: Run it after a change to the settled talks or to the release of a stand-in.</para>
+    /// <para>Expected outcome: The talks are stored, no consultation is started for the seat, and nothing throws.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TalksThatSettleAfterTheSeatLostItsCommanderStartNoConsultation()
+    {
+        HostedMatch match = Fighting(false);
+        CommanderRoster roster = Led(Two, true);
+        match.SetLedSeats(roster.LedSeats);
+        var posted = new List<SessionEvent>();
+        var battling = new BattleConsultations(match, roster, sessionEvent => { lock (posted) { posted.Add(sessionEvent); } return Task.CompletedTask; }, TimeSpan.FromSeconds(30), TimeProvider.System);
+        Battle battle = match.State.Battle!;
+        roster.Release(Two);
+
+        bool stored = battling.Talked(new BattleTalkSettled(battle.Id, battle.Beat, [Two], ImmutableSortedDictionary<int, TalkResult>.Empty));
+
+        Assert.True(stored);
+        lock (posted)
+        {
+            Assert.Empty(posted);
+        }
     }
 }

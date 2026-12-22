@@ -93,5 +93,5 @@ public static class MessageVisibility
     /// </remarks>
     /// <param name="state">The match state.</param>
     /// <param name="seat">The seat.</param>
-    private static bool IsAi(MatchState state, SeatId seat) => state.Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Ai);
+    private static bool IsAi(MatchState state, SeatId seat) => state.Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Ai && !candidate.IsStandIn);
 }

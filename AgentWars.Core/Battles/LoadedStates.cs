@@ -19,7 +19,7 @@ public static class LoadedStates
     /// <remarks>
     /// <para>Purpose: Gives the host one call for everything the state needs after a load.</para>
     /// <para>When to use: Once per load.</para>
-    /// <para>Expected outcome: A finished match is returned unchanged. Otherwise the state is run through <see cref="BattleSession.RestoreIfConsistent"/>, the named seats are handed over, the battle notes are cleared when no battle is left, and <see cref="AgreementEnforcement.Enforce"/> runs with the options-changed cause.</para>
+    /// <para>Expected outcome: A finished match is returned unchanged. Otherwise the state is run through <see cref="BattleSession.RestoreIfConsistent"/>, the stored plans and consultation basis of every seat that changes hands are dropped, a stand-in's seat goes back to its player, the named seats are handed over, the battle notes are cleared when no battle is left, and <see cref="AgreementEnforcement.Enforce"/> runs with the options-changed cause.</para>
     /// <para>Exceptions: <see cref="ArgumentException"/> when a seat is named for a finished match, is named in both lists, or may not be handed over.</para>
     /// </remarks>
     /// <param name="map">The map of the match.</param>
@@ -42,8 +42,11 @@ public static class LoadedStates
             throw new ArgumentException("A seat cannot go both to an AI commander and to a person.", nameof(humanSeats));
         }
 
-        MatchState prepared = KeepTurnPlans(state, BattleSession.RestoreIfConsistent(state), [.. toAi, .. toHuman]);
-        prepared = KeepConsultBasis(prepared, [.. toAi, .. toHuman]);
+        ImmutableArray<SeatId> standIns = [.. state.Seats.Where(seat => seat.IsStandIn).Select(seat => seat.Id)];
+        ImmutableArray<SeatId> changing = [.. toAi, .. toHuman, .. standIns];
+        MatchState prepared = KeepTurnPlans(state, BattleSession.RestoreIfConsistent(state), changing);
+        prepared = KeepConsultBasis(prepared, changing);
+        prepared = standIns.Aggregate(prepared, SeatHandover.FromStandIn);
         prepared = toAi.Aggregate(prepared, SeatHandover.ToAi);
         prepared = toHuman.Aggregate(prepared, SeatHandover.ToHuman);
         if (prepared.Battle is null && prepared.Seats.Any(seat => !seat.BattleNotes.IsDefaultOrEmpty))

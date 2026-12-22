@@ -232,6 +232,26 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.False(Assert.Single(old.Messages).InBattle);
     }
 
+    /// <summary>A line that the stand-in commander wrote keeps its mark, and a line from a host that does not send it is not marked.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chat names a stand-in's line as such, and an older line has no such field.</para>
+    /// <para>When to use: Run it after a change to the line or to the codec.</para>
+    /// <para>Expected outcome: The marked line decodes marked and the others unmarked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStandInLineRoundTripsAndAnOldLineIsNotMarked()
+    {
+        var update = new MessagesUpdate(false, [new MessageLine(new SeatId(2), null, "Holding the line.", 4) { FromStandIn = true }, new MessageLine(new SeatId(3), null, "Plain.", 5)]);
+
+        var decoded = Assert.IsType<MessagesUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(update)));
+        string oldText = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)).Replace(",\"fromStandIn\":false", string.Empty, StringComparison.Ordinal).Replace(",\"fromStandIn\":true", string.Empty, StringComparison.Ordinal);
+        var old = Assert.IsType<MessagesUpdate>(MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(oldText)));
+
+        Assert.Equal([true, false], decoded.Messages.Select(line => line.FromStandIn));
+        Assert.All(old.Messages, line => Assert.False(line.FromStandIn));
+    }
+
     /// <summary>A request to change the options survives a round trip, and the options fixed at the start cannot ride on it.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the wire form of the request, that a field the request does not have is ignored, and that a missing or unknown value makes the line unreadable, so a socket never carries invalid options.</para>
@@ -249,7 +269,7 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text)));
         Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(withExtras)));
         Assert.Contains("\"noEntryZone\":\"off\"", text, StringComparison.Ordinal);
-        Assert.Equal(["AiMessages", "Agreements", "AiOnlyBattles", "BeatLimit", "HumanBattles", "SightCues"], typeof(ChangeOptionsRequest).GetProperties().Where(property => property.DeclaringType == typeof(ChangeOptionsRequest) && property.Name != "EqualityContract").Select(property => property.Name));
+        Assert.Equal(["AiMessages", "Agreements", "AiOnlyBattles", "BeatLimit", "HumanBattles", "SightCues", "TurnTimer", "PlayerDrops", "PauseOnDisconnect", "HumanBeatLimit"], typeof(ChangeOptionsRequest).GetProperties().Where(property => property.DeclaringType == typeof(ChangeOptionsRequest) && property.Name != "EqualityContract").Select(property => property.Name));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true}""")));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":null}""")));
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text.Replace("\"off\"", "\"sometimes\"", StringComparison.Ordinal))));

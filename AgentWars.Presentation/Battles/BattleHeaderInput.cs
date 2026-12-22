@@ -55,4 +55,22 @@ public sealed record BattleHeaderInput(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsParty { get; init; }
+
+    /// <summary>Whether this seat looks on at a battle that two other sides fight.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watcher's header carries the Watching tag and a way back to the world map in place of Exit Battle.</para>
+    /// <para>When to use: Set from <see cref="BattleViewer.Watches"/>.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Watching { get; init; }
+
+    /// <summary>Whether both parties are people, so the limit between humans applies and quiet beats end nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: The header names the beats that remain for a battle between two people, for the parties and for watchers.</para>
+    /// <para>When to use: Set from the seat kinds of the match view.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool BetweenHumans { get; init; }
 }

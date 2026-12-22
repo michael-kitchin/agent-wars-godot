@@ -53,6 +53,33 @@ public sealed record BattleHeaderModel(
     /// </remarks>
     public string ExitTip { get; init; } = Tooltips.BattleControlTips.ObserverExit;
 
+    /// <summary>The tag that marks a header as a watcher's, or null for a party.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watcher must see at once that they cannot give orders.</para>
+    /// <para>When to use: When the header is drawn.</para>
+    /// <para>Expected outcome: "Watching" for a watcher.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? WatchTag { get; init; }
+
+    /// <summary>The words of the button that leaves the battle screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watcher goes back to the world map and sends nothing to the host.</para>
+    /// <para>When to use: When the header is drawn.</para>
+    /// <para>Expected outcome: "Exit Battle" for a party and "World map (view only)" for a watcher.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string ExitLabel { get; init; } = BattleWatchText.PartyExitLabel;
+
+    /// <summary>A note for a watcher, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says that a watcher sees only their own sight and gives no orders.</para>
+    /// <para>When to use: When the header is drawn.</para>
+    /// <para>Expected outcome: Null for a party.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Note { get; init; }
+
     /// <summary>The caption of the force bar.</summary>
     public const string ForceBarCaption = "Sub-units in battle";
 
@@ -70,7 +97,7 @@ public sealed record BattleHeaderModel(
     public static BattleHeaderModel Create(BattleHeaderInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        int? left = input.AiOnly && !input.IsParty ? AiOnlyBeatLimit.BeatsLeft(input.Beat, input.BeatLimit) : null;
+        int? left = (input.AiOnly && !input.IsParty) || input.BetweenHumans ? AiOnlyBeatLimit.BeatsLeft(input.Beat, input.BeatLimit) : null;
         string after = input.Playing ? " · Tactical resolution" : " · Tactical planning";
         if (input.QuietStreak >= 1 && !input.Ended && !input.IsParty)
         {
@@ -110,7 +137,10 @@ public sealed record BattleHeaderModel(
             input.OpposingCount.ToString("N0", CultureInfo.InvariantCulture),
             total == 0 ? 0.5 : (double)input.LeadCount / total)
         {
-            ExitTip = input.IsParty ? Tooltips.BattleControlTips.HumanExit : Tooltips.BattleControlTips.ObserverExit,
+            ExitTip = input.Watching ? BattleWatchText.ExitTip : input.IsParty ? Tooltips.BattleControlTips.HumanExit : Tooltips.BattleControlTips.ObserverExit,
+            WatchTag = input.Watching ? BattleWatchText.Tag : null,
+            ExitLabel = input.Watching ? BattleWatchText.ExitLabel : BattleWatchText.PartyExitLabel,
+            Note = input.Watching ? BattleWatchText.Note : null,
         };
     }
 }

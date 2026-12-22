@@ -18,6 +18,9 @@ public static class GameMenuModel
     /// <summary>The tip of the New game entry while the new-game screen is open.</summary>
     public const string NewGameOpenTip = "The new-game screen is already open.";
 
+    /// <summary>The tip of the New game entry in a match between computers.</summary>
+    public const string NewGameNetworkTip = "Leave the match first. A new game here would end this match for the other players.";
+
     /// <summary>The tip of Leave match.</summary>
     public const string LeaveTip = "End this match and open the new-game screen. The match cannot be opened again in this version.";
 
@@ -57,10 +60,10 @@ public static class GameMenuModel
     {
         ArgumentNullException.ThrowIfNull(state);
         bool busy = state.NewGameScreenOpen;
-        string newGameTip = state.NewGameScreenOpen ? NewGameOpenTip : NewGameTip;
+        string newGameTip = state.NewGameScreenOpen ? NewGameOpenTip : state.NetworkMatch ? NewGameNetworkTip : NewGameTip;
         return
         [
-            new(GameMenuAction.NewGame, "New game…", null, false, false, !busy) { Tip = newGameTip },
+            new(GameMenuAction.NewGame, "New game…", null, false, false, !busy && !state.NetworkMatch) { Tip = newGameTip },
             Waiting(GameMenuAction.SaveGame, "Save game…", null, false),
             Waiting(GameMenuAction.LoadGame, "Load game…", null, false),
             Line(),

@@ -81,6 +81,20 @@ internal sealed class MessageRequests(HostedMatch match, SessionKeeper keeper)
         return null;
     }
 
+    /// <summary>Deletes the unsent messages of a seat that is opened to anyone.</summary>
+    /// <remarks>
+    /// <para>Purpose: They were written by the player who is gone, and nobody else may read or send them.</para>
+    /// <para>When to use: By <see cref="PlayerRequests"/>, when a seat is released or its player is removed.</para>
+    /// <para>Expected outcome: The seat has no draft, in the live match and in what is written to its file.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Discard(SeatId seat)
+    {
+        match.Adopt(HumanDrafts.Discard(match.State, seat));
+        keeper.Changed("message", state => HumanDrafts.Discard(state, seat));
+    }
+
     /// <summary>Checks what both requests share.</summary>
     /// <remarks>
     /// <para>Purpose: A request names the turn it was written for, and a Ready player takes Ready back before they change anything.</para>

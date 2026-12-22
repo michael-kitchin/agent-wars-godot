@@ -68,7 +68,7 @@ internal sealed class MatchBattles : IDisposable
     /// </remarks>
     /// <param name="settings">The computer's settings.</param>
     /// <param name="session">The match's session.</param>
-    public void UseOffer(ClientSettings settings, MatchSession session) => Offer = new BattleOfferSwitch(settings, session);
+    public void UseOffer(ClientSettings settings, IMatchSession session) => Offer = new BattleOfferSwitch(settings, session);
 
     /// <summary>Gives the automatic Ready what it asks of the screen.</summary>
     /// <remarks>

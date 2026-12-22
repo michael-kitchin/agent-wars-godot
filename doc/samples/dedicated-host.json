@@ -1,0 +1,20 @@
+{
+  "port": 47800,
+  "listen": "this-computer",
+  "map": "western_europe",
+  "seed": 1,
+  "turn-timer": "off",
+  "player-drops": "ask-host",
+  "pause-on-disconnect": "any",
+  "knocked-out-see": "own",
+  "battles": "human-vs-ai",
+  "human-beat-limit": 50,
+  "ai-messages": "on",
+  "agreements": "limited",
+  "seats": [
+    { "kind": "human", "name": "Ann", "home": "southern_france" },
+    { "kind": "human" },
+    { "kind": "ai", "name": "Rook", "doctrine": "cautious" },
+    { "kind": "ai", "home": "northern_france_belgium" }
+  ]
+}

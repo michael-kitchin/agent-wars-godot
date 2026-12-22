@@ -182,6 +182,9 @@ public sealed class BattleViewsTests
             LeadMoves = [new(battle.SubUnits[0].Id, core, margin, null), new(battle.SubUnits[0].Id, core, core, [core])],
             ShotLines = [new(core, margin, default), new(core, core, default)],
             RangedCasualtyCells = [margin, core],
+            RangedRemoved = [marked],
+            AirStrikeAttempts = 3,
+            OpposingFired = true,
             DropMoves = [new(marked.Id, opposing, core, core, false, [hidden.Id])],
         };
 
@@ -198,6 +201,9 @@ public sealed class BattleViewsTests
         Assert.Equal(whole.Cells.Length, watched.Cells.Length);
         Assert.Single(cut.LeadMoves);
         Assert.Single(cut.ShotLines);
+        SubUnit removed = Assert.Single(cut.RangedRemoved);
+        Assert.True(removed.EmbarkedOn is null && !removed.IsMercenary);
+        Assert.True(cut.AirStrikeAttempts == 0 && !cut.OpposingFired);
         Assert.Equal([core], cut.RangedCasualtyCells);
         Assert.Empty(cut.DropMoves.Single().Infantry);
     }

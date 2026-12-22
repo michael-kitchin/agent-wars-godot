@@ -115,11 +115,30 @@ internal sealed class Observers
     /// <remarks>
     /// <para>Purpose: With no human playing, a turn resolves only after every observer has asked.</para>
     /// <para>When to use: When deciding whether a turn may resolve.</para>
-    /// <para>Expected outcome: True when every observer asked for that turn. It is true with no observers.</para>
+    /// <para>Expected outcome: True when every observer that counts asked for that turn. It is true with no observers, and when none of them counts.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="turn">The turn.</param>
-    public bool AllAskedFor(int turn) => _entries.All(entry => entry.AskedTurn == turn);
+    /// <param name="counts">Tells whether an observer's request is needed, or null when every observer's is.</param>
+    public bool AllAskedFor(int turn, Func<ClientConnection, bool>? counts = null) => _entries.Where(entry => counts?.Invoke(entry.Client) ?? true).All(entry => entry.AskedTurn == turn);
+
+    /// <summary>Hands an observer's place to the new connection of the same player.</summary>
+    /// <remarks>
+    /// <para>Purpose: A returning player who was watching keeps what they watch as and what they asked for this turn.</para>
+    /// <para>When to use: When a seat changes hands to a new connection.</para>
+    /// <para>Expected outcome: The new connection takes the old one's entry. Nothing changes when the old one did not observe.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="previous">The old connection.</param>
+    /// <param name="fresh">The new connection.</param>
+    public void Replace(ClientConnection previous, ClientConnection fresh)
+    {
+        int index = _entries.FindIndex(entry => ReferenceEquals(entry.Client, previous));
+        if (index >= 0)
+        {
+            _entries[index] = _entries[index] with { Client = fresh };
+        }
+    }
 
     /// <summary>Sends observers of a seat that is out back to every side.</summary>
     /// <remarks>

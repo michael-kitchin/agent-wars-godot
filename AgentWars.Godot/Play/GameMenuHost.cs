@@ -1,5 +1,6 @@
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Players;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -13,12 +14,6 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed partial class GameMenuHost : Node
 {
-    /// <summary>The question for a match that is left.</summary>
-    public const string LeaveHeading = "Leave this match?";
-
-    /// <summary>The sentence under the question.</summary>
-    public const string LeaveCopy = "The match ends and cannot be opened again in this version.";
-
     /// <summary>The dialog that asks.</summary>
     private readonly ConfirmDialog _confirm = new();
 
@@ -55,6 +50,15 @@ internal sealed partial class GameMenuHost : Node
     /// </remarks>
     public BattleOfferSwitch? Offer { get; init; }
 
+    /// <summary>Tells which leave and quit questions to ask, which a match between computers changes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A guest keeps its seat, and a host with guests ends the match for them.</para>
+    /// <para>When to use: Set once by the played match.</para>
+    /// <para>Expected outcome: Solo when left unset, which keeps the question of solo play.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<LeaveKind> Kind { get; init; } = () => LeaveKind.Solo;
+
 
     /// <summary>Puts the menu and its dialog into the chrome.</summary>
     /// <remarks>
@@ -77,7 +81,7 @@ internal sealed partial class GameMenuHost : Node
         _quit = quit;
         _newGame = newGame.Open;
         _newGameOpen = newGame.IsOpen;
-        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen(), _charts.MayOpen, _charts.IsOpen) { OfferAvailable = Offer?.Available == true, OfferOn = Offer?.On == true } };
+        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen(), _charts.MayOpen, _charts.IsOpen) { OfferAvailable = Offer?.Available == true, OfferOn = Offer?.On == true, NetworkMatch = Kind() != LeaveKind.Solo } };
         Name = "GameMenuHost";
         chrome.AddChild(_menu);
         chrome.AddChild(_confirm);
@@ -103,10 +107,10 @@ internal sealed partial class GameMenuHost : Node
                     Offer?.Toggle();
                     break;
                 case GameMenuAction.LeaveMatch:
-                    Ask(LeaveHeading, LeaveCopy, "Leave match", _leave);
+                    Ask(LeaveMatchText.Leave(Kind()), _leave);
                     break;
                 case GameMenuAction.Quit:
-                    Ask("Quit Agent Wars?", LeaveCopy, "Quit", _quit);
+                    Ask(LeaveMatchText.Quit(Kind()), _quit);
                     break;
                 default:
                     break;
@@ -121,11 +125,9 @@ internal sealed partial class GameMenuHost : Node
     /// <para>Expected outcome: The dialog opens, or the action runs.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="heading">The question.</param>
-    /// <param name="copy">What happens.</param>
-    /// <param name="confirm">The confirming button's label.</param>
+    /// <param name="text">The question, what happens and the confirming button's label.</param>
     /// <param name="act">What to do on confirm.</param>
-    private void Ask(string heading, string copy, string confirm, Action act)
+    private void Ask(ConfirmText text, Action act)
     {
         if (!_runs())
         {
@@ -134,6 +136,6 @@ internal sealed partial class GameMenuHost : Node
         }
 
         _pending = act;
-        _confirm.Ask(heading, copy, confirm);
+        _confirm.Ask(text.Heading, text.Body, text.ConfirmLabel);
     }
 }

@@ -67,7 +67,8 @@ public static class BattleWatch
         bool Seen(HexCell cell) => Sees(map, perspective, cell);
         ImmutableArray<PlaybackMarch> Marches(ImmutableArray<PlaybackMarch> marches) =>
             [.. marches.Where(march => Seen(march.From) && Seen(march.To)).Select(march => march.Path is { } path && !path.All(Seen) ? march with { Path = null } : march)];
-        ImmutableArray<SubUnit> Removed(ImmutableArray<SubUnit> removed) => [.. removed.Where(unit => Seen(unit.Cell))];
+        ImmutableArray<SubUnit> Removed(ImmutableArray<SubUnit> removed) =>
+            [.. removed.Where(unit => Seen(unit.Cell)).Select(unit => unit.Owner == own ? unit : unit with { EmbarkedOn = null, IsMercenary = false })];
         ImmutableArray<SubUnit> rangedRemoved = Removed(playback.RangedRemoved);
         ImmutableArray<SubUnit> airRemoved = Removed(playback.AirRemoved);
         ImmutableArray<SubUnit> meleeRemoved = Removed(playback.MeleeRemoved);
@@ -100,6 +101,11 @@ public static class BattleWatch
             AirDice = Dice(playback.AirDice),
             RangedDice = Dice(playback.RangedDice),
             MeleeDice = Dice(playback.MeleeDice),
+
+            // These sum up the whole beat, also the fire on cells that the seat does not see.
+            AirStrikeAttempts = 0,
+            LeadFired = false,
+            OpposingFired = false,
         };
     }
 

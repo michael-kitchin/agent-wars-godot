@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
@@ -20,6 +21,9 @@ internal sealed partial class BattleHeader : HBoxContainer
 
     /// <summary>The title.</summary>
     private readonly Label _title = new();
+
+    /// <summary>The tag that marks a watcher's header.</summary>
+    private readonly Label _tag = new() { Name = "WatchingTag", Visible = false };
 
     /// <summary>The hex's place name.</summary>
     private readonly Label _caption = Muted(clip: true);
@@ -66,7 +70,15 @@ internal sealed partial class BattleHeader : HBoxContainer
         var titleLine = new HBoxContainer();
         titleLine.AddThemeConstantOverride("separation", 6);
         _caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _tag.AddThemeFontSizeOverride("font_size", 11);
+        _tag.AddThemeColorOverride("font_color", ChromeTheme.ToColor(new RgbColor(0x10, 0x16, 0x1D)));
+        var tagBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Attack), ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 1, ContentMarginBottom = 1 };
+        tagBox.SetCornerRadiusAll(8);
+        _tag.AddThemeStyleboxOverride("normal", tagBox);
+        _tag.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _tag.MouseFilter = MouseFilterEnum.Stop;
         titleLine.AddChild(_title);
+        titleLine.AddChild(_tag);
         titleLine.AddChild(_caption);
         var status = new HBoxContainer();
         status.AddThemeConstantOverride("separation", 0);
@@ -111,6 +123,11 @@ internal sealed partial class BattleHeader : HBoxContainer
     public void Show(BattleHeaderModel model)
     {
         _title.Text = model.Title;
+        _tag.Visible = model.WatchTag is not null;
+        _tag.Text = model.WatchTag ?? string.Empty;
+        _tag.SetTip(model.Note ?? string.Empty);
+        _exit.Text = model.ExitLabel;
+        _exit.SetTip(model.ExitTip);
         _caption.Text = model.Caption;
         _before.Text = model.BeforeBeatsLeft;
         _left.Text = model.BeatsLeft ?? string.Empty;
@@ -167,14 +184,4 @@ internal sealed partial class BattleHeader : HBoxContainer
         block.AddThemeStyleboxOverride("panel", box);
         return block;
     }
-
-    /// <summary>Chooses the Exit button's tip for the kind of battle.</summary>
-    /// <remarks>
-    /// <para>Purpose: A battle that the player fights brings back the world-map orders, and the tip says so.</para>
-    /// <para>When to use: Each time the header is shown.</para>
-    /// <para>Expected outcome: The tip of the party's or the observer's button.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="party">Whether the client is a party of the battle.</param>
-    public void SetParty(bool party) => _exit.SetTip(party ? BattleControlTips.HumanExit : BattleControlTips.ObserverExit);
 }

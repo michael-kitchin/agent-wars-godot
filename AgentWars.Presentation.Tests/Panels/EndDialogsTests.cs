@@ -87,11 +87,11 @@ public sealed class EndDialogsTests
         MatchView view = KnockedOutView(map, new SeatId(2), null);
         MatchView withAnotherHuman = view with { Seats = [.. view.Seats.Select(summary => summary.Id == seat ? summary : summary with { Kind = SeatKind.Human })] };
 
-        Assert.True(EndDialogs.ShowsEverySide(view, seat));
-        Assert.False(EndDialogs.ShowsEverySide(view, null));
-        Assert.False(EndDialogs.ShowsEverySide(view, new SeatId(2)));
-        Assert.False(EndDialogs.ShowsEverySide(withAnotherHuman, seat));
-        Assert.False(EndDialogs.ShowsEverySide(view with { Result = new MatchResult(GameEndReason.LastSideStanding, new SeatId(2)) }, seat));
+        Assert.True(KnockedOutChoices.Of(view, seat).WatchesEverySide);
+        Assert.False(KnockedOutChoices.Of(view, null).WatchesEverySide);
+        Assert.False(KnockedOutChoices.Of(view, new SeatId(2)).WatchesEverySide);
+        Assert.False(KnockedOutChoices.Of(withAnotherHuman, seat).WatchesEverySide);
+        Assert.False(KnockedOutChoices.Of(view with { Result = new MatchResult(GameEndReason.LastSideStanding, new SeatId(2)) }, seat).WatchesEverySide);
     }
 
     /// <summary>An uncredited knockout says why, in the reference's order.</summary>

@@ -23,4 +23,13 @@ public sealed record MessageLine(SeatId From, SeatId? To, string Text, int TurnN
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool InBattle { get; init; }
+
+    /// <summary>Tells whether the stand-in commander wrote the message for a side whose player was away.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the chat say so, because the other players should know that the player did not write the line.</para>
+    /// <para>When to use: Read by a client that gets the message itself.</para>
+    /// <para>Expected outcome: False for a message that a player or a commander wrote, and for a line from a host that does not send it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FromStandIn { get; init; }
 }

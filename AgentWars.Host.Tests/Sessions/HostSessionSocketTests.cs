@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using AgentWars.Core.Seats;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
+using AgentWars.Host.Transports;
 
 namespace AgentWars.Host.Tests.Sessions;
 
@@ -63,9 +65,13 @@ public sealed class HostSessionSocketTests(MapFixture maps) : IClassFixture<MapF
     {
         var topology = new SocketTopology();
         await using var harness = new SessionTestHarness(maps.Map, "HH", turnLimit: 3, topology: topology);
-        using var raw = new TcpClient();
-        await raw.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
-        await raw.GetStream().WriteAsync(Encoding.UTF8.GetBytes("{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\nthis is not json\n"), harness.Token);
+        using var plain = new TcpClient();
+        await plain.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
+        await using SecureConnection raw = await SecureChannel.ConnectAsync(plain, new ManualTimeProvider(), harness.Token);
+        // The sign-in is sent without waiting for the greeting, which is enough when no password is asked for.
+        byte[] signIn = MessageCodec.Encode<SignInClientMessage>(new SignInRequest(SignInProtocol.Number, SignInProtocol.GameVersion, "Garbage", new byte[32], [], null, null, null));
+        byte[] rest = Encoding.UTF8.GetBytes("\n{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\nthis is not json\n");
+        await raw.Stream.WriteAsync(signIn.Concat(rest).ToArray(), harness.Token);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
 
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
@@ -73,5 +79,64 @@ public sealed class HostSessionSocketTests(MapFixture maps) : IClassFixture<MapF
         MatchEnded ended = await second.PlayToEndAsync();
 
         Assert.Equal(4, ended.FinalView.TurnNumber);
+    }
+
+    /// <summary>A client that connects and never starts a handshake does not hold up another client.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the handshake runs in the connection's own task, so one silent client cannot block the accept loop.</para>
+    /// <para>When to use: Run it after a change to the accept loop or the handshake.</para>
+    /// <para>Expected outcome: The second client is seated and plays to the end while the first stays silent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ASilentClientDoesNotHoldUpAnotherClient()
+    {
+        var topology = new SocketTopology();
+        await using var harness = new SessionTestHarness(maps.Map, "HH", turnLimit: 2, topology: topology);
+        using var silent = new TcpClient();
+        await silent.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+
+        MatchEnded[] ended = await Task.WhenAll(first.PlayToEndAsync(), second.PlayToEndAsync());
+
+        Assert.Equal([3, 3], ended.Select(result => result.FinalView.TurnNumber));
+    }
+
+    /// <summary>A client that speaks plain text is closed and the match goes on without it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a plain connection is refused before any message is read, so it cannot claim a seat.</para>
+    /// <para>When to use: Run it after a change to the accept loop or the handshake.</para>
+    /// <para>Expected outcome: The plain client is closed, its claim changes nothing, and the second player sees seat 1 still open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task APlainTextClientIsClosedBeforeAnyMessageIsRead()
+    {
+        var topology = new SocketTopology();
+        await using var harness = new SessionTestHarness(maps.Map, "HH", turnLimit: 2, topology: topology);
+        using var plain = new TcpClient();
+        await plain.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
+        await plain.GetStream().WriteAsync(Encoding.UTF8.GetBytes("{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\n"), harness.Token);
+        byte[] buffer = new byte[16];
+        // The host answers a plain line with an alert or nothing, then closes. Either way the stream ends.
+        int read;
+        do
+        {
+            try
+            {
+                read = await plain.GetStream().ReadAsync(buffer, harness.Token);
+            }
+            catch (IOException)
+            {
+                read = 0;
+            }
+        }
+        while (read > 0);
+
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+        SeatViewUpdate view = await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
+
+        Assert.Equal(SeatPhase.Vacant, SessionTestHarness.PhaseOf(view, 1));
     }
 }

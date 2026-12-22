@@ -11,4 +11,5 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 /// <param name="Client">The connection that sent it.</param>
 /// <param name="Request">The decoded request.</param>
-internal sealed record RequestReceived(ClientConnection Client, ClientMessage Request) : SessionEvent;
+/// <param name="Bytes">The size of its line, which the connection counts until the loop has handled the request. Zero for a client of this process.</param>
+internal sealed record RequestReceived(ClientConnection Client, ClientMessage Request, int Bytes = 0) : SessionEvent;

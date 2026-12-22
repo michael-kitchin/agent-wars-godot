@@ -92,6 +92,8 @@ public static class ScriptedPlayer
                 case SeatViewUpdate update when update.View.TurnNumber > lastPlannedTurn:
                     lastPlannedTurn = update.View.TurnNumber;
                     map ??= loadMap(update.View.MapId);
+                    // The turn clock of a host that has one starts when this is heard, and a host without one ignores it.
+                    await transport.SendAsync(new PlaybackFinishedRequest(lastPlannedTurn), cancellationToken).ConfigureAwait(false);
                     CommanderPlan plan = ScriptedPlay.Plan(update.View, map);
                     foreach (SeatEdit edit in plan.Edits)
                     {

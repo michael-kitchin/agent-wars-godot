@@ -8,7 +8,7 @@ List the feedback channels, say which exist, and say what each is used for, so a
 
 ## Availability
 
-The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The commander message window, the hex, control and Bonuses tooltips and the chimes are built too. Only the banner, for several humans, comes later.
+The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The commander message window, the hex, control and Bonuses tooltips, the chimes and the banners of a match between computers are built too.
 
 ## Information Displayed
 
@@ -19,7 +19,7 @@ The map toast, the Reports tab and the stack callout are built. A turn's summary
 | Map toast | Refused orders and errors, and the informational toasts: a turn's summary and a knockout notice | Until dismissed, or 24 seconds (the reference's `TOAST_DURATION_MS`). A new toast replaces the old one and restarts the time | Yes |
 | Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | Yes, for the toasts. Each commander's words of a turn are filed there as one Message entry |
 | Commander message toast | A commander's messages and strategy, one tab per seat | 24 seconds from the newest words, or until dismissed | Yes. See [Commander Message Window](#commander-message-window) |
-| Banner | Connection and waiting events of a match with several humans | While the condition lasts | No |
+| Banner | Connection and waiting events of a match with several humans | While the condition lasts | Yes. See [match-banners.md](match-banners.md). Only the one for a player who lost the connection is also filed in Reports, once |
 | Hex tooltip | The hex readout | While the pointer rests | Yes. See [hex-tooltips.md](hex-tooltips.md) |
 | Control tip | Why a control exists and what it takes | While the pointer rests | Yes. See [control-tooltips.md](control-tooltips.md) |
 | Bonuses tooltip | A unit's birth bonuses | While the pointer rests | Yes. See [stack-callout.md](stack-callout.md) |

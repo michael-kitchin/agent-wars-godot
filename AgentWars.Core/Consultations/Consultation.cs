@@ -349,7 +349,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
                 Battle = true,
                 IncludeStandingOrderActions = false,
                 IncludeNavalActions = mine.Any(unit => unit.Type == UnitType.Naval),
-                IncludeExitBattle = battle.Battle.Parties.Shape == Battles.BattleShape.TwoParty,
+                IncludeExitBattle = Battles.BattleExitRule.MayOffer(battle.Context.State, battle.Battle, battle.Own),
             };
         }
 

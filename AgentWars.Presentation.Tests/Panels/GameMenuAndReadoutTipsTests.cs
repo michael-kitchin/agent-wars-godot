@@ -123,6 +123,18 @@ public sealed class GameMenuAndReadoutTipsTests
         Assert.True(open.First(item => item.Action == GameMenuAction.Quit).IsEnabled);
     }
 
+    /// <summary>New game waits in a match between computers, where it would end the match for the other players.</summary>
+    [Fact]
+    public void NewGameWaitsInAMatchBetweenComputers()
+    {
+        ImmutableArray<GameMenuItem> items = GameMenuModel.Create(new GameMenuState(false) { NetworkMatch = true });
+
+        GameMenuItem newGame = items.First(item => item.Action == GameMenuAction.NewGame);
+        Assert.False(newGame.IsEnabled);
+        Assert.Equal(GameMenuModel.NewGameNetworkTip, newGame.Tip);
+        Assert.True(items.First(item => item.Action == GameMenuAction.LeaveMatch).IsEnabled);
+    }
+
     /// <summary>Each readout carries its tip, and the all-sides production tip differs.</summary>
     /// <remarks>
     /// <para>Purpose: The reference shows a tip on the readouts.</para>

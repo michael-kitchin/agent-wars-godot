@@ -184,4 +184,20 @@ public sealed class SeatDiplomacyTests
         Assert.Empty(ended.Recipients);
         Assert.Empty(ended.Drafts);
     }
+
+    /// <summary>An agreement that a stand-in made is hidden while the match runs.</summary>
+    /// <remarks>
+    /// <para>Purpose: What a stand-in records stays unread until the match ends, for its partner too.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: No row while the match runs, and the row after it.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void AnAgreementOfAStandInIsHiddenUntilTheMatchEnds()
+    {
+        MatchState state = With(Match(), First, Human, AgreementStatus.Active).WithSeat(First, seat => seat with { IsStandIn = true });
+
+        Assert.Empty(SeatDiplomacyProjection.For(state, Human).Agreements);
+        Assert.Single(SeatDiplomacyProjection.For(state with { Phase = MatchPhase.Ended }, Human).Agreements);
+    }
 }

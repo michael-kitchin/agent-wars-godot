@@ -18,11 +18,19 @@ catch (FormatException exception)
 
 GameLog.Configure(options.LogLevel, new ConsoleLogSink());
 using var cancellation = new CancellationTokenSource();
-Console.CancelKeyPress += (_, eventArgs) =>
+var finished = new TaskCompletionSource();
+
+// The dedicated host also hears the stop signal and a closed window, and its handlers wait until the stop is done.
+using DedicatedStop? stop = options.Mode == RunnerMode.Dedicated ? new DedicatedStop(cancellation, finished.Task) : null;
+if (stop is null)
 {
-    eventArgs.Cancel = true;
-    cancellation.Cancel();
-};
+    Console.CancelKeyPress += (_, eventArgs) =>
+    {
+        eventArgs.Cancel = true;
+        cancellation.Cancel();
+    };
+}
+
 try
 {
     await MatchRunner.RunAsync(options, cancellation.Token).ConfigureAwait(false);
@@ -34,6 +42,11 @@ catch (LoadRefusedException exception)
     GameLog.Info("{0}", RunnerOptions.UsageText);
     return 2;
 }
+catch (JoinRefusedException exception)
+{
+    GameLog.Error("{0}", exception.Message);
+    return 1;
+}
 catch (OperationCanceledException exception)
 {
     GameLog.Error(exception, "The match was cancelled");
@@ -43,4 +56,8 @@ catch (Exception exception)
 {
     GameLog.Error(exception, "The match failed");
     return 1;
+}
+finally
+{
+    finished.TrySetResult();
 }

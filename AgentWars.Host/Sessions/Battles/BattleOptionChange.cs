@@ -28,7 +28,7 @@ internal static class BattleOptionChange
         ArgumentNullException.ThrowIfNull(request);
         BattleSettings now = state.Settings.Battles;
         int? limit = request.BeatLimit is null ? now.BeatLimit : AiOnlyBeatLimit.FromStored(request.BeatLimit);
-        var next = new BattleSettings(request.AiOnlyBattles ?? now.AiOnly, limit, request.HumanBattles ?? now.WithHumans);
+        BattleSettings next = now with { AiOnly = request.AiOnlyBattles ?? now.AiOnly, BeatLimit = limit, WithHumans = request.HumanBattles ?? now.WithHumans };
         return next == now ? state : state with { Settings = state.Settings with { Battles = next } };
     }
 }

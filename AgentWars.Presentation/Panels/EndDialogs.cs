@@ -43,18 +43,6 @@ public static class EndDialogs
         return viewer is { } seat && view.Seats.Any(summary => summary.Id == seat && summary.Knockout is not null) ? EndDialog.KnockedOut : EndDialog.None;
     }
 
-    /// <summary>Tells whether the client should watch every side behind the knocked-out dialog.</summary>
-    /// <remarks>
-    /// <para>Purpose: A seat that is out loses its knowledge of the map, so its own view shows nothing explored. The reference shows every side without fog as soon as its human is out, and so the map behind the dialog does too.</para>
-    /// <para>When to use: When the knocked-out dialog opens, before asking the host to observe.</para>
-    /// <para>Expected outcome: True when the seat is out, the match goes on and no human seat still plays. The host refuses observers while one does.</para>
-    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null view.</para>
-    /// </remarks>
-    /// <param name="view">The view that is now shown.</param>
-    /// <param name="viewer">The seat of this client, or null when observing.</param>
-    public static bool ShowsEverySide(MatchView view, SeatId? viewer) =>
-        Which(view, viewer) == EndDialog.KnockedOut && !view.Seats.Any(summary => summary.Kind == SeatKind.Human && summary.Knockout is null);
-
     /// <summary>Writes the knocked-out dialog.</summary>
     /// <remarks>
     /// <para>Purpose: The lead names the side credited with the knockout, and otherwise says why, as the reference does.</para>

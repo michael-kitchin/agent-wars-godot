@@ -41,6 +41,9 @@ internal sealed partial class BattleListDialog : ModalDialog
 
     private readonly Button _ignore = DialogButton("Ignore", "Ignore");
 
+    /// <summary>The line that says how long the offer stays open, shown only with the turn timer on.</summary>
+    private readonly Label _clock = new() { Name = "OfferClock", Visible = false };
+
     private HexCell? _picked;
 
     private bool _answered = true;
@@ -58,6 +61,7 @@ internal sealed partial class BattleListDialog : ModalDialog
         _table.AddThemeConstantOverride("h_separation", 16);
         _table.AddThemeConstantOverride("v_separation", 6);
         Body.AddChild(_title);
+        Body.AddChild(_clock);
         Body.AddChild(_intro);
         _rows.AddThemeConstantOverride("separation", 16);
         _rows.AddChild(_table);
@@ -261,6 +265,37 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool Waiting => !_answered && Visible;
+
+    /// <summary>Shows how long the offer stays open.</summary>
+    /// <remarks>
+    /// <para>Purpose: With the turn timer on, an unanswered offer counts as Ignore when its own clock ends.</para>
+    /// <para>When to use: Each frame while the offer's clock runs.</para>
+    /// <para>Expected outcome: The line shows the text, or hides when it is null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The sentence, or null for none.</param>
+    public void ShowClock(string? text)
+    {
+        _clock.Visible = text is not null;
+        _clock.Text = text ?? string.Empty;
+    }
+
+    /// <summary>Closes the list because the host counted the offer as Ignore.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host answered for this player when the offer's clock ran out, so the dialog must not answer again.</para>
+    /// <para>When to use: When the offer's clock ends while the list is open.</para>
+    /// <para>Expected outcome: The list closes and sends nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void TimedOut()
+    {
+        if (Waiting)
+        {
+            _answered = true;
+            _clock.Visible = false;
+            Close();
+        }
+    }
 
     /// <summary>Takes Escape and a click on the dimmed area as Ignore.</summary>
     /// <remarks>

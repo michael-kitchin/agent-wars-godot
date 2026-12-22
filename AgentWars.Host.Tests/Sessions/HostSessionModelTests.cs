@@ -237,8 +237,11 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
 
         await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await client.SendAsync(new ObserveRequest(new SeatId(1)));
-        await client.SendAsync(new ObserveRequest(null));
+
+        // A view that was not sent yet is replaced by the next one, so the test reads each before it asks for another.
         await client.WaitForAsync<ObserverViewUpdate>(update => update.ViewAs == new SeatId(1));
+        await client.SendAsync(new ObserveRequest(null));
+        await client.WaitForAsync<ObserverViewUpdate>(update => update.ViewAs is null);
         Assert.Equal(1, harness.Match.State.TurnNumber);
         gate.SetResult(FakeModelCalls.Text(Orders));
         await harness.WaitUntilAsync(() => client.Received.OfType<TurnPlayed>().Any() && client.Received.OfType<ObserverViewUpdate>().Any(update => update.View.TurnNumber == 2));

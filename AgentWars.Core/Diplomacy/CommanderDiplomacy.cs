@@ -30,7 +30,7 @@ public sealed record CommanderDiplomacy(ImmutableArray<SideMessage> Messages, Im
         ArgumentNullException.ThrowIfNull(state);
         MatchDiplomacy diplomacy = state.Diplomacy;
         return new CommanderDiplomacy(
-            [.. diplomacy.Messages.Where(message => message.To is not null && (message.From == seat || message.To == seat))],
+            [.. diplomacy.Messages.Where(message => message.To is not null && (message.From == seat || message.To == seat) && StandInMessages.MayHold(state, seat, message))],
             StanceRules.Of(diplomacy, seat),
             [.. diplomacy.Agreements.Where(agreement => agreement.Seat == seat).OrderBy(agreement => agreement.Id)]);
     }

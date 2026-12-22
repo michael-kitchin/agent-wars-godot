@@ -58,7 +58,7 @@ public static class SeatDiplomacyProjection
         foreach (SideAgreement row in state.Diplomacy.Agreements.Where(agreement => agreement.Counterpart == seat).OrderBy(agreement => agreement.Id))
         {
             MatchSeat? commander = state.Seats.FirstOrDefault(candidate => candidate.Id == row.Seat);
-            if (commander is not { Kind: SeatKind.Ai })
+            if (commander is not { Kind: SeatKind.Ai } || (commander.IsStandIn && state.Phase != MatchPhase.Ended))
             {
                 continue;
             }

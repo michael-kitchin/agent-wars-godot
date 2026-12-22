@@ -47,16 +47,26 @@ public sealed record ConsoleState
     /// </remarks>
     public bool IsObserving { get; init; }
 
+    /// <summary>Whether the match has several people, so the Players tab works.</summary>
+    /// <remarks>
+    /// <para>Purpose: Solo play keeps the Players tab shown disabled, and a match between computers turns it on.</para>
+    /// <para>When to use: Set once, when the match's interface is built.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasPlayers { get; init; }
+
     /// <summary>Tells whether a tab can be clicked.</summary>
     /// <remarks>
     /// <para>Purpose: Orders, Reports, Command, Build and Forces work. Orders is off while observing, as the reference's is, and Build and Forces are off then too, because they list only this seat's own hexes and units.</para>
     /// <para>When to use: When drawing the rail and handling a click.</para>
-    /// <para>Expected outcome: True for Reports and Command, and for Orders, Build and Forces unless observing. False for Players.</para>
+    /// <para>Expected outcome: True for Reports and Command, and for Orders, Build and Forces unless observing. False for Players unless the match is between computers.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tab">The tab.</param>
     /// <param name="observing">Whether no human plays.</param>
-    public static bool IsEnabled(ConsoleTab tab, bool observing = false) => tab is ConsoleTab.Reports or ConsoleTab.Command || (tab is ConsoleTab.Orders or ConsoleTab.Build or ConsoleTab.Forces && !observing);
+    /// <param name="players">Whether the match is between computers, which turns Players on.</param>
+    public static bool IsEnabled(ConsoleTab tab, bool observing = false, bool players = false) => tab is ConsoleTab.Reports or ConsoleTab.Command || (tab == ConsoleTab.Players && players) || (tab is ConsoleTab.Orders or ConsoleTab.Build or ConsoleTab.Forces && !observing);
 
     /// <summary>Tells the console whether a human plays.</summary>
     /// <remarks>
@@ -91,7 +101,7 @@ public sealed record ConsoleState
     /// <param name="tab">The tab clicked.</param>
     public ConsoleState Click(ConsoleTab tab)
     {
-        if (!IsEnabled(tab, IsObserving))
+        if (!IsEnabled(tab, IsObserving, HasPlayers))
         {
             return this;
         }

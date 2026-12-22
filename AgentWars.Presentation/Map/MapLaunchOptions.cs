@@ -219,6 +219,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public BattleLaunchOptions Battles { get; init; } = new();
 
+    /// <summary>The options that join a match on another computer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds <c>join=</c> and <c>player=</c>, which <see cref="NetworkLaunchOptions"/> reads.</para>
+    /// <para>When to use: By the client when it starts.</para>
+    /// <para>Expected outcome: No join unless the options asked for one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public NetworkLaunchOptions Network { get; init; } = new();
+
     /// <summary>The turn that a recording opens on.</summary>
     /// <remarks>
     /// <para>Purpose: <c>recording-turn=</c> names a recorded turn. One that the recording lacks is reported when the file is open, and the last turn is used.</para>
@@ -253,7 +262,7 @@ public sealed record MapLaunchOptions
     /// <para>Expected outcome: True when a proof option was given and neither a match nor a recording was asked for.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool OpensMapProof => ProofRequested && Match is null && Recording is null && Load is null;
+    public bool OpensMapProof => ProofRequested && Match is null && Recording is null && Load is null && Network.Join is null && !Network.Host;
 
     /// <summary>The effects that <c>effects-off=</c> switched off.</summary>
     /// <remarks>
@@ -286,7 +295,9 @@ public sealed record MapLaunchOptions
         var options = new MapLaunchOptions();
         ImmutableArray<string>.Builder problems = ImmutableArray.CreateBuilder<string>();
         HashSet<string> given = [];
-        (options, List<string> list) = BattleLaunchOptions.Take(options, arguments, problems);
+        (NetworkLaunchOptions network, List<string> remaining) = NetworkLaunchOptions.Take(arguments, problems);
+        options = options with { Network = network };
+        (options, List<string> list) = BattleLaunchOptions.Take(options, remaining, problems);
         bool hasRecording = list.Any(argument => argument.StartsWith("recording=", StringComparison.OrdinalIgnoreCase) || argument.StartsWith("load=", StringComparison.OrdinalIgnoreCase));
         foreach (string argument in list)
         {

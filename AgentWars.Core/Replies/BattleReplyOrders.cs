@@ -534,7 +534,7 @@ internal static class BattleReplyOrders
         public ReplyOutcome Outcome(List<string> reasons, int stored) =>
             new(OrderSet.Empty, _reply.Strategy, _reply.Propaganda, [.. reasons], [.. _held], [], [], stored)
             {
-                BattleOrders = new BeatOrders([.. _validMoves], [.. _validRanged], [.. _validStrikes], [.. _validDrops], [.. _validFerries], [.. _validEmbarks], _reply.ExitBattle),
+                BattleOrders = new BeatOrders([.. _validMoves], [.. _validRanged], [.. _validStrikes], [.. _validDrops], [.. _validFerries], [.. _validEmbarks], _reply.ExitBattle && !BattleExitRule.MustStay(_view.Context.State, _view.Battle, _view.Own)),
             };
 
         /// <summary>Names a unit for a reason, from the ID text of a row.</summary>

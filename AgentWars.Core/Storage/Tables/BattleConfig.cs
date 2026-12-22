@@ -45,6 +45,15 @@ internal sealed class BattleConfig : IConfigGroup
     /// </remarks>
     private const string HumanKey = "human_battles";
 
+    /// <summary>The key of the beat limit of a battle between two humans.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the stored limit.</para>
+    /// <para>When to use: By <see cref="Write"/> and <see cref="Read"/>.</para>
+    /// <para>Expected outcome: A frozen key. A file without it reads as the default limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string HumanBeatKey = "human_beat_limit";
+
     /// <summary>The key of the battle.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's key.</para>
@@ -107,6 +116,7 @@ internal sealed class BattleConfig : IConfigGroup
         yield return new(AiOnlyKey, AiOnlyBattleModes.ToStored(settings.AiOnly));
         yield return new(BeatLimitKey, AiOnlyBeatLimit.ToStored(settings.BeatLimit));
         yield return new(HumanKey, HumanText(settings.WithHumans));
+        yield return new(HumanBeatKey, HumanBeatLimits.ToStored(settings.HumanBeatLimit));
         yield return new(FoughtKey, StoredJson.Write(state.FoughtThisTurn.Select(StoredText.Of).ToArray()));
         yield return new(CountKey, ConfigValues.Text(state.BattlesThisTurn));
         yield return new(PreviousKey, StoredJson.Write(state.PreviousHexes.Select(pair => new[] { StoredText.Of(pair.Key), StoredText.Of(pair.Value) }).ToArray()));
@@ -134,7 +144,10 @@ internal sealed class BattleConfig : IConfigGroup
         var settings = new BattleSettings(
             AiOnlyBattleModes.FromStored(values.GetValueOrDefault(AiOnlyKey)),
             AiOnlyBeatLimit.FromStored(values.GetValueOrDefault(BeatLimitKey)),
-            ParseHuman(values.GetValueOrDefault(HumanKey)));
+            ParseHuman(values.GetValueOrDefault(HumanKey)))
+        {
+            HumanBeatLimit = ParseHumanBeatLimit(values.GetValueOrDefault(HumanBeatKey)),
+        };
         return state with
         {
             Settings = state.Settings with { Battles = settings },
@@ -168,6 +181,26 @@ internal sealed class BattleConfig : IConfigGroup
         HumanBattles.Every => "every",
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, "Not a human battle option."),
     };
+
+    /// <summary>Reads the stored limit of a battle between two humans.</summary>
+    /// <remarks>
+    /// <para>Purpose: A missing key is the default of 50, which <see cref="AiOnlyBeatLimit.FromStored"/> would read as no limit.</para>
+    /// <para>When to use: By <see cref="Read"/>.</para>
+    /// <para>Expected outcome: The limit, or null for no limit.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a text that is not an offered limit.</para>
+    /// </remarks>
+    /// <param name="text">The stored text, or null.</param>
+    private static int? ParseHumanBeatLimit(string? text)
+    {
+        try
+        {
+            return HumanBeatLimits.FromStored(text);
+        }
+        catch (FormatException)
+        {
+            throw new MatchStorageException($"The match file has '{text}' for '{HumanBeatKey}', which is not an offered limit.");
+        }
+    }
 
     /// <summary>Reads the stored human battle option.</summary>
     /// <remarks>

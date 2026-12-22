@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 /// <param name="Loaded">The loaded map, which owns the open elevation pack.</param>
 /// <param name="Session">The running match.</param>
-internal sealed record Started(LoadedMap Loaded, MatchSession Session, EngineGate Gate)
+internal sealed record Started(LoadedMap Loaded, IMatchSession Session, EngineGate Gate)
 {
     /// <summary>The commanders of a loaded match for the cards, or none for a new one, whose seeds come from the new-game screen.</summary>
     public System.Collections.Immutable.ImmutableArray<CommanderSeed> Seeds { get; init; }
