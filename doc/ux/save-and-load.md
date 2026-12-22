@@ -21,6 +21,21 @@ The game menu's Save game… entry, while a match is loaded ([game-menu.md](game
 
 A match is resolving while a playback or a battle runs, while the host is working, and while the viewer's own seat has pressed Ready for the open turn or beat. One function decides it for every entry that depends on it.
 
+## Load Game…
+
+Load game… is on the game menu and on the new-game bar. It is decided by `SaveLoadAvailability` too:
+
+- In a match between computers: disabled, "Leave the match first. Loading here would end this match for the other players."
+- While a turn or beat is resolving: disabled, "Load game is available again once this turn or beat finishes resolving."
+- Over a live match: enabled, "Open a saved game from a file. The match in progress is replaced."
+- Otherwise enabled, "Open a saved game from a file."
+
+Over a live match it first asks "Load a saved game?" with "The match in progress will be replaced. Save it first if you want to keep it." and the buttons "Load…" and "Cancel". Over no match or a finished match it does not ask.
+
+The Load panel lists the eight newest saved matches in the matches folder, each as "{Map} · turn {N}" with "{when} · {solo, N humans, N AI or observed}" and a Load button, and "Finished" for a finished match. With none it says "No saved matches yet." Browse… opens the system's Open dialog, at the last folder of a save or open. A file that cannot be opened shows its sentence in the panel, and the match that runs is left as it was.
+
+A file with several active human seats asks which seat the player takes, with Me or Play as AI for each. The AI plays the others. A file with one human seat or none loads at once. A load always makes a copy of the file first, and the map shows "Loaded {file name}." once the match is drawn.
+
 ## Information Displayed
 
 The system's Save dialog, titled "Save game", with one filter, "Agent Wars save" (`*.agentwars`). It starts in the folder of the last game that was saved or opened by hand, and in the documents folder when there is none or the folder is gone. The suggested name is "{Map} turn {N}.agentwars".
@@ -87,5 +102,7 @@ None.
 - `AgentWars.Presentation/Panels/SaveLoadAvailability.cs`, the decisions and tips
 - `AgentWars.Presentation/Lobby/SaveFileName.cs` and `SaveLoadMessages.cs`, the names and the toasts
 - `AgentWars.Godot/Play/SaveGameFlow.cs`, the dialog and the worker
+- `AgentWars.Godot/Play/LoadGameFlow.cs`, `SoloLoadFlow.cs` and `AgentWars.Godot/Chrome/LoadGamePanel.cs`, the load
+- `AgentWars.Core/Storage/SavedMatchFiles.cs`, the list
 - `AgentWars.Godot/Play/MatchFileMenu.cs`, the signals of the match
 - `AgentWars.Host/Replay/MatchFileAccess.cs`, the copy

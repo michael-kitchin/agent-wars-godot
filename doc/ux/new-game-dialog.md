@@ -56,7 +56,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - Start asks `LocalMatch` to start the match with the chosen seats and a fresh seed, and shows the loading screen. See [modes-and-transitions.md](modes-and-transitions.md).
 - Enter and Escape do nothing on the screen itself. A focused control still answers its own keys.
 - **Start reuses the loaded map,** or the load that still runs, so a map is read once. The preview owns the loaded map and its elevation pack until Start takes them, and the start owns them after that. The preview's scene is freed first, and the terrain's images, which a scene spends, are made again from the kept surface. The preview is also freed whenever the screen hides, so two terrains are never held.
-- **Back** at the left of the bar returns to the [title screen](title-screen.md), and the choices stay. **Settings** at the right opens the same dialog as the title's. **Load game…** is shown disabled, with the tip "Load game… is not available in this version."
+- **Back** at the left of the bar returns to the [title screen](title-screen.md), and the choices stay. **Settings** at the right opens the same dialog as the title's. **Load game…** opens the [Load panel](save-and-load.md), and its tip follows the rules of the game menu's entry. The bar is hidden while the screen lies over a match, so the question over a live match comes from the game menu.
 - The map list is read on a worker thread, because it can hold 24 zips.
 - "Watch a recording…" opens the system's file dialog, and then the chosen recording of the Electron game ([replay-panel.md](replay-panel.md)). A refused file gives one sentence on the loading screen, with Back. The screen's choices are kept either way.
 

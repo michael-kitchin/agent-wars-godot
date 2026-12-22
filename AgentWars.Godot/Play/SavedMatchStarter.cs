@@ -17,15 +17,25 @@ namespace AgentWars.Godot.Play;
 /// <summary>What a load of a saved match needs from the client.</summary>
 /// <remarks>
 /// <para>Purpose: Groups the launch options, the models' shelf and the key that the client remembers, so the background load takes one value.</para>
-/// <para>When to use: Made by the client for <c>load=</c>.</para>
+/// <para>When to use: Made by the client for <c>load=</c> and for a load from the Load game flow.</para>
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Packs">The folder of the map packs.</param>
-/// <param name="Options">The launch options, with <see cref="MapLaunchOptions.Load"/> set.</param>
+/// <param name="Options">The launch options, for the map load, the matches folder and the full-detail choice.</param>
 /// <param name="Models">The shelf of the models, or null for none.</param>
 /// <param name="Key">The key that the client remembers, or null for none.</param>
-internal sealed record SavedMatchPlan(string Packs, MapLaunchOptions Options, ModelShelf? Models, ApiKey? Key);
+internal sealed record SavedMatchPlan(string Packs, MapLaunchOptions Options, ModelShelf? Models, ApiKey? Key)
+{
+    /// <summary>Gets the file to load.</summary>
+    public required string File { get; init; }
+
+    /// <summary>Gets the human seats to hand to the AI.</summary>
+    public ImmutableArray<int> ToAi { get; init; } = [];
+
+    /// <summary>Gets the AI seats to give back to a person.</summary>
+    public ImmutableArray<int> ToHuman { get; init; } = [];
+}
 
 /// <summary>Loads a saved match for the client in the background.</summary>
 /// <remarks>
@@ -49,7 +59,7 @@ internal static class SavedMatchStarter
     /// <param name="token">Cancels the load.</param>
     internal static async Task<Started> RunAsync(SavedMatchPlan plan, EngineGate gate, Action<string> step, CancellationToken token)
     {
-        string file = plan.Options.Load ?? throw new ArgumentException("The options name no saved match.", nameof(plan));
+        string file = plan.File;
         step("Reading the saved game");
         MatchFileHeader header = MatchFileInspector.Inspect(file);
         GameLog.Info("Loading a saved match on {0} at turn {1}", header.MapId, header.TurnNumber);
@@ -58,8 +68,8 @@ internal static class SavedMatchStarter
         {
             step("Opening the saved game");
             string matches = SavedMatch.FolderOf(plan.Options.Matches);
-            ImmutableArray<SeatId> toAi = [.. plan.Options.AiSeats.Select(number => new SeatId(number))];
-            ImmutableArray<SeatId> toHuman = [.. plan.Options.HumanSeats.Select(number => new SeatId(number))];
+            ImmutableArray<SeatId> toAi = [.. plan.ToAi.Select(number => new SeatId(number))];
+            ImmutableArray<SeatId> toHuman = [.. plan.ToHuman.Select(number => new SeatId(number))];
             var request = new MatchLoadRequest(file, matches, toAi, toHuman, id => string.Equals(id, loaded.Map.Profile.Id, StringComparison.Ordinal) ? loaded.Map : throw new KeyNotFoundException())
             {
                 Autosaves = new AutosaveFolder(matches),

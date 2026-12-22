@@ -109,6 +109,9 @@ public sealed partial class GameClient : Node
     /// <summary>Whether a launch option could not be carried out.</summary>
     private bool _failed;
 
+    /// <summary>Starts a load of a saved match.</summary>
+    private SoloLoadFlow _soloLoad = null!;
+
     /// <summary>Tells whether the first view of the match is drawn.</summary>
     /// <remarks>
     /// <para>Purpose: A screenshot waits for it.</para>
@@ -200,6 +203,8 @@ public sealed partial class GameClient : Node
         _settingsDialog.ReliefChosen += relief => _settings.Save(relief);
         root.AddChild(_settingsDialog);
         _questions = new StartQuestions(root, BeginStart);
+        _soloLoad = new SoloLoadFlow(new SoloLoadParts { Lobby = _lobby, Loading = _loading, Start = _start, Gate = _gate, Settings = _settings, Commanders = _commanders, Options = () => _options, Packs = () => _packs, Maps = () => _maps, Facts = LoadFacts, FreeMatch = FreeMatch });
+        root.AddChild(_soloLoad.Flow);
         _settingsDialog.Show(_settings.Relief);
         _join = new JoinFlow { Name = "JoinFlow", Join = joinScreen, Lobby = networkLobby, Loading = _loading, Preview = _preview, Recent = new RecentGames(ProjectSettings.GlobalizePath("user://")), Settings = _settings, Gate = _gate, Commanders = _commanders, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, Maps = () => _maps };
         _join.MatchReady += started => ShowMatch(started, true);
@@ -354,15 +359,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: The loading screen shows until <see cref="FinishStart"/> runs. The remembered last game does not change.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void BeginLoad()
-    {
-        _lobby.Visible = false;
-        _loading.Visible = true;
-        _loading.Begin("the saved game");
-        var plan = new SavedMatchPlan(_packs, _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, _commanders.List.Shelf, _commanders.Keys.Remembered);
-        EngineGate gate = _gate;
-        _start.Begin("Reading the saved game", (token, step) => SavedMatchStarter.RunAsync(plan, gate, step, token));
-    }
+    private void BeginLoad() => _soloLoad.Begin(_options.Load!, new LoadHandover(_options.AiSeats, _options.HumanSeats, null));
 
     /// <summary>Reports a launch option that cannot be carried out.</summary>
     /// <remarks>
@@ -422,6 +419,7 @@ public sealed partial class GameClient : Node
         }
 
         _lobby.SetOverMatch(false);
+        _soloLoad.Reset();
         PreviewTake? take = _preview.Take(summary.Id);
         _chosen = model;
         _lobby.Visible = false;
@@ -503,13 +501,13 @@ public sealed partial class GameClient : Node
         if (start.IsFaulted)
         {
             // The load's own sentences name no path, and neither does the log.
-            _loading.Fail(MatchLaunch.FailureSentence(start, _options.Load is not null));
+            _loading.Fail(MatchLaunch.FailureSentence(start, _soloLoad.IsLoading));
             _failed = true;
             return;
         }
 
         Started started = start.Result;
-        if (_chosen is not null && _options.Match is null)
+        if (_chosen is not null && _options.Match is null && !_soloLoad.IsLoading)
         {
             _commanders.Started(_chosen, _lobby);
         }
@@ -529,7 +527,7 @@ public sealed partial class GameClient : Node
     private void ShowMatch(Started started, bool joined)
     {
         _joined = joined;
-        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session) });
+        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session), FileLinks = joined ? null : _soloLoad.Links() });
         _match = played;
         _netResult.Attach(played, started.Session);
         AddChild(played);
@@ -546,6 +544,29 @@ public sealed partial class GameClient : Node
 
         _loading.Visible = false;
     }
+
+    /// <summary>Frees the match that runs, if any.</summary>
+    /// <remarks>
+    /// <para>Purpose: A saved match replaces it, and two matches' maps are never held together.</para>
+    /// <para>When to use: When a load starts.</para>
+    /// <para>Expected outcome: The match and the screen's over-match state are gone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void FreeMatch()
+    {
+        _match?.Free();
+        _match = null;
+        _lobby.SetOverMatch(false);
+    }
+
+    /// <summary>Gives the facts of the match under the new-game screen, for the question of a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Load game flow asks "Load a saved game?" only over a match that runs.</para>
+    /// <para>When to use: When Load game… is chosen.</para>
+    /// <para>Expected outcome: A record that names the match, whether it ended, and whether the screen lies over it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private SaveLoadInput LoadFacts() => new(_match is not null, _match is { IsRunning: false }, false, _lobby.Visible && _lobby.OverMatch, _joined ? AgentWars.Presentation.Players.LeaveKind.Guest : AgentWars.Presentation.Players.LeaveKind.Solo, false);
 
     /// <summary>Ends the match and returns to the new-game screen.</summary>
     /// <remarks>

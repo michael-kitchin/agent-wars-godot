@@ -85,6 +85,15 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     public event Action? NewGameRequested;
 
+    /// <summary>Gets the links to the client's file flows, or null when the match has none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Load game… and the "Loaded" toast.</para>
+    /// <para>When to use: Set by the client.</para>
+    /// <para>Expected outcome: Without it, Load game… does nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchFileLinks? FileLinks { get; init; }
+
     /// <summary>Raised once, when the last view of a finished match has been shown.</summary>
     /// <remarks>
     /// <para>Purpose: The client opens the new-game screen over the finished match with this result.</para>
@@ -334,7 +343,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.AddChild(_charts);
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
         Func<bool> worldBusy = () => _battles?.Active == true || _runner?.Busy == true || _waiting?.Holds == true;
-        var files = new MatchFileMenu(_chrome, _session, Settings, new MatchFileSources(worldBusy, () => _chrome.ReadyDriver.State, () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => NewGameIsOpen(), () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo, () => Start.Loaded.Map.Profile.DisplayName, () => _chartData.ShownTurn));
+        var files = new MatchFileMenu(_chrome, _session, Settings, new MatchFileSources(worldBusy, () => _chrome.ReadyDriver.State, () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => NewGameIsOpen(), () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo, () => Start.Loaded.Map.Profile.DisplayName, () => _chartData.ShownTurn) { Links = FileLinks });
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => ProgramExit.Quit(this), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer, Files = files, Kind = () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo });
         _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
         _chrome.AddChild(_forcesTab);

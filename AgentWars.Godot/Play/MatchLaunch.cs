@@ -52,6 +52,9 @@ internal sealed record MatchLaunchContext
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public NetworkPlay? Network { get; init; }
+
+    /// <summary>Gets the links to the client's file flows, or null.</summary>
+    public MatchFileLinks? FileLinks { get; init; }
 }
 
 /// <summary>Makes the match screen of a started match, and checks the options that start one by themselves.</summary>
@@ -90,6 +93,7 @@ internal static class MatchLaunch
             RememberCommanders = (last, key) => context.Commanders.Remember(last, key, context.Lobby),
             Tips = context.Tips,
             Network = context.Network,
+            FileLinks = context.FileLinks,
             NewGameIsOpen = () => context.Lobby.Visible && context.Lobby.OverMatch,
         };
         played.LeaveChosen += context.Leave;

@@ -5,6 +5,17 @@ using AgentWars.Presentation.Players;
 
 namespace AgentWars.Godot.Play;
 
+/// <summary>What the client lets the played match do with files.</summary>
+/// <remarks>
+/// <para>Purpose: Carries the one action that lies outside the match, opening the Load game flow, and the name of the file the match was loaded from.</para>
+/// <para>When to use: Made by the client for each match and handed to the played match.</para>
+/// <para>Expected outcome: A plain record.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Load">Opens Load game….</param>
+/// <param name="LoadedName">The name of the file that the match was loaded from, or null for a match that was not loaded.</param>
+internal sealed record MatchFileLinks(Action Load, string? LoadedName);
+
 /// <summary>What the file entries of the game menu read from the played match.</summary>
 /// <remarks>
 /// <para>Purpose: Names the signals once, so Save game, Load game and the replay all decide from the same facts.</para>
@@ -19,7 +30,11 @@ namespace AgentWars.Godot.Play;
 /// <param name="Kind">Whether the match is solo, or this player is a guest or the host of other players.</param>
 /// <param name="MapName">The name of the map.</param>
 /// <param name="Turn">The turn that is shown.</param>
-internal sealed record MatchFileSources(Func<bool> Busy, Func<ReadyState?> Ready, Func<bool> MatchOver, Func<bool> NewGameOpen, Func<LeaveKind> Kind, Func<string> MapName, Func<int> Turn);
+internal sealed record MatchFileSources(Func<bool> Busy, Func<ReadyState?> Ready, Func<bool> MatchOver, Func<bool> NewGameOpen, Func<LeaveKind> Kind, Func<string> MapName, Func<int> Turn)
+{
+    /// <summary>Gets the links to the client, or null when the match has none.</summary>
+    public MatchFileLinks? Links { get; init; }
+}
 
 /// <summary>Decides and runs the game menu's file entries for a played match.</summary>
 /// <remarks>
@@ -39,6 +54,9 @@ internal sealed class MatchFileMenu
     /// <summary>Opens the Save dialog, which the chrome owns and frees.</summary>
     private readonly Action _openSaving;
 
+    /// <summary>Opens Load game…, or null when the client gave no link.</summary>
+    private readonly Action? _load;
+
     /// <summary>Sets the menu's file entries up.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the Save flow and keeps the signals.</para>
@@ -57,6 +75,11 @@ internal sealed class MatchFileMenu
         var saving = new SaveGameFlow(settings, () => _session.Files, () => SaveFileName.Suggest(sources.MapName(), sources.Turn(), null), chrome.Toast);
         chrome.AddChild(saving);
         _openSaving = saving.Open;
+        _load = sources.Links?.Load;
+        if (sources.Links?.LoadedName is { } loaded)
+        {
+            chrome.Toast(SaveLoadMessages.Loaded(loaded));
+        }
     }
 
     /// <summary>Says whether a turn or beat is resolving, which holds Save game and Load game.</summary>
@@ -76,6 +99,21 @@ internal sealed class MatchFileMenu
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SaveLoadInput SaveLoad() => new(true, _sources.MatchOver(), Resolving(), _sources.NewGameOpen(), _sources.Kind(), false);
+
+    /// <summary>Opens Load game….</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs Load game… of the game menu.</para>
+    /// <para>When to use: When the menu entry is chosen.</para>
+    /// <para>Expected outcome: The client's flow opens when the rules allow a load.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Load()
+    {
+        if (SaveLoadAvailability.Load(SaveLoad()).Enabled)
+        {
+            _load?.Invoke();
+        }
+    }
 
     /// <summary>Opens the Save dialog.</summary>
     /// <remarks>

@@ -9,6 +9,21 @@ namespace AgentWars.Presentation.Lobby;
 /// </remarks>
 public static class SaveLoadMessages
 {
+    /// <summary>The heading of the question over a live match.</summary>
+    public const string LoadQuestionHeading = "Load a saved game?";
+
+    /// <summary>The body of the question over a live match.</summary>
+    public const string LoadQuestionBody = "The match in progress will be replaced. Save it first if you want to keep it.";
+
+    /// <summary>The confirming button of the question.</summary>
+    public const string LoadQuestionConfirm = "Load…";
+
+    /// <summary>The heading of the Load panel.</summary>
+    public const string PanelHeading = "Load game";
+
+    /// <summary>The sentence when the list of saved matches cannot be read.</summary>
+    public const string ListFailed = "The saved matches could not be listed.";
+
     /// <summary>The sentence after a save failed.</summary>
     public const string SaveFailed = "The game could not be saved.";
 

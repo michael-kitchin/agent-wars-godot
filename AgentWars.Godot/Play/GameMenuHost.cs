@@ -117,6 +117,9 @@ internal sealed partial class GameMenuHost : Node
                 case GameMenuAction.SaveGame:
                     Files?.Save();
                     break;
+                case GameMenuAction.LoadGame:
+                    Files?.Load();
+                    break;
                 case GameMenuAction.LeaveMatch:
                     Ask(LeaveMatchText.Leave(Kind()), _leave);
                     break;
