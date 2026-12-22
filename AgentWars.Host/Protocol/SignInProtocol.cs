@@ -14,7 +14,7 @@ public static class SignInProtocol
     /// <summary>The number of this protocol.</summary>
     /// <remarks>
     /// <para>Purpose: Lets two programs of the same game version still refuse each other when the messages differ.</para>
-    /// <para>When to use: Raise it when a message changes shape, a message is added or a goodbye reason is added. It rose to two for the goodbye reason that says an error on the host ended the match, and for the messages that ask the host for the steps of a replay and answer them.</para>
+    /// <para>When to use: Raise it when a message changes shape, a message is added or a goodbye reason is added. It rose to two for the goodbye reason that says an error on the host ended the match, for the messages that ask the host for the steps of a replay and answer them, and for the messages that ask the host for the beats of a tactical battle and answer them.</para>
     /// <para>Expected outcome: Two.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

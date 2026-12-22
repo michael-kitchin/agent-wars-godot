@@ -281,7 +281,7 @@ internal sealed partial class BeatReplay : Node
         }
         else
         {
-            _first = ReadOf(_source.Beats.Length - 1);
+            _first = ReadOfAsync(_source.Beats.Length - 1);
             _stage = Stage.Reading;
         }
     }
@@ -373,7 +373,7 @@ internal sealed partial class BeatReplay : Node
     }
 
     /// <summary>Starts the read of a step, or faults when it cannot be asked for.</summary>
-    private Task<BeatFrame> ReadOf(int index) => _source!.ReadAsync(index);
+    private Task<BeatFrame> ReadOfAsync(int index) => _source!.ReadAsync(index);
 
     /// <summary>Takes the frame of a finished read.</summary>
     private void PollRead()
@@ -411,7 +411,7 @@ internal sealed partial class BeatReplay : Node
         }
 
         _readStep = wanted;
-        _read = ReadOf(wanted);
+        _read = ReadOfAsync(wanted);
     }
 
     /// <summary>Does what a change of the sequence asks.</summary>
