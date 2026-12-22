@@ -36,6 +36,9 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <summary>The order input of the battle on screen, made when a shown view makes the client a party.</summary>
     private BattleOrderInput? _orders;
 
+    /// <summary>The past beat that the replay of the beats shows, and whether it plays back, or null for the live beat.</summary>
+    private (BattleView View, bool Playing)? _past;
+
     /// <summary>The order input of the battle on screen, or null for an observer's battle.</summary>
     /// <remarks>
     /// <para>Purpose: The human battle reads the drafts and locks the input.</para>
@@ -115,6 +118,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <param name="map">The battle scene.</param>
     public void Leave(BattleMap map)
     {
+        _past = null;
         StopFollowing();
         ReleaseOrders();
         parts.World.SetCovered(false);
@@ -153,6 +157,40 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
     }
 
+    /// <summary>Shows a past beat in the header and hides the drafts of the live beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's replay puts the recorded beat in the battle's place, so the header's beat, phase and force bar follow it. The drafts belong to the live beat, so they are kept and not drawn.</para>
+    /// <para>When to use: Each time the replay of the beats draws a beat, after the scene shows it.</para>
+    /// <para>Expected outcome: The header reads the past beat from the next frame on, with "Tactical resolution" while it plays back. The order input keeps its view and drafts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The past beat.</param>
+    /// <param name="playing">Whether the beat that led to it plays back.</param>
+    public void ShowPast(BattleView view, bool playing)
+    {
+        _past = (view, playing);
+        if (_orders is not null)
+        {
+            _orders.Hidden = true;
+        }
+    }
+
+    /// <summary>Gives the header and the drafts back to the live beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaving the replay of the beats shows the present again.</para>
+    /// <para>When to use: When the replay is left, before the live view is drawn again.</para>
+    /// <para>Expected outcome: The header follows the live view, and the drafts are drawn again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ShowLive()
+    {
+        _past = null;
+        if (_orders is not null)
+        {
+            _orders.Hidden = false;
+        }
+    }
+
     /// <summary>Releases the order input of the battle that closes.</summary>
     /// <remarks>
     /// <para>Purpose: The theater goes back to the world and every event of the battle is released.</para>
@@ -173,7 +211,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
     /// <summary>Shows the facts of the battle in the header, and locks the orders when the battle takes none.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the title, the status, the force bar, Exit Battle and the order input in step with the battle. It redraws only when the words or numbers change, and reads the parties from the view each time, because a seat can change hands.</para>
+    /// <para>Purpose: Keeps the title, the status, the force bar, Exit Battle and the order input in step with the battle. It redraws only when the words or numbers change, and reads the parties from the view each time, because a seat can change hands. While the replay of the beats shows a past beat, the header reads that beat, as the reference's does.</para>
     /// <para>When to use: Each frame while a battle is on screen.</para>
     /// <para>Expected outcome: The header follows the view, and Exit Battle shows and enables as the stage allows. The reference disables Exit after a party's Ready until the next beat or a refusal.</para>
     /// <para>Exceptions: None.</para>
@@ -191,8 +229,9 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         bool party = BattleParty.Of(view, world.Viewer, world.Observing);
         bool watching = BattleViewer.Watches(world.Observing, world.Viewer, view);
-        var moment = new BattleMoment(stage == BattleStage.Playing, view.Beat, watching);
-        BattleHeaderInput input = BattleHeaderFacts.Of(parts.Map, strategic, view, moment, party ? world.Viewer : null);
+        BattleView shown = _past?.View ?? view;
+        var moment = new BattleMoment(_past?.Playing ?? stage == BattleStage.Playing, shown.Beat, watching);
+        BattleHeaderInput input = BattleHeaderFacts.Of(parts.Map, strategic, shown, moment, party ? world.Viewer : null);
         BattleHeaderModel model = BattleHeaderModel.Create(input);
         if (model != _shown)
         {

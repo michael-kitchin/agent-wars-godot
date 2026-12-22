@@ -90,6 +90,15 @@ internal sealed record BattleHostParts
     /// </remarks>
     public required Action PartyBattleClosed { get; init; }
 
+    /// <summary>Gets the test of whether the replay of a battle's beats is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: While it is true the battle waits: no update is applied, no automatic Ready is pressed, and Ready and Exit Battle are disabled.</para>
+    /// <para>When to use: By <see cref="BattleHost"/> each frame.</para>
+    /// <para>Expected outcome: False when no beat replay runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<bool> ReplayOn { get; init; }
+
     /// <summary>Gives the relief that applies now.</summary>
     public ReliefExaggeration Relief => Options.ReliefGiven ? MapLoader.ParseRelief(Options.Relief) : Settings.Relief;
 

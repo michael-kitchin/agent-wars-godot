@@ -18,6 +18,15 @@ public static class SaveLoadMessages
     /// <summary>The confirming button of the question.</summary>
     public const string LoadQuestionConfirm = "Load…";
 
+    /// <summary>The heading of the question that the host of a match between computers is asked.</summary>
+    public const string HostedLoadHeading = "Load a saved game?";
+
+    /// <summary>The body of the question that the host of a match between computers is asked.</summary>
+    public const string HostedLoadBody = "This match ends for everyone and is saved. The players who joined are sent back and can join the saved match's lobby once you open it to players.";
+
+    /// <summary>The confirming button of the host's question.</summary>
+    public const string HostedLoadConfirm = "Load";
+
     /// <summary>The heading of the Load panel.</summary>
     public const string PanelHeading = "Load game";
 

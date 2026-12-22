@@ -306,7 +306,7 @@ public sealed class HostSession : IClientSink
             _pause.Opened(empty);
         }
         _seatless = new SeatlessRelease(client => _claims.SeatOf(client) is not null, () => _roster.Clients, options.Time, () => _queue.TryPostNow(new FeedWake()));
-        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { StandIns = standIns, Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Replays = new ReplayRequests(store, match.Map, _claims, _observers, _queue.PostAsync), Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause) { Messages = new MessageRequests(match, _keeper) }, Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
+        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { StandIns = standIns, Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Replays = new ReplayRequests(store, match, _claims, _observers, _queue.PostAsync), Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause) { Messages = new MessageRequests(match, _keeper) }, Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
     }
 
     /// <summary>Hands a client's transport to the session.</summary>

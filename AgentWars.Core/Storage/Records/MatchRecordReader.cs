@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
@@ -118,6 +119,33 @@ public sealed class MatchRecordReader : IDisposable
         }
 
         return [.. turns];
+    }
+
+    /// <summary>Lists the step keys that hold a frame of one battle, in beat order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The beats that a replay of a battle can step through, which are the ones with a state to show.</para>
+    /// <para>When to use: When a beat replay opens, and for each beat it shows.</para>
+    /// <para>Expected outcome: Each key once, with the lowest beat first. Frames of another battle and of strategic steps are left out. A beat that left no frame of its own is missing from the list.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a step key that does not read.</para>
+    /// </remarks>
+    /// <param name="battle">The battle.</param>
+    public ImmutableArray<StepKey> BattleSteps(BattleId battle)
+    {
+        GameLog.Trace("Listing the frames of a battle");
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "SELECT DISTINCT step_key FROM match_records WHERE kind = 'frame'";
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<StepKey> keys = [];
+        while (reader.Read())
+        {
+            StepKey key = StepKey.TryParse(reader.GetString(0)) ?? throw new MatchStorageException("A record in the match file has a step key that does not read.");
+            if (key.Battle is { } found && found == battle)
+            {
+                keys.Add(key);
+            }
+        }
+
+        return [.. keys.OrderBy(key => key.Beat)];
     }
 
     /// <summary>Lists the events of a step.</summary>

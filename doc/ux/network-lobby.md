@@ -90,7 +90,7 @@ The lobby starts closed. **Open to players…** opens a dialog for the port (478
 - The dialog repeats the warning of a door with no password, the firewall and router note, and, while the door is open, each address with a Copy button. A busy port is a sentence, a port that the system refuses is another ("This computer does not let the host listen on port N. Choose another port."), and every other failure to open or close the door says "The door could not be opened. The log has the details." or "The door could not be closed. The log has the details." A listener that breaks shows "The door to other computers closed because the listener failed. Open it again to let players in." in the lobby's notice and in the dialog. A request from the lobby to open or close the door that fails is refused in the footer with "The door could not be changed. The host's log has the details."
 - The password field never shows its letters, and the password goes to the listener and nowhere else.
 - While the door is open the button reads "Stop letting players in". It says first that nobody can join or come back until the door is opened again, and players who are connected stay.
-- The launch option `network=this-computer` makes the door listen on this computer only, and the dialog says so.
+- The door listens on every network. The dialog has no choice of its own for that: only the launch option `network=this-computer` makes the door listen on this computer only, and the dialog then says so. A lobby that the game menu's Load game… opens keeps the same limit.
 
 ### Load Saved Match
 
@@ -105,6 +105,7 @@ The button under the seat table opens the system's file dialog. The file's heade
 - Only one seat can be Me.
 - A file that cannot be opened, a finished match and a map that is not installed show their sentence in the dialog, with no path and only Cancel.
 - **Open lobby** closes the lobby that is open, so people who joined read that the host left and join again. It opens a new hosted game for the saved match, with the host player at the seat that was chosen. Saved AI seats that name a model are given the host's first key.
+- The same seat dialog opens from the game menu's Load game… during a hosted match. After it, the host is asked once, and the match then ends for everyone. The new lobby's door starts shut, so guests join again once the host presses Open to players.
 - The launch options `host=on` with `load=` skip the dialog. A finished match then shows the dialog's sentence, "This match is finished, so it cannot be played on.", on the loading screen.
 - The loading screen shows while the map is read. When this lobby, or a new one, cannot open, that screen says why in one sentence, and Back returns to the title screen.
 

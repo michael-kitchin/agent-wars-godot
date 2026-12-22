@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Storage;
@@ -24,6 +25,9 @@ internal sealed partial class HostedLobbyOpener : Node
 {
     /// <summary>Picks a saved match for the lobby, and asks who sits where.</summary>
     private HostLoadFlow? _loadFlow;
+
+    /// <summary>The saved match that waits for the ended match to let go of its file, and the seats to hand over.</summary>
+    private (string File, LoadHandover Handover)? _afterClosings;
 
     /// <summary>The start of the lobby and its controls, which the flow polls.</summary>
     public required HostedLobbyStage Stage { get; init; }
@@ -217,6 +221,60 @@ internal sealed partial class HostedLobbyOpener : Node
         ShowLoading();
         Stage.FullDetail = Options().FullDetail;
         Stage.BeginLoaded(Packs(), Maps(), Options().Matches, Commanders, file, handover);
+    }
+
+    /// <summary>Opens the lobby of a saved match in place of the hosted match that has just been freed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host player's Load game… during a hosted match ends that match for everyone, then opens the saved match in a new lobby, as Load saved match does in the lobby. The old match's file and listener close on worker threads, so the new match waits for them.</para>
+    /// <para>When to use: After the client freed the running match, from <see cref="SoloLoadFlow"/>.</para>
+    /// <para>Expected outcome: The loading screen shows, and the lobby of the saved match opens once the old match has closed. A failure shows on the loading screen, and the old match's file keeps its open turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="file">The saved match.</param>
+    /// <param name="handover">The seats to hand over.</param>
+    public void ReplaceMatchWithSaved(string file, LoadHandover handover)
+    {
+        if (Stage.IsStarting)
+        {
+            GameLog.Info("A saved match was not opened because a hosted lobby was already starting");
+            return;
+        }
+
+        Prepare();
+        ShowLoading();
+        _afterClosings = (file, handover);
+    }
+
+    /// <summary>Starts the saved match once the ended match has let go of its file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reading the saved match before the old one closed could find its file in use.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: Nothing while a match still closes. A wait that Cancel on the loading screen ended opens nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (_afterClosings is not { } waiting)
+        {
+            return;
+        }
+
+        if (!Loading.Visible)
+        {
+            // Cancel on the loading screen left the flow, which hides the screen, while the ended match still closed.
+            GameLog.Info("The load of a saved match was cancelled before the ended match had closed");
+            _afterClosings = null;
+            return;
+        }
+
+        if (MatchSession.Closings.Count > 0)
+        {
+            return;
+        }
+
+        _afterClosings = null;
+        ReplaceWithSaved(waiting.File, waiting.Handover);
     }
 
     /// <summary>Gives what a hosted match needs from this computer.</summary>

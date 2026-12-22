@@ -27,16 +27,17 @@ The game menu's entry, while a match is loaded ([game-menu.md](game-menu.md)):
 
 The game menu's entry, and Load game… on the new-game bar ([new-game-dialog.md](new-game-dialog.md)):
 
-- In a match between computers: disabled, "Leave the match first. Loading here would end this match for the other players."
+- For a guest of a match between computers: disabled, "Only the player who hosts this match can load a saved match."
 - While a turn or beat is resolving: disabled, "Load game is available again once this turn or beat finishes resolving."
-- Over a live match: enabled, "Open a saved game from a file. The match in progress is replaced."
+- For the host player of a match between computers, that has not ended: enabled, "Open a saved game from a file. This match ends for everyone and the saved match opens in a new lobby." Once it has ended the tip is the plain one below.
+- Over a live match in solo play: enabled, "Open a saved game from a file. The match in progress is replaced."
 - Otherwise enabled, "Open a saved game from a file."
 
 The title screen's Load game is always shown, and its Continue only while the matches folder holds an unfinished match that this computer can open ([title-screen.md](title-screen.md)).
 
 ### When a Match Is Resolving
 
-A match is resolving while a playback runs, while a battle opens, plays a beat or shows its result, while the host is working, and, until the match has ended, while the viewer's own seat has pressed Ready for the open turn or beat. A battle whose beat is being planned on screen does not count, so Save game… and Load game… work while a player gives a battle's orders, as in the reference. While replay is on, nothing counts as resolving. One function decides it for Save game…, Load game… and the replay ([replay-panel.md](replay-panel.md)), and the replay also stays off while a battle is open.
+A match is resolving while a playback runs, while a battle opens, plays a beat or shows its result, while the host is working, and, until the match has ended, while the viewer's own seat has pressed Ready for the open turn or beat. A battle whose beat is being planned on screen does not count, so Save game… and Load game… work while a player gives a battle's orders, as in the reference. While replay is on, nothing counts as resolving. One function decides it for Save game…, Load game… and the replay ([replay-panel.md](replay-panel.md)), and the replay of the world map's turns also stays off while a battle is open that this client does not show. Inside a battle on screen, the replay steps through its beats.
 
 ## Information Displayed
 
@@ -100,7 +101,18 @@ While a battle's beat is planned on screen, Save game… and Load game… work a
 
 Only the host player saves. A guest's entry is disabled with the sentence above, and no request to save reaches the host from a guest.
 
-Load game… loads in solo play only. In a match between computers it is disabled, and a saved match is opened for several people from the [multiplayer lobby](network-lobby.md).
+The host player's Load game… works in a match between computers, with or without guests:
+
+- **The panel** opens at once, with no question first. A finished saved match is refused there with "This match is finished, so it cannot be played on.".
+- **The seat dialog** is the lobby's (Me, Open human seat, Play as AI), and it opens for the chosen file also when only one human seat is active.
+- **The question** follows while the match has not ended: "Load a saved game?", "This match ends for everyone and is saved. The players who joined are sent back and can join the saved match's lobby once you open it to players." with Load and Cancel.
+- **Cancel** on the panel, the seat dialog or the question leaves the match running.
+- **Load** saves the running match and ends it for everyone, with the host-left goodbye. The loading screen shows until the old match has closed its file, and the saved match's lobby then opens as the [multiplayer lobby](network-lobby.md) opens one. Its door starts shut, so guests join again once the host opens it, on every network unless the launch option `network=this-computer` was given.
+- **Cancel or Back on the loading screen** then returns to the title screen and opens no lobby. The old match has already ended.
+
+A guest's entry is disabled with the sentence above.
+
+A failure after the question, such as a pack that cannot be read or a file that went away, shows on the loading screen with the old match already ended. The old match's file keeps its open turn, so Continue can reopen it.
 
 ## Related Documents
 
@@ -124,7 +136,8 @@ Load game… loads in solo play only. In a match between computers it is disable
 ### Adapted for the Port
 
 - **Resolving is the client's own state.** The reference disables Save while its Ready request is in flight. The port's host resolves a turn on its own, so the entry waits for a playback or battle, the host's work, or the player's own Ready.
-- **A guest's sentences are new,** and so is the sentence of Load game… in a match between computers. The reference has no network play.
+- **A guest's sentences are new,** and so are the host's tip and question of Load game… in a match between computers. The reference has no network play.
+- **The seat dialog says "Open lobby" and warns that it closes a lobby** when it opens from the game menu of a hosted match, where it opens a new one. The wording is the lobby's own.
 - **The save folder is remembered by this computer.** It is a setting of the client and never part of a match file.
 
 ## Open Questions
@@ -137,6 +150,8 @@ None.
 - `AgentWars.Presentation/Lobby/SaveFileName.cs`, `SaveLoadMessages.cs`, `SavedMatchRows.cs` and `LoadHandoverModel.cs`, the names, the toasts, the rows and the seat choices
 - `AgentWars.Godot/Play/SaveGameFlow.cs`, the dialog and the worker
 - `AgentWars.Godot/Play/LoadGameFlow.cs`, `SoloLoadFlow.cs`, `AgentWars.Godot/Chrome/LoadGamePanel.cs` and `LoadSavedDialog.cs`, the load
+- `AgentWars.Godot/Play/HostedLobbyOpener.cs` (`ReplaceMatchWithSaved`), the load of the host player of a match between computers
+- `AgentWars.Presentation/Lobby/SoloLoadSeats.cs` and `AgentWars.Presentation/Diagnostics/LoadSeatsException.cs`, the client's check of `ai-seats=` and `human-seats=` before a load
 - `AgentWars.Core/Storage/SavedMatchFiles.cs`, the list
 - `AgentWars.Godot/Play/TitleContinue.cs`, Continue
 - `AgentWars.Godot/Play/MatchFileMenu.cs`, the signals of the match

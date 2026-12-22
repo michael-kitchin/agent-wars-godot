@@ -32,6 +32,9 @@ internal sealed partial class LoadGameFlow : Node
     /// <summary>The question over a live match.</summary>
     private readonly ConfirmDialog _question = new();
 
+    /// <summary>The question that the host of a match between computers is asked, after the seat dialog.</summary>
+    private readonly ConfirmDialog _hostedQuestion = new();
+
     /// <summary>The system's Open dialog.</summary>
     private readonly FileDialog _browse = new()
     {
@@ -69,6 +72,12 @@ internal sealed partial class LoadGameFlow : Node
     /// <summary>The header of the file that waits for a seat choice.</summary>
     private MatchFileHeader? _header;
 
+    /// <summary>Whether the seat dialog was opened for the host of a match between computers.</summary>
+    private bool _hosted;
+
+    /// <summary>The seats that the host chose, which wait for the answer to the question.</summary>
+    private LoadHandover? _hostedHandover;
+
     /// <summary>Whether the file came from the panel, so that a problem shows there.</summary>
     private bool _viaPanel;
 
@@ -99,6 +108,7 @@ internal sealed partial class LoadGameFlow : Node
         AddChild(_panel);
         AddChild(_seats);
         AddChild(_question);
+        AddChild(_hostedQuestion);
         AddChild(_browse);
         _browse.AddFilter("*.agentwars, *.sqlite", "Agent Wars save");
         _browse.AddFilter("*", "Any file");
@@ -112,11 +122,12 @@ internal sealed partial class LoadGameFlow : Node
             }
         };
         _question.Confirmed += ShowPanel;
-        _seats.Confirmed += choices =>
+        _seats.Confirmed += SeatsConfirmed;
+        _hostedQuestion.Confirmed += () =>
         {
-            if (_header is { } header)
+            if (_hostedHandover is { } handover)
             {
-                LoadChosen?.Invoke(_file, LoadHandoverModel.SoloResolve(header, choices));
+                LoadChosen?.Invoke(_file, handover);
             }
         };
     }
@@ -252,19 +263,59 @@ internal sealed partial class LoadGameFlow : Node
             return;
         }
 
+        if (_facts().Hosted && header.IsFinished)
+        {
+            Problem(AgentWars.Host.Lobby.LobbyRefusedException.FinishedMatch);
+            return;
+        }
+
         RememberFolder();
         _panel.Close();
+        _header = header;
+        _hosted = _facts().Hosted;
+        if (_hosted)
+        {
+            ImmutableArray<LoadDialogRow> hostedRows = LoadHandoverModel.Rows(header);
+            ImmutableArray<bool> was = [.. hostedRows.Select(row => header.Seats.First(seat => seat.Id.Number == row.Seat).Kind == SeatKind.Human)];
+            _seats.ShowRows(LoadHandoverModel.Subtitle(header, _maps().First(map => string.Equals(map.Id, header.MapId, StringComparison.Ordinal)).DisplayName), hostedRows, was);
+            return;
+        }
+
         if (!LoadHandoverModel.NeedsSoloChoice(header))
         {
             LoadChosen?.Invoke(_file, new LoadHandover([], [], null));
             return;
         }
 
-        _header = header;
         string name = _maps().First(map => string.Equals(map.Id, header.MapId, StringComparison.Ordinal)).DisplayName;
         ImmutableArray<LoadDialogRow> rows = LoadHandoverModel.SoloRows(header);
         ImmutableArray<bool> wasHuman = [.. rows.Select(row => header.Seats.First(seat => seat.Id.Number == row.Seat).Kind == SeatKind.Human)];
         _seats.ShowSolo(LoadHandoverModel.Subtitle(header, name), rows, wasHuman);
+    }
+
+    /// <summary>Takes the seat dialog's answer: a solo load goes on, and a host's load is asked about first while its match runs.</summary>
+    private void SeatsConfirmed(ImmutableArray<LoadSeatChoice> choices)
+    {
+        if (_header is not { } header)
+        {
+            return;
+        }
+
+        if (!_hosted)
+        {
+            LoadChosen?.Invoke(_file, LoadHandoverModel.SoloResolve(header, choices));
+            return;
+        }
+
+        LoadHandover handover = LoadHandoverModel.Resolve(header, choices);
+        if (!SaveLoadAvailability.AsksHostedQuestion(_facts()))
+        {
+            LoadChosen?.Invoke(_file, handover);
+            return;
+        }
+
+        _hostedHandover = handover;
+        _hostedQuestion.Ask(SaveLoadMessages.HostedLoadHeading, SaveLoadMessages.HostedLoadBody, SaveLoadMessages.HostedLoadConfirm);
     }
 
     /// <summary>Shows a problem in the panel, or raises it when there is no panel.</summary>
