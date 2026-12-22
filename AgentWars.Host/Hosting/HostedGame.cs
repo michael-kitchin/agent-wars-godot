@@ -438,7 +438,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
                 _room = null;
             }
 
-            _route.Route(new ClosedSink(reason));
+            _route.Route(new ClosedSink(reason));
             _door.Dispose();
             _gate.Refusals.Flush();
         }

@@ -54,9 +54,10 @@ public static class PackReader
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
-            GameLog.Error(exception, "Pack {0} could not be read", name);
             // The message of a file error holds the full path, so only the inner exception keeps it.
             string reason = exception is JsonException or InvalidDataException ? exception.Message : "The file is missing or cannot be opened.";
+            // One line with no stack: a damaged pack is a start problem that the host program and the client each report in one sentence.
+            GameLog.Error("Pack {0} could not be read ({1}). {2}", name, exception.GetType().Name, reason);
             throw new InvalidDataException($"{name}: the pack could not be read. {reason}", exception);
         }
     }
@@ -80,7 +81,7 @@ public static class PackReader
         }
         catch (JsonException exception)
         {
-            GameLog.Error(exception, "Pack {0} could not be read", label);
+            GameLog.Error("Pack {0} could not be read ({1}). {2}", label, exception.GetType().Name, exception.Message);
             throw new InvalidDataException($"{label}: the pack could not be read. {exception.Message}", exception);
         }
     }

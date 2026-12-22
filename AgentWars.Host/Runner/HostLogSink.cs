@@ -6,7 +6,7 @@ namespace AgentWars.Host.Runner;
 /// <remarks>
 /// <para>Purpose: Gives every line the time of day and hides the home folder, as the client's log does, and writes the same text to the console and to the file.</para>
 /// <para>When to use: Set by <see cref="HostDiagnostics"/>.</para>
-/// <para>Expected outcome: One stamped, redacted line for each call. A file that stops working is left out with one line on the console only, and the console goes on. It never calls <see cref="GameLog"/>, because that would call it again.</para>
+/// <para>Expected outcome: One stamped, redacted line for each call. A file that stops working is left out with one line on the console only, and the console goes on. A file that the program closed on purpose, with a late line still on its way from another thread, gives no such line. It never calls <see cref="GameLog"/>, because that would call it again.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="console">Where the console part goes.</param>
@@ -31,7 +31,7 @@ public sealed class HostLogSink(ILogSink console, HostLogFile? file, string? hom
     {
         string text = LogLines.Stamp(DateTimeOffset.Now, LogLines.Redact(line, home, ignoreCase));
         console.Write(level, text);
-        if (file is not null && !file.TryWrite(text) && Interlocked.Exchange(ref _noticed, 1) == 0)
+        if (file is not null && !file.TryWrite(text) && !file.WasClosed && Interlocked.Exchange(ref _noticed, 1) == 0)
         {
             console.Write(LogLevel.Info, LogLines.Stamp(DateTimeOffset.Now, "The log file could not be written, so the log goes to the console only"));
         }

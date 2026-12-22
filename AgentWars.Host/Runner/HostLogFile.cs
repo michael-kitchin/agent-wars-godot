@@ -22,6 +22,9 @@ public sealed class HostLogFile : IDisposable
     /// <summary>The writer, or null once the file is off.</summary>
     private StreamWriter? _writer;
 
+    /// <summary>Whether <see cref="Dispose"/> closed the file on purpose, which is not a failure.</summary>
+    private bool _closed;
+
     /// <summary>Wraps an open writer.</summary>
     /// <param name="path">The file's path.</param>
     /// <param name="writer">The writer.</param>
@@ -33,6 +36,23 @@ public sealed class HostLogFile : IDisposable
 
     /// <summary>The file's path.</summary>
     public string Path { get; }
+
+    /// <summary>Whether the file was closed on purpose, so a later line that finds it off is no failure.</summary>
+    public bool WasClosed
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _closed;
+            }
+        }
+    }
+
+    /// <summary>Wraps a writer that the caller opened, for a test that needs a file that fails.</summary>
+    /// <param name="path">The file's path.</param>
+    /// <param name="writer">The writer.</param>
+    internal static HostLogFile Wrap(string path, StreamWriter writer) => new(path, writer);
 
     /// <summary>Makes the folder, cleans out the old files and opens the new one.</summary>
     /// <remarks>
@@ -88,8 +108,7 @@ public sealed class HostLogFile : IDisposable
             }
             catch (Exception exception) when (exception is IOException or ObjectDisposedException or UnauthorizedAccessException)
             {
-                _writer.Dispose();
-                _writer = null;
+                CloseWriter();
                 return false;
             }
         }
@@ -100,7 +119,30 @@ public sealed class HostLogFile : IDisposable
     {
         lock (_lock)
         {
+            _closed = true;
+            CloseWriter();
+        }
+    }
+
+    /// <summary>Disposes the writer and forgets it, under the lock.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file on a full disk fails again when its writer flushes on dispose, and that failure must not reach the line's caller or the end of the program.</para>
+    /// <para>When to use: After a failed write, and in <see cref="Dispose"/>.</para>
+    /// <para>Expected outcome: The writer is null, whether or not its dispose failed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void CloseWriter()
+    {
+        try
+        {
             _writer?.Dispose();
+        }
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException or UnauthorizedAccessException)
+        {
+            // The file is already given up, and the sink says so on the console.
+        }
+        finally
+        {
             _writer = null;
         }
     }

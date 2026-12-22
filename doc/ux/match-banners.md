@@ -44,18 +44,19 @@ A joined player's connection can end for good in nine ways, and each one is word
 | The host removed the player, or released the seat | The host removed you from the match. |
 | The player joined from another computer | You joined from another computer. |
 | The dedicated host stopped | The host has stopped. |
-| An error on the host ended the match | An error on the host ended the match. The host's log has the details. |
+| An error on the host ended the match | An error on the host ended the match. |
 | The host let a client with no seat go | No seat was open for you. |
 | Every attempt to come back failed | The connection to the host could not be restored. |
 | The connection closed with no goodbye | The connection to the host was lost. |
 
-Each has a sentence, and **Leave match**. Only the one that gave up also offers **Try again**, in the dialog, because the host keeps the seat until it removes the player. The dialog also has **Open log folder**.
+Each has a sentence, and **Leave match**. After an error on the host the sentence is "The host's log has the details. Leave to go back to the title screen." Only the one that gave up also offers **Try again**, in the dialog, because the host keeps the seat until it removes the player. The dialog also has **Open log folder**.
 
 **After the result.** A match that has reached its result shows no ended banner and no dialog: the result screen follows. A guest at that screen whose connection ends for good reads the cause in the strip below the result (`ResultEndText`), in one sentence that names the cause with the title above and says what to do:
 
 - A seat that is no longer kept (removed, released, or no seat) says so and offers joining again for another seat from Join multiplayer.
 - Retries that ran out point to Recent games.
 - A host that left, stopped or closed the game points to Leave in the game menu.
+- An error on the host reads "An error on the host ended the match. The host's log has the details. Leave from the game menu to go back to the title screen."
 
 The result stays readable, and the panel shows its solo setup with the sentence, so a new solo match can start.
 
