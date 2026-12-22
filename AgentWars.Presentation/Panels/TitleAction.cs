@@ -9,6 +9,9 @@ namespace AgentWars.Presentation.Panels;
 /// </remarks>
 public enum TitleAction
 {
+    /// <summary>Opens the newest unfinished saved match.</summary>
+    Continue,
+
     /// <summary>Opens the new-game screen.</summary>
     NewGame,
 
@@ -17,6 +20,9 @@ public enum TitleAction
 
     /// <summary>Opens the join screen, to join a game that another computer hosts.</summary>
     JoinMultiplayer,
+
+    /// <summary>Opens the list of saved matches.</summary>
+    LoadGame,
 
     /// <summary>Opens a recording of the Electron game.</summary>
     WatchRecording,

@@ -173,7 +173,7 @@ public sealed partial class GameClient : Node
                 _recordings.Open(path, RecordingSetupNow());
             }
         };
-        _title = new TitleScreen { Name = "Title", Entries = TitleModel.EntriesFor(true, true) };
+        _title = new TitleScreen { Name = "Title", Entries = TitleModel.EntriesFor(null, true, true, DateTimeOffset.Now) };
         _overMatch = new NewGameOverMatch(_lobby, _lobbyRoot, () => _chosen);
         _lobby.CloseRequested += () => _overMatch.Close();
         _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
@@ -397,7 +397,7 @@ public sealed partial class GameClient : Node
             return;
         }
 
-        _questions.Ask(model, _match is { IsRunning: true });
+        _questions.Ask(model);
     }
 
     /// <summary>Stops the old match, if any, and starts loading the chosen one.</summary>

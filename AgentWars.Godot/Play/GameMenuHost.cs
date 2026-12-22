@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>Joins the game menu to what a match can do.</summary>
 /// <remarks>
-/// <para>Purpose: New game opens the new-game screen over the match, which goes on until a start replaces it. Leave match ends the match and leads to the new-game screen, and Quit closes the program. While a match runs, those two ask first, because a match cannot be opened again in this version. A match that is over leaves without a question.</para>
+/// <para>Purpose: New game opens the new-game screen over the match, which goes on until a start replaces it. Leave match ends the match and leads to the new-game screen, and Quit closes the program. In solo play they ask nothing, because the match is saved and loads again. In a match between computers they ask first, because others are involved.</para>
 /// <para>When to use: Once for a played match.</para>
 /// <para>Expected outcome: The menu works under the top bar's button.</para>
 /// <para>Exceptions: None.</para>
@@ -118,9 +118,9 @@ internal sealed partial class GameMenuHost : Node
         };
     }
 
-    /// <summary>Asks first while the match runs, and acts at once when it is over.</summary>
+    /// <summary>Asks first in a match between computers, and acts at once otherwise.</summary>
     /// <remarks>
-    /// <para>Purpose: Electron asks nothing, because its matches can be loaded again. These cannot.</para>
+    /// <para>Purpose: Electron asks nothing, because its matches can be loaded again, and so can these. Only a match with other players asks.</para>
     /// <para>When to use: By the menu's choices.</para>
     /// <para>Expected outcome: The dialog opens, or the action runs.</para>
     /// <para>Exceptions: None.</para>
@@ -129,7 +129,7 @@ internal sealed partial class GameMenuHost : Node
     /// <param name="act">What to do on confirm.</param>
     private void Ask(ConfirmText text, Action act)
     {
-        if (!_runs())
+        if (!_runs() || !LeaveMatchText.Asks(Kind()))
         {
             act();
             return;

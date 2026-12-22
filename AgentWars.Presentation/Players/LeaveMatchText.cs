@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Players;
 /// <remarks>
 /// <para>Purpose: Leaving means different things for a solo player, a guest and a host with guests.</para>
 /// <para>When to use: When the game menu's Leave match or Quit is chosen while a match runs.</para>
-/// <para>Expected outcome: A <see cref="ConfirmText"/>. Solo keeps today's words.</para>
+/// <para>Expected outcome: A <see cref="ConfirmText"/> for a guest or a host. Solo play asks nothing (see <see cref="Asks"/>).</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class LeaveMatchText
@@ -14,9 +14,6 @@ public static class LeaveMatchText
 
     /// <summary>The heading of the quit question.</summary>
     public const string QuitHeading = "Quit Agent Wars?";
-
-    /// <summary>Today's sentence for a solo match.</summary>
-    public const string SoloBody = "The match ends and cannot be opened again in this version.";
 
     /// <summary>Words Leave match.</summary>
     /// <remarks>
@@ -42,6 +39,16 @@ public static class LeaveMatchText
     {
         LeaveKind.Guest => "Your seat is kept for you, so you can come back to it from Recent games while the match runs. Until then the host's options decide what your side does.",
         LeaveKind.HostWithGuests => "The match ends for everyone, and the players who joined are sent back. It is saved, and the host can load it again later.",
-        _ => SoloBody,
+        _ => string.Empty,
     };
+
+    /// <summary>Says whether leaving or quitting asks a question first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Solo play asks none, because the match is saved and loads again. A match between computers asks, because others are involved.</para>
+    /// <para>When to use: Before <see cref="Leave"/> or <see cref="Quit"/> would be shown.</para>
+    /// <para>Expected outcome: False for <see cref="LeaveKind.Solo"/>, true for the others.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">Whether the match is solo, or the player is a guest or the host.</param>
+    public static bool Asks(LeaveKind kind) => kind != LeaveKind.Solo;
 }

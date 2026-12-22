@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Panels;
 
 /// <summary>What the title screen says.</summary>
 /// <remarks>
-/// <para>Purpose: The tagline, the name, the buttons and the version line of the title screen. Continue, Load, Host and Join are not shown, because nothing is behind them yet.</para>
+/// <para>Purpose: The tagline, the name, the buttons and the version line of the title screen. Continue appears only when an unfinished saved match exists, and Host and Join only where the screen offers them.</para>
 /// <para>When to use: When the screen is made.</para>
 /// <para>Expected outcome: Fixed words, and a version line that is honest about a build with no version.</para>
 /// <para>Exceptions: None.</para>
@@ -25,23 +25,32 @@ public static class TitleModel
     public static ImmutableArray<TitleEntry> Entries { get; } =
     [
         new(TitleAction.NewGame, "New game", "Solo, against AI commanders"),
+        new(TitleAction.LoadGame, "Load game", string.Empty),
         new(TitleAction.WatchRecording, "Watch a recording", "Electron recordings"),
         new(TitleAction.Settings, "Settings", string.Empty),
         new(TitleAction.Quit, "Quit", string.Empty),
     ];
 
-    /// <summary>The buttons, with the multiplayer ones where the screen offers them.</summary>
+    /// <summary>The buttons, with Continue and the multiplayer ones where the screen offers them.</summary>
     /// <remarks>
-    /// <para>Purpose: Host multiplayer and Join multiplayer sit after New game, as in the mockup, and appear only when the screen can lead somewhere.</para>
-    /// <para>When to use: When the screen is made.</para>
-    /// <para>Expected outcome: The same four buttons as <see cref="Entries"/> when neither is offered.</para>
+    /// <para>Purpose: Continue sits above New game, and Host multiplayer and Join multiplayer after it, as in the mockup. Each appears only when the screen can lead somewhere.</para>
+    /// <para>When to use: When the screen is made, and again when the newest unfinished match is known.</para>
+    /// <para>Expected outcome: The same buttons as <see cref="Entries"/> when none is offered. The caption of Continue is the map, the turn and when the match was saved.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="resume">The match that Continue opens, or null for no Continue button.</param>
     /// <param name="host">Whether Host multiplayer is offered.</param>
     /// <param name="join">Whether Join multiplayer is offered.</param>
-    public static ImmutableArray<TitleEntry> EntriesFor(bool host, bool join)
+    /// <param name="now">The time that the caption's "ago" counts from.</param>
+    public static ImmutableArray<TitleEntry> EntriesFor(ContinueEntry? resume, bool host, bool join, DateTimeOffset now)
     {
         ImmutableArray<TitleEntry>.Builder entries = ImmutableArray.CreateBuilder<TitleEntry>();
+        if (resume is not null)
+        {
+            string caption = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{resume.MapName} · Turn {resume.Turn} · saved {Network.RecentGameRows.Ago(now - resume.SavedAt)}");
+            entries.Add(new TitleEntry(TitleAction.Continue, "Continue", caption));
+        }
+
         entries.Add(Entries[0]);
         if (host)
         {

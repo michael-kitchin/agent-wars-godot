@@ -66,15 +66,15 @@ public sealed class GameMenuAndReadoutTipsTests
         Assert.Equal([GameMenuAction.Playback, GameMenuAction.Charts, GameMenuAction.OfferBattles], items.Where(item => item.IsCheckbox).Select(item => item.Action));
     }
 
-    /// <summary>Only New game, Leave match and Quit can be used for now.</summary>
+    /// <summary>Without the facts of a match, Save, Load and Playback stay disabled.</summary>
     /// <remarks>
-    /// <para>Purpose: The others are disabled and say so in their tips.</para>
+    /// <para>Purpose: A menu that was not given the facts disables the entries that need them, and says so in their tips.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: The disabled entries read that they are not available in this version.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void OnlyWhatIsBuiltCanBeUsed()
+    public void WhatTheMenuDoesNotKnowStaysDisabled()
     {
         ImmutableArray<GameMenuItem> items = GameMenuModel.Create(new GameMenuState(false));
         Assert.Equal([GameMenuAction.NewGame, GameMenuAction.LeaveMatch, GameMenuAction.Quit], items.Where(item => item.IsEnabled).Select(item => item.Action));
