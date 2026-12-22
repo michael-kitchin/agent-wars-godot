@@ -213,7 +213,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
     /// <remarks>
     /// <para>Purpose: Proves the replay is not a broadcast and leaves the match state alone.</para>
     /// <para>When to use: Run it after a change to the replay requests.</para>
-    /// <para>Expected outcome: The other client holds one replay message, its own, and no new view, and the match state is the same object.</para>
+    /// <para>Expected outcome: The other client holds only the answers to its own requests, and no new view, and the match state is the same object.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -229,6 +229,9 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await asker.WaitForAsync<ObserverViewUpdate>(_ => true);
         // The AI seats plan after the observers arrive, and each new readiness goes out as a view, so the count starts once both are ready.
         await other.WaitForAsync<ObserverViewUpdate>(update => update.Seats.All(seat => seat.Phase == SeatPhase.Ready));
+        // The answer to a request of its own comes after every view that the session had sent this client, so the count starts with none on the way.
+        await other.SendAsync(new ReplayTurnsRequest(8));
+        await other.WaitForAsync<ReplayTurnsUpdate>(update => update.Request == 8);
         MatchState before = harness.Match.State;
         int viewsBefore = other.Received.Count(message => message is ObserverViewUpdate);
 
@@ -238,7 +241,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await other.SendAsync(new ReplayTurnsRequest(9));
         await other.WaitForAsync<ReplayTurnsUpdate>(update => update.Request == 9);
 
-        Assert.Single(other.Received.OfType<ReplayTurnsUpdate>());
+        Assert.Equal([8, 9], other.Received.OfType<ReplayTurnsUpdate>().Select(update => update.Request));
         Assert.Equal(viewsBefore, other.Received.Count(message => message is ObserverViewUpdate));
         Assert.Same(before, harness.Match.State);
     }
