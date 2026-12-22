@@ -1,6 +1,6 @@
-using AgentWars.Presentation.Diagnostics;
+using AgentWars.Core.Logging;
 
-namespace AgentWars.Presentation.Tests.Diagnostics;
+namespace AgentWars.Core.Tests.Logging;
 
 /// <summary>Checks the time stamp and the home folder redaction of the client's log lines.</summary>
 /// <remarks>

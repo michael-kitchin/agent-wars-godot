@@ -50,6 +50,15 @@ public sealed class ResultEndTextTests
         Assert.Contains("title screen", text, StringComparison.Ordinal);
     }
 
+    /// <summary>An error on the host reads its sentence, names the log and gives the way out.</summary>
+    [Fact]
+    public void AnErrorOnTheHostNamesTheLogAndTheWayOut()
+    {
+        string text = ResultEndText.Of(ConnectionEndCause.HostFailed);
+
+        Assert.Equal("An error on the host ended the match. The host's log has the details. Leave from the game menu to go back to the title screen.", text);
+    }
+
     /// <summary>No cause waits for the next lobby, and the result then offers the solo setup with the sentence.</summary>
     [Fact]
     public void NoCauseWaitsAndTheSetupShowsWithTheSentence()

@@ -203,7 +203,7 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                 sinks.Waiting?.Take(update!);
                 break;
             case GoodbyeArrived goodbye:
-                _goodbye = RemoteTexts.For(goodbye.Reason);
+                _goodbye = RemoteTexts.ForStopped(goodbye.Reason);
                 _goodbyeReason = goodbye.Reason;
                 sinks.Waiting?.Take(goodbye);
                 break;

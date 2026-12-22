@@ -87,7 +87,7 @@ The host answers every request, and a refusal shows as a sentence in the footer.
 
 The lobby starts closed. **Open to players…** opens a dialog for the port (47800 to start with) and a password, and only its button starts the listener.
 
-- The dialog repeats the warning of a door with no password, the firewall and router note, and, while the door is open, each address with a Copy button. A busy port is a sentence.
+- The dialog repeats the warning of a door with no password, the firewall and router note, and, while the door is open, each address with a Copy button. A busy port is a sentence, a port that the system refuses is another ("This computer does not let the host listen on port N. Choose another port."), and every other failure to open or close the door says "The door could not be opened. The log has the details." or "The door could not be closed. The log has the details." A listener that breaks shows "The door to other computers closed because the listener failed. Open it again to let players in." in the lobby's notice and in the dialog. A request from the lobby to open or close the door that fails is refused in the footer with "The door could not be changed. The host's log has the details."
 - The password field never shows its letters, and the password goes to the listener and nowhere else.
 - While the door is open the button reads "Stop letting players in". It says first that nobody can join or come back until the door is opened again, and players who are connected stay.
 - The launch option `network=this-computer` makes the door listen on this computer only, and the dialog says so.
@@ -144,6 +144,8 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 
 ### Missing or Different
 
+- **Two sentences for a fault on the host.** After a fault in the lobby's own handling, everybody in the lobby reads "Something went wrong on the host, and the last change may not have been made. The host's log has the details." in the lobby's notice. When the match cannot be built, they read "The match could not be started. Nothing was changed. The host's log has the details." The reference has no network play and shows no sentence for a fault on the host, which it only writes to its `debug.log`, and a guest cannot read the host's log, so the sentence says where it is.
+- **The door's failures are worded.** The reference has no network play and no door. A failure that is not a busy port, a refused port or a broken listener says that the log has the details, because nothing else on screen says what went wrong.
 - **No ping on a seat row.** The host measures the round trip during a match, and the Players tab shows it.
 - **No chat lines for people who join.** The seat table shows who sits where.
 - **A stand-in commander row,** which the board was drawn without.

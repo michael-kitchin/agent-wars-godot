@@ -1,7 +1,7 @@
 using AgentWars.Core.Logging;
 using AgentWars.Host.Runner;
 
-GameLog.Configure(LogLevel.Info, new ConsoleLogSink());
+HostDiagnostics.Begin();
 RunnerOptions options;
 try
 {
@@ -16,7 +16,7 @@ catch (FormatException exception)
     return 2;
 }
 
-GameLog.Configure(options.LogLevel, new ConsoleLogSink());
+using HostLogFile? logFile = HostDiagnostics.Start(options);
 using var cancellation = new CancellationTokenSource();
 var finished = new TaskCompletionSource();
 
@@ -36,26 +36,9 @@ try
     await MatchRunner.RunAsync(options, cancellation.Token).ConfigureAwait(false);
     return 0;
 }
-catch (LoadRefusedException exception)
-{
-    GameLog.Info("The match cannot be loaded: {0}", exception.Message);
-    GameLog.Info("{0}", RunnerOptions.UsageText);
-    return 2;
-}
-catch (JoinRefusedException exception)
-{
-    GameLog.Error("{0}", exception.Message);
-    return 1;
-}
-catch (OperationCanceledException exception)
-{
-    GameLog.Error(exception, "The match was cancelled");
-    return 1;
-}
 catch (Exception exception)
 {
-    GameLog.Error(exception, "The match failed");
-    return 1;
+    return ProgramExit.Report(exception);
 }
 finally
 {

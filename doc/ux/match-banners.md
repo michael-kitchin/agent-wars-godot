@@ -35,7 +35,7 @@ In a match that this computer hosts or has joined. In solo play nothing is built
 
 ## Connection Ends
 
-A joined player's connection can end for good in eight ways, and each one is worded by `ConnectionEndText`, in the banner and in the dialog that opens at once:
+A joined player's connection can end for good in nine ways, and each one is worded by `ConnectionEndText`, in the banner and in the dialog that opens at once:
 
 | Cause | Title |
 |---|---|
@@ -44,17 +44,19 @@ A joined player's connection can end for good in eight ways, and each one is wor
 | The host removed the player, or released the seat | The host removed you from the match. |
 | The player joined from another computer | You joined from another computer. |
 | The dedicated host stopped | The host has stopped. |
+| An error on the host ended the match | An error on the host ended the match. |
 | The host let a client with no seat go | No seat was open for you. |
 | Every attempt to come back failed | The connection to the host could not be restored. |
 | The connection closed with no goodbye | The connection to the host was lost. |
 
-Each has a sentence, and **Leave match**. Only the one that gave up also offers **Try again**, in the dialog, because the host keeps the seat until it removes the player. The dialog also has **Open log folder**.
+Each has a sentence, and **Leave match**. After an error on the host the sentence is "The host's log has the details. Leave to go back to the title screen." Only the one that gave up also offers **Try again**, in the dialog, because the host keeps the seat until it removes the player. The dialog also has **Open log folder**.
 
 **After the result.** A match that has reached its result shows no ended banner and no dialog: the result screen follows. A guest at that screen whose connection ends for good reads the cause in the strip below the result (`ResultEndText`), in one sentence that names the cause with the title above and says what to do:
 
 - A seat that is no longer kept (removed, released, or no seat) says so and offers joining again for another seat from Join multiplayer.
 - Retries that ran out point to Recent games.
 - A host that left, stopped or closed the game points to Leave in the game menu.
+- An error on the host reads "An error on the host ended the match. The host's log has the details. Leave from the game menu to go back to the title screen."
 
 The result stays readable, and the panel shows its solo setup with the sentence, so a new solo match can start.
 
@@ -89,6 +91,7 @@ This element is for them. See [multiplayer-v1.md](../multiplayer-v1.md).
 - **Banners are one line of bold title and text,** where board 07 sets the title and the sentence as one paragraph at a larger size. The strip uses the console's type.
 - **The seat chips show a mark and a tip,** not the status text under the name that board 07 draws. The reference's chip has a mark only, and the three new statuses follow it. The chips have no human or AI icon, and none says "Timed out: standing orders", as the board's do.
 - **The battle banner names the continent.** Board 07's names the hex, which would tell a seat something that fog hides (the user's decision of December 18, 2026).
+- **An error on the host has a sentence of its own.** The reference has no network play, so it has no sentence for a fault on the host. The port words it as above, and its text says that the host's log has the details, because the guest has no log of the host to open.
 - **Answer… and Try again are not on board 07.** Answer… keeps the question reachable after Decide later. Try again offers the hand retry that the connection already has.
 
 ## Open Questions

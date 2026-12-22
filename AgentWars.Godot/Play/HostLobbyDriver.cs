@@ -233,9 +233,15 @@ internal sealed class HostLobbyDriver(NetworkLobbyScreen screen, Func<HostingMat
         door.Tick();
         if (!door.IsBusy && session() is { Game: var game } && _doorShown != (game.IsOpen, game.Port))
         {
-            // The Players tab can shut the door during a match, and the lobby opens again after it.
+            // The Players tab can shut the door during a match, and the lobby opens again after it. A listener that broke says so in the lobby's notice and in the dialog.
+            string? broke = _doorShown.Open && !game.IsOpen ? game.DoorProblem : null;
             _doorShown = (game.IsOpen, game.Port);
-            door.Show(game.IsOpen, game.Port);
+            if (broke is not null)
+            {
+                screen.ShowNotice(broke);
+            }
+
+            door.Show(game.IsOpen, game.Port, broke);
         }
     }
 

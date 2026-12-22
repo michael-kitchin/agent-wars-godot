@@ -1,4 +1,4 @@
-namespace AgentWars.Presentation.Diagnostics;
+namespace AgentWars.Core.Logging;
 
 /// <summary>Reads the build's version from its informational version text.</summary>
 /// <remarks>

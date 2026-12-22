@@ -38,6 +38,9 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
     /// <summary>The start that passed its checks, or null.</summary>
     private LobbyStart? _start;
 
+    /// <summary>The faults of this lobby's loop so far. It outlives each run of the loop, so a fault that comes back each time cannot fill the log with stacks: the first five are logged whole, and the rest by their type.</summary>
+    private int _faults;
+
     /// <summary>The players of the run.</summary>
     public PlayerRegister Players => register;
 
@@ -108,7 +111,7 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
     /// <para>Purpose: Reads one event at a time, so that every change is one step.</para>
     /// <para>When to use: Once for each lobby.</para>
     /// <para>Expected outcome: The checked start. The clients stay attached.</para>
-    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the token is cancelled.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the token is cancelled. Any other exception from the handling of an event is logged and rethrown, and the hosted game resumes the lobby with a new run.</para>
     /// </remarks>
     /// <param name="cancellationToken">Ends the lobby.</param>
     public async Task<LobbyStart> RunAsync(CancellationToken cancellationToken)
@@ -119,13 +122,34 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
             while (_start is null)
             {
                 SessionEvent next = await _queue.ReadAsync(cancellationToken).ConfigureAwait(false);
-                await HandleAsync(next).ConfigureAwait(false);
-                seatless.Check();
-                if (next is RequestReceived done)
+                try
                 {
-                    done.Client.Handled(done);
+                    await HandleAsync(next).ConfigureAwait(false);
+                    seatless.Check();
+                }
+                finally
+                {
+                    // The room of a request is given back also when its handling threw, or each fault would shrink that client's budget for good.
+                    if (next is RequestReceived done)
+                    {
+                        done.Client.Handled(done);
+                    }
                 }
             }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            if (++_faults <= 5)
+            {
+                LoggedFaults.Error(exception, "The lobby failed");
+            }
+            else
+            {
+                GameLog.Error("The lobby failed again ({0})", exception.GetType().Name);
+                LoggedFaults.Mark(exception);
+            }
+
+            throw;
         }
         finally
         {

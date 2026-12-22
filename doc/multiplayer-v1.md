@@ -200,7 +200,7 @@ A pause begins only with a drop, never because nobody has connected yet, so solo
 Inside the encrypted connection, the host and the client exchange a greeting, a sign-in and an answer before anything else. Nothing unsigned reaches a lobby or a match.
 
 - **The password** is optional, 1 to 64 characters. Without the right one, a client sees nothing about the match and cannot claim a seat. It is never sent: the client proves that it knows a key stretched from it, and the host proves the same back. The console and the launch options read it only from the environment variable `AGENT_WARS_MATCH_PASSWORD`, because other programs can read a command line.
-- **The versions and the map** must match. A client of another version, or without the host's map, is refused with one sentence.
+- **The versions and the map** must match. A client of another version, or without the host's map, is refused with one sentence. The version has two parts, the game's and the protocol's, and the protocol is number 2 since the goodbye that says an error on the host ended the match and the replay requests were added, so a host and a client from before it refuse each other.
 - **A refusal** is always one sentence, such as "The password is wrong." The `join` program prints it alone and exits with 1.
 - **No answer.** A client that hears nothing, or whose connection is cut before the sign-in is done, reads "The host did not answer in time. Try again in a moment." Only a reply that is no sign-in marks a wrong program.
 
@@ -237,7 +237,7 @@ When a signed-in player takes a seat, the seat is kept for them, and the host gi
 ### Leaving and Lost Connections
 
 - **Leaving** counts as a drop at once, and the seat and the token are kept (**decided December 18, 2026**). When the host player leaves, the match ends for everyone, after a question that says so.
-- **Goodbyes.** When the host ends a connection on purpose, it says why first: the host left, the match is over, the player was removed, the player's newer connection replaced this one, the host stopped, or the client held no seat. A client that was told does not try to come back.
+- **Goodbyes.** When the host ends a connection on purpose, it says why first: the host left, the match is over, the player was removed, the player's newer connection replaced this one, the host stopped, an error on the host ended the match, or the client held no seat. A client that was told does not try to come back.
 - **Heartbeats.** Both sides ping every 5 seconds, and treat 20 seconds without a single received byte as a lost connection. A big view over a slow line is not mistaken for silence, and one message may take two minutes at most. Time in which a side chose not to read does not count against the other.
 - **Coming back by itself.** A client that holds a seat signs in again with its token after a lost connection, 10 attempts in all: the first at once, then after 1, 2, 4 and 8 seconds, then 15 seconds apart. After the last, the player may retry by hand. The attempts stop at once for a goodbye, a refusal, a host with another certificate and a host of another run.
 - **What survives.** Draft orders live on the player's computer and stay. A request that was on its way when the connection broke is not sent again.
@@ -297,12 +297,12 @@ Every active human seat must be taken before a player's hosted match starts. Unt
 
 ### From the Lobby to the Match and Back
 
-- **The door.** The host's lobby starts closed, and no port is open until the host player sets the port and the password and presses Open to players (**decided December 18, 2026**). Closing the door keeps the players who are connected, but nobody can join or come back until it opens again. It can open in a lobby and during a match, also with another port or password. A listener that breaks closes the door and leaves the match running.
-- **The start.** The host builds the match before it moves anyone. When that fails, everybody stays in the lobby and reads why in one sentence. The connections carry over, so nobody signs in again, and each client is told its map and seat (`matchStarting`).
+- **The door.** The host's lobby starts closed, and no port is open until the host player sets the port and the password and presses Open to players (**decided December 18, 2026**). Closing the door keeps the players who are connected, but nobody can join or come back until it opens again. It can open in a lobby and during a match, also with another port or password. A listener that breaks closes the door and leaves the match running, and the host player reads in the lobby's notice and in the door's dialog that the door closed because the listener failed. A port that is in use, or that the system refuses, is one sentence in the dialog, and any other failure to open or close the door says that the log has the details. A request from the lobby to change the door that fails tells everyone in the lobby "The door could not be changed. The host's log has the details."
+- **The start.** The host builds the match before it moves anyone. When that fails, everybody stays in the lobby and reads in one sentence that the match could not be started and that the host's log has the details, and the log holds the type and the stack of the failure and no message, because a build opens files. A fault in the lobby's own handling also leaves everybody in the lobby, with one sentence that points to the host's log, each time, and the lobby logs the first five of its faults whole and the rest by their type only. The connections carry over, so nobody signs in again, and each client is told its map and seat (`matchStarting`).
 - **The end.** A match that ends by its own rules keeps the connections. Until the next lobby opens, the host refuses every request and every new sign-in with "The match is over."
 - **New match.** The host player presses it, and the same people gather in a new lobby with the same map, seats, homes, commanders and options, and a new seed. The seats have the numbers of the lobby before the match, closed seats included. After a saved match, the saved commanders stay unless the host player chooses others.
 - **Guests who were away.** Tokens outlive the match, so a guest who left can rejoin the next lobby. Until then the seat shows as away, and the host releases it, removes the player or hands it to the AI. A guest who comes back after the next match has started goes straight into it.
-- **A cancelled or failed match** closes its clients with a goodbye: the host left, or a dedicated host stopped.
+- **A cancelled or failed match** closes its clients with a goodbye: the host left, or a dedicated host stopped, or, when an error ended the match, the goodbye that says so and that the host's log has the details (guests forget their token, because that match cannot be rejoined). A connection that signed in as the game closed, and that no stage had taken yet, is sent the same goodbye before it is closed.
 
 A dedicated host offers no New match and exits instead.
 
@@ -316,7 +316,7 @@ A dedicated host offers no New match and exits instead.
 dotnet run --project AgentWars.Host -- dedicated --settings <file.json> --matches <folder>
 ```
 
-`--load <match file>`, `--data <pack folder>` and `--log-level info` are optional. The program in the Windows download is not inside this repository, so it needs `--data` with the download's `data\generated` folder.
+`--load <match file>`, `--data <pack folder>`, `--logs <folder>` and `--log-level info` are optional. The program prints the path of its log file after its header line. The file is `host-<UTC time>-<process id>.log` in `AgentWars/logs` under the local application data folder, or in the folder of `--logs`, and the newest five stay. The program in the Windows download is not inside this repository, so it needs `--data` with the download's `data\generated` folder.
 
 ### Who Controls It
 
@@ -340,7 +340,7 @@ The file is JSON, at most 256 KiB, and [samples/dedicated-host.json](samples/ded
 The game size, the starting month, the victory rule, fog and the bonuses have no setting, so a new match has their defaults (see Plans and Ready).
 
 - **Secrets stay out of the file.** The keys come from `AGENT_WARS_OPENROUTER_KEY` (every AI seat with a model) and `AGENT_WARS_STAND_IN_KEY`, and the password from `AGENT_WARS_MATCH_PASSWORD`. A name that holds `key`, `secret`, `password` or `token` is refused, at any depth, with the environment variable to use.
-- **A bad file** is refused with the place in it, such as `seats[2].home`, and exit code 2. No message repeats a value or the file's path. A file with no human seat is refused, because nobody could start the match.
+- **A bad file** is refused with the place in it, such as `seats[2].home`, and exit code 2. No message repeats a value or the file's path. A file with no human seat is refused, because nobody could start the match. A map whose packs cannot be read is refused the same way, with the type of the failure and no path.
 - **With `--load`,** the match file fixes the map, the seed, the seats and the options, so the settings file may hold only `port`, `listen`, `turns` and `standIn`.
 
 ### Running It
@@ -348,7 +348,8 @@ The game size, the starting month, the victory rule, fog and the bonuses have no
 The program logs `Listening on port N`, waits in the lobby for the person in control to start, and keeps running when everybody leaves. Pause on disconnect decides what the match does then. A host that listens on the network with no password logs the warning about it.
 
 - **The match ends.** The program exits with 0 once the last messages are out, after at most 30 seconds (**decided December 18, 2026**). A player who was away then finds no host. A match that a fault ends exits with 1.
-- **It is stopped** with Ctrl+C, a stop signal or a closed console window. It says goodbye, finishes the match file and exits with 1, all within 4 seconds. A later `--load` plays on.
+- **A port that is in use,** or that the system refuses, is one sentence, such as "Port 47800 is already in use on this computer. Choose another port.", and the program exits with 1.
+- **It is stopped** with Ctrl+C, a stop signal or a closed console window. It says goodbye, finishes the match file and exits with 1, all within 4 seconds, and logs that the match was cancelled in one line with no stack trace. A later `--load` plays on.
 - **The match file is finished already.** The program says so and exits with 0.
 
 A match hosted from inside a player's game is different: it closes with that game, and the other players are disconnected. The match continues when the host loads its save.

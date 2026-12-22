@@ -6,7 +6,7 @@ namespace AgentWars.Host.Runner;
 
 /// <summary>The command line of the dedicated mode, with the settings file read.</summary>
 /// <remarks>
-/// <para>Purpose: <c>dedicated --settings &lt;file&gt; [--load &lt;match file&gt;] [--data &lt;folder&gt;] [--matches &lt;folder&gt;] [--log-level info]</c> runs a match with no window and no player. The file holds everything else, and the secrets come from environment variables.</para>
+/// <para>Purpose: <c>dedicated --settings &lt;file&gt; [--load &lt;match file&gt;] [--data &lt;folder&gt;] [--matches &lt;folder&gt;] [--logs &lt;folder&gt;] [--log-level info]</c> runs a match with no window and no player. The file holds everything else, and the secrets come from environment variables.</para>
 /// <para>When to use: Made by <see cref="RunnerOptions.Parse(IReadOnlyList{string})"/> when the first argument is <c>dedicated</c>.</para>
 /// <para>Expected outcome: Settings that were checked before anything is opened.</para>
 /// <para>Exceptions: None. The parsers throw <see cref="FormatException"/>.</para>
@@ -17,7 +17,7 @@ namespace AgentWars.Host.Runner;
 public sealed record DedicatedOptions(string SettingsFile, DedicatedSettings Settings, string? Password)
 {
     /// <summary>The options that the mode takes.</summary>
-    private static readonly string[] Allowed = ["--settings", "--load", "--data", "--matches", "--log-level"];
+    private static readonly string[] Allowed = ["--settings", "--load", "--data", "--matches", "--logs", "--log-level"];
 
     /// <summary>Reads the arguments after the mode, and the settings file they name.</summary>
     /// <remarks>
@@ -73,6 +73,7 @@ public sealed record DedicatedOptions(string SettingsFile, DedicatedSettings Set
             LogLevel = values.TryGetValue("--log-level", out string? level) ? RunnerOptions.ParseLevel(level) : LogLevel.Info,
             DataFolder = values.GetValueOrDefault("--data"),
             MatchesFolder = values.GetValueOrDefault("--matches"),
+            LogsFolder = values.GetValueOrDefault("--logs"),
             Load = load,
             Diplomacy = settings.Diplomacy,
             Battles = settings.Battles,

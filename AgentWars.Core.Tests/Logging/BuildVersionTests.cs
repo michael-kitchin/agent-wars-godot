@@ -1,6 +1,6 @@
-using AgentWars.Presentation.Diagnostics;
+using AgentWars.Core.Logging;
 
-namespace AgentWars.Presentation.Tests.Diagnostics;
+namespace AgentWars.Core.Tests.Logging;
 
 /// <summary>Checks how the build's version is read.</summary>
 /// <remarks>

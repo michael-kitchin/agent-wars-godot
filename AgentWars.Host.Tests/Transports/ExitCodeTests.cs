@@ -94,13 +94,22 @@ public sealed class ExitCodeTests
         Assert.Contains(process.Output, line => line.Contains("Match finished after 3 turns", StringComparison.Ordinal));
         Assert.Contains(process.Output, line => line.Contains("Match database: ", StringComparison.Ordinal));
         Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
+
+        // The log reads like the client's: a time on each line, a header, and a file in the folder that --logs names.
+        Assert.All(process.RawOutput, line => Assert.Matches(@"^\d\d:\d\d:\d\d\.\d{3} ", line));
+        string file = Assert.Single(Directory.GetFiles(process.LogsFolder!, "host-*.log"));
+        string text = File.ReadAllText(file);
+        Assert.Contains("Agent Wars ", text, StringComparison.Ordinal);
+        Assert.Contains("started ", text, StringComparison.Ordinal);
+        Assert.Contains("seat1 finished 3 turns", text, StringComparison.Ordinal);
+        Assert.DoesNotContain('\r', text);
     }
 
     /// <summary>A match folder that cannot be made ends the program with code one and plays no turn.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a storage problem at the start is reported and ends the program.</para>
     /// <para>When to use: Run it after a change to the program or the storage.</para>
-    /// <para>Expected outcome: Exit code 1, a line that names the folder, and no turn played.</para>
+    /// <para>Expected outcome: Exit code 1, a line that names the folder (with the home folder hidden), and no turn played.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -116,7 +125,9 @@ public sealed class ExitCodeTests
         int code = await process.WaitForExitAsync(limit.Token);
 
         Assert.Equal(1, code);
-        Assert.Contains(process.Output, line => line.Contains(blocker, StringComparison.Ordinal));
+        // The log hides the home folder, so the line may start the path with a tilde and always ends it as the folder's own name does.
+        string tail = Path.Combine(Path.GetFileName(folder.Path), "blocker");
+        Assert.Contains(process.Output, line => line.Contains(tail, StringComparison.Ordinal));
         Assert.DoesNotContain(process.Output, line => line.Contains("finished", StringComparison.Ordinal));
     }
 }

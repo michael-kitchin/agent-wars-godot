@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 
@@ -199,6 +200,15 @@ internal sealed class CommanderStatusBoard(CommanderNews? news, TimeProvider tim
         }
     }
 
+    /// <summary>Whether the error lines and the stop sentences also go to the program's log.</summary>
+    /// <remarks>
+    /// <para>Purpose: A console or dedicated host has no screen that reads the news, so a bad key, no credits or a time-out would pass unseen. The texts are fixed sentences that were redacted where they were made.</para>
+    /// <para>When to use: Set for a board that no screen reads. The client and its guests read the news and leave it off.</para>
+    /// <para>Expected outcome: Each error line and each stop sentence is logged once, and still posted to the news.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool LogsFailures { get; init; }
+
     /// <summary>Writes a line of the activity log.</summary>
     /// <remarks>
     /// <para>Purpose: Retries, time-outs, credits and the summary of a plan.</para>
@@ -222,6 +232,11 @@ internal sealed class CommanderStatusBoard(CommanderNews? news, TimeProvider tim
             }
         }
 
+        if (LogsFailures && isError)
+        {
+            GameLog.Info("Commander of seat {0}: {1}", seat is { } logged ? logged.Number : "none", text);
+        }
+
         news?.Post(new CommanderNewsItem(CommanderNewsKind.Line, time.GetUtcNow()) { Seat = seat, Text = text, IsError = isError });
     }
 
@@ -233,7 +248,15 @@ internal sealed class CommanderStatusBoard(CommanderNews? news, TimeProvider tim
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="sentence">The sentence.</param>
-    public void Stopped(string sentence) => news?.Post(new CommanderNewsItem(CommanderNewsKind.Stopped, time.GetUtcNow()) { Text = sentence });
+    public void Stopped(string sentence)
+    {
+        if (LogsFailures)
+        {
+            GameLog.Info("{0}", sentence);
+        }
+
+        news?.Post(new CommanderNewsItem(CommanderNewsKind.Stopped, time.GetUtcNow()) { Text = sentence });
+    }
 
     /// <summary>Copies the seats that have a status.</summary>
     /// <remarks>
