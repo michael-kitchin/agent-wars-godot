@@ -1,6 +1,7 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Godot.Battles;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Replay;
 using AgentWars.Host.Clients;
@@ -64,6 +65,9 @@ internal sealed record LiveReplayParts
 
     /// <summary>Gets what sets the result screen aside, with true, or shows it again, with false, without closing it.</summary>
     public required Action<bool> ResultAside { get; init; }
+
+    /// <summary>Gets what the battle screen lets the beat replay do, or null while no battle host exists.</summary>
+    public required Func<BeatReplayLinks?> Battle { get; init; }
 }
 
 /// <summary>The replay of a running match's past turns, over the live map.</summary>
@@ -75,15 +79,6 @@ internal sealed record LiveReplayParts
 /// </remarks>
 internal sealed partial class LiveReplay : Node
 {
-    /// <summary>The distance of the panel from the left and the bottom edge.</summary>
-    private const float Margin = 12f;
-
-    /// <summary>Whether Follow units is on, kept until the program closes.</summary>
-    private static bool _follow;
-
-    /// <summary>How far the player moved the panel from its home, kept until the program closes and not saved.</summary>
-    private static Vector2 _shift;
-
     /// <summary>How far replay has come.</summary>
     private enum Stage
     {
@@ -102,6 +97,9 @@ internal sealed partial class LiveReplay : Node
 
     /// <summary>The parts of the match.</summary>
     private readonly LiveReplayParts _parts;
+
+    /// <summary>The replay of the beats of the battle on screen.</summary>
+    private readonly BeatReplay _beats;
 
     /// <summary>The updates that wait for the leave, in the order they came.</summary>
     private readonly List<ClientUpdate> _held = [];
@@ -148,7 +146,20 @@ internal sealed partial class LiveReplay : Node
     {
         _parts = parts;
         Name = "LiveReplay";
+        _beats = new BeatReplay(new BeatReplayParts { Links = parts.Battle, Session = parts.Session, Chrome = parts.Chrome, InterfaceRoot = parts.InterfaceRoot, Release = parts.Release, MatchOver = parts.MatchOver });
     }
+
+    /// <summary>Adds the replay of the beats as a child, so that it runs each frame.</summary>
+    public override void _Ready() => AddChild(_beats);
+
+    /// <summary>Gets whether the replay of a battle's beats is on, from the moment it is asked for until it is left.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the live battle back, and checks Playback in the menu.</para>
+    /// <para>When to use: By the match screen each frame.</para>
+    /// <para>Expected outcome: True while the beat replay opens, shows or waits for a read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool BeatsOn => _beats.On;
 
     /// <summary>Gets whether replay is on, from the moment it is asked for until it is left.</summary>
     /// <remarks>
@@ -177,13 +188,17 @@ internal sealed partial class LiveReplay : Node
     /// </remarks>
     public void Toggle()
     {
-        if (On)
+        if (On || BeatsOn)
         {
             Leave();
         }
         else if (ReplayAvailability.Refusal(_parts.Facts()) is { } refusal)
         {
             _parts.Chrome.Toast(refusal);
+        }
+        else if (_parts.Facts().InBattle)
+        {
+            _beats.Start();
         }
         else
         {
@@ -201,6 +216,11 @@ internal sealed partial class LiveReplay : Node
     /// <param name="update">The update.</param>
     public bool Holds(ClientUpdate update)
     {
+        if (BeatsOn)
+        {
+            return _beats.Holds(update);
+        }
+
         if (!On)
         {
             return false;
@@ -218,7 +238,11 @@ internal sealed partial class LiveReplay : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="update">The update.</param>
-    public void Take(ClientUpdate update) => _host?.Take(update);
+    public void Take(ClientUpdate update)
+    {
+        _host?.Take(update);
+        _beats.Take(update);
+    }
 
     /// <summary>Leaves replay and shows the present.</summary>
     /// <remarks>
@@ -229,6 +253,7 @@ internal sealed partial class LiveReplay : Node
     /// </remarks>
     public void Leave()
     {
+        _beats.Leave();
         if (_stage == Stage.Off)
         {
             return;
@@ -280,7 +305,7 @@ internal sealed partial class LiveReplay : Node
                 break;
             case Stage.On:
                 _player?.Process(delta);
-                PlaceCorner();
+                ReplayCorner.Place(_corner, _parts.InterfaceRoot, _parts.Chrome);
                 break;
             default:
                 break;
@@ -302,7 +327,7 @@ internal sealed partial class LiveReplay : Node
             return;
         }
 
-        if (key.Keycode == Key.P || (key.Keycode == Key.Escape && On))
+        if (key.Keycode == Key.P || (key.Keycode == Key.Escape && (On || BeatsOn)))
         {
             GetViewport().SetInputAsHandled();
             Toggle();
@@ -395,12 +420,12 @@ internal sealed partial class LiveReplay : Node
         _parts.Chrome.SetPlayback(true, frame.TurnNumber);
         _player = new ReplayPlayer(_source!, _source!.Turns.Length - 1, _parts.Map, _parts.Chrome, Show);
         _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };
-        _panel = new ReplayPanel { Follow = _follow };
+        _panel = new ReplayPanel { Follow = ReplayFollow.On };
         _corner.AddChild(_panel);
         _parts.InterfaceRoot.AddChild(_corner);
-        ReplayPanelLinks.Connect(_panel, _player, delta => _shift += delta, on => _follow = on);
+        ReplayPanelLinks.Connect(_panel, _player, delta => ReplayCorner.Shift += delta, on => ReplayFollow.On = on);
         _player.Changed += ShowPanel;
-        _player.Follow = _follow;
+        _player.Follow = ReplayFollow.On;
         _stage = Stage.On;
         _player.ShowFirst(frame, null);
         ShowPanel();
@@ -474,28 +499,5 @@ internal sealed partial class LiveReplay : Node
 
         _opened = null;
         _first = null;
-    }
-
-    /// <summary>Puts the panel at its home, moved by the player's shift and kept inside the map's area.</summary>
-    /// <remarks>
-    /// <para>Purpose: The home is 12 px from the left and the bottom. A resize or the console unfolding must not leave the panel outside.</para>
-    /// <para>When to use: Every frame while replay shows.</para>
-    /// <para>Expected outcome: The panel is between the top bar, the console and the window's edges.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void PlaceCorner()
-    {
-        if (_corner is null)
-        {
-            return;
-        }
-
-        Vector2 size = _corner.GetCombinedMinimumSize();
-        Vector2 window = _parts.InterfaceRoot.Size;
-        float homeX = Margin;
-        float homeY = window.Y - Margin - size.Y;
-        _shift = new Vector2((float)PanelShift.Clamp(_shift.X, homeX, size.X, 0.0, _parts.Chrome.ConsoleLeft()), (float)PanelShift.Clamp(_shift.Y, homeY, size.Y, TopBar.BarHeight, window.Y));
-        _corner.Size = size;
-        _corner.Position = new Vector2(homeX, homeY) + _shift;
     }
 }

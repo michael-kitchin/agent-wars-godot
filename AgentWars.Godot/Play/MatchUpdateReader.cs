@@ -181,7 +181,7 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
             case PlayersChanged or PauseChanged:
                 sinks.Players?.Take(update);
                 break;
-            case ReplayTurnsArrived or ReplayStepArrived:
+            case ReplayTurnsArrived or ReplayStepArrived or ReplayBeatsArrived or ReplayBeatArrived:
                 sinks.Replay.Take(update);
                 break;
             case BattleOffered or BattleArrived when sinks.Replay.Holds(update):

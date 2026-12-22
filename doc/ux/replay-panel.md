@@ -20,15 +20,17 @@ The P key and the game menu's Playback… turn replay on over a match that this 
 
 | Sentence | When |
 |---|---|
-| "Replay is available once this turn finishes resolving." | A turn or beat is resolving, its playback runs, or this seat has pressed Ready for the open turn |
-| "Replay shows the turns of the world map. It is available again once this battle ends." | A tactical battle is open |
+| "Replay is available once this turn finishes resolving." | A turn or beat is resolving, its playback runs, or this seat has pressed Ready for the open turn. While a battle opens, plays a beat or shows its result, and for a client that does not show the battle, the same sentence or the battle sentence applies |
+| "Replay shows the turns of the world map. It is available again once this battle ends." | A tactical battle is open and this client does not show it |
 | "This match has no recorded turns to replay yet." | The host has recorded no turn of the world map yet |
+| "This battle has no recorded beats to replay yet." | Inside a battle, the host has recorded no beat of it |
 | "That turn could not be loaded." | The list or the newest turn could not be read |
+| "That beat could not be loaded." | Inside a battle, the list or a beat could not be read |
 | "Claim a seat first." | This client has neither a seat nor the right to see every side |
 
 P does nothing while the new-game screen lies over a running match, while an end dialog, the Settings dialog or a question is open, or while a text field has the keys. Over a finished match P works on the result screen. Replay opens on the newest recorded turn, and the panel is the same as for a recording, without the Close recording button: P, Escape and unchecking Playback… leave.
 
-The panel sits where the selection panel does. The steps come from the host: a seat sees each turn as it saw it, with its own fog, and an observer sees every side, with the sight lines. A step never reaches another client. The recorded turns are the turns of the world map, so the turn in which a battle was fought shows the map after the battle.
+The panel sits where the selection panel does. The steps come from the host: a seat sees each turn as it saw it, with its own fog, and an observer sees every side, with the sight lines. A step never reaches another client. The recorded turns are the turns of the world map, so the turn in which a battle was fought shows the map after the battle. Inside a battle the steps are its beats (see Inside a Battle).
 
 While replay is on, the live match waits and nothing in it changes the picture:
 
@@ -39,6 +41,19 @@ While replay is on, the live match waits and nothing in it changes the picture:
 - The top bar, the console and the minimap show the turn on screen. The top bar's readouts are the seat's own, as on the live bar, and only a viewer of every side sees Production and Forces summed over the sides still in. The charts are cut at that turn and follow the slider.
 
 Leaving draws the newest live view again, with the drafts of the live turn as they were, and everything that waited goes on.
+
+### Inside a Battle
+
+P and Playback… inside a battle step through the beats of that battle, on the battle's own scene.
+
+- **Who.** Any client that shows the battle: a party, and a watcher or observer whose seat sees the hex, each through its own fog. The host cuts every beat with the battle's own sight rule. A client that does not show the battle (its scene is not on screen, for example because it is held behind the Watch banner) keeps the sentence "Replay shows the turns of the world map. It is available again once this battle ends.".
+- **When.** Not while the battle opens, plays a beat or shows its result, while updates wait, or after this client pressed Ready for the beat on screen: the sentence is the busy one above.
+- **The panel.** The label reads "Replay · Beat N of M", and the field and the slider say Beat. The button names and tips stay turn-worded, as in the reference. Replay opens on the beat on screen, which is the newest recorded beat. Beats are numbered from 1, so a battle that played two beats has three, and the last is the beat on screen. A beat that was played while AI sides still planned left no frame of its own and is skipped.
+- **Ready and Exit Battle** are disabled, and the order input takes no clicks. The drafts of the live beat are hidden, and come back when replay is left.
+- **Held updates.** A beat, a battle offer or a result that arrives meanwhile waits and plays after the leave, in its order.
+- **A battle that ends under the replay** closes it with a toast, "The battle is over, so the replay was closed.", and the held updates then play the end of the battle. The host answers any request for a battle that is no longer open, or that the client does not see, with the same sentence.
+- **A beat out of sight.** A beat that this seat did not see answers "This beat was out of your side's sight.".
+- **Follow units** is the same setting as for turns, and fits the battle's units after each step.
 
 ### Over a Finished Match
 
@@ -117,7 +132,7 @@ Showing a turn, loading a turn, playing (holding or animating) and stopping afte
 
 ## Strategic and Tactical Differences
 
-Strategic only. A battle shows as its result on the world map.
+The reference replays one level at a time: the world map's turns outside a battle and the battle's beats inside one. The port does the same. A battle shows as its result on the world map, and inside the battle the replay steps through its beats.
 
 ## Several Humans
 
@@ -146,7 +161,8 @@ Over a running match, every seat replays as it saw the match, with its own fog, 
 
 ### Over a Running Match
 
-- **No battle beats.** Replay steps through the turns of the world map only, by the user's decision. Inside a battle, P shows a sentence and stays off. Replaying the beats is left for a later milestone.
+- **No update dialog and no message dialog on each beat.** The reference shows both for every beat. The port has neither as a screen of its own yet.
+- **Beats that have no frame of their own are skipped.** A beat played while AI sides still planned is written under the step of the planning base, so the replay lists only the beats that have a frame, and the slider may jump over a beat.
 - **No update dialog and no message dialog on each step.** The reference shows both for every step. The port has neither as a screen of its own yet, and the commanders' words stay in Reports.
 - **The commander cards and the Orders tab are not made inert.** The reference disables them while replay is on. The port leaves them as they are, and a click on them acts on the live match.
 - **The selection is not restored.** The reference puts the selected units back after the leave. The port clears the selection when replay starts and leaves it empty.
@@ -175,7 +191,7 @@ None.
 
 ## Code Entry Points
 
-- **Godot:** `RecordingHost`, `RecordingLoader`, `RecordingPicker`, `ReplayScreen`, `ReplayPlayer`, `ReplayPanel`, `ReplayPanelLinks`, `ReplaySeekRow`, `ReplayGrip` and `ReplayResultPanel` in `AgentWars.Godot/Replay`, `LiveReplay`, `LiveView`, `HostReplaySource` and `ReplayStepFrames` in `AgentWars.Godot/Play` for the replay over a match, and `SightLayer` in `AgentWars.Godot/Terrain`.
-- **Rules:** `ReplaySequence`, `ReplayPanelModel`, `ReplayAvailability`, `ReplayRequestCounter`, `TurnEntry`, `SliderPreview`, `SliderKeys`, `ReplayFrames`, `ReplayFrameBuilder` and `SightMesh` in `AgentWars.Presentation/Replay`, and `SightLines` and `SightFrame` in `AgentWars.Presentation/Playback`.
-- **The host:** `ReplaySteps`, `MatchFileAccess` and `ReplayRequests` in `AgentWars.Host`, which cut each step for the asking seat.
+- **Godot:** `RecordingHost`, `RecordingLoader`, `RecordingPicker`, `ReplayScreen`, `ReplayPlayer`, `ReplayPanel`, `ReplayPanelLinks`, `ReplaySeekRow`, `ReplayGrip` and `ReplayResultPanel` in `AgentWars.Godot/Replay`, `LiveReplay`, `LiveView`, `HostReplaySource` and `ReplayStepFrames` in `AgentWars.Godot/Play` for the replay over a match, and `SightLayer` in `AgentWars.Godot/Terrain`. The beat replay is `BeatReplay`, `BeatReplayLinks` and `HostBeatSource` in `AgentWars.Godot/Battles`, with `ReplayCorner` and `ReplayFollow` shared with the turn replay.
+- **Rules:** `ReplaySequence`, `ReplayPanelModel`, `ReplayAvailability`, `ReplayRequestCounter`, `TurnEntry`, `SliderPreview`, `SliderKeys`, `ReplayFrames`, `ReplayFrameBuilder` and `SightMesh` in `AgentWars.Presentation/Replay`, and `SightLines` and `SightFrame` in `AgentWars.Presentation/Playback`. `ReplayNoun` and `BeatFrame` word and carry a battle's steps.
+- **The host:** `ReplaySteps`, `ReplayBeat`, `MatchFileAccess` and `ReplayRequests` in `AgentWars.Host`, which cut each step for the asking seat. `ReplayBeat` is the step of a battle's beat.
 - **The reader:** `MatchRecording`, `RecordingRows` and `RecordingMessages` in `AgentWars.Core/Recordings`.

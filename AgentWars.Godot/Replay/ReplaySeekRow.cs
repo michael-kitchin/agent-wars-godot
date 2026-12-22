@@ -112,6 +112,7 @@ internal sealed partial class ReplaySeekRow : PanelContainer
     {
         _turns = turns;
         _shownText = model.TurnText;
+        _field.PlaceholderText = model.FieldName;
         _slider.MaxValue = model.SliderMax;
         _slider.Editable = model.CanSeek;
         _field.Editable = model.CanSeek;
