@@ -46,6 +46,9 @@ internal sealed partial class TitleContinue : Node
     /// <summary>The file and turn that the buttons show, so that nothing is rebuilt when they have not changed.</summary>
     private string? _shown;
 
+    /// <summary>Whether a read waits for the matches that are still closing.</summary>
+    private bool _afterClosings;
+
     /// <summary>Sets Continue up.</summary>
     /// <remarks>
     /// <para>Purpose: Takes the screens and what the read needs.</para>
@@ -147,6 +150,13 @@ internal sealed partial class TitleContinue : Node
             return;
         }
 
+        if (MatchSession.Closings.Count > 0)
+        {
+            // A match that was just left still holds its file, which would read as in use and be passed over.
+            _afterClosings = true;
+            return;
+        }
+
         string folder = _matches();
         HashSet<string> installed = [.. _maps().Select(map => map.Id)];
         _reading = Task.Run(() => SavedMatchFiles.NewestUnfinished(folder, ScanLimit, file => installed.Contains(file.Header.MapId)));
@@ -156,12 +166,21 @@ internal sealed partial class TitleContinue : Node
     /// <remarks>
     /// <para>Purpose: Rebuilds the title's buttons with Continue first, or without it.</para>
     /// <para>When to use: Called by the engine each frame.</para>
-    /// <para>Expected outcome: The buttons follow the newest unfinished file.</para>
+    /// <para>Expected outcome: The buttons follow the newest unfinished file. A read that waited for the matches that were closing starts once they have closed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
+        if (_afterClosings && MatchSession.Closings.Count == 0)
+        {
+            _afterClosings = false;
+            if (_title.IsVisibleInTree())
+            {
+                Refresh();
+            }
+        }
+
         if (_reading is not { IsCompleted: true } done)
         {
             return;

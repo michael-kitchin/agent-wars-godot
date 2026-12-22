@@ -29,7 +29,7 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 
 ## Inputs and Responses
 
-- Continue opens the newest unfinished saved match among the newest 40 files of the matches folder, and the match goes on in that file. The folder is read on a worker each time the screen shows, and the screen does not wait: Continue appears first when the read ends, and takes focus only if the player has not moved it. A file with several human seats asks which one the player takes. A problem shows its sentence on the loading screen, and Back returns here. A file whose map pack is not installed is passed over, so Continue never leads to a refusal for it, and the Load panel still lists it.
+- Continue opens the newest unfinished saved match among the newest 40 files of the matches folder, and the match goes on in that file. The folder is read on a worker each time the screen shows, after a match that was just left has closed its file, and the screen does not wait: Continue appears first when the read ends, and takes focus only if the player has not moved it. A file with several human seats asks which one the player takes. A problem shows its sentence on the loading screen, and Back returns here. A file whose map pack is not installed is passed over, so Continue never leads to a refusal for it, and the Load panel still lists it.
 - Load game opens the [Load panel](save-and-load.md) over this screen.
 - New game opens the [new-game screen](new-game-dialog.md), with its choices kept between visits.
 - Host multiplayer opens the [multiplayer lobby](network-lobby.md) in its host role, with the door shut. It does nothing while the maps are still being read. The launch option `host=on` does the same without a press, after the title screen has shown briefly.
