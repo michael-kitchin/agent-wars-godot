@@ -185,7 +185,7 @@ With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot
 
 `load=<file>` plays on from a match file at once, on its own map and with the stored seats and commanders ([doc/save-files.md](doc/save-files.md)). Put a path with spaces in quotes. Planning stays off until the player presses Start.
 
-- `ai-seats=2,3` hands those human seats to the AI, and `human-seats=2` gives a seat back that a person held. The client plays one human seat, so a file with another active human seat needs `ai-seats=` for it, or the multiplayer lobby (`host=on`), where other people take those seats.
+- `ai-seats=2,3` hands those human seats to the AI, and `human-seats=2` gives a seat back that a person held. The client plays one human seat, so `ai-seats=` must name every active human seat but one, a check the client makes before it loads the map, or the multiplayer lobby (`host=on`), where other people take those seats.
 - `full-detail=on|off` (off by default, for `match=`, `load=` and the new-game screen) keeps every prompt, reply and random draw in the match file, with the warning that the host option has.
 - `matches`, `models`, `screenshot`, `measure`, `view`, `look`, `turn` and `relief` work with `load=`. `match`, `map`, `select`, `battle`, `busy`, `sides`, `observe`, `seed`, `ai-only-battles` and `battles` are a problem together with it and are ignored, and `recording=` wins. With `measure=` the client answers every battle offer with Ignore.
 - A file in the matches folder goes on writing to itself, and any other file is copied there first. The client keeps the newest five automatic saves in `autosaves` inside the matches folder.
@@ -221,7 +221,7 @@ $env:AGENT_WARS_RECORDING_FOG_ON = "$SCRATCH/copies/fog-on.agentwars"
 dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~WholeRecordingTests"
 ```
 
-`AgentWars.Host.Tests` writes sample match files for trials of battles between people when `AGENT_WARS_SAMPLE_BATTLES` names a folder, and skips that test otherwise. Each file starts with two sides on one hex of Western Europe. Open one with `load=` and `host=on`:
+`AgentWars.Host.Tests` writes sample match files for trials of battles between people when `AGENT_WARS_SAMPLE_BATTLES` names a folder, and skips that test otherwise. Each file starts with two sides on one hex of Western Europe. The `two-humans-…` files have three human seats, two of which fight, so a solo load of one needs `ai-seats=` with two seats, such as `ai-seats=2,3`. Open one with `load=` and `host=on`:
 
 ```powershell
 $env:AGENT_WARS_SAMPLE_BATTLES = "$SCRATCH/battles"

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Globalization;
 using AgentWars.Core.Storage;
 
 namespace AgentWars.Presentation.Diagnostics;
@@ -31,6 +33,36 @@ public static class FailureTexts
 
     /// <summary>The sentence for a file with more than one active human seat.</summary>
     public const string MoreThanOnePlayer = "This match has more than one player. Choose the seats for the AI with ai-seats=.";
+
+    /// <summary>Words the sentence for seats that would still have players.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the seats and suggests the <c>ai-seats=</c> list that fits.</para>
+    /// <para>When to use: By <c>SoloLoadSeats.Refusal</c>.</para>
+    /// <para>Expected outcome: A sentence such as "Seats 1 and 3 would still have players, and solo play keeps one. Choose the seats for the AI with ai-seats=, such as ai-seats=2,3."</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="still">The seats that would still have players, ascending.</param>
+    /// <param name="suggestion">The seats of the suggested list, ascending.</param>
+    public static string SeatsStillHuman(ImmutableArray<int> still, ImmutableArray<int> suggestion) =>
+        string.Create(CultureInfo.InvariantCulture, $"Seats {SeatList(still)} would still have players, and solo play keeps one. Choose the seats for the AI with ai-seats=, such as ai-seats={string.Join(',', suggestion)}.");
+
+    /// <summary>Words the sentence for more than one seat given back to a person.</summary>
+    /// <remarks>
+    /// <para>Purpose: No <c>ai-seats=</c> list can fix two seats given back, so the sentence points at <c>human-seats=</c>.</para>
+    /// <para>When to use: By <c>SoloLoadSeats.Refusal</c>.</para>
+    /// <para>Expected outcome: A sentence that names the seats and asks for at most one with human-seats=.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="still">The seats that would still have players, ascending.</param>
+    public static string TooManySeatsGivenBack(ImmutableArray<int> still) =>
+        string.Create(CultureInfo.InvariantCulture, $"Seats {SeatList(still)} would still have players, and solo play keeps one. Give back at most one seat with human-seats=.");
+
+    /// <summary>Writes seat numbers as "1 and 3" or "1, 3 and 4".</summary>
+    private static string SeatList(ImmutableArray<int> seats)
+    {
+        string[] texts = [.. seats.Select(seat => seat.ToString(CultureInfo.InvariantCulture))];
+        return texts.Length <= 1 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+    }
 
     /// <summary>The sentence for a seat list that does not fit the file.</summary>
     public const string SeatsDoNotFit = "The seats named for this match do not fit it.";
@@ -80,6 +112,8 @@ public static class FailureTexts
             {
                 case OperationCanceledException:
                     return StartCancelled;
+                case LoadSeatsException seats:
+                    return seats.Sentence;
                 case MatchStorageException { Problem: { } problem }:
                     return MatchFileMessages.For(problem);
                 case ArgumentException { ParamName: PlayersParameter }:

@@ -650,7 +650,7 @@ All of these are stored in the match file. The last column says whether the host
 
 Only the host saves. A match hosted from a player's game and a dedicated host both save by themselves, and no client can ask for it. A save holds every seat's units, orders and messages, so it is never sent to a client. Decided December 12, 2026: this holds for the first release, and letting other players ask the host to save waits until playtesters want it.
 
-[save-files.md](save-files.md) describes the file and how it is loaded. A match with several humans is opened in a lobby (see The Lobby of a Saved Match). A solo client plays one human seat of a loaded match, so a file with another active human seat needs that seat given to the AI, or the match opened in the host's lobby.
+[save-files.md](save-files.md) describes the file and how it is loaded. A match with several humans is opened in a lobby (see The Lobby of a Saved Match). A solo client plays one human seat of a loaded match, so a file with another active human seat needs every other active human seat given to the AI, or the match opened in the host's lobby.
 
 A saved match records which seats are human. When it loads, each human seat starts vacant, and any client may claim it, also a different person than before. The match waits until every human seat that is still in the match has been claimed, except those that a dedicated host's players left empty on purpose.
 

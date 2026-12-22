@@ -10,6 +10,8 @@ using AgentWars.Host.Commanders;
 using AgentWars.Host.Runner;
 using AgentWars.Host.Saving;
 using AgentWars.Presentation.Commanders;
+using AgentWars.Presentation.Diagnostics;
+using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 
 namespace AgentWars.Godot.Play;
@@ -42,7 +44,7 @@ internal sealed record SavedMatchPlan(string Packs, MapLaunchOptions Options, Mo
 /// <para>Purpose: Reads the file's header, loads the map that it names with its terrain, opens the file and starts the host's match around it. Planning stays off until the player presses Start, so no model is called before then.</para>
 /// <para>When to use: By <c>GameClient</c> where it handles <c>match=</c>, on a worker.</para>
 /// <para>Expected outcome: A started match with the commanders' cards seeded from the file. A refused file throws the host's exception, which <c>FailureTexts.ForLoad</c> turns into a sentence. The path is never logged.</para>
-/// <para>Exceptions: <see cref="MatchStorageException"/> for a file problem or a map that is not installed, <see cref="ArgumentException"/> for seats that do not fit, and <see cref="OperationCanceledException"/>.</para>
+/// <para>Exceptions: <see cref="LoadSeatsException"/> for seat lists that leave more than one human seat, checked before the map is loaded, <see cref="MatchStorageException"/> for a file problem or a map that is not installed, <see cref="ArgumentException"/> for seats that do not fit, and <see cref="OperationCanceledException"/>.</para>
 /// </remarks>
 internal static class SavedMatchStarter
 {
@@ -63,6 +65,11 @@ internal static class SavedMatchStarter
         step("Reading the saved game");
         MatchFileHeader header = MatchFileInspector.Inspect(file);
         GameLog.Info("Loading a saved match on {0} at turn {1}", header.MapId, header.TurnNumber);
+        if (SoloLoadSeats.Refusal(header, plan.ToAi, plan.ToHuman) is { } refusal)
+        {
+            throw new LoadSeatsException(refusal);
+        }
+
         LoadedMap loaded = LoadMap(plan, header.MapId, gate, step, token);
         try
         {
