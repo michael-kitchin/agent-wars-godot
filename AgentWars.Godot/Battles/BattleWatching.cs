@@ -132,6 +132,15 @@ internal sealed class BattleWatching
         return pressed;
     }
 
+    /// <summary>Marks Escape as already used by something else.</summary>
+    /// <remarks>
+    /// <para>Purpose: The beat replay leaves on Escape before the battle's frame runs, and the same press must not also leave a watched battle.</para>
+    /// <para>When to use: When the beat replay leaves on Escape.</para>
+    /// <para>Expected outcome: No press is seen until the key has been released.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void EscapeUsed() => _escapeDown = true;
+
     /// <summary>Whether Escape was down at the last call.</summary>
     private bool _escapeDown;
 }
