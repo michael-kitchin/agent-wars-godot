@@ -227,7 +227,8 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await asker.SendAsync(new ObserveRequest(null));
         await other.SendAsync(new ObserveRequest(null));
         await asker.WaitForAsync<ObserverViewUpdate>(_ => true);
-        await other.WaitForAsync<ObserverViewUpdate>(_ => true);
+        // The AI seats plan after the observers arrive, and each new readiness goes out as a view, so the count starts once both are ready.
+        await other.WaitForAsync<ObserverViewUpdate>(update => update.Seats.All(seat => seat.Phase == SeatPhase.Ready));
         MatchState before = harness.Match.State;
         int viewsBefore = other.Received.Count(message => message is ObserverViewUpdate);
 
