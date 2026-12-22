@@ -39,16 +39,22 @@ public static class HintKinds
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kind">The hint.</param>
-    public static RgbColor ColorOf(HintKind kind) => RgbColor.FromHex(kind switch
+    public static RgbColor ColorOf(HintKind kind) => ColorOf(MapPaletteChoice.Process.Palette, kind);
+
+    /// <summary>Gives the color of a kind of hint in a given palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: The form that tests use, so a palette can be checked without choosing it for the program.</para>
+    /// <para>When to use: By tests, and by <see cref="ColorOf(HintKind)"/> with the palette in force.</para>
+    /// <para>Expected outcome: The palette's color.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for an unknown kind.</para>
+    /// </remarks>
+    /// <param name="palette">The palette.</param>
+    /// <param name="kind">The kind of hint.</param>
+    public static RgbColor ColorOf(MapPalette palette, HintKind kind)
     {
-        HintKind.Tree => "29522E",
-        HintKind.Dune => "B88F4E",
-        HintKind.Rock => "7A6A58",
-        HintKind.GrassTuft => "6E8F45",
-        HintKind.IceFloe => "A8C4DC",
-        HintKind.Block => "9A948A",
-        _ => "4E6E40",
-    });
+        ArgumentNullException.ThrowIfNull(palette);
+        return palette.HintOf(kind);
+    }
 
     /// <summary>Gives the range of a hint's main size in world units.</summary>
     /// <remarks>

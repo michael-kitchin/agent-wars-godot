@@ -1,4 +1,5 @@
 using AgentWars.Godot.Play;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
@@ -8,7 +9,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The This computer tab of Settings.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the player's own choices in the three groups of board 13: CAMERA (Rotation, Rotation speed), SOUND (the two chimes and Volume) and DISPLAY (Window, Relief exaggeration). There is no tilt row, because the tilt is fixed. Each control saves when it changes, and the volume slider when it is let go.</para>
+/// <para>Purpose: Holds the player's own choices in the three groups of board 13: CAMERA (Rotation, Rotation speed), SOUND (the two chimes and Volume) and DISPLAY (Window, Relief exaggeration, Map palette). There is no tilt row, because the tilt is fixed. Each control saves when it changes, and the volume slider when it is let go.</para>
 /// <para>When to use: <see cref="SettingsDialog"/> adds one.</para>
 /// <para>Expected outcome: A change is saved through <see cref="ClientSettings"/>, and a relief pick also raises <see cref="ReliefChosen"/>.</para>
 /// <para>Exceptions: None.</para>
@@ -57,6 +58,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
         _relief.Select((int)now.Relief);
         _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
         SettingsRows.AddRow(this, "Relief exaggeration", _relief);
+        SettingsRows.AddRow(this, "Map palette (next match)", PaletteChoice(now.PaletteName));
     }
 
     /// <summary>Raised when the player picks a relief value.</summary>
@@ -127,6 +129,34 @@ internal sealed partial class ThisComputerPage : VBoxContainer
 
         list.Select(selected);
         list.ItemSelected += index => changed((int)index);
+        return list;
+    }
+
+    /// <summary>Makes the map palette list.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player pick one of the map's palettes. The choice is saved at once and takes force when the next map loads, so the map on screen keeps its colors.</para>
+    /// <para>When to use: Once.</para>
+    /// <para>Expected outcome: A list of the palettes, with each one's purpose as its tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The name of the palette in use.</param>
+    private OptionButton PaletteChoice(string name)
+    {
+        var list = new OptionButton { Name = "MapPalette", CustomMinimumSize = new Vector2(120f, 0f) };
+        int selected = 0;
+        for (int index = 0; index < MapPalettes.All.Length; index++)
+        {
+            MapPalette palette = MapPalettes.All[index];
+            list.AddItem(string.Concat(char.ToUpperInvariant(palette.Name[0]).ToString(), palette.Name[1..]));
+            list.SetItemTooltip(index, palette.Purpose);
+            if (string.Equals(palette.Name, name, StringComparison.Ordinal))
+            {
+                selected = index;
+            }
+        }
+
+        list.Select(selected);
+        list.ItemSelected += index => Change(p => p with { PaletteName = MapPalettes.All[(int)index].Name });
         return list;
     }
 

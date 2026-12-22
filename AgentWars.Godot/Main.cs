@@ -26,6 +26,7 @@ public sealed partial class Main : Node3D
         _diagnostics = ClientDiagnostics.Start();
         GameLog.Info("Agent Wars client ready with {0}", typeof(ConsoleLogSink).Assembly.GetName().Name);
         MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
+        ChoosePalette(options);
         PlaceWindow(options);
         Node screen = options.OpensMapProof ? GD.Load<PackedScene>("res://MapView.tscn").Instantiate() : new GameClient { Name = "GameClient" };
         AddChild(new ProgramExit(screen));
@@ -37,6 +38,26 @@ public sealed partial class Main : Node3D
             problems.AddChild(new ProblemNotice { Name = "ProblemNotice", Errors = _diagnostics.Errors });
             AddChild(problems);
         }
+    }
+
+    /// <summary>Fixes the map palette for this run, before anything is drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A palette that the launch named wins over the Map palette setting for this run, and it must be in force before the first screen draws. Without <c>palette=</c> the client follows the setting instead.</para>
+    /// <para>When to use: Once, when the client starts, before the first screen is added.</para>
+    /// <para>Expected outcome: The palette that <c>palette=</c> named is in force, with one Info line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="options">The launch options.</param>
+    private static void ChoosePalette(MapLaunchOptions options)
+    {
+        if (!options.PaletteGiven)
+        {
+            return;
+        }
+
+        MapPaletteChoice.Process.Request(options.Palette);
+        MapPaletteChoice.Process.Apply();
+        GameLog.Info("Map palette: {0}", options.Palette.Name);
     }
 
     /// <summary>Gives the window its opening size and its smallest size.</summary>

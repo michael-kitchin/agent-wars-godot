@@ -205,4 +205,32 @@ public sealed class PlayersTabModelTests
         Assert.Equal("$12.35", PlayersTabModel.Cost(12.345));
         Assert.Equal("$0.00", PlayersTabModel.Cost(-1));
     }
+
+    /// <summary>Give to AI shows only to the player in control, on a seat that the host flagged.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host decides which seats can go to the AI, and the client only adds "and you are in control".</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The button shows on an open row and an away row that carry the flag, beside Release seat on the away row. A guest sees none, and an unflagged row has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void GiveToAiShowsOnlyToControlOnFlaggedSeats()
+    {
+        PlayerRowInput[] rows =
+        [
+            new PlayerRowInput(1, "Michael", PlayerKindInput.Human, LobbyPresenceInput.Connected, false, false, null, true, true, "N. America", null, null, 0, false),
+            new PlayerRowInput(2, null, PlayerKindInput.Human, LobbyPresenceInput.Open, false, false, null, false, false, "S. America", null, null, 0, false) { CanHandToAi = true },
+            new PlayerRowInput(3, "Halyard", PlayerKindInput.Human, LobbyPresenceInput.Away, false, false, null, false, false, "Oceania", null, null, 0, true) { CanHandToAi = true },
+            new PlayerRowInput(4, "Corsair", PlayerKindInput.Human, LobbyPresenceInput.Away, false, false, null, false, false, "Africa", null, null, 0, false),
+        ];
+
+        PlayersTabView control = PlayersTabModel.Of(new PlayersTabInput([.. rows], true, true, false, true, "host:1", false));
+        PlayersTabView guest = PlayersTabModel.Of(new PlayersTabInput([.. rows], false, false, false, true, "host:1", false));
+
+        Assert.Equal([false, true, true, false], control.Rows.Select(row => row.Actions.CanHandToAi));
+        Assert.False(control.Rows[1].Actions.CanRelease);
+        Assert.True(control.Rows[2].Actions.CanRelease);
+        Assert.Equal("S. America", control.Rows[1].HomeName);
+        Assert.DoesNotContain(guest.Rows, row => row.Actions.CanHandToAi);
+    }
 }

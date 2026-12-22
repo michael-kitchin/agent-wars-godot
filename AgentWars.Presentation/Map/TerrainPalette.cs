@@ -28,7 +28,7 @@ public static class TerrainPalette
     /// <para>Expected outcome: A dark blue whose contrast against <see cref="Unexplored"/> is at least 3 to 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static RgbColor UnexploredSea { get; } = RgbColor.FromHex("234870");
+    public static RgbColor UnexploredSea => MapPaletteChoice.Process.Palette.UnexploredSea;
 
     /// <summary>The color of explored open water on the main map.</summary>
     /// <remarks>
@@ -37,7 +37,7 @@ public static class TerrainPalette
     /// <para>Expected outcome: Darker than <see cref="UnexploredSea"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static RgbColor ExploredSea { get; } = RgbColor.FromHex("15335A");
+    public static RgbColor ExploredSea => MapPaletteChoice.Process.Palette.ExploredSea;
 
     /// <summary>The ground color of a hex that the seat has not explored.</summary>
     /// <remarks>
@@ -46,7 +46,7 @@ public static class TerrainPalette
     /// <para>Expected outcome: A pale warm gray with no terrain class in it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static RgbColor Unexplored { get; } = RgbColor.FromHex("E8E4D8");
+    public static RgbColor Unexplored => MapPaletteChoice.Process.Palette.UnexploredLand;
 
     /// <summary>The latitude, north or south, from which land in a Water hex counts as polar ice.</summary>
     /// <remarks>
@@ -68,6 +68,18 @@ public static class TerrainPalette
     /// <param name="kind">The hex's terrain kind.</param>
     public static RgbColor GroundOf(HexCell cell, TerrainKind kind) => ColorOf(MaterialKindOf(cell, kind));
 
+    /// <summary>Gives the ground color of one hex in a given palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: The form that tests use, so a palette can be checked without choosing it for the program.</para>
+    /// <para>When to use: By tests, and by <see cref="GroundOf(HexCell, TerrainKind)"/> in effect.</para>
+    /// <para>Expected outcome: The color of the terrain kind in that palette, except for Water hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="palette">The palette.</param>
+    /// <param name="cell">The hex.</param>
+    /// <param name="kind">The hex's terrain kind.</param>
+    public static RgbColor GroundOf(MapPalette palette, HexCell cell, TerrainKind kind) => ColorOf(palette, MaterialKindOf(cell, kind));
+
     /// <summary>Gives the class whose color and material a hex's ground has.</summary>
     /// <remarks>
     /// <para>Purpose: Land inside a Water hex takes the Coastal class in the tropics and temperate zones, and keeps Water poleward of <see cref="PolarLatitude"/>. <see cref="GroundOf"/> and the cell texture's material code both follow this.</para>
@@ -88,16 +100,20 @@ public static class TerrainPalette
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for an unknown kind.</para>
     /// </remarks>
     /// <param name="kind">The terrain kind.</param>
-    public static RgbColor ColorOf(TerrainKind kind) => kind switch
+    public static RgbColor ColorOf(TerrainKind kind) => ColorOf(MapPaletteChoice.Process.Palette, kind);
+
+    /// <summary>Gives the ground color of a terrain kind in a given palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: The form that tests use, so a palette can be checked without choosing it for the program.</para>
+    /// <para>When to use: By tests, and by <see cref="ColorOf(TerrainKind)"/> with the palette in force.</para>
+    /// <para>Expected outcome: The palette's color.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for an unknown kind.</para>
+    /// </remarks>
+    /// <param name="palette">The palette.</param>
+    /// <param name="kind">The terrain kind.</param>
+    public static RgbColor ColorOf(MapPalette palette, TerrainKind kind)
     {
-        TerrainKind.Arctic => RgbColor.FromHex("D4E3F0"),
-        TerrainKind.Coastal => RgbColor.FromHex("B9C49A"),
-        TerrainKind.Desert => RgbColor.FromHex("D9B77A"),
-        TerrainKind.Forest => RgbColor.FromHex("3E6B3A"),
-        TerrainKind.Mountain => RgbColor.FromHex("8E8376"),
-        TerrainKind.Plains => RgbColor.FromHex("A4B46C"),
-        TerrainKind.Water => RgbColor.FromHex("A9BCCD"),
-        TerrainKind.Wetlands => RgbColor.FromHex("5E8F7A"),
-        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
-    };
+        ArgumentNullException.ThrowIfNull(palette);
+        return palette.ColorOf(kind);
+    }
 }

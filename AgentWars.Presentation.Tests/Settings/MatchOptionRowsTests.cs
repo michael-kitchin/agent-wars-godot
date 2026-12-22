@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
@@ -15,7 +16,7 @@ namespace AgentWars.Presentation.Tests.Settings;
 public sealed class MatchOptionRowsTests
 {
     /// <summary>The names of the rows that can change.</summary>
-    private static readonly string[] Changeable = ["TurnTimer", "PlayerDrops", "PauseOnDisconnect"];
+    private static readonly string[] Changeable = ["TurnTimer", "HumanBattles", "PlayerDrops", "PauseOnDisconnect"];
 
     /// <summary>Settings with each option for several humans away from its default.</summary>
     /// <remarks>
@@ -58,7 +59,7 @@ public sealed class MatchOptionRowsTests
         Assert.Equal("Every side", Row(model, "KnockedOutSee").Value);
     }
 
-    /// <summary>The host seat may change three rows, and the view of a knocked-out player stays locked.</summary>
+    /// <summary>The host seat may change four rows, and the view of a knocked-out player stays locked.</summary>
     /// <remarks>
     /// <para>Purpose: The start of the match fixes what a knocked-out player sees.</para>
     /// <para>When to use: Runs with the tests.</para>
@@ -66,7 +67,7 @@ public sealed class MatchOptionRowsTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheHostSeatChangesThreeRows()
+    public void TheHostSeatChangesFourRows()
     {
         var model = MatchTabModel.Of(new MatchOptionsEdit(Odd(), 1), new MatchTabInput { CanChange = true, Network = true });
 
@@ -78,6 +79,7 @@ public sealed class MatchOptionRowsTests
         }
 
         Assert.Equal(6, Row(model, "TurnTimer").Choices.Length);
+        Assert.Equal(["Off", "Human against AI", "Every battle with a human"], Row(model, "HumanBattles").Choices.Select(choice => choice.Label));
         Assert.False(Row(model, "KnockedOutSee").IsOpen);
         Assert.Empty(Row(model, "KnockedOutSee").Choices);
     }
@@ -144,5 +146,30 @@ public sealed class MatchOptionRowsTests
         Assert.False(edit.RulesChanged);
         Assert.True(edit.TalkChanged);
         Assert.Equal("Off", Row(MatchTabModel.Of(edit, new MatchTabInput { CanChange = true, Network = true }), "TurnTimer").Value);
+    }
+
+    /// <summary>Battles offered sits after Turn timer, and the limit between players shows only under every battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rows follow the lobby's order and its hiding of the limit.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: No limit row while Battles offered is not Every; the limit right after Battles offered under Every, with six entries.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBattleRowsFollowTheLobbysOrder()
+    {
+        MatchOptionsEdit edit = new(Odd(), 1);
+        var input = new MatchTabInput { CanChange = true, Network = true };
+        string[] Names() => [.. MatchTabModel.Of(edit, input).Sections.Single(section => section.Title == "PLAYERS").Rows.Select(row => row.Name)];
+
+        Assert.Equal(["TurnTimer", "HumanBattles", "PlayerDrops", "PauseOnDisconnect", "KnockedOutSee"], Names());
+
+        edit.Set(MatchField.HumanBattles, (int)HumanBattles.Every);
+
+        Assert.Equal(["TurnTimer", "HumanBattles", "HumanBeatLimit", "PlayerDrops", "PauseOnDisconnect", "KnockedOutSee"], Names());
+        MatchTabRow limit = Row(MatchTabModel.Of(edit, input), "HumanBeatLimit");
+        Assert.True(limit.IsOpen);
+        Assert.Equal(["20 beats", "30 beats", "40 beats", "50 beats", "100 beats", "Unlimited"], limit.Choices.Select(choice => choice.Label));
+        Assert.Equal("50 beats", limit.Value);
     }
 }

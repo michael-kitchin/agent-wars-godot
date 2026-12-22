@@ -33,14 +33,14 @@ public sealed class SeaLookTests
     /// <remarks>
     /// <para>Purpose: Open sea keeps its colors.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: 0.45, falling with the square of the distance, then 0.</para>
+    /// <para>Expected outcome: The palette's shallow strength, falling with the square of the distance, then 0.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void TheShallowMixFallsToNothingAtTheBandsWidth()
     {
-        Assert.Equal(0.45, SeaLook.ShallowMix(0.0), 9);
-        Assert.Equal(0.45 * 0.25, SeaLook.ShallowMix(SeaLook.ShallowWidth / 2.0), 9);
+        Assert.Equal(SeaLook.ShallowStrength, SeaLook.ShallowMix(0.0), 9);
+        Assert.Equal(SeaLook.ShallowStrength * 0.25, SeaLook.ShallowMix(SeaLook.ShallowWidth / 2.0), 9);
         Assert.Equal(0.0, SeaLook.ShallowMix(SeaLook.ShallowWidth), 9);
         Assert.Equal(0.0, SeaLook.ShallowMix(100.0), 9);
     }

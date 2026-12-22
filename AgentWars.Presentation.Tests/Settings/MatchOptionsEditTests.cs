@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
@@ -145,7 +146,7 @@ public sealed class MatchOptionsEditTests
         MatchTabModel busy = MatchTabModel.Of(edit, new MatchTabInput { CanChange = true, Locked = true });
         MatchTabModel other = MatchTabModel.Of(edit, new MatchTabInput());
 
-        string[] open = ["Rule", "OriginBonus", "TechBonus", "TerrainBonus", "WeatherBonus", "AgreementNonAggression", "AgreementCeasefireInPlace", "AgreementNoEntryZone", "AgreementJointAction", "AgreementInformationSharing", "SightCues", "AiMessages"];
+        string[] open = ["Rule", "AiOnlyBattles", "OriginBonus", "TechBonus", "TerrainBonus", "WeatherBonus", "AgreementNonAggression", "AgreementCeasefireInPlace", "AgreementNoEntryZone", "AgreementJointAction", "AgreementInformationSharing", "SightCues", "AiMessages"];
         Assert.True(host.Editable);
         Assert.Null(host.Note);
         Assert.Equal(open, host.Sections.SelectMany(section => section.Rows).Where(row => row.IsOpen).Select(row => row.Name));
@@ -160,6 +161,106 @@ public sealed class MatchOptionsEditTests
         Assert.Equal(AgentWars.Presentation.Lobby.LobbyOptionTexts.BeatLimitTip, Row(host, "BeatLimit").Tip);
         Assert.Equal(AgentWars.Presentation.Lobby.SightCuesFogRule.UsualTip, Row(host, "SightCues").Tip);
         Assert.True(Row(host, "SightCues").IsOn);
+    }
+
+    /// <summary>The battle options are open for the host seat, and the beat limit follows the mode.</summary>
+    /// <remarks>
+    /// <para>Purpose: AI-only battles and Beat limit change during a match, and Beat limit is locked under None as on the new-game screen.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Mode open with four entries; limit locked at Unlimited under None; open with six entries under another mode; a guest sees both locked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBattleRowsAreOpenForTheHostSeatAndTheLimitFollowsTheMode()
+    {
+        var edit = new MatchOptionsEdit(Plain(), 3);
+
+        MatchTabRow mode = Row(Open(edit), "AiOnlyBattles");
+        MatchTabRow locked = Row(Open(edit), "BeatLimit");
+        edit.Set(MatchField.AiOnlyBattles, (int)AiOnlyBattles.Unbalanced);
+        MatchTabRow limit = Row(Open(edit), "BeatLimit");
+        MatchTabModel guest = MatchTabModel.Of(edit, new MatchTabInput());
+
+        Assert.True(mode.IsOpen);
+        Assert.Equal(["Default", "Unbalanced", "Random", "None"], mode.Choices.Select(choice => choice.Label));
+        Assert.False(locked.IsOpen);
+        Assert.Equal(["Unlimited"], locked.Choices.Select(choice => choice.Label));
+        Assert.True(limit.IsOpen);
+        Assert.Equal(["20 beats", "30 beats", "40 beats", "50 beats", "100 beats", "Unlimited"], limit.Choices.Select(choice => choice.Label));
+        Assert.Equal("30 beats", limit.Value);
+        Assert.False(Row(guest, "AiOnlyBattles").IsOpen);
+        Assert.False(Row(guest, "BeatLimit").IsOpen);
+    }
+
+    /// <summary>A beat limit that the player never saw is no edit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Under None the limit is locked, so changing it, or the mode to None and back, sends nothing.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Not changed under None; changed once the mode is not None; both limits round-trip, with Unlimited as 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBeatLimitUnderNoneIsNoEditAndTheLimitsRoundTrip()
+    {
+        var edit = new MatchOptionsEdit(Plain(), 1);
+
+        edit.Set(MatchField.BeatLimit, 50);
+        Assert.False(edit.Changed);
+        edit.Set(MatchField.AiOnlyBattles, (int)AiOnlyBattles.Random);
+        Assert.True(edit.TalkChanged);
+        Assert.False(edit.RulesChanged);
+        edit.Set(MatchField.AiOnlyBattles, (int)AiOnlyBattles.None);
+        Assert.False(edit.Changed);
+        Assert.Equal(50, edit.Draft.BeatLimit);
+
+        MatchOptionsDraft draft = edit.Live.With(MatchField.BeatLimit, 0).With(MatchField.HumanBeatLimit, 0);
+        Assert.Null(draft.BeatLimit);
+        Assert.Null(draft.HumanBeatLimit);
+        Assert.Equal(0, draft.Value(MatchField.BeatLimit));
+        Assert.Equal(0, draft.Value(MatchField.HumanBeatLimit));
+        Assert.Equal(100, draft.With(MatchField.BeatLimit, 100).Value(MatchField.BeatLimit));
+        Assert.Equal((int)HumanBattles.Every, draft.With(MatchField.HumanBattles, (int)HumanBattles.Every).Value(MatchField.HumanBattles));
+        Assert.All([MatchField.AiOnlyBattles, MatchField.BeatLimit, MatchField.HumanBattles, MatchField.HumanBeatLimit], field => Assert.False(MatchOptionsEdit.IsRule(field)));
+    }
+
+    /// <summary>The beat limit between players counts only under every battle with a human.</summary>
+    /// <remarks>
+    /// <para>Purpose: The limit is hidden otherwise, so it must not count as an edit.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No edit while Battles offered is not Every; an edit under Every.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheHumanBeatLimitCountsOnlyUnderEveryBattle()
+    {
+        var edit = new MatchOptionsEdit(Plain(), 1);
+
+        edit.Set(MatchField.HumanBeatLimit, 20);
+        Assert.False(edit.Changed);
+        edit.Set(MatchField.HumanBattles, (int)HumanBattles.Every);
+        Assert.True(edit.IsEdited(MatchField.HumanBattles));
+        Assert.True(edit.IsEdited(MatchField.HumanBeatLimit));
+    }
+
+    /// <summary>A view that changes the mode marks an edited beat limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle options follow the same rule as the others for a change that arrives while the player edits.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The edited limit is marked, and an unedited field takes the new value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AViewThatChangesTheModeMarksAnEditedBeatLimit()
+    {
+        MatchSettings start = Plain() with { Battles = new BattleSettings(AiOnlyBattles.Balanced, 30, HumanBattles.Off) };
+        var edit = new MatchOptionsEdit(start, 1);
+        edit.Set(MatchField.BeatLimit, 50);
+
+        edit.Meet(start with { Battles = new BattleSettings(AiOnlyBattles.Random, 100, HumanBattles.Off) }, 2);
+
+        Assert.Equal(AiOnlyBattles.Random, edit.Draft.AiOnlyBattles);
+        Assert.True(edit.IsMarked(MatchField.BeatLimit));
+        Assert.Equal(50, edit.Draft.BeatLimit);
     }
 
     /// <summary>Sight cues are a real option with fog of war on, and locked off with it off.</summary>

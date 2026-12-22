@@ -268,6 +268,23 @@ public sealed partial class TerrainView : Node3D
     /// <param name="towardSun">The unit direction from the ground toward the sun.</param>
     public void SetSunDirection(Vector3 towardSun) => _material?.SetShaderParameter("sun_direction", towardSun);
 
+    /// <summary>Gives a material the palette's hex edge colors and opacities.</summary>
+    /// <remarks>
+    /// <para>Purpose: The thin hex edge is painted by the terrain and by the lines that lie over it, so both must hold the same numbers. The colors are plain shader numbers and not source colors, so they are given as they are.</para>
+    /// <para>When to use: For the terrain's material in <see cref="Build"/>, and for each line material when it is made.</para>
+    /// <para>Expected outcome: The material holds the four hex grid uniforms of the palette in force.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="material">The material.</param>
+    internal static void ApplyHexGrid(ShaderMaterial material)
+    {
+        MapPalette palette = MapPaletteChoice.Process.Palette;
+        material.SetShaderParameter("grid_opacity", (float)palette.GridOpacity);
+        material.SetShaderParameter("grid_opacity_unexplored", (float)palette.GridOpacityUnexplored);
+        material.SetShaderParameter("hex_edge_explored", new Vector3((float)palette.HexEdge.R, (float)palette.HexEdge.G, (float)palette.HexEdge.B));
+        material.SetShaderParameter("hex_edge_unexplored", new Vector3((float)palette.HexEdgeUnexplored.R, (float)palette.HexEdgeUnexplored.G, (float)palette.HexEdgeUnexplored.B));
+    }
+
     /// <summary>Gives an sRGB color as an engine color for a source color uniform.</summary>
     /// <remarks>
     /// <para>Purpose: A color uniform marked as a source color is converted by the engine, so the value is given in sRGB.</para>
@@ -352,6 +369,7 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("heights", ImageTexture.CreateFromImage(images.Heights));
         _material.SetShaderParameter("cover", ImageTexture.CreateFromImage(images.Cover));
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
+        ApplyHexGrid(_material);
         _material.SetShaderParameter("shore", ImageTexture.CreateFromImage(images.Shore));
         _material.SetShaderParameter("shore_width", LookSwitches.IsOn(LookEffect.Shallow) ? (float)SeaLook.ShallowWidth : 0f);
         _material.SetShaderParameter("shallow_tint", SourceColorOf(SeaLook.ShallowTint));

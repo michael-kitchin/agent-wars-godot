@@ -56,4 +56,54 @@ public sealed class PlayersUpdateTests(MapFixture maps) : IClassFixture<MapFixtu
 
         Assert.DoesNotContain(client.Received, message => message is PlayersUpdate);
     }
+
+    /// <summary>A loaded match that waits for a seat tells every client that the seat can go to the AI.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host decides the rule once, and each row carries it, so a client never judges eligibility.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Every signed-in client sees the vacant seat's row flagged and the claimed rows not. After the handover no row is flagged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ALoadedMatchFlagsTheVacantSeatForEveryClientUntilItIsHandedOver()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HHHA", turnLimit: 3, topology: new GateTopology(), hostSeat: 1, isLoaded: true);
+        TestClient host = await harness.ConnectSeatedClientAsync(1);
+        TestClient guest = await harness.ConnectSeatedClientAsync(2);
+
+        PlayersUpdate seenByHost = await host.WaitForAsync<PlayersUpdate>(update => update.Rows.Count(row => row.CanHandToAi) == 1);
+        PlayersUpdate seenByGuest = await guest.WaitForAsync<PlayersUpdate>(update => update.Rows.Count(row => row.CanHandToAi) == 1);
+
+        Assert.Equal([new SeatId(3)], seenByHost.Rows.Where(row => row.CanHandToAi).Select(row => row.Seat));
+        Assert.Equal([new SeatId(3)], seenByGuest.Rows.Where(row => row.CanHandToAi).Select(row => row.Seat));
+
+        await host.SendAsync(new HandSeatToAiRequest(new SeatId(3)));
+        PlayersUpdate after = await host.WaitForAsync<PlayersUpdate>(update => update.Rows.All(row => !row.CanHandToAi) && update.Rows.Length == 2);
+
+        Assert.DoesNotContain(after.Rows, row => row.CanHandToAi);
+    }
+
+    /// <summary>Nothing is flagged once every human seat is claimed, or in a match that was not loaded.</summary>
+    /// <remarks>
+    /// <para>Purpose: The flag follows the host's rule for both cases.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: No row is flagged in either match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task NoRowIsFlaggedWhenEverySeatIsClaimedOrTheMatchWasNotLoaded()
+    {
+        await using var claimed = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, topology: new GateTopology(), hostSeat: 1, isLoaded: true);
+        TestClient first = await claimed.ConnectSeatedClientAsync(1);
+        await claimed.ConnectSeatedClientAsync(2);
+        PlayersUpdate all = await first.WaitForAsync<PlayersUpdate>(update => update.Rows.Length == 2 && update.Rows.All(row => row.Presence == PlayerPresence.Connected));
+
+        await using var fresh = new SessionTestHarness(maps.Map, "HHHA", turnLimit: 3, topology: new GateTopology(), hostSeat: 1);
+        TestClient host = await fresh.ConnectSeatedClientAsync(1);
+        await fresh.ConnectSeatedClientAsync(2);
+        PlayersUpdate open = await host.WaitForAsync<PlayersUpdate>(update => update.Rows.Length == 3 && update.Rows.Any(row => row.Presence == PlayerPresence.Open));
+
+        Assert.DoesNotContain(all.Rows, row => row.CanHandToAi);
+        Assert.DoesNotContain(open.Rows, row => row.CanHandToAi);
+    }
 }

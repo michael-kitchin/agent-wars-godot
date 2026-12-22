@@ -23,4 +23,7 @@ public enum BannerAction
 
     /// <summary>Open the battle to watch it.</summary>
     Watch,
+
+    /// <summary>Open the Players tab of the console.</summary>
+    ShowPlayers,
 }

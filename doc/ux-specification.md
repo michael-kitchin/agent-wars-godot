@@ -187,7 +187,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Default | About what boards 3 and 4 show |
 | High | Twice the Default |
 
-**Haze.** A faint haze, `#B9C8D6` at 5 to 16 percent, grows toward the far edge of the view on the ground, the sea, the lines and the hints, and never on coins, names, marks or seat colors (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration). It is not the fog of war, which keeps the reference's look.
+**Haze.** A faint haze, `#B9C8D6` at 3 to 10 percent (5 to 16 in the Classic palette), grows toward the far edge of the view on the ground, the sea, the lines and the hints, and never on coins, names, marks or seat colors (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration). It is not the fog of war, which keeps the reference's look.
 
 **Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built, and blocks on a match's urban cells (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
 
@@ -232,7 +232,7 @@ With no match in play, only This computer and About can be used. The options of 
 
 The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four tabs: General, Keys, "AI and keys" and About. The rows of General are on This computer, About is kept, and the two key tabs are left out. This section wins over the board.
 
-**Built so far:** the dialog with its three tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war, Sight cues and AI-to-AI messages, with AI-only battles and Beat limit read-only, and Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances, Sight cues and AI-to-AI messages while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The About tab shows the version, Godot's version and Open log folder. The dialog opens on Match in a match, and on This computer without one.
+**Built so far:** the dialog with its three tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window, Relief exaggeration and Map palette ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war, Sight cues and AI-to-AI messages, and Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances, Sight cues, AI-to-AI messages, AI-only battles, Beat limit and, in a match between computers, Battles offered and Beat limit between players while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The About tab shows the version, Godot's version and Open log folder. The dialog opens on Match in a match, and on This computer without one.
 
 ### Build Tab
 
@@ -291,7 +291,7 @@ From the title screen (board 1): a name, the host's address, and the match passw
 
 A new console tab (board 5, with a dropped player). One row per seat: name, kind, connection and ping for humans, model and consultation progress for AIs, and status.
 
-The host seat also gets Wait for this player (Stop waiting once it is set), Copy join address, Release seat, which lets anyone take a dropped player's seat, Remove player, and Save match, which is disabled because the host saves every turn by itself. On a dedicated host, the first connected human seat gets these instead.
+The host seat also gets Wait for this player (Stop waiting once it is set), Copy join address, Release seat, which lets anyone take a dropped player's seat, Remove player, Give to AI on a seat of a loaded match that is still waiting to be taken, and Save match, which is disabled because the host saves every turn by itself. On a dedicated host, the first connected human seat gets these instead.
 
 A dropped player's seat plays its standing orders with no pause, by default. Under the "Pause and ask the host" match option, the host instead chooses to wait for them, run standing orders, or hand the seat to the stand-in commander until they rejoin (board 5). While the stand-in plays, the row and its messages say so. With no stand-in set up, that last choice is disabled, and its tip says "No stand-in commander is set up".
 
@@ -333,6 +333,7 @@ The reference's results screen, for every seat: its setup panel with a Result se
 
 Decided on December 11, 2026, unless an entry gives another date, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
 
+- **Map palette.** Added December 22, 2026: from side-by-side pictures of whole palettes the user chose Fewer, the palette with fewer color families, as the default, and kept the others (Classic, Calm and Standard) as a Map palette setting on This computer that applies at the next match (see [ux/map-surface.md](ux/map-surface.md), Known Deviations).
 - **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
 - **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). Added December 13, 2026: the coins face the camera with no further lean, a hex with two or more units shows two of them, and the short visual pass gives them a solid edge and a stem down to their hex.
 - **Raised symbols and a rounded rim.** Added December 15, 2026: the unit symbols are raised 3D shapes, extruded from the reference's SVG paths, on coins that are big enough on the screen, and flat pictures on smaller ones. The coin's rim is rounded and lit while its face stays unlit, and the count badge is held to 13 to 20 px.

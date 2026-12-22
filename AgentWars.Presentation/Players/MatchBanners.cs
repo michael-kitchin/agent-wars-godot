@@ -22,6 +22,15 @@ public static class MatchBanners
     /// <summary>The label of the button that leaves the match.</summary>
     public const string LeaveLabel = ConnectionEndText.LeaveLabel;
 
+    /// <summary>The label of the button that opens the Players tab.</summary>
+    public const string PlayersLabel = "Players";
+
+    /// <summary>What the banner tells the player in control.</summary>
+    public const string LoadedSeatsControlText = "The match was loaded and waits for every human seat. Give a seat to an AI commander from the Players tab, or wait for its player.";
+
+    /// <summary>What the banner tells everyone else.</summary>
+    public const string LoadedSeatsGuestText = "The match was loaded and waits for every human seat. The host can give a seat to an AI commander.";
+
     /// <summary>Works out the banners.</summary>
     /// <remarks>
     /// <para>Purpose: Orders and words every banner.</para>
@@ -41,6 +50,18 @@ public static class MatchBanners
         ImmutableArray<Banner>.Builder banners = ImmutableArray.CreateBuilder<Banner>();
         AddPause(banners, input.Pause);
         AddDropped(banners, input);
+        if (input.SeatWait is { Names.IsDefaultOrEmpty: false } wait)
+        {
+            banners.Add(new Banner(
+                BannerKind.WaitingForLoadedSeats,
+                $"Waiting for {BattleBannerText.List(wait.Names)} to take their seats.",
+                wait.YouControl ? LoadedSeatsControlText : LoadedSeatsGuestText,
+                wait.YouControl ? BannerAction.ShowPlayers : BannerAction.None,
+                wait.YouControl ? PlayersLabel : null,
+                BannerTone.Warning,
+                false));
+        }
+
         if (ClockBanner(input.Clock) is { } clock)
         {
             banners.Add(clock);

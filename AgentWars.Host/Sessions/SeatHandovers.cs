@@ -40,29 +40,9 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
             return Refuse(RejectionReason.NotHostSeat, "Only the host seat can hand a seat to an AI commander.");
         }
 
-        if (!isLoaded)
+        if (Refusal(request.Seat) is { } sentence)
         {
-            return Refuse(RejectionReason.SeatCannotBeHandedOver, "Only a match that was loaded can hand a seat to an AI commander.");
-        }
-
-        if (match.IsEnded)
-        {
-            return Refuse(RejectionReason.SeatCannotBeHandedOver, "The match is over.");
-        }
-
-        if (claims.EveryHumanSeatWasClaimed)
-        {
-            return Refuse(RejectionReason.SeatCannotBeHandedOver, "Every human seat has been claimed, so none can be handed over.");
-        }
-
-        if (seating.Current.Find(request.Seat) is not { Kind: SeatKind.Human } || !match.IsActive(request.Seat))
-        {
-            return Refuse(RejectionReason.SeatCannotBeHandedOver, "Only an active human seat can be handed to an AI commander.");
-        }
-
-        if (claims.WasClaimed(request.Seat))
-        {
-            return Refuse(RejectionReason.SeatCannotBeHandedOver, "That seat has been claimed since the match was loaded.");
+            return Refuse(RejectionReason.SeatCannotBeHandedOver, sentence);
         }
 
         GameLog.Info("{0} is handed to an AI commander", request.Seat);
@@ -80,6 +60,40 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
         started(request.Seat);
         keeper.Keep();
         return null;
+    }
+
+    /// <summary>Says why a seat cannot be handed to an AI commander now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds every check of <see cref="Handle"/> after the one about who asks, so the request and the players feed apply one rule.</para>
+    /// <para>When to use: Before telling a player that a seat can be handed over, and by <see cref="Handle"/> itself.</para>
+    /// <para>Expected outcome: Null when the seat is an active human seat of a loaded match that is not over and still waits for a seat nobody has claimed since the load. Otherwise the sentence of the refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <returns>The sentence, or null when the seat can be handed over.</returns>
+    public string? Refusal(SeatId seat)
+    {
+        if (!isLoaded)
+        {
+            return "Only a match that was loaded can hand a seat to an AI commander.";
+        }
+
+        if (match.IsEnded)
+        {
+            return "The match is over.";
+        }
+
+        if (claims.EveryHumanSeatWasClaimed)
+        {
+            return "Every human seat has been claimed, so none can be handed over.";
+        }
+
+        if (seating.Current.Find(seat) is not { Kind: SeatKind.Human } || !match.IsActive(seat))
+        {
+            return "Only an active human seat can be handed to an AI commander.";
+        }
+
+        return claims.WasClaimed(seat) ? "That seat has been claimed since the match was loaded." : null;
     }
 
     /// <summary>Makes a refusal.</summary>

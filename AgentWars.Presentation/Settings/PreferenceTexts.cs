@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Settings;
@@ -50,6 +51,21 @@ public static class PreferenceTexts
                 known = false;
                 return ReliefExaggeration.Default;
         }
+    }
+
+    /// <summary>Reads a map palette word.</summary>
+    /// <remarks>
+    /// <para>Purpose: Brings back the saved map palette.</para>
+    /// <para>When to use: When reading.</para>
+    /// <para>Expected outcome: The palette, or the default for an unknown word. The word is the palette's name, in any case.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The word.</param>
+    /// <param name="known">Whether the word was known.</param>
+    public static MapPalette ParsePalette(string text, out bool known)
+    {
+        known = MapPalettes.TryFind(text, out MapPalette palette);
+        return palette;
     }
 
     /// <summary>Gives the file's word for a rotation speed.</summary>

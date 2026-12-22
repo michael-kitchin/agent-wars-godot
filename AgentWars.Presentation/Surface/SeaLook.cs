@@ -15,10 +15,10 @@ public static class SeaLook
     public const double ShallowWidth = 2.5;
 
     /// <summary>The share of the shallow tint that shows right at the coast.</summary>
-    public const double ShallowStrength = 0.45;
+    public static double ShallowStrength => MapPaletteChoice.Process.Palette.ShallowStrength;
 
     /// <summary>The tint that the shallow band mixes toward.</summary>
-    public static readonly RgbColor ShallowTint = RgbColor.FromHex("3C7BA0");
+    public static RgbColor ShallowTint => MapPaletteChoice.Process.Palette.ShallowTint;
 
     /// <summary>The share of the camera's largest distance up to which the glint is at full strength.</summary>
     public const double GlintFullUntil = 0.35;

@@ -95,9 +95,10 @@ public static class PlayersTabModel
             ShowWaitSwitch: input.YouControl && human && (away || row.Waiting),
             WaitOn: row.Waiting,
             CanRelease: input.YouControl && away && !row.IsYou,
-            CanRemove: input.YouControl && human && !open && !row.IsHostSeat && !row.IsYou);
+            CanRemove: input.YouControl && human && !open && !row.IsHostSeat && !row.IsYou,
+            CanHandToAi: input.YouControl && human && row.CanHandToAi && !row.IsYou);
         string name = NameOf(row, human, open);
-        return new PlayersRowView(row.Seat, name, DetailOf(row, human), RightOf(row, human, away, open), badges.ToImmutable(), actions, row.Waiting || away);
+        return new PlayersRowView(row.Seat, name, DetailOf(row, human), RightOf(row, human, away, open), badges.ToImmutable(), actions, row.Waiting || away) { HomeName = human ? row.HomeName : null };
     }
 
     private static string NameOf(PlayerRowInput row, bool human, bool open) =>

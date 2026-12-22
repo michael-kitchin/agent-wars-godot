@@ -50,16 +50,16 @@ public sealed class MapHazeTests
     /// <remarks>
     /// <para>Purpose: A wider view is hazier, and never more than 0.16.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: 0.05 at none, 0.16 at the largest distance and beyond, and a rise between.</para>
+    /// <para>Expected outcome: The palette's near strength at none, its far strength at the largest distance and beyond, and a rise between.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void TheStrengthStaysBetweenItsEnds()
     {
-        Assert.Equal(0.05, MapHaze.Strength(0.0, 100.0), 12);
-        Assert.Equal(0.16, MapHaze.Strength(100.0, 100.0), 12);
-        Assert.Equal(0.16, MapHaze.Strength(400.0, 100.0), 12);
-        Assert.Equal(0.05, MapHaze.Strength(10.0, 0.0), 12);
+        Assert.Equal(MapHaze.NearStrength, MapHaze.Strength(0.0, 100.0), 12);
+        Assert.Equal(MapHaze.FarStrength, MapHaze.Strength(100.0, 100.0), 12);
+        Assert.Equal(MapHaze.FarStrength, MapHaze.Strength(400.0, 100.0), 12);
+        Assert.Equal(MapHaze.NearStrength, MapHaze.Strength(10.0, 0.0), 12);
         Assert.True(MapHaze.Strength(60.0, 100.0) > MapHaze.Strength(30.0, 100.0));
     }
 }

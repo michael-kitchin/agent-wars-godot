@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Surface;
 
@@ -128,5 +129,28 @@ public sealed class ClientPreferencesTests
     {
         Assert.True(new ClientPreferences().OfferBattles);
         Assert.False((new ClientPreferences() with { OfferBattles = false }).OfferBattles);
+    }
+
+    /// <summary>Checks that each map palette survives its name, and that the default is the new player's choice.</summary>
+    /// <remarks>
+    /// <para>Purpose: The file keeps the Map palette setting as the palette's name. A file with no palette, or an unknown one, gives the default and is reported.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Each palette comes back known, a word in another case also, and an unknown word gives the default, unknown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryPaletteSurvivesItsName()
+    {
+        foreach (MapPalette palette in MapPalettes.All)
+        {
+            Assert.Same(palette, PreferenceTexts.ParsePalette(palette.Name, out bool known));
+            Assert.True(known);
+            Assert.Same(palette, PreferenceTexts.ParsePalette(palette.Name.ToUpperInvariant(), out known));
+            Assert.True(known);
+        }
+
+        Assert.Same(MapPalettes.Default, PreferenceTexts.ParsePalette("chartreuse", out bool unknown));
+        Assert.False(unknown);
+        Assert.Equal(MapPalettes.Default.Name, new ClientPreferences().PaletteName);
     }
 }

@@ -11,4 +11,5 @@ namespace AgentWars.Presentation.Players;
 /// <param name="WaitOn">Whether the switch is on.</param>
 /// <param name="CanRelease">Whether Release seat is shown.</param>
 /// <param name="CanRemove">Whether Remove player is shown.</param>
-public sealed record RowActions(bool ShowWaitSwitch, bool WaitOn, bool CanRelease, bool CanRemove);
+/// <param name="CanHandToAi">Whether Give to AI is shown, which it is to the player in control on a seat that the host flagged.</param>
+public sealed record RowActions(bool ShowWaitSwitch, bool WaitOn, bool CanRelease, bool CanRemove, bool CanHandToAi = false);

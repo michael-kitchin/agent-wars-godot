@@ -712,7 +712,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 **What G4.2 leaves over, and where it went:**
 
 - **How to play** in the game menu and **the Help** of the top bar, to G8.3, which writes the port's own play documents that they would open. Until then they are disabled, and the preview points to the Electron build's documents.
-- **The legend's theme list,** to no milestone yet. It waits until the port has more than one map palette ([ux/terrain-legend.md](ux/terrain-legend.md)), and the user may have the whole palette rebalanced later, not now (see G7).
+- **The legend's theme list,** left out. Since December 22, 2026 the port has several map palettes, and This computer's Map palette setting chooses one, so the legend shows the chips of the palette in force and lists no themes ([ux/terrain-legend.md](ux/terrain-legend.md)).
 - **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
 - **Sight cues and loading,** built in G3.8: the option and its lines, and `load=`. The screens for loading are built since ([ux/save-and-load.md](ux/save-and-load.md)).
 - **The console's Build and Forces tabs** were left to G4.4 and are built. Its **Players tab,** built with G6.1 for a match between computers, stays shown disabled in solo play ([ux/console.md](ux/console.md)).
@@ -844,7 +844,7 @@ People on different computers play one match. One hosts from the game, or from `
 
 - NAT traversal, relays, accounts and a vouched certificate.
 - Saving and loading from the game menu, which are built since ([ux/save-and-load.md](ux/save-and-load.md)).
-- The smaller gaps in [multiplayer-v1.md](multiplayer-v1.md), Not Built Yet, such as changing the battle options during a match from the client.
+- The smaller gaps that [multiplayer-v1.md](multiplayer-v1.md) listed as not built, all built since. The replay of a battle's beats and the host player's Load game… in a match between computers are described in [ux/replay-panel.md](ux/replay-panel.md) and [ux/save-and-load.md](ux/save-and-load.md). Since December 22, 2026, the Match tab of Settings changes the battle options during a match ([ux/settings.md](ux/settings.md)), and the Players tab's Give to AI hands a seat of a loaded match that nobody has taken to an AI commander ([ux/players-tab.md](ux/players-tab.md)).
 
 **Not tried in a window:** a battle between two people that ends because one side is wiped out. The tests cover it, and a battle between two people was played in a window to its 20-beat limit. No trial used two separate computers. That is the playtest of G6.2.
 
@@ -861,7 +861,9 @@ People on different computers play one match. One hosts from the game, or from `
 | G7.3 Playtester comparison | The same players, the same match, both builds |
 | G7.4 Short visual pass | Built before the preview, and required for it: a first version of the light, water and unit tokens (a visible, shaded edge that makes each token a solid piece, and a short stem from the token down to its hex), and place and city names, coastlines, national and state borders, roads and railways on the map. **Built** on December 14, 2026, with its one review round by the user. What differs from the reference, and why, is in [ux/map-surface.md](ux/map-surface.md), and the frame times are in [architecture-v1.md](architecture-v1.md), Measured Frame Times. G7.1 and G7.2 finish the rest after the preview |
 
-G7.4 left the map's color palette as it was. The user may have the whole palette rebalanced later, but not now, and no milestone holds it yet. Earlier changes to the palette touched only some colors, such as the darker seas. G7.1 then rebalanced it by the user's decision, with ground materials (see [ux/map-surface.md](ux/map-surface.md), Known Deviations).
+G7.4 left the map's color palette as it was. Earlier changes to the palette touched only some colors, such as the darker seas. G7.1 then rebalanced it by the user's decision, with ground materials (see [ux/map-surface.md](ux/map-surface.md), Known Deviations).
+
+On December 22, 2026, after the user called the map noisy, side-by-side pictures of whole palettes were made, and the user chose Fewer, with fewer color families, as the default. The palette the map had before stays as Classic, beside Calm and Standard, in This computer's Map palette setting ([ux/settings.md](ux/settings.md)).
 
 The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 

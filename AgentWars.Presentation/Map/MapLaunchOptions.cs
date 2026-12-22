@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The options that choose what the map screen shows at start.</summary>
 /// <remarks>
-/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close|closest</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c> and <c>effects-off=&lt;names&gt;</c>, a comma-separated list of the effects to leave out for measuring (see <see cref="LookEffect"/>). A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
+/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close|closest</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c> and <c>palette=&lt;name&gt;</c> and <c>effects-off=&lt;names&gt;</c>, a comma-separated list of the effects to leave out for measuring (see <see cref="LookEffect"/>). A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
 /// <para>When to use: Once at start, with the arguments that follow <c>--</c>.</para>
 /// <para>Expected outcome: An immutable record. The defaults are the global map, Miller, Default relief and the wide view.</para>
 /// <para>Exceptions: None.</para>
@@ -273,6 +273,24 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public ImmutableHashSet<LookEffect> EffectsOff { get; init; } = [];
 
+    /// <summary>The map palette that <c>palette=</c> named.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the map with another palette, so that whole palettes can be compared in pictures. It beats the Map palette setting for this run. Like <c>effects-off=</c> it goes with every other option and never changes which screen opens.</para>
+    /// <para>When to use: Read when the client starts, before anything is drawn.</para>
+    /// <para>Expected outcome: The default palette, and after an unknown name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapPalette Palette { get; init; } = MapPalettes.Default;
+
+    /// <summary>Whether <c>palette=</c> named the palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: A palette that the launch gave wins over the Map palette setting for this run, as a given relief does.</para>
+    /// <para>When to use: By the client when it applies the setting.</para>
+    /// <para>Expected outcome: True only for a known palette name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PaletteGiven { get; init; }
+
     /// <summary>The messages about bad options.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the caller log each as an error.</para>
@@ -504,6 +522,11 @@ public sealed record MapLaunchOptions
                 return options with { Busy = address, ProofRequested = true };
             case "effects-off":
                 return options with { EffectsOff = ParseEffects(value, problems) };
+            case "palette" when MapPalettes.TryFind(value, out MapPalette palette):
+                return options with { Palette = palette, PaletteGiven = true };
+            case "palette":
+                problems.Add($"Bad option 'palette={value}'. It is not a palette. It is ignored.");
+                return options;
             case "models" when Uri.TryCreate(value, UriKind.Absolute, out Uri? service) && service.Scheme == Uri.UriSchemeHttp && service.IsLoopback && service.UserInfo.Length == 0:
                 return options with { Models = service };
             default:

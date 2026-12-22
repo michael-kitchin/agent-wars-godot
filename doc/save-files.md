@@ -185,8 +185,8 @@ A stored model leads its seat when a key is there. Without one, the built-in scr
 The host can turn an active human seat into an AI seat at three moments:
 
 - **While it loads,** with `--ai-seats`, `ai-seats=` or Play as AI in the lobby's load dialog.
-- **In the lobby of the saved match,** when the host player makes a human seat an AI seat. No control of the lobby screen sends that yet.
-- **While the loaded match waits for its players,** when the player in control sends `HandSeatToAiRequest`. Some human seat must not have been claimed since the load, and the named seat must be human, active and itself never claimed. No screen sends the request yet.
+- **In the lobby of the saved match,** when the host player chooses Give to AI in the seat's drop-down.
+- **While the loaded match waits for its players,** when the player in control sends `HandSeatToAiRequest`. Some human seat must not have been claimed since the load, and the named seat must be human, active and itself never claimed. The Players tab sends the request from its Give to AI button, on the rows that the host flags.
 
 Only a later load can turn the seat back, with `--human-seats`, `human-seats=` or the load dialog. Nothing turns a seat back in a running match.
 

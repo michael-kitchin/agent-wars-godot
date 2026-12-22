@@ -134,7 +134,7 @@ Origin flags come from one generated picture (built by `tools/flag_atlas`). A co
 
 ## Map Colors
 
-The terrain palette, hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
+The terrain palette (the default is Fewer, with Classic, Calm and Standard as the Map palette setting), hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
 
 A color that tells something about a seat or a selection is never lit by the sun, so it shows on the screen as it is in this guide.
 

@@ -36,7 +36,17 @@ public static class BannersFeed
                 .OrderBy(human => human.Seat)
                 .Select(human => NameOf(feed, human.Seat)),
         ];
-        return new MatchBannersInput(connection, new BannerPause(pause.Paused, pause.Cause, waited, pause.QuestionOpen, pause.CanAnswer, pause.ResumedAfterEmpty, feed.Context.InBattle), dropped, clock, battle);
+        ImmutableArray<string> open =
+        [
+            .. feed.Humans
+                .Where(human => human.CanHandToAi)
+                .OrderBy(human => human.Seat)
+                .Select(human => feed.Seats.FirstOrDefault(seat => seat.Seat == human.Seat)?.SideName is { Length: > 0 } side ? side : $"seat {human.Seat}"),
+        ];
+        return new MatchBannersInput(connection, new BannerPause(pause.Paused, pause.Cause, waited, pause.QuestionOpen, pause.CanAnswer, pause.ResumedAfterEmpty, feed.Context.InBattle), dropped, clock, battle)
+        {
+            SeatWait = open.IsEmpty ? null : new BannerSeatWait(open, feed.Context.YouControl),
+        };
     }
 
     private static string NameOf(PlayersFeed feed, int seat) => SeatNaming.Sentence(feed, seat);

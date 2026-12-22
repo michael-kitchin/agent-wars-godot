@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Settings;
@@ -89,6 +90,15 @@ public sealed record ClientPreferences(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool OfferBattles { get; init; } = true;
+
+    /// <summary>The name of the map palette for the next match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Map palette setting of This computer, kept for the next run. It takes force when the next map loads, never while a match is on screen.</para>
+    /// <para>When to use: Read when the client starts and when the setting changes.</para>
+    /// <para>Expected outcome: The default palette's name unless the player chose another. A <c>palette=</c> launch option wins for that run.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string PaletteName { get; init; } = MapPalettes.Default.Name;
 
     /// <summary>The folder of the last game that the player saved or opened outside the automatic saves.</summary>
     /// <remarks>

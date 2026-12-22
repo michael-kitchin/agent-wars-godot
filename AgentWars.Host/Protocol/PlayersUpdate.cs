@@ -28,7 +28,17 @@ public sealed record PlayersUpdate(ImmutableArray<PlayerRow> Rows, bool YouContr
 /// <param name="StandIn">Whether the stand-in commander plays the seat for its away player.</param>
 /// <param name="KnockedOut">Whether the seat has been knocked out of the match.</param>
 /// <param name="RoundTripMilliseconds">The last measured round trip of the player's connection, or null when it is not connected or has none yet.</param>
-public sealed record PlayerRow(SeatId Seat, string? Name, PlayerPresence Presence, bool StandIn, bool KnockedOut, long? RoundTripMilliseconds);
+public sealed record PlayerRow(SeatId Seat, string? Name, PlayerPresence Presence, bool StandIn, bool KnockedOut, long? RoundTripMilliseconds)
+{
+    /// <summary>Whether the player in control could hand this seat to an AI commander now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the Players tab offer Give to AI only where the host would accept it, so no client judges the rule.</para>
+    /// <para>When to use: Read by the Players tab for the player in control, and by every client for the banner of a loaded match that waits.</para>
+    /// <para>Expected outcome: True when the match was loaded and still waits for this seat. False otherwise, and for an older host that does not send it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanHandToAi { get; init; }
+}
 
 /// <summary>Whether a seat's player is there.</summary>
 /// <remarks>

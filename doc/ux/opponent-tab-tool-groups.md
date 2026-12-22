@@ -53,7 +53,7 @@ Strategic only. In the reference the same section serves both theaters, and a st
 
 ## Several Humans
 
-The section shows in a solo match and for an observer of this computer's own match. The change applies to the whole match, for every model-led seat. In a match between computers nobody sees it, the host player included, because the commanders cannot be changed there yet ([../multiplayer-v1.md](../multiplayer-v1.md), Not Built Yet).
+The section shows in a solo match and for an observer of this computer's own match. The change applies to the whole match, for every model-led seat. In a match between computers nobody sees it, the host player included, because the commanders cannot be changed there yet.
 
 ## Related Documents
 

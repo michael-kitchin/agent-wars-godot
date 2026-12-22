@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. This document describes how a match with several humans works in the Godot port. Everything here is built, except what Not Built Yet lists. "Decided" marks a choice of the user's, with its date, and those choices bind the code.*
+*Version 1.0, December 2026. This document describes how a match with several humans works in the Godot port. Everything here is built. "Decided" marks a choice of the user's, with its date, and those choices bind the code.*
 
 A match holds two to six seats, each led by a person or by an AI commander. People play from one computer or from several, over an encrypted connection, and one host owns the match. This document says what each person sees and may do, how joining, dropping out and coming back work, and which rules of the reference change. The projects, classes and messages behind it are in [architecture-v1.md](architecture-v1.md), and the screens are in [ux-specification.md](ux-specification.md).
 
@@ -22,11 +22,6 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 - Asynchronous play by exchanging turn files. The reference style guide lists this as an unbuilt target. It stays a candidate after the first release.
 - Binding alliances, shared vision or shared victory. Every side still plays for itself, as in the reference.
 - Spectators who are not seated. Possible later, since a spectator is a client with an omniscient or chosen-seat view.
-
-### Not Built Yet
-
-- **A screen for handing a vacant seat to the AI while a loaded match waits** (`handSeatToAi`). The host accepts the request, and the lobby of a saved match hands seats over before the start.
-- **Changing the battle options during a match** from the client. The host accepts them (`changeOptions`), and the lobby sets them before the start.
 
 ---
 
@@ -633,7 +628,7 @@ All of these are stored in the match file. The last column says whether the host
 | Victory rule, turn limit and the four bonuses | See Plans and Ready | Yes, with `changeRules` |
 | Game size, starting month, fog of war | See Plans and Ready | No |
 
-**Where they are set.** The lobby of a hosted match carries all of them, so every guest reads them before taking a seat. The new-game screen offers the ones that matter to one person, and [AGENTS.md](../AGENTS.md) lists the console's options. During a match the client sends the messages, allowances, sight cues, timer, drop and pause options and the rules from the Match tab of Settings. It shows Knocked-out players can message and Reveal direct messages read-only (decided December 14, 2026), and it has no control for the battle options yet.
+**Where they are set.** The lobby of a hosted match carries all of them, so every guest reads them before taking a seat. The new-game screen offers the ones that matter to one person, and [AGENTS.md](../AGENTS.md) lists the console's options. During a match the client sends the messages, allowances, sight cues, timer, drop and pause options, the four battle options and the rules from the Match tab of Settings. It shows Knocked-out players can message and Reveal direct messages read-only (decided December 14, 2026).
 
 **Defaults that differ.** **Decided (December 15, 2026), changed when a human could fight (G5.2):** the defaults of `BattleSettings` and of the console offer no battle at all, because a console run has no player to answer an offer. The Godot client's new match with a human seat asks for human against AI. The reference's new match has Balanced AI-only battles, and the client's default of none is a known difference. A stored value follows the reference: a missing AI-only mode reads as None, and a missing or unlisted limit reads as no limit.
 
@@ -653,7 +648,7 @@ Only the host saves. A match hosted from a player's game and a dedicated host bo
 
 A saved match records which seats are human. When it loads, each human seat starts vacant, and any client may claim it, also a different person than before. The match waits until every human seat that is still in the match has been claimed, except those that a dedicated host's players left empty on purpose.
 
-**A seat that nobody comes back for.** Decided December 17, 2026: the host may hand an active human seat to an AI commander, at the load or while the loaded match waits for its players, and a later load may give the seat back to a person. The seat keeps its side code, units, orders, credits, messages and agreement records. [save-files.md](save-files.md), Handing Over a Seat and Giving It Back, has the details, also for a seat in an open battle.
+**A seat that nobody comes back for.** Decided December 17, 2026: the host may hand an active human seat to an AI commander, at the load or while the loaded match waits for its players (the Players tab's Give to AI button sends the request for the seats that the host flags), and a later load may give the seat back to a person. The seat keeps its side code, units, orders, credits, messages and agreement records. [save-files.md](save-files.md), Handing Over a Seat and Giving It Back, has the details, also for a seat in an open battle.
 
 ### Knocked-Out Humans
 

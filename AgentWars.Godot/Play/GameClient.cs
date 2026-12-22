@@ -143,7 +143,7 @@ public sealed partial class GameClient : Node
     public override void _Ready()
     {
         _options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
-        _settings = ClientSettings.Load();
+        _settings = ClientSettings.Load().FollowingPalette(!_options.PaletteGiven);
         _commanders = new CommanderDesk(_settings, _options.Models);
         if (_options.Screenshot is null && _options.Measure is null)
         {
