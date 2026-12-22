@@ -58,17 +58,17 @@ public static class MapPalettes
         GridOpacityUnexplored = 0.7,
     };
 
-    /// <summary>The same hues as today with less of everything: softer fills, weaker ground texture, a paler hex grid and less haze.</summary>
+    /// <summary>The hues of <see cref="Classic"/> with less of everything: softer fills, weaker ground texture, a paler hex grid and less haze.</summary>
     /// <remarks>
-    /// <para>Purpose: The smallest step toward a calmer map, so the map still looks like itself.</para>
-    /// <para>When to use: Chosen with <c>palette=calm</c>, to compare with the other candidates.</para>
+    /// <para>Purpose: The smallest step from Classic toward a calmer map, so the map still looks like itself.</para>
+    /// <para>When to use: When the player picks Calm in the Map palette setting, or with <c>palette=calm</c>.</para>
     /// <para>Expected outcome: Every terrain class stays apart from the others, and every line and name still reads on every ground.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static MapPalette Calm { get; } = Classic with
     {
         Name = "calm",
-        Purpose = "The same hues as today with less of everything: softer fills, weaker ground texture, a paler hex grid and less haze.",
+        Purpose = "The hues of Classic with less of everything: softer fills, weaker ground texture, a paler hex grid and less haze.",
         Terrain = Terrains("DDE8F1", "C3CBA6", "D8BF8E", "506C46", "948C80", "ADB882", "B3C3D0", "70937F"),
         MaterialStrength = Strengths(0.05, 0.07, 0.10, 0.18, 0.12, 0.11, 0.05, 0.17),
         ExploredSea = RgbColor.FromHex("1B3A5E"),
@@ -84,8 +84,8 @@ public static class MapPalettes
 
     /// <summary>Fewer color families: the greens share one family, the earth tones another, and the lines and hints use fewer inks.</summary>
     /// <remarks>
-    /// <para>Purpose: Tests whether the noise comes from the number of hues rather than their strength.</para>
-    /// <para>When to use: Chosen with <c>palette=fewer</c>, to compare with the other candidates.</para>
+    /// <para>Purpose: The calmer map that the user chose as the default, after side-by-side pictures showed that the noise came from the number of hues more than from their strength.</para>
+    /// <para>When to use: Through <see cref="Default"/>, when the player picks Fewer in the Map palette setting, or with <c>palette=fewer</c>.</para>
     /// <para>Expected outcome: Plains, forest, wetlands and coast read as greens that differ in lightness, desert and mountain as earth tones, with no teal or purple.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -111,7 +111,7 @@ public static class MapPalettes
     /// <summary>The land hues and the border ink of the reference's Standard theme, on the map's dark sea.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's map is light and quiet, and this shows how far its land colors go on the 3D map. Its light sea is not used because the water names and the fog of war need a dark sea.</para>
-    /// <para>When to use: Chosen with <c>palette=standard</c>, to compare with the other candidates.</para>
+    /// <para>When to use: When the player picks Standard in the Map palette setting, or with <c>palette=standard</c>.</para>
     /// <para>Expected outcome: Greens, a lavender mountain, a teal coast and a tan desert after the reference's default hex colors, and its slate border ink.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -124,7 +124,7 @@ public static class MapPalettes
         ExploredSea = RgbColor.FromHex("3A6890"),
         UnexploredSea = RgbColor.FromHex("4F7FA6"),
         ShallowStrength = 0.30,
-                National = Line("33414F", 1.0, 2.2, "FFF6DC", 0.8, 4.8),
+        National = Line("33414F", 1.0, 2.2, "FFF6DC", 0.8, 4.8),
         State = Line("33414F", 1.0, 1.1, "FFF6DC", 0.85, 2.6, 4.0, 3.0),
         Hints = Hints("3F7A4C", "B89B5E", "8A7A9A", "7C9E55", "B8D0E4", "5C8A5A", "9A948A"),
         HazeNear = 0.03,
@@ -161,7 +161,7 @@ public static class MapPalettes
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="name">The name.</param>
-    /// <param name="palette">The palette, or null.</param>
+    /// <param name="palette">The palette, or <see cref="Default"/> when no palette has the name.</param>
     public static bool TryFind(string? name, out MapPalette palette)
     {
         foreach (MapPalette candidate in All)

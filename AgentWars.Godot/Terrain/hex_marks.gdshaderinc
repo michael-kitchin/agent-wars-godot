@@ -115,7 +115,7 @@ float border_distance_px(vec2 uv, vec2 across, vec2 down, int number, float near
 }
 
 // How solid each mark is where it is full. The terrain composites with these, and hex_mark_cover() combines them.
-// The hex edge's opacities and colors come from the map palette, and the defaults are the current palette's.
+// The hex edge's opacities and colors come from the map palette, and the defaults are the Classic palette's. TerrainView sets them from the palette in force.
 uniform float grid_opacity = 0.85;
 uniform float grid_opacity_unexplored = 0.7;
 uniform vec3 hex_edge_explored = vec3(0.04, 0.05, 0.07);

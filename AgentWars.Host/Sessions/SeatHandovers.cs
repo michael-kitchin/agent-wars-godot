@@ -62,13 +62,6 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
         return null;
     }
 
-    /// <summary>Makes a refusal.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the checks short.</para>
-    /// <para>When to use: By each check.</para>
-    /// <para>Expected outcome: The refusal with its reason and sentence.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Says why a seat cannot be handed to an AI commander now.</summary>
     /// <remarks>
     /// <para>Purpose: Holds every check of <see cref="Handle"/> after the one about who asks, so the request and the players feed apply one rule.</para>
@@ -103,5 +96,12 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
         return claims.WasClaimed(seat) ? "That seat has been claimed since the match was loaded." : null;
     }
 
+    /// <summary>Makes a refusal.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the checks short.</para>
+    /// <para>When to use: By each check.</para>
+    /// <para>Expected outcome: The refusal with its reason and sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static RequestRejected Refuse(RejectionReason reason, string text) => new(reason, text);
 }

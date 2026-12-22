@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Tests.Map;
 
 /// <summary>Gives a theory every map palette to run over.</summary>
 /// <remarks>
-/// <para>Purpose: The relational rules of readability must hold for the current palette and for every candidate, so each such test runs once for each palette by name.</para>
+/// <para>Purpose: The relational rules of readability must hold for every palette that a player can choose, so each such test runs once for each palette by name.</para>
 /// <para>When to use: As <c>[MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]</c> on a theory whose first argument is the palette's name, and read the palette with <see cref="Of"/>.</para>
 /// <para>Expected outcome: One test case for each palette in <see cref="MapPalettes.All"/>. No test chooses a palette for the program.</para>
 /// <para>Exceptions: None.</para>
