@@ -19,9 +19,13 @@ public sealed class TerrainPaletteTests
     /// <para>Expected outcome: A ratio of at least 3.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void UnexploredSeaContrastsWithUnexploredLand() =>
-        Assert.True(RgbColor.Contrast(TerrainPalette.Unexplored, TerrainPalette.UnexploredSea) >= 3.0);
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void UnexploredSeaContrastsWithUnexploredLand(string name)
+    {
+        MapPalette palette = PaletteTheory.Of(name);
+        Assert.True(RgbColor.Contrast(palette.UnexploredLand, palette.UnexploredSea) >= 3.0);
+    }
 
     /// <summary>Unexplored sea is lighter than explored sea and the two are not the same color.</summary>
     /// <remarks>
@@ -30,11 +34,13 @@ public sealed class TerrainPaletteTests
     /// <para>Expected outcome: A ratio of at least 1.3, and the explored sea darker.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void UnexploredSeaIsLighterThanExploredSea()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void UnexploredSeaIsLighterThanExploredSea(string name)
     {
-        Assert.True(TerrainPalette.UnexploredSea.RelativeLuminance() > TerrainPalette.ExploredSea.RelativeLuminance());
-        Assert.True(RgbColor.Contrast(TerrainPalette.UnexploredSea, TerrainPalette.ExploredSea) >= 1.3);
+        MapPalette palette = PaletteTheory.Of(name);
+        Assert.True(palette.UnexploredSea.RelativeLuminance() > palette.ExploredSea.RelativeLuminance());
+        Assert.True(RgbColor.Contrast(palette.UnexploredSea, palette.ExploredSea) >= 1.3);
     }
 
     /// <summary>The land inside a Water hex is far lighter than the explored sea.</summary>
@@ -44,11 +50,13 @@ public sealed class TerrainPaletteTests
     /// <para>Expected outcome: A contrast of at least 3 to 1 with the explored sea, and a color that is not the old blue.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void LandInsideAWaterHexIsNotSeaBlue()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void LandInsideAWaterHexIsNotSeaBlue(string name)
     {
-        RgbColor land = TerrainPalette.ColorOf(AgentWars.Core.Terrain.TerrainKind.Water);
-        Assert.True(RgbColor.Contrast(land, TerrainPalette.ExploredSea) >= 3.0);
+        MapPalette palette = PaletteTheory.Of(name);
+        RgbColor land = TerrainPalette.ColorOf(palette, AgentWars.Core.Terrain.TerrainKind.Water);
+        Assert.True(RgbColor.Contrast(land, palette.ExploredSea) >= 3.0);
         Assert.NotEqual(RgbColor.FromHex("2F73B3"), land);
     }
 

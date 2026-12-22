@@ -27,18 +27,33 @@ public static class TerrainMaterials
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a class.</para>
     /// </remarks>
     /// <param name="kind">The class.</param>
-    public static TerrainMaterial Of(TerrainKind kind) => kind switch
+    public static TerrainMaterial Of(TerrainKind kind) => Of(MapPaletteChoice.Process.Palette, kind);
+
+    /// <summary>Gives the material of a class in a given palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pattern and the scale belong to the class and never change. The strength, how far the pattern darkens and lightens the mean color, comes from the palette.</para>
+    /// <para>When to use: By tests, and by <see cref="Of(TerrainKind)"/> with the palette in force.</para>
+    /// <para>Expected outcome: A material for each of the eight classes.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a class.</para>
+    /// </remarks>
+    /// <param name="palette">The palette.</param>
+    /// <param name="kind">The class.</param>
+    public static TerrainMaterial Of(MapPalette palette, TerrainKind kind)
     {
-        TerrainKind.Arctic => new TerrainMaterial(GroundPattern.Snow, 0.08, 6.0),
-        TerrainKind.Coastal => new TerrainMaterial(GroundPattern.Mottle, 0.12, 2.0),
-        TerrainKind.Desert => new TerrainMaterial(GroundPattern.Streaks, 0.16, 3.0),
-        TerrainKind.Forest => new TerrainMaterial(GroundPattern.Mottle, 0.30, 1.2),
-        TerrainKind.Mountain => new TerrainMaterial(GroundPattern.Rock, 0.20, 1.5),
-        TerrainKind.Plains => new TerrainMaterial(GroundPattern.Patches, 0.18, 4.0),
-        TerrainKind.Water => new TerrainMaterial(GroundPattern.Mottle, 0.08, 3.0),
-        TerrainKind.Wetlands => new TerrainMaterial(GroundPattern.Patches, 0.28, 2.5),
-        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
-    };
+        ArgumentNullException.ThrowIfNull(palette);
+        return kind switch
+        {
+            TerrainKind.Arctic => new TerrainMaterial(GroundPattern.Snow, palette.StrengthOf(kind), 6.0),
+            TerrainKind.Coastal => new TerrainMaterial(GroundPattern.Mottle, palette.StrengthOf(kind), 2.0),
+            TerrainKind.Desert => new TerrainMaterial(GroundPattern.Streaks, palette.StrengthOf(kind), 3.0),
+            TerrainKind.Forest => new TerrainMaterial(GroundPattern.Mottle, palette.StrengthOf(kind), 1.2),
+            TerrainKind.Mountain => new TerrainMaterial(GroundPattern.Rock, palette.StrengthOf(kind), 1.5),
+            TerrainKind.Plains => new TerrainMaterial(GroundPattern.Patches, palette.StrengthOf(kind), 4.0),
+            TerrainKind.Water => new TerrainMaterial(GroundPattern.Mottle, palette.StrengthOf(kind), 3.0),
+            TerrainKind.Wetlands => new TerrainMaterial(GroundPattern.Patches, palette.StrengthOf(kind), 2.5),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+    }
 
     /// <summary>Gives the code of a class for the cell texture.</summary>
     /// <remarks>
@@ -57,7 +72,7 @@ public static class TerrainMaterials
     /// <para>Expected outcome: Eight materials.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<TerrainMaterial> All { get; } = [.. Order.Select(Of)];
+    public static ImmutableArray<TerrainMaterial> All => [.. Order.Select(kind => Of(kind))];
 
     /// <summary>The classes in the order of their codes.</summary>
     /// <remarks>

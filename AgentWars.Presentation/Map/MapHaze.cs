@@ -10,13 +10,13 @@ namespace AgentWars.Presentation.Map;
 public static class MapHaze
 {
     /// <summary>The haze's color on the screen.</summary>
-    public static readonly RgbColor Color = RgbColor.FromHex("B9C8D6");
+    public static RgbColor Color => MapPaletteChoice.Process.Palette.HazeColor;
 
     /// <summary>The strength at the nearest view.</summary>
-    public const double NearStrength = 0.05;
+    public static double NearStrength => MapPaletteChoice.Process.Palette.HazeNear;
 
     /// <summary>The strength at the widest view.</summary>
-    public const double FarStrength = 0.16;
+    public static double FarStrength => MapPaletteChoice.Process.Palette.HazeFar;
 
     /// <summary>The ratio of a pixel's distance to the pose distance below which there is no haze.</summary>
     public const double StartRatio = 1.0;

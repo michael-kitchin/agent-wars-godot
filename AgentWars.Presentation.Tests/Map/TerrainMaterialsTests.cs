@@ -19,16 +19,18 @@ public sealed class TerrainMaterialsTests
     /// <para>Expected outcome: No pair is closer than 10.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void ClassesStayApartFromEachOtherAndFromUnexploredLand()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void ClassesStayApartFromEachOtherAndFromUnexploredLand(string name)
     {
+        MapPalette palette = PaletteTheory.Of(name);
         TerrainKind[] kinds = [.. Enum.GetValues<TerrainKind>()];
         foreach (TerrainKind first in kinds)
         {
-            Assert.True(ColorBlend.Distance(TerrainPalette.ColorOf(first), TerrainPalette.Unexplored) >= 10.0, $"{first} against unexplored land");
+            Assert.True(ColorBlend.Distance(palette.ColorOf(first), palette.UnexploredLand) >= 10.0, $"{first} against unexplored land");
             foreach (TerrainKind second in kinds.Where(kind => kind > first))
             {
-                Assert.True(ColorBlend.Distance(TerrainPalette.ColorOf(first), TerrainPalette.ColorOf(second)) >= 10.0, $"{first} against {second}");
+                Assert.True(ColorBlend.Distance(palette.ColorOf(first), palette.ColorOf(second)) >= 10.0, $"{first} against {second}");
             }
         }
     }
@@ -40,13 +42,15 @@ public sealed class TerrainMaterialsTests
     /// <para>Expected outcome: Within 0.002 for every class and channel.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void TheMeanHoldsInLinearLight()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void TheMeanHoldsInLinearLight(string name)
     {
+        MapPalette palette = PaletteTheory.Of(name);
         foreach (TerrainKind kind in TerrainMaterials.Kinds)
         {
-            RgbColor mean = TerrainPalette.ColorOf(kind);
-            TerrainMaterial material = TerrainMaterials.Of(kind);
+            RgbColor mean = palette.ColorOf(kind);
+            TerrainMaterial material = TerrainMaterials.Of(palette, kind);
             (double dr, double dg, double db) = TerrainMaterial.LinearScaled(mean, 1.0 - material.Strength);
             (double lr, double lg, double lb) = TerrainMaterial.LinearScaled(mean, 1.0 + material.Strength);
             double[] centers = [ColorSpace.SrgbToLinear(mean.R / 255.0), ColorSpace.SrgbToLinear(mean.G / 255.0), ColorSpace.SrgbToLinear(mean.B / 255.0)];

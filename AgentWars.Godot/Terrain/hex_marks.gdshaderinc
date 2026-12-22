@@ -115,8 +115,11 @@ float border_distance_px(vec2 uv, vec2 across, vec2 down, int number, float near
 }
 
 // How solid each mark is where it is full. The terrain composites with these, and hex_mark_cover() combines them.
-const float GRID_OPACITY = 0.85;
-const float GRID_OPACITY_UNEXPLORED = 0.7;
+// The hex edge's opacities and colors come from the map palette, and the defaults are the current palette's.
+uniform float grid_opacity = 0.85;
+uniform float grid_opacity_unexplored = 0.7;
+uniform vec3 hex_edge_explored = vec3(0.04, 0.05, 0.07);
+uniform vec3 hex_edge_unexplored = vec3(0.4, 0.43, 0.48);
 const float BORDER_OPACITY = 0.85;
 const float DASH_OPACITY = 1.0;
 const float RING_OPACITY = 0.95;
@@ -278,12 +281,12 @@ void hex_marks_at(vec2 at, vec2 surface, float view_depth, float projection_y, f
 
 // The color of the thin hex edge: dark over explored terrain and light gray over unexplored ground, as the reference's base map.
 vec3 hex_edge_color(float neutral) {
-	return mix(vec3(0.04, 0.05, 0.07), vec3(0.4, 0.43, 0.48), neutral);
+	return mix(hex_edge_explored, hex_edge_unexplored, neutral);
 }
 
 // How strongly the thin hex edge covers a pixel, with the opacity that the terrain composites it with.
 float hex_grid_cover(HexMarks marks) {
-	return marks.grid * mix(GRID_OPACITY, GRID_OPACITY_UNEXPLORED, marks.neutral);
+	return marks.grid * mix(grid_opacity, grid_opacity_unexplored, marks.neutral);
 }
 
 // The share of a pixel that the home dashes and the selection ring hide, for a line that lies over the territory border.
@@ -293,6 +296,6 @@ float hex_mark_cover_above_territory(HexMarks marks) {
 
 // The share of a pixel that the hex marks hide, with the opacities that the terrain composites them with.
 float hex_mark_cover(HexMarks marks) {
-	float grid = marks.grid * mix(GRID_OPACITY, GRID_OPACITY_UNEXPLORED, marks.neutral);
+	float grid = marks.grid * mix(grid_opacity, grid_opacity_unexplored, marks.neutral);
 	return 1.0 - (1.0 - grid) * (1.0 - marks.border * BORDER_OPACITY) * (1.0 - marks.dash * DASH_OPACITY) * (1.0 - marks.ring * RING_OPACITY);
 }

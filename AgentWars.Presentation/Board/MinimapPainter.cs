@@ -19,7 +19,7 @@ public static class MinimapPainter
     public const int LongSide = 276;
 
     /// <summary>The color of water, as on the unexplored ground of the main map.</summary>
-    private static readonly (double R, double G, double B) Sea = (TerrainPalette.UnexploredSea.R, TerrainPalette.UnexploredSea.G, TerrainPalette.UnexploredSea.B);
+    private static (double R, double G, double B) Sea => (TerrainPalette.UnexploredSea.R, TerrainPalette.UnexploredSea.G, TerrainPalette.UnexploredSea.B);
 
     /// <summary>How many meters of height difference across a step shift the shade by one.</summary>
     private const double MetersPerShade = 600.0;

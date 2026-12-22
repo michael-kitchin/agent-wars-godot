@@ -52,6 +52,7 @@ internal static class GroundLineMaterials
             material.SetShaderParameter(name, terrain.Material!.GetShaderParameter(name));
         }
 
+        TerrainView.ApplyHexGrid(material);
         material.SetShaderParameter("core_color", TerrainView.ShaderColor(style.Core, style.CoreOpacity));
         material.SetShaderParameter("outline_color", TerrainView.ShaderColor(style.Outline, style.OutlineOpacity));
         material.SetShaderParameter("widths", new Vector2((float)style.CoreWidth, (float)style.FullWidth));

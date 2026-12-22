@@ -1,6 +1,7 @@
 using AgentWars.Core.Terrain;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
+using AgentWars.Presentation.Tests.Map;
 
 namespace AgentWars.Presentation.Tests.Surface;
 
@@ -57,14 +58,16 @@ public sealed class HintKindsTests
     /// <para>Expected outcome: Every hint passes against the mean of its terrain's material.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void EveryHintShowsOnItsGround()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void EveryHintShowsOnItsGround(string name)
     {
+        MapPalette palette = PaletteTheory.Of(name);
         foreach (TerrainKind terrain in Enum.GetValues<TerrainKind>())
         {
             foreach ((HintKind kind, int _) in HintKinds.For(terrain))
             {
-                Assert.True(ColorBlend.Distance(HintKinds.ColorOf(kind), TerrainPalette.ColorOf(terrain)) >= 10.0, $"{kind} on {terrain}");
+                Assert.True(ColorBlend.Distance(HintKinds.ColorOf(palette, kind), palette.ColorOf(terrain)) >= 10.0, $"{kind} on {terrain}");
             }
         }
     }

@@ -1,5 +1,6 @@
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Names;
+using AgentWars.Presentation.Tests.Map;
 
 namespace AgentWars.Presentation.Tests.Names;
 
@@ -19,17 +20,19 @@ public sealed class PlaceNameColorsTests
     /// <para>Expected outcome: 7.0 on its own ground and 4.5 on the other, at the lowest opacity that the kind has in any view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void EveryKindReadsOnEveryGround()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void EveryKindReadsOnEveryGround(string name)
     {
+        MapPalette palette = PaletteTheory.Of(name);
         var failures = new List<string>();
         foreach (PlaceNameKind kind in Enum.GetValues<PlaceNameKind>())
         {
             double opacity = new[] { (3.0, false), (5.0, false), (5.0, true) }.Min(view => PlaceNameRules.KindOpacity(kind, view.Item1, view.Item2));
-            Check(failures, kind.ToString(), PlaceNameColors.Of(kind), opacity, ownIsSea: PlaceNameRules.IsWater(kind));
+            Check(failures, palette, kind.ToString(), PlaceNameColors.Of(palette, kind), opacity, ownIsSea: PlaceNameRules.IsWater(kind));
         }
 
-        Check(failures, "City", PlaceNameColors.City, 1.0, ownIsSea: false);
+        Check(failures, palette, "City", palette.CityName, 1.0, ownIsSea: false);
         Assert.Empty(failures);
     }
 
@@ -45,9 +48,9 @@ public sealed class PlaceNameColorsTests
     /// <param name="ink">The ink.</param>
     /// <param name="opacity">The name's opacity.</param>
     /// <param name="ownIsSea">True when the ink's own ground is sea.</param>
-    private static void Check(List<string> failures, string label, PlaceNameInk ink, double opacity, bool ownIsSea)
+    private static void Check(List<string> failures, MapPalette palette, string label, PlaceNameInk ink, double opacity, bool ownIsSea)
     {
-        foreach ((string name, RgbColor ground, bool isSea) in GroundColorSet.All)
+        foreach ((string name, RgbColor ground, bool isSea) in GroundColorSet.Of(palette))
         {
             double required = isSea == ownIsSea ? 7.0 : 4.5;
             double contrast = PlaceNameColors.Contrast(ink, ground, opacity);

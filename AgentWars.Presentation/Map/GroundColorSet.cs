@@ -1,5 +1,4 @@
 using AgentWars.Core.Terrain;
-using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Map;
 
@@ -19,35 +18,49 @@ public static class GroundColorSet
     /// <para>Expected outcome: The eight terrain colors, then the explored sea, the unexplored sea and unexplored ground.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static IReadOnlyList<(string Name, RgbColor Color, bool IsSea)> All { get; } = Build();
+    public static IReadOnlyList<(string Name, RgbColor Color, bool IsSea)> All => Of(MapPaletteChoice.Process.Palette);
+
+    /// <summary>Lists the ground colors of a given palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: The form that tests use, so every palette can be judged without choosing it for the program.</para>
+    /// <para>When to use: In the rules of the line styles, the place names and the hints, once for each palette.</para>
+    /// <para>Expected outcome: The same names and order as <see cref="All"/>, with the palette's colors.</para>
+    /// <para>Exceptions: An argument null exception for no palette.</para>
+    /// </remarks>
+    /// <param name="palette">The palette.</param>
+    public static IReadOnlyList<(string Name, RgbColor Color, bool IsSea)> Of(MapPalette palette)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        return Build(palette);
+    }
 
     /// <summary>Builds the list from the palette.</summary>
     /// <remarks>
     /// <para>Purpose: Reads every terrain kind, so a new kind joins the rule at once.</para>
-    /// <para>When to use: Once, for <see cref="All"/>.</para>
+    /// <para>When to use: By <see cref="Of"/>.</para>
     /// <para>Expected outcome: The list.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static List<(string Name, RgbColor Color, bool IsSea)> Build()
+    private static List<(string Name, RgbColor Color, bool IsSea)> Build(MapPalette palette)
     {
         var all = new List<(string, RgbColor, bool)>();
         foreach (TerrainKind kind in Enum.GetValues<TerrainKind>())
         {
-            all.Add((kind.ToString(), TerrainPalette.ColorOf(kind), false));
+            all.Add((kind.ToString(), palette.ColorOf(kind), false));
         }
 
-        all.Add(("ExploredSea", TerrainPalette.ExploredSea, true));
-        all.Add(("UnexploredSea", TerrainPalette.UnexploredSea, true));
-        all.Add(("ShallowExploredSea", ColorBlend.Over(TerrainPalette.ExploredSea, SeaLook.ShallowTint, SeaLook.ShallowMix(0.0)), true));
-        all.Add(("ShallowUnexploredSea", ColorBlend.Over(TerrainPalette.UnexploredSea, SeaLook.ShallowTint, SeaLook.ShallowMix(0.0)), true));
+        all.Add(("ExploredSea", palette.ExploredSea, true));
+        all.Add(("UnexploredSea", palette.UnexploredSea, true));
+        all.Add(("ShallowExploredSea", ColorBlend.Over(palette.ExploredSea, palette.ShallowTint, palette.ShallowStrength), true));
+        all.Add(("ShallowUnexploredSea", ColorBlend.Over(palette.UnexploredSea, palette.ShallowTint, palette.ShallowStrength), true));
         foreach (TerrainKind kind in TerrainMaterials.Kinds)
         {
-            TerrainMaterial material = TerrainMaterials.Of(kind);
-            all.Add(($"{kind}Dark", material.Dark(TerrainPalette.ColorOf(kind)), false));
-            all.Add(($"{kind}Light", material.Light(TerrainPalette.ColorOf(kind)), false));
+            TerrainMaterial material = TerrainMaterials.Of(palette, kind);
+            all.Add(($"{kind}Dark", material.Dark(palette.ColorOf(kind)), false));
+            all.Add(($"{kind}Light", material.Light(palette.ColorOf(kind)), false));
         }
 
-        all.Add(("Unexplored", TerrainPalette.Unexplored, false));
+        all.Add(("Unexplored", palette.UnexploredLand, false));
         return all;
     }
 }

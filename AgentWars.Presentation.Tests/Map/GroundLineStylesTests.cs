@@ -29,20 +29,22 @@ public sealed class GroundLineStylesTests
     /// <para>Expected outcome: No kind fails on any ground.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void EveryKindReadsAgainstEveryGround()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void EveryKindReadsAgainstEveryGround(string name)
     {
+        MapPalette palette = PaletteTheory.Of(name);
         var failures = new List<string>();
         foreach (GroundLineKind kind in OwnKinds)
         {
-            GroundLineStyle style = GroundLineStyles.Of(kind);
-            foreach ((string name, RgbColor ground, bool _) in GroundColorSet.All)
+            GroundLineStyle style = GroundLineStyles.Of(palette, kind);
+            foreach ((string groundName, RgbColor ground, bool _) in GroundColorSet.Of(palette))
             {
                 double core = RgbColor.Contrast(ColorBlend.Over(ground, style.Core, style.CoreOpacity), ground);
                 double outline = RgbColor.Contrast(ColorBlend.Over(ground, style.Outline, style.OutlineOpacity), ground);
                 if (Math.Max(core, outline) < 3.0)
                 {
-                    failures.Add($"{kind} on {name}: core {core:F2}, outline {outline:F2}");
+                    failures.Add($"{kind} on {groundName}: core {core:F2}, outline {outline:F2}");
                 }
             }
         }
@@ -57,16 +59,18 @@ public sealed class GroundLineStylesTests
     /// <para>Expected outcome: No pair of kinds fails.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void EveryTwoKindsCanBeToldApart()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void EveryTwoKindsCanBeToldApart(string name)
     {
+        MapPalette palette = PaletteTheory.Of(name);
         var failures = new List<string>();
         for (int first = 0; first < OwnKinds.Length; first++)
         {
             for (int second = first + 1; second < OwnKinds.Length; second++)
             {
-                GroundLineStyle a = GroundLineStyles.Of(OwnKinds[first]);
-                GroundLineStyle b = GroundLineStyles.Of(OwnKinds[second]);
+                GroundLineStyle a = GroundLineStyles.Of(palette, OwnKinds[first]);
+                GroundLineStyle b = GroundLineStyles.Of(palette, OwnKinds[second]);
                 bool colors = ColorBlend.Distance(a.Core, b.Core) >= 25.0;
                 bool dashes = a.IsDashed != b.IsDashed;
                 bool widths = IsBorder(OwnKinds[first]) && IsBorder(OwnKinds[second]) && Math.Max(a.FullWidth, b.FullWidth) / Math.Min(a.FullWidth, b.FullWidth) >= 1.5;
@@ -87,12 +91,14 @@ public sealed class GroundLineStylesTests
     /// <para>Expected outcome: Every kind passes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void EveryOutlineStandsOutFromItsCore()
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void EveryOutlineStandsOutFromItsCore(string name)
     {
+        MapPalette palette = PaletteTheory.Of(name);
         foreach (GroundLineKind kind in OwnKinds)
         {
-            GroundLineStyle style = GroundLineStyles.Of(kind);
+            GroundLineStyle style = GroundLineStyles.Of(palette, kind);
             Assert.True(RgbColor.Contrast(style.Core, style.Outline) >= 3.0, $"{kind}: core and outline are too alike");
         }
     }
@@ -129,7 +135,7 @@ public sealed class GroundLineStylesTests
         ];
         foreach (var row in table)
         {
-            GroundLineStyle style = GroundLineStyles.Of(row.Kind);
+            GroundLineStyle style = GroundLineStyles.Of(MapPalettes.Current, row.Kind);
             Assert.Equal(RgbColor.FromHex(row.Core), style.Core);
             Assert.Equal(row.CoreOpacity, style.CoreOpacity);
             Assert.Equal(row.CoreWidth, style.CoreWidth);
@@ -151,8 +157,8 @@ public sealed class GroundLineStylesTests
     [Fact]
     public void TheGroundSetHoldsTwentyNineColors()
     {
-        Assert.Equal(29, GroundColorSet.All.Count);
-        Assert.Equal(4, GroundColorSet.All.Count(color => color.IsSea));
+        Assert.Equal(29, GroundColorSet.Of(MapPalettes.Current).Count);
+        Assert.Equal(4, GroundColorSet.Of(MapPalettes.Current).Count(color => color.IsSea));
     }
 
     /// <summary>Tells whether a kind is a border.</summary>

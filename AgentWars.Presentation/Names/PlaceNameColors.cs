@@ -18,7 +18,7 @@ public static class PlaceNameColors
     /// <para>Expected outcome: The land ink.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static PlaceNameInk Land { get; } = new(RgbColor.FromHex("1B1E23"), RgbColor.FromHex("FFFFFF"), 0.85);
+    public static PlaceNameInk Land => MapPaletteChoice.Process.Palette.LandName;
 
     /// <summary>The ink of city names.</summary>
     /// <remarks>
@@ -27,7 +27,7 @@ public static class PlaceNameColors
     /// <para>Expected outcome: The city ink.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static PlaceNameInk City { get; } = new(RgbColor.FromHex("000000"), RgbColor.FromHex("FFFFFF"), 0.85);
+    public static PlaceNameInk City => MapPaletteChoice.Process.Palette.CityName;
 
     /// <summary>The ink of oceans, seas and small waters.</summary>
     /// <remarks>
@@ -36,7 +36,7 @@ public static class PlaceNameColors
     /// <para>Expected outcome: The water ink.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static PlaceNameInk Water { get; } = new(RgbColor.FromHex("C9E1F0"), RgbColor.FromHex("0F1A26"), 0.9);
+    public static PlaceNameInk Water => MapPaletteChoice.Process.Palette.WaterName;
 
     /// <summary>Gives the ink of a kind.</summary>
     /// <remarks>
@@ -46,7 +46,22 @@ public static class PlaceNameColors
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kind">The kind.</param>
-    public static PlaceNameInk Of(PlaceNameKind kind) => PlaceNameRules.IsWater(kind) ? Water : Land;
+    public static PlaceNameInk Of(PlaceNameKind kind) => Of(MapPaletteChoice.Process.Palette, kind);
+
+    /// <summary>Gives the ink of a kind in a given palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: The form that tests use, so a palette can be checked without choosing it for the program.</para>
+    /// <para>When to use: By tests, and by <see cref="Of(PlaceNameKind)"/> with the palette in force.</para>
+    /// <para>Expected outcome: The palette's water ink for water kinds, its land ink for the others.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="palette">The palette.</param>
+    /// <param name="kind">The kind.</param>
+    public static PlaceNameInk Of(MapPalette palette, PlaceNameKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        return PlaceNameRules.IsWater(kind) ? palette.WaterName : palette.LandName;
+    }
 
     /// <summary>Gives the contrast of a name's letters against what lies under them.</summary>
     /// <remarks>
