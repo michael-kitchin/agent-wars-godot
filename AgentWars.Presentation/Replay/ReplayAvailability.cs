@@ -26,6 +26,9 @@ public static class ReplayAvailability
     /// <summary>The sentence for a match with no turn to replay.</summary>
     public const string NoTurns = "This match has no recorded turns to replay yet.";
 
+    /// <summary>The sentence for a replay that closes because the match ended under it.</summary>
+    public const string EndedUnderReplay = "The match is over, so the replay was closed. Press P to replay the finished match.";
+
     /// <summary>The sentence for a step that could not be read.</summary>
     public const string StepFailed = "That turn could not be loaded.";
 

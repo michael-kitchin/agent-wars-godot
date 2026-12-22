@@ -44,15 +44,16 @@ public static class SavedMatchFiles
     /// <remarks>
     /// <para>Purpose: Continue opens it. A limit on the files inspected keeps a folder of many finished matches from making the title screen slow.</para>
     /// <para>When to use: Each time the title screen shows.</para>
-    /// <para>Expected outcome: The first readable unfinished file among the newest <paramref name="scanLimit"/> files, or null.</para>
+    /// <para>Expected outcome: The first readable unfinished file among the newest <paramref name="scanLimit"/> files that passes <paramref name="openable"/>, or null.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null folder.</para>
     /// </remarks>
     /// <param name="matchesFolder">The matches folder.</param>
     /// <param name="scanLimit">How many files to inspect at most, readable or not.</param>
-    public static SavedMatchFile? NewestUnfinished(string matchesFolder, int scanLimit)
+    /// <param name="openable">Tells whether the caller can open a file, such as when its map is installed, or null when every file can be opened.</param>
+    public static SavedMatchFile? NewestUnfinished(string matchesFolder, int scanLimit, Func<SavedMatchFile, bool>? openable = null)
     {
         ArgumentNullException.ThrowIfNull(matchesFolder);
-        return Scan(matchesFolder, scanLimit, file => !file.Header.IsFinished).FirstOrDefault();
+        return Scan(matchesFolder, scanLimit, file => !file.Header.IsFinished && (openable?.Invoke(file) ?? true)).FirstOrDefault();
     }
 
     /// <summary>Walks the files newest first and yields the readable ones that pass a filter.</summary>

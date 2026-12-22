@@ -115,4 +115,22 @@ public sealed class SavedMatchFilesTests : IDisposable
         Assert.Null(SavedMatchFiles.NewestUnfinished(_folder.Path, 2));
         Assert.True(SavedMatchFiles.Newest(_folder.Path, 8)[0].Header.IsFinished);
     }
+
+    /// <summary>Continue leaves out a file that the caller cannot open.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match on a map that is not installed would fail on the loading screen, so Continue must pass over it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A filter that refuses the newest unfinished file gives the next one, and a filter that refuses all gives null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ContinuePassesOverAFileThatTheCallerCannotOpen()
+    {
+        string older = await WriteAsync(_folder.Path, 4, 30);
+        string newer = await WriteAsync(_folder.Path, 5, 10);
+
+        Assert.Equal(newer, SavedMatchFiles.NewestUnfinished(_folder.Path, 40)?.Path);
+        Assert.Equal(older, SavedMatchFiles.NewestUnfinished(_folder.Path, 40, file => file.Path != newer)?.Path);
+        Assert.Null(SavedMatchFiles.NewestUnfinished(_folder.Path, 40, _ => false));
+    }
 }

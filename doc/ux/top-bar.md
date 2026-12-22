@@ -40,6 +40,7 @@ Below a 1,360 px window the readouts lose their captions. A name is at most 220 
 - Match: as above.
 - Observing: no "You" chip, with View as.
 - Replay of a recording: as while observing every side, with the turn that the replay shows. Every side still in reads as ready, and View as is disabled ([replay-panel.md](replay-panel.md)).
+- Replay over a match: the chips, the readouts and the date of the turn on screen, as the seat saw them. The readouts are the seat's own, or those of the side that an observer looks as, and are summed over the sides still in only for a viewer of every side ([replay-panel.md](replay-panel.md)).
 - New-game screen: the new-game bar.
 
 ## Invariants

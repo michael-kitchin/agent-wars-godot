@@ -26,7 +26,7 @@ The P key and the game menu's Playback… turn replay on over a match that this 
 | "That turn could not be loaded." | The list or the newest turn could not be read |
 | "Claim a seat first." | This client has neither a seat nor the right to see every side |
 
-P does nothing while the new-game screen, the Settings dialog or a question is open, or while a text field has the keys. Replay opens on the newest recorded turn, and the panel is the same as for a recording, without the Close recording button: P, Escape and unchecking Playback… leave.
+P does nothing while the new-game screen lies over a running match, while an end dialog, the Settings dialog or a question is open, or while a text field has the keys. Over a finished match P works on the result screen. Replay opens on the newest recorded turn, and the panel is the same as for a recording, without the Close recording button: P, Escape and unchecking Playback… leave.
 
 The panel sits where the selection panel does. The steps come from the host: a seat sees each turn as it saw it, with its own fog, and an observer sees every side, with the sight lines. A step never reaches another client. The recorded turns are the turns of the world map, so the turn in which a battle was fought shows the map after the battle.
 
@@ -36,17 +36,17 @@ While replay is on, the live match waits and nothing in it changes the picture:
 - The automatic "Start the next turn" waits, Ready is disabled, and the map gives no order and selects nothing. The selection is cleared when replay starts and is not restored. Order lines and drafts are hidden, and so are the build entries and the battle markers.
 - A battle offer or a battle that begins is kept and handed on after the leave, in its order.
 - The chat panel and the commanders' message window stay closed. What the commanders say is filed in Reports as usual, and the window opens after the leave.
-- The top bar, the console and the minimap show the turn on screen. The charts are cut at that turn and follow the slider.
+- The top bar, the console and the minimap show the turn on screen. The top bar's readouts are the seat's own, as on the live bar, and only a viewer of every side sees Production and Forces summed over the sides still in. The charts are cut at that turn and follow the slider.
 
 Leaving draws the newest live view again, with the drafts of the live turn as they were, and everything that waited goes on.
 
 ### Over a Finished Match
 
-When the match is over, the host serves no more requests. The computer that hosted it, or that played it alone, still holds the match file, and replay then reads it there: P and Playback… work as before, and the steps show every side with no fog, as the reference shows a finished match to everyone. A match that was loaded from a saved file that was finished replays the same way, so a finished match that was saved and loaded again can be watched.
+When the match is over, the host serves no more requests. The computer that hosted it, or that played it alone, still holds the match file, and replay then reads it there: P and Playback… work as before, and the steps show every side with no fog, as the reference shows a finished match to everyone. A match that was loaded from a saved file that was finished replays the same way, so a finished match that was saved and loaded again can be watched. A replay of the running match that is on when the match ends closes with "The match is over, so the replay was closed. Press P to replay the finished match.", because the host answers no more steps; the host or solo player presses P to read the file, and a guest is told the sentence above.
 
-- **The result screen** (the new-game panel in its result state) shows on the last step only, and replay opens on that step with the screen as the player left it. An earlier step hides the screen without closing it, so that the map shows, and the last step shows it again. Leaving shows it as it was. The panel of the replay takes the pointer on every step.
+- **The result screen** (the new-game panel in its result state) shows on the last step only, and replay opens on that step with the screen as the player left it. An earlier step hides the screen without closing it, so that the map shows, and the last step shows it again. In a match between computers, the strip with New match under the result hides with it. Leaving shows it as it was. The panel of the replay takes the pointer on every step.
 - **Save game…** stays enabled on every step. Save game…, Load game… and New game… leave replay first and then run, as in the reference.
-- **A guest** of a match between computers has no file, so Playback… is disabled with "The replay of a finished match is available on the computer that hosted it." A guest whose replay is already on can still turn it off.
+- **A guest** of a match between computers has no file, so Playback… is disabled with "The replay of a finished match is available on the computer that hosted it."
 
 ## Information Displayed
 

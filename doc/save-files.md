@@ -14,7 +14,7 @@ One SQLite file holds one match, from its first turn on. `MatchDatabase` (in `Ag
 - **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 9 today. A file of version 8 is upgraded once, in place, when a load opens it for writing (`MatchFileUpgrade`): one transaction adds the three columns of version 9 and sets the version, so a failure leaves version 8 untouched, and no row changes. **An upgraded file no longer opens in an earlier build.** A file outside the matches folder is copied first, so its original stays version 8, and inspecting a file never changes it. Every other version, older or newer, is refused. Raise the version whenever a table or a stored value changes, and add the upgrade from the version before it. `turn_plans` and `consult_basis` are the two exceptions (below).
 - **One program at a time.** The file is locked exclusively while it is open. `SaveCopyAsync` copies it with SQLite's online backup, so a copy can be made during a match.
 - **Nobody has to save.** The host writes every match it hosts by itself. The client's `load=` option and the console's `--load` open one.
-- **Three screens.** The game menu's Save game… copies the running match to a file, and Load game… (on the game menu and the new-game bar) opens one in solo play, as a copy, from a list of the newest or with Browse… ([ux/save-and-load.md](ux/save-and-load.md)). The multiplayer lobby's Load saved match opens one for several people ([ux/network-lobby.md](ux/network-lobby.md)).
+- **Three screens.** The game menu's Save game… copies the running match to a file, and Load game… (on the game menu and the new-game bar) opens one in solo play from a list of the newest or with Browse…, and a `.agentwars` file always as a copy ([ux/save-and-load.md](ux/save-and-load.md)). The multiplayer lobby's Load saved match opens one for several people ([ux/network-lobby.md](ux/network-lobby.md)).
 
 **Two keys without a new version.** By the owner's decision, `turn_plans` and `consult_basis` in `game_config` (see What a Load Brings Back) were added while the version stayed 8. A file without them is complete and loads as before. The upgrade from version 8 to 9 neither adds nor removes them, so an upgraded file keeps them as they were. An earlier program of version 8 ignores both keys in a newer file: it asks every led side, and in a turn that opened with a battle it applies the AI sides' plans twice. The rule stands for every other change.
 
@@ -337,7 +337,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 - **Its own format.** The reference writes `.agentwars` files with another `application_id` and other columns. Neither program loads the other's matches. The port only replays Electron recordings ([ux/replay-panel.md](ux/replay-panel.md)).
 - **The match file is the save.** The reference plays in one database and saves a copy of it when the player asks. The port gives each match a file of its own and goes on writing to it.
-- **A load from the matches folder goes on in that file, for a `.sqlite` file.** The reference always loads a copy. The port does the same for a `.agentwars` file wherever it lies, and copies any other file only from outside the folder. The automatic `.sqlite` files go on in place, by the user's decision.
+- **A load from the matches folder goes on in that file, for a `.sqlite` file.** The reference always loads a copy. The port does the same for a `.agentwars` file wherever it lies, and copies any other file only from outside the folder, so a `.sqlite` file that the host wrote in the matches folder goes on in place, by the user's decision.
 - **Seats can change hands.** The reference has one human seat and no such choice. With several humans, a person may not come back ([multiplayer-v1.md](multiplayer-v1.md), Save and Load).
 - **Nothing has to be removed from a save.** The reference removes keys and other settings of the computer from each save. The port never writes them to a match file.
 - **Automatic saves are named in UTC,** for the reason given in Automatic Saves.
@@ -346,7 +346,6 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 ## What Is Not Built
 
-- **The list of recent games** is on the join screen ([ux/join-screen.md](ux/join-screen.md)).
 - **The replay of a battle's beats.** The file holds them, and the replay steps through the turns of the world map only.
 - **A screen for handing over a seat.** Only the options and the request exist.
 

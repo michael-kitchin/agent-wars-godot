@@ -112,15 +112,16 @@ public sealed class TopBarModel
     /// <summary>Leaves named mercenaries out of Forces.</summary>
     /// <remarks>
     /// <para>Purpose: A view does not say which units were hired. A recording does, so its replay can show the reference's number.</para>
-    /// <para>When to use: For an observer of every side, when the caller knows the hired units.</para>
-    /// <para>Expected outcome: The same bar with the readouts of every side still playing, counted without the mercenaries.</para>
+    /// <para>When to use: When the caller knows the hired units, as a replay does. Pass the seat whose numbers the bar shows, so a replayed turn reads as the live bar of that seat.</para>
+    /// <para>Expected outcome: The same bar with the readouts of the seat, or of every side still playing when the seat is null, counted without the mercenaries.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map of the view.</param>
     /// <param name="view">The view that this model was made from.</param>
+    /// <param name="seat">The seat whose numbers to show, the player's or the one an observer looks as, or null for every side still playing.</param>
     /// <param name="mercenaries">The hired units.</param>
-    public TopBarModel WithMercenaries(GameMap map, MatchView view, IReadOnlySet<UnitId> mercenaries) =>
-        new(Chips, ViewAs, Date, Turn, TopBarReadouts.Create(map, view, null, mercenaries));
+    public TopBarModel WithMercenaries(GameMap map, MatchView view, SeatId? seat, IReadOnlySet<UnitId> mercenaries) =>
+        new(Chips, ViewAs, Date, Turn, TopBarReadouts.Create(map, view, seat, mercenaries));
 
     /// <summary>Compares chips by what the bar draws.</summary>
     /// <remarks>

@@ -148,7 +148,8 @@ internal sealed partial class TitleContinue : Node
         }
 
         string folder = _matches();
-        _reading = Task.Run(() => SavedMatchFiles.NewestUnfinished(folder, ScanLimit));
+        HashSet<string> installed = [.. _maps().Select(map => map.Id)];
+        _reading = Task.Run(() => SavedMatchFiles.NewestUnfinished(folder, ScanLimit, file => installed.Contains(file.Header.MapId)));
     }
 
     /// <summary>Shows Continue when the read has ended.</summary>

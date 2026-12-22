@@ -254,7 +254,7 @@ internal sealed partial class LiveReplay : Node
 
     /// <summary>Moves the work on.</summary>
     /// <remarks>
-    /// <para>Purpose: Polls the waits and runs the player.</para>
+    /// <para>Purpose: Polls the waits and runs the player, and closes a replay that the host served when the match ends under it.</para>
     /// <para>When to use: Called by the engine each frame.</para>
     /// <para>Expected outcome: Replay goes from asking to showing, or gives up with a sentence.</para>
     /// <para>Exceptions: None.</para>
@@ -262,6 +262,14 @@ internal sealed partial class LiveReplay : Node
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
+        if (_host is not null && _stage == Stage.On && _parts.MatchOver())
+        {
+            // The host answers no more requests once the match is over, so a replay that it served would fail on every step.
+            _parts.Chrome.Toast(ReplayAvailability.EndedUnderReplay);
+            Leave();
+            return;
+        }
+
         switch (_stage)
         {
             case Stage.Opening when _opened is { IsCompleted: true } opened:

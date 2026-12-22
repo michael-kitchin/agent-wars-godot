@@ -155,6 +155,24 @@ public sealed class GameMenuAndReadoutTipsTests
         Assert.StartsWith("Units every side still playing has fielded", all.Readouts[1].Tip, StringComparison.Ordinal);
     }
 
+    /// <summary>A replayed turn of a seat keeps the seat's own readouts when the hired units are named.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay over a running match names the hired units, and its bar must still read as the seat's live bar, never as the sum of every side.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The seat's bar is unchanged, and only a null seat gives the readouts of every side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NamedMercenariesKeepTheSeatsOwnReadouts()
+    {
+        (GameMap map, MatchView view, TopBarModel bar) = Bar(1);
+        HashSet<UnitId> none = [];
+        Assert.Equal(bar.Readouts, bar.WithMercenaries(map, view, new SeatId(1), none).Readouts);
+        TopBarModel all = bar.WithMercenaries(map, view, null, none);
+        Assert.Equal(ReadoutTips.AllSidesProduction, all.Readouts[0].Tip);
+        Assert.DoesNotContain(all.Readouts, readout => readout.Caption == "Your home");
+    }
+
     /// <summary>The Forces tip lists each type against its cap, and an all-sides view multiplies the caps.</summary>
     /// <remarks>
     /// <para>Purpose: The reference lists infantry, armor, naval, air and missile.</para>

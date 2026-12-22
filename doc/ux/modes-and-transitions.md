@@ -18,7 +18,7 @@ The new-game screen, laid out as the reference's setup panel: the map, two to th
 
 Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence, Open log folder and Back. A start that failed because its match file could not be written says so, and every other failure says that the map's data may be missing or damaged. Each says that the log has the details.
 
-The `load=` launch option uses the same loading screen and leads into the turn or the battle that the file holds. A refused file shows its own sentence there ([../save-files.md](../save-files.md), When a File Is Refused).
+The `load=` launch option, Load game… and the title screen's Continue use the same loading screen and lead into the turn or the battle that the file holds ([save-and-load.md](save-and-load.md)). A refused file shows its own sentence there ([../save-files.md](../save-files.md), When a File Is Refused).
 
 ### Strategic Planning
 
@@ -100,8 +100,12 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
 | Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
 | Loading | Lobby | Cancel, or Back after an error |
+| Title screen | Loading, then the saved match | Continue, or a file chosen in the Load panel |
+| Lobby | Loading, then the saved match | A file chosen in the Load panel of Load game… |
+| Loading of a saved match | Title screen | Cancel, or Back after an error, when the load began on the title screen |
 | Any match mode | The same mode, with the new-game panel over it | New game… in the game menu. The close button and Escape close the panel |
 | Any match mode, with the panel open | Loading, then a new match | Start, after the question while the match runs |
+| Any match mode in solo play | Loading, then the saved match | A file chosen in the Load panel of the game menu's Load game…, after the question while the match runs |
 | Strategic planning | Waiting | Ready |
 | Waiting | Strategic planning | Un-ready |
 | Waiting | Resolving | Every commander is ready |
@@ -119,8 +123,8 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Knocked out, Observe | Lobby | Leave |
 | Match over | Loading | New game |
 | Replay of a recording | Lobby | Close recording, P or Escape |
-| Strategic planning, Waiting, Observe, Match over | Replay over a match | P or Playback…, when no turn is resolving and no battle is open |
-| Replay over a match | The mode it came from | P, Escape or Playback…. What waited goes on |
+| Strategic planning, Observe, Match over | Replay over a match | P or Playback…, when no turn is resolving, this seat has not pressed Ready and no battle is open |
+| Replay over a match | The mode it came from | P, Escape or Playback…, or the match ends while the host serves the replay, with a toast. What waited goes on |
 
 ### Carried Across a Transition
 

@@ -169,6 +169,15 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     public bool IsRunning => _reader?.MatchEnded != true && !_resultShown;
 
+    /// <summary>Whether the replay of a past turn is on over the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The strip under a network match's result steps aside while a past turn shows and the result screen is set aside.</para>
+    /// <para>When to use: By the client's result flow, each frame.</para>
+    /// <para>Expected outcome: True from the moment replay is asked for until it is left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ReplayOn => _replay?.On == true;
+
     /// <summary>The match's map on screen.</summary>
     private MatchMap? _map;
 

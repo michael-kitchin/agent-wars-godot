@@ -16,7 +16,7 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 
 - The tagline "GRAND STRATEGY WITH LLM COMMANDERS" in the accent color.
 - The name "Agent Wars" in large bold type.
-- A column of six buttons, each a wide panel row with its caption dimmer at the right, in this order:
+- A column of seven buttons, or eight with Continue, each a wide panel row with its caption dimmer at the right, in this order:
   - **Continue**, only while an unfinished saved match exists, with the caption "{Map} · Turn {N} · saved {ago}"
   - **New game** ("Solo, against AI commanders")
   - **Host multiplayer** ("Let others join your game")
@@ -29,7 +29,7 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 
 ## Inputs and Responses
 
-- Continue opens the newest unfinished saved match among the newest 40 files of the matches folder, as a copy. The folder is read on a worker each time the screen shows, and the screen does not wait: Continue appears first when the read ends, and takes focus only if the player has not moved it. A file with several human seats asks which one the player takes. A problem shows its sentence on the loading screen, and Back returns here. A file whose map pack is missing still shows Continue, and the refusal appears on the loading screen.
+- Continue opens the newest unfinished saved match among the newest 40 files of the matches folder, and the match goes on in that file. The folder is read on a worker each time the screen shows, and the screen does not wait: Continue appears first when the read ends, and takes focus only if the player has not moved it. A file with several human seats asks which one the player takes. A problem shows its sentence on the loading screen, and Back returns here. A file whose map pack is not installed is passed over, so Continue never leads to a refusal for it, and the Load panel still lists it.
 - Load game opens the [Load panel](save-and-load.md) over this screen.
 - New game opens the [new-game screen](new-game-dialog.md), with its choices kept between visits.
 - Host multiplayer opens the [multiplayer lobby](network-lobby.md) in its host role, with the door shut. It does nothing while the maps are still being read. The launch option `host=on` does the same without a press, after the title screen has shown briefly.
