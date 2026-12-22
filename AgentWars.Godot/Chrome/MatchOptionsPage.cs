@@ -1,3 +1,5 @@
+using AgentWars.Godot.Chrome.Forms;
+using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
@@ -143,18 +145,17 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
             AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f) });
         }
 
-        var body = new VBoxContainer();
+        var body = new FormColumns { PairsPerRow = 2, RowGap = 6f };
         foreach (MatchTabSection section in model.Sections)
         {
-            body.AddChild(Part(section));
+            Part(body, section);
         }
 
         var scroll = new ScrollContainer { Name = "MatchOptionsScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         scroll.AddChild(body);
         body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        scroll.CustomMinimumSize = new Vector2(0f, Mathf.Min(body.GetCombinedMinimumSize().Y, Mathf.Max(160f, GetViewportRect().Size.Y - ReservedHeight)));
         AddChild(scroll);
-        Callable.From(() => scroll.ScrollVertical = kept).CallDeferred();
+        Callable.From(() => FitScroll(scroll, body, kept)).CallDeferred();
         AddChild(Footer(model));
     }
 
@@ -199,63 +200,62 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
         return button;
     }
 
-    /// <summary>Builds one section.</summary>
+    /// <summary>Sizes the scroll area to its rows and restores its position.</summary>
     /// <remarks>
-    /// <para>Purpose: A rule, a title and the section's controls: lists in a grid of pairs, then the checks.</para>
-    /// <para>When to use: When the page is built.</para>
-    /// <para>Expected outcome: A box with the section.</para>
+    /// <para>Purpose: A form can answer its height only inside the tree, so the scroll's height is set after the page is drawn.</para>
+    /// <para>When to use: Deferred from <see cref="Rebuild"/>.</para>
+    /// <para>Expected outcome: The scroll is as tall as its rows, or as tall as the window leaves, and shows the kept position.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="section">The section.</param>
-    /// <returns>The box.</returns>
-    private VBoxContainer Part(MatchTabSection section)
+    /// <param name="scroll">The scroll area.</param>
+    /// <param name="body">The form it holds.</param>
+    /// <param name="kept">The position to restore.</param>
+    private void FitScroll(ScrollContainer scroll, FormColumns body, int kept)
     {
-        var box = new VBoxContainer();
-        box.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider) });
-        box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
+        if (!IsInstanceValid(scroll) || !scroll.IsInsideTree())
+        {
+            return;
+        }
+
+        scroll.CustomMinimumSize = new Vector2(0f, Mathf.Min(body.GetCombinedMinimumSize().Y, Mathf.Max(160f, GetViewportRect().Size.Y - ReservedHeight)));
+        scroll.ScrollVertical = kept;
+    }
+
+    /// <summary>Adds one section to the form.</summary>
+    /// <remarks>
+    /// <para>Purpose: A rule, a title and the section's controls: lists in pairs of two to a row, then the checks, one to a row in the control column. The columns line up across every section.</para>
+    /// <para>When to use: When the page is built.</para>
+    /// <para>Expected outcome: The section's rows are in the form.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="form">The form.</param>
+    /// <param name="section">The section.</param>
+    private void Part(FormColumns form, MatchTabSection section)
+    {
+        form.AddWide(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider) });
+        form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 4f) });
         var title = new Label { Text = section.Title };
         title.AddThemeFontSizeOverride("font_size", 11);
         title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         title.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        box.AddChild(title);
-        box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
-        var grid = new GridContainer { Columns = 4 };
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 8);
-        var checks = new VBoxContainer();
-        foreach (MatchTabRow row in section.Rows)
+        form.AddWide(title);
+        foreach (MatchTabRow row in section.Rows.Where(row => !row.IsCheck))
         {
-            if (row.IsCheck)
-            {
-                checks.AddChild(CheckOf(row));
-                continue;
-            }
-
             var label = new Label { Text = row.Label };
             if (row.Marked)
             {
                 label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Selection));
             }
 
-            grid.AddChild(label);
-            grid.AddChild(ListOf(row));
+            form.AddPair(label, ListOf(row), FieldKind.List);
         }
 
-        // A container that stays empty never enters the tree, so it is freed here or it would leak.
-        foreach (Container part in new Container[] { grid, checks })
+        foreach (MatchTabRow row in section.Rows.Where(row => row.IsCheck))
         {
-            if (part.GetChildCount() > 0)
-            {
-                box.AddChild(part);
-            }
-            else
-            {
-                part.Free();
-            }
+            form.AddSelfLabelled(CheckOf(row));
         }
 
-        box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
-        return box;
+        form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 4f) });
     }
 
     /// <summary>Builds the control of a list row.</summary>
@@ -269,7 +269,7 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
     /// <returns>The control.</returns>
     private OptionButton ListOf(MatchTabRow row)
     {
-        var list = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, Disabled = !row.IsOpen, Name = row.Name };
+        var list = new OptionButton { FocusMode = FocusModeEnum.None, ClipText = true, Disabled = !row.IsOpen, Name = row.Name };
         if (row.Choices.IsDefaultOrEmpty)
         {
             list.AddItem(row.Value);
