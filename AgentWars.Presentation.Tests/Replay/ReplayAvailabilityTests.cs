@@ -73,6 +73,15 @@ public sealed class ReplayAvailabilityTests
     public void ABusyShownBattleIsRefusedAsResolving() =>
         Assert.Equal(ReplayAvailability.WhileResolving, ReplayAvailability.Refusal(new ReplayInput(true, false, false, false) { ShowsBattle = true, BeatBusy = true }));
 
+    /// <summary>An observer's battle has no battle input, but it still counts as a battle that is open.</summary>
+    [Fact]
+    public void ABattleThatOnlyTheScreenHoldsStillCountsAsOpen()
+    {
+        Assert.True(ReplayInput.BattleIsOpen(false, true));
+        Assert.True(ReplayInput.BattleIsOpen(true, false));
+        Assert.False(ReplayInput.BattleIsOpen(false, false));
+    }
+
     /// <summary>A shown battle that is idle may be replayed, and the menu entry shows the tip.</summary>
     [Fact]
     public void AnIdleShownBattleMayBeReplayed()
