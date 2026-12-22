@@ -346,7 +346,6 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 ## What Is Not Built
 
-- **The replay of a battle's beats.** The file holds them, and the replay steps through the turns of the world map only.
 - **A screen for handing over a seat.** Only the options and the request exist.
 
 ## Related Documents

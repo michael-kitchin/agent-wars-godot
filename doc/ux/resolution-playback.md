@@ -90,7 +90,7 @@ A shot or flight with no known origin draws no line and marks only its target he
 
 ## Strategic and Tactical Differences
 
-A beat of a battle, watched or fought, plays through the same script and stages, on the battle's own map, with sub-units in place of units (Known Deviations, below). The turn's toast and Reports entry wait until the battle closes ([modes-and-transitions.md](modes-and-transitions.md), Battle). For a player who fights, the beat's report is filed when its playback starts ([reports-tab.md](reports-tab.md)), and the result of the battle waits until the last beat has played. The replay of a battle's beats waits for the match recorder.
+A beat of a battle, watched or fought, plays through the same script and stages, on the battle's own map, with sub-units in place of units (Known Deviations, below). The turn's toast and Reports entry wait until the battle closes ([modes-and-transitions.md](modes-and-transitions.md), Battle). For a player who fights, the beat's report is filed when its playback starts ([reports-tab.md](reports-tab.md)), and the result of the battle waits until the last beat has played. The replay of a battle's beats plays each beat through the same script ([replay-panel.md](replay-panel.md)).
 
 ## Several Humans
 

@@ -24,7 +24,7 @@ The user wants to film the port beside the Electron build for YouTube and other 
 - **A preview release comes first,** with its own section, The Preview Release. It is playable but not polished.
 - **The client starts now.** G4.1 runs beside the rest of the core, and no longer waits for the core parity gate.
 - **The video compares the same match in both games.** The port gains a replay of Electron recordings (G4.5), which is new work.
-- **Battles, saves, charts, networking and most of the polish come after the preview.** The replay of the port's own matches is built too, and replaying a battle's beats is left for later.
+- **Battles, saves, charts, networking and most of the polish come after the preview.** The replay of the port's own matches is built too, and so is the replay of a battle's beats.
 - **Builds are signed,** for the port and for the Electron build (the preview excepted, decided December 15, 2026). Earlier versions of this plan shipped them unsigned.
 
 In the documents of this repository, "the first release" still means the full release (G8.3). The earlier build is always called the preview.
@@ -159,7 +159,7 @@ These are optional, and nothing waits for them: the check of the MCP servers fro
 **The preview is not finished, and says so.** It points to the Electron build's README and play documents, and lists these as coming soon:
 
 - Tactical battles. Every match plays as the reference does with Offer tactical battles unchecked and AI-only battles set to None, so fights are settled by strategic dice. The commanders' prompts are the reference's for that case ([Outcome of G3.5](#outcome-of-g35)). The Electron replay of a match with battles shows their results on the world map.
-- The replay of a battle's beats. The screens for saving and loading are built: the game menu's Save game… and Load game…, the new-game bar's Load game…, and the title screen's Continue and Load game ([ux/save-and-load.md](ux/save-and-load.md)). The replay of the port's own matches is built, with P and the game menu's Playback… ([ux/replay-panel.md](ux/replay-panel.md)).
+- The screens for saving and loading are built: the game menu's Save game… and Load game…, the new-game bar's Load game…, and the title screen's Continue and Load game ([ux/save-and-load.md](ux/save-and-load.md)). The replay of the port's own matches is built, with P and the game menu's Playback…, and inside a battle P steps through its beats ([ux/replay-panel.md](ux/replay-panel.md)). The host player of a match between computers loads a saved match into a new lobby from the game menu.
 - The Build and Forces tabs.
 - Multiplayer on a network.
 - The fixes to the bugs copied from the reference, which G8.2 made later (all 16 are fixed).
@@ -808,7 +808,7 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 | Milestone | Scope |
 |---|---|
 | G5.1 Zoom transition and battle rendering. **Built** for AI-only battles that an observer watches | The battle in the same tilted 3D camera, over a battle heightmap cut from the battle tiles, battle footprint, sub-units, entry sides, the force bar, beat playback |
-| G5.2 Battle interaction and AI play. **Built** for one human on each client | The Fight or Ignore list and the markers, beat orders, ranged targeting, cargo edits, hex tips, Ready, exit, a report of each beat and an end summary, and the Ready that the game presses after a battle. The ending of a battle between two humans, watching another player's battle, the beat timer and the paused screen go to the multiplayer milestone, and the replay of a battle's beats waits for the match recorder ([ux/tactical-battle-controls.md](ux/tactical-battle-controls.md), [ux/tactical-battles-list.md](ux/tactical-battles-list.md), [ux/tactical-entry-markers.md](ux/tactical-entry-markers.md)) |
+| G5.2 Battle interaction and AI play. **Built** for one human on each client | The Fight or Ignore list and the markers, beat orders, ranged targeting, cargo edits, hex tips, Ready, exit, a report of each beat and an end summary, and the Ready that the game presses after a battle. The ending of a battle between two humans, watching another player's battle, the beat timer and the paused screen go to the multiplayer milestone, and the replay of a battle's beats, which the match recorder made possible, is built ([ux/tactical-battle-controls.md](ux/tactical-battle-controls.md), [ux/tactical-battles-list.md](ux/tactical-battles-list.md), [ux/tactical-entry-markers.md](ux/tactical-entry-markers.md)) |
 
 **Hypothesis:** A tactical battle feels different from strategic resolution while keeping the plan-commit-resolve rhythm.
 
