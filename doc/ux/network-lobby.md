@@ -90,7 +90,7 @@ The lobby starts closed. **Open to players…** opens a dialog for the port (478
 - The dialog repeats the warning of a door with no password, the firewall and router note, and, while the door is open, each address with a Copy button. A busy port is a sentence.
 - The password field never shows its letters, and the password goes to the listener and nowhere else.
 - While the door is open the button reads "Stop letting players in". It says first that nobody can join or come back until the door is opened again, and players who are connected stay.
-- The launch option `network=this-computer` makes the door listen on this computer only, and the dialog says so.
+- The door listens on every network. The dialog has no choice of its own for that: only the launch option `network=this-computer` makes the door listen on this computer only, and the dialog then says so. A lobby that the game menu's Load game… opens keeps the same limit.
 
 ### Load Saved Match
 

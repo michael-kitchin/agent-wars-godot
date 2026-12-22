@@ -37,7 +37,7 @@ The title screen's Load game is always shown, and its Continue only while the ma
 
 ### When a Match Is Resolving
 
-A match is resolving while a playback runs, while a battle opens, plays a beat or shows its result, while the host is working, and, until the match has ended, while the viewer's own seat has pressed Ready for the open turn or beat. A battle whose beat is being planned on screen does not count, so Save game… and Load game… work while a player gives a battle's orders, as in the reference. While replay is on, nothing counts as resolving. One function decides it for Save game…, Load game… and the replay ([replay-panel.md](replay-panel.md)), and the replay also stays off while a battle is open.
+A match is resolving while a playback runs, while a battle opens, plays a beat or shows its result, while the host is working, and, until the match has ended, while the viewer's own seat has pressed Ready for the open turn or beat. A battle whose beat is being planned on screen does not count, so Save game… and Load game… work while a player gives a battle's orders, as in the reference. While replay is on, nothing counts as resolving. One function decides it for Save game…, Load game… and the replay ([replay-panel.md](replay-panel.md)), and the replay of the world map's turns also stays off while a battle is open that this client does not show. Inside a battle on screen, the replay steps through its beats.
 
 ## Information Displayed
 
@@ -101,7 +101,16 @@ While a battle's beat is planned on screen, Save game… and Load game… work a
 
 Only the host player saves. A guest's entry is disabled with the sentence above, and no request to save reaches the host from a guest.
 
-The host player's Load game… works in a match between computers, with or without guests. It opens the Load panel at once, with no question first, and a finished saved match is refused there with "This match is finished, so it cannot be played on.". The chosen file opens the lobby's seat dialog (Me, Open human seat, Play as AI), also when only one human seat is active. While the match has not ended, a question follows, "Load a saved game?", "This match ends for everyone and is saved. The players who joined are sent back and can join the saved match's lobby once you open it to players." with Load and Cancel. Cancel anywhere leaves the match running. On Load the running match is saved and ended for everyone, with the host-left goodbye, and the saved match's lobby opens as the [multiplayer lobby](network-lobby.md) opens one. Its door starts shut, so guests join again once the host opens it. A guest's entry is disabled with the sentence above.
+The host player's Load game… works in a match between computers, with or without guests:
+
+- **The panel** opens at once, with no question first. A finished saved match is refused there with "This match is finished, so it cannot be played on.".
+- **The seat dialog** is the lobby's (Me, Open human seat, Play as AI), and it opens for the chosen file also when only one human seat is active.
+- **The question** follows while the match has not ended: "Load a saved game?", "This match ends for everyone and is saved. The players who joined are sent back and can join the saved match's lobby once you open it to players." with Load and Cancel.
+- **Cancel** on the panel, the seat dialog or the question leaves the match running.
+- **Load** saves the running match and ends it for everyone, with the host-left goodbye. The loading screen shows until the old match has closed its file, and the saved match's lobby then opens as the [multiplayer lobby](network-lobby.md) opens one. Its door starts shut, so guests join again once the host opens it, on every network unless the launch option `network=this-computer` was given.
+- **Cancel or Back on the loading screen** then returns to the title screen and opens no lobby. The old match has already ended.
+
+A guest's entry is disabled with the sentence above.
 
 A failure after the question, such as a pack that cannot be read or a file that went away, shows on the loading screen with the old match already ended. The old match's file keeps its open turn, so Continue can reopen it.
 
@@ -141,6 +150,8 @@ None.
 - `AgentWars.Presentation/Lobby/SaveFileName.cs`, `SaveLoadMessages.cs`, `SavedMatchRows.cs` and `LoadHandoverModel.cs`, the names, the toasts, the rows and the seat choices
 - `AgentWars.Godot/Play/SaveGameFlow.cs`, the dialog and the worker
 - `AgentWars.Godot/Play/LoadGameFlow.cs`, `SoloLoadFlow.cs`, `AgentWars.Godot/Chrome/LoadGamePanel.cs` and `LoadSavedDialog.cs`, the load
+- `AgentWars.Godot/Play/HostedLobbyOpener.cs` (`ReplaceMatchWithSaved`), the load of the host player of a match between computers
+- `AgentWars.Presentation/Lobby/SoloLoadSeats.cs` and `AgentWars.Presentation/Diagnostics/LoadSeatsException.cs`, the client's check of `ai-seats=` and `human-seats=` before a load
 - `AgentWars.Core/Storage/SavedMatchFiles.cs`, the list
 - `AgentWars.Godot/Play/TitleContinue.cs`, Continue
 - `AgentWars.Godot/Play/MatchFileMenu.cs`, the signals of the match
