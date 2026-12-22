@@ -135,7 +135,7 @@ public sealed class GroundLineStylesTests
         ];
         foreach (var row in table)
         {
-            GroundLineStyle style = GroundLineStyles.Of(MapPalettes.Current, row.Kind);
+            GroundLineStyle style = GroundLineStyles.Of(MapPalettes.Classic, row.Kind);
             Assert.Equal(RgbColor.FromHex(row.Core), style.Core);
             Assert.Equal(row.CoreOpacity, style.CoreOpacity);
             Assert.Equal(row.CoreWidth, style.CoreWidth);
@@ -157,8 +157,8 @@ public sealed class GroundLineStylesTests
     [Fact]
     public void TheGroundSetHoldsTwentyNineColors()
     {
-        Assert.Equal(29, GroundColorSet.Of(MapPalettes.Current).Count);
-        Assert.Equal(4, GroundColorSet.Of(MapPalettes.Current).Count(color => color.IsSea));
+        Assert.Equal(29, GroundColorSet.Of(MapPalettes.Classic).Count);
+        Assert.Equal(4, GroundColorSet.Of(MapPalettes.Classic).Count(color => color.IsSea));
     }
 
     /// <summary>Tells whether a kind is a border.</summary>

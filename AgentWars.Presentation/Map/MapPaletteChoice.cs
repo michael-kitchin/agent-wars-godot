@@ -1,24 +1,24 @@
 namespace AgentWars.Presentation.Map;
 
-/// <summary>Holds the map palette that the program draws with, chosen once.</summary>
+/// <summary>Holds the map palette that the program draws with, and the one the player asked for next.</summary>
 /// <remarks>
-/// <para>Purpose: The map's statics read one palette, and the shaders get their colors when a terrain is built, so the palette is chosen once, at the start, from the <c>palette=</c> launch option, and never changes while the program runs.</para>
+/// <para>Purpose: The map's statics read one palette, and the shaders and caches take their colors when a map is loaded. So a palette that the player picks in Settings is only requested, and takes force when the next map loads, never while a match is on screen.</para>
 /// <para>When to use: The program uses <see cref="Process"/>. A test makes its own instance and never touches <see cref="Process"/>.</para>
-/// <para>Expected outcome: <see cref="Palette"/> gives <see cref="MapPalettes.Current"/> until a choice is made. Once a palette has been read or chosen, a different one cannot be chosen.</para>
-/// <para>Exceptions: <see cref="Choose"/> throws an invalid operation exception for a different palette after the first read or choice.</para>
+/// <para>Expected outcome: <see cref="Palette"/> gives <see cref="MapPalettes.Default"/> until a palette has been applied. <see cref="Request"/> names the palette for the next load and <see cref="Apply"/> puts it in force.</para>
+/// <para>Exceptions: <see cref="Request"/> throws an argument null exception for no palette.</para>
 /// </remarks>
 public sealed class MapPaletteChoice
 {
-    /// <summary>The lock that keeps the choice and the first read in order.</summary>
-    private readonly object _gate = new();
+    /// <summary>The palette in force, or null before the first one.</summary>
+    private MapPalette? _active;
 
-    /// <summary>The palette that was chosen or first read, or null before either.</summary>
-    private MapPalette? _fixed;
+    /// <summary>The palette to put in force at the next <see cref="Apply"/>, or null for the default.</summary>
+    private MapPalette? _requested;
 
     /// <summary>The holder that the program uses.</summary>
     /// <remarks>
     /// <para>Purpose: The one instance that the map's statics read.</para>
-    /// <para>When to use: By the statics and by the client's start. Tests do not use it.</para>
+    /// <para>When to use: By the statics, by the client's start and by each map load. Tests do not use it.</para>
     /// <para>Expected outcome: One instance for the process.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -28,44 +28,36 @@ public sealed class MapPaletteChoice
     /// <remarks>
     /// <para>Purpose: What every reader draws with.</para>
     /// <para>When to use: Whenever a palette color is read.</para>
-    /// <para>Expected outcome: The chosen palette, or <see cref="MapPalettes.Current"/> before a choice. The first read fixes the answer.</para>
+    /// <para>Expected outcome: The applied palette, or <see cref="MapPalettes.Default"/> before one was applied. It changes only inside <see cref="Apply"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public MapPalette Palette
-    {
-        get
-        {
-            if (Volatile.Read(ref _fixed) is { } known)
-            {
-                return known;
-            }
+    public MapPalette Palette => Volatile.Read(ref _active) ?? MapPalettes.Default;
 
-            lock (_gate)
-            {
-                return _fixed ??= MapPalettes.Current;
-            }
-        }
-    }
-
-    /// <summary>Chooses the palette.</summary>
+    /// <summary>Names the palette for the next map load.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the client's start pick the palette before anything is drawn.</para>
-    /// <para>When to use: Once, before any map, preview or minimap is drawn.</para>
-    /// <para>Expected outcome: The palette is in force from now on. The same palette again is accepted.</para>
-    /// <para>Exceptions: An argument null exception for no palette, and an invalid operation exception for a different one after the first read or choice.</para>
+    /// <para>Purpose: The Map palette setting and the <c>palette=</c> option say what the next match should look like without changing what is on screen.</para>
+    /// <para>When to use: When the client starts and when the setting changes.</para>
+    /// <para>Expected outcome: <see cref="Palette"/> is unchanged until <see cref="Apply"/>.</para>
+    /// <para>Exceptions: An argument null exception for no palette.</para>
     /// </remarks>
     /// <param name="palette">The palette.</param>
-    public void Choose(MapPalette palette)
+    public void Request(MapPalette palette)
     {
         ArgumentNullException.ThrowIfNull(palette);
-        lock (_gate)
-        {
-            if (_fixed is not null && !ReferenceEquals(_fixed, palette))
-            {
-                throw new InvalidOperationException("The map palette was already chosen or read, and it cannot change while the program runs.");
-            }
+        Volatile.Write(ref _requested, palette);
+    }
 
-            _fixed = palette;
-        }
+    /// <summary>Puts the requested palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: A map load starts with the palette that the player asked for, and keeps it until the next load.</para>
+    /// <para>When to use: When a strategic map starts to load, before anything is drawn from it. Never while a match is on screen.</para>
+    /// <para>Expected outcome: <see cref="Palette"/> is the requested palette, or the default when none was requested. It returns true when that changed the palette in force.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Apply()
+    {
+        MapPalette next = Volatile.Read(ref _requested) ?? MapPalettes.Default;
+        MapPalette? before = Interlocked.Exchange(ref _active, next);
+        return !ReferenceEquals(before ?? MapPalettes.Default, next);
     }
 }

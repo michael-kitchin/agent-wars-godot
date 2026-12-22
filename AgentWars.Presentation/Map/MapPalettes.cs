@@ -8,8 +8,8 @@ namespace AgentWars.Presentation.Map;
 /// <summary>The map palettes that exist.</summary>
 /// <remarks>
 /// <para>Purpose: Holds each whole palette and finds one by the word of the <c>palette=</c> launch option.</para>
-/// <para>When to use: By <see cref="MapPaletteChoice"/> for the default, by the launch options and by tests that run over every palette.</para>
-/// <para>Expected outcome: <see cref="Current"/> holds the colors that the map has always had. Every palette in <see cref="All"/> has a unique name.</para>
+/// <para>When to use: By <see cref="MapPaletteChoice"/> for the default, by the launch options, by the Map palette setting and by tests that run over every palette.</para>
+/// <para>Expected outcome: <see cref="Classic"/> holds the colors that the map always had and <see cref="Default"/> is the one that a new player gets. Every palette in <see cref="All"/> has a unique name.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class MapPalettes
@@ -22,17 +22,17 @@ public static class MapPalettes
     private static readonly HintKind[] HintOrder =
         [HintKind.Tree, HintKind.Dune, HintKind.Rock, HintKind.GrassTuft, HintKind.IceFloe, HintKind.Reed, HintKind.Block];
 
-    /// <summary>The palette that the map has always had.</summary>
+    /// <summary>The palette that the map had before the calmer default.</summary>
     /// <remarks>
-    /// <para>Purpose: The default, and the one that candidates are compared with.</para>
-    /// <para>When to use: When no <c>palette=</c> option is given, and as the reference of a comparison.</para>
-    /// <para>Expected outcome: The same colors as before palettes existed, so nothing on screen changes.</para>
+    /// <para>Purpose: The colors the map always had, kept as a choice on This computer and as the reference of a comparison.</para>
+    /// <para>When to use: When the player picks Classic, and in tests that pin the old numbers.</para>
+    /// <para>Expected outcome: The same colors as before palettes existed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static MapPalette Current { get; } = new()
+    public static MapPalette Classic { get; } = new()
     {
-        Name = "current",
-        Purpose = "The colors the map has always had, kept for comparison.",
+        Name = "classic",
+        Purpose = "The colors the map had before the calmer default, kept as a choice.",
         Terrain = Terrains("D4E3F0", "B9C49A", "D9B77A", "3E6B3A", "8E8376", "A4B46C", "A9BCCD", "5E8F7A"),
         UnexploredLand = RgbColor.FromHex("E8E4D8"),
         ExploredSea = RgbColor.FromHex("15335A"),
@@ -65,7 +65,7 @@ public static class MapPalettes
     /// <para>Expected outcome: Every terrain class stays apart from the others, and every line and name still reads on every ground.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static MapPalette Calm { get; } = Current with
+    public static MapPalette Calm { get; } = Classic with
     {
         Name = "calm",
         Purpose = "The same hues as today with less of everything: softer fills, weaker ground texture, a paler hex grid and less haze.",
@@ -89,7 +89,7 @@ public static class MapPalettes
     /// <para>Expected outcome: Plains, forest, wetlands and coast read as greens that differ in lightness, desert and mountain as earth tones, with no teal or purple.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static MapPalette Fewer { get; } = Current with
+    public static MapPalette Fewer { get; } = Classic with
     {
         Name = "fewer",
         Purpose = "Fewer color families: greens that differ in lightness, earth tones, pale ice and water, and fewer inks for the lines and hints.",
@@ -115,7 +115,7 @@ public static class MapPalettes
     /// <para>Expected outcome: Greens, a lavender mountain, a teal coast and a tan desert after the reference's default hex colors, and its slate border ink.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static MapPalette Standard { get; } = Current with
+    public static MapPalette Standard { get; } = Classic with
     {
         Name = "standard",
         Purpose = "The land hues of the reference's Standard theme (its default hex colors, softened) and its slate border ink, on a mid-blue sea.",
@@ -135,14 +135,23 @@ public static class MapPalettes
         GridOpacityUnexplored = 0.4,
     };
 
-    /// <summary>Every palette, the current one first.</summary>
+    /// <summary>Every palette, the default first.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test or a comparison walk all of them.</para>
     /// <para>When to use: By <see cref="TryFind"/> and by theories over every palette.</para>
     /// <para>Expected outcome: Palettes with unique names.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<MapPalette> All { get; } = [Current, Calm, Fewer, Standard];
+    public static ImmutableArray<MapPalette> All { get; } = [Fewer, Classic, Calm, Standard];
+
+    /// <summary>The palette that a player gets who chose none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user chose the palette with fewer color families as the map's default.</para>
+    /// <para>When to use: When no <c>palette=</c> option is given and the settings file holds no palette.</para>
+    /// <para>Expected outcome: <see cref="Fewer"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MapPalette Default => Fewer;
 
     /// <summary>Finds a palette by its name.</summary>
     /// <remarks>
@@ -164,7 +173,7 @@ public static class MapPalettes
             }
         }
 
-        palette = Current;
+        palette = Default;
         return false;
     }
 

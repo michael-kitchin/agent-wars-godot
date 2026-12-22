@@ -275,12 +275,21 @@ public sealed record MapLaunchOptions
 
     /// <summary>The map palette that <c>palette=</c> named.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws the map with a candidate palette so that whole palettes can be compared in pictures. Like <c>effects-off=</c> it goes with every other option and never changes which screen opens.</para>
-    /// <para>When to use: Read once, before anything is drawn, by the client's choice of palette.</para>
-    /// <para>Expected outcome: The current palette by default, and after an unknown name.</para>
+    /// <para>Purpose: Draws the map with another palette, so that whole palettes can be compared in pictures. It beats the Map palette setting for this run. Like <c>effects-off=</c> it goes with every other option and never changes which screen opens.</para>
+    /// <para>When to use: Read when the client starts, before anything is drawn.</para>
+    /// <para>Expected outcome: The default palette, and after an unknown name.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public MapPalette Palette { get; init; } = MapPalettes.Current;
+    public MapPalette Palette { get; init; } = MapPalettes.Default;
+
+    /// <summary>Whether <c>palette=</c> named the palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: A palette that the launch gave wins over the Map palette setting for this run, as a given relief does.</para>
+    /// <para>When to use: By the client when it applies the setting.</para>
+    /// <para>Expected outcome: True only for a known palette name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PaletteGiven { get; init; }
 
     /// <summary>The messages about bad options.</summary>
     /// <remarks>
@@ -514,7 +523,7 @@ public sealed record MapLaunchOptions
             case "effects-off":
                 return options with { EffectsOff = ParseEffects(value, problems) };
             case "palette" when MapPalettes.TryFind(value, out MapPalette palette):
-                return options with { Palette = palette };
+                return options with { Palette = palette, PaletteGiven = true };
             case "palette":
                 problems.Add($"Bad option 'palette={value}'. It is not a palette. It is ignored.");
                 return options;

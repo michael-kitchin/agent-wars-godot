@@ -2,71 +2,74 @@ using AgentWars.Presentation.Map;
 
 namespace AgentWars.Presentation.Tests.Map;
 
-/// <summary>Checks the holder that fixes the map palette once.</summary>
+/// <summary>Checks the holder of the map palette.</summary>
 /// <remarks>
-/// <para>Purpose: The statics of the map read one palette that is chosen at the start, so the holder must give the current one before a choice, accept one choice, and refuse a change.</para>
+/// <para>Purpose: The statics of the map read one palette that stays put while a match is on screen, so the holder must give the default before anything is applied, keep a request apart from the palette in force, and put the request in force only when told.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
 /// <para>Expected outcome: Every test passes. Each test makes its own holder and never touches the program's one.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class MapPaletteChoiceTests
 {
-    /// <summary>Makes a palette that differs from the current one.</summary>
+    /// <summary>Before anything is applied the holder gives the default palette.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a test choose something other than the default.</para>
-    /// <para>When to use: By the tests below.</para>
-    /// <para>Expected outcome: A copy of the current palette under another name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static MapPalette Other() => MapPalettes.Current with { Name = "other" };
-
-    /// <summary>Before a choice the holder gives the current palette.</summary>
-    /// <remarks>
-    /// <para>Purpose: Tests and tools that never choose get today's colors.</para>
+    /// <para>Purpose: Tests and tools that never choose get the default colors.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The current palette.</para>
+    /// <para>Expected outcome: The default palette.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void BeforeAChoiceThePaletteIsTheCurrentOne() => Assert.Same(MapPalettes.Current, new MapPaletteChoice().Palette);
+    public void BeforeAnythingIsAppliedThePaletteIsTheDefault() => Assert.Same(MapPalettes.Default, new MapPaletteChoice().Palette);
 
-    /// <summary>A choice is kept, and the same palette again is accepted.</summary>
+    /// <summary>A request changes nothing until it is applied.</summary>
     /// <remarks>
-    /// <para>Purpose: The client may name the palette it already runs with.</para>
+    /// <para>Purpose: A palette picked in Settings must not recolor the map of a match that is on screen.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The chosen palette is read back, and choosing it again does not throw.</para>
+    /// <para>Expected outcome: The palette in force stays the same after a request, and is the requested one after an apply that reports the change.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void AChoiceIsKeptAndTheSamePaletteAgainIsAccepted()
+    public void ARequestTakesForceOnlyWhenApplied()
     {
         var choice = new MapPaletteChoice();
-        MapPalette other = Other();
+        choice.Request(MapPalettes.Classic);
+        Assert.Same(MapPalettes.Default, choice.Palette);
 
-        choice.Choose(other);
-        choice.Choose(other);
+        Assert.True(choice.Apply());
+        Assert.Same(MapPalettes.Classic, choice.Palette);
 
-        Assert.Same(other, choice.Palette);
+        choice.Request(MapPalettes.Calm);
+        Assert.Same(MapPalettes.Classic, choice.Palette);
+        Assert.True(choice.Apply());
+        Assert.Same(MapPalettes.Calm, choice.Palette);
     }
 
-    /// <summary>A different palette cannot replace the one chosen or read.</summary>
+    /// <summary>Applying with nothing new changes nothing.</summary>
     /// <remarks>
-    /// <para>Purpose: The shaders and caches already hold the first palette's colors, so a later change would mix two palettes. The throw says that something drew before the choice.</para>
+    /// <para>Purpose: Each map load applies, and a load with the same palette must not look like a change.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: An invalid operation exception after a choice, and after a read of the default.</para>
+    /// <para>Expected outcome: False for a repeat and for an apply with no request, and the default stays in force.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ADifferentPaletteIsRefusedAfterAChoiceOrAFirstRead()
+    public void ApplyingTheSamePaletteAgainIsNoChange()
     {
-        var chosen = new MapPaletteChoice();
-        chosen.Choose(Other());
-        var read = new MapPaletteChoice();
-        _ = read.Palette;
+        var choice = new MapPaletteChoice();
+        Assert.False(choice.Apply());
+        Assert.Same(MapPalettes.Default, choice.Palette);
 
-        Assert.Throws<InvalidOperationException>(() => chosen.Choose(MapPalettes.Current));
-        Assert.Throws<InvalidOperationException>(() => read.Choose(Other()));
-        read.Choose(MapPalettes.Current);
-        Assert.Throws<ArgumentNullException>(() => read.Choose(null!));
+        choice.Request(MapPalettes.Calm);
+        Assert.True(choice.Apply());
+        Assert.False(choice.Apply());
     }
+
+    /// <summary>No palette cannot be requested.</summary>
+    /// <remarks>
+    /// <para>Purpose: A null request would hide a bug in the caller.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: An argument null exception.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NoPaletteIsRefused() => Assert.Throws<ArgumentNullException>(() => new MapPaletteChoice().Request(null!));
 }

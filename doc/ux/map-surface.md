@@ -43,13 +43,13 @@ Faint ripples move over the sea at the nearer views (`SeaRipples`): the shader r
 
 Each terrain class has a ground material, a pattern that varies the cell's own color around the class's palette color (see Known Deviations). It shows at every distance, fades into its mean at the far views by the texture's mipmaps, and is left out of an unexplored hex, the ground off the map and a hex while T hides the fill. The pattern repeats a whole number of times across a wrapping map's width, so it shows no seam at 180 degrees.
 
-Sea within a quarter of a hex (2.5 world units) of land is lighter: it mixes toward `#3C7BA0` by 0.45 times the square of how close it is to land (`SeaLook`), on explored and unexplored sea alike, so the open sea keeps its colors. A battle gets the band too.
+Sea within a quarter of a hex (2.5 world units) of land is lighter: it mixes toward `#3C7BA0` by 0.35 times (0.45 in the Classic palette) the square of how close it is to land (`SeaLook`), on explored and unexplored sea alike, so the open sea keeps its colors. A battle gets the band too.
 
 A faint glint of the sun, a narrow highlight on the ripples' slope, shows at the nearer views: full up to 35% of the map's largest camera distance and gone at 50%. The highlight is added as emission and the water's roughness and specular stay as they are, so the sea's colors away from the highlight do not move.
 
 Gentle waves move the sea at the closest view: three sines of 2.3, 3.1 and 4.7 units, at most 0.12 units high in all, raise and lower the water's vertices and tilt its shading, full at camera distance 26 or nearer and gone at 36. They fade out where the water share falls from 0.6 to 0.5, so the coastline stays on flat water, picking ignores them, and coins and lines keep their places. On a world that wraps each wave repeats a whole number of times across its width, so the mesh does not crack at 180 degrees. A mesh coarser than 0.29 units gets the waves in its shading only. The reference has none of the shallow band, the glint or the waves.
 
-A faint haze grows from the middle of the view to its top, where the ground is about 1.5 times as far from the camera as in the middle (`MapHaze`): the ground, the sea, the lines and the hints move toward `#B9C8D6` by 0 at a distance equal to the camera's distance from its target, rising by a smoothstep to the haze's strength at 1.6 times that, and the strength goes from 0.05 at the nearest view to 0.16 at the widest. The coins, stems, names, hex labels and icons, the airport, seaport and city marks, order and sight lines and the playback keep their exact colors, and so do the territory borders, home dashes and the selection, which the terrain shader draws by emission. There is no gray fog (see the table above): this is a distance haze and not fog of war. The map's own shaders draw it and not the engine's fog, because the engine's fog would tint the seat colors too. It is the user's decision (see Known Deviations).
+A faint haze grows from the middle of the view to its top, where the ground is about 1.5 times as far from the camera as in the middle (`MapHaze`): the ground, the sea, the lines and the hints move toward `#B9C8D6` by 0 at a distance equal to the camera's distance from its target, rising by a smoothstep to the haze's strength at 1.6 times that, and the strength goes from 0.03 at the nearest view to 0.10 at the widest (0.05 to 0.16 in the Classic palette). The coins, stems, names, hex labels and icons, the airport, seaport and city marks, order and sight lines and the playback keep their exact colors, and so do the territory borders, home dashes and the selection, which the terrain shader draws by emission. There is no gray fog (see the table above): this is a distance haze and not fog of war. The map's own shaders draw it and not the engine's fog, because the engine's fog would tint the seat colors too. It is the user's decision (see Known Deviations).
 
 ### Territory
 
@@ -126,7 +126,7 @@ Each kind of line has a narrow core over a wider outline of a contrasting color,
 | National border | Dark plum `#2A2140`, 2.2 px | Cream `#FFF6DC` at 80%, 4.8 px | None. A disputed one has dashes of 2 and gaps of 4 |
 | State border | Dark plum at 95%, 1.1 px | Cream at 60%, 2.6 px | Dashes of 4 and gaps of 3, disputed or not |
 | Road | Cream `#FFF3C8`, 2 px | Dark brown `#3A2410` at 90%, 3.6 px | None |
-| Railway | White, 1.3 px | Near-black `#15171A`, 3 px | Dashes of 5 and gaps of 6 |
+| Railway | Cream `#FFF3C8` (white in the Classic palette), 1.3 px | Near-black `#15171A`, 3 px | Dashes of 5 and gaps of 6 |
 
 The terrain shader draws the coastline where its own sea meets land, at every zoom. The other lines are ribbons that follow the relief. National borders are made for the whole map when it loads. State borders, roads and railways are cut into tiles that a worker makes when the camera is within distance 36, nearest first. At most 60 tiles are kept, and the map stays in its loading state while a tile that the view shows is missing.
 
@@ -212,19 +212,21 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **The camera glides.** The wheel zoom, Home, the box zoom, the observer's fit and the glide to a Build or Forces row ease over 0.18 to 0.45 seconds. The reference's map sets `zoomAnimation: false` and `inertia: false`, so it moves at once.
 - **A rebalanced palette with ground materials.** Each terrain class has a material: a pattern between a dark and a light color whose mean, in linear light, is the class's palette color (`TerrainMaterials`). The dark color is the mean times one minus the strength and the light one the mean times one plus it, so flat ground, the legend's chips and the minimap keep the palette color. The patterns are straight functions of one tileable noise, so they average to the mean at far views and do not shimmer. The user chose stronger materials that visibly change the ground, which rebalances the palette that the short visual pass left as it was. The reference paints each class in one flat color. The classes stay at least 10 CIE76 units apart from each other and from the unexplored land, and a test holds that. The state border's cream outline went from 45% to 60% so that it still reads on the darker forest, mountain and wetland patterns.
 
-  | Class | Before | Mean now | Pattern, strength, feature size |
-  |---|---|---|---|
-  | Arctic | `#D4E3F0` | `#D4E3F0` | Soft patches, 0.08, 6 |
-  | Coastal | `#A3BB86` | `#B9C49A` | Mottle, 0.12, 2 |
-  | Desert | `#DBAE5E` | `#D9B77A` | Streaks east to west, 0.16, 3 |
-  | Forest | `#4C8A43` | `#3E6B3A` | Mottle, 0.30, 1.2 |
-  | Mountain | `#8A7B6A` | `#8E8376` | Mottle, up to 10% darker on steep slopes, 0.20, 1.5 |
-  | Plains | `#86B05A` | `#A4B46C` | Low fields, 0.18, 4 |
-  | Water (land in a Water hex) | `#A9BCCD` | `#A9BCCD` | Mottle, 0.08, 3 |
-  | Wetlands | `#62A383` | `#5E8F7A` | Low fields, 0.28, 2.5 |
+  | Class | Before | Classic mean | Default mean | Pattern, strength (default, Classic), feature size |
+  |---|---|---|---|---|
+  | Arctic | `#D4E3F0` | `#D4E3F0` | `#E0E8EF` | Soft patches, 0.05, 0.08, 6 |
+  | Coastal | `#A3BB86` | `#B9C49A` | `#C7CBA2` | Mottle, 0.08, 0.12, 2 |
+  | Desert | `#DBAE5E` | `#D9B77A` | `#D5BC8C` | Streaks east to west, 0.10, 0.16, 3 |
+  | Forest | `#4C8A43` | `#3E6B3A` | `#4C6E45` | Mottle, 0.20, 0.30, 1.2 |
+  | Mountain | `#8A7B6A` | `#8E8376` | `#978E80` | Mottle, up to 10% darker on steep slopes, 0.14, 0.20, 1.5 |
+  | Plains | `#86B05A` | `#A4B46C` | `#A9B87C` | Low fields, 0.12, 0.18, 4 |
+  | Water (land in a Water hex) | `#A9BCCD` | `#A9BCCD` | `#B3C2CE` | Mottle, 0.05, 0.08, 3 |
+  | Wetlands | `#62A383` | `#5E8F7A` | `#7D9F73` | Low fields, 0.18, 0.28, 2.5 |
+
+- **A calmer default palette, and a Map palette setting.** The user called the map very noisy and, from side-by-side pictures of whole palettes, chose the one with fewer color families as the default on December 22, 2026. Plains, coastal, forest and wetlands are greens that differ in lightness, desert and mountain are earth tones, and there is no teal or purple. The ground materials, hints, haze, hex grid and national and state outlines are weaker, and the railway's core is cream. The terrain classes keep at least 10 CIE76 units between them, and every palette passes the same relational tests (contrast of land and sea, each line readable on each ground, each name readable on each ground). The reference's own terrain swatches are lighter and flatter than any of the palettes here, and the reference paints each class in one flat color. This computer's Map palette row (Fewer, the default, Classic, Calm and Standard) picks another, and it takes force when the next map loads, never in the middle of a match. `palette=<name>` overrides it for one run. Classic is the palette the map had before, Calm its softer form, and Standard the land hues and border ink of the reference's Standard theme on the map's dark sea.
 
 - **Camera keys.** Q, E and Home are new. The zoom keys zoom on the middle of the view, and the wheel toward the pointer.
-- **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#234870`, explored sea is `#15335A`, and unexplored land is `#E8E4D8`. On the screen, lit pale land against unexplored sea measures about 7.6 to 1. The explored sea is dark enough that the darkest seat colors show on it. `TerrainPaletteTests` checks the contrast of the colors.
+- **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#2C4F78`, explored sea is `#1B3A5E`, and unexplored land is `#E8E4D8` (in the Classic palette `#234870` and `#15335A`, where lit pale land against unexplored sea measures about 7.6 to 1). The explored sea is dark enough that the darkest seat colors show on it. `TerrainPaletteTests` checks the contrast of the colors.
 - **The direction of symbols.** With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner.
 - **Coins are solid and have a stem.** The reference's marker is a flat circle. Here the coin has a shaded edge, a raised symbol at the nearer views and a stem from its lower rim to the ground of its own hex, because a coin that hovers over a tilted map would otherwise look like it stands on the hex behind it.
 - **Light and water.** The sun is a little lower and warmer than before, faint ripples move over the sea at the nearer views, the sea along coasts is lighter, a faint sun glint shows at the nearer views, gentle waves move the sea at the closest view, and a faint haze lies toward the far edge of the view. The reference has none of these.
@@ -278,10 +280,11 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 None.
 
-The map's colors live in one palette that the client fixes once at its start. `palette=<name>` (`current`, `calm`, `fewer` or `standard`) draws a run with a candidate palette, for comparing whole palettes in pictures. `current` is the default and the colors the map has always had.
+The map's colors live in one palette. The default is Fewer, chosen by the user on December 22, 2026 (see Known Deviations). The Map palette row of This computer lists the others, Classic, Calm and Standard, and applies at the next map load. `palette=<name>` (`fewer`, `classic`, `calm` or `standard`) draws one run with a palette and wins over the setting.
 
 ## Code Entry Points
 
+- `AgentWars.Presentation/Map`: `MapPalette`, `MapPalettes` and `MapPaletteChoice` (the palette in force, and the one requested for the next map load).
 - `AgentWars.Godot/Play`: `MatchMap` and `MapInput`.
 - `AgentWars.Godot/Terrain`: `CameraRig` with `CameraGlider`, `TerrainView` with `terrain.gdshader` (which draws the coastline) and the shared `hex_marks.gdshaderinc`, `sea_look.gdshaderinc`, `ground_materials.gdshaderinc` and `haze.gdshaderinc`, `HintLayer` with `HintMeshes` and `hint.gdshader`, `LookBands`, `LookSwitches`, `MapLighting`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer`, `InfraLayer` and `InspectionLayer`, and `MapDetails` with `GroundLineLayer` (`ground_line.gdshader`) and `PlaceNameLayer` for the lines and names.
 - `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `UrbanSpots`, `UrbanBlockChanges`, `InfraMarks`, `InfraGlyphs`, `InspectionLayers`, `HexOverlays`, `HexIconLines` and `ProductionLabels` in `Board`, `MapPalette`, `MapPalettes` and `MapPaletteChoice` (every color of the ground, sea, lines, hints, names, haze and hex grid in one record, chosen once for the program, with `TerrainPalette`, `TerrainMaterials`, `MapHaze`, `GroundLineStyles`, `HintKinds`, `SeaLook` and `PlaceNameColors` reading it), `TerrainPalette`, `TerrainMaterials`, `MapHaze`, `MapLookBands`, `MapZoom`, `MapDetailLevel`, `MapDrawOrder` and `GroundLineStyles` in `Map`, `DetailView`, `CloseViewGate`, `CameraPose`, `CoinEdge`, `TokenStem`, `SeaRipples`, `SeaLook`, `ShoreDistanceGrid`, `HintKinds`, `HintPlacement`, `GroundDetail`, `TileableNoise` and `CameraGlide` in `Surface`, the line tiles in `Lines` and the names in `Names`.

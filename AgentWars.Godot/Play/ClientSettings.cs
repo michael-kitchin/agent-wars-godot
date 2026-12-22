@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Surface;
@@ -96,6 +97,8 @@ internal sealed class ClientSettings
         known &= one;
         RotationSpeed speed = PreferenceTexts.ParseSpeed(file.GetValue("camera", "rotation_speed", "normal").AsString(), out one);
         known &= one;
+        MapPalette palette = PreferenceTexts.ParsePalette(file.GetValue("display", "palette", MapPalettes.Default.Name).AsString(), out one);
+        known &= one;
         if (!known)
         {
             GameLog.Info("Settings file holds an unknown value; using the default for it");
@@ -112,10 +115,44 @@ internal sealed class ClientSettings
         {
             Nickname = AgentWars.Core.Seats.Nicknames.Normalize(file.GetValue("player", "nickname", string.Empty).AsString()),
             LastGame = file.GetValue("commanders", "last_game", string.Empty).AsString(),
+            PaletteName = palette.Name,
             OfferBattles = file.GetValue("battles", "offer", true).AsBool(),
             SaveFolder = file.GetValue("files", "save_folder", string.Empty).AsString(),
         };
         return settings;
+    }
+
+    /// <summary>Makes the map palette follow the Map palette setting.</summary>
+    /// <remarks>
+    /// <para>Purpose: Asks for the saved palette now, before anything is drawn, and again whenever the setting changes. A change takes force when the next map loads, so the map on screen keeps its colors.</para>
+    /// <para>When to use: Once, when the client starts, unless a <c>palette=</c> launch option names the palette for this run.</para>
+    /// <para>Expected outcome: The holder is asked for the saved palette and the first map load puts it in force. With <paramref name="follow"/> false nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="follow">Whether the setting decides the palette.</param>
+    public ClientSettings FollowingPalette(bool follow)
+    {
+        if (follow)
+        {
+            Request(Current);
+            Changed += Request;
+        }
+
+        return this;
+    }
+
+    /// <summary>Asks the palette holder for the palette that the choices name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the holder's request equal to the setting.</para>
+    /// <para>When to use: When the choices were read or changed.</para>
+    /// <para>Expected outcome: The holder's request is the named palette, or the default for an unknown name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="preferences">The choices.</param>
+    private static void Request(ClientPreferences preferences)
+    {
+        MapPalettes.TryFind(preferences.PaletteName, out MapPalette palette);
+        MapPaletteChoice.Process.Request(palette);
     }
 
     /// <summary>Saves the player's nickname.</summary>
@@ -197,6 +234,7 @@ internal sealed class ClientSettings
 
         file.SetValue("display", "relief", PreferenceTexts.Text(Current.Relief));
         file.SetValue("display", "window", PreferenceTexts.Text(Current.Window));
+        file.SetValue("display", "palette", Current.PaletteName);
         file.SetValue("camera", "rotation", Current.RotationOn);
         file.SetValue("camera", "rotation_speed", PreferenceTexts.Text(Current.RotationSpeed));
         file.SetValue("sound", "ready_chime", Current.ReadyChime);

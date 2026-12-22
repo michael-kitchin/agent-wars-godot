@@ -49,7 +49,7 @@ None. The legend is the same for every seat.
 
 ## Known Deviations
 
-- **No map themes.** The reference's legend also lists its map themes. The port has one palette, so the list is left out, and the tab's tip does not mention it.
+- **Map themes are a setting.** The reference's legend also lists its map themes. Here the legend shows the chips of the palette in force, and the palette is chosen on This computer, Settings, Map palette, which takes force at the next match ([settings.md](settings.md)). The legend has no list of themes, and the tab's tip does not mention it.
 - **Fortified's color.** The chip draws its ticks in seat 1's map color, where the reference uses the human's.
 
 ## Open Questions

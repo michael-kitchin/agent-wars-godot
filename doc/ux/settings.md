@@ -16,7 +16,7 @@ This computer has three groups, in the rows of board 13, each row with its label
 
 - **CAMERA:** Rotation (Q / E), an On box; Rotation speed, Slow, Normal or Fast.
 - **SOUND:** Chime when Ready is available and Double chime when the match ends, each an On box; Volume, a slider from 0 to 100 with its number.
-- **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High.
+- **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High; Map palette (next match), Fewer, Classic, Calm or Standard. The palette is saved at once under `[display] palette` and takes force when the next map loads, so a match on screen keeps its colors. A `palette=` launch option wins for that run.
 
 There is no row for tilt, which is fixed at 55 degrees, and none for hex codes, which the T key shows.
 
@@ -93,6 +93,8 @@ Every player has their own file. Nothing is shared.
 - **No nickname row.** The nickname is the seat's own, kept by the new-game screen and shown in the seat's name. Auto-start AI is a locked row, as in the reference.
 - **A value in force that changed while the player edited is marked.** The reference has no second player who can change an option, so it does not mark one. The mark is the label's colour and a sentence in the tip, quiet on the lit map.
 - **The dialog is Settings and not Game Options.** The reference's Game Options popover serves the new-game screen and, with Apply and Cancel, the match. Here the new-game screen keeps the popover and a match has this tab, with the same rows.
+
+- **A Map palette row.** The reference keeps map themes, and the port keeps palettes as a setting with a list of its own: the user chose Fewer as the default and the others stay as choices (December 22, 2026). The reference applies a theme at once. Here a palette is applied when the next map loads, because the map's shaders and caches take their colors then.
 
 ## Open Questions
 

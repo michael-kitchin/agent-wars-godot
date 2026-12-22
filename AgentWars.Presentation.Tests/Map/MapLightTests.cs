@@ -67,7 +67,7 @@ public sealed class MapLightTests
         }
     }
 
-    /// <summary>The background is the lit unexplored sea as the earlier code had it.</summary>
+    /// <summary>The background is the classic palette's lit unexplored sea as the earlier code had it.</summary>
     /// <remarks>
     /// <para>Purpose: The sea must go on beyond the map's edge without a seam, and the earlier constant was (0.145, 0.298, 0.478).</para>
     /// <para>When to use: Runs with the presentation tests.</para>
@@ -77,7 +77,7 @@ public sealed class MapLightTests
     [Fact]
     public void TheBackgroundIsTheLitUnexploredSea()
     {
-        (double r, double g, double b) = MapLight.LitOnFlatGround(TerrainPalette.UnexploredSea);
+        (double r, double g, double b) = MapLight.LitOnFlatGround(MapPalettes.Classic.UnexploredSea);
         Assert.InRange(Math.Abs((r - 0.145) * 255.0), 0.0, 2.0);
         Assert.InRange(Math.Abs((g - 0.298) * 255.0), 0.0, 2.0);
         Assert.InRange(Math.Abs((b - 0.478) * 255.0), 0.0, 2.0);

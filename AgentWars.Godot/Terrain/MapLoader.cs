@@ -34,7 +34,7 @@ internal static class MapLoader
 {
     /// <summary>Loads a map.</summary>
     /// <remarks>
-    /// <para>Purpose: The whole load, with timings logged for the measurements.</para>
+    /// <para>Purpose: The whole load, with timings logged for the measurements. It first puts the requested map palette in force, so a palette picked in Settings takes force with the next map and never in the middle of a match.</para>
     /// <para>When to use: On a worker.</para>
     /// <para>Expected outcome: The loaded map, or null.</para>
     /// <para>Exceptions: <see cref="DirectoryNotFoundException"/>, <see cref="InvalidDataException"/> and similar for missing or bad packs.</para>
@@ -47,6 +47,11 @@ internal static class MapLoader
     /// <param name="step">Told the step that the load has reached, or null.</param>
     public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation, bool proof = true, Action<string>? step = null)
     {
+        if (MapPaletteChoice.Process.Apply())
+        {
+            GameLog.Info("Map palette: {0}", MapPaletteChoice.Process.Palette.Name);
+        }
+
         var clock = Stopwatch.StartNew();
         step?.Invoke("Reading the map data");
         GameMap map = GameMapLoader.Load(packFolder, options.MapId);

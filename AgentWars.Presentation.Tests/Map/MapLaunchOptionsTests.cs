@@ -329,24 +329,27 @@ public sealed class MapLaunchOptionsTests
 
     /// <summary>The palette option takes the name of a palette, in any case.</summary>
     /// <remarks>
-    /// <para>Purpose: Each candidate is chosen by name, the default stays the current palette, and a word that is no palette is a problem that leaves the default.</para>
+    /// <para>Purpose: Each candidate is chosen by name, the default stays the default palette, and a word that is no palette is a problem that leaves the default.</para>
     /// <para>When to use: Run after a change to the options.</para>
-    /// <para>Expected outcome: The named palette, the current one by default, and the sentence for a bad name.</para>
+    /// <para>Expected outcome: The named palette, the default one, and the sentence for a bad name.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void PaletteTakesAName()
     {
-        Assert.Same(MapPalettes.Current, MapLaunchOptions.Parse([]).Palette);
+        Assert.Same(MapPalettes.Default, MapLaunchOptions.Parse([]).Palette);
         foreach (MapPalette palette in MapPalettes.All)
         {
             MapLaunchOptions options = MapLaunchOptions.Parse([$"palette={palette.Name.ToUpperInvariant()}"]);
             Assert.Same(palette, options.Palette);
+            Assert.True(options.PaletteGiven);
             Assert.Empty(options.Problems);
         }
 
         MapLaunchOptions bad = MapLaunchOptions.Parse(["palette=chartreuse"]);
-        Assert.Same(MapPalettes.Current, bad.Palette);
+        Assert.Same(MapPalettes.Default, bad.Palette);
+        Assert.False(bad.PaletteGiven);
+        Assert.False(MapLaunchOptions.Parse([]).PaletteGiven);
         Assert.Equal(["Bad option 'palette=chartreuse'. It is not a palette. It is ignored."], bad.Problems);
         Assert.Single(MapLaunchOptions.Parse(["palette="]).Problems);
         Assert.False(MapLaunchOptions.Parse(["palette=calm"]).OpensMapProof);

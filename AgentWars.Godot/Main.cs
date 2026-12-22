@@ -42,28 +42,22 @@ public sealed partial class Main : Node3D
 
     /// <summary>Fixes the map palette for this run, before anything is drawn.</summary>
     /// <remarks>
-    /// <para>Purpose: The map's colors are read by shaders, caches and the minimap as they are made, so the one palette must be chosen first. The default is the current palette and needs no choice.</para>
+    /// <para>Purpose: A palette that the launch named wins over the Map palette setting for this run, and it must be in force before the first screen draws. Without <c>palette=</c> the client follows the setting instead.</para>
     /// <para>When to use: Once, when the client starts, before the first screen is added.</para>
-    /// <para>Expected outcome: The palette that <c>palette=</c> named is in force, with one Info line when it is not the current one.</para>
-    /// <para>Exceptions: None. A palette that is refused because something was drawn first is logged as an error and the run goes on with the one in force.</para>
+    /// <para>Expected outcome: The palette that <c>palette=</c> named is in force, with one Info line.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="options">The launch options.</param>
     private static void ChoosePalette(MapLaunchOptions options)
     {
-        if (ReferenceEquals(options.Palette, MapPalettes.Current))
+        if (!options.PaletteGiven)
         {
             return;
         }
 
-        try
-        {
-            MapPaletteChoice.Process.Choose(options.Palette);
-            GameLog.Info("Map palette: {0}", options.Palette.Name);
-        }
-        catch (InvalidOperationException exception)
-        {
-            GameLog.Error(exception, "The map palette {0} could not be chosen", options.Palette.Name);
-        }
+        MapPaletteChoice.Process.Request(options.Palette);
+        MapPaletteChoice.Process.Apply();
+        GameLog.Info("Map palette: {0}", options.Palette.Name);
     }
 
     /// <summary>Gives the window its opening size and its smallest size.</summary>

@@ -40,15 +40,16 @@ public sealed class MapPalettesTests
     /// <remarks>
     /// <para>Purpose: A name must pick exactly one palette, and the default must come first.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: No repeated name, "current" first, and a purpose for each.</para>
+    /// <para>Expected outcome: No repeated name, the default first, and the default is "fewer", and a purpose for each.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void NamesAreUniqueAndTheCurrentPaletteIsFirst()
+    public void NamesAreUniqueAndTheDefaultPaletteIsFirst()
     {
         Assert.Equal(MapPalettes.All.Length, MapPalettes.All.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Same(MapPalettes.Current, MapPalettes.All[0]);
-        Assert.Equal("current", MapPalettes.Current.Name);
+        Assert.Same(MapPalettes.Default, MapPalettes.All[0]);
+        Assert.Equal("fewer", MapPalettes.Default.Name);
+        Assert.Contains(MapPalettes.Classic, MapPalettes.All);
         Assert.All(MapPalettes.All, palette => Assert.False(string.IsNullOrWhiteSpace(palette.Purpose)));
     }
 
