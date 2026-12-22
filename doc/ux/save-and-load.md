@@ -104,7 +104,7 @@ Only the host player saves. A guest's entry is disabled with the sentence above,
 The host player's Load game… works in a match between computers, with or without guests:
 
 - **The panel** opens at once, with no question first. A finished saved match is refused there with "This match is finished, so it cannot be played on.".
-- **The seat dialog** is the lobby's (Me, Open human seat, Play as AI), and it opens for the chosen file also when only one human seat is active.
+- **The seat dialog** is the lobby's (Me, Open human seat, Play as AI), and it opens for the chosen file also when only one human seat is active. Its rows are one form: the seat's badge, then its label, then its drop-down, with the badges, labels and drop-downs each lining up in a column, every drop-down as wide as the longest choice, and a long label wrapping in its column. The dialog grows past its usual width when the labels and choices need it.
 - **The question** follows while the match has not ended: "Load a saved game?", "This match ends for everyone and is saved. The players who joined are sent back and can join the saved match's lobby once you open it to players." with Load and Cancel.
 - **Cancel** on the panel, the seat dialog or the question leaves the match running.
 - **Load** saves the running match and ends it for everyone, with the host-left goodbye. The loading screen shows until the old match has closed its file, and the saved match's lobby then opens as the [multiplayer lobby](network-lobby.md) opens one. Its door starts shut, so guests join again once the host opens it, on every network unless the launch option `network=this-computer` was given.

@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using AgentWars.Godot.Chrome.Forms;
+using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -26,8 +28,8 @@ internal sealed partial class LoadSavedDialog : ModalDialog
     /// <summary>The refusal, or the warning that the lobby is replaced.</summary>
     private readonly Label _note = Copy();
 
-    /// <summary>The seat rows.</summary>
-    private readonly VBoxContainer _rows = new() { Name = "LoadRows" };
+    /// <summary>The seat rows: a badge, the seat's label and its drop-down, in aligned columns.</summary>
+    private readonly FormColumns _rows = new() { Name = "LoadRows", RowGap = 8f };
 
     /// <summary>Opens the lobby with the choices.</summary>
     private readonly Button _open = DialogButton("Open lobby", "OpenLoadedLobby");
@@ -58,7 +60,6 @@ internal sealed partial class LoadSavedDialog : ModalDialog
         _subtitle.HorizontalAlignment = HorizontalAlignment.Center;
         _subtitle.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         Body.AddChild(_subtitle);
-        _rows.AddThemeConstantOverride("separation", 8);
         Body.AddChild(_rows);
         Body.AddChild(_note);
         var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
@@ -90,23 +91,14 @@ internal sealed partial class LoadSavedDialog : ModalDialog
         _subtitle.Text = subtitle;
         _model = rows;
         _choices = LoadHandoverModel.Defaults(rows);
-        foreach (Node child in _rows.GetChildren())
-        {
-            _rows.RemoveChild(child);
-            child.QueueFree();
-        }
-
+        _rows.Clear();
         _pickers.Clear();
         for (int index = 0; index < rows.Length; index++)
         {
             int row = index;
-            var line = new HBoxContainer();
-            line.AddThemeConstantOverride("separation", 16);
             var badge = new SeatBadge();
             badge.Show(rows[row].Seat);
-            line.AddChild(badge);
-            line.AddChild(new Label { Text = rows[row].Label, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(220f, 0f) });
-            var picker = new OptionButton { Name = $"LoadSeat{rows[row].Seat}", CustomMinimumSize = new Vector2(170f, 32f) };
+            var picker = new OptionButton { Name = $"LoadSeat{rows[row].Seat}", CustomMinimumSize = new Vector2(0f, 32f) };
             foreach (LoadSeatChoice choice in rows[row].Choices)
             {
                 picker.AddItem(LoadHandoverModel.TextOf(choice, wasHuman[row]));
@@ -120,9 +112,10 @@ internal sealed partial class LoadSavedDialog : ModalDialog
                 _open.Disabled = _solo && !LoadHandoverModel.SoloConfirmable(_choices);
             };
             _pickers.Add(picker);
-            line.AddChild(picker);
-            _rows.AddChild(line);
+            _rows.AddPair(new Label { Text = rows[row].Label }, picker, FieldKind.List).Lead = badge;
         }
+
+        _rows.Refit();
 
         _solo = false;
         _headingLabel.Text = "Load saved match";
@@ -162,11 +155,7 @@ internal sealed partial class LoadSavedDialog : ModalDialog
     public void ShowProblem(string sentence)
     {
         _subtitle.Text = string.Empty;
-        foreach (Node child in _rows.GetChildren())
-        {
-            _rows.RemoveChild(child);
-            child.QueueFree();
-        }
+        _rows.Clear();
 
         _pickers.Clear();
         _model = [];
