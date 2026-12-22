@@ -109,7 +109,10 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
             PlayerSnapshot? kept = players.FirstOrDefault(player => player.Seat == seat.Id && player.HasToken);
             PlayerPresence presence = holder is not null ? PlayerPresence.Connected : kept is not null ? PlayerPresence.Away : PlayerPresence.Open;
             string? name = presence == PlayerPresence.Open ? null : kept?.Name ?? seat.Nickname;
-            return new PlayerRow(seat.Id, name, presence, seat.IsStandIn, !seat.IsActive, holder is not null && (parts.RoundTrips?.Invoke(holder) ?? holder.RoundTrip) is { } trip ? (long)trip.TotalMilliseconds : null);
+            return new PlayerRow(seat.Id, name, presence, seat.IsStandIn, !seat.IsActive, holder is not null && (parts.RoundTrips?.Invoke(holder) ?? holder.RoundTrip) is { } trip ? (long)trip.TotalMilliseconds : null)
+            {
+                CanHandToAi = parts.Handovers?.Invoke() is { } handovers && handovers.Refusal(seat.Id) is null,
+            };
         })];
     }
 

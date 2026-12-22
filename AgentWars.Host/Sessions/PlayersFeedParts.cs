@@ -40,4 +40,13 @@ internal sealed record PlayersFeedParts
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public Func<ClientConnection, TimeSpan?>? RoundTrips { get; init; }
+
+    /// <summary>The rule for handing a seat to an AI commander, or null when the session has none yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets each row say whether the host would hand its seat over, from the one <see cref="SeatHandovers"/> that applies the request.</para>
+    /// <para>When to use: Set by the session, as a callback because the handovers are made after the feed.</para>
+    /// <para>Expected outcome: Rows carry <see cref="PlayerRow.CanHandToAi"/> true only for seats the rule accepts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<SeatHandovers?>? Handovers { get; init; }
 }

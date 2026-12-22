@@ -288,7 +288,7 @@ public sealed class HostSession : IClientSink
             statusBoard.Changed = status.Wake;
         }
 
-        _feed = new MessageFeed(match, _claims, _observers) { Live = new LiveFeeds(status, new PlayersFeed(match, new PlayersFeedParts { Claims = _claims, Observers = _observers, Players = Players, Control = control, Time = options.Time, Clients = () => _roster?.Clients ?? [], Wake = () => _queue.TryPostNow(new FeedWake()) })) };
+        _feed = new MessageFeed(match, _claims, _observers) { Live = new LiveFeeds(status, new PlayersFeed(match, new PlayersFeedParts { Claims = _claims, Observers = _observers, Players = Players, Control = control, Time = options.Time, Clients = () => _roster?.Clients ?? [], Handovers = () => _requests?.Handovers, Wake = () => _queue.TryPostNow(new FeedWake()) })) };
         var standIns = new StandIns.StandInSeats(new StandIns.StandInParts { Setup = options.StandIn, Match = match, Seating = _seating, Roster = roster, Keeper = _keeper, Consultations = _consultations, Battling = _battling, Claims = _claims, Commitments = () => _cycle!.Commitments });
         _pause = new Pausing.MatchPause(new Pausing.PauseParts { StandIns = standIns, Match = match, Seating = _seating, Claims = _claims, Control = control, Keeper = _keeper, Time = options.Time, Post = _queue.PostAsync });
         Opening = new TurnOpening(options.IsLoaded, () => match.Battles.Busy, () => match.State.Battle is not null, () => _consultations.Pending.Seats, match.IsActive);

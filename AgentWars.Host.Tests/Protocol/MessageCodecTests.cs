@@ -277,6 +277,29 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":{"nonAggression":"off"}}""")));
     }
 
+    /// <summary>A players message carries whether a seat can go to the AI, and an older host's message reads as false.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the new field of a row round-trips and that a row without it, as an older host sends it, decodes with it false.</para>
+    /// <para>When to use: Run it after a change to the players message or to the codec.</para>
+    /// <para>Expected outcome: The decoded message equals the original, and the line with the field cut out decodes with every row false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APlayersRowCarriesCanHandToAiAndAnOlderRowReadsAsFalse()
+    {
+        var update = new PlayersUpdate([new PlayerRow(new SeatId(3), null, PlayerPresence.Open, false, false, null) { CanHandToAi = true }], true, false);
+        string text = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update));
+        string old = text.Replace(",\"canHandToAi\":true", string.Empty, StringComparison.Ordinal);
+
+        var same = (PlayersUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(text));
+        var older = (PlayersUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(old));
+
+        Assert.Contains("\"canHandToAi\":true", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("canHandToAi", old, StringComparison.Ordinal);
+        Assert.True(same.Rows[0].CanHandToAi);
+        Assert.False(older.Rows[0].CanHandToAi);
+    }
+
     /// <summary>A line from a client that predates the battle options still decodes.</summary>
     /// <remarks>
     /// <para>Purpose: An older client sends the change of options with no battle fields. The host must read it as a change of the messages and agreements alone, and leave the battle options as they are.</para>
