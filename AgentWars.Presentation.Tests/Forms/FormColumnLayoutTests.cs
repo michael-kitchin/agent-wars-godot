@@ -1,0 +1,191 @@
+using System.Collections.Immutable;
+using AgentWars.Presentation.Forms;
+
+namespace AgentWars.Presentation.Tests.Forms;
+
+/// <summary>Checks the model that lays out labels and controls in columns.</summary>
+/// <remarks>
+/// <para>Purpose: Proves the widths and offsets of <see cref="FormColumnLayout"/> with plain arithmetic, so that no font or window is needed.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: Columns share widths by kind, labels wrap and rebalance as the rules say, and bad input is refused.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class FormColumnLayoutTests
+{
+    private const float Tolerance = 0.01f;
+
+    private static FormRowSize Pair(FieldKind kind, float label, float control, int pair = 0, float height = 30f) =>
+        new(pair, kind, label, control, height);
+
+    private static FormLayout Solve(int pairsPerRow, float? available, params FormRowSize[] rows) =>
+        FormColumnLayout.Solve(new FormInput(rows.ToImmutableArray(), pairsPerRow, available, FormLayoutRules.Standard), new FakeMeasure(rows));
+
+    /// <summary>One pair per row with no limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The label column is the widest label and each kind takes its widest control.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Both lists are 150 wide, both text fields 90, and the controls start one gap after the labels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void KindsShareTheirWidestWidth()
+    {
+        FormLayout layout = Solve(1, null,
+            Pair(FieldKind.List, 100, 120), Pair(FieldKind.List, 150, 150), Pair(FieldKind.Text, 80, 90), Pair(FieldKind.Text, 60, 70));
+
+        Assert.Equal(150f, layout.Pairs[0].LabelWidth, Tolerance);
+        Assert.Equal(160f, layout.Pairs[0].ControlX, Tolerance);
+        Assert.All(layout.Rows.Take(2), r => Assert.Equal(150f, r.ControlWidth, Tolerance));
+        Assert.All(layout.Rows.Skip(2), r => Assert.Equal(90f, r.ControlWidth, Tolerance));
+        Assert.Equal(310f, layout.Width, Tolerance);
+    }
+
+    /// <summary>A label wider than the cap wraps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Long labels never push the control column past the cap.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The label column is the cap, the label takes two lines, the row grows, and a one-line label sits level with a 30 px control.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALongLabelWrapsAtTheCap()
+    {
+        FormLayout layout = Solve(1, null, Pair(FieldKind.Text, 400, 100), Pair(FieldKind.Text, 50, 100));
+
+        Assert.Equal(220f, layout.Pairs[0].LabelWidth, Tolerance);
+        Assert.Equal(2, layout.Rows[0].LabelLines);
+        Assert.Equal((30f - 17f) / 2f, layout.Rows[0].LabelTop, Tolerance);
+        Assert.Equal(Math.Max(30f, layout.Rows[0].LabelTop + 34f), layout.Rows[0].Height, Tolerance);
+        Assert.Equal(1, layout.Rows[1].LabelLines);
+    }
+
+    /// <summary>The form is wider than the room.</summary>
+    /// <remarks>
+    /// <para>Purpose: Labels shrink to their floor first, and controls only then, and never below the shrink limit.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A little excess takes label width only. A large one takes the labels to the floor and the controls to 70 percent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LabelsShrinkBeforeControls()
+    {
+        FormRowSize row = Pair(FieldKind.List, 200, 200, height: 60f);
+        FormRowSize shortLabel = Pair(FieldKind.List, 72, 200, height: 60f);
+
+        FormLayout a = Solve(1, 400f, row, shortLabel);
+        Assert.Equal(190f, a.Pairs[0].LabelWidth, Tolerance);
+        Assert.Equal(200f, a.Pairs[0].KindWidths[FieldKind.List], Tolerance);
+
+        FormLayout b = Solve(1, 100f, row, shortLabel);
+        Assert.Equal(72f, b.Pairs[0].LabelWidth, Tolerance);
+        Assert.Equal(140f, b.Pairs[0].KindWidths[FieldKind.List], Tolerance);
+        Assert.True(b.Width > 100f);
+    }
+
+    /// <summary>A label would wrap taller than its control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The label column takes room from the controls until the label fits on one line.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The label ends at its natural 100, the control gives up 20, and no control is below its floor.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALabelTakesRoomFromItsControls()
+    {
+        FormLayout layout = Solve(1, 290f, Pair(FieldKind.List, 100, 200));
+
+        Assert.Equal(100f, layout.Pairs[0].LabelWidth, Tolerance);
+        Assert.Equal(1, layout.Rows[0].LabelLines);
+        Assert.InRange(layout.Pairs[0].KindWidths[FieldKind.List], 140f, 181f);
+        Assert.True(layout.Width <= 290.01f);
+    }
+
+    /// <summary>Two pairs per row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each pair column has its own widths, and the second starts after the first with the pair gap.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The second column begins at the first's right edge plus 18.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void PairColumnsHaveTheirOwnWidths()
+    {
+        FormLayout layout = Solve(2, null,
+            Pair(FieldKind.List, 100, 150, 0), Pair(FieldKind.List, 60, 80, 1), Pair(FieldKind.List, 90, 120, 0), Pair(FieldKind.List, 70, 100, 1));
+
+        Assert.Equal(100f, layout.Pairs[0].LabelWidth, Tolerance);
+        Assert.Equal(150f, layout.Pairs[0].ControlColumnWidth, Tolerance);
+        Assert.Equal(70f, layout.Pairs[1].LabelWidth, Tolerance);
+        Assert.Equal(100f, layout.Pairs[1].ControlColumnWidth, Tolerance);
+        Assert.Equal(layout.Pairs[0].Right + 18f, layout.Pairs[1].LeadX, Tolerance);
+        Assert.Equal(layout.Pairs[1].Right, layout.Width, Tolerance);
+    }
+
+    /// <summary>A check with its own text.</summary>
+    /// <remarks>
+    /// <para>Purpose: It stands in the control column with no label and keeps its width.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No label lines, no effect on the kind widths, a form width that only a longer check changes, and a refusal for pair 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ASelfLabelledCheckStandsInTheControlColumn()
+    {
+        FormRowSize Check(float width) => new(0, FieldKind.Check, 0, width, 24) { IsSelfLabelled = true };
+        FormRowSize[] shortCheck = [Pair(FieldKind.List, 100, 150, 0), Pair(FieldKind.List, 80, 120, 1), Check(100)];
+        FormLayout fits = Solve(2, null, shortCheck);
+        FormLayout without = Solve(2, null, shortCheck[0], shortCheck[1]);
+
+        Assert.Equal(0, fits.Rows[2].LabelLines);
+        Assert.Equal(without.Width, fits.Width, Tolerance);
+        Assert.Equal(without.Pairs[0].KindWidths.Count, fits.Pairs[0].KindWidths.Count);
+
+        FormLayout longer = Solve(2, null, shortCheck[0], shortCheck[1], Check(600));
+        Assert.Equal(fits.Pairs[0].ControlX + 600f, longer.Width, Tolerance);
+
+        FormRowSize bad = new(1, FieldKind.Check, 0, 50, 24) { IsSelfLabelled = true };
+        Assert.Throws<ArgumentOutOfRangeException>(() => Solve(2, null, bad));
+    }
+
+    /// <summary>Leads and tags.</summary>
+    /// <remarks>
+    /// <para>Purpose: The label and control columns move by the widest lead and tag on every row, including rows that have none.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Label at lead plus side gap, control after label, tag, the side gap and the gap.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LeadsAndTagsMoveEveryRow()
+    {
+        FormLayout layout = Solve(1, null,
+            Pair(FieldKind.List, 100, 150) with { LeadWidth = 20 }, Pair(FieldKind.List, 90, 150), Pair(FieldKind.List, 80, 150) with { TagWidth = 30 });
+
+        Assert.Equal(26f, layout.Pairs[0].LabelX, Tolerance);
+        Assert.Equal(132f, layout.Pairs[0].TagX, Tolerance);
+        Assert.Equal(26f + 100f + 6f + 30f + 10f, layout.Pairs[0].ControlX, Tolerance);
+    }
+
+    /// <summary>Bad input.</summary>
+    /// <remarks>
+    /// <para>Purpose: The essential refusals, and the empty form.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Three pairs per row, and pair 1 in a one-pair form, throw. No rows give width 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BadInputIsRefused()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Solve(3, null, Pair(FieldKind.List, 10, 10)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Solve(1, null, Pair(FieldKind.List, 10, 10, 1)));
+        FormLayout empty = Solve(1, null);
+        Assert.Equal(0f, empty.Width);
+        Assert.Empty(empty.Rows);
+    }
+
+    private sealed class FakeMeasure(IReadOnlyList<FormRowSize> rows) : ILabelMeasure
+    {
+        public int LinesAt(int row, float width) => rows[row].IsSelfLabelled ? 0 : Math.Max(1, (int)Math.Ceiling(rows[row].LabelWidth / width));
+
+        public float LineHeight(int row) => 17f;
+    }
+}
