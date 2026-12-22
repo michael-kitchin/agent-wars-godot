@@ -36,39 +36,9 @@ try
     await MatchRunner.RunAsync(options, cancellation.Token).ConfigureAwait(false);
     return 0;
 }
-catch (LoadRefusedException exception)
-{
-    GameLog.Info("The match cannot be loaded: {0}", exception.Message);
-    GameLog.Info("{0}", RunnerOptions.UsageText);
-    return 2;
-}
-catch (JoinRefusedException exception)
-{
-    GameLog.Error("{0}", exception.Message);
-    return 1;
-}
-catch (ListenRefusedException exception)
-{
-    GameLog.Error("{0}", exception.Message);
-    return 1;
-}
-catch (OperationCanceledException exception)
-{
-    GameLog.Error(exception, "The match was cancelled");
-    return 1;
-}
 catch (Exception exception)
 {
-    if (LoggedFaults.IsMarked(exception))
-    {
-        GameLog.Info("The program stops because of the fault logged above");
-    }
-    else
-    {
-        GameLog.Error(exception, "The match failed");
-    }
-
-    return 1;
+    return ProgramExit.Report(exception);
 }
 finally
 {

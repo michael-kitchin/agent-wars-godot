@@ -340,7 +340,7 @@ The file is JSON, at most 256 KiB, and [samples/dedicated-host.json](samples/ded
 The game size, the starting month, the victory rule, fog and the bonuses have no setting, so a new match has their defaults (see Plans and Ready).
 
 - **Secrets stay out of the file.** The keys come from `AGENT_WARS_OPENROUTER_KEY` (every AI seat with a model) and `AGENT_WARS_STAND_IN_KEY`, and the password from `AGENT_WARS_MATCH_PASSWORD`. A name that holds `key`, `secret`, `password` or `token` is refused, at any depth, with the environment variable to use.
-- **A bad file** is refused with the place in it, such as `seats[2].home`, and exit code 2. No message repeats a value or the file's path. A file with no human seat is refused, because nobody could start the match.
+- **A bad file** is refused with the place in it, such as `seats[2].home`, and exit code 2. No message repeats a value or the file's path. A file with no human seat is refused, because nobody could start the match. A map whose packs cannot be read is refused the same way, with the type of the failure and no path.
 - **With `--load`,** the match file fixes the map, the seed, the seats and the options, so the settings file may hold only `port`, `listen`, `turns` and `standIn`.
 
 ### Running It
@@ -349,7 +349,7 @@ The program logs `Listening on port N`, waits in the lobby for the person in con
 
 - **The match ends.** The program exits with 0 once the last messages are out, after at most 30 seconds (**decided December 18, 2026**). A player who was away then finds no host. A match that a fault ends exits with 1.
 - **A port that is in use,** or that the system refuses, is one sentence, such as "Port 47800 is already in use on this computer. Choose another port.", and the program exits with 1.
-- **It is stopped** with Ctrl+C, a stop signal or a closed console window. It says goodbye, finishes the match file and exits with 1, all within 4 seconds. A later `--load` plays on.
+- **It is stopped** with Ctrl+C, a stop signal or a closed console window. It says goodbye, finishes the match file and exits with 1, all within 4 seconds, and logs that the match was cancelled in one line with no stack trace. A later `--load` plays on.
 - **The match file is finished already.** The program says so and exits with 0.
 
 A match hosted from inside a player's game is different: it closes with that game, and the other players are disconnected. The match continues when the host loads its save.
