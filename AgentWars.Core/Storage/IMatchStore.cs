@@ -43,4 +43,16 @@ public interface IMatchStore
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     /// <param name="cancellationToken">Cancels the wait.</param>
     Task WaitForRoomAsync(CancellationToken cancellationToken);
+
+    /// <summary>Reads the recorded steps while the match file is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay reads through the writer's own connection, because the open file is locked.</para>
+    /// <para>When to use: For each replay read, from any thread.</para>
+    /// <para>Expected outcome: Runs the read after the waiting steps are written. An exception from the read faults only the returned task.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> when the file is closed or the store has none.</para>
+    /// </remarks>
+    /// <typeparam name="T">The type of what the read returns.</typeparam>
+    /// <param name="read">The read.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    Task<T> ReadRecordsAsync<T>(Func<AgentWars.Core.Storage.Records.MatchRecordReader, T> read, CancellationToken cancellationToken);
 }

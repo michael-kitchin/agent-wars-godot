@@ -545,7 +545,7 @@ The reference shows charts and the relationship graph to its human only, and AI 
 
 The host sends two messages, `relations` and `statistics`. The second is filtered for each client's seat (`StatisticsVisibility`), and its whole history is sent again when the match ends.
 
-**Replay** of a match that is still running keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout.
+**Replay** of a match that is still running keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout. The host enforces it: a client asks for a replay turn with `replayStep`, the host projects the recorded frame for that client's seat (`ReplaySteps`), and a step never goes to another client. A client with no seat and no observer view gets a refusal, and each client has one read in flight at a time.
 
 ### Tactical Battles
 

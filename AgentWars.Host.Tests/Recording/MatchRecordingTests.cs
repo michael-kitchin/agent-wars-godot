@@ -172,5 +172,7 @@ public sealed class MatchRecordingTests
 
         /// <summary>Always has room.</summary>
         public Task WaitForRoomAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<T> ReadRecordsAsync<T>(Func<MatchRecordReader, T> read, CancellationToken cancellationToken) => Task.FromException<T>(new MatchStorageException("This store keeps no file."));
     }
 }

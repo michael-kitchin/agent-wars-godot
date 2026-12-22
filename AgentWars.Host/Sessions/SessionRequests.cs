@@ -78,6 +78,8 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     public required StandIns.StandInSeats StandIns { get; init; }
 
     /// <summary>Answers observer requests.</summary>
+    public required ReplayRequests Replays { get; init; }
+
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
     /// <summary>Answers requests to change the rules.</summary>
@@ -100,6 +102,12 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         if (request is PlaybackFinishedRequest or TimedReadyRequest or TimedBeatReadyRequest)
         {
             Clocks.Handle(client, request);
+            return;
+        }
+
+        if (request is ReplayTurnsRequest or ReplayStepRequest)
+        {
+            Replays.Handle(client, request);
             return;
         }
 
