@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The panel that lists the newest saved matches and offers Browse….</summary>
 /// <remarks>
-/// <para>Purpose: Load game… opens it, as the reference's Load game panel does: a heading, up to eight saved matches each with a Load button, and Browse… and Cancel.</para>
+/// <para>Purpose: Load game… opens it before any file dialog, by the user's decision, where the reference opens the system's Open dialog at once: a heading, up to eight saved matches each with a Load button, and Browse… and Cancel.</para>
 /// <para>When to use: One for each screen that offers Load game….</para>
 /// <para>Expected outcome: A press on a row's Load raises <see cref="LoadChosen"/> with the row's index. Escape is Cancel.</para>
 /// <para>Exceptions: None.</para>

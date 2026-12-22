@@ -80,13 +80,13 @@ internal sealed partial class NewGameBar : PanelContainer
 
     /// <summary>Sets the state and the tip of Load game….</summary>
     /// <remarks>
-    /// <para>Purpose: The button follows <see cref="SaveLoadAvailability.Load"/>.</para>
-    /// <para>When to use: When the screen shows.</para>
+    /// <para>Purpose: The button follows <see cref="SaveLoadAvailability.Load"/>. The bar is hidden while the screen lies over a match, so it only ever shows the state with no match loaded.</para>
+    /// <para>When to use: When the bar is built.</para>
     /// <para>Expected outcome: The button is enabled or disabled, with its tip.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="availability">The state and the tip.</param>
-    public void Show(Availability availability)
+    private void Show(Availability availability)
     {
         _load.Disabled = !availability.Enabled;
         _load.SetTip(availability.Tip);

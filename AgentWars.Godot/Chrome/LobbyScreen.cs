@@ -338,16 +338,6 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     public event Action? LoadRequested;
 
-    /// <summary>Sets the state and the tip of the bar's Load game… button.</summary>
-    /// <remarks>
-    /// <para>Purpose: The button follows <see cref="SaveLoadAvailability.Load"/> for the match under the screen.</para>
-    /// <para>When to use: When the screen opens.</para>
-    /// <para>Expected outcome: The button shows the state.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="availability">The state and the tip.</param>
-    public void ShowLoad(Availability availability) => _bar.Show(availability);
-
     /// <summary>Raised when Settings is pressed.</summary>
     /// <remarks>
     /// <para>Purpose: Opens Settings without a match.</para>
