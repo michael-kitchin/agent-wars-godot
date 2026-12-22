@@ -281,8 +281,9 @@ public sealed class SeatClient : IAsyncDisposable
     /// <param name="agreements">The allowance for each kind of agreement.</param>
     /// <param name="sightCues">Whether sight cues are on, or null to keep the value.</param>
     /// <param name="humans">The options for several humans, or null to keep them.</param>
-    public Task ChangeOptionsAsync(bool aiMessages, AgreementOptions agreements, bool? sightCues = null, HumanOptionValues? humans = null) =>
-        SendAsync(new ChangeOptionsRequest(aiMessages, agreements, SightCues: sightCues) { TurnTimer = humans?.TurnTimer, PlayerDrops = humans?.PlayerDrops, PauseOnDisconnect = humans?.PauseOnDisconnect });
+    /// <param name="battles">The battle options, or null to keep them.</param>
+    public Task ChangeOptionsAsync(bool aiMessages, AgreementOptions agreements, bool? sightCues = null, HumanOptionValues? humans = null, BattleOptionValues? battles = null) =>
+        SendAsync(new ChangeOptionsRequest(aiMessages, agreements, battles?.AiOnly, battles?.BeatLimit, battles?.WithHumans, sightCues) { TurnTimer = humans?.TurnTimer, PlayerDrops = humans?.PlayerDrops, PauseOnDisconnect = humans?.PauseOnDisconnect, HumanBeatLimit = battles?.HumanBeatLimit });
 
     /// <summary>Changes the victory rule, the turn limit and the bonuses.</summary>
     /// <remarks>

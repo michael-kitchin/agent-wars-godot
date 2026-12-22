@@ -263,6 +263,29 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Equal(PauseOnDisconnect.AllHumanOnly, changed.View.Settings.Humans.PauseOnDisconnect);
     }
 
+    /// <summary>The client of the host seat changes the four battle options and every client sees them in its view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the request that the Match tab sends for AI-only battles, Beat limit, Battles offered and Beat limit between players, over a real session, with Unlimited for both limits.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The view after the change shows Random, no limit, every battle with a human and no human limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheClientOfTheHostSeatChangesTheBattleOptions()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 3, hostSeat: 1);
+        await using var client = new SeatClient(await harness.ConnectAsync());
+        await client.ClaimAsync(new SeatId(1));
+        await NextViewAsync(client, _ => true);
+
+        await client.ChangeOptionsAsync(true, AgentWars.Core.Diplomacy.AgreementOptions.Default, null, null, new BattleOptionValues(AgentWars.Core.Battles.AiOnlyBattles.Random, "unlimited", AgentWars.Core.Battles.HumanBattles.Every, "unlimited"));
+        ViewArrived changed = await NextViewAsync(client, view => view.View.Settings.Battles.AiOnly == AgentWars.Core.Battles.AiOnlyBattles.Random);
+
+        Assert.Null(changed.View.Settings.Battles.BeatLimit);
+        Assert.Equal(AgentWars.Core.Battles.HumanBattles.Every, changed.View.Settings.Battles.WithHumans);
+        Assert.Null(changed.View.Settings.Battles.HumanBeatLimit);
+    }
+
     /// <summary>Polls a client for the next view that satisfies a condition.</summary>
     /// <remarks>
     /// <para>Purpose: A test needs to wait, which a screen never does.</para>

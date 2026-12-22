@@ -26,7 +26,6 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 ### Not Built Yet
 
 - **A screen for handing a vacant seat to the AI while a loaded match waits** (`handSeatToAi`). The host accepts the request, and the lobby of a saved match hands seats over before the start.
-- **Changing the battle options during a match** from the client. The host accepts them (`changeOptions`), and the lobby sets them before the start.
 - **Replay of a battle's beats.** The replay of the match's turns is built for any number of humans (see Charts, Relationship Graph and Replay), and a guest cannot replay after the end because the file stays on the computer that hosted the match.
 - **Loading from the menus of a match between computers.** Load game… is disabled for the host player and the guests alike, and the lobby opens a saved match for several people. Saving is built: the host player saves from the game menu, and a guest cannot save.
 
