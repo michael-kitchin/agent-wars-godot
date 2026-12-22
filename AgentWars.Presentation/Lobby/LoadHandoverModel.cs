@@ -89,6 +89,88 @@ public static class LoadHandoverModel
         _ => wasHuman ? "Play as AI" : "AI commander",
     };
 
+    /// <summary>Says whether a solo load must ask which seat this player takes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client plays one human seat, so a file with several active human seats needs a choice. A file with one or none loads at once, as <c>load=</c> does, and a seat that a person held stays AI.</para>
+    /// <para>When to use: After a file is inspected, before the match is loaded.</para>
+    /// <para>Expected outcome: True when more than one active human seat exists.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null header.</para>
+    /// </remarks>
+    /// <param name="header">The match file's header.</param>
+    public static bool NeedsSoloChoice(MatchFileHeader header)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        return header.Seats.Count(seat => seat.IsActive && seat.Kind == SeatKind.Human) > 1;
+    }
+
+    /// <summary>Builds the rows of the seat dialog for solo play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets this player keep one seat and hand the other human seats to the AI.</para>
+    /// <para>When to use: When <see cref="NeedsSoloChoice"/> is true.</para>
+    /// <para>Expected outcome: A row for each active human seat and each active AI seat that a person held. Each offers Me and Play as AI only, with Me on the first active human seat as the default and the AI elsewhere.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null header.</para>
+    /// </remarks>
+    /// <param name="header">The match file's header.</param>
+    public static ImmutableArray<LoadDialogRow> SoloRows(MatchFileHeader header)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        int firstHuman = header.Seats.Where(seat => seat.IsActive && seat.Kind == SeatKind.Human).Select(seat => seat.Id.Number).DefaultIfEmpty(0).Min();
+        return
+        [
+            .. header.Seats
+                .Where(seat => seat.IsActive && (seat.Kind == SeatKind.Human || seat.WasHuman))
+                .Select(seat =>
+                {
+                    bool human = seat.Kind == SeatKind.Human;
+                    string? name = string.IsNullOrWhiteSpace(seat.Nickname) ? null : seat.Nickname;
+                    return new LoadDialogRow(seat.Id.Number, SeatName(seat, name), human ? [LoadSeatChoice.Me, LoadSeatChoice.Ai] : [LoadSeatChoice.Ai, LoadSeatChoice.Me], human && seat.Id.Number == firstHuman ? LoadSeatChoice.Me : LoadSeatChoice.Ai);
+                }),
+        ];
+    }
+
+    /// <summary>Says whether the solo choices may be confirmed.</summary>
+    /// <remarks>
+    /// <para>Purpose: This player takes exactly one seat.</para>
+    /// <para>When to use: Each time a choice changes.</para>
+    /// <para>Expected outcome: True with exactly one <see cref="LoadSeatChoice.Me"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="choices">The choice of each row of <see cref="SoloRows"/>.</param>
+    public static bool SoloConfirmable(ImmutableArray<LoadSeatChoice> choices) => choices.Count(choice => choice == LoadSeatChoice.Me) == 1;
+
+    /// <summary>Turns the solo choices into the seats to hand over.</summary>
+    /// <remarks>
+    /// <para>Purpose: Walks the rows of <see cref="SoloRows"/>, which are not the rows of <see cref="Rows"/>, so the choices meet the right seats.</para>
+    /// <para>When to use: When the player confirms.</para>
+    /// <para>Expected outcome: A human seat that is not <c>Me</c> goes to the AI, and an AI seat that a person held and is <c>Me</c> goes to a human. The host seat is the one that is <c>Me</c>.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null header.</para>
+    /// </remarks>
+    /// <param name="header">The match file's header.</param>
+    /// <param name="choices">The choice of each row of <see cref="SoloRows"/>.</param>
+    public static LoadHandover SoloResolve(MatchFileHeader header, ImmutableArray<LoadSeatChoice> choices)
+    {
+        ImmutableArray<LoadDialogRow> rows = SoloRows(header);
+        List<int> toAi = [];
+        List<int> toHuman = [];
+        int? host = null;
+        for (int index = 0; index < rows.Length && index < choices.Length; index++)
+        {
+            bool human = header.Seats.First(candidate => candidate.Id.Number == rows[index].Seat).Kind == SeatKind.Human;
+            bool mine = choices[index] == LoadSeatChoice.Me;
+            host = mine ? rows[index].Seat : host;
+            if (human && !mine)
+            {
+                toAi.Add(rows[index].Seat);
+            }
+            else if (!human && mine)
+            {
+                toHuman.Add(rows[index].Seat);
+            }
+        }
+
+        return new LoadHandover([.. toAi], [.. toHuman], host);
+    }
+
     /// <summary>Builds a row for each seat that is still in the game.</summary>
     /// <remarks>
     /// <para>Purpose: Shows who held each seat and what may become of it.</para>
