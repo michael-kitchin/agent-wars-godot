@@ -269,7 +269,18 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         {
             LobbySession lobby = _lobby ?? throw new InvalidOperationException("No lobby is open.");
             HostedLobby hosted = _hosted!;
-            LobbyStart start = await _lobbyRun!.WaitAsync(linked.Token).ConfigureAwait(false);
+            LobbyStart start;
+            try
+            {
+                start = await _lobbyRun!.WaitAsync(linked.Token).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The lobby's loop logged its fault and ended. Everyone stays in the lobby, which runs again, and reads one sentence, every time.
+                Resume(lobby, FaultTexts.Lobby);
+                return null;
+            }
+
             _route.Pend();
             BuiltMatch built;
             try
@@ -283,9 +294,9 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
             }
             catch (Exception exception)
             {
-                // Nobody has been moved, so the lobby simply goes on. Only the type is logged.
-                GameLog.Error("The match could not be built ({0})", exception.GetType().Name);
-                Resume(lobby, "The match could not be started. Nothing was changed.");
+                // Nobody has been moved, so the lobby simply goes on. The type and stack are logged and not the message, which a build can fill with a path that a player gave.
+                GameLog.Error("The match could not be built: {0}", LoggedFaults.Outline(exception));
+                Resume(lobby, FaultTexts.Start);
                 return null;
             }
 
@@ -511,24 +522,35 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         _gate.RequiredMapId = start.MapId;
         _gate.Stage = SignInStage.Match;
         ClientSeal seal = lobby.Seal();
-        foreach (ClientConnection client in seal.Clients)
+        HostedRun run;
+        try
         {
-            LobbyStartSeat? seat = start.Seats.FirstOrDefault(row => !row.Empty && row.Kind == LobbySeatKind.Human && (client.PlayerId is not null ? row.PlayerId == client.PlayerId : client.IsLocal && row.PlayerId is null));
-            client.StartSeat = seat is null ? null : new SeatId(seat.Number);
-            client.Send(new MatchStarting(start.MapId, seat?.Number));
-            await QueueHandover.AdoptAsync(built.Session.Queue, client, cancellationToken).ConfigureAwait(false);
+            foreach (ClientConnection client in seal.Clients)
+            {
+                LobbyStartSeat? seat = start.Seats.FirstOrDefault(row => !row.Empty && row.Kind == LobbySeatKind.Human && (client.PlayerId is not null ? row.PlayerId == client.PlayerId : client.IsLocal && row.PlayerId is null));
+                client.StartSeat = seat is null ? null : new SeatId(seat.Number);
+                client.Send(new MatchStarting(start.MapId, seat?.Number));
+                await QueueHandover.AdoptAsync(built.Session.Queue, client, cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (ClientConnection dropped in seal.Dropped)
+            {
+                await built.Session.Queue.PostAsync(new ClientDropped(dropped)).ConfigureAwait(false);
+            }
+
+            _lobby = null;
+            _lobbyRun = null;
+            _started = start;
+            run = new HostedRun(built, _lifetime.Token);
+            _run = run;
+        }
+        catch
+        {
+            // The lobby stays sealed and CloseAsync, which is what cancels the token here, says goodbye to its clients as it does today. Only the built match is freed.
+            await built.Database.DisposeAsync().ConfigureAwait(false);
+            throw;
         }
 
-        foreach (ClientConnection dropped in seal.Dropped)
-        {
-            await built.Session.Queue.PostAsync(new ClientDropped(dropped)).ConfigureAwait(false);
-        }
-
-        _lobby = null;
-        _lobbyRun = null;
-        _started = start;
-        var run = new HostedRun(built, _lifetime.Token);
-        _run = run;
         _route.Route(built.Session);
         _ = WatchAsync(run);
         return run;

@@ -144,6 +144,7 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 
 ### Missing or Different
 
+- **Two sentences for a fault on the host.** After a fault in the lobby's own handling, everybody in the lobby reads "Something went wrong on the host, and the last change may not have been made. The host's log has the details." in the lobby's notice. When the match cannot be built, they read "The match could not be started. Nothing was changed. The host's log has the details." The reference has no network play and shows no sentence for a fault on the host, which it only writes to its `debug.log`, and a guest cannot read the host's log, so the sentence says where it is.
 - **No ping on a seat row.** The host measures the round trip during a match, and the Players tab shows it.
 - **No chat lines for people who join.** The seat table shows who sits where.
 - **A stand-in commander row,** which the board was drawn without.
