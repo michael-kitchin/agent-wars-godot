@@ -37,14 +37,13 @@ internal sealed record ReplayLinks(Func<bool> On, Func<bool> InBattle, Action To
 /// <para>Expected outcome: A plain record of functions.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Busy">Whether a turn or beat is playing back, or a battle is open, or the host is thinking.</param>
-/// <param name="Ready">The state of the Ready button.</param>
+/// <param name="Busy">Whether a turn or beat is playing back, a battle opens or ends, or the host is thinking. A battle whose beat is being planned on screen is not busy.</param>
+/// <param name="Ready">The state of the Ready button, which is the battle's while a battle is on screen.</param>
 /// <param name="MatchOver">Whether the match has ended or the connection closed.</param>
 /// <param name="NewGameOpen">Whether the new-game screen is open over the match.</param>
 /// <param name="Kind">Whether the match is solo, or this player is a guest or the host of other players.</param>
-/// <param name="MapName">The name of the map.</param>
-/// <param name="Turn">The turn that is shown.</param>
-internal sealed record MatchFileSources(Func<bool> Busy, Func<ReadyState?> Ready, Func<bool> MatchOver, Func<bool> NewGameOpen, Func<LeaveKind> Kind, Func<string> MapName, Func<int> Turn)
+/// <param name="SuggestedName">The file name that the Save dialog suggests, from the map, the turn and the beat of an open battle.</param>
+internal sealed record MatchFileSources(Func<bool> Busy, Func<ReadyState?> Ready, Func<bool> MatchOver, Func<bool> NewGameOpen, Func<LeaveKind> Kind, Func<string> SuggestedName)
 {
     /// <summary>Gets the links to the client, or null when the match has none.</summary>
     public MatchFileLinks? Links { get; init; }
@@ -89,7 +88,7 @@ internal sealed class MatchFileMenu
     {
         _sources = sources;
         _session = session;
-        var saving = new SaveGameFlow(settings, () => _session.Files, () => SaveFileName.Suggest(sources.MapName(), sources.Turn(), null), chrome.Toast);
+        var saving = new SaveGameFlow(settings, () => _session.Files, sources.SuggestedName, chrome.Toast);
         chrome.AddChild(saving);
         _openSaving = saving.Open;
         _load = sources.Links?.Load;
@@ -101,7 +100,7 @@ internal sealed class MatchFileMenu
 
     /// <summary>Says whether a turn or beat is resolving, which holds Save game and Load game.</summary>
     /// <remarks>
-    /// <para>Purpose: The one function that every entry uses, so none disagrees. It is true while a playback or battle runs, or while this seat has pressed Ready or every seat has. After the match has ended the Ready button no longer says anything about a turn, so only the playback counts.</para>
+    /// <para>Purpose: The one function that every entry uses, so none disagrees. It is true while a playback runs, a battle opens or ends, or this seat has pressed Ready for the turn or the beat on screen, or every seat has. A beat that is being planned does not count, so a player may save while giving a battle's orders, as in the reference. After the match has ended the Ready button no longer says anything about a turn, so only the playback counts.</para>
     /// <para>When to use: When the menu opens.</para>
     /// <para>Expected outcome: True while the match is busy.</para>
     /// <para>Exceptions: None.</para>

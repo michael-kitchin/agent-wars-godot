@@ -36,13 +36,13 @@ The title screen's Load game is always shown, and its Continue only while the ma
 
 ### When a Match Is Resolving
 
-A match is resolving while a playback or a battle runs, while the host is working, and, until the match has ended, while the viewer's own seat has pressed Ready for the open turn or beat. While replay is on, nothing counts as resolving. One function decides it for Save game…, Load game… and the replay ([replay-panel.md](replay-panel.md)).
+A match is resolving while a playback runs, while a battle opens, plays a beat or shows its result, while the host is working, and, until the match has ended, while the viewer's own seat has pressed Ready for the open turn or beat. A battle whose beat is being planned on screen does not count, so Save game… and Load game… work while a player gives a battle's orders, as in the reference. While replay is on, nothing counts as resolving. One function decides it for Save game…, Load game… and the replay ([replay-panel.md](replay-panel.md)), and the replay also stays off while a battle is open.
 
 ## Information Displayed
 
 ### The Save Dialog
 
-The system's Save dialog, titled "Save game", with one filter, "Agent Wars save" (`*.agentwars`). It starts in the folder of the last game that was saved or opened by hand, and in the documents folder when there is none or the folder is gone. The suggested name is "{Map} turn {N}.agentwars", such as "Western Europe turn 5.agentwars", as in the reference.
+The system's Save dialog, titled "Save game", with one filter, "Agent Wars save" (`*.agentwars`). It starts in the folder of the last game that was saved or opened by hand, and in the documents folder when there is none or the folder is gone. The suggested name is "{Map} turn {N}.agentwars", such as "Western Europe turn 5.agentwars", or "{Map} turn {N} battle turn {T}.agentwars" while a battle's beat {T} is planned, as in the reference.
 
 After a save the map shows "Saved {file name}." If the copy fails it shows "The game could not be saved." and the log names the type of the failure, never the path.
 
@@ -94,7 +94,7 @@ Escape is Cancel on the panel, the question and the seat dialog. Save has no key
 
 ## Strategic and Tactical Differences
 
-While a tactical battle is open, Save game… and Load game… are disabled with the resolving sentence, and enabled again when the battle ends. The reference lets a player save while giving a battle's orders (Known Deviations). A match file that was written inside a battle still loads.
+While a battle's beat is planned on screen, Save game… and Load game… work as on the world map, as in the reference, and the suggested name adds " battle turn {T}". While the battle opens, plays a beat or shows its result, and after this player has pressed Ready for the beat, both are disabled with the resolving sentence. A save made inside a battle holds the battle as the host last wrote it, and a load of it opens the battle again at its stored beat ([../save-files.md](../save-files.md), What a Load Brings Back).
 
 ## Several Humans
 
@@ -125,7 +125,6 @@ Load game… loads in solo play only. In a match between computers it is disable
 
 - **Resolving is the client's own state.** The reference disables Save while its Ready request is in flight. The port's host resolves a turn on its own, so the entry waits for a playback or battle, the host's work, or the player's own Ready.
 - **A guest's sentences are new,** and so is the sentence of Load game… in a match between computers. The reference has no network play.
-- **No save inside a battle.** The reference lets a player save while giving a battle's orders, and disables Save game only while a beat resolves, with " battle turn T" in the suggested name. The port counts an open battle as resolving, so that Save game…, Load game… and the replay agree on one signal, and the entries wait until the battle ends.
 - **The save folder is remembered by this computer.** It is a setting of the client and never part of a match file.
 
 ## Open Questions
