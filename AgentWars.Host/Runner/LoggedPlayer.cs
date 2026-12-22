@@ -45,7 +45,7 @@ internal static class LoggedPlayer
     /// <para>Purpose: The console's join mode takes a seat in a lobby or a match and logs how many turns it played.</para>
     /// <para>When to use: By the join mode, after the connection signed in.</para>
     /// <para>Expected outcome: The number of turns that were played, and the line "seatN finished T turns".</para>
-    /// <para>Exceptions: <see cref="IOException"/> when the connection ended before the match did, <see cref="InvalidOperationException"/> for a request that the host rejected.</para>
+    /// <para>Exceptions: <see cref="JoinRefusedException"/> with the connection's sentence when the connection ended before the match did, so that the program ends with that sentence and no stack. <see cref="InvalidOperationException"/> for a request that the host rejected.</para>
     /// </remarks>
     /// <param name="connection">The signed-in connection.</param>
     /// <param name="seat">The seat to take or to claim.</param>
@@ -55,7 +55,17 @@ internal static class LoggedPlayer
     public static async Task<int> PlayAsync(RemoteConnection connection, SeatId seat, Func<string, GameMap> loadMap, Func<string, SeatId, string?> homeFor, CancellationToken cancellationToken)
     {
         GameLog.Debug("Playing {0} over a connection", seat);
-        MatchView final = await ScriptedClientPlayer.PlayAsync(connection, seat, loadMap, homeFor, cancellationToken).ConfigureAwait(false);
+        MatchView final;
+        try
+        {
+            final = await ScriptedClientPlayer.PlayAsync(connection, seat, loadMap, homeFor, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException ended)
+        {
+            // The sentence is the goodbye that the connection heard, such as "The host has stopped.", and holds no address.
+            throw new JoinRefusedException(ended.Message, ended);
+        }
+
         int turns = final.TurnNumber - 1;
         GameLog.Info("{0} finished {1} turns", seat, turns);
         return turns;
