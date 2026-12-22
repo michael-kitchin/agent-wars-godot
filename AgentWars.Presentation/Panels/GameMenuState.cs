@@ -29,4 +29,13 @@ public sealed record GameMenuState(bool NewGameScreenOpen, bool ChartsAvailable 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool OfferOn { get; init; }
+
+    /// <summary>Whether the match is played between computers.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new solo game would end the match for every other player, so New game waits and Leave match is the way out, with its own question.</para>
+    /// <para>When to use: Set by the game menu host.</para>
+    /// <para>Expected outcome: False by default, for a solo match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NetworkMatch { get; init; }
 }

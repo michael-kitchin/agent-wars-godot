@@ -195,6 +195,24 @@ internal sealed class MatchReports
         }
     }
 
+    /// <summary>Files a plain notice under the turn that is on screen, with no toast.</summary>
+    /// <remarks>
+    /// <para>Purpose: The notice that a player lost connection belongs in Reports, while its banner is the toast.</para>
+    /// <para>When to use: When a banner that is filed in Reports first appears.</para>
+    /// <para>Expected outcome: The entry is on top of the log. Nothing happens before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="notice">The sentence.</param>
+    public void FileNotice(string notice)
+    {
+        if (_map is null || _atlas is null || _before is null)
+        {
+            return;
+        }
+
+        Change(_log.File(ReportKind.Notice, ReportLog.Tag(_before.TurnNumber), ReportText.Plain(notice)));
+    }
+
     /// <summary>Redraws the tab and the count.</summary>
     /// <remarks>
     /// <para>Purpose: Every change of the log shows in the console.</para>

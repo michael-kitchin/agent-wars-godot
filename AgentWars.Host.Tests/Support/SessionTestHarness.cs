@@ -74,6 +74,15 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// </remarks>
     private readonly CancellationTokenSource _sessionStop;
 
+    /// <summary>The session's clock, when the test gave one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A session that is cancelled gives its socket clients a short grace period on this clock, and a manual clock never ends it by itself.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Null when the session runs on the real clock.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TimeProvider? _time;
+
     /// <summary>Starts a session for the seat code and runs it.</summary>
     /// <remarks>
     /// <para>Purpose: Gives a test a running match with its own store, clients and limits.</para>
@@ -96,7 +105,8 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <param name="loaded">The state of a match that was loaded from a file, which is used as it is without making an opening first, or null.</param>
     /// <param name="models">The seats that a model leads and the calls that answer for them, or null for scripted commanders only.</param>
     /// <param name="commanderDeadline">How long a commander may take, or null for a limit that should never pass. Give a short one only to test a commander that is late.</param>
-    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false, int? hostSeat = null, bool isLoaded = false, AgentWars.Core.Storage.IMatchStore? store = null, AgentWars.Host.Recording.FullDetail? detail = null, MatchState? loaded = null, ModelPlay? models = null)
+    /// <param name="time">The clock of the session, or null for the real one. Give a manual clock to test what depends on time.</param>
+    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false, int? hostSeat = null, bool isLoaded = false, AgentWars.Core.Storage.IMatchStore? store = null, AgentWars.Host.Recording.FullDetail? detail = null, MatchState? loaded = null, ModelPlay? models = null, TimeProvider? time = null, Func<SessionOptions, SessionOptions>? configure = null)
     {
         Map = map;
         Seats = SeatsFor(seatCode);
@@ -106,9 +116,11 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         // With full detail the opening is made from sources of its own, so that its draws are not kept as the first draws of the run.
         MatchState opening = loaded ?? new HostedMatch(map, Seats, seed, detail is null ? random : new SeededRandomSources()).State;
         Match = new HostedMatch(map, loaded is null ? prepare?.Invoke(opening) ?? opening : opening, random);
-        Session = new HostSession(Seats, new SessionOptions(turnLimit, models?.Seats(Seats), waitsForObserver) { Commanders = models?.Options() ?? new AgentWars.Host.Commanders.CommanderOptions(), HostSeat = hostSeat is { } host ? new SeatId(host) : null, IsLoaded = isLoaded, Detail = detail }, pool, Match, store ?? Store);
+        var options = new SessionOptions(turnLimit, models?.Seats(Seats), waitsForObserver) { Commanders = models?.Options() ?? new AgentWars.Host.Commanders.CommanderOptions(), HostSeat = hostSeat is { } host ? new SeatId(host) : null, IsLoaded = isLoaded, Detail = detail, Time = time ?? TimeProvider.System, Players = (_topology as GateTopology)?.Register };
+        Session = new HostSession(Seats, configure?.Invoke(options) ?? options, pool, Match, store ?? Store);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        _time = time;
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));
     }
 
@@ -202,7 +214,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <para>Expected outcome: The client, not yet seated.</para>
     /// </remarks>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<TestClient> ConnectClientAsync() => new(await ConnectAsync(), Token);
+    public async Task<TestClient> ConnectClientAsync() => new(await ConnectAsync(), Token) { Explain = () => SessionEnd.Describe(Running) };
 
     /// <summary>Connects a client that the host's own process made.</summary>
     /// <remarks>
@@ -295,6 +307,13 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _sessionStop.CancelAsync();
+        while (_time is AgentWars.Core.Tests.Support.ManualTimeProvider clock && !Running.IsCompleted)
+        {
+            // The close of a cancelled session waits on its own clock for a client that has not closed, so a manual clock is moved until the session is done.
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await Task.WhenAny(Running, Task.Delay(TimeSpan.FromMilliseconds(20)));
+        }
+
         await ((Task)Running).WaitAsync(StopLimit).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         bool stopped = Running.IsCompleted;
         await _topology.DisposeAsync();

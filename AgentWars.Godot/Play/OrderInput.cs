@@ -124,7 +124,7 @@ internal sealed class OrderInput
     /// <param name="viewer">The viewer, or null for every side.</param>
     public void SetView(MatchView view, MapBoard board, SeatId? viewer)
     {
-        bool newTurn = _view is null || _view.TurnNumber != view.TurnNumber;
+        bool keep = DraftKeeping.Keeps(_view?.TurnNumber, _seat, view.TurnNumber, viewer);
         _view = view;
         _board = board;
         _seat = viewer;
@@ -136,7 +136,7 @@ internal sealed class OrderInput
             _planner = new OrderPlanner(_map, _state, seat);
         }
 
-        Drafts = newTurn || viewer is null ? OrderDrafts.Empty : Drafts.KeepingUnits(view.Own.Units.Select(unit => unit.Id).ToHashSet());
+        Drafts = keep ? Drafts.KeepingUnits(view.Own.Units.Select(unit => unit.Id).ToHashSet()) : OrderDrafts.Empty;
         DraftsChanged?.Invoke();
         Redraw();
     }

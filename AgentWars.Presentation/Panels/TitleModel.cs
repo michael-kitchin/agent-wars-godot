@@ -30,6 +30,33 @@ public static class TitleModel
         new(TitleAction.Quit, "Quit", string.Empty),
     ];
 
+    /// <summary>The buttons, with the multiplayer ones where the screen offers them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Host multiplayer and Join multiplayer sit after New game, as in the mockup, and appear only when the screen can lead somewhere.</para>
+    /// <para>When to use: When the screen is made.</para>
+    /// <para>Expected outcome: The same four buttons as <see cref="Entries"/> when neither is offered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="host">Whether Host multiplayer is offered.</param>
+    /// <param name="join">Whether Join multiplayer is offered.</param>
+    public static ImmutableArray<TitleEntry> EntriesFor(bool host, bool join)
+    {
+        ImmutableArray<TitleEntry>.Builder entries = ImmutableArray.CreateBuilder<TitleEntry>();
+        entries.Add(Entries[0]);
+        if (host)
+        {
+            entries.Add(new TitleEntry(TitleAction.HostMultiplayer, "Host multiplayer", "Let others join your game") { IsNew = true });
+        }
+
+        if (join)
+        {
+            entries.Add(new TitleEntry(TitleAction.JoinMultiplayer, "Join multiplayer", "A game on another computer") { IsNew = true });
+        }
+
+        entries.AddRange(Entries.Skip(1));
+        return entries.ToImmutable();
+    }
+
     /// <summary>Writes the footer.</summary>
     /// <remarks>
     /// <para>Purpose: The version is the assembly's informational version without the part after a plus sign. A build that sets none shows "Development build" and no made-up number.</para>

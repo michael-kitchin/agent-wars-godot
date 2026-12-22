@@ -48,6 +48,15 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
     /// </remarks>
     public const string NotHostNote = "These are the settings in force. Only the host seat can change them.";
 
+    /// <summary>The note of the tab in a match that a dedicated host runs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says why no row can change, since no seat holds the host's control.</para>
+    /// <para>When to use: When the match has a dedicated host.</para>
+    /// <para>Expected outcome: A sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string DedicatedNote = "These are the settings in force. A dedicated host keeps them as they are while it runs.";
+
     /// <summary>The words of the tab when no match is in play.</summary>
     /// <remarks>
     /// <para>Purpose: Fills the tab before a match starts.</para>
@@ -112,6 +121,11 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
             other.Add(new("AutoStart", "Auto-start AI", input.AutoStart ? MatchTabRow.OnValue : MatchTabRow.OffValue, AgreementTexts.AutoStartMatchTip, true));
         }
 
+        if (input.Live && input.Network)
+        {
+            sections.Add(new("PLAYERS", MatchOptionRows.Of(edit, open)));
+        }
+
         sections.Add(new("OTHER", other.ToImmutable()));
         return new MatchTabModel(NoteOf(edit, input), input.Editable, edit.Applying, sections.ToImmutable());
     }
@@ -131,6 +145,11 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
         if (!input.Live)
         {
             return InForce;
+        }
+
+        if (input.Dedicated)
+        {
+            return DedicatedNote;
         }
 
         if (!input.CanChange)
@@ -178,7 +197,7 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
     /// <param name="open">Whether the player may pick.</param>
     /// <param name="choices">The entries.</param>
     /// <returns>The row.</returns>
-    private static MatchTabRow Choice(MatchOptionsEdit edit, MatchField field, string name, string label, string tip, bool open, ImmutableArray<MatchChoice> choices)
+    internal static MatchTabRow Choice(MatchOptionsEdit edit, MatchField field, string name, string label, string tip, bool open, ImmutableArray<MatchChoice> choices)
     {
         int selected = edit.Draft.Value(field);
         MatchChoice shown = choices.FirstOrDefault(choice => choice.Value == selected) ?? choices[0];

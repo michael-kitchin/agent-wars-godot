@@ -81,6 +81,15 @@ internal sealed class MatchOptionsEditor
     /// </remarks>
     public Func<bool>? Planning { get; set; }
 
+    /// <summary>Tells the tab whether the match is played between computers, and whether a dedicated host runs it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The options for several humans have a section only in a match between computers, and a dedicated host locks them for everyone.</para>
+    /// <para>When to use: The played match sets it once the match has a connection.</para>
+    /// <para>Expected outcome: Null for a match in this process, which has no section for them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<(bool Network, bool Dedicated)>? Hosting { get; set; }
+
     /// <summary>Takes in the view on screen.</summary>
     /// <remarks>
     /// <para>Purpose: Meets the edit with the view's settings and closes the dialog when an Apply is done.</para>
@@ -202,6 +211,8 @@ internal sealed class MatchOptionsEditor
         CanChange = CanChange && _live,
         Locked = _playing || _view is not { Phase: MatchPhase.Planning, Result: null },
         AutoStart = Planning?.Invoke() == true,
+        Network = Hosting?.Invoke().Network == true,
+        Dedicated = Hosting?.Invoke().Dedicated == true,
     };
 
     /// <summary>Draws the tab.</summary>

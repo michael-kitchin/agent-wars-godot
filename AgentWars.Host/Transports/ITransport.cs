@@ -37,4 +37,28 @@ public interface ITransport<in TOutgoing, TIncoming> : IAsyncDisposable
     /// <exception cref="IOException">The connection failed.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     Task<TIncoming?> ReceiveAsync(CancellationToken cancellationToken);
+
+    /// <summary>The size in bytes of the message that the last receive returned.</summary>
+    /// <remarks>
+    /// <para>Contract: Read from the receiving task right after a receive. A transport that does not measure its messages reports zero.</para>
+    /// <para>When to use: By the host, to bound how many bytes it has read from one client and not yet handled.</para>
+    /// <para>Expected outcome: The bytes on the wire, including the newline of a socket line.</para>
+    /// </remarks>
+    int LastReceivedBytes => 0;
+
+    /// <summary>Whether this connection crosses a network.</summary>
+    /// <remarks>
+    /// <para>Contract: True for a socket and false for a connection inside the process. Fixed for the life of the connection.</para>
+    /// <para>When to use: By the host and the client, to decide whether the connection needs a heartbeat. A connection inside the process cannot fail silently.</para>
+    /// <para>Expected outcome: False unless the transport says otherwise.</para>
+    /// </remarks>
+    bool IsRemote => false;
+
+    /// <summary>What this connection has received so far.</summary>
+    /// <remarks>
+    /// <para>Contract: Read from any task. A transport that does not count its bytes reports nothing received, and the heartbeat then relies on whole messages alone.</para>
+    /// <para>When to use: By the heartbeat, so that bytes of a long message that is still arriving count as a sign of life.</para>
+    /// <para>Expected outcome: The total only grows.</para>
+    /// </remarks>
+    ReceiveProgress Progress => default;
 }

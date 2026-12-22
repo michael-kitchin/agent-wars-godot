@@ -71,6 +71,49 @@ public sealed class TwoProcessMatchTests
         }
     }
 
+    /// <summary>A joiner with the host's password plays to the end, and a joiner without it is refused with one sentence and a failure exit code.</summary>
+    [Fact]
+    public async Task APasswordKeepsOutAJoinerWithoutIt()
+    {
+        using var folder = new TemporaryFolder();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(MatchLimit);
+        (string, string) password = ("AGENT_WARS_MATCH_PASSWORD", "an invented long password");
+        List<ChildProcess> processes = [];
+        try
+        {
+            ChildProcess host = ChildProcess.StartWith(password, "host", "--port", "0", "--seats", "human,human", "--map", "western_europe", "--matches", folder.Path);
+            processes.Add(host);
+            string port = (await host.WaitForLineAsync("Listening on port ", limit.Token))["Listening on port ".Length..].Trim();
+            ChildProcess stranger = ChildProcess.Start("join", "--seat", "2", "--port", port);
+            processes.Add(stranger);
+            int refused = await stranger.WaitForExitAsync(limit.Token);
+            ChildProcess taken = ChildProcess.StartWith(password, "join", "--seat", "1", "--port", port);
+            processes.Add(taken);
+            Assert.Equal(1, await taken.WaitForExitAsync(limit.Token));
+            Assert.DoesNotContain(taken.Output, line => line.TrimStart().StartsWith("at ", StringComparison.Ordinal) || line.Contains("Exception", StringComparison.Ordinal));
+            ChildProcess joiner = ChildProcess.StartWith(password, "join", "--seat", "2", "--port", port);
+            processes.Add(joiner);
+
+            int[] exitCodes = await Task.WhenAll(host.WaitForExitAsync(limit.Token), joiner.WaitForExitAsync(limit.Token));
+
+            Assert.NotEqual(0, refused);
+            Assert.Contains(stranger.Output, line => line.Contains("The password is wrong.", StringComparison.Ordinal));
+            Assert.DoesNotContain(stranger.Output, line => line.TrimStart().StartsWith("at ", StringComparison.Ordinal) || line.Contains("Exception", StringComparison.Ordinal));
+            Assert.Equal(1, refused);
+            Assert.All(exitCodes, code => Assert.Equal(0, code));
+            Assert.Contains("seat2 finished 10 turns", joiner.Output);
+            Assert.DoesNotContain(host.Output.Concat(joiner.Output).Concat(stranger.Output), line => line.Contains("an invented long password", StringComparison.Ordinal));
+        }
+        finally
+        {
+            foreach (ChildProcess process in processes)
+            {
+                await process.DisposeAsync();
+            }
+        }
+    }
+
     /// <summary>Each player of two processes receives the lines of the other.</summary>
     /// <remarks>
     /// <para>Purpose: Proves messages across sockets: the scripted players write a Public line and a direct message on every third turn, and each logs how many lines from other sides it received before it returns.</para>

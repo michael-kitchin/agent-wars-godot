@@ -264,6 +264,37 @@ internal sealed partial class LobbyScreen : Control
         }
     }
 
+    /// <summary>Whether the result shows without the setup of another solo match below it.</summary>
+    /// <remarks>
+    /// <para>Purpose: After a match between computers, New game here would start a solo match and end the game for everyone, so the panel shows only the result.</para>
+    /// <para>When to use: Set through <see cref="SetResultOnly"/>.</para>
+    /// <para>Expected outcome: False, which draws the whole panel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _resultOnly;
+
+    /// <summary>Hides or shows the setup below a result.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rule for when a result stands alone is in <see cref="AgentWars.Presentation.Network.NetworkResultBar.OffersSoloSetup"/>.</para>
+    /// <para>When to use: When the strip below a result of a match between computers shows or hides.</para>
+    /// <para>Expected outcome: A result on screen is drawn again without or with the Map, Sides and Forces sections and New game.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="resultOnly">Whether the result is all that shows.</param>
+    public void SetResultOnly(bool resultOnly)
+    {
+        if (_resultOnly == resultOnly)
+        {
+            return;
+        }
+
+        _resultOnly = resultOnly;
+        if (_result is not null)
+        {
+            Render();
+        }
+    }
+
     /// <summary>Switches between the full screen and the panel over a match.</summary>
     /// <remarks>
     /// <para>Purpose: The reference opens the same panel over the match that goes on underneath.</para>
@@ -496,7 +527,7 @@ internal sealed partial class LobbyScreen : Control
         }
 
         Button? foldedStart = null;
-        if (_collapsed && _model is { Map: not null } folded)
+        if (_collapsed && !(_result is not null && _resultOnly) && _model is { Map: not null } folded)
         {
             foldedStart = Action(StartText, folded.CanStart, () => StartRequested?.Invoke(folded));
             foldedStart.SetTip(folded.StartBlockedReason ?? ControlTips.Text(ControlTipKind.StartGame));
@@ -524,6 +555,11 @@ internal sealed partial class LobbyScreen : Control
         if (_result is not null)
         {
             scrolled.AddChild(LobbyResult.Build(_result));
+            if (_resultOnly)
+            {
+                _content.AddChild(_scroll);
+                return;
+            }
         }
 
         var body = Section("MAP");

@@ -29,6 +29,9 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// </remarks>
     private readonly CancellationTokenSource _cancellation = new(TimeSpan.FromMinutes(5));
 
+    /// <summary>The session's clock when the test gave one, which the disposal moves until the session has closed.</summary>
+    private readonly TimeProvider? _time;
+
     /// <summary>The source that stops the session on request.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test stop the session while the time limit still runs.</para>
@@ -58,7 +61,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <param name="seatCode">One letter for each seat, as <see cref="SessionTestHarness"/> reads it. A match without a human seat waits for an observer, as the client's own matches do.</param>
     /// <param name="calls">The fake service that answers the model.</param>
     /// <param name="setup">What differs from the usual session, or none to keep the defaults.</param>
-    public ModelSessionHarness(GameMap map, string seatCode, FakeModelCalls calls, ModelSessionSetup? setup = null)
+    public ModelSessionHarness(GameMap map, string seatCode, AgentWars.Core.Consultations.IModelCalls calls, ModelSessionSetup? setup = null)
     {
         ModelSessionSetup chosen = setup ?? new ModelSessionSetup();
         _topology = chosen.Topology ?? new InProcessTopology();
@@ -68,15 +71,26 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         Match = new HostedMatch(map, chosen.Prepare?.Invoke(opening) ?? opening, random);
         var settings = new ConsultSettings(Messages: chosen.Messages);
         var board = chosen.News is null ? null : new AgentWars.Host.Commanders.CommanderStatusBoard(chosen.News, chosen.Time ?? TimeProvider.System);
+        Board = board;
         var model = new SeatModel(new ApiKey(chosen.Key ?? "test-key-not-real"), "test/model", null, ProviderSort.Throughput);
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => chosen.LedSeats is null ? seat.Kind == SeatKind.Ai : chosen.LedSeats.Contains(seat.Id.Number))
             .ToDictionary(seat => seat.Id, seat => new ModelSeat(new ModelCommander(calls, model, settings, null, board is null ? null : new AgentWars.Host.Commanders.SeatWatcher(seat.Id, board)), chosen.Mode));
         var pool = new CommanderPool(chosen.Commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
-        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, chosen.WaitsForObserver ?? Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { IsLoaded = chosen.IsLoaded, Detail = chosen.Detail, Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Calls = calls, PlanningOn = chosen.PlanningOn, Board = board, Setups = chosen.Setups } }, pool, Match, Store);
+        _time = chosen.Time;
+        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, chosen.WaitsForObserver ?? Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { IsLoaded = chosen.IsLoaded, StandIn = chosen.StandIn, Detail = chosen.Detail, Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Mode = chosen.Mode, Calls = calls, PlanningOn = chosen.PlanningOn, Board = board, Setups = chosen.Setups } }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));
     }
+
+    /// <summary>The commanders' status board, or null when the setup gave no news queue.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test change a status, as a consultation does, and see what the clients are told.</para>
+    /// <para>When to use: Read by the tests of the status feed.</para>
+    /// <para>Expected outcome: The board that the session reads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal AgentWars.Host.Commanders.CommanderStatusBoard? Board { get; }
 
     /// <summary>The seats of the match.</summary>
     /// <remarks>
@@ -139,7 +153,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <para>Expected outcome: The client, not yet seated.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public async Task<TestClient> ConnectClientAsync() => new(await _topology.ConnectAsync(Token), Token);
+    public async Task<TestClient> ConnectClientAsync() => new(await _topology.ConnectAsync(Token), Token) { Explain = () => SessionEnd.Describe(Running) };
 
     /// <summary>Connects a client that the host takes as the local observer.</summary>
     /// <remarks>
@@ -152,7 +166,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     {
         InProcessConnection connection = InProcessConnection.Create();
         await Session.AttachAsync(connection.HostEnd, Token, true);
-        return new TestClient(connection.ClientEnd, Token);
+        return new TestClient(connection.ClientEnd, Token) { Explain = () => SessionEnd.Describe(Running) };
     }
 
     /// <summary>Connects a client and claims a seat for it.</summary>
@@ -206,6 +220,13 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
+        while (_time is AgentWars.Core.Tests.Support.ManualTimeProvider clock && !Running.IsCompleted)
+        {
+            // The close of a session waits on its own clock for a client that has not closed, so a manual clock is moved until the session is done.
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await Task.WhenAny(Running, Task.Delay(TimeSpan.FromMilliseconds(20)));
+        }
+
         await ((Task)Running).WaitAsync(TimeSpan.FromMinutes(1)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         bool stopped = Running.IsCompleted;
         await _topology.DisposeAsync();

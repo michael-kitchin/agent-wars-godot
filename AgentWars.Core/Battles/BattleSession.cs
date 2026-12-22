@@ -87,7 +87,7 @@ public static class BattleSession
             Seats = [.. state.Seats.Select(seat => seat.Memory.BattleBeats.Any(entry => entry.Strategy is not null) ? seat with { Memory = seat.Memory with { BattleBeats = [.. seat.Memory.BattleBeats.Select(entry => entry with { Strategy = null }).Where(entry => entry.Propaganda.Length > 0)] } } : seat)],
             Battle = battle,
             BattlesThisTurn = state.BattlesThisTurn + 1,
-            FoughtThisTurn = state.FoughtThisTurn.Union(new[] { battle.Parties.Lead, battle.Parties.Opposing }.Where(state.IsHuman).Select(owner => owner.Seat ?? default)),
+            FoughtThisTurn = state.FoughtThisTurn.Union(new[] { battle.Parties.Lead, battle.Parties.Opposing }.Where(state.CountsAsHuman).Select(owner => owner.Seat ?? default)),
             TransportBaseline = [.. state.Units.Where(unit => unit.Carrier is { } carrier && (parents.Contains(unit.Id) || parents.Contains(carrier))).Select(unit => new TransportLink(unit.Id, unit.Carrier ?? unit.Id))],
         };
         return new BattleStartResult(Stash(started, battle.Parties), null, placed.Skipped);

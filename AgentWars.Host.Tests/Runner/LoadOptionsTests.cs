@@ -12,8 +12,8 @@ namespace AgentWars.Host.Tests.Runner;
 /// </remarks>
 public sealed class LoadOptionsTests
 {
-    /// <summary>Fails the test when the environment is read, because reading the options of a load needs no key.</summary>
-    private static string? NoEnvironment(string name) => throw new InvalidOperationException($"{name} was read.");
+    /// <summary>Fails the test when the environment is read for a key, because reading the options of a load needs no key. The host mode may ask for the match password, which is no key and is not set here.</summary>
+    private static string? NoEnvironment(string name) => name == "AGENT_WARS_MATCH_PASSWORD" ? null : throw new InvalidOperationException($"{name} was read.");
 
     /// <summary>The allowed options are read, and no key is read.</summary>
     /// <remarks>

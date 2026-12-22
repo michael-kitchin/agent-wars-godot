@@ -31,7 +31,7 @@ public static class DiplomacyOptionChange
         MatchDiplomacy diplomacy = state.Diplomacy;
         if (!before.AiMessages && choice.AiMessages)
         {
-            HashSet<SeatId> humans = [.. state.Seats.Where(seat => seat.Kind == SeatKind.Human).Select(seat => seat.Id)];
+            HashSet<SeatId> humans = [.. state.Seats.Where(seat => seat.CountsAsHuman).Select(seat => seat.Id)];
             diplomacy = MessageRules.MarkAiToAiSeen(diplomacy, humans.Contains);
         }
 

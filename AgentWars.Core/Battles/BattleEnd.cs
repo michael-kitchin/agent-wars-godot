@@ -71,7 +71,7 @@ public sealed record BattleEnd(MatchState State, ImmutableArray<DestroyedBattleP
     /// <param name="state">The match.</param>
     /// <param name="battle">The battle.</param>
     private static bool HumanAndOpponent(MatchState state, Battle battle) =>
-        state.IsHuman(battle.Parties.Lead) && battle.SubUnits.Any(unit => unit.Owner == battle.Parties.Lead) && battle.SubUnits.Any(unit => unit.Owner != battle.Parties.Lead);
+        state.CountsAsHuman(battle.Parties.Lead) && battle.SubUnits.Any(unit => unit.Owner == battle.Parties.Lead) && battle.SubUnits.Any(unit => unit.Owner != battle.Parties.Lead);
 
     /// <summary>Removes the parents with fewer than half their sub-units left.</summary>
     /// <remarks>

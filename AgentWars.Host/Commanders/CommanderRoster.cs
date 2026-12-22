@@ -346,6 +346,20 @@ internal sealed class CommanderRoster
         Retool(entry.Seat.Commander);
     }
 
+    /// <summary>Takes a seat's commander away.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stand-in leaves a seat when its player returns, and its commander, with its memory, is dropped.</para>
+    /// <para>When to use: When a stand-in seat goes back to its player.</para>
+    /// <para>Expected outcome: The seat has no entry, so no model leads it and no card shows it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Release(SeatId seat)
+    {
+        _entries.Remove(seat);
+        Volatile.Write(ref _anyModel, AnyCanPlan(_isActive));
+    }
+
     /// <summary>Sets the tool groups and the consultation rule of every model-led seat.</summary>
     /// <remarks>
     /// <para>Purpose: The Commanders tab's cells apply to all commanders, from each one's next consultation. A running consultation is not touched.</para>

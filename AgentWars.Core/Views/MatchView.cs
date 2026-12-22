@@ -78,7 +78,7 @@ public sealed record MatchView(
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Id">The seat.</param>
-/// <param name="Kind">Human or AI.</param>
+/// <param name="Kind">Human or AI. A seat that the stand-in plays for a person who has dropped shows as human, so that no client changes its symbols, its name or its controls.</param>
 /// <param name="Code">The side code that prefixes the seat's unit IDs.</param>
 /// <param name="HomeId">The ID of the seat's home region.</param>
 /// <param name="Nickname">The seat's nickname, or null.</param>
@@ -94,6 +94,15 @@ public sealed record SeatSummary(SeatId Id, SeatKind Kind, SideCode Code, string
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SeatDoctrine? RevealedDoctrine { get; init; }
+
+    /// <summary>Whether the stand-in commander plays the seat for a person who has dropped.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seat still shows as human. This mark lets a client say that the stand-in plays it now.</para>
+    /// <para>When to use: By the players list and the seat's tag.</para>
+    /// <para>Expected outcome: False for every seat the stand-in does not play.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsStandIn { get; init; }
 }
 
 /// <summary>One seat's count of city hexes.</summary>

@@ -6,3 +6,6 @@ data/generated/SHA256SUMS text eol=lf
 
 # Vendored notices keep their own line endings, so that they stay the files of the engine and the runtime.
 licenses/** -text
+
+# Test samples are read as text and must keep \n line endings on every system.
+AgentWars.Core.Tests/Storage/Samples/*.sql text eol=lf

@@ -275,5 +275,32 @@ internal sealed class CommanderStatusBoard(CommanderNews? news, TimeProvider tim
             // Posted under the lock, so two threads' changes reach the client in the order they were made. The news takes only its own lock.
             news?.Post(new CommanderNewsItem(CommanderNewsKind.Status, time.GetUtcNow()) { Seat = seat, Status = changed });
         }
+
+        // Outside the lock, so that whoever listens can never block a consultation's thread.
+        Changed?.Invoke();
     }
+
+    /// <summary>Gives the status of every seat that the board has heard of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session tell joined clients what the Command tab shows, and what each commander has cost.</para>
+    /// <para>When to use: By the session, when <see cref="Changed"/> was raised and when the match ends.</para>
+    /// <para>Expected outcome: The seats in seat order, each with its latest status.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<CommanderStatus> Snapshot()
+    {
+        lock (_gate)
+        {
+            return [.. _seats.Values.OrderBy(status => status.Seat.Number)];
+        }
+    }
+
+    /// <summary>Raised on the thread that changed a status, after the change.</summary>
+    /// <remarks>
+    /// <para>Purpose: Wakes the session, which reads <see cref="Snapshot"/> on its own loop.</para>
+    /// <para>When to use: Set once by the session, before its first consultation. The handler must not block.</para>
+    /// <para>Expected outcome: One call for each change, from any thread.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Action? Changed { get; set; }
 }

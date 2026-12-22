@@ -68,7 +68,8 @@ public sealed class InProcessTransport<TOutgoing, TIncoming> : ITransport<TOutgo
         }
         catch (ChannelClosedException exception)
         {
-            GameLog.Error(exception, "A send found the connection closed");
+            // A peer that finished first is no failure: the caller gets the exception and logs what it makes of it.
+            GameLog.Debug("A send found the connection closed ({0})", exception.GetType().Name);
             throw new IOException("The other side has closed the connection.", exception);
         }
     }

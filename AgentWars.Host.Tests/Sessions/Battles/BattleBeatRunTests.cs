@@ -147,6 +147,30 @@ public sealed class BattleBeatRunTests(MapFixture maps) : IClassFixture<MapFixtu
         Assert.Null(match.State.Battle);
     }
 
+    /// <summary>One player of two humans who exits ends the battle for both with the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user's rule is that a battle between two humans ends when a player exits, so the other player's own plan must not have to leave too.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The exit alone ends nothing while a beat is committed, and the resolved beat ends the battle although the other player asked to stay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnePlayerExitingEndsABattleBetweenTwoHumans()
+    {
+        HostedMatch match = Started("HH", new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every), 1, 2);
+        match.Battles.CommitBeat(new SeatId(1), BeatOrders.None);
+
+        BeatStep exit = match.Battles.Exit(new SeatId(1));
+        match.Battles.CommitBeat(new SeatId(2), BeatOrders.None);
+        BeatStep step = match.Battles.ResolveBeat();
+
+        Assert.False(exit.Ended);
+        Assert.True(step.Ended);
+        Assert.Equal(BattleEndReason.Exit, step.Result?.Battle.EndReason);
+        Assert.Null(match.State.Battle);
+        Assert.False(match.Battles.Busy);
+    }
+
     /// <summary>A seat that is no party cannot commit or exit.</summary>
     /// <remarks>
     /// <para>Purpose: Only the parties of the battle plan it.</para>

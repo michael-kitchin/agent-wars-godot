@@ -50,7 +50,7 @@ The matrices, the whole recordings and the full suites ran again after these fix
 
 ### After the Network Work Merges
 
-Some checks must run again then. What to Run Again, at the end, lists them. The branch that merges second runs them and records the result there.
+The network work merged second, on December 21, 2026, and ran the checks again. What to Run Again, at the end, lists them with their results.
 
 ## Criteria
 
@@ -428,13 +428,13 @@ See **Limits of the Whole-Turn Comparison** in [architecture-v1.md](architecture
 
 ## What to Run Again
 
-Whichever branch merges second, this one or the network play work, runs these again and records the result here:
+The network play work merged this branch second, and ran these again on December 21, 2026, on Windows, after the merge and its fixes:
 
-| Run again | Why |
-|---|---|
-| The `HiddenState` tests, `HostSessionSocketTests` and the `TwoProcess` tests | The listener, the connections and the sign-in are new |
-| The `Resumed` tests and the other tests in `Saving` | The match file format goes from 8 to 9 |
-| `python -m tools.play_matrix humans` and `ai` | Code that reads a seat's kind has changed |
-| The `BattleMatch` tests, `ExportedAiTurnTests` and `ConsultationReplayTests` | The same, in the rules and prompts |
+| Run again | Why | Result |
+|---|---|---|
+| The `HiddenState` tests, `HostSessionSocketTests` and the `TwoProcess` tests | The listener, the connections and the sign-in are new | Passed. The `HiddenState` tests run on the network play transport too. In the run of every Host test outside `TwoProcess`, 1,372 passed, 1 skipped and 1 failed: `DedicatedHostTests.AStopLeavesAFileThatAnotherRunLoadsAndPlaysOn` lost its connection once while the core tests ran beside it, and passed three runs out of three alone. The `TwoProcess` tests: 15 passed, and 1 skipped, which sends a stop signal only on Linux |
+| The `Resumed` tests and the other tests in `Saving` | The match file format goes from 8 to 9 | Passed, in the same run |
+| `python -m tools.play_matrix humans` and `ai` | Code that reads a seat's kind has changed | Humans: 10 of 10 passed. AI: 50 of 50 passed, with 80 battles |
+| The `BattleMatch` tests, `ExportedAiTurnTests` and `ConsultationReplayTests` | The same, in the rules and prompts | Passed, 240 of 240 together with the core's load and storage tests |
 
-The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop.
+The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop. The merge adds the stand-in commander and the pause to the consultation loop, and a stand-in's battle prompt leaves out the exit flag, so the run is due. It costs money and needs the owner's key, so it waits for the owner. The final review of the network play work ran the full test suites of the solution on December 21, 2026, on Windows. Under the load of the whole run, some socket and lobby tests failed now and then: each waited on a result that another thread could deliver late, or on a ten-second handshake that a starved test process could not finish, and the tests now wait for the event itself. `DedicatedHostTests.AStopLeavesAFileThatAnotherRunLoadsAndPlaysOn` was one of them: a saved match on a dedicated host may start with an empty human seat, so the test's start could come before the second player's seat. The last full run passed: 1,388 Host tests with 2 skipped, 2,801 core tests with 3 skipped, 1,775 presentation tests and 58 guardrail tests. The whole recordings need copies of the owner's recordings, which this run did not have, so they wait for the owner, as the run with a real model does.

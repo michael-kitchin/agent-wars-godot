@@ -199,6 +199,124 @@ public sealed record BattleOffered(int TurnNumber, ImmutableArray<OfferedHex> Of
 /// <param name="Playback">The beat that was just played, or null.</param>
 public sealed record BattleArrived(BattleView? View, BattleNotice? Notice, BeatPlayback? Playback) : ClientUpdate;
 
+/// <summary>The host kept a seat for this player and sent the token that takes it back.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the client remember the token for the run, so that a lost connection can sign in again without the password.</para>
+/// <para>When to use: Handle it when it is read. It arrives once, when the player takes a seat, and never to a player of the host's own process.</para>
+/// <para>Expected outcome: The client keeps the token in memory. It is never logged or shown.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seat">The seat the token is for.</param>
+/// <param name="Token">The 32 bytes of the token.</param>
+public sealed record SeatTokenArrived(SeatId Seat, byte[] Token) : ClientUpdate;
+
+/// <summary>A clock started, stopped, went on or ended.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the match screen show the clock and count it down.</para>
+/// <para>When to use: Read from <see cref="SeatClient.TryRead"/>.</para>
+/// <para>Expected outcome: A total of zero means that no clock of this kind is active.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Kind">The clock.</param>
+/// <param name="Total">The whole time of the clock.</param>
+/// <param name="Remaining">The time left when the host sent this.</param>
+/// <param name="Running">Whether the time runs down.</param>
+public sealed record ClockChanged(ClockKind Kind, TimeSpan Total, TimeSpan Remaining, bool Running) : ClientUpdate;
+
+/// <summary>The host asks for the draft orders because a clock ran out.</summary>
+/// <remarks>
+/// <para>Purpose: The screen answers with its drafts through the same code as Ready and locks its order panel.</para>
+/// <para>When to use: Read from <see cref="SeatClient.TryRead"/>.</para>
+/// <para>Expected outcome: The answer goes out through <see cref="SeatClient.TimedReadyAsync"/> or <see cref="SeatClient.TimedBeatReadyAsync"/>.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Kind">A turn or a beat.</param>
+/// <param name="Number">The turn number or the beat number.</param>
+public sealed record SendNowArrived(ClockKind Kind, int Number) : ClientUpdate;
+
+/// <summary>The host dropped some draft orders when time ran out.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the screen tell the player what was dropped.</para>
+/// <para>When to use: Read from <see cref="SeatClient.TryRead"/>.</para>
+/// <para>Expected outcome: One sentence for each dropped order.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Kind">Whether the orders were for a turn or a beat.</param>
+/// <param name="Problems">The reasons.</param>
+public sealed record OrdersDroppedArrived(ClockKind Kind, ImmutableArray<string> Problems) : ClientUpdate;
+
+/// <summary>The lobby's state changed.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the host and join screens the seats, the options and what this player may do, as the host sent them.</para>
+/// <para>When to use: Handle it when it is read, while the stage is the lobby.</para>
+/// <para>Expected outcome: The newest state; an older one is never read after it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="State">The state as the host sent it.</param>
+public sealed record LobbyChanged(LobbyStateUpdate State) : ClientUpdate;
+
+/// <summary>Lines of the lobby's chat arrived.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the chat panel the lines it has not seen.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: At most the last hundred lines. A restart replaces the panel's lines instead of adding to them.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="IsRestart">Whether the lines replace what the panel holds.</param>
+/// <param name="Lines">The lines.</param>
+public sealed record LobbyChatArrived(bool IsRestart, ImmutableArray<LobbyChatLine> Lines) : ClientUpdate;
+
+/// <summary>The lobby is about to become a match.</summary>
+/// <remarks>
+/// <para>Purpose: Tells the client to load the map and wait for its first view.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: Followed by the first view of the match, or by the lobby's state again when the start failed.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="MapId">The map to load.</param>
+/// <param name="Seat">The seat this player holds in the match, from 1, or null for a player who watches.</param>
+public sealed record MatchStarted(string MapId, int? Seat) : ClientUpdate;
+
+/// <summary>The match was held or let go.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the banner and the Players tab the reason, the seats that are waited for and the open question.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: The newest pause state.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Pause">The state as the host sent it.</param>
+public sealed record PauseChanged(PauseUpdate Pause) : ClientUpdate;
+
+/// <summary>The players of the match changed.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the Players tab a row for each seat with the name, presence and round trip.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: The newest list.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Players">The list as the host sent it.</param>
+public sealed record PlayersChanged(PlayersUpdate Players) : ClientUpdate;
+
+/// <summary>The commanders' status changed.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the Command tab the state, cost and think time of each commander.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: The newest rows, for the sides this seat may see.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Rows">The rows as the host sent them.</param>
+public sealed record CommanderStatusArrived(ImmutableArray<CommanderStatusRow> Rows) : ClientUpdate;
+
+/// <summary>The host said why it ends the connection.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the screen show the reason, and tells it not to try again when the host chose to end the connection.</para>
+/// <para>When to use: Handle it when it is read. It comes just before <see cref="ConnectionClosed"/>.</para>
+/// <para>Expected outcome: The connection closes after it. A screen that does not know it can ignore it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Reason">Why the host ended the connection.</param>
+public sealed record GoodbyeArrived(GoodbyeReason Reason) : ClientUpdate;
+
 /// <summary>The connection to the host has closed.</summary>
 /// <remarks>
 /// <para>Purpose: Tells the screen that nothing more will arrive.</para>

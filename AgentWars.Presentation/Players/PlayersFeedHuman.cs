@@ -1,0 +1,19 @@
+using System.Collections.Immutable;
+using AgentWars.Presentation.Lobby;
+
+namespace AgentWars.Presentation.Players;
+
+/// <summary>One human seat as the host's players message gave it.</summary>
+/// <remarks>
+/// <para>Purpose: Carries the facts of a row without any wording.</para>
+/// <para>When to use: Built by a thin adapter in the client from a host message, and read by <see cref="PlayersFeedModel"/>.</para>
+/// <para>Expected outcome: An immutable record that holds no decision.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seat">The seat's number.</param>
+/// <param name="Name">The player's name, or null for an open seat.</param>
+/// <param name="Presence">Whether the player is connected, away or the seat is open.</param>
+/// <param name="StandIn">Whether the stand-in commander plays the seat.</param>
+/// <param name="KnockedOut">Whether the seat is out of the match.</param>
+/// <param name="RoundTripMilliseconds">The last measured round trip, or null.</param>
+public sealed record PlayersFeedHuman(int Seat, string? Name, LobbyPresenceInput Presence, bool StandIn, bool KnockedOut, long? RoundTripMilliseconds);

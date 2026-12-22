@@ -120,6 +120,18 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// </remarks>
     public ForcesTab Forces { get; } = new() { Name = "ForcesTab", Visible = false };
 
+    /// <summary>The Players tab's content, which a match between computers fills.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match's players feed draws the people and the host's controls here.</para>
+    /// <para>When to use: Read once after the frame is built, and enabled by <see cref="UsePlayers"/>.</para>
+    /// <para>Expected outcome: The one tab control.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PlayersTab Players { get; } = new() { Visible = false };
+
+    /// <summary>The subtitle of the Players tab, kept while another tab shows.</summary>
+    private string _playersSubtitle = string.Empty;
+
     /// <summary>The status line above Ready, with the dot, the commanders' state, the model and the cost.</summary>
     public ConsoleStatusLine StatusLine { get; } = new() { Name = "StatusLine" };
 
@@ -246,6 +258,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         bodyColumn.AddChild(_commandersScroll);
         bodyColumn.AddChild(Build);
         bodyColumn.AddChild(Forces);
+        bodyColumn.AddChild(Players);
         body.AddChild(bodyColumn);
         content.AddChild(body);
         content.AddChild(footerBox);
@@ -266,40 +279,10 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         railColumn.AddChild(_railFoot);
         rail.AddChild(railColumn);
         AddChild(rail);
-        ReadyControl.SetTip(ControlTipKind.Ready);
+        ReadyControl.SetTip(() => ReadyControl.FoldedTip is { } words ? $"{words}. {ControlTips.Text(ControlTipKind.Ready)}" : ControlTips.Text(ControlTipKind.Ready));
         foreach (ConsoleTab tab in Enum.GetValues<ConsoleTab>())
         {
-            var button = new Button
-            {
-                Text = tab.ToString(),
-                Icon = ChromeIcons.ForTab(tab),
-                IconAlignment = HorizontalAlignment.Center,
-                VerticalIconAlignment = VerticalAlignment.Top,
-                CustomMinimumSize = new Vector2(RailWidth, 58f),
-                Name = tab.ToString(),
-                FocusMode = FocusModeEnum.None,
-            };
-            button.AddThemeFontSizeOverride("font_size", 9);
-            button.AddThemeConstantOverride("icon_max_width", 18);
-            button.AddThemeConstantOverride("h_separation", 0);
-            button.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Rail, false));
-            button.AddThemeStyleboxOverride("hover", RailBox(ChromeColors.Raised, false));
-            button.AddThemeStyleboxOverride("pressed", RailBox(ChromeColors.Panel, true));
-            button.AddThemeStyleboxOverride("hover_pressed", RailBox(ChromeColors.Panel, true));
-            button.AddThemeStyleboxOverride("disabled", RailBox(ChromeColors.Rail, false));
-            button.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-            button.AddThemeColorOverride("font_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
-            foreach (string state in new[] { "icon_normal_color", "icon_focus_color" })
-            {
-                button.AddThemeColorOverride(state, ChromeTheme.ToColor(ChromeColors.MutedText));
-            }
-
-            foreach (string state in new[] { "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color" })
-            {
-                button.AddThemeColorOverride(state, ChromeTheme.ToColor(ChromeColors.Text));
-            }
-
-            button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
+            Button button = ConsoleRail.TabButton(tab, RailWidth);
             button.Pressed += () =>
             {
                 _state = _state.Click(tab);
@@ -322,7 +305,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
                 count.CustomMinimumSize = new Vector2(16f, 16f);
                 count.HorizontalAlignment = HorizontalAlignment.Center;
                 count.AddThemeFontSizeOverride("font_size", 10);
-                count.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Attack, false, 8));
+                count.AddThemeStyleboxOverride("normal", ConsoleRail.RailBox(ChromeColors.Attack, false, 8));
                 count.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
                 count.OffsetLeft = -22f;
                 count.OffsetRight = -6f;
@@ -334,23 +317,6 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         }
 
         Refresh();
-    }
-
-    /// <summary>Makes the box of a rail tab.</summary>
-    /// <remarks>
-    /// <para>Purpose: A flat tab with an optional line along its outer edge for the chosen one.</para>
-    /// <para>When to use: By <see cref="_Ready"/>.</para>
-    /// <para>Expected outcome: A stylebox.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="fill">The fill.</param>
-    /// <param name="edge">The width of the light line on the left.</param>
-    /// <param name="radius">The corner radius.</param>
-    private static StyleBoxFlat RailBox(RgbColor fill, bool selected, int radius = 0)
-    {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(fill), BorderColor = ChromeTheme.ToColor(selected ? ChromeColors.Accent : ChromeColors.Divider), BorderWidthRight = selected ? 3 : 0, ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 6f, ContentMarginBottom = 4f };
-        box.SetCornerRadiusAll(radius);
-        return box;
     }
 
     /// <summary>The list of queued orders.</summary>
@@ -462,6 +428,44 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         Refresh();
     }
 
+    /// <summary>Turns the Players tab on for a match between computers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Solo play keeps the tab shown disabled.</para>
+    /// <para>When to use: Once, when the match's interface is built.</para>
+    /// <para>Expected outcome: The tab can be opened.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void UsePlayers()
+    {
+        _state = _state with { HasPlayers = true };
+        _rail.GetNode<Button>(nameof(ConsoleTab.Players)).SetTip("Who is in the match, and what the person in control may do.");
+        Refresh();
+    }
+
+    /// <summary>Sets the Players tab's subtitle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The header counts the people while the tab is open.</para>
+    /// <para>When to use: After the players feed draws the tab.</para>
+    /// <para>Expected outcome: The header follows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The subtitle.</param>
+    public void SetPlayersSubtitle(string text)
+    {
+        _playersSubtitle = text;
+        Refresh();
+    }
+
+    /// <summary>Shows or hides the controls of the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match whose commanders another computer hosts shows read-only cards, with no planning switch, tool groups or log.</para>
+    /// <para>When to use: Once, when the match's interface is built.</para>
+    /// <para>Expected outcome: The tab shows the cards alone when <paramref name="available"/> is false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="available">Whether this computer hosts the commanders.</param>
+    public void SetCommanderControls(bool available) => _commandersTab.ReadOnly = !available;
+
     /// <summary>Draws the tool groups of the Commanders tab.</summary>
     /// <remarks>
     /// <para>Purpose: The cells show the counts and which groups are on.</para>
@@ -510,9 +514,11 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         bool commanders = !_state.IsFolded && _state.Selected == ConsoleTab.Command;
         bool build = !_state.IsFolded && _state.Selected == ConsoleTab.Build;
         bool forces = !_state.IsFolded && _state.Selected == ConsoleTab.Forces;
-        _title.Text = reports ? "Reports" : commanders ? "Command" : build ? "Build" : forces ? "Forces" : "Orders";
-        _subtitle.Text = reports ? "this match" : commanders ? _commandersModel.Subtitle : build ? _buildSubtitle : forces ? _forcesSubtitle : _ordersSubtitle;
-        _orders.GetParent<Control>().Visible = !reports && !commanders && !build && !forces && !_observing;
+        bool players = !_state.IsFolded && _state.Selected == ConsoleTab.Players;
+        _title.Text = reports ? "Reports" : commanders ? "Command" : build ? "Build" : forces ? "Forces" : players ? "Players" : "Orders";
+        _subtitle.Text = reports ? "this match" : commanders ? _commandersModel.Subtitle : build ? _buildSubtitle : forces ? _forcesSubtitle : players ? _playersSubtitle : _ordersSubtitle;
+        _orders.GetParent<Control>().Visible = !reports && !commanders && !build && !forces && !players && !_observing;
+        Players.Visible = players;
         Build.Visible = build;
         Forces.Visible = forces;
         _reportsScroll.Visible = reports;
@@ -536,7 +542,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         {
             if (child is Button button && Enum.TryParse(button.Name.ToString(), out ConsoleTab tab))
             {
-                button.Disabled = !ConsoleState.IsEnabled(tab, _observing);
+                button.Disabled = !ConsoleState.IsEnabled(tab, _observing, _state.HasPlayers);
                 button.ButtonPressed = !_state.IsFolded && _state.Selected == tab;
                 button.ToggleMode = true;
                 button.Modulate = button.Disabled ? new Color(1f, 1f, 1f, 0.6f) : Colors.White;

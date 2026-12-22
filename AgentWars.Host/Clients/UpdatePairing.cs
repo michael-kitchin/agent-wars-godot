@@ -70,6 +70,17 @@ internal sealed class UpdatePairing
             BattleUpdate battle => new BattleArrived(battle.View, battle.Notice, battle.Playback),
             StatisticsUpdate statistics => new StatisticsArrived(statistics.IsRestart, statistics.Records()),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
+            SeatToken token => new SeatTokenArrived(token.Seat, token.Token),
+            Goodbye goodbye => new GoodbyeArrived(goodbye.Reason),
+            ClockUpdate clock => new ClockChanged(clock.Clock, TimeSpan.FromMilliseconds(clock.TotalMilliseconds), TimeSpan.FromMilliseconds(clock.RemainingMilliseconds), clock.Running),
+            SendNow now => new SendNowArrived(now.Clock, now.Number),
+            OrdersDropped dropped => new OrdersDroppedArrived(dropped.Clock, dropped.Problems),
+            LobbyStateUpdate lobby => new LobbyChanged(lobby),
+            LobbyChatUpdate chat => new LobbyChatArrived(chat.IsRestart, chat.Lines),
+            MatchStarting starting => new MatchStarted(starting.MapId, starting.Seat),
+            PauseUpdate pause => new PauseChanged(pause),
+            PlayersUpdate players => new PlayersChanged(players),
+            CommanderStatusUpdate status => new CommanderStatusArrived(status.Rows),
             _ => null,
         };
     }

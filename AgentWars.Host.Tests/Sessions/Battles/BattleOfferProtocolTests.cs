@@ -27,6 +27,17 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
     private SessionTestHarness Harness(string name, string seats, BattleSettings settings, params int[] fighters) =>
         new(maps.Map, seats, turnLimit: 3, topology: TopologyOf(name), prepare: opening => BattleScenes.Contested(maps.Map, opening, settings, fighters));
 
+    /// <summary>Sets the pause for a drop to the matches where every seat is human.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test drop its only human and still see the match go on.</para>
+    /// <para>When to use: In a state for a match with an AI seat.</para>
+    /// <para>Expected outcome: The state with the changed option.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    private static AgentWars.Core.State.MatchState AllHumanPause(AgentWars.Core.State.MatchState state) =>
+        state with { Settings = state.Settings with { Humans = state.Settings.Humans with { PauseOnDisconnect = AgentWars.Core.State.PauseOnDisconnect.AllHumanOnly } } };
+
     /// <summary>The asked human gets the offer and its choice starts the battle.</summary>
     /// <remarks>
     /// <para>Purpose: An offer travels to the seat, and a Fight answer holds the hex for a battle.</para>
@@ -178,7 +189,8 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
     [MemberData(nameof(Topologies))]
     public async Task ADroppedHumansOfferCountsAsIgnore(string name)
     {
-        await using SessionTestHarness harness = Harness(name, "HA", HumansVersusAi, 1, 2);
+        // The match would wait for the only player, so the pause is left to matches where every seat is human.
+        await using SessionTestHarness harness = new(maps.Map, "HA", turnLimit: 3, topology: TopologyOf(name), prepare: opening => AllHumanPause(BattleScenes.Contested(maps.Map, opening, HumansVersusAi, 1, 2)));
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await client.WaitForAsync<BattleOfferUpdate>(_ => true);

@@ -141,4 +141,31 @@ public sealed class LoadedStatesTests
         Assert.Equal([Two], LoadedStates.Prepare(map, stored, [One], []).ConsultBasis!.Seats.Select(entry => entry.Seat));
         Assert.Null(LoadedStates.Prepare(map, stored with { ConsultBasis = basis with { Turn = match.TurnNumber + 1 } }, [], []).ConsultBasis);
     }
+
+    /// <summary>A file saved while the stand-in plays a seat keeps nothing that would skip the player who claims it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load gives a stand-in's seat back to a person, so the facts, the verdict on the open beat and the plan taken for the stand-in are dropped.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Only the other seat's entries stay, on a strategic turn and on an open beat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStandInSeatLosesItsFactsVerdictAndPlanOnALoad()
+    {
+        (GameMap map, MatchState match) = HandoverWorld.Match(SeatKind.Human, SeatKind.Ai);
+        MatchState fighting = SeatHandover.ToStandIn(HandoverWorld.Fight(map, match), One, new SeatDoctrine(DoctrineChoice.Balanced, Doctrine.Balanced));
+        Battle battle = fighting.Battle!;
+        MatchState stored = fighting with
+        {
+            ConsultBasis = new ConsultBasis(fighting.TurnNumber, [new SeatConsultFacts(One, [], [], true, true), new SeatConsultFacts(Two, [], [], true, false)], [], [], new BattleSkips(battle.Id.Value, battle.Beat, [One, Two])),
+            TurnPlans = new TurnPlans(fighting.TurnNumber, [new SeatTurnPlan(One, false, false, null), new SeatTurnPlan(Two, false, false, null)]),
+        };
+
+        MatchState loaded = LoadedStates.Prepare(map, stored, [], []);
+
+        Assert.Equal((SeatKind.Human, false), (loaded.Seats[0].Kind, loaded.Seats[0].IsStandIn));
+        Assert.Equal([Two], loaded.ConsultBasis!.Seats.Select(entry => entry.Seat));
+        Assert.Equal([Two], loaded.ConsultBasis.Battle!.Skipped);
+        Assert.Equal([Two], loaded.TurnPlans!.Seats.Select(entry => entry.Seat));
+    }
 }

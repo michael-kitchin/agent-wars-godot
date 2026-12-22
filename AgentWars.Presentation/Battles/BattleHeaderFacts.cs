@@ -20,7 +20,8 @@ namespace AgentWars.Presentation.Battles;
 /// </remarks>
 /// <param name="Playing">Whether a beat plays back.</param>
 /// <param name="Beat">The beat that the header names.</param>
-public sealed record BattleMoment(bool Playing, int Beat);
+/// <param name="Watching">Whether the viewer looks on at a battle of two other sides.</param>
+public sealed record BattleMoment(bool Playing, int Beat, bool Watching = false);
 
 /// <summary>Gathers the facts of the battle header from the newest world view and the battle view on screen.</summary>
 /// <remarks>
@@ -59,7 +60,9 @@ public static class BattleHeaderFacts
             icon = HexTooltipTerrain.WeatherIcon(weather).ToString();
         }
 
-        bool aiOnly = view.Shape == BattleShape.TwoParty;
+        bool IsHuman(Owner owner) => owner.Seat is { } id && world.Seats.Any(row => row.Id == id && row.Kind == SeatKind.Human);
+        bool betweenHumans = view.Shape == BattleShape.TwoParty && IsHuman(view.Lead) && IsHuman(view.Opposing);
+        bool aiOnly = view.Shape == BattleShape.TwoParty && !betweenHumans;
         bool party = yours is { } seat && (view.Lead.Seat == seat || view.Opposing.Seat == seat);
         bool swap = party && view.Opposing.Seat == yours;
         (Owner lead, Owner opposing) = swap ? (view.Opposing, view.Lead) : (view.Lead, view.Opposing);
@@ -67,7 +70,7 @@ public static class BattleHeaderFacts
             MapCodes.For(map).TryCode(view.Hex),
             map.Places.TryGetValue(view.Hex, out HexPlace? place) ? place.CaptionText : string.Empty,
             moment.Beat,
-            world.Settings.Battles.BeatLimit,
+            betweenHumans ? world.Settings.Battles.HumanBeatLimit : world.Settings.Battles.BeatLimit,
             aiOnly,
             moment.Playing,
             aiOnly ? view.QuietBeatStreak ?? 0 : 0,
@@ -84,6 +87,8 @@ public static class BattleHeaderFacts
             view.Units.Count(unit => unit.Owner == opposing))
         {
             IsParty = party,
+            Watching = moment.Watching,
+            BetweenHumans = betweenHumans,
         };
     }
 }

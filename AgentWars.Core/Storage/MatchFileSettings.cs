@@ -24,10 +24,19 @@ internal static class MatchFileSettings
     /// <remarks>
     /// <para>Purpose: A program refuses a file that it would misread.</para>
     /// <para>When to use: When a file is created and when it is read.</para>
-    /// <para>Expected outcome: 8, where 6 adds the statistics table, 7 the stored tactical battle and 8 what a load needs: the side codes, the commanders and their tallies, the battle notes, the chosen battles and the sight cue facts. Nothing loads older files yet, so there is no migration.</para>
+    /// <para>Expected outcome: 9, where 6 adds the statistics table, 7 the stored tactical battle, 8 what a load needs (the side codes, the commanders and their tallies, the battle notes, the chosen battles and the sight cue facts) and 9 the options of several humans and the marks of the stand-in. A file of version 8 is upgraded once, when it is opened for writing, and older files are refused.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int FormatVersion = 8;
+    public const int FormatVersion = 9;
+
+    /// <summary>The oldest format version that <see cref="MatchFileUpgrade"/> turns into the current one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a match saved before the options and the stand-in marks of several humans be kept.</para>
+    /// <para>When to use: By the checks of a file that is opened for writing and by the inspector.</para>
+    /// <para>Expected outcome: 8. A version below it, and a version above <see cref="FormatVersion"/>, stay refused.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int OldestUpgradable = 8;
 
     /// <summary>The extension of a match file.</summary>
     /// <remarks>

@@ -49,8 +49,17 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <summary>Puts the battle consultations on the commanders' status board, which counts each consultation and its thinking time as the reference counts its tactical ones.</summary>
     private readonly CommanderMarks _marks = new(roster);
 
-    /// <summary>The seats whose battle consultation the board shows as planning, so that only those are settled on it.</summary>
-    private readonly HashSet<SeatId> _onBoard = [];
+    /// <summary>The seats whose battle consultation the board shows as planning, with the battle and beat of that consultation, so that only its own answer settles it.</summary>
+    private readonly Dictionary<SeatId, (BattleId Battle, int Beat)> _onBoard = [];
+
+    /// <summary>Cancels the calls of the battle in <see cref="_callsBattle"/>, so that an early end of the battle ends them too.</summary>
+    private CancellationTokenSource? _calls;
+
+    /// <summary>The battle whose calls <see cref="_calls"/> cancels.</summary>
+    private BattleId? _callsBattle;
+
+    /// <summary>The cancellation sources of ended battles, disposed once their calls have ended.</summary>
+    private readonly List<CancellationTokenSource> _endedCalls = [];
 
     /// <summary>The seats of the beat in progress that wait for the others to be started, so that one round of talks serves them all.</summary>
     private readonly List<SeatId> _gathering = [];
@@ -99,6 +108,26 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
     }
 
+    /// <summary>Forgets that a seat was asked for the beat in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that changes hands may be led again within the same beat, and the beat would wait for ever for a commander that is never asked.</para>
+    /// <para>When to use: When a stand-in takes a seat and when its player gets it back.</para>
+    /// <para>Expected outcome: The next pass of the battle asks the seat if a model leads it then.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Forget(SeatId seat) => _started.RemoveWhere(entry => entry.Seat == seat);
+
+    /// <summary>Takes a seat out of the open beat's verdict.</summary>
+    /// <remarks>
+    /// <para>Purpose: The verdict left the seat alone for its earlier leader. Its new leader must be asked.</para>
+    /// <para>When to use: When the seat changes hands during a running match.</para>
+    /// <para>Expected outcome: The seat is in no skipped list, so <see cref="Wants"/> asks it if a model leads it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Unskip(SeatId seat) => _decided?.Skipped.Remove(seat);
+
     /// <summary>Starts the consultation of a seat for the beat in progress, once.</summary>
     /// <remarks>
     /// <para>Purpose: Takes the state now, on the loop's thread, and lets the model think apart from it.</para>
@@ -118,7 +147,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         _stop = stop;
         GameLog.Debug("Gathering {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
         _gathering.Add(seat);
-        if (_gathering.Count < Gathered(battle).Count())
+        if (Gathered(battle).Any(other => !_started.Contains((battle.Id, battle.Beat, other))))
         {
             return true;
         }
@@ -126,9 +155,9 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         ImmutableArray<SeatId> seats = [.. _gathering];
         _gathering.Clear();
         _running.RemoveAll(task => task.IsCompleted);
-        if (seats.Any(candidate => roster.SeatOf(candidate)!.Commander.Settings.Messages))
+        if (seats.Any(candidate => roster.SeatOf(candidate)?.Commander.Settings.Messages == true))
         {
-            _running.Add(TalkAsync(battle, seats, stop));
+            _running.Add(TalkAsync(battle, seats, CallsOf(battle, stop)));
             return true;
         }
 
@@ -167,17 +196,30 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         MatchState snapshot = match.State;
+        CancellationToken calls = CallsOf(battle, stop);
         foreach (SeatId seat in seats)
         {
-            var input = new BattleConsultInput(_notes.GetValueOrDefault(seat, []));
-            GameLog.Debug("Consulting {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
-            if (battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat) && unit.Type != UnitType.Missile) && _onBoard.Add(seat))
+            if (roster.SeatOf(seat) is not { } led)
             {
-                // A seat with no sub-unit that can act is answered without a model call, which the reference does not count.
-                _marks.Mark(seat, CommanderState.Planning);
+                // A player came back to the seat while the beat's talks settled, so a person plays it and no model is asked.
+                GameLog.Debug("Left {0} out of beat {1} of battle {2}, because a person plays it again", seat, battle.Beat, battle.Id);
+                continue;
             }
 
-            _running.Add(RunAsync(seat, battle, roster.SeatOf(seat)!.Commander, snapshot, input, stop));
+            var input = new BattleConsultInput(_notes.GetValueOrDefault(seat, []));
+            GameLog.Debug("Consulting {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
+            if (battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat) && unit.Type != UnitType.Missile))
+            {
+                // A seat with no sub-unit that can act is answered without a model call, which the reference does not count.
+                if (!_onBoard.ContainsKey(seat))
+                {
+                    _marks.Mark(seat, CommanderState.Planning);
+                }
+
+                _onBoard[seat] = (battle.Id, battle.Beat);
+            }
+
+            _running.Add(RunAsync(seat, battle, led.Commander, snapshot, input, calls));
         }
     }
 
@@ -201,7 +243,8 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         MatchState snapshot = match.State;
-        ImmutableArray<TalkJob> jobs = [.. seats.Select(seat => new TalkJob(seat, token => roster.SeatOf(seat)!.Commander.TalkInBattleAsync(match.Map, snapshot, seat, new BattleConsultInput(_notes.GetValueOrDefault(seat, [])), token)))];
+        // A seat whose player came back since the beat opened has no commander any more, and has no words.
+        ImmutableArray<TalkJob> jobs = [.. seats.Select(seat => (Seat: seat, Led: roster.SeatOf(seat))).Where(led => led.Led is not null).Select(led => new TalkJob(led.Seat, token => led.Led!.Commander.TalkInBattleAsync(match.Map, snapshot, led.Seat, new BattleConsultInput(_notes.GetValueOrDefault(led.Seat, [])), token)))];
         ImmutableSortedDictionary<int, TalkResult> results = ImmutableSortedDictionary<int, TalkResult>.Empty;
         try
         {
@@ -299,10 +342,13 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <param name="settled">The event.</param>
     private void MarkSettled(BattleConsultationSettled settled)
     {
-        if (!_onBoard.Remove(settled.Seat))
+        // A late answer of an earlier beat or battle leaves the board alone, because a newer call, or the seat's turn, may show there now.
+        if (!_onBoard.TryGetValue(settled.Seat, out (BattleId Battle, int Beat) shown) || shown != (settled.Battle, settled.Beat))
         {
             return;
         }
+
+        _onBoard.Remove(settled.Seat);
 
         if (settled.Plan.Outcome == ConsultOutcomeKind.WallClock && roster.Board is { } board)
         {
@@ -445,7 +491,55 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <para>Expected outcome: Every started consultation has ended.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public Task WhenAllAsync() => Task.WhenAll(_running.ToArray());
+    public async Task WhenAllAsync()
+    {
+        await Task.WhenAll(_running.ToArray()).ConfigureAwait(false);
+        _calls?.Dispose();
+        _endedCalls.ForEach(source => source.Dispose());
+        _endedCalls.Clear();
+    }
+
+    /// <summary>Ends the calls of a battle that is no longer open.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that a player leaves ends before its beat resolves, while a party's call may still be out. That call must not run on beside the seat's next call, for the turn or for the next battle, and its late answer must not settle the board of the newer call.</para>
+    /// <para>When to use: On the loop, after every event and before anything asks a seat again.</para>
+    /// <para>Expected outcome: When the battle of the running calls has ended, their talks and consultations are cancelled and post nothing, and each seat that the board showed planning for them is Ready, as its answer would have made it. Nothing changes while that battle is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void EndCalls()
+    {
+        if (_callsBattle is not { } running || match.State.Battle?.Id == running)
+        {
+            return;
+        }
+
+        GameLog.Debug("Ended the calls of battle {0}, which is over", running);
+        _calls!.Cancel();
+        _endedCalls.Add(_calls);
+        _calls = null;
+        _callsBattle = null;
+        _gathering.Clear();
+        foreach (SeatId seat in _onBoard.Where(pair => pair.Value.Battle == running).Select(pair => pair.Key).ToList())
+        {
+            _onBoard.Remove(seat);
+            _marks.Mark(seat, CommanderState.Ready);
+        }
+    }
+
+    /// <summary>Gives the token of a battle's calls, which the session's stop and the battle's end both cancel.</summary>
+    /// <param name="battle">The battle.</param>
+    /// <param name="stop">The session's stop.</param>
+    private CancellationToken CallsOf(Battle battle, CancellationToken stop)
+    {
+        EndCalls();
+        if (_callsBattle != battle.Id)
+        {
+            _calls = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            _callsBattle = battle.Id;
+        }
+
+        return _calls!.Token;
+    }
 
     /// <summary>Runs one consultation and posts its event.</summary>
     /// <remarks>

@@ -126,6 +126,20 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
         return true;
     }
 
+    /// <summary>Ends the battle in the state that the file holds while the AI sides plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player can leave the battle that opened the turn while the AI sides still plan, by Exit Battle or by being given up while away. The file then holds the state from before their plans, so the battle ends there too, and the battle that waited behind it starts there as it did in the match.</para>
+    /// <para>When to use: After a battle ended at once because a player, the observer or an absent party left it.</para>
+    /// <para>Expected outcome: The stored state follows the match. The placement of a battle is seeded by its ID, so the next battle is the same one, and its draws are not recorded again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mode">How the battle ended in the match.</param>
+    public void BattleLeft(AgentWars.Core.Battles.BattleEndMode mode) => Changed("battle exit", state =>
+    {
+        MatchState ended = AgentWars.Core.Battles.BattleSession.End(match.Map, state, mode).State;
+        return match.State.Battle is { } next ? AgentWars.Core.Battles.BattleSession.Start(match.Map, ended, next.Hex, new AgentWars.Core.Randomness.SeededRandomSources(), id: next.Id).State : ended;
+    });
+
     /// <summary>Writes the match when an accepted change has not been written.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the session write after each request that changed something and after no other.</para>

@@ -23,13 +23,24 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
 
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
-    private static ITestTopology TopologyOf(string name) => name == "socket" ? new SocketTopology() : new InProcessTopology();
+    /// <summary>Makes the topology that a case runs over: the socket one signs players in, so that a seat is kept for the player who took it.</summary>
+    /// <param name="name">The topology's name.</param>
+    private static ITestTopology TopologyOf(string name) => name == "socket" ? new GateTopology() : new InProcessTopology();
 
     /// <summary>Makes a session where seats 1 and 2 stand on the contested hex.</summary>
-    /// <param name="topology">The topology's name.</param>
+    /// <param name="topology">The topology.</param>
     /// <param name="seats">The seat code.</param>
-    private SessionTestHarness Harness(string topology, string seats) =>
-        new(maps.Map, seats, turnLimit: 3, topology: TopologyOf(topology), prepare: opening => BattleScenes.Contested(maps.Map, opening, Every, 1, 2));
+    private SessionTestHarness Harness(ITestTopology topology, string seats) =>
+        new(maps.Map, seats, turnLimit: 3, topology: topology, prepare: opening => BattleScenes.Contested(maps.Map, opening, Every, 1, 2));
+
+    /// <summary>Waits for the battle to reach a client, and fails when the host refuses the client instead.</summary>
+    /// <param name="client">The returned client.</param>
+    /// <param name="condition">What the update must satisfy.</param>
+    private static async Task<BattleUpdate> BattleOrRefusalAsync(TestClient client, Func<BattleUpdate, bool> condition)
+    {
+        HostMessage message = await client.WaitForAsync<HostMessage>(received => received is RequestRejected || (received is BattleUpdate update && condition(update)));
+        return message as BattleUpdate ?? throw new InvalidOperationException($"The host refused the returning player: {message}");
+    }
 
     /// <summary>Starts the battle from planning once every human seat is held.</summary>
     /// <param name="fighter">The client of seat 1.</param>
@@ -56,11 +67,12 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
     /// <para>Expected outcome: The bystander sees the battle waiting, no beat is played and no match file written while it waits, the reclaimed seat gets the battle, plays a beat and exits.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="topology">The topology.</param>
+    /// <param name="name">The topology's name.</param>
     [Theory]
     [MemberData(nameof(Topologies))]
-    public async Task ADroppedHumansBattleWaitsUntilThePlayerReturns(string topology)
+    public async Task ADroppedHumansBattleWaitsUntilThePlayerReturns(string name)
     {
+        ITestTopology topology = TopologyOf(name);
         await using SessionTestHarness harness = Harness(topology, "HAH");
         TestClient fighter = await harness.ConnectSeatedClientAsync(1);
         TestClient bystander = await harness.ConnectSeatedClientAsync(3);
@@ -78,8 +90,8 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
         Assert.Equal(start.Beat, harness.Match.State.Battle?.Beat);
         Assert.Equal(stored, harness.Store.States.Count);
 
-        await using TestClient back = await harness.ConnectSeatedClientAsync(1);
-        BattleUpdate rejoined = await back.WaitForAsync<BattleUpdate>(update => update.View is not null);
+        await using TestClient back = await SeatReturn.Async(harness, topology, fighter, 1);
+        BattleUpdate rejoined = await BattleOrRefusalAsync(back, update => update.View is not null);
         await bystander.WaitForViewAsync(view => !view.BattlePaused && view.Seats.Single(seat => seat.Seat == new SeatId(1)).Phase == SeatPhase.InBattle);
         await back.SendAsync(new BeatReadyRequest(start.Beat, BeatOrders.None));
         BattleUpdate next = await back.WaitForAsync<BattleUpdate>(update => update.View?.Beat == start.Beat + 1);
@@ -98,11 +110,12 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
     /// <para>Expected outcome: No beat passes while both are away, and the returning player's commit plays the beat.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="topology">The topology.</param>
+    /// <param name="name">The topology's name.</param>
     [Theory]
     [MemberData(nameof(Topologies))]
-    public async Task OneOfTwoDroppedHumansCarriesOnTheBattle(string topology)
+    public async Task OneOfTwoDroppedHumansCarriesOnTheBattle(string name)
     {
+        ITestTopology topology = TopologyOf(name);
         await using SessionTestHarness harness = Harness(topology, "HHH");
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
@@ -115,8 +128,8 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
         await RoundTripAsync(bystander);
         Assert.Equal(start.Beat, harness.Match.State.Battle?.Beat);
 
-        await using TestClient back = await harness.ConnectSeatedClientAsync(2);
-        await back.WaitForAsync<BattleUpdate>(update => update.View is not null);
+        await using TestClient back = await SeatReturn.Async(harness, topology, second, 2);
+        await BattleOrRefusalAsync(back, update => update.View is not null);
         await back.SendAsync(new BeatReadyRequest(start.Beat, BeatOrders.None));
 
         BattleUpdate next = await back.WaitForAsync<BattleUpdate>(update => update.View?.Beat == start.Beat + 1);
@@ -130,12 +143,12 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
     /// <para>Expected outcome: The session's run ends after the cancellation.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="topology">The topology.</param>
+    /// <param name="name">The topology's name.</param>
     [Theory]
     [MemberData(nameof(Topologies))]
-    public async Task CancellingStopsAWaitingBattle(string topology)
+    public async Task CancellingStopsAWaitingBattle(string name)
     {
-        await using SessionTestHarness harness = Harness(topology, "HAH");
+        await using SessionTestHarness harness = Harness(TopologyOf(name), "HAH");
         TestClient fighter = await harness.ConnectSeatedClientAsync(1);
         TestClient bystander = await harness.ConnectSeatedClientAsync(3);
         await StartAsync(fighter, 3);

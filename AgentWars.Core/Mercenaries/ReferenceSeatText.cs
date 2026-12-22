@@ -17,7 +17,7 @@ public static class ReferenceSeatText
 {
     /// <summary>Gives the reference's text for a seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Counts the seats of the same kind up to and including this one.</para>
+    /// <para>Purpose: Counts the seats of the same kind up to and including this one. A seat that the stand-in plays counts as human, so that the seed of a draw does not change when the player drops and returns.</para>
     /// <para>When to use: When building a desertion seed.</para>
     /// <para>Expected outcome: The text.</para>
     /// <para>Exceptions: <see cref="ArgumentException"/> when the seat is not in the list.</para>
@@ -28,8 +28,8 @@ public static class ReferenceSeatText
     {
         GameLog.Trace("Naming {0} for seed text", seat);
         MatchSeat found = seats.FirstOrDefault(candidate => candidate.Id == seat) ?? throw new ArgumentException("The seat is not in the match.", nameof(seat));
-        int number = seats.TakeWhile(candidate => candidate.Id != seat).Count(candidate => candidate.Kind == found.Kind) + 1;
-        string name = found.Kind == SeatKind.Human ? "human" : "opponent";
+        int number = seats.TakeWhile(candidate => candidate.Id != seat).Count(candidate => candidate.CountsAsHuman == found.CountsAsHuman) + 1;
+        string name = found.CountsAsHuman ? "human" : "opponent";
         return number == 1 ? name : name + number.ToString(CultureInfo.InvariantCulture);
     }
 }

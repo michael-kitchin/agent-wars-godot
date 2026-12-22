@@ -21,6 +21,9 @@ public static class ChatTexts
     /// <summary>The arrow between sender and recipient.</summary>
     public const string Arrow = "→";
 
+    /// <summary>The mark after the sender of a line that the stand-in commander wrote.</summary>
+    public const string StandInMark = " (stand-in)";
+
     /// <summary>The name of the Public tab and recipient.</summary>
     public const string PublicName = "Public";
 

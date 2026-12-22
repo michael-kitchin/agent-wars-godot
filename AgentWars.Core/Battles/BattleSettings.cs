@@ -12,6 +12,15 @@ namespace AgentWars.Core.Battles;
 /// <param name="WithHumans">Which humans may fight.</param>
 public sealed record BattleSettings(AiOnlyBattles AiOnly, int? BeatLimit, HumanBattles WithHumans)
 {
+    /// <summary>The most beats of a battle between two humans, or null for no limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle between two people ends only when a side is wiped out, a player exits or this limit is reached, and not after quiet beats.</para>
+    /// <para>When to use: When the host decides whether a battle between two humans has ended.</para>
+    /// <para>Expected outcome: <see cref="HumanBeatLimits.DefaultLimit"/> for a match that names none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? HumanBeatLimit { get; init; } = HumanBeatLimits.DefaultLimit;
+
     /// <summary>The settings of a new match: no battle.</summary>
     /// <remarks>
     /// <para>Purpose: The default of the console and the host, which have no player to answer an offer. The beat limit keeps the reference's default of 30, which counts only when AI-only battles are turned on.</para>

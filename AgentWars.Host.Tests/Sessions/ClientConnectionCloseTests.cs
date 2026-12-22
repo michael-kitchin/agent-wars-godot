@@ -80,6 +80,46 @@ public sealed class ClientConnectionCloseTests : IDisposable
         Assert.Contains(_sink.Errors, line => line.Contains("Stopped reading from a client", StringComparison.Ordinal));
     }
 
+    /// <summary>A peer that went away while the host reads is not an error.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player who closes the window cuts the connection, and the host's log must stay clean.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: An input or output failure on read posts the drop and logs no error line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task APeerThatWentAwayWhileReadingLogsNoError()
+    {
+        var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var connection = new ClientConnection(new WaitingTransport { ReceiveError = new IOException("The peer is gone.") }, SessionEvents(dropped));
+        connection.Start();
+
+        await dropped.Task.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        Assert.Empty(_sink.Errors);
+    }
+
+    /// <summary>A peer that went away while the host writes is not an error.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host starts a match for a guest that closed its window a moment before, and the write fails.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: An input or output failure on write ends the connection with no error line, and an unexpected failure on write is still an error.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFailedWriteIsAnErrorOnlyWhenThePeerDidNotGoAway(bool peerGone)
+    {
+        var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Exception failure = peerGone ? new IOException("The peer is gone.") : new InvalidOperationException("The host broke.");
+        await using var connection = new ClientConnection(new WaitingTransport { SendError = failure }, SessionEvents(dropped));
+        connection.Start();
+        connection.Send(new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."));
+
+        await dropped.Task.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        Assert.Equal(peerGone, _sink.Errors.Count == 0);
+    }
+
     /// <summary>Makes the function that receives the connection's events.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test wait for the drop, which is posted last.</para>
@@ -161,6 +201,24 @@ public sealed class ClientConnectionCloseTests : IDisposable
         /// </remarks>
         public bool ReceiveFails { get; init; }
 
+        /// <summary>The failure that a read throws at once, or null.</summary>
+        /// <remarks>
+        /// <para>Purpose: Stands for a peer that went away.</para>
+        /// <para>When to use: Set before the connection starts.</para>
+        /// <para>Expected outcome: Null by default.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public Exception? ReceiveError { get; init; }
+
+        /// <summary>The failure that a write throws at once, or null.</summary>
+        /// <remarks>
+        /// <para>Purpose: Stands for a peer that went away, or a host that broke.</para>
+        /// <para>When to use: Set before the connection starts.</para>
+        /// <para>Expected outcome: Null by default.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public Exception? SendError { get; init; }
+
         /// <summary>Waits until cancelled.</summary>
         /// <remarks>
         /// <para>Purpose: A quiet client.</para>
@@ -169,7 +227,8 @@ public sealed class ClientConnectionCloseTests : IDisposable
         /// </remarks>
         /// <param name="message">The message, ignored.</param>
         /// <param name="cancellationToken">Ends the wait.</param>
-        public Task SendAsync(HostMessage message, CancellationToken cancellationToken) => Task.Delay(Timeout.Infinite, cancellationToken);
+        public Task SendAsync(HostMessage message, CancellationToken cancellationToken) =>
+            SendError is { } error ? Task.FromException(error) : Task.Delay(Timeout.Infinite, cancellationToken);
 
         /// <summary>Waits until cancelled, or fails.</summary>
         /// <remarks>
@@ -180,6 +239,11 @@ public sealed class ClientConnectionCloseTests : IDisposable
         /// <param name="cancellationToken">Ends the wait.</param>
         public async Task<ClientMessage?> ReceiveAsync(CancellationToken cancellationToken)
         {
+            if (ReceiveError is { } error)
+            {
+                throw error;
+            }
+
             if (ReceiveFails)
             {
                 throw new InvalidOperationException("The client broke.");

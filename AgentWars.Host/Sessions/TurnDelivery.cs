@@ -27,7 +27,7 @@ internal static class TurnDelivery
     /// <param name="ready">The seats whose orders are committed.</param>
     public static MatchState DeliverDrafts(MatchState state, IEnumerable<SeatId> ready)
     {
-        IEnumerable<SeatId> fallen = state.Seats.Where(candidate => candidate.Kind == SeatKind.Human && !candidate.IsActive).Select(candidate => candidate.Id);
+        IEnumerable<SeatId> fallen = state.Seats.Where(candidate => candidate.CountsAsHuman && !candidate.IsActive).Select(candidate => candidate.Id);
         foreach (SeatId seat in ready.Union(fallen).OrderBy(candidate => candidate.Number))
         {
             (state, ImmutableArray<SideMessage> sent) = HumanDrafts.Send(state, true, seat);

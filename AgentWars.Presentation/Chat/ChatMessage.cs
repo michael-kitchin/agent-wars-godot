@@ -23,6 +23,15 @@ public sealed record ChatMessage(SeatId From, SeatId? To, string Text, int TurnN
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool InBattle { get; init; }
+
+    /// <summary>Tells whether the stand-in commander wrote the line for a side whose player was away.</summary>
+    /// <remarks>
+    /// <para>Purpose: The history names the sender with a mark, so the player is not blamed for the line.</para>
+    /// <para>When to use: Read by <see cref="ChatPanelState"/> when it makes a row.</para>
+    /// <para>Expected outcome: False for a line that a player or a commander wrote.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FromStandIn { get; init; }
 }
 
 /// <summary>A message line with its place in the order of delivery.</summary>
