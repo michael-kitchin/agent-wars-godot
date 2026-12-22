@@ -112,7 +112,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             return;
         }
 
-        if (request is ReplayTurnsRequest or ReplayStepRequest)
+        if (request is ReplayTurnsRequest or ReplayStepRequest or ReplayBeatsRequest or ReplayBeatRequest)
         {
             Replays.Handle(client, request);
             return;

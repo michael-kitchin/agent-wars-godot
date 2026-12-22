@@ -453,8 +453,14 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
         ReplayTurnsUpdate turns = await host.WaitForAsync<ReplayTurnsUpdate>(update => update.Request == 5);
         await host.SendAsync(new ReplayStepRequest(6, 2));
         ReplayStepUpdate step = await host.WaitForAsync<ReplayStepUpdate>(update => update.Request == 6);
+        await host.SendAsync(new ReplayBeatsRequest(7, "tb-any-1-1"));
+        ReplayBeatsUpdate beats = await host.WaitForAsync<ReplayBeatsUpdate>(update => update.Request == 7);
+        await host.SendAsync(new ReplayBeatRequest(8, "tb-any-1-1", 1));
+        ReplayBeatUpdate beat = await host.WaitForAsync<ReplayBeatUpdate>(update => update.Request == 8);
 
         Assert.Equal("The match has not started.", turns.Refusal);
         Assert.Equal("The match has not started.", step.Refusal);
+        Assert.Equal("The match has not started.", beats.Refusal);
+        Assert.Equal("The match has not started.", beat.Refusal);
     }
 }

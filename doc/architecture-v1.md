@@ -250,7 +250,7 @@ Clients and the host exchange a small set of messages. The reference has 79 IPC 
 
 | Direction | Message kinds |
 |---|---|
-| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save (host seat only, and the file stays on the host), commander settings (host seat only, and only in-process, so no key crosses a socket), replay and chart requests |
+| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save (host seat only, and the file stays on the host), commander settings (host seat only, and only in-process, so no key crosses a socket), replay requests (the turns, and the beats of the open battle with `replayBeats` and `replayBeat`) and chart requests |
 | Host to client | Seat view after each change, resolution playback for the turn, consultation progress per AI seat, messages addressed to that seat, battle offers and beat playback, match end and results |
 
 Every request is validated on the host, as the reference validates IPC payloads today. A client that sends an order for a unit its seat does not own gets an error, not a state change.

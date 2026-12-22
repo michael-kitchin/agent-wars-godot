@@ -300,7 +300,7 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 
 ### Who May See a Row
 
-`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. The host enforces it: a replay request is answered from the open file on the writer's own connection, and `ReplaySteps` projects the recorded frame for the asking seat, or for every side when the client observes every side or the match is over. A row never goes to a client as it is stored, and the file's own path never goes anywhere.
+`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. The host enforces it: a replay request is answered from the open file on the writer's own connection, and `ReplaySteps` projects the recorded frame for the asking seat, or for every side when the client observes every side or the match is over. A beat step of the open battle is cut with the battle's own sight rule (`BattleViews`) instead, and beats that were played while a planning base was held have no frame of their own and are left out of the replay. A row never goes to a client as it is stored, and the file's own path never goes anywhere.
 
 ### Full Detail
 
