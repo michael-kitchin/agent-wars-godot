@@ -62,4 +62,25 @@ public sealed class ReplayAvailabilityTests
         Assert.False(ReplayAvailability.Playback(new ReplayInput(false, false, true, false)).Enabled);
         Assert.True(ReplayAvailability.Playback(new ReplayInput(false, false, true, true)).Enabled);
     }
+
+    /// <summary>Inside a battle that is not shown, the replay is refused with the battle sentence.</summary>
+    [Fact]
+    public void InsideABattleThatIsNotShownReplayIsRefused() =>
+        Assert.Equal(ReplayAvailability.InsideBattle, ReplayAvailability.Refusal(new ReplayInput(true, false, false, false) { BeatBusy = false }));
+
+    /// <summary>A shown battle that is busy gives the busy sentence.</summary>
+    [Fact]
+    public void ABusyShownBattleIsRefusedAsResolving() =>
+        Assert.Equal(ReplayAvailability.WhileResolving, ReplayAvailability.Refusal(new ReplayInput(true, false, false, false) { ShowsBattle = true, BeatBusy = true }));
+
+    /// <summary>A shown battle that is idle may be replayed, and the menu entry shows the tip.</summary>
+    [Fact]
+    public void AnIdleShownBattleMayBeReplayed()
+    {
+        var input = new ReplayInput(true, false, false, false) { ShowsBattle = true };
+
+        Assert.Null(ReplayAvailability.Refusal(input));
+        Assert.True(ReplayAvailability.Playback(input).Enabled);
+        Assert.Equal(ReplayAvailability.PlaybackTip, ReplayAvailability.Playback(input).Tip);
+    }
 }
