@@ -155,7 +155,7 @@ public sealed class HostSession : IClientSink
     private readonly Func<IReadOnlyList<ClientConnection>, Task>? _handback;
 
     /// <summary>What the goodbye says when the match is stopped before its end.</summary>
-    private readonly GoodbyeReason _stopReason;
+    private GoodbyeReason _stopReason;
 
     /// <summary>Sends views, playbacks and the end of the match to the clients.</summary>
     /// <remarks>
@@ -423,7 +423,8 @@ public sealed class HostSession : IClientSink
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // Closing the clients below can make a player fail first and hide this cause, so log it here.
-            GameLog.Error(exception, "The session failed on turn {0}", _match.State.TurnNumber);
+            _stopReason = GoodbyeReason.HostFailed;
+            LoggedFaults.Error(exception, "The session failed on turn {0}", _match.State.TurnNumber);
             throw;
         }
         finally

@@ -27,6 +27,9 @@ public enum ConnectionEndCause
     /// <summary>The host let a client with no seat go.</summary>
     NoSeat,
 
+    /// <summary>An error on the host ended the match.</summary>
+    HostFailed,
+
     /// <summary>Every attempt to come back failed.</summary>
     GaveUp,
 

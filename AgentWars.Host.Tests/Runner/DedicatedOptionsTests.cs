@@ -34,6 +34,15 @@ public sealed class DedicatedOptionsTests
         Assert.NotNull(options.Dedicated);
     }
 
+    /// <summary>The logs folder is read, refused twice and refused without a value.</summary>
+    [Fact]
+    public void TheLogsFolderIsRead()
+    {
+        Assert.Equal("logs", RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs", "logs"], NoEnvironment).LogsFolder);
+        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs", "a", "--logs", "b"], NoEnvironment));
+        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs"], NoEnvironment));
+    }
+
     /// <summary>The password comes only from the environment, and its absence is no error.</summary>
     [Fact]
     public void ThePasswordComesFromTheEnvironmentOnly()

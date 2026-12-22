@@ -8,7 +8,7 @@ Give the player a running record of what the AI commanders did and what went wro
 
 ## Availability
 
-Shown under an "Activity log" heading below the [tool groups](opponent-tab-tool-groups.md), while the console is unfolded. It is absent where the console is. The log is for this screen only: it is not written to a file.
+Shown under an "Activity log" heading below the [tool groups](opponent-tab-tool-groups.md), while the console is unfolded. It is absent where the console is. The log is for this screen only: the client does not write it to a file. A console or dedicated host has no such screen, so it writes the error lines and the stop sentences to its own log file.
 
 ## Information Displayed
 

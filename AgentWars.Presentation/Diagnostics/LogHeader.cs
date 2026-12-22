@@ -1,4 +1,4 @@
-using System.Globalization;
+using AgentWars.Core.Logging;
 
 namespace AgentWars.Presentation.Diagnostics;
 
@@ -11,9 +11,6 @@ namespace AgentWars.Presentation.Diagnostics;
 /// </remarks>
 public static class LogHeader
 {
-    /// <summary>What the line says for a build with no version.</summary>
-    private const string DevelopmentBuild = "development build";
-
     /// <summary>What the line says when there is no graphics adapter, as in a headless run.</summary>
     private const string NoDisplay = "no display";
 
@@ -28,8 +25,7 @@ public static class LogHeader
     /// <returns>The line.</returns>
     public static string Line(LogHeaderFacts facts)
     {
-        string started = facts.StartedAt.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
         string adapter = string.IsNullOrWhiteSpace(facts.Adapter) ? NoDisplay : facts.Adapter;
-        return string.Create(CultureInfo.InvariantCulture, $"Agent Wars {facts.Version ?? DevelopmentBuild} started {started} on {facts.System}, Godot {facts.Godot}, renderer {facts.Renderer}, GPU {adapter}");
+        return LogHeaders.Line(facts.Version, facts.StartedAt, [facts.System, $"Godot {facts.Godot}", $"renderer {facts.Renderer}", $"GPU {adapter}"]);
     }
 }

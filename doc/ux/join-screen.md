@@ -65,6 +65,7 @@ The whole screen is for several humans. Names may repeat among players, so the s
 - **Recent games are listed here,** and board 1 shows them on the title screen. A row shows the address, the player's name and when it was played. The board's row names the game, the map and the turn, which the client does not keep about a host.
 - **The password field, the connection warning and the cross that removes an entry** are not on board 1.
 - **No Copy of the address, no scan for hosts and no join code.** The first release joins by address only.
+- **A secure connection that cannot be set up has its own sentence.** When something answers at the address but no secure connection can be made, the form reads "Something answered at that address, but a secure connection could not be set up. It may not be an Agent Wars host." and not "No host answered at that address." The reference has no such screen, and the sentence tells the player that the address is wrong.
 - **The status says "Connecting…" while the password is stretched,** because the connection does not tell the two apart. "Signing in…" shows once the host has answered.
 
 ## Open Questions

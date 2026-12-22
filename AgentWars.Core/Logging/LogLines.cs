@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AgentWars.Presentation.Diagnostics;
+namespace AgentWars.Core.Logging;
 
 /// <summary>Shapes the lines of the client's log.</summary>
 /// <remarks>

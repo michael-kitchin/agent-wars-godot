@@ -125,7 +125,7 @@ internal static class MatchBuilder
     private static HostSession Session(HostedMatchPlan plan, LobbyStart start, MatchParts parts, Wiring wiring, MatchDatabase database, ImmutableArray<SeatId> handed)
     {
         (SeatList seats, HostedMatch match, ImmutableArray<CommanderSetup?> setups, AgentWars.Host.Recording.FullDetail? detail) = wiring;
-        var board = new CommanderStatusBoard(parts.News, parts.Time);
+        var board = new CommanderStatusBoard(parts.News, parts.Time) { LogsFailures = parts.Dedicated };
         var request = new LocalMatchRequest([], plan.Seed, null) { Commanders = setups, Models = plan.Models, AutoStartAi = plan.AutoStartAi, Consult = plan.Consult };
         LobbyStartSeat? host = parts.Dedicated ? null : start.Seats.FirstOrDefault(seat => seat.PlayerId is null && seat.Kind == LobbySeatKind.Human && !seat.Empty);
         var options = new SessionOptions(plan.TurnLimit, LocalSessions.LedSeats(request, seats, board), WaitsForObserver: !parts.Dedicated)

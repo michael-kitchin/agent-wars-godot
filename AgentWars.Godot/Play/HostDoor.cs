@@ -54,11 +54,12 @@ internal sealed class HostDoor(OpenToPlayersDialog dialog, Func<HostingMatchSess
     /// </remarks>
     /// <param name="open">Whether the listener is up.</param>
     /// <param name="port">Its port.</param>
-    public void Show(bool open, int port)
+    public void Show(bool open, int port, string? problem = null)
     {
         ListenScope scope = thisComputerOnly ? ListenScope.ThisComputer : ListenScope.EveryNetwork;
         IReadOnlyList<string> addresses = open ? Addresses(scope) : [];
-        dialog.Apply(open ? OpenToPlayersPhase.Open : OpenToPlayersPhase.Closed, addresses, thisComputerOnly, null);
+        OpenToPlayersPhase phase = open ? OpenToPlayersPhase.Open : problem is null ? OpenToPlayersPhase.Closed : OpenToPlayersPhase.Failed;
+        dialog.Apply(phase, addresses, thisComputerOnly, problem);
         changed(open ? [.. addresses.Select(address => $"{address}:{port}")] : []);
     }
 
@@ -91,7 +92,7 @@ internal sealed class HostDoor(OpenToPlayersDialog dialog, Func<HostingMatchSess
         }
 
         _door = null;
-        DoorResult state = done.IsFaulted ? new DoorResult(OpenToPlayersPhase.Failed, [], "The door could not be opened.") : done.Result;
+        DoorResult state = done.IsFaulted ? new DoorResult(OpenToPlayersPhase.Failed, [], OpenToPlayersModel.OpenFailed) : done.Result;
         dialog.Apply(state.Phase, state.Addresses, thisComputerOnly, state.Problem);
         changed(state.Phase == OpenToPlayersPhase.Open ? [.. state.Addresses.Select(address => $"{address}:{state.Port}")] : []);
     }
@@ -121,10 +122,16 @@ internal sealed class HostDoor(OpenToPlayersDialog dialog, Func<HostingMatchSess
                 int opened = await hosting.Game.OpenAsync(port, password.Length > 0 ? password : null, scope).ConfigureAwait(false);
                 return new DoorResult(OpenToPlayersPhase.Open, Addresses(scope), null, opened);
             }
-            catch (Exception exception) when (exception is SocketException or IOException)
+            catch (Exception exception) when (exception is not OutOfMemoryException)
             {
-                GameLog.Info("The door could not be opened ({0})", exception.GetType().Name);
-                return new DoorResult(OpenToPlayersPhase.PortBusy, [], OpenToPlayersModel.PortBusy(port));
+                // Only the error code or the type is logged, because the text of a socket exception can quote an address.
+                GameLog.Error("The door could not be opened ({0})", exception is SocketException socket ? socket.SocketErrorCode : exception.GetType().Name);
+                return exception switch
+                {
+                    SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse } => new DoorResult(OpenToPlayersPhase.PortBusy, [], OpenToPlayersModel.PortBusy(port)),
+                    SocketException { SocketErrorCode: SocketError.AccessDenied } => new DoorResult(OpenToPlayersPhase.Failed, [], ListenTexts.For(SocketError.AccessDenied, port)),
+                    _ => new DoorResult(OpenToPlayersPhase.Failed, [], OpenToPlayersModel.OpenFailed),
+                };
             }
         });
     }
@@ -145,8 +152,16 @@ internal sealed class HostDoor(OpenToPlayersDialog dialog, Func<HostingMatchSess
 
         _door = Task.Run(async () =>
         {
-            await hosting.Game.CloseDoorAsync().ConfigureAwait(false);
-            return new DoorResult(OpenToPlayersPhase.Closed, [], null);
+            try
+            {
+                await hosting.Game.CloseDoorAsync().ConfigureAwait(false);
+                return new DoorResult(OpenToPlayersPhase.Closed, [], null);
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                GameLog.Error("The door could not be closed ({0})", exception.GetType().Name);
+                return new DoorResult(OpenToPlayersPhase.Failed, [], OpenToPlayersModel.CloseFailed);
+            }
         });
     }
 

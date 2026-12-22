@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 
 namespace AgentWars.Host.Tests.Support;
@@ -12,8 +13,17 @@ namespace AgentWars.Host.Tests.Support;
 /// <para>Expected outcome: Every output line is kept. Disposal kills the process and its children if it is still running.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class ChildProcess : IAsyncDisposable
+internal sealed partial class ChildProcess : IAsyncDisposable
 {
+    /// <summary>The folder of the host program's log file, or null for a mode that writes none.</summary>
+    /// <remarks>
+    /// <para>Purpose: A started host passes <c>--logs</c> with a folder of its own, so a test never leaves a file in the default folder.</para>
+    /// <para>When to use: Made by <see cref="StartWith"/> and removed by <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Null for a joiner or when the test passed its own <c>--logs</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TemporaryFolder? _logs;
+
     /// <summary>The process.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the exit code, and can be killed if the test fails.</para>
@@ -58,9 +68,11 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="process">The started process.</param>
-    private ChildProcess(Process process)
+    /// <param name="logs">The folder of its log file, or null.</param>
+    private ChildProcess(Process process, TemporaryFolder? logs)
     {
         _process = process;
+        _logs = logs;
         _readers = [Task.Run(() => ReadAsync(process.StandardOutput)), Task.Run(() => ReadAsync(process.StandardError))];
     }
 
@@ -72,6 +84,24 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ConcurrentQueue<string> Output { get; } = new();
+
+    /// <summary>Every output line so far, as the program wrote it, with its time stamp.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="Output"/> and the lines that <see cref="WaitForLineAsync"/> reads have the time stamp of the host's log taken off, so a test can match the text that a line starts with. A test of the stamp itself reads this.</para>
+    /// <para>When to use: Read after the process exits.</para>
+    /// <para>Expected outcome: A thread-safe queue.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConcurrentQueue<string> RawOutput { get; } = new();
+
+    /// <summary>The folder where the host program wrote its log file, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test of the log file looks in it.</para>
+    /// <para>When to use: After the program started.</para>
+    /// <para>Expected outcome: The folder that was passed as <c>--logs</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? LogsFolder => _logs?.Path;
 
     /// <summary>The system's ID of the program.</summary>
     /// <remarks>
@@ -125,7 +155,15 @@ internal sealed class ChildProcess : IAsyncDisposable
             startInfo.ArgumentList.Add(argument);
         }
 
-        return new ChildProcess(Process.Start(startInfo) ?? throw new InvalidOperationException("The host program did not start."));
+        // Every mode that writes a log file gets a folder of its own, so no test leaves a file in the default folder.
+        TemporaryFolder? logs = arguments.Length > 0 && arguments[0] is "local" or "host" or "dedicated" && !arguments.Contains("--logs") ? new TemporaryFolder() : null;
+        if (logs is not null)
+        {
+            startInfo.ArgumentList.Add("--logs");
+            startInfo.ArgumentList.Add(logs.Path);
+        }
+
+        return new ChildProcess(Process.Start(startInfo) ?? throw new InvalidOperationException("The host program did not start."), logs);
     }
 
     /// <summary>Waits for a line that starts with a prefix.</summary>
@@ -183,7 +221,12 @@ internal sealed class ChildProcess : IAsyncDisposable
 
         await Task.WhenAll(_readers);
         _process.Dispose();
+        _logs?.Dispose();
     }
+
+    /// <summary>Matches the time of day that the host's log puts in front of each line.</summary>
+    [GeneratedRegex(@"^\d\d:\d\d:\d\d\.\d{3} ", RegexOptions.CultureInvariant)]
+    private static partial Regex Stamp();
 
     /// <summary>Reads one stream line by line.</summary>
     /// <remarks>
@@ -195,8 +238,10 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <param name="reader">The stream to read.</param>
     private async Task ReadAsync(StreamReader reader)
     {
-        while (await reader.ReadLineAsync() is { } line)
+        while (await reader.ReadLineAsync() is { } raw)
         {
+            string line = Stamp().Replace(raw, string.Empty, 1);
+            RawOutput.Enqueue(raw);
             Output.Enqueue(line);
             await _lines.Writer.WriteAsync(line);
         }

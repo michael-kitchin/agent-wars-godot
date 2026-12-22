@@ -60,8 +60,8 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
     /// <summary>The room that the connections wait in after a match.</summary>
     private MatchOverRoom? _room;
 
-    /// <summary>The port and password of the last opening, for a request from the lobby to open the door again.</summary>
-    private (int Port, string? Password, ListenScope Scope)? _lastOpening;
+    /// <summary>Remembers the last opening and answers the lobby's door requests.</summary>
+    private readonly DoorKeeper _keeper;
 
     /// <summary>Whether the game was closed.</summary>
     private int _closed;
@@ -78,7 +78,9 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
     {
         _time = time ?? TimeProvider.System;
         _gate = new ConnectionGate(_secrets, _players, null, new RefusalLog(_time), _time) { SeatOpen = () => _run?.Session.AnySeatOpen ?? true };
-        _door = new HostedDoor(_gate, _secrets, this) { Changed = DoorChangedAsync };
+        _door = new HostedDoor(_gate, _secrets, this);
+        _keeper = new DoorKeeper(_door, () => _lobby);
+        _door.Changed = _keeper.DoorChanged;
     }
 
     /// <summary>Called with true when the door opens and with false when it closes.</summary>
@@ -88,10 +90,14 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
     /// <para>Expected outcome: Called from a worker thread. The screen must not touch a node in it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public Action<bool>? DoorChanged { get; set; }
+    public Action<bool>? DoorChanged
+    {
+        get => _keeper.Changed;
+        set => _keeper.Changed = value;
+    }
 
     /// <summary>The sentence that says why the door closed when the listener broke, or null.</summary>
-    public string? DoorProblem { get; private set; }
+    public string? DoorProblem => _keeper.Problem;
 
     /// <summary>Whether the door is open.</summary>
     public bool IsOpen => _door.IsOpen;
@@ -143,9 +149,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
             throw new InvalidOperationException("Begin a lobby before the door opens.");
         }
 
-        int opened = await _door.OpenAsync(port, password, scope).ConfigureAwait(false);
-        _lastOpening = (port, password, scope);
-        return opened;
+        return await _keeper.OpenAsync(port, password, scope).ConfigureAwait(false);
     }
 
     /// <summary>Closes the door and keeps the connected players.</summary>
@@ -198,7 +202,12 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         }
         finally
         {
-            if (!attached)
+            if (!attached && !local && Volatile.Read(ref _closed) == 1)
+            {
+                // The game ended before a stage took this connection, so it still reads why.
+                await LateGoodbye.SayAsync(transport, StopReason).ConfigureAwait(false);
+            }
+            else if (!attached)
             {
                 await transport.DisposeAsync().ConfigureAwait(false);
             }
@@ -260,7 +269,18 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         {
             LobbySession lobby = _lobby ?? throw new InvalidOperationException("No lobby is open.");
             HostedLobby hosted = _hosted!;
-            LobbyStart start = await _lobbyRun!.WaitAsync(linked.Token).ConfigureAwait(false);
+            LobbyStart start;
+            try
+            {
+                start = await _lobbyRun!.WaitAsync(linked.Token).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The lobby's loop logged its fault and ended. Everyone stays in the lobby, which runs again, and reads one sentence, every time.
+                Resume(lobby, FaultTexts.Lobby);
+                return null;
+            }
+
             _route.Pend();
             BuiltMatch built;
             try
@@ -274,9 +294,9 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
             }
             catch (Exception exception)
             {
-                // Nobody has been moved, so the lobby simply goes on. Only the type is logged.
-                GameLog.Error("The match could not be built ({0})", exception.GetType().Name);
-                Resume(lobby, "The match could not be started. Nothing was changed.");
+                // Nobody has been moved, so the lobby simply goes on. The type and stack are logged and not the message, which a build can fill with a path that a player gave.
+                GameLog.Error("The match could not be built: {0}", LoggedFaults.Outline(exception));
+                Resume(lobby, FaultTexts.Start);
                 return null;
             }
 
@@ -418,7 +438,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
                 _room = null;
             }
 
-            _route.Route(new ClosedSink());
+            _route.Route(new ClosedSink(reason));
             _door.Dispose();
             _gate.Refusals.Flush();
         }
@@ -465,7 +485,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
     /// <param name="next">The lobby's content and plan.</param>
     private LobbySession CreateLobby(HostedLobby next)
     {
-        var lobby = new LobbySession(next.Content, _players, _time) { OpenRequested = open => _ = AnswerOpenRequestAsync(open) };
+        var lobby = new LobbySession(next.Content, _players, _time) { OpenRequested = open => _ = _keeper.AnswerOpenRequestAsync(open) };
         _hosted = next;
         _lobby = lobby;
         _gate.Stage = SignInStage.Lobby;
@@ -502,24 +522,35 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         _gate.RequiredMapId = start.MapId;
         _gate.Stage = SignInStage.Match;
         ClientSeal seal = lobby.Seal();
-        foreach (ClientConnection client in seal.Clients)
+        HostedRun run;
+        try
         {
-            LobbyStartSeat? seat = start.Seats.FirstOrDefault(row => !row.Empty && row.Kind == LobbySeatKind.Human && (client.PlayerId is not null ? row.PlayerId == client.PlayerId : client.IsLocal && row.PlayerId is null));
-            client.StartSeat = seat is null ? null : new SeatId(seat.Number);
-            client.Send(new MatchStarting(start.MapId, seat?.Number));
-            await QueueHandover.AdoptAsync(built.Session.Queue, client, cancellationToken).ConfigureAwait(false);
+            foreach (ClientConnection client in seal.Clients)
+            {
+                LobbyStartSeat? seat = start.Seats.FirstOrDefault(row => !row.Empty && row.Kind == LobbySeatKind.Human && (client.PlayerId is not null ? row.PlayerId == client.PlayerId : client.IsLocal && row.PlayerId is null));
+                client.StartSeat = seat is null ? null : new SeatId(seat.Number);
+                client.Send(new MatchStarting(start.MapId, seat?.Number));
+                await QueueHandover.AdoptAsync(built.Session.Queue, client, cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (ClientConnection dropped in seal.Dropped)
+            {
+                await built.Session.Queue.PostAsync(new ClientDropped(dropped)).ConfigureAwait(false);
+            }
+
+            _lobby = null;
+            _lobbyRun = null;
+            _started = start;
+            run = new HostedRun(built, _lifetime.Token);
+            _run = run;
+        }
+        catch
+        {
+            // The lobby stays sealed and CloseAsync, which is what cancels the token here, says goodbye to its clients as it does today. Only the built match is freed.
+            await built.Database.DisposeAsync().ConfigureAwait(false);
+            throw;
         }
 
-        foreach (ClientConnection dropped in seal.Dropped)
-        {
-            await built.Session.Queue.PostAsync(new ClientDropped(dropped)).ConfigureAwait(false);
-        }
-
-        _lobby = null;
-        _lobbyRun = null;
-        _started = start;
-        var run = new HostedRun(built, _lifetime.Token);
-        _run = run;
         _route.Route(built.Session);
         _ = WatchAsync(run);
         return run;
@@ -556,39 +587,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         {
             // A cancelled or failed match closed its clients, so nothing waits and nothing may attach.
             _gate.RefusesAll = RefusalReason.MatchOver;
-            _route.Route(new ClosedSink());
+            _route.Route(new ClosedSink(run.Failed ? GoodbyeReason.HostFailed : StopReason));
         }
-    }
-
-    /// <summary>Answers the host player's request to open or close the door.</summary>
-    /// <param name="open">True to open.</param>
-    private async Task AnswerOpenRequestAsync(bool open)
-    {
-        try
-        {
-            if (!open)
-            {
-                await CloseDoorAsync().ConfigureAwait(false);
-            }
-            else if (_lastOpening is { } last && !IsOpen)
-            {
-                await OpenAsync(last.Port, last.Password, last.Scope).ConfigureAwait(false);
-            }
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            // Only the type is logged, because the text of a socket exception can quote an address.
-            GameLog.Info("The door could not be changed ({0})", exception.GetType().Name);
-        }
-    }
-
-    /// <summary>Follows the door in the lobby and tells the screen.</summary>
-    /// <param name="open">Whether the door is open.</param>
-    /// <param name="broke">Whether a listener that failed closed it.</param>
-    private void DoorChangedAsync(bool open, bool broke)
-    {
-        DoorProblem = broke ? "The door to other computers closed because the listener failed. Open it again to let players in." : null;
-        _lobby?.SetHostOpen(open);
-        DoorChanged?.Invoke(open);
     }
 }

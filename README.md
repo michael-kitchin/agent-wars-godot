@@ -63,7 +63,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 A model key that you type is saved encrypted for your Windows account.
 
-**Reporting a problem.** Open Settings, choose About and press Open log folder, or go to `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. The log never holds a key or a message, and the game's own lines show your home folder as `~`. The game sends nothing anywhere.
+**Reporting a problem.** Open Settings, choose About and press Open log folder, or go to `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` instead, or the file that `--logs` names; the program prints its path at the start. The log never holds a key or a message, and the game's own lines show your home folder as `~`. The game sends nothing anywhere.
 
 **Building from source.** [AGENTS.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/AGENTS.md) lists the commands, from `dotnet build` to the checks, and the setup of Godot 4.7.2 (mono). The owner's steps for publishing are in [doc/release-checklist.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/release-checklist.md).
 

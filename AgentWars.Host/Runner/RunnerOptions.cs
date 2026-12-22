@@ -26,7 +26,7 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--turn-timer off] [--player-drops standing-orders] [--pause-on-disconnect any] [--knocked-out-see own] [--human-beat-limit 50] [--sight-cues on] [--full-detail off] (host also takes [--port 47800] [--listen this-computer] [--stand-in-model openai/gpt-4o] [--stand-in-effort default] [--stand-in-sort throughput] [--stand-in-doctrine random]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement, battle or human option), or AgentWars.Host dedicated --settings <file.json> [--load <match file>] [--data <pack folder>] [--matches <folder>] [--log-level info] (the file holds the port, the map, the seats and the options, and the keys and the password come from AGENT_WARS_OPENROUTER_KEY, AGENT_WARS_STAND_IN_KEY and AGENT_WARS_MATCH_PASSWORD), or AgentWars.Host join --seat 2 [--port 47800] [--address <host name or address>] [--data <pack folder>] [--log-level info] (host and join read a password from the environment variable AGENT_WARS_MATCH_PASSWORD)";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--logs <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] [--ai-messages on] [--agreements limited] [--knocked-out-messages off] [--reveal-direct off] [--ai-only-battles none] [--beat-limit 30] [--battles off] [--turn-timer off] [--player-drops standing-orders] [--pause-on-disconnect any] [--knocked-out-see own] [--human-beat-limit 50] [--sight-cues on] [--full-detail off] (host also takes [--port 47800] [--listen this-computer] [--stand-in-model openai/gpt-4o] [--stand-in-effort default] [--stand-in-sort throughput] [--stand-in-doctrine random]), or AgentWars.Host local|host --load <match file> [--turns 10] [--data <pack folder>] [--matches <folder>] [--logs <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--consult events] [--ai-seats 2,3] [--human-seats 2] [--full-detail off] (a load cannot take --seats, --map, --seed, --ai-doctrines, --sight-cues or any message, agreement, battle or human option), or AgentWars.Host dedicated --settings <file.json> [--load <match file>] [--data <pack folder>] [--matches <folder>] [--logs <folder>] [--log-level info] (the file holds the port, the map, the seats and the options, and the keys and the password come from AGENT_WARS_OPENROUTER_KEY, AGENT_WARS_STAND_IN_KEY and AGENT_WARS_MATCH_PASSWORD), or AgentWars.Host join --seat 2 [--port 47800] [--address <host name or address>] [--data <pack folder>] [--log-level info] (host and join read a password from the environment variable AGENT_WARS_MATCH_PASSWORD)";
 
     /// <summary>The environment variable that holds the key of the model service.</summary>
     /// <remarks>
@@ -135,6 +135,15 @@ public sealed record RunnerOptions
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string? MatchesFolder { get; init; }
+
+    /// <summary>The folder that holds the host's log files.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a person or a test keep the log files somewhere other than the default folder.</para>
+    /// <para>When to use: In local, host and dedicated modes, which write a log file. A joiner writes none.</para>
+    /// <para>Expected outcome: The folder given, or null to use <c>AgentWars/logs</c> under the local application data folder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? LogsFolder { get; init; }
 
     /// <summary>The seat a joiner claims.</summary>
     /// <remarks>
@@ -332,6 +341,7 @@ public sealed record RunnerOptions
             MapId = values.TryGetValue("--map", out string? map) ? ParseMap(map) : MapCatalog.GlobalId,
             DataFolder = values.GetValueOrDefault("--data"),
             MatchesFolder = values.GetValueOrDefault("--matches"),
+            LogsFolder = values.GetValueOrDefault("--logs"),
         };
     }
 
@@ -348,8 +358,8 @@ public sealed record RunnerOptions
     {
         string[] allowed = mode switch
         {
-            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames],
-            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. StandInOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames, .. NetworkOptions.OptionNames],
+            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--logs", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--logs", "--port", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. StandInOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames, .. NetworkOptions.OptionNames],
             _ => ["--seat", "--port", "--data", "--log-level", .. NetworkOptions.OptionNames],
         };
         Dictionary<string, string> values = new(StringComparer.Ordinal);

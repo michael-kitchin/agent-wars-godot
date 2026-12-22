@@ -108,7 +108,7 @@ internal sealed class ModelWiring : IDisposable
         ModelOptions ai = options.Ai;
         Dictionary<SeatId, ModelSeat> led = [];
         Dictionary<SeatId, CommanderSetup> setups = [];
-        var board = new CommanderStatusBoard(null, TimeProvider.System);
+        var board = new CommanderStatusBoard(null, TimeProvider.System) { LogsFailures = true };
         DoctrineChoice[] doctrines = [.. seats.Seats.Select(_ => DoctrineChoice.Balanced)];
         if (!ai.UsesModel || options.AiKey is not { } key)
         {
@@ -158,7 +158,7 @@ internal sealed class ModelWiring : IDisposable
     public static async Task<ModelWiring> CreateLoadedAsync(IReadOnlyDictionary<SeatId, CommanderSetup> setups, ConsultMode mode, Uri? address, CancellationToken cancellationToken, ApiKey? standInKey = null)
     {
         ArgumentNullException.ThrowIfNull(setups);
-        var board = new CommanderStatusBoard(null, TimeProvider.System);
+        var board = new CommanderStatusBoard(null, TimeProvider.System) { LogsFailures = true };
         Dictionary<SeatId, ModelSeat> led = [];
         KeyValuePair<SeatId, CommanderSetup>[] able = [.. setups.Where(pair => pair.Value.CanPlan)];
         if (able.Length == 0)

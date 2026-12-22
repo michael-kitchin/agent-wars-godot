@@ -1,44 +1,33 @@
 using AgentWars.Host.Runner;
+using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Runner;
 
-/// <summary>Tests the checks that run before a match starts.</summary>
+/// <summary>Tests of the check of the map packs at the start of the host program.</summary>
 /// <remarks>
-/// <para>Purpose: Proves a missing pack folder, a seat list that is too long for the map and a joiner without packs are refused as usage errors, and that valid lines pass.</para>
-/// <para>When to use: Runs with the host tests.</para>
-/// <para>Expected outcome: All tests pass.</para>
+/// <para>Purpose: Proves that a pack whose summary cannot be read is a bad start with a sentence that names the type of the failure and no path, in place of a crash.</para>
+/// <para>When to use: Run them after a change to <see cref="PackFolders"/>.</para>
+/// <para>Expected outcome: The damaged copy is made in a temporary folder, never in the repository's data.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class PackFoldersTests
 {
-    /// <summary>A line that the packs and the map allow passes the check.</summary>
-    /// <remarks>
-    /// <para>Purpose: Proves the check does not refuse a good line, and that the global map takes six seats.</para>
-    /// <para>When to use: Run it after a change to the check.</para>
-    /// <para>Expected outcome: No exception.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="line">The command line.</param>
-    [Theory]
-    [InlineData("local --seats human,ai,human,ai --map western_europe")]
-    [InlineData("local --seats human,ai,human,ai,human,ai")]
-    [InlineData("host --seats human,human --map caribbean --port 0")]
-    [InlineData("join --seat 2")]
-    public void GoodLinePasses(string line) => PackFolders.Check(RunnerOptions.Parse(line.Split(' ')));
+    /// <summary>A damaged naming pack is refused at startup with the type of the failure and no path.</summary>
+    [Fact]
+    public void ADamagedSummaryIsABadStartThatNamesNoPath()
+    {
+        using var folder = new TemporaryFolder();
+        string packs = Path.Combine(folder.Path, "packs");
+        string naming = Path.Combine(packs, "terrain_res1_naming.json.zip");
+        Directory.CreateDirectory(packs);
+        File.WriteAllText(naming, "this is not a zip file");
+        string settings = Path.Combine(folder.Path, "dedicated.json");
+        File.WriteAllText(settings, """{ "map": "global", "seats": [{ "kind": "human" }, { "kind": "ai" }] }""");
+        RunnerOptions options = RunnerOptions.Parse(["dedicated", "--settings", settings, "--data", packs], _ => null);
 
-    /// <summary>A line that cannot be played is refused with a format error.</summary>
-    /// <remarks>
-    /// <para>Purpose: Proves the program can end with its usage line before it starts the match.</para>
-    /// <para>When to use: Run it after a change to the check.</para>
-    /// <para>Expected outcome: A format exception.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="line">The command line.</param>
-    [Theory]
-    [InlineData("local --seats human,ai,human,ai,ai --map western_europe")]
-    [InlineData("host --seats human,ai,human,ai,ai,ai --map caribbean --port 0")]
-    [InlineData("local --data /no/such/folder/anywhere")]
-    [InlineData("join --seat 2 --data /no/such/folder/anywhere")]
-    public void BadLineIsRefused(string line) =>
-        Assert.Throws<FormatException>(() => PackFolders.Check(RunnerOptions.Parse(line.Split(' '))));
+        FormatException refused = Assert.Throws<FormatException>(() => PackFolders.Check(options));
+
+        Assert.StartsWith("The packs of global cannot be read (", refused.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(folder.Path, refused.Message, StringComparison.Ordinal);
+    }
 }

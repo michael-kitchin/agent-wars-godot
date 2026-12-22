@@ -63,7 +63,7 @@ Automated tests cannot make these checks, so a person makes them on the exported
 >
 > **Your key.** A model key that you type is saved encrypted for your Windows account.
 >
-> **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no key or message, and shows your home folder as `~`.
+> **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no key or message, and shows your home folder as `~`. The host program's log is the newest `host-*.log` in `%LOCALAPPDATA%\AgentWars\logs`.
 >
 > **Saved matches.** The game saves every match. Continue on the title screen and Load game open one again, and the host of a match between computers opens it in a new lobby, where the other players join again.
 >

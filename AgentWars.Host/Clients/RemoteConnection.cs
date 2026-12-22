@@ -152,7 +152,11 @@ public sealed class RemoteConnection : IAsyncDisposable
         {
             transport = await ConnectionRetry.RunAsync(token => _options.Connect(_address, token), _options.FirstConnectTimeout, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is TimeoutException or SecureChannelException or IOException or SocketException)
+        catch (SecureChannelException)
+        {
+            return _states.End(RemoteEnd.Unreachable, RemoteTexts.NotSecure);
+        }
+        catch (Exception exception) when (exception is TimeoutException or IOException or SocketException)
         {
             return _states.End(RemoteEnd.Unreachable, RemoteTexts.Unreachable);
         }

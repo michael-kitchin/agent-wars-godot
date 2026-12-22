@@ -23,7 +23,7 @@ public sealed class GoodbyeReasonPinTests
     public void EveryGoodbyeReasonIsPinnedAndHasItsOwnSentence()
     {
         GoodbyeReason[] reasons = Enum.GetValues<GoodbyeReason>();
-        Assert.Equal(["HostLeft", "MatchOver", "Removed", "Replaced", "HostStopped", "NoSeat"], reasons.Select(reason => reason.ToString()));
+        Assert.Equal(["HostLeft", "MatchOver", "Removed", "Replaced", "HostStopped", "NoSeat", "HostFailed"], reasons.Select(reason => reason.ToString()));
         Assert.Equal(reasons.Length, reasons.Select(RemoteTexts.For).Distinct(StringComparer.Ordinal).Count());
     }
 }

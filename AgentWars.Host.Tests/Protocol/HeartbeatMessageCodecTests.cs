@@ -25,6 +25,16 @@ public sealed class HeartbeatMessageCodecTests
         }
     }
 
+    /// <summary>The goodbye for an error on the host is written as hostFailed.</summary>
+    [Fact]
+    public void AHostFailedGoodbyeIsWrittenByItsName()
+    {
+        byte[] line = MessageCodec.Encode<HostMessage>(new Goodbye(GoodbyeReason.HostFailed));
+
+        Assert.Contains("\"reason\":\"hostFailed\"", Encoding.UTF8.GetString(line), StringComparison.Ordinal);
+        Assert.Equal(new Goodbye(GoodbyeReason.HostFailed), MessageCodec.Decode<HostMessage>(line));
+    }
+
     /// <summary>The same kind name is a ping in both families and each family decodes its own.</summary>
     [Fact]
     public void APingAndAPongRoundTripInBothFamilies()

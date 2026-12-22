@@ -90,7 +90,7 @@ public static class MatchRunner
         var random = AgentWars.Host.Recording.FullDetail.SourcesFor(detail);
         var match = new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default, options.Diplomacy);
         match.Adopt(match.State with { Settings = match.State.Settings with { Battles = options.Battles, Humans = options.Humans, SightCues = options.SightCues } });
-        var commanders = new CommanderOptions { Calls = wiring?.Calls, Setups = wiring?.Setups, Board = wiring?.Board ?? new CommanderStatusBoard(null, TimeProvider.System) };
+        var commanders = new CommanderOptions { Calls = wiring?.Calls, Setups = wiring?.Setups, Board = wiring?.Board ?? new CommanderStatusBoard(null, TimeProvider.System) { LogsFailures = true } };
         return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats), Commanders = commanders, Detail = detail, StandIn = options.StandIn.SetupFor(options.StandInKey) }, CreateCommanderPool(), match, store);
     }
 

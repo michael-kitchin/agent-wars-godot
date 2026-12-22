@@ -77,7 +77,8 @@ internal static class PackFolders
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            throw new FormatException($"The packs of {options.MapId} cannot be read: {exception.Message}", exception);
+            // Only the type is named, because the message of a file exception can hold a path.
+            throw new FormatException($"The packs of {options.MapId} cannot be read ({exception.GetType().Name}).", exception);
         }
 
         if (options.Seats.Length > sides)
@@ -88,7 +89,23 @@ internal static class PackFolders
         if (options.Dedicated is { } dedicated)
         {
             // The homes that the file fixes must exist on the map, which only its summary can say.
-            dedicated.Settings.CheckAgainst(GameMapLoader.ReadSummary(folder, options.MapId));
+            dedicated.Settings.CheckAgainst(ReadSummary(folder, options.MapId));
+        }
+    }
+
+    /// <summary>Reads the summary of a map and turns a failure into a bad start.</summary>
+    /// <param name="folder">The pack folder.</param>
+    /// <param name="mapId">The map.</param>
+    /// <exception cref="FormatException">The summary cannot be read. The message names the type of the failure and no path.</exception>
+    private static MapSummary ReadSummary(string folder, string mapId)
+    {
+        try
+        {
+            return GameMapLoader.ReadSummary(folder, mapId);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            throw new FormatException($"The packs of {mapId} cannot be read ({exception.GetType().Name}).", exception);
         }
     }
 

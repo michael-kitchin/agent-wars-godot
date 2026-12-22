@@ -141,7 +141,8 @@ public static class RegionManifestReader
         }
         catch (FormatException exception)
         {
-            GameLog.Error(exception, "{0}: the schema version {1} could not be read", label, schema);
+            // One line with no stack, as for any damaged pack, because the program reports it in one sentence.
+            GameLog.Error("{0}: the schema version {1} could not be read ({2})", label, schema, exception.GetType().Name);
             throw new InvalidDataException($"{label}: schema_version {schema} is not a version.", exception);
         }
     }

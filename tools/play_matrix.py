@@ -53,7 +53,7 @@ HUMAN_ROWS: Final[tuple[tuple[str, range], ...]] = (
     ("global", range(2, 7)),
     ("southern_europe", range(2, 7)),
 )
-FINISHED_LINE: Final[re.Pattern[str]] = re.compile(r"^Match finished after (\d+) turns?\s*$", re.MULTILINE)
+FINISHED_LINE: Final[re.Pattern[str]] = re.compile(r"^(?:\d\d:\d\d:\d\d\.\d{3} )?Match finished after (\d+) turns?\s*$", re.MULTILINE)
 ERROR_LINE: Final[re.Pattern[str]] = re.compile(r"\b(error|exception|unhandled|fatal)\b", re.IGNORECASE)
 FORBIDDEN_RECORDS: Final[tuple[str, ...]] = ("consultation", "consultation_exchange")
 
@@ -149,14 +149,14 @@ def child_environment(parent: dict[str, str] | None = None) -> dict[str, str]:
     return environment
 
 
-def build_command(program: Path, row: Row, matches: Path) -> list[str]:
+def build_command(program: Path, row: Row, matches: Path, logs: Path | None = None) -> list[str]:
     """
     Why this exists:
         Make the host's command line of a row, and nothing else.
     When to use:
         Before each run.
     What to expect:
-        A ``local`` command with seats, map, turns, seed and the matches folder, and with no model, load or key option.
+        A ``local`` command with seats, map, turns, seed, the matches folder and, when given, the logs folder, and with no model, load or key option.
     """
     command = [
         "dotnet",
@@ -173,7 +173,8 @@ def build_command(program: Path, row: Row, matches: Path) -> list[str]:
     ]
     if row.battles:
         command += ["--ai-only-battles", "random"]
-    return command + ["--matches", str(matches)]
+    command += ["--matches", str(matches)]
+    return command if logs is None else command + ["--logs", str(logs)]
 
 
 def find_log_problems(row: Row, exit_code: int | None, log: str) -> list[str]:
@@ -268,7 +269,7 @@ def run_row(program: Path, row: Row, keep_root: Path) -> Outcome:
     started = _now()
     try:
         completed = subprocess.run(
-            build_command(program, row, folder / "matches"),
+            build_command(program, row, folder / "matches", folder / "logs"),
             env=child_environment(),
             capture_output=True,
             text=True,

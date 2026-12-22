@@ -86,6 +86,11 @@ class NoMoneyTests(unittest.TestCase):
             for forbidden in ("--ai-models", "--load", "--ai-efforts", "--ai-sorts", "--consult", MADE_UP_KEY):
                 self.assertNotIn(forbidden, command)
 
+    def test_the_command_gives_the_run_a_logs_folder_of_its_own(self) -> None:
+        """A run never writes its log file to the default folder."""
+        command = matrix.build_command(Path("host.dll"), matrix.ai_rows()[0], Path("matches"), Path("logs"))
+        self.assertEqual(["--logs", "logs"], command[-2:])
+
     def test_a_started_run_gets_no_key_and_no_model_argument(self) -> None:
         """The process that run_row starts, seen from outside, with a made-up key in the parent."""
         seen: dict[str, Any] = {}
@@ -111,6 +116,10 @@ class LogTests(unittest.TestCase):
     def test_a_clean_run_has_no_problems(self) -> None:
         """Exit 0 and the finish line with the turns asked for."""
         self.assertEqual([], matrix.find_log_problems(self.ROW, 0, "Listening\nMatch finished after 20 turns\n"))
+
+    def test_a_stamped_finish_line_counts(self) -> None:
+        """The host's log puts the time of day in front of each line."""
+        self.assertEqual([], matrix.find_log_problems(self.ROW, 0, "09:05:03.007 Listening\n09:05:03.912 Match finished after 20 turns\n"))
 
     def test_each_failure_is_reported(self) -> None:
         """A bad exit code, a wrong turn count, a missing line and an error line."""
