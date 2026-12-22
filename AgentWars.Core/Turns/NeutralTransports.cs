@@ -115,8 +115,7 @@ internal static class NeutralTransports
     {
         var routes = new OrderRoutes(map, state, Owner.Neutral);
         int moves = Math.Max(1, OneTurnMoves.RangeOf(UnitType.Naval));
-        // The distance comes from HexLines, which has no answer for a pair near a pentagon. The reference skips such a landing, and so does this. HexRange would measure it.
-        NeutralLanding? choice = ChooseLanding(landings, cell => HexLines.Distance(ship.Cell, cell), moves, landing => routes.Plan(ship, landing.Cell, !landing.IsOccupied).Route is { Turns: > 0 } route ? route.Turns : null);
+        NeutralLanding? choice = ChooseLanding(landings, cell => HexRange.Distance(ship.Cell, cell), moves, landing => routes.Plan(ship, landing.Cell, !landing.IsOccupied).Route is { Turns: > 0 } route ? route.Turns : null);
         if (choice is not { } landing)
         {
             return Delete(state, ship);

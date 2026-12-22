@@ -6,6 +6,7 @@ using AgentWars.Core.Losses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles;
@@ -86,9 +87,9 @@ public sealed class BattlePanelModelTests(MapFixture maps)
         Assert.DoesNotContain("-i", string.Concat(model.Rows.Select(row => row.Text)), StringComparison.Ordinal);
     }
 
-    /// <summary>A ship's stack offers loading, never landing, and the unit it carries is named without a stand-in ID.</summary>
+    /// <summary>A ship's stack offers loading, and the unit it carries is named without a stand-in ID.</summary>
     [Fact]
-    public void AShipOffersLoadingAndNoLanding()
+    public void AShipOffersLoading()
     {
         GameMap map = maps.Map("western_europe");
         MatchState state = PlanningBattles.Start(map, false, true);
@@ -104,6 +105,30 @@ public sealed class BattlePanelModelTests(MapFixture maps)
         Assert.All(row.Slots, slot => Assert.False(slot.DebarkEnabled));
         Assert.Contains(TacticalLossIds.Encode(land.Id), row.Slots[0].Options);
         Assert.Null(TransportTabModel.ForBattle(planning, planning.Own.First(unit => unit.Type == UnitType.Armor).Cell));
+    }
+
+    /// <summary>A loaded ship offers its landing button where the battle's hex allows unloading, and not where it does not, and the press passes the client's own check only where it shows.</summary>
+    [Fact]
+    public void ALoadedShipOffersLandingOnlyWhereItsHexAllowsIt()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, true);
+        SubUnit ship = state.Battle!.SubUnits.First(unit => unit.Type == UnitType.Naval && unit.Owner == Owner.Of(PlanningBattles.One));
+        SubUnit land = state.Battle.SubUnits.First(unit => unit.Type == UnitType.Infantry && unit.Owner == ship.Owner);
+        Battle loaded = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Select(unit => unit.Id == land.Id ? unit with { Cell = ship.Cell, EmbarkedOn = ship.Id } : unit)] };
+        BattlePlanning atPort = PlanningBattles.Rebuild(map, state with { Battle = loaded });
+        HexCell hex = loaded.Hex;
+        GameMap inland = map with { Hexes = map.Hexes.SetItem(hex, map.Hexes[hex] with { Terrain = TerrainKind.Plains }) };
+        MatchState bare = state with { Battle = loaded, Infrastructure = state.Infrastructure.SetItem(hex, default) };
+
+        TransportRow port = Assert.Single(TransportTabModel.ForBattle(atPort, ship.Cell)!.Rows);
+        TransportRow dry = Assert.Single(TransportTabModel.ForBattle(PlanningBattles.Rebuild(inland, bare), ship.Cell)!.Rows);
+
+        Assert.True(TransportHexes.CanUnload(map, atPort.Context.State, atPort.Player, hex));
+        Assert.True(port.Slots[0].DebarkEnabled);
+        Assert.False(dry.Slots[0].DebarkEnabled);
+        Assert.Null(BattleCargo.Check(atPort, ship.Cell, ship.Id, 1, null).Refusal);
+        Assert.Equal(SlotEdits.DebarkNotAvailable, BattleCargo.Check(PlanningBattles.Rebuild(inland, bare), ship.Cell, ship.Id, 1, null).Refusal);
     }
 
     /// <summary>A party that pressed Ready waits with no wait text, and an observer shows the commanders' wait.</summary>

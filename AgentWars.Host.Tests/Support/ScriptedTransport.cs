@@ -27,6 +27,9 @@ internal sealed class ScriptedTransport<TOutgoing, TIncoming>(bool isRemote = tr
     /// </remarks>
     private readonly Channel<TIncoming> _incoming = Channel.CreateUnbounded<TIncoming>();
 
+    /// <summary>Backs <see cref="WaitingSends"/>.</summary>
+    private int _waitingSends;
+
     /// <summary>Everything that this end sent.</summary>
     /// <remarks>
     /// <para>Purpose: The test reads what went out.</para>
@@ -98,16 +101,39 @@ internal sealed class ScriptedTransport<TOutgoing, TIncoming>(bool isRemote = tr
     /// <remarks>
     /// <para>Purpose: Records what was sent.</para>
     /// <para>When to use: By the end under test.</para>
-    /// <para>Expected outcome: Completes at once.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: Completes at once, or once <see cref="HeldSends"/> completes. A cancelled send records nothing.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when the token is cancelled while the send is held.</para>
     /// </remarks>
     /// <param name="message">The message.</param>
-    /// <param name="cancellationToken">Ignored.</param>
-    public Task SendAsync(TOutgoing message, CancellationToken cancellationToken)
+    /// <param name="cancellationToken">Cancels a held send.</param>
+    public async Task SendAsync(TOutgoing message, CancellationToken cancellationToken)
     {
+        if (HeldSends is { } held)
+        {
+            Interlocked.Increment(ref _waitingSends);
+            await held.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         Sent.Enqueue(message);
-        return Task.CompletedTask;
     }
+
+    /// <summary>A task that every send waits for, as a slow network would make it, or null to send at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test hold the writer of a connection in the middle of a send.</para>
+    /// <para>When to use: Set before the send to hold, and complete it to let the sends go on.</para>
+    /// <para>Expected outcome: Sends wait for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task? HeldSends { get; set; }
+
+    /// <summary>The number of sends that began to wait for <see cref="HeldSends"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test wait until the writer is held.</para>
+    /// <para>When to use: After setting <see cref="HeldSends"/>.</para>
+    /// <para>Expected outcome: Zero until a held send begins.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int WaitingSends => Volatile.Read(ref _waitingSends);
 
     /// <summary>Waits for a fed message, or the end of the input.</summary>
     /// <remarks>

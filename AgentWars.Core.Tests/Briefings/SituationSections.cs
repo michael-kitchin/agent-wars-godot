@@ -96,8 +96,8 @@ public static class SituationSections
         foreach (Situation situation in Each())
         {
             compared++;
-            string wanted = situation.Wanted(heading);
             string got = write(situation).Trim();
+            string wanted = ElectronPrompt.Section(situation.Where, situation.Wanted(heading), got);
             present += wanted.Length > 0 ? 1 : 0;
             if (string.Equals(wanted, got, StringComparison.Ordinal))
             {

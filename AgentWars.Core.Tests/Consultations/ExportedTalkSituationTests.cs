@@ -57,7 +57,7 @@ public sealed class ExportedTalkSituationTests
 
                 for (int position = 1; position < messages; position++)
                 {
-                    string wanted = ExportedTalk.Text(step.Json.GetProperty("prompt")[position][1]);
+                    string wanted = ElectronPrompt.Message(where, position, ExportedTalk.Text(step.Json.GetProperty("prompt")[position][1]), mine[position]);
                     if (!string.Equals(wanted, mine[position], StringComparison.Ordinal))
                     {
                         differences.Add($"{where} message {position}: {FirstDifference(wanted, mine[position])}");

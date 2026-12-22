@@ -29,7 +29,7 @@ internal static class HexTooltipTerrain
     /// <remarks>
     /// <para>Purpose: Names the airports and seaports of an explored hex, with their counts.</para>
     /// <para>When to use: For a hex of the strategic map.</para>
-    /// <para>Expected outcome: A line such as Features: Airports (2), Seaports (1), or null. The reference's separate sea-access wording never shows on the strategic map, because the count summary takes its place.</para>
+    /// <para>Expected outcome: A line such as Features: Airports (2), Seaports (1), or null. A land hex whose seaport has no sea next to it reads Seaports (no sea access) in place of the count, as the reference's own document says. The reference's code never showed it on the strategic map, because its count summary took the place (fixed, the user's decision).</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="context">The tooltip's context.</param>
@@ -50,7 +50,9 @@ internal static class HexTooltipTerrain
 
         if (infrastructure.Seaports > 0)
         {
-            parts.Add(string.Create(CultureInfo.InvariantCulture, $"Seaports ({infrastructure.Seaports:N0})"));
+            // Boarding and unloading ask the same question: a land seaport needs the sea next to it, a coastal or water hex never does.
+            bool noSea = context.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain is not (TerrainKind.Coastal or TerrainKind.Water) && !hex.HasSeaAccess;
+            parts.Add(noSea ? "Seaports (no sea access)" : string.Create(CultureInfo.InvariantCulture, $"Seaports ({infrastructure.Seaports:N0})"));
         }
 
         return parts.Count == 0 ? null : HexTooltipLine.Labeled("Features", string.Join(", ", parts));

@@ -30,6 +30,7 @@ public sealed class ExportedAiOnlyBeatTests
     {
         int compared = 0;
         List<string> differences = [];
+        List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
@@ -51,8 +52,8 @@ public sealed class ExportedAiOnlyBeatTests
             JsonElement orders = answer.GetProperty("orders");
             List<(SeatId Seat, BeatOrders Orders)> plans =
             [
-                (battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty("lead"))),
-                (battle.Parties.Opposing.Seat ?? throw new InvalidDataException("No opposing seat"), ExportedBeatOrders.Read(orders.GetProperty("opposing"))),
+                (battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "lead", changes)),
+                (battle.Parties.Opposing.Seat ?? throw new InvalidDataException("No opposing seat"), ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "opposing", changes)),
             ];
             var random = new RememberingRandomSources(new SeededRandomSources());
             BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, random);
@@ -131,6 +132,7 @@ public sealed class ExportedAiOnlyBeatTests
         }
 
         Assert.Equal(27, compared);
+        Assert.Equal(ExportedBeatOrders.DropsLostByElectron.AsEnumerable(), changes.Order(StringComparer.Ordinal));
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} beats differ. First: {string.Join(" | ", differences.Take(8))}");
     }
 }

@@ -47,6 +47,7 @@ When the match is over, the host serves no more requests. The computer that host
 - **The result screen** (the new-game panel in its result state) shows on the last step only, and replay opens on that step with the screen as the player left it. An earlier step hides the screen without closing it, so that the map shows, and the last step shows it again. In a match between computers, the strip with New match under the result hides with it. Leaving shows it as it was. The panel of the replay takes the pointer on every step.
 - **Save game…** stays enabled on every step. Save game…, Load game… and New game… leave replay first and then run, as in the reference.
 - **A guest** of a match between computers has no file, so Playback… is disabled with "The replay of a finished match is available on the computer that hosted it."
+- **The last step** is the frame that the end of the match wrote, so its top bar and result name the last turn played while the panel counts positions, as for a recording (The User's Decisions).
 
 ## Information Displayed
 
@@ -138,6 +139,7 @@ Over a running match, every seat replays as it saw the match, with its own fog, 
 
 ### The User's Decisions
 
+- **The last position of a finished recording names the last turn played in the result and the top bar, and the panel keeps counting positions.** Electron stores the turn number the same way as the host: moved on after the last resolution, and not when the player ended the match. So a recording of a 20-turn match reads "Turn 20 · {date}" in its result and top bar on its last step, and the replay panel reads "Replay · Turn 21 of 21", because it counts the positions in the file. The reference names the turn after in the result and the top bar. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
 - **A screen of its own.** The reference's replay lies over a loaded match, is turned on with P or in the game menu, and goes back to that match. The port does not load Electron matches, so a recording opens from the new-game screen, and P, Escape and the Close recording button leave to it at once, also while a turn loads.
 - **Every side, always.** The reference shows an unfinished match with a human seat only as that person saw it. The port shows every side, and View as is locked to "All sides, no fog".
 - **No battles beat by beat, no turn reports and no messages.** Recorded battles need a later milestone, and the others come with their own screens. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a turn. The map follows the thumb."

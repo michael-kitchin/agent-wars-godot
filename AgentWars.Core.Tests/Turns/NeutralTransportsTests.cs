@@ -68,7 +68,29 @@ public sealed class NeutralTransportsTests
         }
 
         Assert.Equal(15, cases);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
+        // The reference cannot measure these two ships' landings near a pentagon and deletes the ships, and the port sails them.
+        NamedDifferences.Check(
+            differences,
+            new NamedDifference("a Neutral ship measures the distance to every landing, also near a pentagon", "case 1: units False, cargo False, standing False (a1-n15 march 810cfffffffffff 1 1 against )"),
+            new NamedDifference("a Neutral ship measures the distance to every landing, also near a pentagon", "case 10: units False, cargo False, standing False (a1-n13 march 81bb3ffffffffff 1 1 against )"));
+    }
+
+    /// <summary>A loaded ship whose only landing H3 can't measure with a line sails to it and is not deleted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the corrected rule on the hexes of exported case 1, where the reference deleted the ship and its cargo.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The ship a1-n15 is still there and has a march to 810cfffffffffff.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AShipWhoseLandingHasNoLineDistanceSailsToIt()
+    {
+        GoldenCase entry = ExportedSealift.Neutral()[0];
+        (GameMap map, MatchState start) = CombatStates.Start(entry.Args[0], entry.Args[1].GetUInt32());
+        MatchState prepared = NeutralTransports.Prepare(map, CombatStates.With(map, start, entry.Answer.GetProperty("before")));
+
+        Assert.Contains(prepared.Units, unit => unit.Id.ToString() == "a1-n15");
+        Assert.Contains(Standing(prepared), row => row == "a1-n15 march 810cfffffffffff 1 1");
     }
 
     /// <summary>Finds a coastal hex with water beside it, and a land hex that is no landing.</summary>

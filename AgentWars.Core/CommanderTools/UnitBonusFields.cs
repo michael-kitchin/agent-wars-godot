@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -47,7 +48,7 @@ internal static class UnitBonusFields
 
     /// <summary>Gives the origin bonus a unit would have on a hex, as the tools see it.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's snapshot names each hex by its majority area, which is the country on the global map and an area ID on a region. Combat itself compares the country, so this is not the combat rule.</para>
+    /// <para>Purpose: The origin bonus a unit would get in the hex, by the same rule as combat, so the estimate and the fight agree.</para>
     /// <para>When to use: By the assessment and estimate tools.</para>
     /// <para>Expected outcome: 0 when the bonus is off or the places differ, otherwise 2 for low and 4 for high.</para>
     /// <para>Exceptions: None.</para>
@@ -61,12 +62,7 @@ internal static class UnitBonusFields
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(bonuses);
         ArgumentNullException.ThrowIfNull(unit);
-        if (bonuses.Origin == BonusLevel.Off || unit.Origin.AreaId is not { } area)
-        {
-            return 0;
-        }
-
-        return map.MajorityAreas.TryGetValue(cell, out string? place) && string.Equals(area, place, StringComparison.Ordinal) ? (bonuses.Origin == BonusLevel.High ? 4 : 2) : 0;
+        return HitNumbers.OriginBonus(map, bonuses, unit, cell);
     }
 
     /// <summary>Adds the tech level of a unit.</summary>

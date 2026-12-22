@@ -106,6 +106,35 @@ public sealed class BattleMatchPromptTests
     }
 
     // Known Mismatches in doc/parity-gate.md: the campaign options table lists the city cells of a hex the seat has not explored as the map printed them, by the damage-under-fog rule the user accepted (doc/combat-rules-v4.md), while the reference reads the true count. Each entry is one table row of one prompt.
+    private const string KnownWithMoreRows = "battle-match/campaign turn 4 opponent";
+
+    /// <summary>Gives the line numbers of the rows of the Operation Options table.</summary>
+    /// <remarks>
+    /// <para>Purpose: In the consultations whose option rows differ on purpose, the rows are the only lines that may differ besides the known ones.</para>
+    /// <para>When to use: By the strategic prompt comparison, on the port's message.</para>
+    /// <para>Expected outcome: The one-based line numbers as text, empty when the message has no such table.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="message">The port's third message.</param>
+    private static HashSet<string> OptionRowLines(string message)
+    {
+        string[] lines = message.Split('\n');
+        int heading = Array.IndexOf(lines, OptionRowDifferences.Heading);
+        if (heading < 0)
+        {
+            return [];
+        }
+
+        int first = Array.FindIndex(lines, heading + 1, line => line.StartsWith('|'));
+        HashSet<string> rows = [];
+        for (int line = first + 2; first >= 0 && line < lines.Length && lines[line].StartsWith('|'); line++)
+        {
+            rows.Add((line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        return rows;
+    }
+
     private static readonly HashSet<string> KnownLines =
     [
         "battle-match/campaign turn 3 opponent message 2 line 96",
@@ -155,12 +184,24 @@ public sealed class BattleMatchPromptTests
         List<string> found = [];
         for (int position = 0; position < messages; position++)
         {
-            string wanted = ExportedBattleMatch.Text(step.Json.GetProperty("prompt")[position][1]);
+            string wanted = ElectronPrompt.Message(where, position, ExportedBattleMatch.Text(step.Json.GetProperty("prompt")[position][1]));
             List<string> lines = DifferingLines(wanted, mine[position]);
             foreach (string line in lines.Where(line => KnownLines.Contains($"{where} message {position} line {line}")).ToList())
             {
                 skipped.Add(line);
                 lines.Remove(line);
+            }
+
+            if (position == 2 && (OptionRowDifferences.Applies(where) || where == KnownWithMoreRows))
+            {
+                HashSet<string> rowLines = OptionRowLines(mine[position]);
+                int before = lines.Count;
+                lines.RemoveAll(rowLines.Contains);
+                int removed = before - lines.Count;
+                if (removed != (where == KnownWithMoreRows ? 2 : removed) || removed == 0)
+                {
+                    lines.Add($"{where}: {removed} Operation Options rows differ, where at least one (two for the known case) must");
+                }
             }
 
             if (lines.Count > 0)

@@ -387,38 +387,12 @@ public sealed class PlaybackScript
             Combat(cell, phase.MeleeCombatStart, phase.TotalMs);
         }
 
-        AddEarlyMarks(marks, playback, phase);
-
         foreach (PlaybackLoss loss in playback.Losses)
         {
             marks.Add(new TimedMark(new PlaybackMark(loss.Cell, PlaybackMarkKind.Loss), CasualtyStart(loss.Stage, phase), phase.LossEnd(loss.Stage)));
         }
 
         return [.. marks];
-    }
-
-    /// <summary>Adds the marks that the reference draws early when no ranged fire happened.</summary>
-    /// <remarks>
-    /// <para>Purpose: Copies <c>rangedCombatHexes ?? combatHexes</c> and its casualty twin, a bug of the reference. Without ranged fire the ranged combat stage marks the hexes of the melee dice, and without a ranged loss the ranged casualty stage marks the hexes of the air and melee losses. Each lasts only its own stage.</para>
-    /// <para>When to use: By <see cref="MarksOf"/>.</para>
-    /// <para>Expected outcome: Marks added to the list. Nothing is added when ranged fire or a ranged loss exists.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="marks">The list to add to.</param>
-    /// <param name="playback">The playback.</param>
-    /// <param name="phase">The timing.</param>
-    private static void AddEarlyMarks(List<TimedMark> marks, TurnPlayback playback, PlaybackPhase phase)
-    {
-        if (playback.Shots.IsDefaultOrEmpty && playback.RangedDice.IsDefaultOrEmpty)
-        {
-            marks.AddRange(playback.MeleeDice.Select(die => new TimedMark(new PlaybackMark(die.Cell, PlaybackMarkKind.Combat), phase.RangedCombatStart, phase.RangedCasualtyStart)));
-        }
-
-        if (!playback.Losses.Any(loss => loss.Stage == PlaybackStage.Ranged))
-        {
-            marks.AddRange(playback.Losses.Where(loss => loss.Stage is PlaybackStage.Air or PlaybackStage.Melee)
-                .Select(loss => new TimedMark(new PlaybackMark(loss.Cell, PlaybackMarkKind.Loss), phase.RangedCasualtyStart, phase.MovementStart)));
-        }
     }
 
     /// <summary>Gives when the casualty time of a stage starts.</summary>

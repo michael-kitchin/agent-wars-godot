@@ -85,22 +85,6 @@ public sealed record CommanderView(GameMap Map, SeatPerspective Perspective, Map
         return new CommanderView(map, perspective, MapCodes.For(map), contacts, stale);
     }
 
-    /// <summary>Makes the view the engine uses between turns.</summary>
-    /// <remarks>
-    /// <para>Purpose: Gives the view of a seat with every unit of the match in it. The reference's operation flow reads all units when it steps the operations of a seat, where a consultation reads only the units the seat sees, and the campaign plan follows that difference.</para>
-    /// <para>When to use: When the turn flow advances the operations of a seat.</para>
-    /// <para>Expected outcome: The seat's view with the units of the whole match.</para>
-    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the map or the state is null.</para>
-    /// </remarks>
-    /// <param name="map">The loaded map.</param>
-    /// <param name="state">The match state.</param>
-    /// <param name="seat">The seat.</param>
-    public static CommanderView ForEngine(GameMap map, MatchState state, SeatId seat)
-    {
-        CommanderView view = For(map, state, seat);
-        return view with { Perspective = view.Perspective with { Units = state.Units } };
-    }
-
     /// <summary>Tells who controls a hex, when the seat knows.</summary>
     /// <remarks>
     /// <para>Purpose: A seat knows the controller of the hexes it has explored or controls, and of every hex of a home region.</para>

@@ -26,6 +26,15 @@ namespace AgentWars.Core.Tests.Turns;
 /// </remarks>
 public sealed class ExportedAiTurnTests
 {
+    /// <summary>The cause that the listed operation differences name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Operations are planned with the enemy units in sight, so the engine starts another operation than Electron's, which counted every unit.</para>
+    /// <para>When to use: In the list of differences that this test checks.</para>
+    /// <para>Expected outcome: The constant text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string OperationsInSight = "the engine plans operations with the enemy units it sees, so it starts another operation than the reference";
+
     /// <summary>Plays all 50 exported turns.</summary>
     /// <remarks>
     /// <para>Purpose: Compares units, control, rubble, fortifications, infrastructure, queues, progress, credits, hire orders, knockouts and the turn number, and every draw with its purpose.</para>
@@ -63,7 +72,19 @@ public sealed class ExportedAiTurnTests
         }
 
         Assert.Equal(50, turns);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(8)));
+        NamedDifferences.Check(StoredOperationDifferences.Reduce(differences),
+            new NamedDifference(OperationsInSight, "europe turn 1 operation_events seat2: port 2, reference none"),
+            new NamedDifference(OperationsInSight, "europe turn 1 operation_offers seat2: port {\"announcedTurn\":2,\"clearOfferTurn\":2}, reference none"),
+            new NamedDifference(OperationsInSight, "europe turn 8 operations [opponent-op9].objectiveH3: port \"831f85fffffffff\", reference \"831f83fffffffff\""),
+            new NamedDifference(OperationsInSight, "world turn 3 operations [opponent2-op4].objectiveH3: port \"811fbffffffffff\", reference \"8128fffffffffff\""),
+            new NamedDifference(OperationsInSight, "world turn 4 operation_events seat1: port 5, reference none"),
+            new NamedDifference(OperationsInSight, "world turn 4 operation_offers seat1: port {\"announcedTurn\":5,\"clearOfferTurn\":5}, reference none"),
+            new NamedDifference(OperationsInSight, "world turn 5 operation_offers seat2: port {\"announcedTurn\":5,\"clearOfferTurn\":6}, reference none"),
+            new NamedDifference(OperationsInSight, "world turn 5 operations [opponent2-op6].objectiveH3: port \"811fbffffffffff\", reference \"81283ffffffffff\""),
+            new NamedDifference(OperationsInSight, "world turn 8 operations [opponent2-op9].objectiveH3: port \"811fbffffffffff\", reference \"81197ffffffffff\""),
+            new NamedDifference(OperationsInSight, "world turn 9 operations [opponent2-op10].objectiveH3: port \"811fbffffffffff\", reference \"811e3ffffffffff\""),
+            new NamedDifference(OperationsInSight, "world turn 10 operations [opponent-op9].landingH3: port \"81303ffffffffff\", reference \"8130bffffffffff\""),
+            new NamedDifference(OperationsInSight, "world turn 10 standing_orders [a1-n1]: port a1-n1|opponent|march|en_route|8144fffffffffff|11|81303ffffffffff|-|-|True|True|, reference a1-n1|opponent|march|en_route|8144fffffffffff|11|8130bffffffffff|-|-|True|True|"));
         Assert.True(rows > 0, "No playback showed a seat what another owner did.");
     }
 
@@ -182,7 +203,7 @@ public sealed class ExportedAiTurnTests
         }
 
         List<SeatHireOrder> hires = HiresInOrder(merged, names, step.Before);
-        TurnResult result = StrategicTurn.ResolveMerged(merged, map, sets, new HashSet<HexCell>(), random, new TurnExtras(hires, ImmutableHashSet<SeatId>.Empty));
+        TurnResult result = StrategicTurn.ResolveMerged(merged, ElectronOriginMaps.For(map), sets, new HashSet<HexCell>(), random, new TurnExtras(hires, ImmutableHashSet<SeatId>.Empty));
         List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, AiComparison.TurnTables);
         differences.AddRange(DrawDifferences(label, random, step.Json.GetProperty("draws")));
         return (differences, result, state);
@@ -258,7 +279,7 @@ public sealed class ExportedAiTurnTests
         if (step.Json.TryGetProperty("fought", out JsonElement fought))
         {
             // A turn that offers a battle pauses before its melee, and the hex that is fought is left out of it, as the reference's intercept does.
-            PausedTurn paused = StrategicTurn.ResolveToMelee(state, map, orders, random, led);
+            PausedTurn paused = StrategicTurn.ResolveToMelee(state, ElectronOriginMaps.For(map), orders, random, led);
             offerDifferences = BattleMatch.BattleMatchOffers.Differences(label, map, paused, state, names, step.Json.GetProperty("offer"), random);
             HashSet<HexCell> fightHexes = fought.ValueKind == JsonValueKind.String ? [HexCell.Parse(fought.GetString() ?? string.Empty)] : [];
             offerDifferences.AddRange(fightHexes.Where(hex => paused.Candidates.All(candidate => candidate.Cell != hex)).Select(hex => $"{label}: the fought hex {hex} is not a melee candidate."));
@@ -266,7 +287,7 @@ public sealed class ExportedAiTurnTests
         }
         else
         {
-            result = StrategicTurn.Resolve(state, map, orders, random, led);
+            result = StrategicTurn.Resolve(state, ElectronOriginMaps.For(map), orders, random, led);
         }
 
         List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, talk ? [.. AiComparison.LedTurnTables, .. AiDiplomacyStates.Tables] : AiComparison.LedTurnTables);

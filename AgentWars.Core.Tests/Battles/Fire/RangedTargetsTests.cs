@@ -91,6 +91,35 @@ public sealed class RangedTargetsTests
         return (context, armor, ring[1]);
     }
 
+    /// <summary>Gives a unit that the draft sends on a drop or a ferry no automatic strike, and a free air unit still gets one.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's sweep did not look at drops or ferries, so its strike took the unit and the cleaning then lost the drop or the ferry. The port leaves such a unit alone.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Only the third air unit is swept to a strike, and a draft that itself orders a strike for the unit is left with it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AUnitWithADropOrAFerryInTheDraftGetsNoStrikeButAFreeAirUnitDoes()
+    {
+        var world = BattleWorld.Start();
+        HexCell origin = world.Center;
+        HexCell[] ring = [.. FireFixtures.Ring(world, origin, 1)];
+        BattleContext context = Plain(world, [],
+            BattleWorld.Sub(world.Ai, UnitType.Air, 1, origin), BattleWorld.Sub(world.Ai, UnitType.Air, 2, origin), BattleWorld.Sub(world.Ai, UnitType.Air, 3, origin), BattleWorld.Sub(world.Human, UnitType.Infantry, 1, ring[0]));
+        SubUnitId dropper = BattleWorld.Id(UnitType.Air, 1);
+        SubUnitId ferrier = BattleWorld.Id(UnitType.Air, 2);
+        SubUnitId free = BattleWorld.Id(UnitType.Air, 3);
+        var draft = BeatOrders.None with { Drops = [new BeatDrop(dropper, ring[1])], Ferries = [new BeatFerry(ferrier, ring[2])] };
+
+        BeatOrders? swept = RangedTargets.WithTempo(context, draft, new HashSet<UnitId>(), world.Ai, new HashSet<SeatId>());
+
+        Assert.Equal([free], swept!.Strikes.Select(strike => strike.Unit));
+        Assert.Equal(draft.Drops, swept.Drops);
+        Assert.Equal(draft.Ferries, swept.Ferries);
+        BeatOrders striking = draft with { Strikes = [new BeatStrike(ferrier, ring[0], AgentWars.Core.Orders.StrikeTarget.Units)] };
+        Assert.Contains(ferrier, RangedTargets.WithTempo(context, striking, new HashSet<UnitId>(), world.Ai, new HashSet<SeatId>())!.Strikes.Select(strike => strike.Unit));
+    }
+
     /// <summary>Sweeps ranged fire and air strikes.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's third case: armor gets a ranged attack, air a strike at units, and the three exclusions keep a sub-unit silent. A model's own row survives the backfill, and no draft at all still produces the legal shots.</para>

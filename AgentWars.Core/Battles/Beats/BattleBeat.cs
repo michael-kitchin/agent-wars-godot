@@ -33,21 +33,21 @@ public static class BattleBeat
     /// <param name="opposing">The opposing party's orders. A Neutral opposing party holds and gives none.</param>
     /// <param name="random">The random sources of the match.</param>
     public static BeatResult Resolve(BattleContext start, BeatOrders lead, BeatOrders opposing, IRandomSources random) =>
-        Run(start, lead, opposing, random, (null, null)).Result ?? throw new InvalidOperationException("A beat with no check cannot fail.");
+        Run(start, lead, opposing, random, null);
 
-    /// <summary>Resolves a beat, and may refuse it once the marches are done.</summary>
+    /// <summary>Resolves a beat, and may drop the lead's boardings once the marches are done.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference checks the lead's boardings against the sub-units after both marches, and refuses the whole beat when one fails.</para>
+    /// <para>Purpose: The reference checks the lead's boardings against the sub-units after both marches, and refuses the whole beat when one fails. A refusal that the beat's own dice decide would tell the player part of the dice, so the port plays the beat and drops the boarding instead.</para>
     /// <para>When to use: By the seat-list entry of the beat.</para>
-    /// <para>Expected outcome: A result, or the check's refusal, no result and the match after the air and ranged phase. The reference has already written that phase's losses, rubble and damage when it refuses, and keeps them while the battle stays as it was (Reference Bugs Kept Until the End of the Port, in the combat rules).</para>
+    /// <para>Expected outcome: The result. A beat never fails here.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="start">The match and battle before the beat.</param>
     /// <param name="lead">The lead party's orders.</param>
     /// <param name="opposing">The opposing party's orders.</param>
     /// <param name="random">The random sources of the match.</param>
-    /// <param name="hooks">A check of the battle after both marches that returns a refusal or null, and a filter that keeps the lead party's legal boardings after both marches. Either may be null.</param>
-    internal static (BeatResult? Result, string? Failure, MatchState? Left) Run(BattleContext start, BeatOrders lead, BeatOrders opposing, IRandomSources random, (Func<BattleContext, string?>? CheckMoved, Func<BattleContext, IReadOnlyList<BeatEmbark>, IReadOnlyList<BeatEmbark>>? LegalLeadEmbarks) hooks)
+    /// <param name="legalLeadEmbarks">A filter that keeps the lead party's legal boardings after both marches, or null to keep them all.</param>
+    internal static BeatResult Run(BattleContext start, BeatOrders lead, BeatOrders opposing, IRandomSources random, Func<BattleContext, IReadOnlyList<BeatEmbark>, IReadOnlyList<BeatEmbark>>? legalLeadEmbarks)
     {
         ArgumentNullException.ThrowIfNull(start);
         ArgumentNullException.ThrowIfNull(lead);
@@ -66,12 +66,7 @@ public static class BattleBeat
         Battle leadMoved = headOn.First.IsEmpty ? fired.Battle : BattleProjection.AfterMarches(afterFire, cache, leadSide, headOn.First);
         Battle bothMoved = headOn.Second.IsEmpty ? leadMoved : BattleProjection.AfterMarches(BattleContext.Of(start.Map, fired.State, leadMoved), cache, party, headOn.Second);
         BattleContext movedContext = BattleContext.Of(start.Map, fired.State, bothMoved);
-        if (hooks.CheckMoved?.Invoke(movedContext) is { } refusal)
-        {
-            return (null, refusal, fired.State);
-        }
-
-        Battle leadBoarded = BoardingPhase.Apply(bothMoved, hooks.LegalLeadEmbarks?.Invoke(movedContext, lead.Embarks) ?? lead.Embarks, leadSide);
+        Battle leadBoarded = BoardingPhase.Apply(bothMoved, legalLeadEmbarks?.Invoke(movedContext, lead.Embarks) ?? lead.Embarks, leadSide);
         HashSet<SubUnitId> striking = [.. merged.Strikes.Select(order => order.Unit)];
         FerryResult leadFerry = FerryPhase.Apply(BattleContext.Of(start.Map, fired.State, leadBoarded), [.. BattleAirDrops.WithoutFerryForDroppedUnits(lead.Ferries, lead.Drops, striking)], leadSide);
         FerryResult opposingFerry = FerryPhase.Apply(BattleContext.Of(start.Map, leadFerry.State, leadFerry.Battle), holds ? [] : [.. BattleAirDrops.WithoutFerryForDroppedUnits(opposing.Ferries, opposing.Drops, striking)], party);
@@ -80,7 +75,7 @@ public static class BattleBeat
         Battle advanced = BattleRefresh.Fortifications(start.Map, melee.State, melee.Battle with { Beat = start.Battle.Beat + 1, DestroyedParents = start.Battle.DestroyedParents });
         IReadOnlyList<DestroyedBattleParent> destroyed = BattleDestroyed.Describe([.. fired.DestroyedParents, .. leadFerry.Destroyed, .. opposingFerry.Destroyed, .. melee.DestroyedParents], start.State.Units);
         (MatchState noted, advanced) = BattleDestroyed.Record(melee.State, advanced, destroyed);
-        return (new BeatResult
+        return new BeatResult
         {
             State = noted,
             Battle = advanced,
@@ -89,14 +84,14 @@ public static class BattleBeat
             Fire = fired,
             Melee = melee,
             FerryRemoved = [.. leadFerry.Removed, .. opposingFerry.Removed],
-        }, null, null);
+        };
     }
 
     /// <summary>Resolves the beat of the active battle from each party's orders.</summary>
     /// <remarks>
     /// <para>Purpose: One call from the plans of the seats to the new state. A party with no plan gives no orders. In a two-party battle an AI party's plan is treated as a draft, and a human party's plan is checked like the lead's of a battle with a human, with no sweep.</para>
     /// <para>When to use: When every party's orders for the beat are in.</para>
-    /// <para>Expected outcome: The attempt. It refuses when the lead's rows fail their checks or a boarding fails after the marches, or when a human party of a two-party battle gives a row that fails its checks.</para>
+    /// <para>Expected outcome: The attempt. It refuses when the lead's rows fail their checks or a boarding is wrong against the battle after the lead's own marches, or when a human party of a two-party battle gives a row that fails its checks. Every refusal comes before a random stream is opened, so a refused beat draws nothing.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument. <see cref="InvalidOperationException"/> when the state has no battle.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
@@ -145,18 +140,20 @@ public static class BattleBeat
                 return BeatAttempt.Refused(marches.Failure);
             }
 
+            if (BoardingRefusal(BattleContext.Of(map, state, BattleProjection.AfterMarches(context, cache, leadSide, marches.Applied)), leadSide, own) is { } wrongBoarding)
+            {
+                return BeatAttempt.Refused(wrongBoarding);
+            }
+
             lead = own with { Moves = marches.Applied };
             legs = marches.Legs;
             continued = marches.Continuations;
         }
 
         BeatOrders opposing = Draft(context, cache, theirs, party) ?? BeatOrders.None;
-        (BeatResult? result, string? failure, MatchState? left) = Run(context, lead, opposing, random, (moved => BoardingRefusal(moved, leadSide, lead), null));
-        if (result is null)
-        {
-            return BeatAttempt.Refused(failure ?? "The beat was refused.") with { StateWhenRefused = left };
-        }
-
+        ImmutableArray<BeatEmbark> kept = lead.Embarks;
+        BeatResult result = Run(context, lead, opposing, random, (moved, embarks) => kept = [.. AiOnlyBeat.LegalEmbarks(moved, leadSide, embarks)]);
+        lead = lead with { Embarks = kept };
         result = result with { State = BoardingPersistence.Apply(result.State, result.Battle, leadSide, lead.Embarks) };
         HashSet<SubUnitId> living = [.. result.Battle.SubUnits.Select(unit => unit.Id)];
         return new BeatAttempt(null, result, lead, opposing, legs, [.. continued.Where(move => living.Contains(move.Unit))]);
@@ -267,14 +264,14 @@ public static class BattleBeat
         return null;
     }
 
-    /// <summary>Checks the lead's boardings against the battle after both marches.</summary>
+    /// <summary>Checks the lead's boardings against the battle after the lead's own marches.</summary>
     /// <remarks>
-    /// <para>Purpose: A boarding that fails here refuses the whole beat.</para>
-    /// <para>When to use: Between the marches and the boarding of the lead.</para>
+    /// <para>Purpose: A boarding that is wrong here is wrong whatever the dice do, so it refuses the whole beat before anything is played. A boarding that only the beat's fire, head-on stop or the opposing march makes impossible is dropped in the beat instead.</para>
+    /// <para>When to use: Before the beat is played, with no dice.</para>
     /// <para>Expected outcome: The refusal, or null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="moved">The battle after the marches.</param>
+    /// <param name="moved">The battle after the lead's marches.</param>
     /// <param name="side">The lead.</param>
     /// <param name="orders">The lead's orders.</param>
     private static string? BoardingRefusal(BattleContext moved, Owner side, BeatOrders orders)

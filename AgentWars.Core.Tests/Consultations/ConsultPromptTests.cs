@@ -60,6 +60,7 @@ public sealed class ConsultPromptTests
                 for (int position = 0; position < messages; position++)
                 {
                     string wanted = ExportedConsultations.PromptMessage(step, position);
+                    wanted = ElectronPrompt.Message(where, position, wanted, mine[position]);
                     if (!string.Equals(wanted, mine[position], StringComparison.Ordinal))
                     {
                         differences.Add($"{where} message {position}: {FirstDifference(wanted, mine[position])}");

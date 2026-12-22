@@ -128,7 +128,7 @@ Units at featured hexes: PZ(A), Q6(U), SG(B), SK(B)
 ## Posture
 
 - Posture: overland, the default. You have not declared one. Name one with "posture" in your reply.
-- Effect: Land options are listed first, and the engine launches only against undefended objectives.
+- Effect: Land options are listed first, and the engine launches only against objectives with no defender in sight.
 - Ships: 1 of your naval cap of 16. On maritime a campaign lift could carry up to 1 ground unit.
 - Fit, Northern America: 2 of your ground units are 19 land steps from its home, too far to march, but it can be reached by sea. Its home holds 0 ground units, but maritime could land only 1, fewer than the 2 any landing needs. Fits: strangle, then maritime.
 - Fit, Eastern Asia: 2 of your ground units are 10 land steps from its home. Its home holds 0 ground units. Fits: overland, or blitz while its home is this lightly held.
@@ -142,8 +142,8 @@ Units at featured hexes: PZ(A), Q6(U), SG(B), SK(B)
 
 | Option | Objective | Method | Plan | Impact | Cost | Risk |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | D4 | land | the campaign turns to D4; ground units assemble at PZ and march on it | 94 city cells, in an enemy home region | your campaign units, about 9 turns' march | 0 enemy units within 2 hexes; 0 more can reach it in 9 turns |
-| B | C5 | land | the campaign turns to C5; ground units assemble at PZ and march on it | 85 city cells, in an enemy home region | your campaign units, about 10 turns' march | 0 enemy units within 2 hexes; 0 more can reach it in 10 turns |
+| A | D4 | land | the campaign turns to D4; ground units assemble at PZ and march on it | 94 city cells, in an enemy home region | your campaign units, about 9 turns' march | 0 enemy units in sight within 2 hexes; 0 more can reach it in 9 turns |
+| B | C5 | land | the campaign turns to C5; ground units assemble at PZ and march on it | 85 city cells, in an enemy home region | your campaign units, about 10 turns' march | 0 enemy units in sight within 2 hexes; 0 more can reach it in 10 turns |
 
 ## Production Status
 

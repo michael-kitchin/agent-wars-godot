@@ -49,7 +49,7 @@ The Bonuses tip shows after the usual dwell when the pointer rests on a unit's o
 
 ## Strategic and Tactical Differences
 
-In a battle that the player fights, the callout lists the sub-units of the battle's cell, with the same toggles. Its Transport tab edits the cargo of the carriers there. An edit is checked in the client, then sent at once and never with the beat's orders, and it cancels the marches of the units that it moves.
+In a battle that the player fights, the callout lists the sub-units of the battle's cell, with the same toggles. Its Transport tab edits the cargo of the carriers there, and a ship's landing button shows where the battle's hex allows unloading (the reference showed it for air units only, because its check never passed for a ship). An edit is checked in the client, then sent at once and never with the beat's orders, and it cancels the marches of the units that it moves.
 
 ## Several Humans
 

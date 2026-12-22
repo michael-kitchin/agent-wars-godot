@@ -364,8 +364,8 @@ public sealed class PlaybackScriptTests
         };
         MapBoard after = isLost ? Board() : OwnBoard(Own(ship, B), Own(boarder, B, ship));
         var script = PlaybackScript.Create(OwnBoard(Own(ship, A), Own(boarder, A)), after, playback);
-        // A melee loss also plays in the ranged casualty stage, so movement starts 1,500 ms later.
-        double shift = isLost ? 1500 : 0;
+        // A melee loss plays no ranged casualty stage, so movement starts at 0 either way.
+        const double shift = 0;
         Assert.Equal(A, Find(script, 0, boarder)!.Unit.Cell);
         Assert.Equal(ship, Assert.Single(script.At(shift + 750).Movers).Unit.Id);
         Assert.Null(Find(script, shift + 750, boarder));

@@ -29,56 +29,7 @@ public sealed class HumanBattleLoadTests(MapFixture maps) : IClassFixture<MapFix
 {
     private static readonly BattleSettings HumanVersusAi = new(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
 
-    private static readonly SeatId Me = new(1);
-
-    /// <summary>Writes a state to a match file and reads it back.</summary>
-    /// <param name="state">The state.</param>
-    private async Task<MatchState> ThroughAFileAsync(MatchState state)
-    {
-        using var folder = new TemporaryFolder();
-        MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
-        database.Store(state);
-        await database.DisposeAsync();
-        return MatchStateReader.Read(database.FilePath, maps.Map);
-    }
-
-    /// <summary>Starts a session from a loaded state.</summary>
-    /// <param name="loaded">The state.</param>
-    private SessionTestHarness Again(MatchState loaded) => new(maps.Map, "HA", turnLimit: 3, hostSeat: 1, isLoaded: true, prepare: _ => loaded);
-
-    /// <summary>Connects the client that the game uses and claims seat 1.</summary>
-    /// <param name="harness">The session.</param>
-    private static async Task<SeatClient> ConnectAsync(SessionTestHarness harness)
-    {
-        InProcessConnection connection = InProcessConnection.Create();
-        await harness.Session.AttachAsync(connection.HostEnd, harness.Token, true);
-        var client = new SeatClient(connection.ClientEnd);
-        await client.ClaimAsync(Me);
-        return client;
-    }
-
-    /// <summary>Reads updates until a battle update fits.</summary>
-    /// <param name="harness">The session.</param>
-    /// <param name="client">The client.</param>
-    /// <param name="read">Takes every update that was read.</param>
-    /// <param name="condition">The condition.</param>
-    private static async Task<BattleArrived> BattleAsync(SessionTestHarness harness, SeatClient client, List<ClientUpdate> read, Func<BattleArrived, bool> condition)
-    {
-        BattleArrived? found = null;
-        await harness.WaitUntilAsync(() =>
-        {
-            while (found is null && client.TryRead(out ClientUpdate? update))
-            {
-                read.Add(update!);
-                found = update is BattleArrived battle && condition(battle) ? battle : null;
-            }
-
-            return found is not null;
-        });
-        return found!;
-    }
-
-    /// <summary>A change of the offer setting while a model still plans is in the loaded match.</summary>
+        /// <summary>A change of the offer setting while a model still plans is in the loaded match.</summary>
     /// <remarks>
     /// <para>Purpose: The file is written from the planning base then, which holds only the changes that were passed to it.</para>
     /// <para>When to use: Runs with the host tests.</para>
@@ -105,8 +56,8 @@ public sealed class HumanBattleLoadTests(MapFixture maps) : IClassFixture<MapFix
             gate.SetResult();
         }
 
-        MatchState loaded = await ThroughAFileAsync(stored);
-        await using SessionTestHarness again = Again(loaded);
+        MatchState loaded = await LoadedFiles.ThroughAFileAsync(maps.Map, stored);
+        await using SessionTestHarness again = LoadedFiles.Again(maps.Map, loaded);
 
         Assert.Equal(1, loaded.TurnNumber);
         Assert.False(again.Match.State.Seats[0].OffersBattles);
@@ -139,7 +90,7 @@ public sealed class HumanBattleLoadTests(MapFixture maps) : IClassFixture<MapFix
             BattleOfferUpdate offer = await client.WaitForAsync<BattleOfferUpdate>(_ => true);
             await client.SendAsync(new BattleChoiceRequest(1, offer.Offered[0].Hex));
             await harness.WaitUntilAsync(() => harness.Match.State.Battle is not null);
-            SubUnit[] own = [.. harness.Match.State.Battle!.SubUnits.Where(unit => unit.Owner == Owner.Of(Me))];
+            SubUnit[] own = [.. harness.Match.State.Battle!.SubUnits.Where(unit => unit.Owner == Owner.Of(new SeatId(1)))];
             ship = own.First(unit => unit.Type == UnitType.Naval);
             passenger = own.First(unit => unit.Type == UnitType.Infantry && unit.Cell == ship.Cell && unit.EmbarkedOn is null);
 
@@ -148,9 +99,9 @@ public sealed class HumanBattleLoadTests(MapFixture maps) : IClassFixture<MapFix
             stored = harness.Store.States[^1];
         }
 
-        await using SessionTestHarness again = Again(await ThroughAFileAsync(stored));
-        await using SeatClient returned = await ConnectAsync(again);
-        BattleArrived first = await BattleAsync(again, returned, [], _ => true);
+        await using SessionTestHarness again = LoadedFiles.Again(maps.Map, await LoadedFiles.ThroughAFileAsync(maps.Map, stored));
+        await using SeatClient returned = await LoadedFiles.ConnectAsync(again);
+        BattleArrived first = await LoadedFiles.BattleAsync(again, returned, [], _ => true);
 
         Assert.Equal(1, first.View!.Beat);
         Assert.Equal(ship.Id.ToString(), first.View.Units.Single(unit => unit.Id == passenger.Id.ToString()).EmbarkedOn);
@@ -175,16 +126,16 @@ public sealed class HumanBattleLoadTests(MapFixture maps) : IClassFixture<MapFix
         BeatResult beat = BattleBeat.Resolve(maps.Map, started, [], random).Result!;
         MatchState later = beat.State with { Battle = beat.Battle };
         Assert.Equal(2, later.Battle!.Beat);
-        await using SessionTestHarness harness = Again(await ThroughAFileAsync(later with { ChosenBattles = [other] }));
-        await using SeatClient client = await ConnectAsync(harness);
+        await using SessionTestHarness harness = LoadedFiles.Again(maps.Map, await LoadedFiles.ThroughAFileAsync(maps.Map, later with { ChosenBattles = [other] }));
+        await using SeatClient client = await LoadedFiles.ConnectAsync(harness);
         List<ClientUpdate> read = [];
 
-        BattleArrived first = await BattleAsync(harness, client, read, _ => true);
+        BattleArrived first = await LoadedFiles.BattleAsync(harness, client, read, _ => true);
         await client.ReadyBeatAsync(2, BeatOrders.None);
-        await BattleAsync(harness, client, read, update => update.View?.Beat == 3);
+        await LoadedFiles.BattleAsync(harness, client, read, update => update.View?.Beat == 3);
         await client.ExitBattleAsync();
-        BattleArrived ended = await BattleAsync(harness, client, read, update => update.Notice?.Ended == true);
-        BattleArrived next = await BattleAsync(harness, client, read, update => update.View?.Beat == 1);
+        BattleArrived ended = await LoadedFiles.BattleAsync(harness, client, read, update => update.Notice?.Ended == true);
+        BattleArrived next = await LoadedFiles.BattleAsync(harness, client, read, update => update.View?.Beat == 1);
 
         Assert.Equal(2, first.View!.Beat);
         Assert.Null(first.Playback);

@@ -23,7 +23,7 @@ The strategic system message and situation message as `ConsultPrompt.Build` emit
 | `## Bonuses`, `## Weather`, `## Terrain Cover` | `EnvironmentRuleText`, `TechRuleText` | the bonus and weather settings |
 | `## Naval Units`, `## Missiles` | `GameRuleText`, `MissileRuleText` | the seat owns that kind of unit, or can build it |
 | `## Air Units` | `AirRuleText` | the seat owns an air unit |
-| `## Fortifications` | `FortificationRuleText` | production is on, or any hex of the match holds a fortification, also one the seat does not know ([combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Kept Until the End of the Port) |
+| `## Fortifications` | `FortificationRuleText` | production is on, or the seat controls or has explored a hex that holds a fortification ([combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Fixed in the Port, item 6) |
 | `## Holding Fire` | `GameRuleText.HoldFire` | standing orders are on. `HoldAutomaticFireAgainstRuleText` writes the paragraph of the answer contract |
 | `## Production`, `## Mercenaries` | `GameRuleText`, `MercenaryRuleText` | production is on. The upkeep rule alone when production is off and the seat has a mercenary |
 | `## Rule Lookup` | `GameRuleText` | the `rules` tool is listed |
@@ -52,7 +52,7 @@ The strategic system message and situation message as `ConsultPrompt.Build` emit
 | `## Attention Flags` | `AttentionFlags.Build` and `StatusInjection` | see 2.2 |
 | `## Operational Map` | `BestOptionsTable.Section` | the map window, then `### Best Options This Turn` when a unit has an option |
 | `## Campaign Objective` | `CampaignObjectiveSection.Build` | orders on and a campaign plan |
-| `## Posture`, `## Active Operations` | `PostureSection.Build`, `OperationsSection.Build` | orders on. `### Operation Options` when a candidate exists |
+| `## Posture`, `## Active Operations` | `PostureSection.Build`, `OperationsSection.Build` | orders on. `### Operation Options` when a candidate exists. The options, their enemy counts and the posture lines come from the enemy units the seat sees, and say "in sight" ([combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Fixed in the Port, item 7) |
 | `## Supplemental Hex Intelligence` | `SupplementalHexSection.Build` | one bullet for each hex that holds a visible unit of another side, from the `assess_hex` answer |
 | `## Recent Turn Notes` | `RecentTurnNotesSection.Build` | the last ten turns that have a strategy or a loss |
 | `## Production Status` | `ProductionBriefing.For` | production on. `ProductionBriefing.EmptySection` when no queue is editable |
@@ -89,7 +89,7 @@ Each block is `Turn N:`, a `- Strategy:` line and loss lines. `RecentTurnLossLin
 | `## Air Operations Status` | `AirOperationsSection.Build` | the seat has an air unit |
 | `## Missile Forces` | `MissileForcesSection.Build` | the seat has a missile |
 | `## Mercenaries` | `MercenariesBriefing.Build` | Your Mercenaries, Firing Risk, Rehire Candidates and Raise Options, by what applies |
-| `## Naval Transport Status` | `SealiftSection.Build` | the seat has a naval unit |
+| `## Naval Transport Status` | `SealiftSection.Build` | the seat has a naval unit. Its boardable hexes read each seaport as the seat knows it (`KnownTransportState`, [combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Fixed in the Port, item 16) |
 | `## Unit Roster` | `EnemyRoster.Line` | the visible units of each other active side, then Neutral. `Enemy units (currently observed): none.` when no enemy is in view |
 
 The opening request follows the roster. `ConsultationText.Opening` writes it, and it names a section only when the briefing has it: the Best Options table, a production attention bullet, campaign orders or operation options.

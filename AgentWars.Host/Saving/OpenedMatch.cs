@@ -29,6 +29,15 @@ public sealed record OpenedMatch(GameMap Map, MatchDatabase Database, MatchState
     /// </remarks>
     public ImmutableArray<SeatId> Handed { get; init; } = [];
 
+    /// <summary>The state that opened the turn before the open turn, or null when the file holds none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The units that the last resolution removed are the ones that this state has and <see cref="State"/> does not. Their births go to the first view.</para>
+    /// <para>When to use: Read by <see cref="LoadedBirths.Seed"/>.</para>
+    /// <para>Expected outcome: Set by the opening of a file that holds the earlier frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchState? TurnBefore { get; init; }
+
     /// <summary>Whether the open file is a copy that this load made.</summary>
     /// <remarks>
     /// <para>Purpose: A load that is refused after the file was opened must leave nothing behind, and must never delete the player's own file.</para>

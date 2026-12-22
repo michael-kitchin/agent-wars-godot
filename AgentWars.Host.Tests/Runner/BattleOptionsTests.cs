@@ -16,7 +16,7 @@ namespace AgentWars.Host.Tests.Runner;
 public sealed class BattleOptionsTests(MapFixture maps) : IClassFixture<MapFixture>
 {
     /// <summary>The seed that gives a battle in ten turns on three scripted seats.</summary>
-    private const uint BattleSeed = 27;
+    private const uint BattleSeed = 7;
 
     private static BattleSettings Read(string line) =>
         RunnerOptions.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Battles;

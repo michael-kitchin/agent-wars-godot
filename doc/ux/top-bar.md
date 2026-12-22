@@ -22,7 +22,7 @@ From left to right:
   - A knocked-out seat has a dimmed flag, its name struck through, and "(T{N})" for the turn it went out. Knocked out comes from the view, not from the seat's phase.
 - **View as,** only while observing: the label "View as" and a dropdown of "All sides, no fog" and then each seat. A knocked-out seat is disabled.
 - **The readouts:** Production, Credits, Forces, Your home, and Enemy homes. Credits adds " + ¤N/turn" while the seat has mercenaries that cost upkeep. Each shows a tip while the pointer rests on it: what it counts. The Credits tip names the balance, the upkeep, the hire amount already taken and what a credits item is worth. The Forces tip lists each unit type against its cap, with mercenaries left out, and an observer's lists every side still playing against the caps added together. The Cities tip lists every active side's city hexes, highest first. Cities takes the place of Enemy homes in a match with a turn limit. An observer of every side sees only Production and Forces, summed over the sides still in.
-- **The date block,** to the right of the free space, on two right-aligned lines: the match date ("March, Year 1" on the global map, "March 8th, Year 1" on a regional map) and "Turn N · Planning", or "Turn N · Observing". The date comes from the game calendar.
+- **The date block,** to the right of the free space, on two right-aligned lines: the match date ("March, Year 1" on the global map, "March 8th, Year 1" on a regional map) and "Turn N · Planning", or "Turn N · Observing". The date comes from the game calendar. In a finished match both name the last turn played (Known Deviations).
 - **Settings,** which opens the dialog with the tabs Match and This computer ([../ux-specification.md](../ux-specification.md), Settings), and **Help,** which is disabled.
 
 The bar holds no Ready button and no checkbox. Both are in the console's footer ([console.md](console.md)).
@@ -73,6 +73,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 
 ## Known Deviations
 
+- **A finished match names the last turn played.** The reference names the turn after it. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
 - **Numbered seat flags** take the place of the reference's colored dots, by the user's decision. This seat's chip says "You", because several seats can be human.
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
 - **The chip tip has no unit tokens.** The reference draws a small token before each count. Here the lines are plain, with the word Total in bold.

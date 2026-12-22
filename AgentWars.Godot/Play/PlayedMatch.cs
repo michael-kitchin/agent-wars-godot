@@ -549,6 +549,7 @@ internal sealed partial class PlayedMatch : Node
         _live!.Draw(view);
         _matchBattles?.NoteShown(view.View, view.Viewer, view.Board.IsObserving);
         _live.Update(view);
+        _reports?.NoteBirths(view.Births);
         if (_battles?.HoldReport(view) != true)
         {
             _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);

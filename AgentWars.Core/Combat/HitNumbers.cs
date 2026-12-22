@@ -55,7 +55,7 @@ internal static class HitNumbers
 
     /// <summary>Gives the origin bonus of a unit standing in a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: 2 at low and 4 at high, when the unit's area equals the hex's majority country name, as in the reference, where a regional map's area IDs never equal a country name. A null area never matches.</para>
+    /// <para>Purpose: 2 at low and 4 at high, when the unit's area equals the hex's majority area: the country on the global map and an area ID on a regional map. The reference compared a regional unit's area ID with a country name, so the bonus never applied there. A null area never matches.</para>
     /// <para>When to use: With the hex where the unit stands when it rolls.</para>
     /// <para>Expected outcome: 0, 2 or 4.</para>
     /// <para>Exceptions: None.</para>
@@ -72,7 +72,7 @@ internal static class HitNumbers
             return 0;
         }
 
-        return map.MajorityCountries.TryGetValue(cell, out string? majority) && string.Equals(area, majority, StringComparison.Ordinal)
+        return map.MajorityAreas.TryGetValue(cell, out string? majority) && string.Equals(area, majority, StringComparison.Ordinal)
             ? (bonuses.Origin == BonusLevel.High ? 4 : 2)
             : 0;
     }

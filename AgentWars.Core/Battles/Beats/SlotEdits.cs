@@ -61,7 +61,7 @@ public static class SlotEdits
 
     /// <summary>The refusal for a debark that the hex does not allow.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's text. The reference asks the strategic table about the battle cell, so a ship can never debark in a battle.</para>
+    /// <para>Purpose: The reference's text. The reference asked the strategic table about the battle's own cell, which is not a strategic hex, so a ship could never debark in a battle (fixed). The port asks about the hex of the battle, as the boarding check does.</para>
     /// <para>When to use: When a ship's slot is emptied.</para>
     /// <para>Expected outcome: A fixed sentence.</para>
     /// <para>Exceptions: None.</para>
@@ -142,7 +142,7 @@ public static class SlotEdits
         bool air = carrierType == UnitType.Air;
         if (edit.Unit is null)
         {
-            return !air && !TransportHexes.CanUnload(context.Map, context.State, side, edit.Cell) ? DebarkNotAvailable : null;
+            return !air && !TransportHexes.CanUnload(context.Map, context.State, side, context.Battle.Hex) ? DebarkNotAvailable : null;
         }
 
         if (!air && !TransportHexes.CanBoard(context.Map, context.State, side, context.Battle.Hex))
@@ -289,7 +289,8 @@ public static class SlotEdits
 
         foreach (BeatEmbark pair in pairs)
         {
-            BattleCheck check = EmbarkChecks.Validate(context with { Battle = acc }, side, pair);
+            // A unit that was aboard the same carrier before the edit stays aboard, because a hex that only allows unloading (a wetland) must not turn the other unit out.
+            BattleCheck check = context.Find(pair.Unit)?.EmbarkedOn == pair.Carrier ? BattleCheck.Valid : EmbarkChecks.Validate(context with { Battle = acc }, side, pair);
             if (!check.IsValid)
             {
                 return Refused(check.Reason ?? string.Empty);

@@ -31,6 +31,7 @@ public sealed class ExportedOpponentDraftTests
     {
         int compared = 0;
         List<string> differences = [];
+        List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
@@ -55,13 +56,13 @@ public sealed class ExportedOpponentDraftTests
                     continue;
                 }
 
-                BeatOrders draft = ExportedBeatOrders.Read(raw);
+                BeatOrders draft = ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, key, changes);
                 string partyName = answer.GetProperty("battle").GetProperty(key == "lead" ? "leadPartyId" : "opposingPartyId").GetString() ?? string.Empty;
                 BeatOrders swept = RangedTargets.WithTempo(context, draft, Fire.ExportedSweepTests.HoldFireOf(before), party, Fire.ExportedSweepTests.SparedOf(before, opening, names, partyName)) ?? draft;
 
                 BeatOrders? got = OpponentDrafts.Sanitize(context, new MarchPlanCache(), swept, party);
                 JsonElement keptSide = answer.GetProperty("kept").TryGetProperty(key, out JsonElement found) ? found : default;
-                BeatOrders? want = keptSide.ValueKind == JsonValueKind.Object ? ExportedBeatOrders.Read(keptSide) with { Drops = [] } : null;
+                BeatOrders? want = keptSide.ValueKind == JsonValueKind.Object ? ExportedBeatOrders.Read(keptSide) : null;
                 compared++;
                 if (!Same(want, got))
                 {
@@ -71,6 +72,7 @@ public sealed class ExportedOpponentDraftTests
         }
 
         Assert.Equal(163, compared);
+        Assert.Equal(ExportedBeatOrders.LostByElectron, changes.Order(StringComparer.Ordinal));
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} drafts differ. First: {string.Join(" | ", differences.Take(3))}");
     }
 
@@ -95,5 +97,5 @@ public sealed class ExportedOpponentDraftTests
     /// <param name="orders">The draft, or null.</param>
     private static string Describe(BeatOrders? orders) => orders is null
         ? "none"
-        : $"M[{string.Join(",", orders.Moves.Select(row => row.Unit + ">" + row.To))}] R[{string.Join(",", orders.Ranged.Select(row => row.Unit + ">" + row.Target))}] S[{string.Join(",", orders.Strikes.Select(row => row.Unit + ">" + row.Target))}] F[{string.Join(",", orders.Ferries.Select(row => row.Unit + ">" + row.Destination))}] E[{string.Join(",", orders.Embarks.Select(row => row.Unit + ">" + row.Carrier))}] X{orders.ExitBattle}";
+        : $"M[{string.Join(",", orders.Moves.Select(row => row.Unit + ">" + row.To))}] R[{string.Join(",", orders.Ranged.Select(row => row.Unit + ">" + row.Target))}] S[{string.Join(",", orders.Strikes.Select(row => row.Unit + ">" + row.Target))}] D[{string.Join(",", orders.Drops.Select(row => row.Unit + ">" + row.Target))}] F[{string.Join(",", orders.Ferries.Select(row => row.Unit + ">" + row.Destination))}] E[{string.Join(",", orders.Embarks.Select(row => row.Unit + ">" + row.Carrier))}] X{orders.ExitBattle}";
 }

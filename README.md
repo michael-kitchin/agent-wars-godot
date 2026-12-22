@@ -16,11 +16,11 @@ Start with [doc/README.md](https://github.com/michael-kitchin/agent-wars-godot/b
 
 ## Preview
 
-The first download is the preview, `0.1.0-preview.1`, for Windows. It is playable but not polished. The rules passed their parity check against the Electron game on December 19, 2026 ([the evidence](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and the port still has that game's own bugs, which are fixed before the full release. The download is on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases).
+The first download is the preview, `0.1.0-preview.1`, for Windows. It is playable but not polished. The rules passed their parity check against the Electron game on December 19, 2026 ([the evidence](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and the port, as built from this code, has fixed that game's own bugs. The preview download still has them, and the next download does not. The download is on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases).
 
 **What works.** You can start a match on any of the 24 maps against scripted commanders or commanders led by a model that you give a key. You can play with friends over a network, give every kind of order, watch each turn's dice, fight a tactical battle on a contested hex or let the dice decide it, read what the commanders say and agree on, write to them from the chat panel, see the result when a match ends, observe an all-AI match, save a match, load it again, look back through the turns of your own match with the replay panel, and open a recording of the Electron game and replay it on the same map.
 
-**Coming soon.** Replay of a battle's beats, the fixes to the bugs copied from the Electron game, and the Linux and macOS downloads. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
+**Coming soon.** Replay of a battle's beats, a download with the fixes to the bugs copied from the Electron game (the code has them already, and the preview does not), and the Linux and macOS downloads. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
 
 **Known issues.**
 

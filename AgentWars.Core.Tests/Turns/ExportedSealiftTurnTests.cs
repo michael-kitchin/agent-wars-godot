@@ -52,6 +52,7 @@ public sealed class ExportedSealiftTurnTests
     public void EveryExportedSealiftTurnEndsAsInTheReference()
     {
         List<string> differences = [];
+        int keptAboard = 0;
         IReadOnlyList<GoldenCase> cases = ExportedSealift.Turns();
         Assert.Equal(30, cases.Count);
         for (int number = 0; number < cases.Count; number++)
@@ -81,6 +82,10 @@ public sealed class ExportedSealiftTurnTests
                 }
                 else
                 {
+                    // The reference takes a unit with a move to a hex of the map off its carrier before the move is checked. The port keeps it aboard when the move is refused, so the test does what the reference did and counts the units that the port would have kept aboard.
+                    (MatchState corrected, _) = AshoreRules.UnloadForMoves(map, state, seat, sent);
+                    state = ElectronUnloading(map, state, seat, sent);
+                    keptAboard += state.Units.Count(unit => unit.Carrier is null && corrected.Units.First(other => other.Id == unit.Id).Carrier is not null);
                     (state, OrderSet unloaded) = AshoreRules.UnloadForMoves(map, state, seat, sent);
                     used = OrderRules.KeepLegal(map, state, seat, unloaded).Orders;
                 }
@@ -101,7 +106,7 @@ public sealed class ExportedSealiftTurnTests
 
             JsonElement wanted = entry.Answer.GetProperty("after");
             var replay = new ReplayCase($"sealift {number}", map, state, [], entry.Answer, names, null);
-            MatchState after = StrategicTurn.Resolve(ExportedTurnTables.WithUnitCounters(replay), map, kept, new SeededRandomSources()).State;
+            MatchState after = StrategicTurn.Resolve(ExportedTurnTables.WithUnitCounters(replay), ElectronOriginMaps.For(map), kept, new SeededRandomSources()).State;
             foreach ((string field, string[] got, string[] expected) in ExportedTurnTables.Tables(replay, after, wanted))
             {
                 if (!got.SequenceEqual(expected, StringComparer.Ordinal))
@@ -119,6 +124,29 @@ public sealed class ExportedSealiftTurnTests
             }
         }
 
-        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(6)));
+        // On turn 9 the ship finds a nearer landing that the reference cannot measure, so its march, its units and the control of both hexes differ.
+        NamedDifferences.Check(
+            differences,
+            new NamedDifference("a Neutral ship measures the distance to every landing, also near a pentagon", "turn 9: units: only the port a1-i19|neutral|8112bffffffffff|19|2|0|811cfffffffffff|-; a1-n11|neutral|8112bffffffffff|11|2|0|811cfffffffffff|-, only the reference a1-i19|neutral|81283ffffffffff|19|2|0|811cfffffffffff|-; a1-n11|neutral|81283ffffffffff|11|2|0|811cfffffffffff|-"),
+            new NamedDifference("a Neutral ship measures the distance to every landing, also near a pentagon", "turn 9: control: only the port 8112bffffffffff|neutral; 81283ffffffffff|human, only the reference 8112bffffffffff|human; 81283ffffffffff|neutral"),
+            new NamedDifference("a Neutral ship measures the distance to every landing, also near a pentagon", "turn 9: standing orders: only the port a1-n11 march 8112bffffffffff 1 1, only the reference a1-n11 march 81283ffffffffff 1 1"));
+        Assert.Equal(106, keptAboard);
+    }
+
+    /// <summary>Takes the units of an AI plan that have a move to a hex of the map off their carriers, as the reference did.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the corrected code the input of the reference, so that the whole rest of the turn stays compared.</para>
+    /// <para>When to use: Before <see cref="AshoreRules.UnloadForMoves"/>, for an AI seat.</para>
+    /// <para>Expected outcome: The state with every such unit ashore, whether or not its move is legal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat that sent the plan.</param>
+    /// <param name="sent">The plan.</param>
+    private static MatchState ElectronUnloading(GameMap map, MatchState state, SeatId seat, OrderSet sent)
+    {
+        HashSet<UnitId> leaving = [.. sent.Moves.Where(move => map.Hexes.ContainsKey(move.To) && state.Units.Any(unit => unit.Id == move.Unit && unit.Owner == Owner.Of(seat))).Select(move => move.Unit)];
+        return state with { Units = [.. state.Units.Select(unit => leaving.Contains(unit.Id) ? unit with { Carrier = null } : unit)] };
     }
 }

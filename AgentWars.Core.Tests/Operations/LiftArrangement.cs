@@ -57,7 +57,7 @@ internal sealed record LiftArrangement(GameMap Map, MatchState State, SeatId Sea
         state = state with { Units = state.Units.AddRange(Force(own, infantryHex, shipHex, infantry, ships)) };
         state = posture is { } stored ? state.WithSeat(own.Id, seat => seat with { Memory = seat.Memory with { Posture = new StoredPosture(stored, 1) } }) : state;
         Dictionary<HexCell, int> walkable = CampaignLand.Steps(map, [infantryHex], CampaignRules.ReachLimitSteps);
-        var terrain = new LiftTerrain(CommanderView.For(map, state, own.Id), state.Units);
+        var terrain = new LiftTerrain(CommanderView.For(map, state, own.Id));
         HexCell city = other.Home.Hexes.Order().First(cell =>
             map.Hexes[cell].Terrain == TerrainKind.Coastal && !walkable.ContainsKey(cell) && HexRange.Distance(shipHex, cell) > 7
             && terrain.LandingHexes(cell).Any(landing => terrain.SailTurns(port, landing) is not null));

@@ -41,7 +41,7 @@ public enum DieRollKind
 /// <remarks>
 /// <para>Purpose: Keeps the facts of a roll for reports and for comparing with the reference.</para>
 /// <para>When to use: In the combat ledger.</para>
-/// <para>Expected outcome: An immutable value. Face is a double only because of a quirk in the reference.</para>
+/// <para>Expected outcome: An immutable value. Face is a double so that the exports and the match file keep reading it as before.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed record DieRoll
@@ -93,7 +93,7 @@ public sealed record DieRoll
 
     /// <summary>The face that came up.</summary>
     /// <remarks>
-    /// <para>Purpose: A double only because of a quirk in the reference that a later step reproduces.</para>
+    /// <para>Purpose: A double so that the exports and the match file keep reading it as before. It is always a whole number.</para>
     /// <para>When to use: Always set.</para>
     /// <para>Expected outcome: A face from 1 to 20.</para>
     /// <para>Exceptions: None.</para>

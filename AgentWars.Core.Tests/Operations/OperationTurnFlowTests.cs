@@ -1,3 +1,4 @@
+using AgentWars.Core.Briefings;
 using System.Collections.Immutable;
 using AgentWars.Core.Campaigns;
 using AgentWars.Core.Operations;
@@ -134,15 +135,15 @@ public sealed class OperationTurnFlowTests
         Assert.Null(Memory(arranged, after).OperationNote);
     }
 
-    /// <summary>A defender hidden by fog still blocks the launch.</summary>
+    /// <summary>A defender that the seat cannot see does not block an engine launch.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the case of the same name in the reference's tests.</para>
+    /// <para>Purpose: Operations are planned with the enemy units in sight. The reference counted every unit, so a defender hidden by fog blocked the launch, which told the commander that a unit it cannot see stands there.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: No operation until the defender is gone, and a clear offer one turn after, and a launch the turn after that.</para>
-    /// <para>Exceptions: An assertion failure.</para>
+    /// <para>Expected outcome: With a hidden defender the clear offer comes on turn 5 and the launch on turn 6.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ADefenderHiddenByFogStillBlocksTheLaunch()
+    public void ADefenderHiddenByFogDoesNotBlockTheLaunch()
     {
         LiftArrangement arranged = Arranged().WithDefenders(Arranged().City, 1);
         MatchState fogged = arranged.State with { Settings = arranged.State.Settings with { FogOfWar = true } };
@@ -150,6 +151,57 @@ public sealed class OperationTurnFlowTests
         arranged = arranged with { State = fogged.WithSeat(arranged.Seat, seat => seat with { Intel = seat.Intel with { Hexes = explored } }) };
         Assert.DoesNotContain(arranged.View.Units, unit => unit.Cell == arranged.City);
         Assert.Contains(arranged.State.Units, unit => unit.Cell == arranged.City);
+
+        MatchState state = Tick(arranged, arranged.State, 5);
+        Assert.Empty(Memory(arranged, state).Operations);
+        Assert.Equal(5, Memory(arranged, state).OperationOffer.ClearOfferTurn);
+
+        state = Tick(arranged, state, 6);
+        Assert.Single(Memory(arranged, state).Operations);
+    }
+
+    /// <summary>An enemy unit that the seat cannot see changes no candidate, and the same unit in sight does.</summary>
+    /// <remarks>
+    /// <para>Purpose: The candidate list, its risk counts and the protected units read only the units in sight.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: With fog on and the defender hidden, the candidates equal those of a match with no defender. With the defender in sight, the count of defenders of the city's row is 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnUnseenDefenderChangesNoCandidateAndASeenOneDoes()
+    {
+        LiftArrangement bare = Arranged();
+        LiftArrangement withDefender = bare.WithDefenders(bare.City, 1);
+        ImmutableSortedDictionary<AgentWars.Core.Geometry.HexCell, AgentWars.Core.Fog.HexIntel> explored = bare.Map.Hexes.Keys.ToImmutableSortedDictionary(cell => cell, _ => new AgentWars.Core.Fog.HexIntel(false, 1));
+        MatchState Fogged(LiftArrangement from) => (from.State with { Settings = from.State.Settings with { FogOfWar = true } }).WithSeat(from.Seat, seat => seat with { Intel = seat.Intel with { Hexes = explored } });
+
+        ImmutableArray<OperationCandidate> Candidates(MatchState state, LiftArrangement from) =>
+            OperationCandidates.ForSeat(new OperationCandidateRequest { View = CommanderView.For(from.Map, state, from.Seat), Active = [], IncludeLand = false });
+
+        static string[] Summary(ImmutableArray<OperationCandidate> list) => [.. list.Select(candidate => $"{candidate.Method}|{candidate.Objective}|{candidate.Muster}|{candidate.Landing}|{candidate.Defenders}|{candidate.Reinforcers}|{candidate.EtaTurns}|{string.Join(',', candidate.Units)}")];
+
+        ImmutableArray<OperationCandidate> without = Candidates(Fogged(bare), bare);
+        ImmutableArray<OperationCandidate> hidden = Candidates(Fogged(withDefender), withDefender);
+        ImmutableArray<OperationCandidate> seen = Candidates(withDefender.State, withDefender);
+
+        Assert.NotEmpty(without);
+        Assert.Equal(Summary(without), Summary(hidden));
+        Assert.Equal(1, seen.First(candidate => candidate.Objective == withDefender.City).Defenders);
+        Assert.Equal(0, without.First(candidate => candidate.Objective == withDefender.City).Defenders);
+    }
+
+    /// <summary>A defender in sight blocks the launch until it is gone.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the rule that a city with a seen defender is not launched against, now that hidden defenders no longer count.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Nothing is offered or launched on turns 5 and 6. After the defender is gone the clear offer comes on turn 7 and the launch on turn 8.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ADefenderInSightBlocksTheLaunchUntilItIsGone()
+    {
+        LiftArrangement arranged = Arranged().WithDefenders(Arranged().City, 1);
+        Assert.Contains(arranged.View.Units, unit => unit.Cell == arranged.City);
 
         MatchState state = arranged.State;
         foreach (int turn in new[] { 5, 6 })

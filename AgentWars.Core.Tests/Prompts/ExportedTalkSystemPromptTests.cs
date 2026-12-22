@@ -29,6 +29,7 @@ public sealed class ExportedTalkSystemPromptTests
     {
         List<string> differences = [];
         int count = 0;
+        int applied = 0;
         foreach (string name in ExportedTalk.MatchNames)
         {
             ExportedAiMatch match = ExportedTalk.Match(name);
@@ -40,9 +41,10 @@ public sealed class ExportedTalkSystemPromptTests
                 string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
                 MatchState state = AiStates.Build(map, start, names, step.Before);
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
-                string expected = ExportedTalk.Text(step.Json.GetProperty("prompt")[0][1]);
-                ImmutableArray<string> tools = ExportedPromptFacts.ListedTools(expected);
                 string label = $"{name} turn {step.Json.GetProperty("turn").GetInt32()} {seatName}";
+                string expected = ElectronPrompt.Message(label, 0, ExportedTalk.Text(step.Json.GetProperty("prompt")[0][1]));
+                applied += FortificationsSection.Applies(label) ? 1 : 0;
+                ImmutableArray<string> tools = ExportedPromptFacts.ListedTools(expected);
                 string got = SystemPrompt.Build(new SystemPromptInput(CommanderView.For(map, state, seat), tools, !expected.Contains("Submit your final JSON only", StringComparison.Ordinal), true, true));
                 if (!string.Equals(got, expected, StringComparison.Ordinal))
                 {
@@ -52,6 +54,7 @@ public sealed class ExportedTalkSystemPromptTests
         }
 
         Assert.Equal(106, count);
+        Assert.Equal(2, applied);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(3)));
     }
 

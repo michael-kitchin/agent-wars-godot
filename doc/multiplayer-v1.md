@@ -486,7 +486,7 @@ Going ashore by a move is the one rule where what a seat may do depends on its k
 | Case | Human seat | AI seat |
 |---|---|---|
 | A move to another hex for a unit aboard | The whole Ready is refused with the reference's text. The seat unloads the unit on a landing hex with a slot edit first, and the unit can then move on the same turn | The unit leaves its carrier at once, on any hex, when the plan is accepted. The move is then checked like any other |
-| That move is not legal | Nothing changes | The move is dropped and the unit stays off its carrier, also in open water. Only a destination off the map leaves it aboard. This is a kept reference bug ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port) |
+| That move is not legal | Nothing changes | The move is dropped and the unit stays aboard its carrier. A unit leaves only for a move that is allowed, and a move to its own hex unloads it only where unloading is legal. The reference took the unit off first and left it in the water ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port, item 4) |
 | A boarding and a move for one unit in one plan | The whole Ready is refused | Both stand: the unit boards when the turn opens, and then leaves with its move |
 | A boarding for a unit whose march is due on the same turn | The unit stays aboard | The unit boards, and then leaves with its march |
 | A move to the unit's own hex | A hold, which replaces the move of the unit's standing order for that turn | Dropped, so the standing order still runs. A unit aboard still leaves its carrier |
@@ -599,7 +599,7 @@ The messages about battles say no more than that:
 - A seat's own view says whether it has fought a battle this turn (`FoughtThisTurn`). No other seat's view does.
 - An offer lists the seat's own units in each offered hex. Apart from those, it lists the contested hexes that the seat sees and cannot fight. It never lists a hex that the seat does not see.
 - The notice that ends a battle lists the strategic units the battle destroyed: all of them for a viewer that sees the hex, and only its own for any other.
-- A human whose beat is refused as it resolves gets the reason.
+- A human whose beat is refused as it resolves gets the reason. A beat is refused only for a reason that no dice decide, so the reason never tells the player part of the beat's dice: a boarding that the beat's fire makes impossible is dropped, and the beat is played ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port, item 11).
 - A message written during a battle reaches its readers marked as such, and the mark carries no battle or beat.
 
 #### Battles of AI Sides

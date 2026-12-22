@@ -38,8 +38,8 @@ public static class AiOnlyBeat
         BeatOrders lead = Kept(start, cache, leadDraft, leadSide);
         BeatOrders opposing = Kept(start, cache, opposingDraft, party);
         opposing = opposing with { Embarks = [.. LegalEmbarks(start, party, opposing.Embarks)] };
-        (BeatResult? result, string? failure, _) = BattleBeat.Run(start, lead, opposing, random, (null, (moved, embarks) => [.. LegalEmbarks(moved, leadSide, embarks)]));
-        return Finish(start, result ?? throw new InvalidOperationException(failure ?? "A beat with no check cannot fail."), lead, opposing);
+        BeatResult result = BattleBeat.Run(start, lead, opposing, random, (moved, embarks) => [.. LegalEmbarks(moved, leadSide, embarks)]);
+        return Finish(start, result, lead, opposing);
     }
 
     /// <summary>Drops the marches of a draft that cannot be carried out.</summary>
@@ -83,8 +83,17 @@ public static class AiOnlyBeat
     /// <param name="context">The battle to check against.</param>
     /// <param name="party">The party.</param>
     /// <param name="embarks">The boardings.</param>
-    private static IEnumerable<BeatEmbark> LegalEmbarks(BattleContext context, Owner party, IEnumerable<BeatEmbark> embarks) =>
-        embarks.Where(embark => context.Find(embark.Unit) is { } land && land.Owner == party && EmbarkChecks.Validate(context, party, embark).IsValid);
+    internal static IEnumerable<BeatEmbark> LegalEmbarks(BattleContext context, Owner party, IEnumerable<BeatEmbark> embarks) =>
+        embarks.Where(embark =>
+        {
+            bool legal = context.Find(embark.Unit) is { } land && land.Owner == party && EmbarkChecks.Validate(context, party, embark).IsValid;
+            if (!legal)
+            {
+                GameLog.Debug("Dropped the boarding of {0} on {1}: not legal after the beat's fire and marches", embark.Unit, embark.Carrier);
+            }
+
+            return legal;
+        });
 
     /// <summary>Marks the beat's battle with its activity, quiet streak and end reason.</summary>
     /// <remarks>

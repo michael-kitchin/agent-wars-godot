@@ -387,7 +387,7 @@ internal static class OperationCommandApplication
                 return Launch.Refused($"operations launch dropped: you already have as many {method} operations as you can run.");
             }
 
-            if (kind == OperationMethod.Air && (city.KnownFortifiedCount > 0 || _workspace.State.Units.Any(unit => unit.Owner != Owner.Of(_workspace.Seat) && unit.Cell == objective)))
+            if (kind == OperationMethod.Air && (city.KnownFortifiedCount > 0 || _view.Units.Any(unit => unit.Owner != Owner.Of(_workspace.Seat) && unit.Cell == objective)))
             {
                 return Launch.Refused($"operations launch dropped: {command.Objective} is defended, and an air drop needs an empty, unfortified city.");
             }

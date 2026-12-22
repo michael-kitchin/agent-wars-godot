@@ -98,6 +98,7 @@ internal static class MatchBuilder
         ];
         AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(plan.FullDetail);
         var match = new HostedMatch(opened.Map, state, AgentWars.Host.Recording.FullDetail.SourcesFor(detail));
+        LoadedBirths.Seed(match, opened);
         return Task.FromResult(new BuiltMatch(Session(plan, start, parts, new Wiring(seats, match, setups, detail), opened.Database, [.. handed, .. opened.Handed]), opened.Database));
     }
 

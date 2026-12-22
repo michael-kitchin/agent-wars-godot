@@ -157,12 +157,12 @@ public static partial class LiftRules
 
     /// <summary>Counts the enemy ground units that could reinforce a city in time.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>countObjectiveReinforcers</c>. Every unit on the map counts, as the reference reads them from its database and not from the seat's view. That lets a lift see enemy units that the seat has never seen, and is kept until the end of the port.</para>
+    /// <para>Purpose: Ports <c>countObjectiveReinforcers</c>. Only the units that the caller passes count, and the planners pass the units that the seat sees. The reference read every unit from its database, which let a lift see enemy units that the seat had never seen (Reference Bugs Fixed in the Port, in the combat rules).</para>
     /// <para>When to use: When a lift's strength is tested.</para>
     /// <para>Expected outcome: The ground units of other sides within the turns of the city but outside its clear radius.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="units">Every unit on the map.</param>
+    /// <param name="units">The units that the seat sees.</param>
     /// <param name="seat">The seat that plans the lift.</param>
     /// <param name="city">The city.</param>
     /// <param name="etaTurns">The turns until the lift lands.</param>
