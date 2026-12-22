@@ -229,7 +229,7 @@ A game that others can join goes from a lobby to a match and back. The rules are
 - `LobbyContents` makes the content of a saved match's lobby.
 - The client's wording of what the lobby waits for is `LobbyWaiting` in `AgentWars.Presentation/Lobby`, which has its own input type because Presentation does not reference the host.
 
-**One object hosts a game.** `HostedGame` in `AgentWars.Host/Hosting` hosts it from the open door to the last goodbye. It owns the door (`HostedDoor`: the listener and the certificate of the run, kept to the end so that a returning player sees the same fingerprint), the gate, the register and the stages.
+**One object hosts a game.** `HostedGame` in `AgentWars.Host/Hosting` hosts it from the open door to the last goodbye. It owns the door (`HostedDoor`: the listener and the certificate of the run, kept to the end so that a returning player sees the same fingerprint, and `DoorKeeper`, which remembers the last opening and answers the lobby's requests to open and close it), the gate, the register and the stages.
 
 - **The stages** are `LobbySession`, `HostSession` and `MatchOverRoom`, and each implements `IClientSink`. `HostedGame` routes a new connection to the current one through a task that is pending while the stage changes. The gate's `RequiredMapId` and `RefusesAll` change with the stage.
 - **Moving a connection.** A `ClientConnection` posts through a `ConnectionRoute`, so it can move from one session's queue to another's. The new queue gets `ClientAttached` first and the route moves after it, so a drop can never come before its attach. A drop that a closed queue refused is posted again to the new one, and a connection that a closing stage refuses is offered to the next.
