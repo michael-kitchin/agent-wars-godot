@@ -1,4 +1,6 @@
+using AgentWars.Godot.Chrome.Forms;
 using AgentWars.Presentation.Diagnostics;
+using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -23,27 +25,29 @@ internal sealed partial class AboutPage : VBoxContainer
     /// </remarks>
     public AboutPage()
     {
-        AddThemeConstantOverride("separation", 2);
-        AddChild(SettingsRows.Heading(AboutTexts.Group));
-        SettingsRows.AddRow(this, AboutTexts.VersionLabel, Value(AboutTexts.Version(ClientVersion.Informational)));
-        SettingsRows.AddRow(this, AboutTexts.GodotLabel, Value(Engine.GetVersionInfo()["string"].AsString()));
+        FormColumns form = SettingsRows.NewForm();
+        form.CustomMinimumSize = new Vector2(404f, 0f);
+        AddChild(form);
+        form.AddWide(SettingsRows.Heading(AboutTexts.Group));
+        SettingsRows.AddRow(form, AboutTexts.VersionLabel, Value(AboutTexts.Version(ClientVersion.Informational)), FieldKind.Value);
+        SettingsRows.AddRow(form, AboutTexts.GodotLabel, Value(Engine.GetVersionInfo()["string"].AsString()), FieldKind.Value);
         var open = new Button { Text = FailureTexts.OpenLogFolder, Name = "OpenLog" };
         open.Pressed += LogFolder.Open;
-        SettingsRows.AddRow(this, AboutTexts.LogLabel, open);
+        SettingsRows.AddRow(form, AboutTexts.LogLabel, open, FieldKind.Button);
         var sentence = new Label { Text = AboutTexts.LogSentence, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0f, 40f) };
         sentence.AddThemeFontSizeOverride("font_size", 12);
         sentence.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        AddChild(sentence);
+        form.AddWide(sentence);
     }
 
-    /// <summary>Makes a right-aligned value.</summary>
+    /// <summary>Makes a left-aligned value.</summary>
     /// <remarks>
-    /// <para>Purpose: The value at the right of a row.</para>
+    /// <para>Purpose: The value in the control column of a row.</para>
     /// <para>When to use: For each text row.</para>
     /// <para>Expected outcome: A label.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">The value.</param>
     /// <returns>The label.</returns>
-    private static Label Value(string text) => new() { Text = text, HorizontalAlignment = HorizontalAlignment.Right };
+    private static Label Value(string text) => new() { Text = text };
 }

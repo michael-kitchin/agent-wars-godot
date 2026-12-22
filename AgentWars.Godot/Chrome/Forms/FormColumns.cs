@@ -152,11 +152,11 @@ internal sealed partial class FormColumns : Container
 
         if (FillsParent)
         {
-            FormPlan shrunk = Solve(0f);
-            return new Vector2(shrunk.Width, Size.X >= shrunk.Width ? Solve(Size.X).Height : shrunk.Height);
+            FormPlan shrunk = Solve(0f, 0f);
+            return new Vector2(shrunk.Width, Size.X >= shrunk.Width ? Solve(Size.X, Size.X).Height : shrunk.Height);
         }
 
-        FormPlan comfortable = Solve(Math.Max(0f, GetViewportRect().Size.X - ViewportMargin));
+        FormPlan comfortable = Solve(Math.Max(0f, GetViewportRect().Size.X - ViewportMargin), CustomMinimumSize.X);
         return new Vector2(comfortable.Width, comfortable.Height);
     }
 
@@ -193,13 +193,13 @@ internal sealed partial class FormColumns : Container
             return;
         }
 
-        FormPlan plan = Solve(Size.X > 0f ? Size.X : null);
+        FormPlan plan = Solve(Size.X > 0f ? Size.X : null, Size.X);
         float y = 0f;
         for (int i = 0; i < plan.Lines.Count; i++)
         {
             foreach (FormPair item in plan.Lines[i])
             {
-                PlaceItem(item, plan, y);
+                PlaceItem(item, plan, y + plan.Offsets[i]);
             }
 
             y += plan.Heights[i] + RowGap;
@@ -236,7 +236,7 @@ internal sealed partial class FormColumns : Container
                 FitChildInRect(control, new Rect2(first.ControlX, y, Math.Max(1f, plan.Layout.Width - first.ControlX), plan.NoteHeight(item)));
                 break;
             default:
-                FitChildInRect(control, new Rect2(0f, y, Math.Max(plan.Layout.Width, Size.X), height));
+                FitChildInRect(control, new Rect2(0f, y, plan.WideWidth, height));
                 break;
         }
     }
@@ -250,7 +250,7 @@ internal sealed partial class FormColumns : Container
         }
     }
 
-    private FormPlan Solve(float? available)
+    private FormPlan Solve(float? available, float outerWidth)
     {
         List<List<FormPair>> lines = BuildLines();
         List<FormRowSize> sizes = [];
@@ -266,7 +266,7 @@ internal sealed partial class FormColumns : Container
         }
 
         FormLayout layout = FormColumnLayout.Solve(new FormInput(sizes.ToImmutableArray(), PairsPerRow, available, Rules), new LabelMeasure(labels));
-        return new FormPlan(lines, layout, RowGap, RowMinHeight);
+        return new FormPlan(lines, layout, RowGap, RowMinHeight, outerWidth);
     }
 
     private static FormRowSize MeasureRow(FormPair item)

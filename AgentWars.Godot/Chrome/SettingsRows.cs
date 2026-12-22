@@ -1,3 +1,5 @@
+using AgentWars.Godot.Chrome.Forms;
+using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Style;
 using Godot;
 
@@ -30,23 +32,29 @@ internal static class SettingsRows
         return label;
     }
 
-    /// <summary>Adds a row with its label at the left, its control at the right and a rule under it.</summary>
+    /// <summary>Adds a row with its label at the left, its control in the control column and a rule under it.</summary>
     /// <remarks>
-    /// <para>Purpose: The rows of board 13. The row and its rule are two children of the page, so the page's separation shows between them as before.</para>
+    /// <para>Purpose: The rows of board 13, laid out in the page's form so that every row's label and control line up. The rule is a wide row of the form.</para>
     /// <para>When to use: Once for each setting.</para>
     /// <para>Expected outcome: A row 34 px high.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="page">The page to add to.</param>
+    /// <param name="form">The form to add to.</param>
     /// <param name="text">The label.</param>
     /// <param name="control">The control.</param>
-    public static void AddRow(Container page, string text, Control control)
+    /// <param name="kind">What the control is.</param>
+    public static void AddRow(FormColumns form, string text, Control control, FieldKind kind)
     {
-        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 34f) };
-        row.AddChild(new Label { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center });
-        control.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        row.AddChild(control);
-        page.AddChild(row);
-        page.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider) });
+        form.AddPair(new Label { Text = text }, control, kind);
+        form.AddWide(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider) });
     }
+
+    /// <summary>Makes the form that a page of Settings holds its rows in.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every page uses the same rows 34 px high with 2 px between them.</para>
+    /// <para>When to use: Once for each page.</para>
+    /// <para>Expected outcome: A one-pair form.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static FormColumns NewForm() => new() { RowMinHeight = 34f, RowGap = 2f };
 }
