@@ -40,6 +40,14 @@ While replay is on, the live match waits and nothing in it changes the picture:
 
 Leaving draws the newest live view again, with the drafts of the live turn as they were, and everything that waited goes on.
 
+### Over a Finished Match
+
+When the match is over, the host serves no more requests. The computer that hosted it, or that played it alone, still holds the match file, and replay then reads it there: P and Playback… work as before, and the steps show every side with no fog, as the reference shows a finished match to everyone. A match that was loaded from a saved file that was finished replays the same way, so a finished match that was saved and loaded again can be watched.
+
+- **The result screen** (the new-game panel in its result state) shows on the last step only, and replay opens on that step with the screen as the player left it. An earlier step hides the screen without closing it, so that the map shows, and the last step shows it again. Leaving shows it as it was. The panel of the replay takes the pointer on every step.
+- **Save game…** stays enabled on every step. Save game…, Load game… and New game… leave replay first and then run, as in the reference.
+- **A guest** of a match between computers has no file, so Playback… is disabled with "The replay of a finished match is available on the computer that hosted it." A guest whose replay is already on can still turn it off.
+
 ## Information Displayed
 
 - **The panel** sits at the map's bottom left, 12 px in from the left edge and the bottom, and is 440 px wide. From the left it has an expand button, a Follow units toggle, the label, Rewind, Step back, Step forward, Play (Pause while playing) and Fast forward. The label reads "Replay · Turn N of M", with the recorded turn on screen and the last recorded turn.
@@ -140,6 +148,7 @@ Over a running match, every seat replays as it saw the match, with its own fog, 
 - **No update dialog and no message dialog on each step.** The reference shows both for every step. The port has neither as a screen of its own yet, and the commanders' words stay in Reports.
 - **The commander cards and the Orders tab are not made inert.** The reference disables them while replay is on. The port leaves them as they are, and a click on them acts on the live match.
 - **The selection is not restored.** The reference puts the selected units back after the leave. The port clears the selection when replay starts and leaves it empty.
+- **A guest cannot replay after the end.** The reference's one computer holds the match. Here the match file stays on the computer that hosted the match, and the host serves no replay after the end, by the user's decision.
 - **No Close button.** The reference has none either. The panel stands over the map at the selection panel's place, 12 px from the left edge and the bottom, and the player can move it by its grip.
 
 ### Adapted for the Port

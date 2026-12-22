@@ -106,6 +106,7 @@ internal sealed partial class GameMenuHost : Node
             switch (action)
             {
                 case GameMenuAction.NewGame:
+                    Files?.LeaveReplay();
                     _newGame();
                     break;
                 case GameMenuAction.Charts:

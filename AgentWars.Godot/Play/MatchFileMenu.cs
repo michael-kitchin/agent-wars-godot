@@ -27,7 +27,8 @@ internal sealed record MatchFileLinks(Action Load, string? LoadedName);
 /// <param name="On">Whether replay is on.</param>
 /// <param name="InBattle">Whether a tactical battle is open.</param>
 /// <param name="Toggle">Turns replay on, or off when it is on.</param>
-internal sealed record ReplayLinks(Func<bool> On, Func<bool> InBattle, Action Toggle);
+/// <param name="Leave">Leaves replay, and does nothing when it is off.</param>
+internal sealed record ReplayLinks(Func<bool> On, Func<bool> InBattle, Action Toggle, Action Leave);
 
 /// <summary>What the file entries of the game menu read from the played match.</summary>
 /// <remarks>
@@ -100,12 +101,12 @@ internal sealed class MatchFileMenu
 
     /// <summary>Says whether a turn or beat is resolving, which holds Save game and Load game.</summary>
     /// <remarks>
-    /// <para>Purpose: The one function that every entry uses, so none disagrees. It is true while a playback or battle runs, or while this seat has pressed Ready or every seat has.</para>
+    /// <para>Purpose: The one function that every entry uses, so none disagrees. It is true while a playback or battle runs, or while this seat has pressed Ready or every seat has. After the match has ended the Ready button no longer says anything about a turn, so only the playback counts.</para>
     /// <para>When to use: When the menu opens.</para>
     /// <para>Expected outcome: True while the match is busy.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool Resolving() => _sources.Busy() || _sources.Ready()?.Mode is ReadyMode.Unready or ReadyMode.Resolving;
+    public bool Resolving() => _sources.Busy() || (!_sources.MatchOver() && _sources.Ready()?.Mode is ReadyMode.Unready or ReadyMode.Resolving);
 
     /// <summary>Gives the input of the Save and Load rules.</summary>
     /// <remarks>
@@ -123,7 +124,16 @@ internal sealed class MatchFileMenu
     /// <para>Expected outcome: A record for <see cref="ReplayAvailability"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ReplayInput ReplayFacts() => new(_sources.Replay?.InBattle() == true, Resolving(), false, _sources.Replay?.On() == true);
+    public ReplayInput ReplayFacts() => new(_sources.Replay?.InBattle() == true, Resolving(), _sources.MatchOver() && _session.Files is null, _sources.Replay?.On() == true);
+
+    /// <summary>Leaves replay before a menu entry that changes or saves the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Save game…, Load game… and New game… leave replay first and then run, as the reference's do.</para>
+    /// <para>When to use: Before those entries act.</para>
+    /// <para>Expected outcome: Replay is off and the present is shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void LeaveReplay() => _sources.Replay?.Leave();
 
     /// <summary>Turns replay on or off.</summary>
     /// <remarks>
@@ -145,6 +155,7 @@ internal sealed class MatchFileMenu
     {
         if (SaveLoadAvailability.Load(SaveLoad()).Enabled)
         {
+            LeaveReplay();
             _load?.Invoke();
         }
     }
@@ -160,6 +171,7 @@ internal sealed class MatchFileMenu
     {
         if (SaveLoadAvailability.Save(SaveLoad()).Enabled && _session.Files is not null)
         {
+            LeaveReplay();
             _openSaving();
         }
     }

@@ -16,7 +16,7 @@ namespace AgentWars.Godot.Play;
 /// <para>Expected outcome: The list of turns is fixed by the first answer. A stale answer, one for a request that was given up, is dropped.</para>
 /// <para>Exceptions: None from the members. A failed or refused read ends its task in a <see cref="MatchStorageException"/>, which names no file.</para>
 /// </remarks>
-internal sealed class HostReplaySource : IReplayFrameSource
+internal sealed class HostReplaySource : IOpenedReplaySource
 {
     /// <summary>The match's session, which sends the requests.</summary>
     private readonly IMatchSession _session;

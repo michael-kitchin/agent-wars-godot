@@ -94,6 +94,15 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     public MatchFileLinks? FileLinks { get; init; }
 
+    /// <summary>Sets the result screen aside, with true, or shows it again, with false, without closing it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Over a finished match the replay shows the result screen only on its last step.</para>
+    /// <para>When to use: Set by the client when it opens the match.</para>
+    /// <para>Expected outcome: Without it, the result screen stays where it is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Action<bool>? ResultAside { get; init; }
+
     /// <summary>Raised once, when the last view of a finished match has been shown.</summary>
     /// <remarks>
     /// <para>Purpose: The client opens the new-game screen over the finished match with this result.</para>
@@ -355,7 +364,7 @@ internal sealed partial class PlayedMatch : Node
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
         Func<bool> worldBusy = () => _battles?.Active == true || _runner?.Busy == true || _waiting?.Holds == true;
         Func<bool> held = () => worldBusy() || _replay?.On == true;
-        var files = new MatchFileMenu(_chrome, _session, Settings, new MatchFileSources(worldBusy, () => _chrome.ReadyDriver.State, () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => NewGameIsOpen(), () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo, () => Start.Loaded.Map.Profile.DisplayName, () => _chartData.ShownTurn) { Links = FileLinks, Replay = new ReplayLinks(() => _replay?.On == true, () => _matchBattles?.Theater.InBattle == true, () => _replay?.Toggle()) });
+        var files = new MatchFileMenu(_chrome, _session, Settings, new MatchFileSources(worldBusy, () => _chrome.ReadyDriver.State, () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => NewGameIsOpen(), () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo, () => Start.Loaded.Map.Profile.DisplayName, () => _chartData.ShownTurn) { Links = FileLinks, Replay = new ReplayLinks(() => _replay?.On == true, () => _matchBattles?.Theater.InBattle == true, () => _replay?.Toggle(), () => _replay?.Leave()) });
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => ProgramExit.Quit(this), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer, Files = files, Kind = () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo });
         _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
         _chrome.AddChild(_forcesTab);
@@ -404,7 +413,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _live = new LiveView(_map, _chrome, Start.Loaded.Map, _orders, _tips!, Look);
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn)) { Hold = () => _replay?.On == true };
-        _replay = new LiveReplay(new LiveReplayParts { Map = _map, Chrome = _chrome, InterfaceRoot = InterfaceRoot, Session = _session, GameMap = Start.Loaded.Map, Live = _live, Charts = _charts, Facts = files.ReplayFacts, Viewer = () => _live.Shown?.Viewer, KeysBlocked = () => NewGameIsOpen() || _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, Release = update => _reader?.Release(update) });
+        _replay = new LiveReplay(new LiveReplayParts { Map = _map, Chrome = _chrome, InterfaceRoot = InterfaceRoot, Session = _session, GameMap = Start.Loaded.Map, Live = _live, Charts = _charts, Facts = files.ReplayFacts, Viewer = () => _live.Shown?.Viewer, KeysBlocked = () => (NewGameIsOpen() && _reader?.MatchEnded != true) || _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, Release = update => _reader?.Release(update), Files = () => _session?.Files, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, ResultOpen = NewGameIsOpen, ResultAside = aside => ResultAside?.Invoke(aside) });
         _chrome.AddChild(_replay);
         _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true || _replay?.On == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
         _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Replay = _replay, Players = _players, Waiting = _waiting });

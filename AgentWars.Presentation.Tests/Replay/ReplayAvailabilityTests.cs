@@ -46,4 +46,20 @@ public sealed class ReplayAvailabilityTests
         Assert.True(ReplayAvailability.Playback(new ReplayInput(false, true, false, true)).Enabled);
         Assert.Equal(ReplayAvailability.PlaybackTip, ReplayAvailability.Playback(new ReplayInput(true, false, false, true)).Tip);
     }
+
+    /// <summary>A finished match may be replayed by the computer that holds its file, and not by a guest.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the guest sentence is the only refusal after the end, and a guest can still turn an open replay off.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The host's computer may start, a guest is refused with its sentence and may leave.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFinishedMatchIsReplayedWhereTheFileIs()
+    {
+        Assert.Null(ReplayAvailability.Refusal(new ReplayInput(false, false, false, false)));
+        Assert.Equal(ReplayAvailability.GuestAfterEnd, ReplayAvailability.Playback(new ReplayInput(false, false, true, false)).Tip);
+        Assert.False(ReplayAvailability.Playback(new ReplayInput(false, false, true, false)).Enabled);
+        Assert.True(ReplayAvailability.Playback(new ReplayInput(false, false, true, true)).Enabled);
+    }
 }

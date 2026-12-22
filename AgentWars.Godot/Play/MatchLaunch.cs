@@ -95,6 +95,7 @@ internal static class MatchLaunch
             Network = context.Network,
             FileLinks = context.FileLinks,
             NewGameIsOpen = () => context.Lobby.Visible && context.Lobby.OverMatch,
+            ResultAside = context.OverMatch.SetAside,
         };
         played.LeaveChosen += context.Leave;
         played.NewGameRequested += () => context.OverMatch.Open(context.HasMatch());

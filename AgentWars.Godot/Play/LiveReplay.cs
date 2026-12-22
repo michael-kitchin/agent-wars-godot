@@ -4,6 +4,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Replay;
 using AgentWars.Host.Clients;
+using AgentWars.Host.Replay;
 using AgentWars.Presentation.Replay;
 using AgentWars.Presentation.Panels;
 using Godot;
@@ -51,6 +52,18 @@ internal sealed record LiveReplayParts
 
     /// <summary>Gets what hands a held update back to the screen's reader.</summary>
     public required Action<ClientUpdate> Release { get; init; }
+
+    /// <summary>Gets the access to the match file that this process holds, or null for a guest.</summary>
+    public required Func<MatchFileAccess?> Files { get; init; }
+
+    /// <summary>Gets whether the match has ended, so that the host serves no more requests.</summary>
+    public required Func<bool> MatchOver { get; init; }
+
+    /// <summary>Gets whether the result screen is open over the match.</summary>
+    public required Func<bool> ResultOpen { get; init; }
+
+    /// <summary>Gets what sets the result screen aside, with true, or shows it again, with false, without closing it.</summary>
+    public required Action<bool> ResultAside { get; init; }
 }
 
 /// <summary>The replay of a running match's past turns, over the live map.</summary>
@@ -96,8 +109,14 @@ internal sealed partial class LiveReplay : Node
     /// <summary>How far replay has come.</summary>
     private Stage _stage;
 
-    /// <summary>The source of the frames, which takes the answers that come over the connection.</summary>
+    /// <summary>The source of the frames.</summary>
+    private IOpenedReplaySource? _source;
+
+    /// <summary>The host's source, which takes the answers that come over the connection, or null when the file is read.</summary>
     private HostReplaySource? _host;
+
+    /// <summary>Whether the result screen was open when replay started, and so is set aside on every step but the last.</summary>
+    private bool _resultWasOpen;
 
     /// <summary>The wait for the list of turns.</summary>
     private Task<string?>? _opened;
@@ -289,7 +308,7 @@ internal sealed partial class LiveReplay : Node
     /// <para>Expected outcome: The source is closed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _ExitTree() => _host?.Close();
+    public override void _ExitTree() => _source?.Close();
 
     /// <summary>Asks for the list of turns.</summary>
     /// <remarks>
@@ -300,8 +319,18 @@ internal sealed partial class LiveReplay : Node
     /// </remarks>
     private void Start()
     {
-        _host = new HostReplaySource(_parts.Session, _parts.GameMap, _parts.Viewer);
-        _opened = _host.OpenAsync();
+        if (_parts.MatchOver() && _parts.Files() is { } files)
+        {
+            _source = new FileReplaySource(files, _parts.GameMap);
+        }
+        else
+        {
+            _host = new HostReplaySource(_parts.Session, _parts.GameMap, _parts.Viewer);
+            _source = _host;
+        }
+
+        _resultWasOpen = _parts.ResultOpen();
+        _opened = _source.OpenAsync();
         _stage = Stage.Opening;
     }
 
@@ -324,13 +353,13 @@ internal sealed partial class LiveReplay : Node
         {
             GiveUp(sentence);
         }
-        else if (_host!.Turns.IsEmpty)
+        else if (_source!.Turns.IsEmpty)
         {
             GiveUp(ReplayAvailability.NoTurns);
         }
         else
         {
-            _first = _host.ReadAsync(_host.Turns.Length - 1, CancellationToken.None);
+            _first = _source.ReadAsync(_source.Turns.Length - 1, CancellationToken.None);
             _stage = Stage.Reading;
         }
     }
@@ -356,7 +385,7 @@ internal sealed partial class LiveReplay : Node
         _parts.Map.Input.Clear();
         _parts.Map.Orders.Show(null, [], [], null);
         _parts.Chrome.SetPlayback(true, frame.TurnNumber);
-        _player = new ReplayPlayer(_host!, _host!.Turns.Length - 1, _parts.Map, _parts.Chrome, Show);
+        _player = new ReplayPlayer(_source!, _source!.Turns.Length - 1, _parts.Map, _parts.Chrome, Show);
         _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };
         _panel = new ReplayPanel { Follow = _follow };
         _corner.AddChild(_panel);
@@ -380,6 +409,11 @@ internal sealed partial class LiveReplay : Node
     private void Show(ReplayFrame frame)
     {
         _turn = frame.TurnNumber;
+        if (_resultWasOpen)
+        {
+            _parts.ResultAside(_source is { Turns: { Length: > 0 } turns } && frame.TurnNumber != turns[^1]);
+        }
+
         _parts.Live.ShowPast(frame);
         _parts.Charts.MarkChanged();
     }
@@ -391,7 +425,7 @@ internal sealed partial class LiveReplay : Node
     /// <para>Expected outcome: The panel matches the position.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void ShowPanel() => _panel?.Apply(_player!.Position, _host!.Turns, _player.ThumbStep);
+    private void ShowPanel() => _panel?.Apply(_player!.Position, _source!.Turns, _player.ThumbStep);
 
     /// <summary>Ends a replay that did not get to show.</summary>
     /// <remarks>
@@ -421,8 +455,15 @@ internal sealed partial class LiveReplay : Node
         _panel = null;
         _corner?.QueueFree();
         _corner = null;
-        _host?.Close();
+        _source?.Close();
+        _source = null;
         _host = null;
+        if (_resultWasOpen)
+        {
+            _parts.ResultAside(false);
+            _resultWasOpen = false;
+        }
+
         _opened = null;
         _first = null;
     }
