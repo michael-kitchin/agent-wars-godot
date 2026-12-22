@@ -278,6 +278,8 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 None.
 
+The map's colors live in one palette that the client fixes once at its start. `palette=<name>` (`current`, `calm`, `fewer` or `standard`) draws a run with a candidate palette, for comparing whole palettes in pictures. `current` is the default and the colors the map has always had.
+
 ## Code Entry Points
 
 - `AgentWars.Godot/Play`: `MatchMap` and `MapInput`.

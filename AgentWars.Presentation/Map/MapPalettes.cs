@@ -58,6 +58,83 @@ public static class MapPalettes
         GridOpacityUnexplored = 0.7,
     };
 
+    /// <summary>The same hues as today with less of everything: softer fills, weaker ground texture, a paler hex grid and less haze.</summary>
+    /// <remarks>
+    /// <para>Purpose: The smallest step toward a calmer map, so the map still looks like itself.</para>
+    /// <para>When to use: Chosen with <c>palette=calm</c>, to compare with the other candidates.</para>
+    /// <para>Expected outcome: Every terrain class stays apart from the others, and every line and name still reads on every ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MapPalette Calm { get; } = Current with
+    {
+        Name = "calm",
+        Purpose = "The same hues as today with less of everything: softer fills, weaker ground texture, a paler hex grid and less haze.",
+        Terrain = Terrains("DDE8F1", "C3CBA6", "D8BF8E", "506C46", "948C80", "ADB882", "B3C3D0", "70937F"),
+        MaterialStrength = Strengths(0.05, 0.07, 0.10, 0.18, 0.12, 0.11, 0.05, 0.17),
+        ExploredSea = RgbColor.FromHex("1B3A5E"),
+        UnexploredSea = RgbColor.FromHex("2C4F78"),
+        ShallowStrength = 0.35,
+        HazeNear = 0.03,
+        HazeFar = 0.10,
+        HexEdge = (0.10, 0.12, 0.15),
+        HexEdgeUnexplored = (0.5, 0.53, 0.57),
+        GridOpacity = 0.5,
+        GridOpacityUnexplored = 0.4,
+    };
+
+    /// <summary>Fewer color families: the greens share one family, the earth tones another, and the lines and hints use fewer inks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tests whether the noise comes from the number of hues rather than their strength.</para>
+    /// <para>When to use: Chosen with <c>palette=fewer</c>, to compare with the other candidates.</para>
+    /// <para>Expected outcome: Plains, forest, wetlands and coast read as greens that differ in lightness, desert and mountain as earth tones, with no teal or purple.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MapPalette Fewer { get; } = Current with
+    {
+        Name = "fewer",
+        Purpose = "Fewer color families: greens that differ in lightness, earth tones, pale ice and water, and fewer inks for the lines and hints.",
+        Terrain = Terrains("E0E8EF", "C7CBA2", "D5BC8C", "4C6E45", "978E80", "A9B87C", "B3C2CE", "7D9F73"),
+        MaterialStrength = Strengths(0.05, 0.08, 0.10, 0.20, 0.14, 0.12, 0.05, 0.18),
+        ExploredSea = RgbColor.FromHex("1B3A5E"),
+        UnexploredSea = RgbColor.FromHex("2C4F78"),
+        ShallowStrength = 0.35,
+        Railway = Line("FFF3C8", 1.0, 1.3, "15171A", 1.0, 3.0, 5.0, 6.0),
+        Hints = Hints("2C4A2C", "9C8460", "84796A", "5F7A3C", "B3C7D8", "4F6E42", "9A948A"),
+        HazeNear = 0.03,
+        HazeFar = 0.10,
+        HexEdge = (0.10, 0.12, 0.15),
+        HexEdgeUnexplored = (0.5, 0.53, 0.57),
+        GridOpacity = 0.55,
+        GridOpacityUnexplored = 0.45,
+    };
+
+    /// <summary>The land hues and the border ink of the reference's Standard theme, on the map's dark sea.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's map is light and quiet, and this shows how far its land colors go on the 3D map. Its light sea is not used because the water names and the fog of war need a dark sea.</para>
+    /// <para>When to use: Chosen with <c>palette=standard</c>, to compare with the other candidates.</para>
+    /// <para>Expected outcome: Greens, a lavender mountain, a teal coast and a tan desert after the reference's default hex colors, and its slate border ink.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MapPalette Standard { get; } = Current with
+    {
+        Name = "standard",
+        Purpose = "The land hues of the reference's Standard theme (its default hex colors, softened) and its slate border ink, on a mid-blue sea.",
+        Terrain = Terrains("E1ECF6", "A3C9C4", "DDBF86", "6FAA7A", "B3A0C6", "B0C58C", "9CC0E6", "7FB69F"),
+        MaterialStrength = Strengths(0.05, 0.08, 0.10, 0.18, 0.12, 0.11, 0.05, 0.16),
+        ExploredSea = RgbColor.FromHex("3A6890"),
+        UnexploredSea = RgbColor.FromHex("4F7FA6"),
+        ShallowStrength = 0.30,
+                National = Line("33414F", 1.0, 2.2, "FFF6DC", 0.8, 4.8),
+        State = Line("33414F", 1.0, 1.1, "FFF6DC", 0.85, 2.6, 4.0, 3.0),
+        Hints = Hints("3F7A4C", "B89B5E", "8A7A9A", "7C9E55", "B8D0E4", "5C8A5A", "9A948A"),
+        HazeNear = 0.03,
+        HazeFar = 0.10,
+        HexEdge = (0.19, 0.22, 0.25),
+        HexEdgeUnexplored = (0.45, 0.5, 0.55),
+        GridOpacity = 0.5,
+        GridOpacityUnexplored = 0.4,
+    };
+
     /// <summary>Every palette, the current one first.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test or a comparison walk all of them.</para>
@@ -65,7 +142,7 @@ public static class MapPalettes
     /// <para>Expected outcome: Palettes with unique names.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<MapPalette> All { get; } = [Current];
+    public static ImmutableArray<MapPalette> All { get; } = [Current, Calm, Fewer, Standard];
 
     /// <summary>Finds a palette by its name.</summary>
     /// <remarks>

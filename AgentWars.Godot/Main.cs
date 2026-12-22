@@ -26,6 +26,7 @@ public sealed partial class Main : Node3D
         _diagnostics = ClientDiagnostics.Start();
         GameLog.Info("Agent Wars client ready with {0}", typeof(ConsoleLogSink).Assembly.GetName().Name);
         MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
+        ChoosePalette(options);
         PlaceWindow(options);
         Node screen = options.OpensMapProof ? GD.Load<PackedScene>("res://MapView.tscn").Instantiate() : new GameClient { Name = "GameClient" };
         AddChild(new ProgramExit(screen));
@@ -36,6 +37,32 @@ public sealed partial class Main : Node3D
             var problems = new CanvasLayer { Name = "Problems", Layer = 90 };
             problems.AddChild(new ProblemNotice { Name = "ProblemNotice", Errors = _diagnostics.Errors });
             AddChild(problems);
+        }
+    }
+
+    /// <summary>Fixes the map palette for this run, before anything is drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map's colors are read by shaders, caches and the minimap as they are made, so the one palette must be chosen first. The default is the current palette and needs no choice.</para>
+    /// <para>When to use: Once, when the client starts, before the first screen is added.</para>
+    /// <para>Expected outcome: The palette that <c>palette=</c> named is in force, with one Info line when it is not the current one.</para>
+    /// <para>Exceptions: None. A palette that is refused because something was drawn first is logged as an error and the run goes on with the one in force.</para>
+    /// </remarks>
+    /// <param name="options">The launch options.</param>
+    private static void ChoosePalette(MapLaunchOptions options)
+    {
+        if (ReferenceEquals(options.Palette, MapPalettes.Current))
+        {
+            return;
+        }
+
+        try
+        {
+            MapPaletteChoice.Process.Choose(options.Palette);
+            GameLog.Info("Map palette: {0}", options.Palette.Name);
+        }
+        catch (InvalidOperationException exception)
+        {
+            GameLog.Error(exception, "The map palette {0} could not be chosen", options.Palette.Name);
         }
     }
 
