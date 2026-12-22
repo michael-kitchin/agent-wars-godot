@@ -444,6 +444,9 @@ public sealed class HostSession : IClientSink
     /// </remarks>
     internal SessionQueue Queue => _queue;
 
+    /// <summary>Gets the map of the match, for the reads of the recorded steps.</summary>
+    internal GameMap Map => _match.Map;
+
     /// <summary>Tells whether a new player could take a seat now.</summary>
     /// <remarks>
     /// <para>Purpose: The gate refuses a new player when every seat is taken, and it runs on another thread than the loop, so the loop publishes the answer after each pass.</para>

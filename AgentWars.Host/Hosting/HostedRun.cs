@@ -1,6 +1,7 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Storage;
 using AgentWars.Host.Commanders;
+using AgentWars.Host.Replay;
 using AgentWars.Host.Sessions;
 
 namespace AgentWars.Host.Hosting;
@@ -33,12 +34,22 @@ public sealed class HostedRun : IAsyncDisposable
     {
         _session = built.Session;
         _database = built.Database;
+        Files = new MatchFileAccess(built.Database, built.Session.Map);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         Running = Task.Run(RunAsync, CancellationToken.None);
     }
 
     /// <summary>The session of the match.</summary>
     internal HostSession Session => _session;
+
+    /// <summary>Gets the handle for saving a copy of the match and for reading its recorded steps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player on the computer that hosts the match save and replay without a client message.</para>
+    /// <para>When to use: By the client of the host player.</para>
+    /// <para>Expected outcome: Works until the run is disposed, also after the session has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchFileAccess Files { get; }
 
     /// <summary>What the host player's client calls to start and stop the commanders and to change one.</summary>
     /// <remarks>

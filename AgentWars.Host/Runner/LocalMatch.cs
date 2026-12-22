@@ -9,6 +9,7 @@ using AgentWars.Core.Storage;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Replay;
 using AgentWars.Host.Saving;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
@@ -130,6 +131,7 @@ public sealed class LocalMatch : IAsyncDisposable
         News = news;
         Commanders = session.Commanders;
         _database = database;
+        Files = new MatchFileAccess(database, session.Map);
         _stop = stop;
         Running = Task.Run(() => RunAsync(session, stop.Token));
     }
@@ -142,6 +144,15 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ITransport<ClientMessage, HostMessage> Client { get; }
+
+    /// <summary>Gets the handle for saving a copy of the match and for reading its recorded steps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player of this process save and replay without a client message.</para>
+    /// <para>When to use: By the client's game menu and replay.</para>
+    /// <para>Expected outcome: Works until the match is disposed, and throws a storage exception after.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchFileAccess Files { get; }
 
     /// <summary>The seat that the person plays, or null when no person plays.</summary>
     /// <remarks>
