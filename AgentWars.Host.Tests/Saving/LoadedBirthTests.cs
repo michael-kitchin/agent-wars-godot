@@ -52,13 +52,6 @@ public sealed class LoadedBirthTests(MapFixture maps) : IClassFixture<MapFixture
     /// <param name="report">The report, or null.</param>
     private static UnitId[] LostIn(TurnReport? report) => report is null ? [] : [.. report.Combat.OwnLosses.Concat(report.Combat.EnemyLosses).Select(loss => loss.Unit)];
 
-    /// <summary>A casualty of the turn before the load has its birth record in the first view.</summary>
-    /// <remarks>
-    /// <para>Purpose: Without the record the client has no flag for a unit that it never saw.</para>
-    /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: The first view after the load names a lost unit that is gone from the view, and the births hold an origin code for it.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Plays a match with one human seat until a turn removes a unit, and leaves it saved at that turn.</summary>
     /// <param name="folder">The folder of the match file.</param>
     private async Task SaveAfterALossAsync(string folder)
@@ -100,6 +93,13 @@ public sealed class LoadedBirthTests(MapFixture maps) : IClassFixture<MapFixture
         }
     }
 
+    /// <summary>A casualty of the turn before the load has its birth record in the first view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Without the record the client has no flag for a unit that it never saw.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The first view after the load names a lost unit that is gone from the view, and the births hold an origin code for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ACasualtyOfTheTurnBeforeALoadHasItsBirthRecord()
     {

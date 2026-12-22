@@ -91,13 +91,6 @@ public sealed class RangedTargetsTests
         return (context, armor, ring[1]);
     }
 
-    /// <summary>Sweeps ranged fire and air strikes.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's third case: armor gets a ranged attack, air a strike at units, and the three exclusions keep a sub-unit silent. A model's own row survives the backfill, and no draft at all still produces the legal shots.</para>
-    /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: As the reference.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Gives a unit that the draft sends on a drop or a ferry no automatic strike, and a free air unit still gets one.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's sweep did not look at drops or ferries, so its strike took the unit and the cleaning then lost the drop or the ferry. The port leaves such a unit alone.</para>
@@ -127,6 +120,13 @@ public sealed class RangedTargetsTests
         Assert.Contains(ferrier, RangedTargets.WithTempo(context, striking, new HashSet<UnitId>(), world.Ai, new HashSet<SeatId>())!.Strikes.Select(strike => strike.Unit));
     }
 
+    /// <summary>Sweeps ranged fire and air strikes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's third case: armor gets a ranged attack, air a strike at units, and the three exclusions keep a sub-unit silent. A model's own row survives the backfill, and no draft at all still produces the legal shots.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: As the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheSweepEmitsRangedForGroundAndAStrikeForAir()
     {

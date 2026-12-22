@@ -59,14 +59,6 @@ public sealed class SystemPromptTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(3)));
     }
 
-    /// <summary>Tells whether a prompt asks for structured outputs.</summary>
-    /// <remarks>
-    /// <para>Purpose: Reads the flag from the exported prompt.</para>
-    /// <para>When to use: By the test above.</para>
-    /// <para>Expected outcome: True when the prompt has no header line for the answer.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="prompt">The exported system prompt.</param>
     /// <summary>The Fortifications rule is in a commander's prompt only when the commander knows of a fortified hex, or production is on.</summary>
     /// <remarks>
     /// <para>Purpose: The reference counted every fortified hex of the match, so a prompt told a fogged commander that some hex somewhere is fortified. The rule now counts only the hexes the seat controls or has explored.</para>
@@ -96,12 +88,20 @@ public sealed class SystemPromptTests
         Assert.Contains(FortificationsSection.Heading, Prompt(state with { Settings = state.Settings with { FogOfWar = false } }), StringComparison.Ordinal);
     }
 
+    /// <summary>Tells whether a prompt asks for structured outputs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the flag from the exported prompt.</para>
+    /// <para>When to use: By the tests that build a system prompt.</para>
+    /// <para>Expected outcome: True when the prompt has no header line for the answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="prompt">The exported system prompt.</param>
     private static bool Structured(string prompt) => !prompt.Contains("Submit your final JSON only", StringComparison.Ordinal);
 
     /// <summary>Describes the first line where two texts differ.</summary>
     /// <remarks>
     /// <para>Purpose: Makes a failure readable.</para>
-    /// <para>When to use: By the test above.</para>
+    /// <para>When to use: By <see cref="EverySystemPromptIsTheReferences"/>.</para>
     /// <para>Expected outcome: The line number, the section and both lines.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

@@ -40,15 +40,6 @@ internal static class ExportedBeatOrders
             value.TryGetProperty("exitBattle", out JsonElement exit) && exit.ValueKind == JsonValueKind.True);
     }
 
-    /// <summary>Lists the rows of one order list.</summary>
-    /// <remarks>
-    /// <para>Purpose: A draft may leave a list out.</para>
-    /// <para>When to use: By <see cref="Read"/> only.</para>
-    /// <para>Expected outcome: The rows, or none.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="draft">The draft.</param>
-    /// <param name="name">The list's field.</param>
     /// <summary>The rows of an AI side's draft that the reference lost, in the order of their text.</summary>
     /// <remarks>
     /// <para>Purpose: What <see cref="AsElectronUsed"/> removes from every export: one air drop that the cleaning lost, and three ferries whose unit the sweep took for a strike. The tests that read every AI draft assert this list, so a changed rule or a changed export cannot slip by.</para>
@@ -115,6 +106,15 @@ internal static class ExportedBeatOrders
         return orders with { Drops = [], Ferries = [.. orders.Ferries.Except(lost)] };
     }
 
+    /// <summary>Lists the rows of one order list.</summary>
+    /// <remarks>
+    /// <para>Purpose: A draft may leave a list out.</para>
+    /// <para>When to use: By <see cref="Read"/> only.</para>
+    /// <para>Expected outcome: The rows, or none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="draft">The draft.</param>
+    /// <param name="name">The list's field.</param>
     private static JsonElement[] List(JsonElement draft, string name) =>
         draft.TryGetProperty(name, out JsonElement rows) && rows.ValueKind == JsonValueKind.Array ? [.. rows.EnumerateArray()] : [];
 

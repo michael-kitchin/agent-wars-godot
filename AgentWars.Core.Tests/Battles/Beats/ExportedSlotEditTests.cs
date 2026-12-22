@@ -133,16 +133,6 @@ public sealed class ExportedSlotEditTests
         Assert.Equal(ExpectedCompared, compared);
     }
 
-    /// <summary>Compares the refusal of an edit with the reference's.</summary>
-    /// <remarks>
-    /// <para>Purpose: Holds the comparison of refusals, so that a test can prove that it fails.</para>
-    /// <para>When to use: By the replay of every edit and by <see cref="AChangedEditResultIsReported"/>.</para>
-    /// <para>Expected outcome: Null when both refused for the same reason or both accepted, else a line.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="label">The beat, slot and carrier.</param>
-    /// <param name="wanted">The reference's refusal, or null.</param>
-    /// <param name="got">The port's refusal, or null.</param>
     /// <summary>The seven edits that the port accepts or refuses another way because a ship may now unload in a battle.</summary>
     /// <remarks>
     /// <para>Purpose: The reference refused every ship unload in a battle with "Debark is not available at this location.", because it asked the strategic table about the battle's own cell. The port asks about the battle's hex. Four of the edits unload at a port and are accepted. Three name slot 0, and slots start at 1, so the port gets as far as the next check and refuses them with the carrier's slot count. After each, the test goes on from the reference's state.</para>
@@ -175,6 +165,16 @@ public sealed class ExportedSlotEditTests
     private static NamedDifference Unloaded(string battle, int slot, string ship, string? got) =>
         new("A ship may unload in a battle where its hex allows it", $"{battle} slot {slot} of {ship}: wanted refusal 'Debark is not available at this location.', got '{got}'");
 
+    /// <summary>Compares the refusal of an edit with the reference's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the comparison of refusals, so that a test can prove that it fails.</para>
+    /// <para>When to use: By the replay of every edit and by <see cref="AChangedEditResultIsReported"/>.</para>
+    /// <para>Expected outcome: Null when both refused for the same reason or both accepted, else a line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The beat, slot and carrier.</param>
+    /// <param name="wanted">The reference's refusal, or null.</param>
+    /// <param name="got">The port's refusal, or null.</param>
     private static string? RefusalDifference(string label, string? wanted, string? got) =>
         wanted == got ? null : $"{label}: wanted refusal '{wanted}', got '{got}'";
 
