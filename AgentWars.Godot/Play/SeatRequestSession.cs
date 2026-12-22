@@ -180,6 +180,12 @@ internal abstract class SeatRequestSession : IMatchSession
     /// <inheritdoc />
     public void ExitBattle() => Line(client => client.ExitBattleAsync());
 
+    /// <inheritdoc />
+    public void ReplayTurns(int request) => Send(client => client.ReplayTurnsAsync(request));
+
+    /// <inheritdoc />
+    public void ReplayStep(int request, int turn) => Send(client => client.ReplayStepAsync(request, turn));
+
     /// <summary>Stops the session and frees what it holds, without blocking the caller.</summary>
     /// <remarks>
     /// <para>Purpose: Leaving a match or closing the window must not freeze the window.</para>

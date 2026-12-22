@@ -224,6 +224,27 @@ internal interface IMatchSession
     /// </remarks>
     void ExitBattle();
 
+    /// <summary>Asks the host for the turns that can be replayed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay of the match starts with the list of recorded turns.</para>
+    /// <para>When to use: When replay is turned on, with the number from <see cref="AgentWars.Presentation.Replay.ReplayRequestCounter"/>.</para>
+    /// <para>Expected outcome: A <see cref="ReplayTurnsArrived"/> with the same request number comes back, also for a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="request">The number of the request.</param>
+    void ReplayTurns(int request);
+
+    /// <summary>Asks the host for one recorded turn, cut to what this seat may see.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay needs one step at a time.</para>
+    /// <para>When to use: After the turns arrived, for a turn in the list.</para>
+    /// <para>Expected outcome: A <see cref="ReplayStepArrived"/> with the same request number comes back, also for a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="request">The number of the request.</param>
+    /// <param name="turn">The turn.</param>
+    void ReplayStep(int request, int turn);
+
     /// <summary>Stops the match for this client and frees what it holds, without blocking the caller.</summary>
     /// <remarks>
     /// <para>Purpose: Leaving a match or closing the window must not freeze the window.</para>

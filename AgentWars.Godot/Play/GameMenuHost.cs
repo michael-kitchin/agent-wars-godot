@@ -89,7 +89,7 @@ internal sealed partial class GameMenuHost : Node
         _quit = quit;
         _newGame = newGame.Open;
         _newGameOpen = newGame.IsOpen;
-        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen(), _charts.MayOpen, _charts.IsOpen) { OfferAvailable = Offer?.Available == true, OfferOn = Offer?.On == true, NetworkMatch = Kind() != LeaveKind.Solo, SaveLoad = Files?.SaveLoad() } };
+        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen(), _charts.MayOpen, _charts.IsOpen) { OfferAvailable = Offer?.Available == true, OfferOn = Offer?.On == true, NetworkMatch = Kind() != LeaveKind.Solo, SaveLoad = Files?.SaveLoad(), Replay = Files?.ReplayFacts() } };
         Name = "GameMenuHost";
         chrome.AddChild(_menu);
         chrome.AddChild(_confirm);
@@ -119,6 +119,9 @@ internal sealed partial class GameMenuHost : Node
                     break;
                 case GameMenuAction.LoadGame:
                     Files?.Load();
+                    break;
+                case GameMenuAction.Playback:
+                    Files?.Playback();
                     break;
                 case GameMenuAction.LeaveMatch:
                     Ask(LeaveMatchText.Leave(Kind()), _leave);

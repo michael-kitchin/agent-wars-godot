@@ -1,6 +1,6 @@
 # Replay Panel
 
-The panel that plays an Electron recording turn by turn on the 3D map.
+The panel that plays the past turns of a running match, or an Electron recording, turn by turn on the 3D map.
 
 ## Purpose
 
@@ -8,11 +8,37 @@ Let the player watch a match that the Electron game recorded, in the port's look
 
 The replay computes nothing. It shows the boards and turn results that the file holds, with the same resolution playback as a live match, and adds the sight lines that the Electron replay draws.
 
+Over a running match, it lets the player look back at the turns already played, as the reference's replay does, and leave to the present without having changed anything.
+
 ## Availability
 
 Shown while a recording is open. The title screen's Watch a recording button ([title-screen.md](title-screen.md)), the new-game screen's "Watch a recording…" button ([new-game-dialog.md](new-game-dialog.md)) and the `recording=` launch option ([AGENTS.md](../../AGENTS.md), Running the Map) open one. A recording opens on its last turn, or on the turn that `recording-turn=` names.
 
-The panel is not part of a live match. The replay of the port's own matches uses the same controls later.
+### Over a Running Match
+
+The P key and the game menu's Playback… turn replay on over a match that this client plays or watches ([game-menu.md](game-menu.md)). Both give the same answer, from `ReplayAvailability`, and a refusal shows as a toast:
+
+| Sentence | When |
+|---|---|
+| "Replay is available once this turn finishes resolving." | A turn or beat is resolving, its playback runs, or this seat has pressed Ready for the open turn |
+| "Replay shows the turns of the world map. It is available again once this battle ends." | A tactical battle is open |
+| "This match has no recorded turns to replay yet." | The host has recorded no turn of the world map yet |
+| "That turn could not be loaded." | The list or the newest turn could not be read |
+| "Claim a seat first." | This client has neither a seat nor the right to see every side |
+
+P does nothing while the new-game screen, the Settings dialog or a question is open, or while a text field has the keys. Replay opens on the newest recorded turn, and the panel is the same as for a recording, without the Close recording button: P, Escape and unchecking Playback… leave.
+
+The panel sits where the selection panel does. The steps come from the host: a seat sees each turn as it saw it, with its own fog, and an observer sees every side, with the sight lines. A step never reaches another client. The recorded turns are the turns of the world map, so the turn in which a battle was fought shows the map after the battle.
+
+While replay is on, the live match waits and nothing in it changes the picture:
+
+- A turn that resolves meanwhile, through the turn timer or an AI-only battle, is queued and plays after the leave. So does the end of the match.
+- The automatic "Start the next turn" waits, Ready is disabled, and the map gives no order and selects nothing. The selection is cleared when replay starts and is not restored. Order lines and drafts are hidden, and so are the build entries and the battle markers.
+- A battle offer or a battle that begins is kept and handed on after the leave, in its order.
+- The chat panel and the commanders' message window stay closed. What the commanders say is filed in Reports as usual, and the window opens after the leave.
+- The top bar, the console and the minimap show the turn on screen. The charts are cut at that turn and follow the slider.
+
+Leaving draws the newest live view again, with the drafts of the live turn as they were, and everything that waited goes on.
 
 ## Information Displayed
 
@@ -64,7 +90,7 @@ A click on the map does nothing. Dragging and the wheel pan and zoom as in a mat
 
 ### Keyboard
 
-- **P and Escape** leave the recording at once, like Close recording. An open popup or the Settings dialog takes Escape first.
+- **P and Escape** leave the recording at once, like Close recording. An open popup or the Settings dialog takes Escape first. Over a match, P also turns replay on, and leaves it again.
 - **In the turn field,** Enter or leaving the field goes to the turn. It takes digits only, up to nine, and a number that no recorded turn has is marked in red and goes nowhere. Escape gives back the turn on screen and does not leave. P types nothing, and the map's pan and turn keys do nothing. The field is disabled while playing.
 - **With the slider focused,** Right and Up move it one turn later, and Left and Down one turn earlier. Page Up and Page Down move it a tenth of the recording, but at least one turn. Home goes to the first turn and End to the last. A held key goes on from the thumb while the turns behind it load. The arrow keys do not pan the map then.
 
@@ -76,7 +102,7 @@ Showing a turn, loading a turn, playing (holding or animating) and stopping afte
 
 - The label, the top bar and the board name the same turn. While playing, the label and the top bar change when the animation into the turn starts, and so does the result. While the slider is dragged, the field already shows the turn under the thumb.
 - A worker reads each turn and builds its board, its animation and the geometry of its sight lines. The main thread only draws them, and a turn that is not ready is waited for.
-- The replay never calls the host and never rolls dice.
+- The replay of a recording never calls the host and never rolls dice. The replay over a match asks the host only for recorded turns, one request at a time, and never changes the match.
 - A recording is opened read-only, read into memory and closed before the first picture, so it is never changed or kept locked.
 - The prompts, the replies and the messages in a recording are never read, shown or logged, and neither is the file's path.
 
@@ -86,7 +112,9 @@ Strategic only. A battle shows as its result on the world map.
 
 ## Several Humans
 
-None. Nobody plays in a replay, so it has no seat of its own. It shows the view of every side with no fog, also for a recording in which a person played. That person's seat only changes the sentence of the result.
+A recording has none. Nobody plays in a replay of a recording, so it has no seat of its own. It shows the view of every side with no fog, also for a recording in which a person played. That person's seat only changes the sentence of the result.
+
+Over a running match, every seat replays as it saw the match, with its own fog, and an observer, or a player who may see every side, sees every side. The host cuts each step for the asking client and answers no other client. A client with a request in flight that asks again is told "Wait for the turn that is loading.", which the player never meets because the client sends one request at a time.
 
 ## Related Documents
 
@@ -105,6 +133,14 @@ None. Nobody plays in a replay, so it has no seat of its own. It shows the view 
 - **A screen of its own.** The reference's replay lies over a loaded match, is turned on with P or in the game menu, and goes back to that match. The port does not load Electron matches, so a recording opens from the new-game screen, and P, Escape and the Close recording button leave to it at once, also while a turn loads.
 - **Every side, always.** The reference shows an unfinished match with a human seat only as that person saw it. The port shows every side, and View as is locked to "All sides, no fog".
 - **No battles beat by beat, no turn reports and no messages.** Recorded battles need a later milestone, and the others come with their own screens. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a turn. The map follows the thumb."
+
+### Over a Running Match
+
+- **No battle beats.** Replay steps through the turns of the world map only, by the user's decision. Inside a battle, P shows a sentence and stays off. Replaying the beats is left for a later milestone.
+- **No update dialog and no message dialog on each step.** The reference shows both for every step. The port has neither as a screen of its own yet, and the commanders' words stay in Reports.
+- **The commander cards and the Orders tab are not made inert.** The reference disables them while replay is on. The port leaves them as they are, and a click on them acts on the live match.
+- **The selection is not restored.** The reference puts the selected units back after the leave. The port clears the selection when replay starts and leaves it empty.
+- **No Close button.** The reference has none either. The panel stands over the map at the selection panel's place, 12 px from the left edge and the bottom, and the player can move it by its grip.
 
 ### Adapted for the Port
 
@@ -128,6 +164,7 @@ None.
 
 ## Code Entry Points
 
-- **Godot:** `RecordingHost`, `RecordingLoader`, `RecordingPicker`, `ReplayScreen`, `ReplayPlayer`, `ReplayPanel`, `ReplaySeekRow`, `ReplayGrip` and `ReplayResultPanel` in `AgentWars.Godot/Replay`, and `SightLayer` in `AgentWars.Godot/Terrain`.
-- **Rules:** `ReplaySequence`, `ReplayPanelModel`, `TurnEntry`, `SliderPreview`, `SliderKeys`, `ReplayFrames` and `SightMesh` in `AgentWars.Presentation/Replay`, and `SightLines` and `SightFrame` in `AgentWars.Presentation/Playback`.
+- **Godot:** `RecordingHost`, `RecordingLoader`, `RecordingPicker`, `ReplayScreen`, `ReplayPlayer`, `ReplayPanel`, `ReplayPanelLinks`, `ReplaySeekRow`, `ReplayGrip` and `ReplayResultPanel` in `AgentWars.Godot/Replay`, `LiveReplay`, `LiveView`, `HostReplaySource` and `ReplayStepFrames` in `AgentWars.Godot/Play` for the replay over a match, and `SightLayer` in `AgentWars.Godot/Terrain`.
+- **Rules:** `ReplaySequence`, `ReplayPanelModel`, `ReplayAvailability`, `ReplayRequestCounter`, `TurnEntry`, `SliderPreview`, `SliderKeys`, `ReplayFrames`, `ReplayFrameBuilder` and `SightMesh` in `AgentWars.Presentation/Replay`, and `SightLines` and `SightFrame` in `AgentWars.Presentation/Playback`.
+- **The host:** `ReplaySteps`, `MatchFileAccess` and `ReplayRequests` in `AgentWars.Host`, which cut each step for the asking seat.
 - **The reader:** `MatchRecording`, `RecordingRows` and `RecordingMessages` in `AgentWars.Core/Recordings`.

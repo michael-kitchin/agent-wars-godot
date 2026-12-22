@@ -100,5 +100,18 @@ internal sealed class MatchCharts
     /// <para>Expected outcome: An empty snapshot until the first statistics arrive.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ChartsSnapshot Now() => ChartsSnapshotBuilder.Build(_seats, _statistics, Relations, _shownTurn);
+    public ChartsSnapshot Now()
+    {
+        ChartsSnapshot snapshot = ChartsSnapshotBuilder.Build(_seats, _statistics, Relations, _shownTurn);
+        return ReplayTurn?.Invoke() is { } turn ? ChartsTurnCap.Cap(snapshot, turn) : snapshot;
+    }
+
+    /// <summary>Gets or sets what gives the turn that replay shows, or null while it shows none.</summary>
+    /// <remarks>
+    /// <para>Purpose: While replay is on, the charts show the match as it stood on that turn, as they do over a recording.</para>
+    /// <para>When to use: Set once by the match screen.</para>
+    /// <para>Expected outcome: <see cref="Now"/> leaves out every turn, agreement, decision and attack after it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<int?>? ReplayTurn { get; set; }
 }

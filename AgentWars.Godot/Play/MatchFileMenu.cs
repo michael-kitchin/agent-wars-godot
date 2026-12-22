@@ -2,6 +2,7 @@ using AgentWars.Host.Replay;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Players;
+using AgentWars.Presentation.Replay;
 
 namespace AgentWars.Godot.Play;
 
@@ -15,6 +16,18 @@ namespace AgentWars.Godot.Play;
 /// <param name="Load">Opens Load game….</param>
 /// <param name="LoadedName">The name of the file that the match was loaded from, or null for a match that was not loaded.</param>
 internal sealed record MatchFileLinks(Action Load, string? LoadedName);
+
+/// <summary>What the game menu reads and does for the replay of the match.</summary>
+/// <remarks>
+/// <para>Purpose: Names the replay's signals once, so the menu and the P key decide from the same facts.</para>
+/// <para>When to use: Made by the played match when the game menu is built.</para>
+/// <para>Expected outcome: A plain record of functions.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="On">Whether replay is on.</param>
+/// <param name="InBattle">Whether a tactical battle is open.</param>
+/// <param name="Toggle">Turns replay on, or off when it is on.</param>
+internal sealed record ReplayLinks(Func<bool> On, Func<bool> InBattle, Action Toggle);
 
 /// <summary>What the file entries of the game menu read from the played match.</summary>
 /// <remarks>
@@ -34,6 +47,9 @@ internal sealed record MatchFileSources(Func<bool> Busy, Func<ReadyState?> Ready
 {
     /// <summary>Gets the links to the client, or null when the match has none.</summary>
     public MatchFileLinks? Links { get; init; }
+
+    /// <summary>Gets the replay's signals, or null when the match has no replay.</summary>
+    public ReplayLinks? Replay { get; init; }
 }
 
 /// <summary>Decides and runs the game menu's file entries for a played match.</summary>
@@ -98,7 +114,25 @@ internal sealed class MatchFileMenu
     /// <para>Expected outcome: A record for <see cref="SaveLoadAvailability"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public SaveLoadInput SaveLoad() => new(true, _sources.MatchOver(), Resolving(), _sources.NewGameOpen(), _sources.Kind(), false);
+    public SaveLoadInput SaveLoad() => new(true, _sources.MatchOver(), Resolving(), _sources.NewGameOpen(), _sources.Kind(), _sources.Replay?.On() == true);
+
+    /// <summary>Gives the input of the Playback rules.</summary>
+    /// <remarks>
+    /// <para>Purpose: Copies the match's signals into the Presentation record, the same one that the P key reads.</para>
+    /// <para>When to use: When the menu opens and when replay is asked for.</para>
+    /// <para>Expected outcome: A record for <see cref="ReplayAvailability"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ReplayInput ReplayFacts() => new(_sources.Replay?.InBattle() == true, Resolving(), false, _sources.Replay?.On() == true);
+
+    /// <summary>Turns replay on or off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs Playback… of the game menu, which is the same as the P key.</para>
+    /// <para>When to use: When the menu entry is chosen.</para>
+    /// <para>Expected outcome: Replay starts, or its refusal shows as a toast, or replay is left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Playback() => _sources.Replay?.Toggle();
 
     /// <summary>Opens Load game….</summary>
     /// <remarks>

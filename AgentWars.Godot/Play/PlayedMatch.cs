@@ -244,6 +244,15 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The queue that plays each turn on the map before its view shows.</summary>
     private PlaybackRunner? _runner;
 
+    /// <summary>Draws the live view, and puts it back after a replay.</summary>
+    private LiveView? _live;
+
+    /// <summary>The replay of the match's past turns.</summary>
+    private LiveReplay? _replay;
+
+    /// <summary>Sends what the Ready button asks for.</summary>
+    private ReadyRequests? _readyRequests;
+
     /// <summary>The match's session, or null once closed.</summary>
     private IMatchSession? _session;
 
@@ -313,7 +322,8 @@ internal sealed partial class PlayedMatch : Node
         _map.Build(Start.Loaded.Content, Options.View, Options.Turn);
         _map.WarmUp(Start.Loaded.Map.Profile.MaxSides);
         _chrome = new MatchChrome { Name = "MatchChrome", Preferences = Settings };
-        _chrome.Events.ReadyChosen += OnReadyChosen;
+        _readyRequests = new ReadyRequests(() => _session, () => _orders?.Drafts);
+        _chrome.Events.ReadyChosen += _readyRequests.Chosen;
         InterfaceRoot.AddChild(_chrome);
         _reports = new MatchReports(_chrome);
         MatchCommanderSettings? settings = null;
@@ -339,11 +349,13 @@ internal sealed partial class PlayedMatch : Node
         _matchBattles.UseOffer(Settings, _session);
         _messages = new MatchMessages(_chrome, _commanders, _reports, () => _matchBattles.Newest);
         _chat = new MatchChat(_chrome, _session, () => _chrome.Ends.IsOpen || _resultShown);
+        _chartData.ReplayTurn = () => _replay?.ShownTurn;
         _charts = new ChartsHost(InterfaceRoot, _chartData.Now, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartData.Viewer);
         _chrome.AddChild(_charts);
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
         Func<bool> worldBusy = () => _battles?.Active == true || _runner?.Busy == true || _waiting?.Holds == true;
-        var files = new MatchFileMenu(_chrome, _session, Settings, new MatchFileSources(worldBusy, () => _chrome.ReadyDriver.State, () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => NewGameIsOpen(), () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo, () => Start.Loaded.Map.Profile.DisplayName, () => _chartData.ShownTurn) { Links = FileLinks });
+        Func<bool> held = () => worldBusy() || _replay?.On == true;
+        var files = new MatchFileMenu(_chrome, _session, Settings, new MatchFileSources(worldBusy, () => _chrome.ReadyDriver.State, () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => NewGameIsOpen(), () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo, () => Start.Loaded.Map.Profile.DisplayName, () => _chartData.ShownTurn) { Links = FileLinks, Replay = new ReplayLinks(() => _replay?.On == true, () => _matchBattles?.Theater.InBattle == true, () => _replay?.Toggle()) });
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => ProgramExit.Quit(this), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer, Files = files, Kind = () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo });
         _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
         _chrome.AddChild(_forcesTab);
@@ -357,7 +369,7 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _matchBattles.Theater.UseTips(Tips, _tips);
-        _matchBattles.UseReady(new AutomaticReadySources(() => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, worldBusy, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
+        _matchBattles.UseReady(new AutomaticReadySources(() => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, held, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => _readyRequests.Chosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
         _session.Acted += _matchBattles.TakeOver;
 
         _chrome.Events.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
@@ -390,9 +402,12 @@ internal sealed partial class PlayedMatch : Node
             _chrome.Console.AutoAdvance.ButtonPressed = true;
         };
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
-        _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
-        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
-        _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Players = _players, Waiting = _waiting });
+        _live = new LiveView(_map, _chrome, Start.Loaded.Map, _orders, _tips!, Look);
+        _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn)) { Hold = () => _replay?.On == true };
+        _replay = new LiveReplay(new LiveReplayParts { Map = _map, Chrome = _chrome, InterfaceRoot = InterfaceRoot, Session = _session, GameMap = Start.Loaded.Map, Live = _live, Charts = _charts, Facts = files.ReplayFacts, Viewer = () => _live.Shown?.Viewer, KeysBlocked = () => NewGameIsOpen() || _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, Release = update => _reader?.Release(update) });
+        _chrome.AddChild(_replay);
+        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true || _replay?.On == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
+        _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Replay = _replay, Players = _players, Waiting = _waiting });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }
 
@@ -432,8 +447,9 @@ internal sealed partial class PlayedMatch : Node
         _battles?.Process(delta);
         _matchBattles?.Process();
         _commanders?.Process(delta);
-        _messages?.Process(delta, _runner?.Busy == true || _battles?.Busy == true);
-        _chat?.Process(_runner?.Busy == true || _battles?.Busy == true);
+        bool pastShown = _runner?.Busy == true || _battles?.Busy == true || _replay?.On == true;
+        _messages?.Process(delta, pastShown);
+        _chat?.Process(pastShown);
         _buildTab?.Process();
         if (_chrome is not null)
         {
@@ -512,17 +528,9 @@ internal sealed partial class PlayedMatch : Node
     private void ShowView(PlaybackRunner.PendingView view)
     {
         SeatId? player = view.Board.IsObserving ? null : view.Viewer;
-        _map!.Show(view.Board, Look);
-        _map.Inspection.SetView(Start.Loaded.Map, view.View, player);
-        _orders?.SetView(view.View, view.Board, player);
-        _tips?.SetView(Start.Loaded.Map, view.View, player, view.Births);
+        _live!.Draw(view);
         _matchBattles?.NoteShown(view.View, view.Viewer, view.Board.IsObserving);
-        if (_chrome is not null)
-        {
-            _chrome.Options.CanChange = view.CanChangeOptions;
-        }
-
-        _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer, view.Births);
+        _live.Update(view);
         if (_battles?.HoldReport(view) != true)
         {
             _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
@@ -543,7 +551,7 @@ internal sealed partial class PlayedMatch : Node
         if (MapFraming.ShouldAutoFrame(gate))
         {
             _framedTurn = view.View.TurnNumber;
-            _map.FrameUnits(view.Board);
+            _map!.FrameUnits(view.Board);
         }
 
         if (_chrome?.Ends.Show(Start.Loaded.Map, view.View, player) == true)
@@ -557,30 +565,6 @@ internal sealed partial class PlayedMatch : Node
             {
                 _session?.Observe(null);
             }
-        }
-    }
-
-    /// <summary>Sends what the Ready button asks for.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ready sends the drafts, Un-ready takes it back, and an observer's Next turn is a Ready too.</para>
-    /// <para>When to use: When the button is clicked.</para>
-    /// <para>Expected outcome: The request is on its way. The host answers with a view or a refusal.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="press">What the click means.</param>
-    /// <param name="turn">The turn that the view shows.</param>
-    private void OnReadyChosen(ReadyPress press, int turn)
-    {
-        switch (press)
-        {
-            case ReadyPress.SendReady or ReadyPress.NextTurn:
-                _session?.Ready(turn, (_orders?.Drafts ?? OrderDrafts.Empty).ToOrderSet());
-                break;
-            case ReadyPress.TakeBack:
-                _session?.Unready(turn);
-                break;
-            default:
-                break;
         }
     }
 }
