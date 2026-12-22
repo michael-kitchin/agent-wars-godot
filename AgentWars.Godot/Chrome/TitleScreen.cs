@@ -17,6 +17,12 @@ internal sealed partial class TitleScreen : Control
     /// <summary>The first button, which takes focus whenever the screen shows.</summary>
     private Button? _first;
 
+    /// <summary>The column that holds the name and the buttons.</summary>
+    private VBoxContainer? _column;
+
+    /// <summary>The buttons of the entries, in order.</summary>
+    private readonly List<Button> _buttons = [];
+
     /// <summary>The buttons to show.</summary>
     public System.Collections.Immutable.ImmutableArray<TitleEntry> Entries { get; init; } = TitleModel.Entries;
 
@@ -54,14 +60,8 @@ internal sealed partial class TitleScreen : Control
         name.AddThemeFontOverride("font", ChromeTheme.Bold);
         column.AddChild(name);
         column.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 14f) });
-        Button? first = null;
-        foreach (TitleEntry entry in Entries)
-        {
-            Button button = EntryButton(entry);
-            first ??= button;
-            column.AddChild(button);
-        }
-
+        _column = column;
+        AddEntries(Entries);
         AddChild(column);
         var footer = new Label { Text = TitleModel.Footer(ClientVersion.Informational), Position = new Vector2(96f, 0f) };
         footer.AddThemeFontSizeOverride("font_size", 12);
@@ -70,9 +70,59 @@ internal sealed partial class TitleScreen : Control
         footer.OffsetLeft = 96f;
         footer.OffsetTop = -44f;
         AddChild(footer);
-        _first = first;
         VisibilityChanged += FocusFirst;
         FocusFirst();
+    }
+
+    /// <summary>Replaces the buttons, as when Continue appears.</summary>
+    /// <remarks>
+    /// <para>Purpose: Continue is found on a worker after the screen shows, so the buttons are rebuilt when it is known.</para>
+    /// <para>When to use: When the entries change.</para>
+    /// <para>Expected outcome: The first button is the new first entry. It takes focus only while the focus was still on the old first button or nowhere, so a player who already moved the focus keeps it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="entries">The new entries.</param>
+    public void SetEntries(System.Collections.Immutable.ImmutableArray<TitleEntry> entries)
+    {
+        if (_column is null)
+        {
+            return;
+        }
+
+        Control? focused = GetViewport()?.GuiGetFocusOwner();
+        bool keepFocus = focused is null || ReferenceEquals(focused, _first) || !_buttons.Contains(focused);
+        foreach (Button old in _buttons)
+        {
+            _column.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        _buttons.Clear();
+        AddEntries(entries);
+        if (keepFocus)
+        {
+            FocusFirst();
+        }
+    }
+
+    /// <summary>Adds a button for each entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the buttons in order and remembers the first.</para>
+    /// <para>When to use: When the screen is built and when its entries change.</para>
+    /// <para>Expected outcome: One button for each entry at the end of the column.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="entries">The entries.</param>
+    private void AddEntries(System.Collections.Immutable.ImmutableArray<TitleEntry> entries)
+    {
+        foreach (TitleEntry entry in entries)
+        {
+            Button button = EntryButton(entry);
+            _buttons.Add(button);
+            _column!.AddChild(button);
+        }
+
+        _first = _buttons.Count > 0 ? _buttons[0] : null;
     }
 
     /// <summary>Gives the first button focus while the screen shows.</summary>

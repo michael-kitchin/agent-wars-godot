@@ -112,6 +112,9 @@ public sealed partial class GameClient : Node
     /// <summary>Starts a load of a saved match.</summary>
     private SoloLoadFlow _soloLoad = null!;
 
+    /// <summary>Finds the match that Continue opens.</summary>
+    private TitleContinue _titleContinue = null!;
+
     /// <summary>Tells whether the first view of the match is drawn.</summary>
     /// <remarks>
     /// <para>Purpose: A screenshot waits for it.</para>
@@ -212,7 +215,9 @@ public sealed partial class GameClient : Node
         root.AddChild(resultStrip);
         _netResult = new NetworkResultFlow(resultStrip, _join, _lobby, () => _match = null);
         AddChild(_join);
-        _titles = new TitleRouter(_title, _lobby, _settingsDialog, _join, this);
+        _titleContinue = new TitleContinue(_title, _loading, _soloLoad.Flow, (() => AgentWars.Host.Saving.SavedMatch.FolderOf(_options.Matches), () => _maps));
+        AddChild(_titleContinue);
+        _titles = new TitleRouter(_title, _lobby, _settingsDialog, _join, this, _titleContinue);
         _title.Chosen += _titles.Choose;
         _join.Closed += _titles.Show;
         _lobby.BackRequested += _titles.Show;
@@ -412,13 +417,7 @@ public sealed partial class GameClient : Node
             return;
         }
 
-        if (_match is not null)
-        {
-            _match.Free();
-            _match = null;
-        }
-
-        _lobby.SetOverMatch(false);
+        FreeMatch();
         _soloLoad.Reset();
         PreviewTake? take = _preview.Take(summary.Id);
         _chosen = model;
@@ -476,6 +475,12 @@ public sealed partial class GameClient : Node
         _start.Cancel();
         _recordings?.Cancel();
         _loading.Visible = false;
+        if (_titleContinue.TakeOrigin())
+        {
+            _titles.Show();
+            return;
+        }
+
         _lobby.Visible = true;
         if (_chosen is not null)
         {
@@ -527,6 +532,7 @@ public sealed partial class GameClient : Node
     private void ShowMatch(Started started, bool joined)
     {
         _joined = joined;
+        _titleContinue.TakeOrigin();
         PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session), FileLinks = joined ? null : _soloLoad.Links() });
         _match = played;
         _netResult.Attach(played, started.Session);

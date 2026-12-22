@@ -36,6 +36,8 @@ The Load panel lists the eight newest saved matches in the matches folder, each 
 
 A file with several active human seats asks which seat the player takes, with Me or Play as AI for each. The AI plays the others. A file with one human seat or none loads at once. A load always makes a copy of the file first, and the map shows "Loaded {file name}." once the match is drawn.
 
+Continue and Load game on the title screen ([title-screen.md](title-screen.md)) use the same flow. Continue opens the newest unfinished file without the panel.
+
 ## Information Displayed
 
 The system's Save dialog, titled "Save game", with one filter, "Agent Wars save" (`*.agentwars`). It starts in the folder of the last game that was saved or opened by hand, and in the documents folder when there is none or the folder is gone. The suggested name is "{Map} turn {N}.agentwars".
@@ -104,5 +106,6 @@ None.
 - `AgentWars.Godot/Play/SaveGameFlow.cs`, the dialog and the worker
 - `AgentWars.Godot/Play/LoadGameFlow.cs`, `SoloLoadFlow.cs` and `AgentWars.Godot/Chrome/LoadGamePanel.cs`, the load
 - `AgentWars.Core/Storage/SavedMatchFiles.cs`, the list
+- `AgentWars.Godot/Play/TitleContinue.cs`, Continue
 - `AgentWars.Godot/Play/MatchFileMenu.cs`, the signals of the match
 - `AgentWars.Host/Replay/MatchFileAccess.cs`, the copy

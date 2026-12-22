@@ -50,7 +50,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/match-banners.md](ux/match-banners.md) | The strip of notices at the top of the map, the clock pill and the words for every way a connection ends | **Current.** Built, except what its Known Deviations list |
 | [ux/network-lobby.md](ux/network-lobby.md) | The room where players who joined a host take seats and homes, chat and wait for the start | **Current.** Built for guests, for a hosting player and for a saved match, except what its Known Deviations list |
 | [ux/game-menu.md](ux/game-menu.md) | The menu under the top bar's button and the questions that guard leaving | **Current.** Built, except what its Known Deviations list |
-| [ux/save-and-load.md](ux/save-and-load.md) | Saving a match to a file the player names, and opening one again | **Current.** Save game… is built. Load game… and Continue follow |
+| [ux/save-and-load.md](ux/save-and-load.md) | Saving a match to a file the player names, and opening one again | **Current.** Save game…, Load game… and Continue are built. The replay of the port's own matches follows |
 | [ux/console.md](ux/console.md) | The docked console, its rail and footer | **Current.** Built, except what its Known Deviations list |
 | [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its states, the aim buttons | **Current.** Built, except what its Known Deviations list |
 | [ux/reports-tab.md](ux/reports-tab.md) | The turn reports and notices of a match, and the toasts they come from | **Current.** Built, except what its Known Deviations list |

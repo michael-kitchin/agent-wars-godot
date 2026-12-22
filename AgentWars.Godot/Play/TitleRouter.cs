@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>Does what a title button says and brings the title back.</summary>
 /// <remarks>
-/// <para>Purpose: Leads from the title screen to the new-game screen, the recording dialog, Settings or the exit, so that the game client only switches between its screens.</para>
+/// <para>Purpose: Leads from the title screen to the new-game screen, a saved match, the recording dialog, Settings or the exit, so that the game client only switches between its screens.</para>
 /// <para>When to use: Built once by <see cref="GameClient"/>, after the three screens exist.</para>
 /// <para>Expected outcome: The matching screen shows. Watch a recording opens the system's file dialog through the new-game screen's own button.</para>
 /// <para>Exceptions: None.</para>
@@ -16,7 +16,8 @@ namespace AgentWars.Godot.Play;
 /// <param name="settings">The Settings dialog that works without a match.</param>
 /// <param name="join">The flow that joins a match on another computer.</param>
 /// <param name="owner">The node that quits the program.</param>
-internal sealed class TitleRouter(TitleScreen title, LobbyScreen lobby, SettingsDialog settings, JoinFlow join, Node owner)
+/// <param name="resume">Finds the saved match that Continue opens and opens the Load panel.</param>
+internal sealed class TitleRouter(TitleScreen title, LobbyScreen lobby, SettingsDialog settings, JoinFlow join, Node owner, TitleContinue resume)
 {
     /// <summary>Does what a title button says.</summary>
     /// <remarks>
@@ -41,6 +42,9 @@ internal sealed class TitleRouter(TitleScreen title, LobbyScreen lobby, Settings
                 break;
             case TitleAction.HostMultiplayer:
                 title.Visible = !join.Hosting.OpenHosted();
+                break;
+            case TitleAction.Continue or TitleAction.LoadGame:
+                resume.Choose(action);
                 break;
             case TitleAction.WatchRecording:
                 lobby.PickRecording();

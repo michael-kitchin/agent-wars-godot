@@ -17,9 +17,11 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 - The tagline "GRAND STRATEGY WITH LLM COMMANDERS" in the accent color.
 - The name "Agent Wars" in large bold type.
 - A column of six buttons, each a wide panel row with its caption dimmer at the right, in this order:
+  - **Continue**, only while an unfinished saved match exists, with the caption "{Map} · Turn {N} · saved {ago}"
   - **New game** ("Solo, against AI commanders")
   - **Host multiplayer** ("Let others join your game")
   - **Join multiplayer** ("A game on another computer")
+  - **Load game**
   - **Watch a recording** ("Electron recordings")
   - **Settings**
   - **Quit**
@@ -27,6 +29,8 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 
 ## Inputs and Responses
 
+- Continue opens the newest unfinished saved match among the newest 40 files of the matches folder, as a copy. The folder is read on a worker each time the screen shows, and the screen does not wait: Continue appears first when the read ends, and takes focus only if the player has not moved it. A file with several human seats asks which one the player takes. A problem shows its sentence on the loading screen, and Back returns here. A file whose map pack is missing still shows Continue, and the refusal appears on the loading screen.
+- Load game opens the [Load panel](save-and-load.md) over this screen.
 - New game opens the [new-game screen](new-game-dialog.md), with its choices kept between visits.
 - Host multiplayer opens the [multiplayer lobby](network-lobby.md) in its host role, with the door shut. It does nothing while the maps are still being read. The launch option `host=on` does the same without a press, after the title screen has shown briefly.
 - Join multiplayer opens the [join screen](join-screen.md). Its Back returns here.
@@ -60,7 +64,7 @@ Host multiplayer and Join multiplayer lead to the two screens for several humans
 
 ## Known Deviations
 
-- **Not built yet.** Continue, Load game and the faint map behind the screen. The list of recent games is on the [join screen](join-screen.md) and not here. Load game and Continue wait for the screens for loading (G4.3). The host loads a match already, and `load=` opens one.
+- **Not built yet.** The faint map behind the screen. The list of recent games is on the [join screen](join-screen.md) and not here, and the Load panel lists saved matches.
 - **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
 - **The caption of Host multiplayer and Join multiplayer is a tip,** not text on the button. Board 1 draws only the NEW tag at the right of each, and the tags are drawn.

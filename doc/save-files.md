@@ -346,7 +346,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 ## What Is Not Built
 
-- **Continue** on the title screen and the list of recent games ([ux/title-screen.md](ux/title-screen.md)).
+- **The list of recent games** is on the join screen ([ux/join-screen.md](ux/join-screen.md)).
 - **The replay of the port's own matches,** also with G4.3. No message sends a recorded row to a client yet. The replay will use the controls of [ux/replay-panel.md](ux/replay-panel.md).
 - **A screen for handing over a seat.** Only the options and the request exist.
 
