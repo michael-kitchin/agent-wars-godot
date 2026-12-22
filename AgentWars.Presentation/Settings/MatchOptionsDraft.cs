@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
@@ -19,7 +20,7 @@ public sealed record MatchOptionsDraft
     /// <remarks>
     /// <para>Purpose: Lets a caller walk all of them.</para>
     /// <para>When to use: When comparing two drafts.</para>
-    /// <para>Expected outcome: Twelve fields, the rule ones first.</para>
+    /// <para>Expected outcome: Every field of <see cref="MatchField"/>, the rule ones first.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static ImmutableArray<MatchField> Fields { get; } = [.. Enum.GetValues<MatchField>()];
@@ -126,6 +127,42 @@ public sealed record MatchOptionsDraft
     /// </remarks>
     public PauseOnDisconnect PauseOnDisconnect { get; init; } = PauseOnDisconnect.AnyMatch;
 
+    /// <summary>Which battles between AI sides are offered to an observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The draft of the AI-only battle mode.</para>
+    /// <para>When to use: Read and set through <see cref="Value"/> and <see cref="With"/>.</para>
+    /// <para>Expected outcome: None unless the settings say otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AiOnlyBattles AiOnlyBattles { get; init; } = AiOnlyBattles.None;
+
+    /// <summary>The most beats of an AI-only battle, or null for no limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The draft of the limit. A comparison ignores it while both drafts have no AI-only battles.</para>
+    /// <para>When to use: Read and set through <see cref="Value"/> and <see cref="With"/>.</para>
+    /// <para>Expected outcome: The default limit unless the settings say otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? BeatLimit { get; init; } = AiOnlyBeatLimit.DefaultLimit;
+
+    /// <summary>Which battles Ready offers to players.</summary>
+    /// <remarks>
+    /// <para>Purpose: The draft of the option for battles with humans.</para>
+    /// <para>When to use: Read and set through <see cref="Value"/> and <see cref="With"/>.</para>
+    /// <para>Expected outcome: Off unless the settings say otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HumanBattles HumanBattles { get; init; } = HumanBattles.Off;
+
+    /// <summary>The most beats of a battle between two players, or null for no limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The draft of the limit. A comparison ignores it while neither draft offers every battle with a human.</para>
+    /// <para>When to use: Read and set through <see cref="Value"/> and <see cref="With"/>.</para>
+    /// <para>Expected outcome: The default limit unless the settings say otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? HumanBeatLimit { get; init; } = HumanBeatLimits.DefaultLimit;
+
     /// <summary>Reads the values from a match's settings.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the settings in force comparable with a draft.</para>
@@ -152,6 +189,10 @@ public sealed record MatchOptionsDraft
             TurnTimerMinutes = settings.Humans.TurnTimerMinutes ?? 0,
             PlayerDrops = settings.Humans.PlayerDrops,
             PauseOnDisconnect = settings.Humans.PauseOnDisconnect,
+            AiOnlyBattles = settings.Battles.AiOnly,
+            BeatLimit = settings.Battles.BeatLimit,
+            HumanBattles = settings.Battles.WithHumans,
+            HumanBeatLimit = settings.Battles.HumanBeatLimit,
         };
     }
 
@@ -177,6 +218,10 @@ public sealed record MatchOptionsDraft
         MatchField.TurnTimer => TurnTimerMinutes,
         MatchField.PlayerDrops => (int)PlayerDrops,
         MatchField.PauseOnDisconnect => (int)PauseOnDisconnect,
+        MatchField.AiOnlyBattles => (int)AiOnlyBattles,
+        MatchField.BeatLimit => LimitValue(BeatLimit),
+        MatchField.HumanBattles => (int)HumanBattles,
+        MatchField.HumanBeatLimit => LimitValue(HumanBeatLimit),
         MatchField.NonAggression => (int)Agreements.NonAggression,
         MatchField.CeasefireInPlace => (int)Agreements.CeasefireInPlace,
         MatchField.NoEntryZone => (int)Agreements.NoEntryZone,
@@ -208,6 +253,10 @@ public sealed record MatchOptionsDraft
         MatchField.TurnTimer => this with { TurnTimerMinutes = value },
         MatchField.PlayerDrops => this with { PlayerDrops = (PlayerDrops)value },
         MatchField.PauseOnDisconnect => this with { PauseOnDisconnect = (PauseOnDisconnect)value },
+        MatchField.AiOnlyBattles => this with { AiOnlyBattles = (AiOnlyBattles)value },
+        MatchField.BeatLimit => this with { BeatLimit = LimitOf(value) },
+        MatchField.HumanBattles => this with { HumanBattles = (HumanBattles)value },
+        MatchField.HumanBeatLimit => this with { HumanBeatLimit = LimitOf(value) },
         MatchField.NonAggression => this with { Agreements = Agreements with { NonAggression = (AgreementAllowance)value } },
         MatchField.CeasefireInPlace => this with { Agreements = Agreements with { CeasefireInPlace = (AgreementAllowance)value } },
         MatchField.NoEntryZone => this with { Agreements = Agreements with { NoEntryZone = (AgreementAllowance)value } },
@@ -218,7 +267,7 @@ public sealed record MatchOptionsDraft
 
     /// <summary>Tells whether one option differs from another draft's.</summary>
     /// <remarks>
-    /// <para>Purpose: Compares a draft with the settings in force. The limit counts only when either side has the turn-limit rule, because Deathmatch has none.</para>
+    /// <para>Purpose: Compares a draft with the settings in force. The turn limit counts only when either side has the turn-limit rule, because Deathmatch has none. The AI-only beat limit counts only when either side has AI-only battles, and the beat limit between players only when either side offers every battle with a human.</para>
     /// <para>When to use: When marking edited fields and choosing what to send.</para>
     /// <para>Expected outcome: True when the values differ.</para>
     /// <para>Exceptions: None.</para>
@@ -234,6 +283,38 @@ public sealed record MatchOptionsDraft
             return false;
         }
 
+        if (field == MatchField.BeatLimit && AiOnlyBattles == AiOnlyBattles.None && other.AiOnlyBattles == AiOnlyBattles.None)
+        {
+            return false;
+        }
+
+        if (field == MatchField.HumanBeatLimit && HumanBattles != HumanBattles.Every && other.HumanBattles != HumanBattles.Every)
+        {
+            return false;
+        }
+
         return Value(field) != other.Value(field);
     }
+
+    /// <summary>Writes a beat limit as the number of <see cref="Value"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: One mapping for both limits, with 0 for no limit.</para>
+    /// <para>When to use: When reading a limit field.</para>
+    /// <para>Expected outcome: The limit, or 0 for null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="limit">The limit, or null for none.</param>
+    /// <returns>The number.</returns>
+    private static int LimitValue(int? limit) => limit ?? 0;
+
+    /// <summary>Reads a beat limit from the number of <see cref="Value"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: The inverse of <see cref="LimitValue"/>.</para>
+    /// <para>When to use: When setting a limit field.</para>
+    /// <para>Expected outcome: Null for 0, otherwise the number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="value">The number.</param>
+    /// <returns>The limit.</returns>
+    private static int? LimitOf(int value) => value == 0 ? null : value;
 }

@@ -95,8 +95,10 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
             limited
                 ? Choice(edit, MatchField.TurnLimit, "TurnLimit", "Turn limit", LobbyOptionTexts.TurnLimitTip, open, [.. LobbyOptionTexts.TurnLimits.Select(turns => new MatchChoice(LobbyOptionTexts.TurnLimitLabel(turns), turns, turns >= edit.Turn))])
                 : Choice(edit, MatchField.TurnLimit, "TurnLimit", "Turn limit", LobbyOptionTexts.TurnLimitTip, false, [new MatchChoice(LobbyOptionTexts.Unlimited, draft.TurnLimit)]),
-            new("AiOnlyBattles", "AI-only battles", AiOnlyBattleModes.Label(edit.Settings.Battles.AiOnly), LobbyOptionTexts.AiOnlyBattlesTip),
-            new("BeatLimit", "Beat limit", LobbyOptionTexts.BeatLimitLabel(edit.Settings.Battles.AiOnly == AiOnlyBattles.None ? null : edit.Settings.Battles.BeatLimit), LobbyOptionTexts.BeatLimitTip),
+            Choice(edit, MatchField.AiOnlyBattles, "AiOnlyBattles", "AI-only battles", LobbyOptionTexts.AiOnlyBattlesTip, open, [.. LobbyOptionTexts.AiOnlyModes.Select(mode => new MatchChoice(AiOnlyBattleModes.Label(mode), (int)mode))]),
+            draft.AiOnlyBattles == AiOnlyBattles.None
+                ? Choice(edit, MatchField.BeatLimit, "BeatLimit", "Beat limit", LobbyOptionTexts.BeatLimitTip, false, [new MatchChoice(LobbyOptionTexts.Unlimited, 0)])
+                : Choice(edit, MatchField.BeatLimit, "BeatLimit", "Beat limit", LobbyOptionTexts.BeatLimitTip, open, [.. LobbyOptionTexts.BeatLimits.Select(beats => new MatchChoice(LobbyOptionTexts.BeatLimitLabel(beats), beats ?? 0))]),
         ]));
         sections.Add(new("RULES",
         [

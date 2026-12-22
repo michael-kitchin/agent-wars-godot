@@ -128,4 +128,16 @@ public enum MatchField
 
     /// <summary>When a match pauses because no human is connected. The host seat of a match between computers changes it.</summary>
     PauseOnDisconnect,
+
+    /// <summary>Which battles between AI sides an observer watches. Not a rule. The host seat changes it while no human plays.</summary>
+    AiOnlyBattles,
+
+    /// <summary>The most beats of an AI-only battle, with 0 for no limit. Locked while AI-only battles is None.</summary>
+    BeatLimit,
+
+    /// <summary>Which battles Ready offers to players. The host seat of a match between computers changes it.</summary>
+    HumanBattles,
+
+    /// <summary>The most beats of a battle between two players, with 0 for no limit. Shown while Battles offered is Every battle with a human.</summary>
+    HumanBeatLimit,
 }
