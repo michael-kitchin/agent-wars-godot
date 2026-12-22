@@ -36,11 +36,14 @@ internal sealed class CommanderModelPicker
     {
         _current = current;
         _emit = emit;
-        Model = new OptionButton { Name = "Model", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FocusMode = Control.FocusModeEnum.None, ClipText = true, FitToLongestItem = false, CustomMinimumSize = new Vector2(0f, 30f) };
+        Model = new OptionButton { Name = "Model", FocusMode = Control.FocusModeEnum.None, ClipText = true, FitToLongestItem = false, CustomMinimumSize = new Vector2(0f, 30f) };
         Model.ItemSelected += index => ChooseModel((int)index);
-        Effort = new OptionButton { Name = "Reasoning", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FocusMode = Control.FocusModeEnum.None, ClipText = true, FitToLongestItem = false, CustomMinimumSize = new Vector2(0f, 30f) };
+        Effort = new OptionButton { Name = "Reasoning", FocusMode = Control.FocusModeEnum.None, ClipText = true, FitToLongestItem = false, CustomMinimumSize = new Vector2(0f, 30f) };
         Effort.ItemSelected += index => ChooseEffort((int)index);
     }
+
+    /// <summary>Raised after the reasoning list is refilled, so that the form around it can fit again.</summary>
+    public event Action? EffortsFilled;
 
     /// <summary>The list of models, with the empty "select a model" entry first.</summary>
     public OptionButton Model { get; }
@@ -107,6 +110,7 @@ internal sealed class CommanderModelPicker
 
         Effort.Selected = selected;
         Effort.Disabled = !choices.Enabled;
+        EffortsFilled?.Invoke();
     }
 
     /// <summary>Finds the loaded model that the choice names.</summary>

@@ -59,6 +59,18 @@ internal static class FieldWidths
         edit.CustomMinimumSize = new Vector2(TextWidth(edit, typical) + margins + CaretSlack, edit.CustomMinimumSize.Y);
     }
 
+    /// <summary>Sets a list's width from a typical item, so that a long list of items does not decide it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The model list holds hundreds of long labels that arrive after the popover opens, and they must not size it.</para>
+    /// <para>When to use: Once, after the list is in the tree.</para>
+    /// <para>Expected outcome: The list's minimum width is its own minimum plus the typical text's width. Longer items clip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="list">The list.</param>
+    /// <param name="typical">A typical item's text.</param>
+    public static void FitList(OptionButton list, string typical) =>
+        list.CustomMinimumSize = new Vector2(list.GetMinimumSize().X + TextWidth(list, typical) + 1f, list.CustomMinimumSize.Y);
+
     private static float TextWidth(Control control, string text) =>
         text.Length == 0
             ? 0f
