@@ -16,4 +16,14 @@ namespace AgentWars.Presentation.Players;
 /// <param name="StandIn">Whether the stand-in commander plays the seat.</param>
 /// <param name="KnockedOut">Whether the seat is out of the match.</param>
 /// <param name="RoundTripMilliseconds">The last measured round trip, or null.</param>
-public sealed record PlayersFeedHuman(int Seat, string? Name, LobbyPresenceInput Presence, bool StandIn, bool KnockedOut, long? RoundTripMilliseconds);
+public sealed record PlayersFeedHuman(int Seat, string? Name, LobbyPresenceInput Presence, bool StandIn, bool KnockedOut, long? RoundTripMilliseconds)
+{
+    /// <summary>Whether the host says the player in control could hand this seat to an AI commander now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the host's decision, so the client never judges it.</para>
+    /// <para>When to use: Set by the adapter from the players message.</para>
+    /// <para>Expected outcome: False unless the host flagged the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanHandToAi { get; init; }
+}

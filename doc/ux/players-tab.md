@@ -25,6 +25,7 @@ In a match that this computer hosts or has joined. In solo play the tab stays sh
 
 - **Stop waiting** or **Wait for this player** on the row of a player who is away, for the person in control. The button is worded by what a press does. The host decides whether the match waits for that player.
 - **Release seat** on a row whose player is away, and **Remove player** on a human seat that someone holds and that is not this client's own or the host player's. Both ask first with the sentences of `RemovePlayerText`. The wording is "Remove player", not "Kick".
+- **Give to AI** on a human seat that the host flags with `canHandToAi`, for the person in control: a seat of a loaded match that no one has claimed since the load, whether its row reads Open seat or Away (where Release seat stays beside it). It asks first with the sentences of `HandToAiText` ("Give {home} to an AI commander?", and that a scripted commander plays the seat from this turn and only a later load can give it back), then sends the handover. The host re-checks every rule and answers a refusal as it does for Release seat. Solo play never shows it, because a solo load hands every other human seat to the AI before the start.
 - **Answer…** on the row that a drop question is open for. It opens the drop dialog again after the person closed it.
 - **Copy join address** puts the address on the clipboard and toasts "Join address copied". On the hosting computer it is disabled while the door is closed, because there is no address to join by. A guest copies the address that it joined by.
 - **Open to players** opens the same dialog as the lobby, and only its button starts the listener. A busy port is a sentence. Stop letting players in opens that dialog too, and its button closes the listener and keeps the players who are connected.
@@ -73,7 +74,7 @@ This tab is for them. See [multiplayer-v1.md](../multiplayer-v1.md).
 - **No Mute chat, Seat options, Resume, Turn timer or Change model buttons.** The plan leaves them out. The match's options live in Settings. There is no Stop commander button either, because commanders cannot be changed during a hosted match yet ([../multiplayer-v1.md](../multiplayer-v1.md), Not Built Yet).
 - **No "home held" percentage** on a row, because the host does not send one.
 - **An away row does not say how long the player has been away,** and an AI row names no doctrine and counts its consultations where the board shows the time of the last one.
-- **Copy join address, the door's button, Release seat and Wait for this player** are not on board 05. The header has no "Host view" line and no NEW tag.
+- **Copy join address, the door's button, Release seat, Give to AI and Wait for this player** are not on board 05. Give to AI takes the words of the lobby's seat drop-down. The header has no "Host view" line and no NEW tag.
 - **The drop dialog is plainer than the board's.** It has no numbered flag and no NEW tag, and the map is not dimmed behind it, because the dialog blocks nothing. It says that the orders the player already committed stay.
 - **The date block and Ready do not say that the match is paused,** as the board's do ("Paused by host", "Ready · paused"). The banner and the gray clock pill say it.
 - **Only the hosting computer's own row has the Host tag,** because the host does not say which seat is its player's.
@@ -86,4 +87,4 @@ None.
 
 ## Code Entry Points
 
-`PlayersFeedModel`, `PlayersTabModel`, `DropDialogModel`, `RemovePlayerText` and `LeaveMatchText` in `AgentWars.Presentation/Players`, `PlayersAdapter` in `AgentWars.Godot/Net`, `PlayersTab`, `DropDialog`, `ConsoleFrame` and `OpenToPlayersDialog` in `AgentWars.Godot/Chrome`, and `MatchPlayers`, `HostDoor` and `GameMenuHost` in `AgentWars.Godot/Play`.
+`PlayersFeedModel`, `PlayersTabModel`, `DropDialogModel`, `RemovePlayerText`, `HandToAiText` and `LeaveMatchText` in `AgentWars.Presentation/Players`, `PlayersAdapter` in `AgentWars.Godot/Net`, `PlayersTab`, `DropDialog`, `ConsoleFrame` and `OpenToPlayersDialog` in `AgentWars.Godot/Chrome`, and `MatchPlayers`, `HostDoor` and `GameMenuHost` in `AgentWars.Godot/Play`.

@@ -27,7 +27,7 @@ internal static class PlayersAdapter
     /// </remarks>
     /// <param name="update">The message.</param>
     public static ImmutableArray<PlayersFeedHuman> Humans(PlayersUpdate update) =>
-        [.. update.Rows.Select(row => new PlayersFeedHuman(row.Seat.Number, row.Name, PresenceOf(row.Presence), row.StandIn, row.KnockedOut, row.RoundTripMilliseconds))];
+        [.. update.Rows.Select(row => new PlayersFeedHuman(row.Seat.Number, row.Name, PresenceOf(row.Presence), row.StandIn, row.KnockedOut, row.RoundTripMilliseconds) { CanHandToAi = row.CanHandToAi })];
 
     /// <summary>Copies a pause message.</summary>
     /// <remarks>

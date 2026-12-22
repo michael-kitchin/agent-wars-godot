@@ -32,6 +32,9 @@ internal sealed partial class PlayersTab : ScrollContainer
     /// <summary>Raised with a seat when Release seat is pressed.</summary>
     public event Action<int>? ReleasePressed;
 
+    /// <summary>Raised with a seat when Give to AI is pressed.</summary>
+    public event Action<int>? HandToAiPressed;
+
     /// <summary>Raised with a seat when Remove player is pressed.</summary>
     public event Action<int>? RemovePressed;
 
@@ -165,6 +168,11 @@ internal sealed partial class PlayersTab : ScrollContainer
         if (row.Actions.CanRelease)
         {
             actions.AddChild(Make("Release seat", true, () => ReleasePressed?.Invoke(seat)));
+        }
+
+        if (row.Actions.CanHandToAi)
+        {
+            actions.AddChild(Make(HandToAiText.Label, true, () => HandToAiPressed?.Invoke(seat)));
         }
 
         if (row.Actions.CanRemove)

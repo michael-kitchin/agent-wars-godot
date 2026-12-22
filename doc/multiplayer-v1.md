@@ -25,7 +25,6 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 
 ### Not Built Yet
 
-- **A screen for handing a vacant seat to the AI while a loaded match waits** (`handSeatToAi`). The host accepts the request, and the lobby of a saved match hands seats over before the start.
 - **Replay of a battle's beats.** The replay of the match's turns is built for any number of humans (see Charts, Relationship Graph and Replay), and a guest cannot replay after the end because the file stays on the computer that hosted the match.
 - **Loading from the menus of a match between computers.** Load game… is disabled for the host player and the guests alike, and the lobby opens a saved match for several people. Saving is built: the host player saves from the game menu, and a guest cannot save.
 
@@ -654,7 +653,7 @@ Only the host saves. A match hosted from a player's game and a dedicated host bo
 
 A saved match records which seats are human. When it loads, each human seat starts vacant, and any client may claim it, also a different person than before. The match waits until every human seat that is still in the match has been claimed, except those that a dedicated host's players left empty on purpose.
 
-**A seat that nobody comes back for.** Decided December 17, 2026: the host may hand an active human seat to an AI commander, at the load or while the loaded match waits for its players, and a later load may give the seat back to a person. The seat keeps its side code, units, orders, credits, messages and agreement records. [save-files.md](save-files.md), Handing Over a Seat and Giving It Back, has the details, also for a seat in an open battle.
+**A seat that nobody comes back for.** Decided December 17, 2026: the host may hand an active human seat to an AI commander, at the load or while the loaded match waits for its players (the Players tab's Give to AI button sends the request for the seats that the host flags), and a later load may give the seat back to a person. The seat keeps its side code, units, orders, credits, messages and agreement records. [save-files.md](save-files.md), Handing Over a Seat and Giving It Back, has the details, also for a seat in an open battle.
 
 ### Knocked-Out Humans
 

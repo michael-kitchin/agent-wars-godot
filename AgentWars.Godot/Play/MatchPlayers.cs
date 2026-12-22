@@ -91,6 +91,7 @@ internal sealed partial class MatchPlayers : Node
         tab.WaitToggled += (seat, wait) => Send(client => client.Controls.WaitForPlayerAsync(new SeatId(seat), wait));
         tab.ReleasePressed += AskRelease;
         tab.RemovePressed += AskRemove;
+        tab.HandToAiPressed += AskHandToAi;
         tab.AnswerPressed += _ => _drop.Reopen();
         tab.ControlPressed += Pressed;
         _drop.Answered += (seat, kind) => Send(client => client.Controls.AnswerDropAsync(new SeatId(seat), kind switch
@@ -293,6 +294,8 @@ internal sealed partial class MatchPlayers : Node
     private void AskRemove(int seat) => Confirm(RemovePlayerText.RemoveRow(RowOf(seat)), client => client.Controls.RemovePlayerAsync(new SeatId(seat)));
 
     private void AskRelease(int seat) => Confirm(RemovePlayerText.ReleaseRow(RowOf(seat)), client => client.Controls.ReleaseSeatAsync(new SeatId(seat)));
+
+    private void AskHandToAi(int seat) => Confirm(HandToAiText.ForRow(RowOf(seat)), client => client.Controls.HandSeatToAiAsync(new SeatId(seat)));
 
     private PlayersRowView? RowOf(int seat) => _view?.Tab.Rows.FirstOrDefault(candidate => candidate.Seat == seat);
 

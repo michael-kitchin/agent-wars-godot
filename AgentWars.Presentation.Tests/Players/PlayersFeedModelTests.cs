@@ -118,4 +118,23 @@ public sealed class PlayersFeedModelTests
         Assert.Contains("Stand-in", row.Badges);
         Assert.Contains("$0.25", row.Detail, StringComparison.Ordinal);
     }
+
+    /// <summary>The host's flag for a seat reaches the row's actions for the player in control only.</summary>
+    /// <remarks>
+    /// <para>Purpose: The flag travels from the players message through the feed into the row.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Seat 3 offers Give to AI to the player in control and not to a guest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheHostsHandToAiFlagReachesTheRow()
+    {
+        PlayersFeed flagged = Feed() with { Humans = [.. Feed().Humans.Select(human => human.Seat == 3 ? human with { CanHandToAi = true } : human)] };
+
+        PlayersFeedView control = PlayersFeedModel.Of(flagged);
+        PlayersFeedView guest = PlayersFeedModel.Of(flagged with { Context = flagged.Context with { YouControl = false, Hosting = false, OwnSeat = 2 } });
+
+        Assert.Equal([false, false, true, false], control.Tab.Rows.Select(row => row.Actions.CanHandToAi));
+        Assert.DoesNotContain(guest.Tab.Rows, row => row.Actions.CanHandToAi);
+    }
 }

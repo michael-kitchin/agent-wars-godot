@@ -39,4 +39,14 @@ public sealed record PlayerRowInput(
     double? CostUsd,
     int Consultations,
     bool Waiting,
-    string? PlayedBy = null);
+    string? PlayedBy = null)
+{
+    /// <summary>Whether the host says the player in control could hand this seat to an AI commander now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the row offer Give to AI where the host would accept it.</para>
+    /// <para>When to use: Set from <see cref="PlayersFeedHuman.CanHandToAi"/>.</para>
+    /// <para>Expected outcome: False unless the host flagged the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanHandToAi { get; init; }
+}

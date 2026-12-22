@@ -85,7 +85,10 @@ public static class PlayersFeedModel
                 !isHuman || standIn ? commander?.CostUsd : null,
                 commander?.Consultations ?? 0,
                 waiting.Contains(seat.Seat),
-                isHuman ? SeatNaming.PlayedBy(feed, seat.Seat) : null));
+                isHuman ? SeatNaming.PlayedBy(feed, seat.Seat) : null)
+            {
+                CanHandToAi = human?.CanHandToAi == true,
+            });
         }
 
         return rows.ToImmutable();
