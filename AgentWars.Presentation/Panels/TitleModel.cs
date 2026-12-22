@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using AgentWars.Presentation.Diagnostics;
+using AgentWars.Core.Logging;
 
 namespace AgentWars.Presentation.Panels;
 

@@ -1,4 +1,4 @@
-using AgentWars.Presentation.Diagnostics;
+using AgentWars.Core.Logging;
 using AgentWars.Presentation.Panels;
 
 namespace AgentWars.Presentation.Settings;
