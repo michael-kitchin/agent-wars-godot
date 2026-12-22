@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Storage;
@@ -222,14 +223,6 @@ internal sealed partial class HostedLobbyOpener : Node
         Stage.BeginLoaded(Packs(), Maps(), Options().Matches, Commanders, file, handover);
     }
 
-    /// <summary>Gives what a hosted match needs from this computer.</summary>
-    /// <remarks>
-    /// <para>Purpose: The match's Players tab needs the door's launch limit and the stand-in that only this computer knows.</para>
-    /// <para>When to use: When a match starts.</para>
-    /// <para>Expected outcome: A record for a hosted session, and null for any other.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="session">The match's session.</param>
     /// <summary>Opens the lobby of a saved match in place of the hosted match that has just been freed.</summary>
     /// <remarks>
     /// <para>Purpose: The host player's Load game… during a hosted match ends that match for everyone, then opens the saved match in a new lobby, as Load saved match does in the lobby. The old match's file and listener close on worker threads, so the new match waits for them.</para>
@@ -243,6 +236,7 @@ internal sealed partial class HostedLobbyOpener : Node
     {
         if (Stage.IsStarting)
         {
+            GameLog.Info("A saved match was not opened because a hosted lobby was already starting");
             return;
         }
 
@@ -255,13 +249,26 @@ internal sealed partial class HostedLobbyOpener : Node
     /// <remarks>
     /// <para>Purpose: Reading the saved match before the old one closed could find its file in use.</para>
     /// <para>When to use: Called by the engine each frame.</para>
-    /// <para>Expected outcome: Nothing while a match still closes.</para>
+    /// <para>Expected outcome: Nothing while a match still closes. A wait that Cancel on the loading screen ended opens nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
-        if (_afterClosings is not { } waiting || MatchSession.Closings.Count > 0)
+        if (_afterClosings is not { } waiting)
+        {
+            return;
+        }
+
+        if (!Loading.Visible)
+        {
+            // Cancel on the loading screen left the flow, which hides the screen, while the ended match still closed.
+            GameLog.Info("The load of a saved match was cancelled before the ended match had closed");
+            _afterClosings = null;
+            return;
+        }
+
+        if (MatchSession.Closings.Count > 0)
         {
             return;
         }
@@ -270,6 +277,14 @@ internal sealed partial class HostedLobbyOpener : Node
         ReplaceWithSaved(waiting.File, waiting.Handover);
     }
 
+    /// <summary>Gives what a hosted match needs from this computer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match's Players tab needs the door's launch limit and the stand-in that only this computer knows.</para>
+    /// <para>When to use: When a match starts.</para>
+    /// <para>Expected outcome: A record for a hosted session, and null for any other.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="session">The match's session.</param>
     public NetworkPlay? PlayFor(IMatchSession session) => session is HostingMatchSession ? new NetworkPlay(ThisComputerOnly(), DescribeStandIn) : null;
 
     private string? DescribeStandIn() =>

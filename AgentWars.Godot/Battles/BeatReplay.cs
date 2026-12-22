@@ -447,7 +447,7 @@ internal sealed partial class BeatReplay : Node
 
         BattleUnitBoard start = _links.BoardOf(before);
         BattleUnitBoard end = _links.BoardOf(frame.View);
-        _links.ShowPast(before, start);
+        _links.ShowPast(before, start, true);
         _board = start;
         _player!.Start(scene, start, end, playback, frame.Beat - 1, () =>
         {
@@ -462,7 +462,7 @@ internal sealed partial class BeatReplay : Node
     /// <summary>Draws a past view with its board, and frames the units when Follow units is on.</summary>
     private void Show(AgentWars.Core.Views.BattleView view, BattleUnitBoard board)
     {
-        _links!.ShowPast(view, board);
+        _links!.ShowPast(view, board, false);
         _board = board;
         if (ReplayFollow.On)
         {

@@ -54,6 +54,8 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
 
     private bool _locked;
 
+    private bool _hidden;
+
     /// <summary>The orders of the beat that are drafted.</summary>
     /// <remarks>
     /// <para>Purpose: Sent with Ready.</para>
@@ -97,6 +99,26 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
             {
                 _locked = value;
                 theater.FaceChanged();
+            }
+        }
+    }
+
+    /// <summary>Whether the drafts' lines are hidden, while the replay of the beats shows a past beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The drafts belong to the beat on screen live, so they are not drawn over a past beat. They are kept, and drawn again when the replay is left.</para>
+    /// <para>When to use: Set by the wiring when a past beat is drawn and when the live beat comes back.</para>
+    /// <para>Expected outcome: No line, reach ring or hover route is drawn while true. The drafts do not change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Hidden
+    {
+        get => _hidden;
+        set
+        {
+            if (_hidden != value)
+            {
+                _hidden = value;
+                Redraw();
             }
         }
     }
@@ -292,6 +314,13 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
     {
         if (_planning is not { } planning || _input is null)
         {
+            return;
+        }
+
+        if (_hidden)
+        {
+            _preview = HoverRoute.None;
+            map.Orders.Show(_seat, [], [], null);
             return;
         }
 

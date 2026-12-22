@@ -533,7 +533,7 @@ public sealed partial class GameClient : Node
     {
         _joined = joined;
         _titleContinue.TakeOrigin();
-        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session), FileLinks = joined && started.Session is not HostingMatchSession ? null : _soloLoad.Links() with { LoadedName = null } });
+        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session), FileLinks = !joined ? _soloLoad.Links() : started.Session is HostingMatchSession ? _soloLoad.Links() with { LoadedName = null } : null });
         _match = played;
         _netResult.Attach(played, started.Session);
         AddChild(played);

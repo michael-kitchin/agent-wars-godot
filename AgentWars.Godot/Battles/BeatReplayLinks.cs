@@ -21,8 +21,8 @@ internal sealed record BeatReplayLinks
     /// <summary>Gets the maker of the unit board of a view, as the newest world view's seats see the units.</summary>
     public required Func<BattleView, BattleUnitBoard> BoardOf { get; init; }
 
-    /// <summary>Gets the drawing of a past view, which leaves the live view, its board and the order drafts alone.</summary>
-    public required Action<BattleView, BattleUnitBoard> ShowPast { get; init; }
+    /// <summary>Gets the drawing of a past view on the scene and in the header, which leaves the live view, its board and the order drafts alone. The flag says whether the beat that led to it plays back.</summary>
+    public required Action<BattleView, BattleUnitBoard, bool> ShowPast { get; init; }
 
     /// <summary>Gets the drawing of the live view again, with the order drafts.</summary>
     public required Action RedrawLive { get; init; }

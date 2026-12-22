@@ -109,7 +109,7 @@ internal sealed class BattleHost : IDisposable
         var links = new BattleOthersLinks(() => _shown, () => Stage, () => _map is not null, () => Active);
         Others = new BattleOthers(parts, _world, _watching, _desk, _human, _items, links);
         Press = new BeatPress(parts, _world, _desk, _human, links);
-        Replay = new BeatReplayLinks { Scene = () => _map, Shown = () => _shown, BoardOf = BoardOf, ShowPast = ShowPast, RedrawLive = RedrawLive, CanStart = CanStartReplay, InBattleScene = () => _map is not null, NewPlayer = () => new BattlePlayer(_parts), EscapeUsed = _watching.EscapeUsed };
+        Replay = new BeatReplayLinks { Scene = () => _map, Shown = () => _shown, BoardOf = BoardOf, ShowPast = ShowPast, RedrawLive = RedrawLive, CanStart = () => Stage == BattleStage.Planning && _items.Count == 0 && !_desk.Pressed, InBattleScene = () => _map is not null, NewPlayer = () => new BattlePlayer(_parts), EscapeUsed = _watching.EscapeUsed };
         _wiring.Listen();
         _wiring.SetReady(ReadyNow);
     }
@@ -541,26 +541,25 @@ internal sealed class BattleHost : IDisposable
         }
     }
 
-    /// <summary>Draws a past view on the scene, and leaves the live view, its board and the order drafts alone.</summary>
+    /// <summary>Draws a past view on the scene and in the header, and leaves the live view, its board and the order drafts alone.</summary>
     /// <param name="view">The past view.</param>
     /// <param name="board">Its units.</param>
-    private void ShowPast(BattleView view, BattleUnitBoard board)
+    /// <param name="playing">Whether the beat that led to it plays back.</param>
+    private void ShowPast(BattleView view, BattleUnitBoard board, bool playing)
     {
         _map!.Show(board, view);
-        _wiring.ShowView(_map, view, board, _world);
+        _wiring.ShowPast(view, playing);
     }
 
     /// <summary>Draws the live view again, with the order drafts.</summary>
     private void RedrawLive()
     {
+        _wiring.ShowLive();
         if (_map is not null && _shown is { } view)
         {
             Present(view);
         }
     }
-
-    /// <summary>Tells whether the replay of the beats may start.</summary>
-    private bool CanStartReplay() => _map is not null && Stage == BattleStage.Planning && !_ending.Showing && _items.Count == 0 && !_desk.Pressed;
 
     /// <summary>Makes the units of a battle view, as the newest world view's seats see them.</summary>
     /// <param name="view">The view.</param>

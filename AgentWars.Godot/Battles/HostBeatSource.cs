@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Storage;
+using AgentWars.Godot.Play;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
-using AgentWars.Godot.Play;
 using AgentWars.Presentation.Replay;
 
 namespace AgentWars.Godot.Battles;
@@ -79,6 +79,8 @@ internal sealed class HostBeatSource
     /// <param name="index">The step's index.</param>
     public Task<BeatFrame> ReadAsync(int index)
     {
+        // A sentence from an earlier step must not be shown for this one.
+        Problem = null;
         if (_reading is { Task.IsCompleted: false } || _counter.Waiting || index < 0 || index >= Beats.Length)
         {
             return Task.FromException<BeatFrame>(new MatchStorageException(ReplayAvailability.BeatFailed));
