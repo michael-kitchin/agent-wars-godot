@@ -21,7 +21,7 @@ Every text and every flag that enables a control comes from `HostLobbyModel` in 
 
 The bar holds the title "Multiplayer lobby" with a NEW tag at the left, and Leave lobby at the right. Under it are three columns:
 
-- **Left:** the map, the forces and the match options.
+- **Left:** the map, the forces and the match options. From the map row down, the rows of the Forces and Game options parts are one form: the labels start at one x and the controls at another, each control kind has one width in the column (the widest item of its kind, shrunk only as far as the column's width needs), read-only values are left-aligned in the control column, and a NEW tag stands between its label and the control, so rows with and without a tag line up. A label that is too long wraps. The form keeps the width that the lobby gives the column.
 - **Middle:** the seat table, with the start row at its foot.
 - **Right:** the invitation and the chat.
 
@@ -136,6 +136,7 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 
 ## Known Deviations
 
+- **The left column's values are left-aligned in the control column.** The mockup puts a read-only value at the right edge of its row. Here values and controls start at one x, so that consecutive rows line up (the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md)).
 ### By the User's Decision
 
 - **The lobby starts closed,** with a dialog to open it. Board 2 shows a host that is already open.
