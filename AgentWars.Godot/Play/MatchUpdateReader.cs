@@ -44,6 +44,9 @@ internal sealed record UpdateSinks
     /// <summary>The interface over the match.</summary>
     public required MatchChrome Chrome { get; init; }
 
+    /// <summary>The replay of past turns, which takes its answers and holds battle updates back while it is on.</summary>
+    public required LiveReplay Replay { get; init; }
+
     /// <summary>The Players tab's feed, or null in solo play.</summary>
     public MatchPlayers? Players { get; init; }
 
@@ -119,85 +122,113 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
     {
         while (HandedBack is null && session.TryRead(out ClientUpdate? update))
         {
-            switch (update)
-            {
-                case ViewArrived arrived when IsAnotherMatch(arrived.View, false):
-                case MatchFinished { View: var other } when IsAnotherMatch(other, true):
-                    HandedBack = update;
-                    break;
-                case ViewArrived arrived:
-                    _newestTurn = arrived.View.TurnNumber;
-                    _queuedSeats = arrived.Seats;
-                    sinks.Messages.EndHistory();
-                    sinks.MatchBattles.NoteArrived(arrived.View.TurnNumber);
-                    sinks.Battles.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving, arrived.Births);
-                    sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights });
-                    break;
-                case MatchFinished finished:
-                    _newestTurn = finished.View.TurnNumber;
-                    MatchEnded = true;
-                    sinks.Battles.Note(finished.View, default, finished.Viewer, finished.IsObserving, finished.Births);
-                    sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
-                    break;
-                case LobbyChanged lobby:
-                    // A player who was away when the match ended and comes back after New match gets the lobby and never the end.
-                    HandedBack = lobby;
-                    break;
-                case RelationsArrived or StatisticsArrived:
-                    sinks.ChartData.Take(update);
-                    sinks.Charts.MarkChanged();
-                    break;
-                case CommanderStatusArrived status:
-                    sinks.Commanders.Take(status);
-                    sinks.Players?.Take(status);
-                    break;
-                case PlayersChanged or PauseChanged:
-                    sinks.Players?.Take(update);
-                    break;
-                case BattleOffered or BattleArrived:
-                    sinks.Messages.EndHistory();
-                    sinks.MatchBattles.Take(update);
-                    sinks.Battles.Take(update);
-                    break;
-                case RequestRefused refused:
-                    GameLog.Info("A request was refused: {0}", refused.Detail);
-                    if (!sinks.Battles.Refused(refused) && !sinks.Chrome.Options.Refused(refused.Detail))
-                    {
-                        sinks.Chrome.Toast(refused.Detail);
-                    }
+            Handle(update!);
+        }
+    }
 
-                    break;
-                case ClockChanged or SendNowArrived or OrdersDroppedArrived:
-                    sinks.Waiting?.Take(update!);
-                    break;
-                case GoodbyeArrived goodbye:
-                    _goodbye = RemoteTexts.For(goodbye.Reason);
-                    _goodbyeReason = goodbye.Reason;
-                    sinks.Waiting?.Take(goodbye);
-                    break;
-                case ConnectionClosed:
-                    GameLog.Info("The match connection closed");
-                    _ended = true;
-                    if (MatchEnded)
-                    {
-                        break;
-                    }
+    /// <summary>Hands an update that waited back to the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay holds the battle updates that arrive while it is on, and gives them back in their order at the leave.</para>
+    /// <para>When to use: By the replay, after it is off.</para>
+    /// <para>Expected outcome: The update goes where <see cref="Read"/> would have sent it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">The update.</param>
+    public void Release(ClientUpdate update) => Handle(update);
 
-                    if (sinks.Waiting is { } waiting)
-                    {
-                        waiting.Ended();
-                    }
-                    else
-                    {
-                        sinks.Chrome.Ends.ShowStopped(_goodbye);
-                    }
+    /// <summary>Hands one update to the part of the screen that it is for.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that decides where an update goes.</para>
+    /// <para>When to use: By <see cref="Read"/> and <see cref="Release"/>.</para>
+    /// <para>Expected outcome: Each view is queued behind the ones before it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">The update.</param>
+    private void Handle(ClientUpdate update)
+    {
+        switch (update)
+        {
+            case ViewArrived arrived when IsAnotherMatch(arrived.View, false):
+            case MatchFinished { View: var other } when IsAnotherMatch(other, true):
+                HandedBack = update;
+                break;
+            case ViewArrived arrived:
+                _newestTurn = arrived.View.TurnNumber;
+                _queuedSeats = arrived.Seats;
+                sinks.Messages.EndHistory();
+                sinks.MatchBattles.NoteArrived(arrived.View.TurnNumber);
+                sinks.Battles.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving, arrived.Births);
+                sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights });
+                break;
+            case MatchFinished finished:
+                _newestTurn = finished.View.TurnNumber;
+                MatchEnded = true;
+                sinks.Battles.Note(finished.View, default, finished.Viewer, finished.IsObserving, finished.Births);
+                sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
+                break;
+            case LobbyChanged lobby:
+                // A player who was away when the match ended and comes back after New match gets the lobby and never the end.
+                HandedBack = lobby;
+                break;
+            case RelationsArrived or StatisticsArrived:
+                sinks.ChartData.Take(update);
+                sinks.Charts.MarkChanged();
+                break;
+            case CommanderStatusArrived status:
+                sinks.Commanders.Take(status);
+                sinks.Players?.Take(status);
+                break;
+            case PlayersChanged or PauseChanged:
+                sinks.Players?.Take(update);
+                break;
+            case ReplayTurnsArrived or ReplayStepArrived:
+                sinks.Replay.Take(update);
+                break;
+            case BattleOffered or BattleArrived when sinks.Replay.Holds(update):
+                break;
+            case BattleOffered or BattleArrived:
+                sinks.Messages.EndHistory();
+                sinks.MatchBattles.Take(update);
+                sinks.Battles.Take(update);
+                break;
+            case RequestRefused refused:
+                GameLog.Info("A request was refused: {0}", refused.Detail);
+                if (!sinks.Battles.Refused(refused) && !sinks.Chrome.Options.Refused(refused.Detail))
+                {
+                    sinks.Chrome.Toast(refused.Detail);
+                }
 
+                break;
+            case ClockChanged or SendNowArrived or OrdersDroppedArrived:
+                sinks.Waiting?.Take(update!);
+                break;
+            case GoodbyeArrived goodbye:
+                _goodbye = RemoteTexts.For(goodbye.Reason);
+                _goodbyeReason = goodbye.Reason;
+                sinks.Waiting?.Take(goodbye);
+                break;
+            case ConnectionClosed:
+                GameLog.Info("The match connection closed");
+                _ended = true;
+                if (MatchEnded)
+                {
                     break;
-                default:
-                    sinks.Messages.Take(update);
-                    sinks.Chat.Take(update);
-                    break;
-            }
+                }
+
+                if (sinks.Waiting is { } waiting)
+                {
+                    waiting.Ended();
+                }
+                else
+                {
+                    sinks.Chrome.Ends.ShowStopped(_goodbye);
+                }
+
+                break;
+            default:
+                sinks.Messages.Take(update);
+                sinks.Chat.Take(update);
+                break;
         }
     }
 

@@ -147,7 +147,7 @@ No bug of the reference is open. When you find one, report it, list it here with
 
 #### What Is Not Ported Yet
 
-- **The replay of a battle.** Replaying a battle's beats with the P key waits for the replay of the port's own matches. The match file already holds the beats ([save-files.md](save-files.md)).
+- **The replay of a battle.** The P key replays the turns of the world map only, and inside a battle it shows a sentence. Replaying a battle's beats is left for a later milestone. The match file already holds the beats ([save-files.md](save-files.md)).
 
 #### What a Model-Led Seat Adds to a Turn
 

@@ -29,7 +29,7 @@ A popup under the button, 250 px wide, in the panel colors with a 1 px border, i
 
 New game…, Save game…, Load game…, How to play and Quit have a 16 px icon of the reference's own paths before the label, 10 px from it, in the label's color, and dimmed with the label when the entry is disabled. Leave match is new and has none, and the checkboxes show their box.
 
-Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…, Charts…, Offer tactical battles, Leave match and Quit work. The other entries are shown in their place and are disabled, and their tip reads "{name} is not available in this version."
+Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…, Save game…, Load game…, Playback…, Charts…, Offer tactical battles, Leave match and Quit work. Save game… writes a copy of the match with the system's Save dialog, and Load game… opens the Load panel, in solo play only ([save-and-load.md](save-and-load.md)). Their tips follow `SaveLoadAvailability`. Playback… is checked while replay is on, and its tip is "Check to step through the turns already played. Uncheck to return to the live match. Same as the P key.", or the refusal sentence of [replay-panel.md](replay-panel.md) while replay cannot start. How to play is shown in its place and is disabled, and its tip reads "How to play is not available in this version."
 
 ## Inputs and Responses
 
@@ -37,7 +37,7 @@ Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…
 
 - A click on the button opens the menu, and a second click closes it. A press anywhere else closes it.
 - New game… opens the [new-game panel](new-game-dialog.md) over the running match, without a question. The match goes on. Starting a game from the panel asks.
-- Leave match ends the match and opens the new-game screen, with its choices kept. A match between computers leads to the [title screen](title-screen.md) instead. While a match runs it first asks "Leave this match?" with the sentence "The match ends and cannot be opened again in this version." and the buttons "Leave match" and "Cancel". A match that is over leaves without a question. In a match between computers the sentence follows the role (`LeaveMatchText`): a guest is told that its seat is kept for it, and a host with other players is told that the match ends for everyone and is saved.
+- Leave match ends the match and opens the new-game screen, with its choices kept. A match between computers leads to the [title screen](title-screen.md) instead. In solo play it asks nothing, as in the reference, because the match is saved and Load game opens it again. In a match between computers, while the match runs, it first asks "Leave this match?" with the buttons "Leave match" and "Cancel", and a match that is over leaves without a question. The sentence follows the role (`LeaveMatchText`): a guest is told that its seat is kept for it, and a host with other players is told that the match ends for everyone and is saved.
 - Quit closes the program. While a match runs it asks "Quit Agent Wars?" with the same sentence and the buttons "Quit" and "Cancel". The program ends once the match file is complete, which takes a moment at most and never more than ten seconds. The window shows "Saving the match…" until then.
 - New game… is disabled while the panel is open, and its tip then reads "The new-game screen is already open."
 - New game… is also disabled for a guest, and for a host while somebody else holds a seat, and its tip then reads "Leave the match first. A new game here would end this match for the other players." Leave match asks its own question there.
@@ -58,7 +58,7 @@ Closed, the start state, and open. Choosing an entry closes the menu.
 
 - A disabled entry never runs an action.
 - The menu closes before an entry runs.
-- No match ends without the question while it runs, by Leave match, by Quit or by Start over it.
+- In solo play no match ends with a question, by Leave match, by Quit or by Start over it. A match between computers asks before Leave match and Quit.
 
 ## Strategic and Tactical Differences
 
@@ -81,8 +81,8 @@ Leave match leaves for this client only when the player is a guest, and the seat
 - **A host with nobody else in the match can open New game…** over it, as in solo play, also while the door is open.
 - **Leave match is new.** The reference has no such entry, because its matches can be loaded again. It goes to the new-game screen with its choices kept, not to the title screen, because the reference has no title screen and starts every match from its new-game screen.
 - **New game… stays enabled while a turn resolves.** The reference disables it while its Ready request runs, with the tip "New game is available again once this turn or beat finishes resolving.", because its window waits for the resolution. Here the host resolves on its own, and the new-game screen opens over the match without touching it.
-- **The questions are new.** The reference asks nothing at Start over a match, Leave or Quit, because its matches can be loaded again. A match in this version can be opened again only with the launch option `load=`, until the screens for loading (G4.3) exist. The questions do not mention the option, because no menu offers it.
-- **Not built yet.** Save game, Load game, Playback and How to play are disabled. Charts… works while a match is loaded and no dialog that needs a choice is open ([charts-dialog.md](charts-dialog.md)).
+- **The questions in a match between computers are new.** The reference asks nothing at Leave or Quit. Other players are involved there, which the reference has no case for.
+- **Not built yet.** How to play is disabled. Charts… works while a match is loaded and no dialog that needs a choice is open ([charts-dialog.md](charts-dialog.md)).
 - **Escape leaves no focus on the button.** The reference gives focus back to the button. The top bar's buttons take no focus here, so that the arrow keys keep panning the map.
 - **No menu on the new-game screen.** The reference's menu opens there too, with New game… disabled. Here that screen's bar has Back in the menu button's place, and every entry that would work there, Settings and Watch a recording…, has its own button on the bar.
 

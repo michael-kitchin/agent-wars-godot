@@ -38,4 +38,22 @@ public sealed record GameMenuState(bool NewGameScreenOpen, bool ChartsAvailable 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool NetworkMatch { get; init; }
+
+    /// <summary>Gets the facts for Save game and Load game, or null when the menu does not know them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the model decide the two entries with <see cref="SaveLoadAvailability"/>.</para>
+    /// <para>When to use: Set by the game menu's host each time the menu opens.</para>
+    /// <para>Expected outcome: With null, both entries show disabled as not available in this version.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SaveLoadInput? SaveLoad { get; init; }
+
+    /// <summary>Gets the facts for Playback, or null when the menu does not know them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the model decide the entry with <see cref="Replay.ReplayAvailability"/>.</para>
+    /// <para>When to use: Set by the game menu's host each time the menu opens.</para>
+    /// <para>Expected outcome: With null, the entry shows disabled as not available in this version.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Replay.ReplayInput? Replay { get; init; }
 }

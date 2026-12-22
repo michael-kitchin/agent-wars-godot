@@ -32,6 +32,10 @@ The rows of the stacks and strips are the AI commanders, and only those that the
 
 While a recording of the Electron game is open, C opens the same dialog over the replay, with every side shown. It shows the turns up to the turn on screen and follows the slider, keeping its zoom, dropdowns and scroll. Escape closes the charts before it leaves the recording. A recording with no recorded statistics shows "No turns have been recorded yet.", and one whose charts cannot be built shows "The charts could not be loaded." Recordings before 3.4.0 hold no postures, so their posture cells read "not recorded".
 
+### Over the Replay of a Match
+
+While replay is on over a match ([replay-panel.md](replay-panel.md)), the dialog shows what this client was sent, cut at the turn on screen: every turn, agreement, decision and attack after it is left out, and the charts follow the slider. Leaving replay shows every turn again.
+
 ## Inputs and Responses
 
 ### Mouse

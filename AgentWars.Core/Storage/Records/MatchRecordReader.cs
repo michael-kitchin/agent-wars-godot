@@ -19,27 +19,34 @@ public sealed class MatchRecordReader : IDisposable
     /// <summary>The read-only connection to the file.</summary>
     private readonly SqliteConnection _connection;
 
-    /// <summary>Keeps the open connection and the steps.</summary>
+    /// <summary>Whether <see cref="Dispose"/> closes the connection.</summary>
+    private readonly bool _ownsConnection;
+
+    /// <summary>The steps once they were read, or null for a reader that lists them on first use.</summary>
+    private ImmutableArray<StepKey>? _steps;
+
+    /// <summary>Keeps the open connection and, for an opened file, its steps.</summary>
     /// <remarks>
-    /// <para>Purpose: Only <see cref="Open"/> makes a reader, after the file was read once.</para>
-    /// <para>When to use: By <see cref="Open"/>.</para>
-    /// <para>Expected outcome: The reader owns the connection.</para>
+    /// <para>Purpose: <see cref="Open"/> makes a reader that owns its connection, and <see cref="Over"/> one that borrows it.</para>
+    /// <para>When to use: By those two.</para>
+    /// <para>Expected outcome: A reader that closes the connection only when it owns it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private MatchRecordReader(SqliteConnection connection, ImmutableArray<StepKey> steps)
+    private MatchRecordReader(SqliteConnection connection, ImmutableArray<StepKey>? steps, bool ownsConnection)
     {
         _connection = connection;
-        Steps = steps;
+        _steps = steps;
+        _ownsConnection = ownsConnection;
     }
 
     /// <summary>The steps in the order they were first written.</summary>
     /// <remarks>
     /// <para>Purpose: The list a viewer walks.</para>
     /// <para>When to use: After <see cref="Open"/>.</para>
-    /// <para>Expected outcome: Each key once. A step has events, a frame or both.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: Each key once. A step has events, a frame or both. A reader made by <see cref="Over"/> lists them on first use, so a replay that never asks does not pay for it.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a step key that does not read.</para>
     /// </remarks>
-    public ImmutableArray<StepKey> Steps { get; }
+    public ImmutableArray<StepKey> Steps => _steps ??= ReadSteps(_connection);
 
     /// <summary>Opens a match file for reading.</summary>
     /// <remarks>
@@ -57,20 +64,7 @@ public sealed class MatchRecordReader : IDisposable
         try
         {
             connection.Open();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "SELECT step_key FROM match_records ORDER BY sequence";
-            using SqliteDataReader reader = command.ExecuteReader();
-            List<StepKey> steps = [];
-            while (reader.Read())
-            {
-                StepKey key = StepKey.TryParse(reader.GetString(0)) ?? throw new MatchStorageException("A record in the match file has a step key that does not read.");
-                if (!steps.Contains(key))
-                {
-                    steps.Add(key);
-                }
-            }
-
-            return new MatchRecordReader(connection, [.. steps]);
+            return new MatchRecordReader(connection, ReadSteps(connection), ownsConnection: true);
         }
         catch (SqliteException exception)
         {
@@ -84,6 +78,46 @@ public sealed class MatchRecordReader : IDisposable
             connection.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Reads the records through a connection that the caller owns.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the writer's loop read the records of the open match file without a second connection, which the lock forbids.</para>
+    /// <para>When to use: Only by <see cref="MatchDatabase.ReadRecordsAsync"/>, on the writer's loop.</para>
+    /// <para>Expected outcome: A reader whose <see cref="Dispose"/> leaves the connection open. It is meant for <see cref="StrategicTurns"/>, <see cref="EventsOf"/>, <see cref="Payload"/> and <see cref="FrameAt"/>, and lists <see cref="Steps"/> only when asked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="connection">The open connection, which must stay open while the reader is used.</param>
+    internal static MatchRecordReader Over(SqliteConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        return new MatchRecordReader(connection, null, ownsConnection: false);
+    }
+
+    /// <summary>Lists the turns that have a frame and no battle, oldest first.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turns that a replay can step through, which are the strategic ones with a state to show.</para>
+    /// <para>When to use: When a replay opens.</para>
+    /// <para>Expected outcome: Each turn once, in ascending order. A step inside a battle and a turn with no frame are left out.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a step key that does not read.</para>
+    /// </remarks>
+    public ImmutableArray<int> StrategicTurns()
+    {
+        GameLog.Trace("Listing the strategic turns that have a frame");
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "SELECT DISTINCT step_key FROM match_records WHERE kind = 'frame'";
+        using SqliteDataReader reader = command.ExecuteReader();
+        SortedSet<int> turns = [];
+        while (reader.Read())
+        {
+            StepKey key = StepKey.TryParse(reader.GetString(0)) ?? throw new MatchStorageException("A record in the match file has a step key that does not read.");
+            if (key.Battle is null)
+            {
+                turns.Add(key.Turn);
+            }
+        }
+
+        return [.. turns];
     }
 
     /// <summary>Lists the events of a step.</summary>
@@ -159,7 +193,40 @@ public sealed class MatchRecordReader : IDisposable
     /// <para>Expected outcome: The file can be moved or deleted.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Dispose() => _connection.Dispose();
+    public void Dispose()
+    {
+        if (_ownsConnection)
+        {
+            _connection.Dispose();
+        }
+    }
+
+    /// <summary>Lists each step key once, in the order of its first record.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by <see cref="Open"/> and the lazy <see cref="Steps"/>.</para>
+    /// <para>When to use: Once for each reader.</para>
+    /// <para>Expected outcome: The keys in the order they were written.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a key that does not read.</para>
+    /// </remarks>
+    /// <param name="connection">The connection to read through.</param>
+    private static ImmutableArray<StepKey> ReadSteps(SqliteConnection connection)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT step_key FROM match_records ORDER BY sequence";
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<StepKey> steps = [];
+        HashSet<StepKey> seen = [];
+        while (reader.Read())
+        {
+            StepKey key = StepKey.TryParse(reader.GetString(0)) ?? throw new MatchStorageException("A record in the match file has a step key that does not read.");
+            if (seen.Add(key))
+            {
+                steps.Add(key);
+            }
+        }
+
+        return [.. steps];
+    }
 
     /// <summary>Reads the stored bytes of one record.</summary>
     /// <remarks>

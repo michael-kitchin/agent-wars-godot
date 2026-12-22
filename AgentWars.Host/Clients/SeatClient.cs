@@ -379,6 +379,27 @@ public sealed class SeatClient : IAsyncDisposable
     /// <param name="turnNumber">The turn that is open for planning.</param>
     public Task PlaybackFinishedAsync(int turnNumber) => SendAsync(new PlaybackFinishedRequest(turnNumber));
 
+    /// <summary>Asks the host for the turns that a replay can show.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens a replay of the match in progress.</para>
+    /// <para>When to use: When the player turns replay on.</para>
+    /// <para>Expected outcome: A <see cref="ReplayTurnsArrived"/> with the same request number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="request">The request number, which the client counts up.</param>
+    public Task ReplayTurnsAsync(int request) => SendAsync(new ReplayTurnsRequest(request));
+
+    /// <summary>Asks the host for one recorded turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the replay one picture, as this seat may see it.</para>
+    /// <para>When to use: After the turns were answered, one request at a time.</para>
+    /// <para>Expected outcome: A <see cref="ReplayStepArrived"/> with the same request number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="request">The request number, which the client counts up.</param>
+    /// <param name="turn">The turn to show.</param>
+    public Task ReplayStepAsync(int request, int turn) => SendAsync(new ReplayStepRequest(request, turn));
+
     /// <summary>Answers a <see cref="SendNowArrived"/> for a turn with the draft orders.</summary>
     /// <remarks>
     /// <para>Purpose: Commits the drafts when the turn clock has run out.</para>

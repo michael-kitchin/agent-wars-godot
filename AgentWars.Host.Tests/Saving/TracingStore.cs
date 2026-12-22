@@ -96,6 +96,9 @@ internal sealed class TracingStore(IMatchStore inner) : IMatchStore
     /// <inheritdoc />
     public Task WaitForRoomAsync(CancellationToken cancellationToken) => inner.WaitForRoomAsync(cancellationToken);
 
+    /// <inheritdoc />
+    public Task<T> ReadRecordsAsync<T>(Func<MatchRecordReader, T> read, CancellationToken cancellationToken) => inner.ReadRecordsAsync(read, cancellationToken);
+
     /// <summary>Describes a state in one line.</summary>
     /// <remarks>
     /// <para>Purpose: Names the facts that a battle test cares about.</para>

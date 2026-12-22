@@ -71,4 +71,13 @@ public enum MatchFileProblem
     /// <para>Exceptions: None.</para>
     /// </remarks>
     Damaged,
+
+    /// <summary>The file is a recording of the Electron game.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both programs use the extension <c>.agentwars</c>, and a person can give a recording where a saved match is asked for.</para>
+    /// <para>When to use: When the application ID of the file is the Electron game's.</para>
+    /// <para>Expected outcome: Reported by the first check of the file's bytes, with a sentence that names the button that opens a recording.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ElectronRecording,
 }

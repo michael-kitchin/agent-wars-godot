@@ -76,6 +76,7 @@ internal sealed class NetworkResultFlow
         {
             _hosting = session as HostingMatchSession;
             _strip.Source = () => GodotObject.IsInstanceValid(played) ? NetworkResultBar.Of(true, isHost, played.EndCause) : null;
+            _strip.Aside = () => GodotObject.IsInstanceValid(played) && played.ReplayOn && !_lobby.Visible;
             _lobby.MoveToFront();
             _strip.MoveToFront();
         };

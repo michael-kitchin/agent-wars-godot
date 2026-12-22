@@ -61,6 +61,15 @@ internal sealed class PlaybackRunner
     /// <summary>Tells the chrome that a playback began or ended, with the turn that plays.</summary>
     private readonly Action<bool, int> _changed;
 
+    /// <summary>Tells whether the queue must wait, which it does while the replay of a past turn is on the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A live snapshot never replaces the past picture that replay shows, so a view that arrives meanwhile waits for the leave.</para>
+    /// <para>When to use: Set when the runner is made.</para>
+    /// <para>Expected outcome: While true, no queued view starts. A playback that already runs finishes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool> Hold { get; init; } = () => false;
+
     /// <summary>The board on the screen, or null before the first view.</summary>
     private MapBoard? _onScreen;
 
@@ -118,7 +127,7 @@ internal sealed class PlaybackRunner
     /// <param name="delta">The seconds since the last frame.</param>
     public void Process(double delta)
     {
-        while (_animation is null && _waiting.TryDequeue(out PendingView? pending))
+        while (_animation is null && !Hold() && _waiting.TryDequeue(out PendingView? pending))
         {
             Begin(pending);
         }

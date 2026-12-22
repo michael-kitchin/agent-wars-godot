@@ -14,7 +14,7 @@ One SQLite file holds one match, from its first turn on. `MatchDatabase` (in `Ag
 - **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 9 today. A file of version 8 is upgraded once, in place, when a load opens it for writing (`MatchFileUpgrade`): one transaction adds the three columns of version 9 and sets the version, so a failure leaves version 8 untouched, and no row changes. **An upgraded file no longer opens in an earlier build.** A file outside the matches folder is copied first, so its original stays version 8, and inspecting a file never changes it. Every other version, older or newer, is refused. Raise the version whenever a table or a stored value changes, and add the upgrade from the version before it. `turn_plans` and `consult_basis` are the two exceptions (below).
 - **One program at a time.** The file is locked exclusively while it is open. `SaveCopyAsync` copies it with SQLite's online backup, so a copy can be made during a match.
 - **Nobody has to save.** The host writes every match it hosts by itself. The client's `load=` option and the console's `--load` open one.
-- **One screen so far.** The multiplayer lobby's Load saved match opens a file ([ux/network-lobby.md](ux/network-lobby.md)). The screens for saving and loading in a match come with G4.3.
+- **Three screens.** The game menu's Save game… copies the running match to a file, and Load game… (on the game menu and the new-game bar) opens one in solo play from a list of the newest or with Browse…, and a `.agentwars` file always as a copy ([ux/save-and-load.md](ux/save-and-load.md)). The multiplayer lobby's Load saved match opens one for several people ([ux/network-lobby.md](ux/network-lobby.md)).
 
 **Two keys without a new version.** By the owner's decision, `turn_plans` and `consult_basis` in `game_config` (see What a Load Brings Back) were added while the version stayed 8. A file without them is complete and loads as before. The upgrade from version 8 to 9 neither adds nor removes them, so an upgraded file keeps them as they were. An earlier program of version 8 ignores both keys in a newer file: it asks every led side, and in a turn that opened with a battle it applies the AI sides' plans twice. The rule stands for every other change.
 
@@ -115,7 +115,7 @@ Neither key is shown to a client or written to a log, and the loaded session cle
 
 ## Where a Loaded Match Writes
 
-A file directly in the matches folder is opened where it is, and the match goes on writing to it. A file of version 8 there is upgraded in place first (see Its own format), so it no longer opens in an earlier build.
+A file directly in the matches folder is opened where it is, and the match goes on writing to it, unless its extension is `.agentwars`. A `.agentwars` file is a saved copy, and it is always copied first, wherever it lies, so a copy that a player saved is never written to and two files never share a match ID. A file of version 8 there is upgraded in place first (see Its own format), so it no longer opens in an earlier build.
 
 A file from anywhere else is copied into the matches folder first, with its journal, checked, and given a new file name and a new match ID (`MatchFileCopy.PrepareAsync`). An original is never opened for writing, and the original and the copy go on as two matches. The copy can be written also when the original is marked as read-only, such as a file from a backup. An automatic save is such a file, because it lies in a folder below, so loading one leaves it unchanged.
 
@@ -136,6 +136,7 @@ A dedicated host (`dedicated --load <file>`) opens the file the same way, then w
 | `UnknownMap` | This match uses a map that is not installed. |
 | `InUse` | This match is already open in another window or program. |
 | `Damaged` | This match file is damaged and cannot be loaded. |
+| `ElectronRecording` | This file is a recording of the Electron version of Agent Wars. Open it with Watch a recording. |
 
 The first 100 bytes are read before SQLite opens a file (`MatchFileChecks.CheckFirstBytes`). A database of another program is refused there, so SQLite never undoes a journal in it or leaves its own files beside it.
 
@@ -236,7 +237,7 @@ An automatic save is a whole copy of the match file, so it is as private as the 
 
 ## The Recorder
 
-The recorder keeps what a later replay of the port's own matches will need. The replay itself is not built yet. The match file's tables hold the state of the latest step, and `match_records` is one append-only table that `MatchTables.Replace` never clears:
+The recorder keeps what the replay of the port's own matches reads ([ux/replay-panel.md](ux/replay-panel.md)). The match file's tables hold the state of the latest step, and `match_records` is one append-only table that `MatchTables.Replace` never clears:
 
 ```sql
 CREATE TABLE match_records (
@@ -299,7 +300,7 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 
 ### Who May See a Row
 
-`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. Nothing in the host sends a row to a client yet, so this rule is for the replay that will read them.
+`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. The host enforces it: a replay request is answered from the open file on the writer's own connection, and `ReplaySteps` projects the recorded frame for the asking seat, or for every side when the client observes every side or the match is over. A row never goes to a client as it is stored, and the file's own path never goes anywhere.
 
 ### Full Detail
 
@@ -336,7 +337,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 - **Its own format.** The reference writes `.agentwars` files with another `application_id` and other columns. Neither program loads the other's matches. The port only replays Electron recordings ([ux/replay-panel.md](ux/replay-panel.md)).
 - **The match file is the save.** The reference plays in one database and saves a copy of it when the player asks. The port gives each match a file of its own and goes on writing to it.
-- **A load from the matches folder goes on in that file.** The reference always loads a copy. The port copies only a file from outside the folder, by the user's decision.
+- **A load from the matches folder goes on in that file, for a `.sqlite` file.** The reference always loads a copy. The port does the same for a `.agentwars` file wherever it lies, and copies any other file only from outside the folder, so a `.sqlite` file that the host wrote in the matches folder goes on in place, by the user's decision.
 - **Seats can change hands.** The reference has one human seat and no such choice. With several humans, a person may not come back ([multiplayer-v1.md](multiplayer-v1.md), Save and Load).
 - **Nothing has to be removed from a save.** The reference removes keys and other settings of the computer from each save. The port never writes them to a match file.
 - **Automatic saves are named in UTC,** for the reason given in Automatic Saves.
@@ -345,8 +346,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 ## What Is Not Built
 
-- **The screens** for saving and loading, Continue and the list of recent games. They come with G4.3 ([ux/title-screen.md](ux/title-screen.md), [ux/game-menu.md](ux/game-menu.md)).
-- **The replay of the port's own matches,** also with G4.3. No message sends a recorded row to a client yet. The replay will use the controls of [ux/replay-panel.md](ux/replay-panel.md).
+- **The replay of a battle's beats.** The file holds them, and the replay steps through the turns of the world map only.
 - **A screen for handing over a seat.** Only the options and the request exist.
 
 ## Related Documents

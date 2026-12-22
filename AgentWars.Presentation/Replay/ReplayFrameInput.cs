@@ -1,0 +1,50 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Recordings;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
+using AgentWars.Core.Views;
+
+namespace AgentWars.Presentation.Replay;
+
+/// <summary>Holds what <see cref="ReplayFrameBuilder"/> needs to make a frame.</summary>
+/// <remarks>
+/// <para>Purpose: The recording and the host's replay both turn the facts of a turn into a frame. One input record keeps the call short.</para>
+/// <para>When to use: Made by a frame source for each step it reads.</para>
+/// <para>Expected outcome: A plain record with required properties.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed record ReplayFrameInput
+{
+    /// <summary>Gets the map.</summary>
+    public required GameMap Map { get; init; }
+
+    /// <summary>Gets the turn number.</summary>
+    public required int TurnNumber { get; init; }
+
+    /// <summary>Gets the view at the start of the turn.</summary>
+    public required MatchView View { get; init; }
+
+    /// <summary>Gets the view before the turn that led to it, or null for the first turn.</summary>
+    public MatchView? ViewBefore { get; init; }
+
+    /// <summary>Gets the playback that led to the view, or null.</summary>
+    public TurnPlayback? Playback { get; init; }
+
+    /// <summary>Gets the sight beams of the turn.</summary>
+    public ImmutableArray<SightBeam> Sights { get; init; } = [];
+
+    /// <summary>Gets the hexes that were lost to a side, which the playback shows.</summary>
+    public ImmutableArray<HexCell> LostHexes { get; init; } = [];
+
+    /// <summary>Gets the units that were hired as mercenaries.</summary>
+    public ImmutableHashSet<UnitId> Mercenaries { get; init; } = [];
+
+    /// <summary>Gets the seat that watches, or null for an observer.</summary>
+    public SeatId? Viewer { get; init; }
+
+    /// <summary>Gets whether the viewer sees every side.</summary>
+    public bool Observing { get; init; }
+}

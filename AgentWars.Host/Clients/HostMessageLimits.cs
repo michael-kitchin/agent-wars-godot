@@ -18,6 +18,12 @@ internal static class HostMessageLimits
     /// <summary>The most chat lines a message holds, as many as the host keeps.</summary>
     public const int MaxChatLines = 100;
 
+    /// <summary>The most turns a replay list holds.</summary>
+    public const int MaxReplayTurns = 10_000;
+
+    /// <summary>The most sight lines or births one replay step holds.</summary>
+    public const int MaxReplayLines = 20_000;
+
     /// <summary>The most lines of the drop and start lists.</summary>
     public const int MaxNotices = 64;
 
@@ -43,6 +49,8 @@ internal static class HostMessageLimits
         OrdersDropped dropped => Within(dropped.Problems, MaxNotices) && dropped.Problems.All(Text),
         SeatViewUpdate seat => Within(seat.Seats, MaxSeats),
         ObserverViewUpdate observer => Within(observer.Seats, MaxSeats),
+        ReplayTurnsUpdate turns => Within(turns.Turns, MaxReplayTurns) && (turns.Refusal is null || Text(turns.Refusal)),
+        ReplayStepUpdate step => Within(step.Sights, MaxReplayLines) && Within(step.Births, MaxReplayLines) && (step.Refusal is null || Text(step.Refusal)),
         RequestRejected rejected => rejected.Detail is null || Text(rejected.Detail),
         _ => true,
     };

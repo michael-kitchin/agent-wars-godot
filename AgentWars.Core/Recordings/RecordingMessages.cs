@@ -23,7 +23,7 @@ public static class RecordingMessages
     {
         RecordingProblem.CannotOpen => "The file could not be opened.",
         RecordingProblem.NotARecording => "This file is not an Agent Wars recording.",
-        RecordingProblem.PortMatch => "This file is a match of the new Agent Wars. Only recordings of the Electron version can be watched.",
+        RecordingProblem.PortMatch => "This file is a saved match of this version of Agent Wars. Open it with Load game.",
         RecordingProblem.NewerVersion => "This recording comes from a newer version of Agent Wars and cannot be read.",
         RecordingProblem.NoTurns => "This match has no recorded turns to replay yet.",
         RecordingProblem.InUse => "This recording is open in another program. Close it there and try again.",

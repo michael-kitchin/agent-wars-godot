@@ -43,6 +43,9 @@ internal abstract class SeatRequestSession : IMatchSession
     public virtual RemoteState? Link => null;
 
     /// <inheritdoc />
+    public virtual AgentWars.Host.Replay.MatchFileAccess? Files => null;
+
+    /// <inheritdoc />
     public bool CommandersWait => Commanders is { PlanningOn: false, AnySideHasModel: true };
 
     /// <summary>The client that requests go through now, or null while there is none.</summary>
@@ -176,6 +179,12 @@ internal abstract class SeatRequestSession : IMatchSession
 
     /// <inheritdoc />
     public void ExitBattle() => Line(client => client.ExitBattleAsync());
+
+    /// <inheritdoc />
+    public void ReplayTurns(int request) => Send(client => client.ReplayTurnsAsync(request));
+
+    /// <inheritdoc />
+    public void ReplayStep(int request, int turn) => Send(client => client.ReplayStepAsync(request, turn));
 
     /// <summary>Stops the session and frees what it holds, without blocking the caller.</summary>
     /// <remarks>

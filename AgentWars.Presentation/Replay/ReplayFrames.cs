@@ -13,7 +13,7 @@ namespace AgentWars.Presentation.Replay;
 /// <para>Expected outcome: A frame for each step. A damaged turn throws the recording's exception, which the client shows as "That turn could not be loaded."</para>
 /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
 /// </remarks>
-public sealed class ReplayFrames
+public sealed class ReplayFrames : IReplayFrameSource
 {
     /// <summary>How many frames the cache keeps.</summary>
     private const int CacheSize = 8;
@@ -55,6 +55,17 @@ public sealed class ReplayFrames
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<int> Turns => _recording.Turns;
+
+    /// <summary>Reads the frame of a step on a worker.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player asks every frame source the same way.</para>
+    /// <para>When to use: When the player wants a step it does not hold.</para>
+    /// <para>Expected outcome: A task that ends with the frame, or faults as <see cref="Read"/> does.</para>
+    /// <para>Exceptions: The task faults with <see cref="RecordingException"/> for a damaged turn and <see cref="ArgumentOutOfRangeException"/> for a step that does not exist.</para>
+    /// </remarks>
+    /// <param name="index">The step, from 0.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    public Task<ReplayFrame> ReadAsync(int index, CancellationToken cancellationToken) => Task.Run(() => Read(index), cancellationToken);
 
     /// <summary>Reads the frame of a step.</summary>
     /// <remarks>
@@ -103,15 +114,17 @@ public sealed class ReplayFrames
     private ReplayFrame Build(int step)
     {
         RecordingTurn turn = _recording.ReadTurn(step, _map);
-        MapBoard board = MapBoard.Create(_map, turn.View, null, observing: true, turn.Mercenaries);
-        MapBoard? start = turn.ViewBefore is null ? null : MapBoard.Create(_map, turn.ViewBefore, null, observing: true, turn.Mercenaries);
-        PlaybackScript? script = null;
-        if (start is not null && turn.Playback is not null)
+        return ReplayFrameBuilder.Build(new ReplayFrameInput
         {
-            PlaybackScript made = PlaybackScript.Create(start, board, turn.Playback, new PlaybackExtras(turn.Sights, turn.LostHexes));
-            script = made.HasContent ? made : null;
-        }
-
-        return new ReplayFrame(turn.TurnNumber, turn.View, board, start, script, SightLines.Of(turn.Sights)) { Mercenaries = turn.Mercenaries };
+            Map = _map,
+            TurnNumber = turn.TurnNumber,
+            View = turn.View,
+            ViewBefore = turn.ViewBefore,
+            Playback = turn.Playback,
+            Sights = turn.Sights,
+            LostHexes = turn.LostHexes,
+            Mercenaries = turn.Mercenaries,
+            Observing = true,
+        });
     }
 }

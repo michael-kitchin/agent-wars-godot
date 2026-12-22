@@ -18,7 +18,7 @@ The new-game screen, laid out as the reference's setup panel: the map, two to th
 
 Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence, Open log folder and Back. A start that failed because its match file could not be written says so, and every other failure says that the map's data may be missing or damaged. Each says that the log has the details.
 
-The `load=` launch option uses the same loading screen and leads into the turn or the battle that the file holds. A refused file shows its own sentence there ([../save-files.md](../save-files.md), When a File Is Refused).
+The `load=` launch option, Load game… and the title screen's Continue use the same loading screen and lead into the turn or the battle that the file holds ([save-and-load.md](save-and-load.md)). A refused file shows its own sentence there ([../save-files.md](../save-files.md), When a File Is Refused).
 
 ### Strategic Planning
 
@@ -45,7 +45,7 @@ Map gestures that change orders or the selection are ignored. Pan, zoom and righ
 When a turn knocks this seat out and the match goes on, a dialog titled "You're out" opens after that turn's playback. It says who knocked this seat out ("{OutBy} knocked you out on turn {N}.") or, when no side is credited, why, and then "You placed {ordinal} of {n}."
 
 - **Watch the rest** closes the dialog and observes every side, with the checkbox "Start the next turn when every commander is ready" ticked.
-- **Leave** ends the match and returns to the lobby. So does the game menu's Leave match, after a question while the match runs ([game-menu.md](game-menu.md)). The game menu's New game… opens the lobby's panel over the match without leaving it: the match stays in its mode and goes on, and the panel's Start asks before it replaces the match ([new-game-dialog.md](new-game-dialog.md)).
+- **Leave** ends the match and returns to the lobby. So does the game menu's Leave match, after a question in a match between computers ([game-menu.md](game-menu.md)). The game menu's New game… opens the lobby's panel over the match without leaving it: the match stays in its mode and goes on, and the panel's Start replaces the match ([new-game-dialog.md](new-game-dialog.md)).
 
 The map, bar and console take no input while the dialog is open. A seat that is out loses its knowledge of the map, so when no other human still plays the client starts to observe as the dialog opens, and the map behind it shows every side. A match that ends in the same turn shows only the result screen.
 
@@ -81,6 +81,10 @@ A recording of the Electron game, opened from the new-game screen or with a laun
 
 The replay is not part of a match, so it has no Playback, Waiting or Match over mode of its own. [replay-panel.md](replay-panel.md) describes its controls, its result panel and how it is left.
 
+### Replay over a Match
+
+P, or Playback… in the game menu, turns it on while a match runs and no turn is resolving. The map and the interface show a past turn of the match as the client's seat saw it, or of every side for an observer, with the replay panel at the selection panel's place. Ready is disabled, no order can be given, and everything that happens in the live match waits: its views, its battle offers, the automatic Ready and the commanders' windows. P, Escape and unchecking Playback… leave it and show the present. After the match has ended it works from the match's file on the computer that hosted it, and the result screen shows only on the last step. [replay-panel.md](replay-panel.md) describes it.
+
 ### Match Over
 
 The new-game screen opens over the finished match in its result state ([new-game-dialog.md](new-game-dialog.md)): the heading "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." when it only watched, or "No side won.", then the Result section with the date, the result line, a row for every side and the model cost of the match. It opens after the last turn's playback, with a chime, and has no close button. New game starts a match with the screen's choices. A match that ends while the screen is open over it switches that screen to the result.
@@ -96,8 +100,12 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
 | Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
 | Loading | Lobby | Cancel, or Back after an error |
+| Title screen | Loading, then the saved match | Continue, or a file chosen in the Load panel |
+| Lobby | Loading, then the saved match | A file chosen in the Load panel of Load game… |
+| Loading of a saved match | Title screen | Cancel, or Back after an error, when the load began on the title screen |
 | Any match mode | The same mode, with the new-game panel over it | New game… in the game menu. The close button and Escape close the panel |
 | Any match mode, with the panel open | Loading, then a new match | Start, after the question while the match runs |
+| Any match mode in solo play | Loading, then the saved match | A file chosen in the Load panel of the game menu's Load game…, after the question while the match runs |
 | Strategic planning | Waiting | Ready |
 | Waiting | Strategic planning | Un-ready |
 | Waiting | Resolving | Every commander is ready |
@@ -115,6 +123,8 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Knocked out, Observe | Lobby | Leave |
 | Match over | Loading | New game |
 | Replay of a recording | Lobby | Close recording, P or Escape |
+| Strategic planning, Observe, Match over | Replay over a match | P or Playback…, when no turn is resolving, this seat has not pressed Ready and no battle is open |
+| Replay over a match | The mode it came from | P, Escape or Playback…, or the match ends while the host serves the replay, with a toast. What waited goes on |
 
 ### Carried Across a Transition
 
@@ -177,7 +187,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the result screen** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
 - **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
-- **Not built yet.** The replay of the port's own matches, and the screens for saving and loading in a match. Both come with G4.3.
+- **Replay over a match** covers the turns of the world map only, so a battle's beats are not replayed ([replay-panel.md](replay-panel.md), Known Deviations). Saving and loading are built ([save-and-load.md](save-and-load.md)).
 - **An observer's view turns to every side during a battle** when the side it views as cannot see the battle's hex, by the user's decision. The reference's battles have no fog, and a side that does not see the hex would otherwise watch an empty battle.
 - **The turn plays before a battle from the list opens.** The reference opens the battle at once and plays the turn's world-map resolution afterwards. The port plays the turn on the world map first, by the user's decision of December 17, 2026. A battle from a marker opens at once here too.
 - **The Ready after a battle waits for AI planning,** by the user's decision that Ready is always pressed. The reference presses it at once, and so does the host after an offered battle. After a battle that the player started during planning the host lets AI sides plan only after it, so the press waits for the button to unlock and says so in a toast.

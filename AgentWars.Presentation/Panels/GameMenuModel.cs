@@ -22,7 +22,7 @@ public static class GameMenuModel
     public const string NewGameNetworkTip = "Leave the match first. A new game here would end this match for the other players.";
 
     /// <summary>The tip of Leave match.</summary>
-    public const string LeaveTip = "End this match and open the new-game screen. The match cannot be opened again in this version.";
+    public const string LeaveTip = "End this match and open the new-game screen. It is saved, and Load game opens it again.";
 
     /// <summary>The tip of Quit.</summary>
     public const string QuitTip = "Close Agent Wars.";
@@ -64,10 +64,10 @@ public static class GameMenuModel
         return
         [
             new(GameMenuAction.NewGame, "New game…", null, false, false, !busy && !state.NetworkMatch) { Tip = newGameTip },
-            Waiting(GameMenuAction.SaveGame, "Save game…", null, false),
-            Waiting(GameMenuAction.LoadGame, "Load game…", null, false),
+            state.SaveLoad is { } saveLoad ? Entry(GameMenuAction.SaveGame, "Save game…", SaveLoadAvailability.Save(saveLoad)) : Waiting(GameMenuAction.SaveGame, "Save game…", null, false),
+            state.SaveLoad is { } loadFacts ? Entry(GameMenuAction.LoadGame, "Load game…", SaveLoadAvailability.Load(loadFacts)) : Waiting(GameMenuAction.LoadGame, "Load game…", null, false),
             Line(),
-            Waiting(GameMenuAction.Playback, "Playback…", "P", true),
+            state.Replay is { } replay ? Entry(GameMenuAction.Playback, "Playback…", AgentWars.Presentation.Replay.ReplayAvailability.Playback(replay), "P", true, replay.ReplayOn) : Waiting(GameMenuAction.Playback, "Playback…", "P", true),
             state.ChartsAvailable
                 ? new GameMenuItem(GameMenuAction.Charts, "Charts…", "C", true, state.ChartsOpen, true) { Tip = ChartsTip }
                 : Waiting(GameMenuAction.Charts, "Charts…", "C", true),
@@ -93,6 +93,9 @@ public static class GameMenuModel
     /// <param name="label">The words.</param>
     /// <param name="key">The key, or null.</param>
     /// <param name="checkbox">Whether it is a checkbox.</param>
+    private static GameMenuItem Entry(GameMenuAction action, string label, Availability availability, string? key = null, bool checkbox = false, bool isChecked = false) =>
+        new(action, label, key, checkbox, isChecked, availability.Enabled) { Tip = availability.Tip };
+
     private static GameMenuItem Waiting(GameMenuAction action, string label, string? key, bool checkbox) =>
         new(action, label, key, checkbox, false, false) { Tip = ControlTips.Unavailable(label.TrimEnd('…')) };
 

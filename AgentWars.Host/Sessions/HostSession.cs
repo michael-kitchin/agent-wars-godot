@@ -306,7 +306,7 @@ public sealed class HostSession : IClientSink
             _pause.Opened(empty);
         }
         _seatless = new SeatlessRelease(client => _claims.SeatOf(client) is not null, () => _roster.Clients, options.Time, () => _queue.TryPostNow(new FeedWake()));
-        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { StandIns = standIns, Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause) { Messages = new MessageRequests(match, _keeper) }, Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
+        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { StandIns = standIns, Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Replays = new ReplayRequests(store, match.Map, _claims, _observers, _queue.PostAsync), Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause) { Messages = new MessageRequests(match, _keeper) }, Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -444,6 +444,9 @@ public sealed class HostSession : IClientSink
     /// </remarks>
     internal SessionQueue Queue => _queue;
 
+    /// <summary>Gets the map of the match, for the reads of the recorded steps.</summary>
+    internal GameMap Map => _match.Map;
+
     /// <summary>Tells whether a new player could take a seat now.</summary>
     /// <remarks>
     /// <para>Purpose: The gate refuses a new player when every seat is taken, and it runs on another thread than the loop, so the loop publishes the answer after each pass.</para>
@@ -511,6 +514,9 @@ public sealed class HostSession : IClientSink
                 break;
             case FeedWake:
                 _feed.Live?.Woken();
+                break;
+            case ReplayAnswered answered:
+                _requests.Replays.Send(answered);
                 break;
             case ClockElapsed elapsed:
                 _requests.Clocks.Take(elapsed);

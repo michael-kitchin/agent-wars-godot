@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 
@@ -22,12 +23,12 @@ public sealed class TitleModelTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheTitleHasFourButtonsAndTheMockupWords()
+    public void TheTitleHasFiveButtonsAndTheMockupWords()
     {
         Assert.Equal("GRAND STRATEGY WITH LLM COMMANDERS", TitleModel.Tagline);
         Assert.Equal("Agent Wars", TitleModel.Name);
-        Assert.Equal(["New game", "Watch a recording", "Settings", "Quit"], TitleModel.Entries.Select(entry => entry.Label));
-        Assert.Equal(["Solo, against AI commanders", "Electron recordings"], TitleModel.Entries.Take(2).Select(entry => entry.Caption));
+        Assert.Equal(["New game", "Load game", "Watch a recording", "Settings", "Quit"], TitleModel.Entries.Select(entry => entry.Label));
+        Assert.Equal(["Solo, against AI commanders", string.Empty, "Electron recordings"], TitleModel.Entries.Take(3).Select(entry => entry.Caption));
     }
 
     /// <summary>The footer drops the part after a plus sign and says Development build when there is no version.</summary>
@@ -73,10 +74,30 @@ public sealed class TitleModelTests
     [Fact]
     public void MultiplayerButtonsAppearOnlyWhenOfferedAndKeepTheMockupOrder()
     {
-        Assert.Equal(TitleModel.Entries, TitleModel.EntriesFor(false, false));
-        Assert.Equal(["New game", "Join multiplayer", "Watch a recording", "Settings", "Quit"], TitleModel.EntriesFor(false, true).Select(entry => entry.Label));
-        var both = TitleModel.EntriesFor(true, true);
-        Assert.Equal(["New game", "Host multiplayer", "Join multiplayer", "Watch a recording", "Settings", "Quit"], both.Select(entry => entry.Label));
+        DateTimeOffset now = new(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
+        Assert.Equal(TitleModel.Entries, TitleModel.EntriesFor(null, false, false, now));
+        Assert.Equal(["New game", "Join multiplayer", "Load game", "Watch a recording", "Settings", "Quit"], TitleModel.EntriesFor(null, false, true, now).Select(entry => entry.Label));
+        var both = TitleModel.EntriesFor(null, true, true, now);
+        Assert.Equal(["New game", "Host multiplayer", "Join multiplayer", "Load game", "Watch a recording", "Settings", "Quit"], both.Select(entry => entry.Label));
         Assert.Equal([TitleAction.HostMultiplayer, TitleAction.JoinMultiplayer], both.Where(entry => entry.IsNew).Select(entry => entry.Action));
+    }
+
+    /// <summary>Continue appears first, with the map, the turn and when the match was saved.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the order of the buttons and the caption of Continue.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Continue before New game, with its caption, and Load game with none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ContinueSitsFirstAndNamesTheMatch()
+    {
+        DateTimeOffset now = new(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
+        ImmutableArray<TitleEntry> entries = TitleModel.EntriesFor(new ContinueEntry("Western Europe", 12, now - TimeSpan.FromHours(3)), true, true, now);
+
+        Assert.Equal(["Continue", "New game", "Host multiplayer", "Join multiplayer", "Load game", "Watch a recording", "Settings", "Quit"], entries.Select(entry => entry.Label));
+        Assert.Equal("Western Europe · Turn 12 · saved 3 h ago", entries[0].Caption);
+        Assert.Equal(TitleAction.Continue, entries[0].Action);
+        Assert.Equal(string.Empty, entries.First(entry => entry.Action == TitleAction.LoadGame).Caption);
     }
 }

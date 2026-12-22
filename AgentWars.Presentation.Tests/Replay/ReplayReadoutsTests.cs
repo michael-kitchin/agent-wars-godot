@@ -55,7 +55,7 @@ public sealed class ReplayReadoutsTests
         for (int step = 0; step < recording.Turns.Length; step++)
         {
             ReplayFrame frame = frames.Read(step);
-            TopBarModel bar = TopBarModel.Create(map, frame.View, [], null, 0).WithMercenaries(map, frame.View, frame.Mercenaries);
+            TopBarModel bar = TopBarModel.Create(map, frame.View, [], null, 0).WithMercenaries(map, frame.View, null, frame.Mercenaries);
             shown.Add($"{bar.Date} {bar.Readouts[0].Value[2..]} {bar.Readouts[1].Value}{bar.Readouts[1].Suffix}");
         }
 

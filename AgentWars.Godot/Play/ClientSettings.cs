@@ -113,6 +113,7 @@ internal sealed class ClientSettings
             Nickname = AgentWars.Core.Seats.Nicknames.Normalize(file.GetValue("player", "nickname", string.Empty).AsString()),
             LastGame = file.GetValue("commanders", "last_game", string.Empty).AsString(),
             OfferBattles = file.GetValue("battles", "offer", true).AsBool(),
+            SaveFolder = file.GetValue("files", "save_folder", string.Empty).AsString(),
         };
         return settings;
     }
@@ -131,6 +132,22 @@ internal sealed class ClientSettings
         if (!string.Equals(cleaned, Current.Nickname, StringComparison.Ordinal))
         {
             Save(Current with { Nickname = cleaned });
+        }
+    }
+
+    /// <summary>Remembers the folder of a game that the player saved or opened by hand.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next Save or Open dialog starts there.</para>
+    /// <para>When to use: After a manual save or open, outside the automatic saves.</para>
+    /// <para>Expected outcome: The folder is stored when it changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="folder">The folder of the file.</param>
+    public void SaveFolder(string folder)
+    {
+        if (!string.Equals(folder, Current.SaveFolder, StringComparison.Ordinal))
+        {
+            Save(Current with { SaveFolder = folder });
         }
     }
 
@@ -188,6 +205,7 @@ internal sealed class ClientSettings
         file.SetValue("player", "nickname", Current.Nickname);
         file.SetValue("commanders", "last_game", Current.LastGame);
         file.SetValue("battles", "offer", Current.OfferBattles);
+        file.SetValue("files", "save_folder", Current.SaveFolder);
         Error error = file.Save(Path);
         if (error != Error.Ok)
         {

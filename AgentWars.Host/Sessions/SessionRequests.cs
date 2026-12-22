@@ -77,6 +77,15 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// </remarks>
     public required StandIns.StandInSeats StandIns { get; init; }
 
+    /// <summary>The replay requests, which are read from the match file and cut to the client's seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes <see cref="ReplayTurnsRequest"/> and <see cref="ReplayStepRequest"/>, and the session loop hands it each answer.</para>
+    /// <para>When to use: By <see cref="Handle"/>, and by the session for a posted answer.</para>
+    /// <para>Expected outcome: The session's replay requests.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ReplayRequests Replays { get; init; }
+
     /// <summary>Answers observer requests.</summary>
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
@@ -100,6 +109,12 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         if (request is PlaybackFinishedRequest or TimedReadyRequest or TimedBeatReadyRequest)
         {
             Clocks.Handle(client, request);
+            return;
+        }
+
+        if (request is ReplayTurnsRequest or ReplayStepRequest)
+        {
+            Replays.Handle(client, request);
             return;
         }
 

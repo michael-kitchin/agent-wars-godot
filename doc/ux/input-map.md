@@ -63,7 +63,9 @@ One thing closes per press:
 6. The stack callout, including one that is scheduled but not open yet.
 7. Nothing else.
 
-In a replay of a recording, Escape leaves it when nothing above is open. The replay's other keys, P among them, are in [replay-panel.md](replay-panel.md).
+In a replay of a recording or of a match, Escape leaves it when nothing above is open. The replay's other keys, P among them, are in [replay-panel.md](replay-panel.md).
+
+P turns the replay of the match's past turns on, and leaves it again. It does nothing while the new-game screen over a running match, an end dialog, the Settings dialog, a question or a text field has the keys, and inside a battle it shows a sentence. Over a finished match it works on the result screen.
 
 Escape never closes the new-game screen unless it floats over a match, and never closes the knocked-out dialog or the result screen, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
 
@@ -73,6 +75,7 @@ Escape never closes the new-game screen unless it floats over a match, and never
 |---|---|
 | Strategic planning | All of the above |
 | Ready, Resolving | Camera input only. Selection and orders are frozen. Right-click still clears the selection |
+| Replay over a match | Camera input only. The selection is cleared, and nothing can be selected or ordered |
 | Playback | Camera input, right-click, and the selection panel's close control. No order can be given |
 | Observe | Camera input. A click selects the hex only |
 | Knocked out, Match over | The dialog takes input. The camera behind it works |

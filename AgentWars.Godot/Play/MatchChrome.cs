@@ -487,7 +487,7 @@ internal sealed partial class MatchChrome : Control
         ReadyState ready = ReadyDriver.Resolve(readiness, _viewer, _playing, _playingTurn);
         _chimes.Feed(ready);
         TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, ReadyDriver.Shown, _viewAs);
-        Bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, Mercenaries));
+        Bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, _viewer ?? _viewAs, Mercenaries));
         Options.Show(_view, _playing);
         Console.ReadyControl.Show(ready);
         if (_input is not null)

@@ -61,7 +61,18 @@ internal static class MatchFileChecks
             return;
         }
 
-        if (read < HeaderBytes || !header.StartsWith("SQLite format 3\0"u8) || BinaryPrimitives.ReadInt32BigEndian(header[ApplicationIdAt..]) != MatchFileSettings.ApplicationId)
+        if (read < HeaderBytes || !header.StartsWith("SQLite format 3\0"u8))
+        {
+            throw Failure(MatchFileProblem.NotAMatchFile);
+        }
+
+        int applicationId = BinaryPrimitives.ReadInt32BigEndian(header[ApplicationIdAt..]);
+        if (applicationId == MatchFileSettings.ElectronApplicationId)
+        {
+            throw Failure(MatchFileProblem.ElectronRecording);
+        }
+
+        if (applicationId != MatchFileSettings.ApplicationId)
         {
             throw Failure(MatchFileProblem.NotAMatchFile);
         }

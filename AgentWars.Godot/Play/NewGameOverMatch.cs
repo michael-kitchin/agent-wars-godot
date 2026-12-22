@@ -61,6 +61,22 @@ internal sealed class NewGameOverMatch
         _root.MoveChild(_lobby, -1);
     }
 
+    /// <summary>Hides the new-game screen that shows a result, or shows it again, without closing it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay of a finished match shows the result screen only on its last step. Its state stays as the player left it.</para>
+    /// <para>When to use: When the replay moves off or back to the last step, and when it ends.</para>
+    /// <para>Expected outcome: The screen is hidden or shown. Nothing happens when the screen is not over a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="aside">True to hide the screen, false to show it.</param>
+    public void SetAside(bool aside)
+    {
+        if (_lobby.OverMatch)
+        {
+            _lobby.Visible = !aside;
+        }
+    }
+
     /// <summary>Closes the screen and returns to the match.</summary>
     /// <remarks>
     /// <para>Purpose: The close button and Escape of the screen over a match.</para>
