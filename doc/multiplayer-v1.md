@@ -27,8 +27,6 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 
 - **A screen for handing a vacant seat to the AI while a loaded match waits** (`handSeatToAi`). The host accepts the request, and the lobby of a saved match hands seats over before the start.
 - **Changing the battle options during a match** from the client. The host accepts them (`changeOptions`), and the lobby sets them before the start.
-- **Replay of a battle's beats.** The replay of the match's turns is built for any number of humans (see Charts, Relationship Graph and Replay), and a guest cannot replay after the end because the file stays on the computer that hosted the match.
-- **Loading from the menus of a match between computers.** Load game… is disabled for the host player and the guests alike, and the lobby opens a saved match for several people. Saving is built: the host player saves from the game menu, and a guest cannot save.
 
 ---
 
@@ -291,7 +289,7 @@ A change that takes a seat away from a player who sits there needs a confirmatio
 
 The map, the options, the homes and the AI commanders are fixed by the file. Anyone may take any active human seat, and a knocked-out seat may be claimed but is not needed. A finished match is refused.
 
-A player opens a saved match with Load saved match in the host's lobby, or with the launch options `host=on load=<file>`. The button's dialog asks who sits where, and may give a human seat to the AI. Opening the file closes the lobby that was open, so people who had joined sign in again. A dedicated host takes `--load`.
+A player opens a saved match with Load saved match in the host's lobby, or with the launch options `host=on load=<file>`. The button's dialog asks who sits where, and may give a human seat to the AI. Opening the file closes the lobby that was open, so people who had joined sign in again. The host player's Load game… in the game menu of a hosted match does the same after a question: the match ends for everyone and the saved match's lobby opens with its door shut. A guest cannot load. A dedicated host takes `--load`.
 
 Every active human seat must be taken before a player's hosted match starts. Until the lobby can hand one over, a seat that stays empty means loading the file again and choosing Play as AI for it.
 

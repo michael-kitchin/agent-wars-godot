@@ -92,6 +92,9 @@ public sealed class SaveLoadAvailabilityTests
         Assert.Equal(new Availability(true, "Open a saved game from a file."), SaveLoadAvailability.Load(Running(input => input with { Hosted = true, MatchOver = true })));
         Assert.False(SaveLoadAvailability.NeedsConfirm(Running(input => input with { Hosted = true })));
         Assert.False(SaveLoadAvailability.NeedsConfirm(Running(input => input with { Kind = LeaveKind.HostWithGuests })));
+        Assert.True(SaveLoadAvailability.AsksHostedQuestion(Running(input => input with { Hosted = true })));
+        Assert.False(SaveLoadAvailability.AsksHostedQuestion(Running(input => input with { Hosted = true, MatchOver = true })));
+        Assert.False(SaveLoadAvailability.AsksHostedQuestion(Running()));
         Assert.True(SaveLoadAvailability.NeedsConfirm(Running()));
     }
 

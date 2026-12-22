@@ -54,6 +54,9 @@ internal sealed record MatchFileSources(Func<bool> Busy, Func<ReadyState?> Ready
 
     /// <summary>Gets the replay's signals, or null when the match has no replay.</summary>
     public ReplayLinks? Replay { get; init; }
+
+    /// <summary>Gets whether this computer hosts the network game of the match, or null for solo play.</summary>
+    public Func<bool>? Hosted { get; init; }
 }
 
 /// <summary>Decides and runs the game menu's file entries for a played match.</summary>
@@ -118,7 +121,7 @@ internal sealed class MatchFileMenu
     /// <para>Expected outcome: A record for <see cref="SaveLoadAvailability"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public SaveLoadInput SaveLoad() => new(true, _sources.MatchOver(), Resolving(), _sources.NewGameOpen(), _sources.Kind(), _sources.Replay?.On() == true);
+    public SaveLoadInput SaveLoad() => new(true, _sources.MatchOver(), Resolving(), _sources.NewGameOpen(), _sources.Kind(), _sources.Replay?.On() == true) { Hosted = _sources.Hosted?.Invoke() == true };
 
     /// <summary>Gives the input of the Playback rules.</summary>
     /// <remarks>

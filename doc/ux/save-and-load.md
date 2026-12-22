@@ -27,9 +27,10 @@ The game menu's entry, while a match is loaded ([game-menu.md](game-menu.md)):
 
 The game menu's entry, and Load game… on the new-game bar ([new-game-dialog.md](new-game-dialog.md)):
 
-- In a match between computers: disabled, "Leave the match first. Loading here would end this match for the other players."
+- For a guest of a match between computers: disabled, "Only the player who hosts this match can load a saved match."
 - While a turn or beat is resolving: disabled, "Load game is available again once this turn or beat finishes resolving."
-- Over a live match: enabled, "Open a saved game from a file. The match in progress is replaced."
+- For the host player of a match between computers, that has not ended: enabled, "Open a saved game from a file. This match ends for everyone and the saved match opens in a new lobby." Once it has ended the tip is the plain one below.
+- Over a live match in solo play: enabled, "Open a saved game from a file. The match in progress is replaced."
 - Otherwise enabled, "Open a saved game from a file."
 
 The title screen's Load game is always shown, and its Continue only while the matches folder holds an unfinished match that this computer can open ([title-screen.md](title-screen.md)).
@@ -100,7 +101,9 @@ While a battle's beat is planned on screen, Save game… and Load game… work a
 
 Only the host player saves. A guest's entry is disabled with the sentence above, and no request to save reaches the host from a guest.
 
-Load game… loads in solo play only. In a match between computers it is disabled, and a saved match is opened for several people from the [multiplayer lobby](network-lobby.md).
+The host player's Load game… works in a match between computers, with or without guests. It opens the Load panel at once, with no question first, and a finished saved match is refused there with "This match is finished, so it cannot be played on.". The chosen file opens the lobby's seat dialog (Me, Open human seat, Play as AI), also when only one human seat is active. While the match has not ended, a question follows, "Load a saved game?", "This match ends for everyone and is saved. The players who joined are sent back and can join the saved match's lobby once you open it to players." with Load and Cancel. Cancel anywhere leaves the match running. On Load the running match is saved and ended for everyone, with the host-left goodbye, and the saved match's lobby opens as the [multiplayer lobby](network-lobby.md) opens one. Its door starts shut, so guests join again once the host opens it. A guest's entry is disabled with the sentence above.
+
+A failure after the question, such as a pack that cannot be read or a file that went away, shows on the loading screen with the old match already ended. The old match's file keeps its open turn, so Continue can reopen it.
 
 ## Related Documents
 
@@ -124,7 +127,8 @@ Load game… loads in solo play only. In a match between computers it is disable
 ### Adapted for the Port
 
 - **Resolving is the client's own state.** The reference disables Save while its Ready request is in flight. The port's host resolves a turn on its own, so the entry waits for a playback or battle, the host's work, or the player's own Ready.
-- **A guest's sentences are new,** and so is the sentence of Load game… in a match between computers. The reference has no network play.
+- **A guest's sentences are new,** and so are the host's tip and question of Load game… in a match between computers. The reference has no network play.
+- **The seat dialog says "Open lobby" and warns that it closes a lobby** when it opens from the game menu of a hosted match, where it opens a new one. The wording is the lobby's own.
 - **The save folder is remembered by this computer.** It is a setting of the client and never part of a match file.
 
 ## Open Questions

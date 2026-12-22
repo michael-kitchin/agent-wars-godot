@@ -51,6 +51,9 @@ internal sealed record SoloLoadParts
 
     /// <summary>Frees the match that runs, before a saved one loads.</summary>
     public required Action FreeMatch { get; init; }
+
+    /// <summary>Gets what opens the lobby of a saved match when this computer hosts the running match.</summary>
+    public required Action<string, LoadHandover> HostedLoad { get; init; }
 }
 
 /// <summary>Loads a saved match for solo play, for <c>load=</c> and for the Load game flow.</summary>
@@ -121,6 +124,13 @@ internal sealed class SoloLoadFlow
     {
         if (_parts.Start.IsRunning)
         {
+            return;
+        }
+
+        if (_parts.Facts().Hosted)
+        {
+            _parts.FreeMatch();
+            _parts.HostedLoad(file, handover);
             return;
         }
 

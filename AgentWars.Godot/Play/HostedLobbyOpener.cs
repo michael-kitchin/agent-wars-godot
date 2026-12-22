@@ -25,6 +25,9 @@ internal sealed partial class HostedLobbyOpener : Node
     /// <summary>Picks a saved match for the lobby, and asks who sits where.</summary>
     private HostLoadFlow? _loadFlow;
 
+    /// <summary>The saved match that waits for the ended match to let go of its file, and the seats to hand over.</summary>
+    private (string File, LoadHandover Handover)? _afterClosings;
+
     /// <summary>The start of the lobby and its controls, which the flow polls.</summary>
     public required HostedLobbyStage Stage { get; init; }
 
@@ -227,6 +230,46 @@ internal sealed partial class HostedLobbyOpener : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="session">The match's session.</param>
+    /// <summary>Opens the lobby of a saved match in place of the hosted match that has just been freed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host player's Load game… during a hosted match ends that match for everyone, then opens the saved match in a new lobby, as Load saved match does in the lobby. The old match's file and listener close on worker threads, so the new match waits for them.</para>
+    /// <para>When to use: After the client freed the running match, from <see cref="SoloLoadFlow"/>.</para>
+    /// <para>Expected outcome: The loading screen shows, and the lobby of the saved match opens once the old match has closed. A failure shows on the loading screen, and the old match's file keeps its open turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="file">The saved match.</param>
+    /// <param name="handover">The seats to hand over.</param>
+    public void ReplaceMatchWithSaved(string file, LoadHandover handover)
+    {
+        if (Stage.IsStarting)
+        {
+            return;
+        }
+
+        Prepare();
+        ShowLoading();
+        _afterClosings = (file, handover);
+    }
+
+    /// <summary>Starts the saved match once the ended match has let go of its file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reading the saved match before the old one closed could find its file in use.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: Nothing while a match still closes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (_afterClosings is not { } waiting || MatchSession.Closings.Count > 0)
+        {
+            return;
+        }
+
+        _afterClosings = null;
+        ReplaceWithSaved(waiting.File, waiting.Handover);
+    }
+
     public NetworkPlay? PlayFor(IMatchSession session) => session is HostingMatchSession ? new NetworkPlay(ThisComputerOnly(), DescribeStandIn) : null;
 
     private string? DescribeStandIn() =>

@@ -121,6 +121,20 @@ public static class SaveLoadAvailability
         return input.MatchLoaded && !input.MatchOver && !input.IsHost;
     }
 
+    /// <summary>Says whether the host must be asked before its running match is ended for a load.</summary>
+    /// <remarks>
+    /// <para>Purpose: A host's load asks after the seat dialog, and only while the match has not ended, because a finished match has nothing left to end.</para>
+    /// <para>When to use: When the host confirmed the seat dialog.</para>
+    /// <para>Expected outcome: True for a loaded, unfinished match that this computer hosts.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null input.</para>
+    /// </remarks>
+    /// <param name="input">The facts.</param>
+    public static bool AsksHostedQuestion(SaveLoadInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return input.MatchLoaded && input.IsHost && !input.MatchOver;
+    }
+
     /// <summary>Says whether a turn or beat resolves, which a replay never does.</summary>
     private static bool Resolves(SaveLoadInput input) => input.Resolving && !input.ReplayOn;
 }

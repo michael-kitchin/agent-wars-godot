@@ -206,7 +206,7 @@ public sealed partial class GameClient : Node
         _settingsDialog.ReliefChosen += relief => _settings.Save(relief);
         root.AddChild(_settingsDialog);
         _questions = new StartQuestions(root, BeginStart);
-        _soloLoad = new SoloLoadFlow(new SoloLoadParts { Lobby = _lobby, Loading = _loading, Start = _start, Gate = _gate, Settings = _settings, Commanders = _commanders, Options = () => _options, Packs = () => _packs, Maps = () => _maps, Facts = LoadFacts, FreeMatch = FreeMatch });
+        _soloLoad = new SoloLoadFlow(new SoloLoadParts { Lobby = _lobby, Loading = _loading, Start = _start, Gate = _gate, Settings = _settings, Commanders = _commanders, Options = () => _options, Packs = () => _packs, Maps = () => _maps, Facts = LoadFacts, FreeMatch = FreeMatch, HostedLoad = (file, handover) => _join.Hosting.ReplaceMatchWithSaved(file, handover) });
         root.AddChild(_soloLoad.Flow);
         _settingsDialog.Show(_settings.Relief);
         _join = new JoinFlow { Name = "JoinFlow", Join = joinScreen, Lobby = networkLobby, Loading = _loading, Preview = _preview, Recent = new RecentGames(ProjectSettings.GlobalizePath("user://")), Settings = _settings, Gate = _gate, Commanders = _commanders, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, Maps = () => _maps };
@@ -533,7 +533,7 @@ public sealed partial class GameClient : Node
     {
         _joined = joined;
         _titleContinue.TakeOrigin();
-        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session), FileLinks = joined ? null : _soloLoad.Links() });
+        PlayedMatch played = MatchLaunch.Build(started, joined ? null : _chosen, new MatchLaunchContext { Options = _options, Settings = _settings, InterfaceRoot = _lobbyRoot, Commanders = _commanders, Lobby = _lobby, Tips = _tips, OverMatch = _overMatch, HasMatch = () => _match is not null, Leave = ReturnToLobby, Network = _join.Hosting.PlayFor(started.Session), FileLinks = joined && started.Session is not HostingMatchSession ? null : _soloLoad.Links() with { LoadedName = null } });
         _match = played;
         _netResult.Attach(played, started.Session);
         AddChild(played);
@@ -572,7 +572,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: A record that names the match, whether it ended, and whether the screen lies over it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private SaveLoadInput LoadFacts() => new(_match is not null, _match is { IsRunning: false }, false, _lobby.Visible && _lobby.OverMatch, _joined ? AgentWars.Presentation.Players.LeaveKind.Guest : AgentWars.Presentation.Players.LeaveKind.Solo, false);
+    private SaveLoadInput LoadFacts() => new(_match is not null, _match is { IsRunning: false }, false, _lobby.Visible && _lobby.OverMatch, _joined && _match?.Network is null ? AgentWars.Presentation.Players.LeaveKind.Guest : AgentWars.Presentation.Players.LeaveKind.Solo, false) { Hosted = _match?.Network is not null };
 
     /// <summary>Ends the match and returns to the new-game screen.</summary>
     /// <remarks>
