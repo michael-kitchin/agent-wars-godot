@@ -23,7 +23,7 @@ public sealed record ElectronStages(double[] Starts)
 
     /// <summary>Works out the stages of a result.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies the reference's flags to the extract's lists. A missile launch counts as an outbound move and as an air combat hex, and a missile victim as an air casualty hex.</para>
+    /// <para>Purpose: Applies the reference's flags to the extract's lists, except the two ranged stages, which follow the corrected rule: the ranged combat stage has time only with <c>rangedCombatHexes</c>, and the ranged casualty stage only with <c>rangedCasualtyHexes</c>. The reference also played each of them for the hexes of another fight (<c>rangedCombatHexes ?? combatHexes</c> and its casualty twin), which <see cref="ExtraStages"/> reports. A missile launch counts as an outbound move and as an air combat hex, and a missile victim as an air casualty hex.</para>
     /// <para>When to use: For each recorded result.</para>
     /// <para>Expected outcome: The stages.</para>
     /// <para>Exceptions: None.</para>
@@ -39,8 +39,8 @@ public sealed record ElectronStages(double[] Starts)
             Has(result, "airStrikeHexes") || Has(result, "missileLaunches"),
             Has(result, "airStrikeCasualtyHexes") || Has(result, "missileStrikeRemovedUnits"),
             airReturn,
-            Has(result, "rangedCombatHexes") || Has(result, "combatHexes"),
-            Has(result, "rangedCasualtyHexes") || Has(result, "casualtyHexes"),
+            Has(result, "rangedCombatHexes"),
+            Has(result, "rangedCasualtyHexes"),
             Has(result, "humanMoves") || Has(result, "aiMoves"),
             Has(result, "meleeCombatHexes") || Has(result, "controlLossLightningHexes"),
             Has(result, "meleeCasualtyHexes"),
@@ -56,6 +56,17 @@ public sealed record ElectronStages(double[] Starts)
         starts[^1] = clock;
         return new ElectronStages(starts);
     }
+
+    /// <summary>Tells which ranged stage the reference would have played empty for another fight.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference falls back to the hexes of any fight when the ranged list is empty, so it adds a stage that the corrected rule leaves out. The test lists the turns where that happens.</para>
+    /// <para>When to use: By <see cref="ReplayFramesTests"/>, for each recorded result.</para>
+    /// <para>Expected outcome: Whether the combat stage and whether the casualty stage would be added.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="result">The result, as the extract keeps it.</param>
+    public static (bool Combat, bool Casualty) ExtraStages(JsonElement result) =>
+        (!Has(result, "rangedCombatHexes") && Has(result, "combatHexes"), !Has(result, "rangedCasualtyHexes") && Has(result, "casualtyHexes"));
 
     /// <summary>Tells whether a list in the result has entries.</summary>
     /// <remarks>

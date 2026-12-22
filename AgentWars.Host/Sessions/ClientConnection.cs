@@ -230,7 +230,7 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
 
     /// <summary>Queues a message for the client.</summary>
     /// <remarks>
-    /// <para>Purpose: Never waits. A view or a lobby state replaces an unsent one in its place in the queue. When the queue is full or closed, the client is cut off instead.</para>
+    /// <para>Purpose: Never waits. A view or a lobby state replaces an unsent one in its place in the queue. When the queue is full, the client is cut off instead. A message for a queue that was closed is dropped.</para>
     /// <para>When to use: From the loop, and from the heartbeat for its pings.</para>
     /// <para>Expected outcome: The message is queued, or the connection is cancelled. Nothing happens for a client that is already cut off or retired.</para>
     /// <para>Exceptions: None.</para>
@@ -252,13 +252,13 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
 
         if (!_outgoing.Writer.TryWrite(entry))
         {
-            if (_retired)
+            if (!_outgoing.Writer.TryComplete())
             {
-                // The goodbye closed the queue between the check above and the write.
+                // A goodbye, a flush or the disposal closed the queue, and what it holds must still go out, so a late message such as a heartbeat's ping is dropped and does not cut the writer off.
                 return;
             }
 
-            GameLog.Info("A client's queue is full or closed, so it is cut off");
+            GameLog.Info("A client's queue is full, so it is cut off");
             _stop.Cancel();
         }
     }

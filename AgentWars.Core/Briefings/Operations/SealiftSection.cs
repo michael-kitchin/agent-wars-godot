@@ -37,7 +37,8 @@ public static class SealiftSection
         }
 
         MatchUnit[] land = [.. state.Units.Where(unit => unit.Owner == own && (unit.Type == UnitType.Infantry || unit.Type == UnitType.Armor))];
-        List<HexCell> boardable = [.. view.Map.Hexes.Keys.Where(cell => TransportHexes.CanBoard(view.Map, state, own, cell))];
+        MatchState known = KnownTransportState.Of(view);
+        List<HexCell> boardable = [.. view.Map.Hexes.Keys.Where(cell => TransportHexes.CanBoard(view.Map, known, own, cell))];
         List<IReadOnlyList<object?>> rows = [];
         foreach (MatchUnit ship in ships)
         {

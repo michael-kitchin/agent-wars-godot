@@ -23,6 +23,9 @@ public sealed record ReplyRowEffects
     /// <summary>Gets every reason a row was refused, in the order the reference lists them: order rows, production, then the other fields.</summary>
     public ImmutableArray<string> DropReasons { get; init; } = [];
 
+    /// <summary>Gets the units that the rows of a strategic reply took off their carriers, with the carrier each one left, in order.</summary>
+    public ImmutableArray<UnitLanding> Landings { get; init; } = [];
+
     /// <summary>Gets the number of standing orders the rows gave or cancelled.</summary>
     public int AppliedStandingOrderCount { get; init; }
 

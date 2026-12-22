@@ -5,6 +5,7 @@ using AgentWars.Core.Battles.Movement;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.State;
 using AgentWars.Core.Terrain;
+using AgentWars.Core.Tests.Battles.Fire;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Battles.Beats;
@@ -118,5 +119,82 @@ public sealed class SanitizeOpponentDraftTests
         BattleCheck result = RangedTargetValidation.Validate(context, [BattleWorld.Id(UnitType.Armor, 1)], neighbor, world.Ai);
 
         Assert.True(result.IsValid, result.Reason);
+    }
+
+    private static readonly SubUnitId Plane = BattleWorld.Id(UnitType.Air, 1);
+
+    /// <summary>Makes a battle where the AI side has an air unit with infantry aboard, and the other side stands one hex away.</summary>
+    private static (BattleContext Context, BattleWorld World, HexCell Origin, HexCell Target) Dropping()
+    {
+        BattleWorld world = BattleWorld.Start();
+        HexCell origin = world.Center;
+        HexCell target = FireFixtures.Ring(world, origin, 1)[0];
+        BattleContext context = FireFixtures.Over(world.With(
+            BattleWorld.Sub(world.Ai, UnitType.Air, 1, origin),
+            BattleWorld.Sub(world.Ai, UnitType.Infantry, 1, origin, Plane),
+            BattleWorld.Sub(world.Human, UnitType.Infantry, 11, target)), FireFixtures.Terrain([]));
+        return (context, world, origin, target);
+    }
+
+    /// <summary>Keeps an air drop that passes its check, even when it is the only row of the draft.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's cleaned draft was built without drops, so every drop of an AI side was lost (fixed).</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The draft is not null and holds the drop.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALegalDropStaysAndADraftWithOnlyADropIsNotNull()
+    {
+        (BattleContext context, BattleWorld world, _, HexCell target) = Dropping();
+
+        BeatOrders? result = OpponentDrafts.Sanitize(context, new MarchPlanCache(), BeatOrders.None with { Drops = [new BeatDrop(Plane, target)] }, world.Ai);
+
+        Assert.Equal([new BeatDrop(Plane, target)], Assert.IsType<BeatOrders>(result).Drops);
+    }
+
+    /// <summary>Drops a drop that fails its check, and a drop of a unit that also strikes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A drop is checked like any other row of the draft, and a striking unit does not drop.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: A drop on the unit's own hex leaves nothing, and a drop with a strike by the same unit keeps the strike only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnIllegalDropAndTheDropOfAStrikingUnitAreDropped()
+    {
+        (BattleContext context, BattleWorld world, HexCell origin, HexCell target) = Dropping();
+
+        BeatOrders? onItself = OpponentDrafts.Sanitize(context, new MarchPlanCache(), BeatOrders.None with { Drops = [new BeatDrop(Plane, origin)] }, world.Ai);
+        BeatOrders? both = OpponentDrafts.Sanitize(context, new MarchPlanCache(), BeatOrders.None with { Drops = [new BeatDrop(Plane, target)], Strikes = [new BeatStrike(Plane, target, AgentWars.Core.Orders.StrikeTarget.Units)] }, world.Ai);
+
+        Assert.Null(onItself);
+        Assert.Empty(Assert.IsType<BeatOrders>(both).Drops);
+        Assert.Single(both.Strikes);
+    }
+
+    /// <summary>Keeps the ferry of a unit that the sweep left alone, and drops the ferry of a striking unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ferry stays in the draft after the cleaning now that the sweep gives the ferrying unit no strike.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The ferry is kept when the unit has no strike, and dropped when the draft itself strikes with the unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFerryStaysAfterTheSweepAndGoesWhenTheSameUnitStrikes()
+    {
+        (BattleContext context, BattleWorld world, HexCell origin, HexCell target) = Dropping();
+        HexCell airport = FireFixtures.Ring(world, origin, 1)[1];
+        context = context with { Battle = context.Battle with { Airports = [origin, airport] } };
+        BeatFerry ferry = new(Plane, airport);
+        BeatOrders draft = BeatOrders.None with { Ferries = [ferry] };
+
+        BeatOrders? swept = RangedTargets.WithTempo(context, draft, new HashSet<UnitId>(), world.Ai, new HashSet<AgentWars.Core.Seats.SeatId>());
+        BeatOrders? cleaned = OpponentDrafts.Sanitize(context, new MarchPlanCache(), swept, world.Ai);
+
+        Assert.Empty(swept!.Strikes);
+        Assert.Equal([ferry], Assert.IsType<BeatOrders>(cleaned).Ferries);
+        BeatOrders? striking = OpponentDrafts.Sanitize(context, new MarchPlanCache(), draft with { Strikes = [new BeatStrike(Plane, target, AgentWars.Core.Orders.StrikeTarget.Units)] }, world.Ai);
+        Assert.Empty(Assert.IsType<BeatOrders>(striking).Ferries);
     }
 }

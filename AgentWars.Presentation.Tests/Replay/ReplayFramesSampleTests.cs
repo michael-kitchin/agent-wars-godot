@@ -4,6 +4,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Recordings.Support;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Replay;
 using AgentWars.Presentation.Style;
 
@@ -76,5 +77,42 @@ public sealed class ReplayFramesSampleTests
         Assert.True(frame.Board.IsMirrored(Owner.Neutral));
         Assert.Equal([1, 2, 3], frame.View.Seats.Select(seat => seat.Id.Number));
         Assert.Equal(3, frame.View.Seats.Select(seat => SeatPalettes.Of(seat.Id).Map).Distinct().Count());
+    }
+
+    /// <summary>The result and the top bar of a finished recording name the last turn played, and the replay counts its positions as before.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron stores the turn number the way the host does: moved on after the last resolution. So a recorded match that ran 4 turns ends on position 5, and its result and top bar read "Turn 4", while the replay panel keeps counting the 5 positions of the file.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The date line and the top bar's turn say 4, and the panel reads "Turn 5 of 5" on the last position.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFinishedRecordingNamesTheLastTurnItPlayed()
+    {
+        using var folder = new TemporaryFolder();
+        var builder = new RecordingBuilder();
+        for (int turn = 1; turn <= 5; turn++)
+        {
+            Dictionary<string, object?> snapshot = SnapshotFactory.Create(Map.Value, turn);
+            if (turn == 5)
+            {
+                snapshot["gameOver"] = true;
+                snapshot["winner"] = "opponent";
+                snapshot["gameEndReason"] = "turn_limit";
+            }
+
+            builder.AddSnapshot(turn, snapshot);
+        }
+
+        ReplayFrames frames = new(MatchRecording.Open(builder.Write(folder.Path), CancellationToken.None), Map.Value);
+        ReplayFrame last = frames.Read(4);
+
+        MatchResultText result = MatchResults.Build(Map.Value, last.View, null, []);
+        TopBarModel bar = TopBarModel.Create(Map.Value, last.View, [], null, 0);
+
+        Assert.Equal(5, last.View.TurnNumber);
+        Assert.StartsWith("Turn 4 · ", result.DateLine, StringComparison.Ordinal);
+        Assert.StartsWith("Turn 4 · ", bar.Turn, StringComparison.Ordinal);
+        Assert.Equal("Replay · Turn 5 of 5", ReplayPanelModel.Of(new ReplayPosition(5, 4, false, false), [1, 2, 3, 4, 5], false).Label);
     }
 }

@@ -77,6 +77,7 @@ public sealed class ExportedBeatTests
     {
         int compared = 0;
         List<string> differences = [];
+        List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
@@ -95,7 +96,7 @@ public sealed class ExportedBeatTests
             List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty("human")))];
             if (battle.Parties.Opposing.Seat is { } seat)
             {
-                plans.Add((seat, ExportedBeatOrders.Read(orders.GetProperty("opposing"))));
+                plans.Add((seat, ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "opposing", changes)));
             }
 
             BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, new SeededRandomSources());
@@ -114,12 +115,28 @@ public sealed class ExportedBeatTests
         }
 
         Assert.Equal(1622, compared);
+        Assert.Equal(ExportedBeatOrders.FerriesLostByElectron.AsEnumerable(), changes.Order(StringComparer.Ordinal));
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} marches differ. First: {string.Join(" | ", differences.Take(5))}");
     }
 
+    /// <summary>The beats that the reference refused after its fire because a boarding no longer held, and that the port plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference refused the whole beat when the beat's own fire destroyed a boarding's carrier or unit, which told the player part of the dice. The port drops the boarding and plays the beat. Each key is a battle and the beat it was on, and the list is checked both ways.</para>
+    /// <para>When to use: By <see cref="EveryHumanBeatEndsAsTheReferenceDid"/>.</para>
+    /// <para>Expected outcome: The four beats the reference's export holds with that refusal text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal static readonly string[] BoardingsDroppedAfterTheFire =
+    [
+        "tb-81b2fffffffffff-1700000000083 beat 1",
+        "tb-831e86fffffffff-1700000000120 beat 1",
+        "tb-82445ffffffffff-1700000000160 beat 2",
+        "tb-833969fffffffff-1700000000225 beat 1",
+    ];
+
     /// <summary>Compares each human beat with the reference's.</summary>
     /// <remarks>
-    /// <para>Purpose: The refusal text with the combat draws made before it and the match it leaves, or the dice, the combat draws, the melee losses and the surviving sub-units with their cells.</para>
+    /// <para>Purpose: The refusal text with the combat draws made before it, or the dice, the combat draws, the melee losses and the surviving sub-units with their cells.</para>
     /// <para>When to use: Always.</para>
     /// <para>Expected outcome: No difference.</para>
     /// <para>Exceptions: None.</para>
@@ -129,8 +146,9 @@ public sealed class ExportedBeatTests
     {
         int compared = 0;
         int refused = 0;
-        int changedWhenRefused = 0;
+        List<string> droppedAfterTheFire = [];
         List<string> differences = [];
+        List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
@@ -149,31 +167,51 @@ public sealed class ExportedBeatTests
             List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty("human")))];
             if (battle.Parties.Opposing.Seat is { } seat)
             {
-                plans.Add((seat, ExportedBeatOrders.Read(orders.GetProperty("opposing"))));
+                plans.Add((seat, ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "opposing", changes)));
             }
 
             var random = new RememberingRandomSources(new SeededRandomSources());
             BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, random);
             compared++;
             string? failure = answer.GetProperty("failure").GetString();
-            if (failure is not null || attempt.Failure is not null)
+            double[] referenceCombat = [.. answer.GetProperty("draws").EnumerateArray().Where(stream => stream.GetProperty("purpose").GetString() == "combat").SelectMany(stream => stream.GetProperty("draws").EnumerateArray().Select(value => value.GetDouble()))];
+            string key = $"{battle.Id} beat {battle.Beat}";
+            bool playedInstead = BoardingsDroppedAfterTheFire.Contains(key);
+            if (failure is not null)
             {
                 refused++;
+            }
+
+            if (playedInstead)
+            {
+                droppedAfterTheFire.Add(key);
+                if (failure is null || !failure.StartsWith("Embark units not found on tactical snapshot", StringComparison.Ordinal))
+                {
+                    differences.Add($"{key}: listed as a boarding dropped after the fire, but the reference's answer is '{failure}'");
+                }
+
+                if (attempt.Failure is not null || attempt.Result is null)
+                {
+                    differences.Add($"{key}: the beat should be played, and was refused with '{attempt.Failure}'");
+                }
+                else if (!random.Drawn(RandomPurpose.Combat).Take(referenceCombat.Length).SequenceEqual(referenceCombat) || random.Drawn(RandomPurpose.Combat).Count < referenceCombat.Length)
+                {
+                    differences.Add($"{key}: the combat draws before the reference's refusal differ");
+                }
+
+                continue;
+            }
+
+            if (failure is not null || attempt.Failure is not null)
+            {
                 if (failure != attempt.Failure)
                 {
-                    differences.Add($"{battle.Id}: wanted refusal '{failure}', got '{attempt.Failure}'");
+                    differences.Add($"{key}: wanted refusal '{failure}', got '{attempt.Failure}'");
                 }
 
-                double[] refusedDraws = [.. answer.GetProperty("draws").EnumerateArray().Where(stream => stream.GetProperty("purpose").GetString() == "combat").SelectMany(stream => stream.GetProperty("draws").EnumerateArray().Select(value => value.GetDouble()))];
-                if (!refusedDraws.SequenceEqual(random.Drawn(RandomPurpose.Combat)))
+                if (!referenceCombat.SequenceEqual(random.Drawn(RandomPurpose.Combat)))
                 {
-                    differences.Add($"{battle.Id}: a refused beat drew {random.Drawn(RandomPurpose.Combat).Count} combat numbers, where the reference drew {refusedDraws.Length}");
-                }
-
-                if (answer.GetProperty("changedWhenRefused").GetArrayLength() > 0)
-                {
-                    changedWhenRefused++;
-                    differences.AddRange(RefusedStateDifferences(battle, map, opening, names, answer, attempt.StateWhenRefused ?? state));
+                    differences.Add($"{key}: a refused beat drew {random.Drawn(RandomPurpose.Combat).Count} combat numbers, where the reference drew {referenceCombat.Length}");
                 }
 
                 continue;
@@ -216,43 +254,9 @@ public sealed class ExportedBeatTests
         }
 
         Assert.Equal(13, refused);
-        Assert.Equal(3, changedWhenRefused);
+        Assert.Equal(BoardingsDroppedAfterTheFire.Order(StringComparer.Ordinal), droppedAfterTheFire.Order(StringComparer.Ordinal));
         Assert.Equal(150, compared);
+        Assert.Equal(ExportedBeatOrders.FerriesLostByElectron.AsEnumerable(), changes.Order(StringComparer.Ordinal));
         Assert.True(differences.Count == 0, $"{differences.Count} of {compared} beats differ. First: {string.Join(" | ", differences.Take(6))}");
-    }
-
-    /// <summary>Compares the match that a refused beat leaves with the reference's.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference keeps the losses, rubble and fortifications of a refused beat's fire, a kept reference bug, so the units, rubble and fortified cells must equal its state after.</para>
-    /// <para>When to use: By <see cref="EveryHumanBeatEndsAsTheReferenceDid"/>, for each refusal the reference says changed the match.</para>
-    /// <para>Expected outcome: No difference.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="battle">The battle, for the messages.</param>
-    /// <param name="map">The map.</param>
-    /// <param name="opening">The opening state of the export.</param>
-    /// <param name="names">The seat names of the export.</param>
-    /// <param name="answer">The reference's answer.</param>
-    /// <param name="got">The port's match after the refusal.</param>
-    private static IEnumerable<string> RefusedStateDifferences(Battle battle, GameMap map, MatchState opening, string[] names, JsonElement answer, MatchState got)
-    {
-        JsonElement rows = answer.GetProperty("after").GetProperty("state");
-        MatchState wanted = CombatStates.With(map, opening, rows, names, rows.GetProperty("control"), rows.GetProperty("turn").GetInt32());
-        static string UnitText(MatchUnit unit) => $"{unit.Id}|{unit.Owner}|{unit.Cell}|{unit.Carrier}";
-        (string Part, IEnumerable<string> Want, IEnumerable<string> Have)[] parts =
-        [
-            ("units", wanted.Units.Select(UnitText), got.Units.Select(UnitText)),
-            ("rubble", wanted.Rubble.Select(row => $"{row.Key}|{row.Value}"), got.Rubble.Select(row => $"{row.Key}|{row.Value}")),
-            ("fortified", wanted.FortifiedCells.SelectMany(row => row.Value).Select(cell => cell.ToString()), got.FortifiedCells.SelectMany(row => row.Value).Select(cell => cell.ToString())),
-        ];
-        foreach ((string part, IEnumerable<string> want, IEnumerable<string> have) in parts)
-        {
-            string[] listed = [.. want.Order(StringComparer.Ordinal)];
-            string[] had = [.. have.Order(StringComparer.Ordinal)];
-            if (!listed.SequenceEqual(had))
-            {
-                yield return $"{battle.Id}: the {part} a refused beat leaves differ, wanted only {string.Join(",", listed.Except(had).Take(4))}, got only {string.Join(",", had.Except(listed).Take(4))}";
-            }
-        }
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Briefings;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Prompts;
 using AgentWars.Core.Seats;
@@ -29,6 +30,7 @@ public sealed class SystemPromptTests
     {
         List<string> differences = [];
         int count = 0;
+        int applied = 0;
         foreach (string name in ExportedAi.MatchNames)
         {
             ExportedAiMatch match = ExportedAi.Match(name);
@@ -40,9 +42,10 @@ public sealed class SystemPromptTests
                 string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
                 MatchState state = AiStates.Build(map, start, names, step.Before);
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
-                string expected = ExportedConsultations.SystemPrompt(step);
+                string label = $"{name} turn {step.Json.GetProperty("turn").GetInt32()} {seatName}";
+                string expected = ElectronPrompt.Message(label, 0, ExportedConsultations.SystemPrompt(step));
+                applied += FortificationsSection.Applies(label) ? 1 : 0;
                 ImmutableArray<string> tools = ExportedPromptFacts.ListedTools(expected);
-                                string label = $"{name} turn {step.Json.GetProperty("turn").GetInt32()} {seatName}";
                 string got = SystemPrompt.Build(new SystemPromptInput(CommanderView.For(map, state, seat), tools, Structured(expected), true));
                 if (!string.Equals(got, expected, StringComparison.Ordinal))
                 {
@@ -52,13 +55,43 @@ public sealed class SystemPromptTests
         }
 
         Assert.Equal(140, count);
+        Assert.Equal(2, applied);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(3)));
+    }
+
+    /// <summary>The Fortifications rule is in a commander's prompt only when the commander knows of a fortified hex, or production is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference counted every fortified hex of the match, so a prompt told a fogged commander that some hex somewhere is fortified. The rule now counts only the hexes the seat controls or has explored.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: With fog on and production off, no section while the fortified hex is unexplored and foreign, a section once the seat controls it, and a section with fog off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheFortificationsRuleNeedsAFortifiedHexTheSeatKnows()
+    {
+        ExportedAiMatch match = ExportedAi.Match("europe");
+        (GameMap map, MatchState start) = AiStates.Start(match);
+        string[] names = AiStates.NamesOf(match);
+        ExportedAiStep step = ExportedConsultations.Consultations(match).First(candidate => candidate.Json.GetProperty("turn").GetInt32() == 2 && candidate.Json.GetProperty("seat").GetString() == "opponent2");
+        MatchState state = AiStates.Build(map, start, names, step.Before);
+        SeatId seat = state.Seats[Array.IndexOf(names, "opponent2")].Id;
+        string electron = ExportedConsultations.SystemPrompt(step);
+        ImmutableArray<string> tools = ExportedPromptFacts.ListedTools(electron);
+        HexCell fortified = state.FortifiedCells.First(pair => pair.Value.Count > 0).Key;
+        Assert.True(state.Settings.FogOfWar);
+        Assert.False(CommanderView.For(map, state, seat).Perspective.KnowsFortifications(fortified));
+
+        string Prompt(MatchState from) => SystemPrompt.Build(new SystemPromptInput(CommanderView.For(map, from, seat), tools, Structured(electron), true));
+
+        Assert.DoesNotContain(FortificationsSection.Heading, Prompt(state), StringComparison.Ordinal);
+        Assert.Contains(FortificationsSection.Heading, Prompt(state with { Control = state.Control.SetItem(fortified, Owner.Of(seat)) }), StringComparison.Ordinal);
+        Assert.Contains(FortificationsSection.Heading, Prompt(state with { Settings = state.Settings with { FogOfWar = false } }), StringComparison.Ordinal);
     }
 
     /// <summary>Tells whether a prompt asks for structured outputs.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the flag from the exported prompt.</para>
-    /// <para>When to use: By the test above.</para>
+    /// <para>When to use: By the tests that build a system prompt.</para>
     /// <para>Expected outcome: True when the prompt has no header line for the answer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -68,7 +101,7 @@ public sealed class SystemPromptTests
     /// <summary>Describes the first line where two texts differ.</summary>
     /// <remarks>
     /// <para>Purpose: Makes a failure readable.</para>
-    /// <para>When to use: By the test above.</para>
+    /// <para>When to use: By <see cref="EverySystemPromptIsTheReferences"/>.</para>
     /// <para>Expected outcome: The line number, the section and both lines.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

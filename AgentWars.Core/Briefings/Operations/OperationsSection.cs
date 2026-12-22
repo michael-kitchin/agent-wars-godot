@@ -336,7 +336,7 @@ public static class OperationsSection
         }
 
         string impact = $"{Format(candidate.UrbanCells)} {Noun(candidate.UrbanCells, "city cell")}{(candidate.InEnemyHome ? ", in an enemy home region" : string.Empty)}";
-        string risk = $"{Format(candidate.Defenders)} {Noun(candidate.Defenders, "enemy unit")} within {Format(LiftRules.ObjectiveClearRadius)} hexes; {Format(candidate.Reinforcers)} more can reach it in {Format(candidate.EtaTurns)} {Noun(candidate.EtaTurns, "turn")}";
+        string risk = $"{Format(candidate.Defenders)} {Noun(candidate.Defenders, "enemy unit")} in sight within {Format(LiftRules.ObjectiveClearRadius)} hexes; {Format(candidate.Reinforcers)} more can reach it in {Format(candidate.EtaTurns)} {Noun(candidate.EtaTurns, "turn")}";
         string fortified = candidate.KnownFortifiedCount > 0 ? $"; {Format(candidate.KnownFortifiedCount)} {Noun(candidate.KnownFortifiedCount, "fortified cell")}" : string.Empty;
         return [letter, objective, candidate.Method.ToString().ToLowerInvariant(), plan, impact, cost, risk + fortified];
     }

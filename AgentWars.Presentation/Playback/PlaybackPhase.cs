@@ -6,7 +6,7 @@ namespace AgentWars.Presentation.Playback;
 /// <remarks>
 /// <para>Purpose: Ports the reference's <c>resolutionPlaybackPhase.ts</c> and <c>resolutionPlaybackTiming.ts</c>. Missile launches fly with the air strikes, as in the reference. Each stage that has something to show lasts <see cref="StageMs"/>, and one with nothing to show lasts no time.</para>
 /// <para>When to use: Built once per playback by <see cref="PlaybackScript"/>, and read by it for every moment.</para>
-/// <para>Expected outcome: Start times that never decrease, in the order sight lines, air outbound, air combat, air casualties, air return, ranged combat, ranged casualties, movement, melee combat, melee casualties. The ranged stages also play when only another fight happened, which is a bug of the reference that the port keeps.</para>
+/// <para>Expected outcome: Start times that never decrease, in the order sight lines, air outbound, air combat, air casualties, air return, ranged combat, ranged casualties, movement, melee combat, melee casualties. The ranged stages last only when there is ranged fire or a ranged loss. The reference also played them, empty, when only a melee or an air loss happened, which added 1.5 or 3 seconds to a turn; the port leaves them out.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class PlaybackPhase
@@ -48,9 +48,9 @@ public sealed class PlaybackPhase
         AirReturnStart = clock;
         clock += Length(playback.Flights.Any(flight => flight.Returns));
         RangedCombatStart = clock;
-        clock += Length(hasShots || hasMeleeDice);
+        clock += Length(hasShots);
         RangedCasualtyStart = clock;
-        clock += Length(HasLoss(playback, PlaybackStage.Ranged) || HasLoss(playback, PlaybackStage.Air) || HasLoss(playback, PlaybackStage.Melee));
+        clock += Length(HasLoss(playback, PlaybackStage.Ranged));
         MovementStart = clock;
         clock += Length(!playback.Moves.IsDefaultOrEmpty);
         MeleeCombatStart = clock;
@@ -107,7 +107,7 @@ public sealed class PlaybackPhase
 
     /// <summary>When ranged combat shows.</summary>
     /// <remarks>
-    /// <para>Purpose: Start of the shot lines and ranged dice, and of the early marks of other fights when no ranged fire happened. Also the end of the air stages.</para>
+    /// <para>Purpose: Start of the shot lines and ranged dice. Also the end of the air stages. It lasts no time without ranged fire.</para>
     /// <para>When to use: By the script.</para>
     /// <para>Expected outcome: A time in milliseconds.</para>
     /// <para>Exceptions: None.</para>
@@ -116,7 +116,7 @@ public sealed class PlaybackPhase
 
     /// <summary>When ranged casualties show.</summary>
     /// <remarks>
-    /// <para>Purpose: Start of the loss marks of ranged fire, and of air and melee losses when no ranged loss happened.</para>
+    /// <para>Purpose: Start of the loss marks of ranged fire. It lasts no time without a ranged loss.</para>
     /// <para>When to use: By the script.</para>
     /// <para>Expected outcome: A time in milliseconds.</para>
     /// <para>Exceptions: None.</para>

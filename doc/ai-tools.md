@@ -30,7 +30,7 @@ A model whose listing does not include `tools` is consulted with every callable 
 
 `RouteTool` and `DistanceTool`.
 
-- **`plan_route`:** A multi-turn path for a land or naval unit. An air unit gets the airport chain for a ferry and its hop count, not a march, and `RouteTool` runs `FerryRoutes.Find` on the whole match as the consultation started, and not only on what the seat knows, as in the reference. A missile is refused. A naval call whose destination is land is measured to the nearest water hex.
+- **`plan_route`:** A multi-turn path for a land or naval unit. An air unit gets the airport chain for a ferry and its hop count, not a march, and `RouteTool` runs `FerryRoutes.Find` with the seat's perspective, so the destination is judged by what the seat knows, as the order check does: an airport out of sight that was destroyed is answered as one that stands (the reference read the true state). A missile is refused. A naval call whose destination is land is measured to the nearest water hex.
 - **`check_distance`:** Hexes and turns between two hexes for a unit type. A type with no steps each turn, such as air, has `estimatedTurns` of `null`.
 - Armor that enters a rugged, arctic or city hex ends its move there, and both tools count that halt in the turns.
 
@@ -48,7 +48,7 @@ A model whose listing does not include `tools` is consulted with every callable 
 - **`assess_unit`:** The unit, its nearby enemies and friends, the threats and what it can attack this turn. `radius` defaults to 4. Without fog of war, every unit counts at its straight hex distance, whatever the radius. With fog, an enemy counts when its route or its straight distance is within the radius, a friend only when its route is, and the route length is shown. Stale enemy intel is not listed, because every consultation is for an AI seat. A missile's `canAttackThisTurn` is empty.
 - **`assess_hex`:** Terrain, who can enter, the units on the hex, the enemies that can hit it, the terrain around it and notes on exposure and chokepoints. An explored hex with fortifications adds `fortifiedCount`.
 - **Bonus fields:** Present only while the bonus is on. `UnitBonusFields` writes `originBonusHere`, `originBonusAmount`, `birthOrigin`, `techLevel`, and the weather fields `weatherTags`, `weatherHere`, `rangedAttackPenalized` and `airStrikePenalizedAtBase`. `assess_hex` adds `origin` and `weather`.
-- **Naming a hex:** The tools name a hex by its majority area, which is the country on the global map and an area ID on a region. Combat compares the country, so on a region the two lookups differ: the tools report and estimate an origin bonus that strategic combat never applies there ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port).
+- **Naming a hex:** The tools name a hex by its majority area, which is the country on the global map and an area ID on a region. Strategic combat compares the same area, so the origin bonus that the tools report and estimate is the one that combat applies.
 
 ## Combat Estimation
 
@@ -57,7 +57,7 @@ A model whose listing does not include `tools` is consulted with every callable 
 - **`estimate_combat`:** Exact hit probabilities, a Poisson binomial over twenty-sided dice, for a ranged or melee engagement. It never rolls a die. Melee averages the two random role assignments and reports both in `meleeRoleOutcomes`.
 - **Arguments:** `attackers` and the optional `defenders` each take real `units` IDs or assumed `{ type, count }` entries, and non-empty `units` wins. Entries of the wrong shape are dropped, counts are cut to whole numbers of at least 0, and a count may be numeric text.
 - **Sides:** Real ranged attackers out of reach are dropped with a warning, and the call fails when none can reach. Assumed attackers stand on the target hex, so return fire is not evaluated for them. Without `defenders`, every unit on the target hex that is not the asking seat's defends, and an empty hex is `uncontested`. Land units embarked at sea sit out.
-- **Bonuses:** The values include origin, tech, weather and terrain cover as in resolution, except for the origin bonus on a region (Naming a hex, above). Real ranged attackers are judged where they stand, and real melee attackers and all defenders at the target. Assumed units never qualify.
+- **Bonuses:** The values include origin, tech, weather and terrain cover as in resolution. Real ranged attackers are judged where they stand, and real melee attackers and all defenders at the target. Assumed units never qualify.
 - **Soak:** Fortifications absorb hits before defenders fall, for the seat that controls the target hex, unless it is the asking seat. Assumed defenders take the side of whoever controls the hex.
 
 ## The Odds Column

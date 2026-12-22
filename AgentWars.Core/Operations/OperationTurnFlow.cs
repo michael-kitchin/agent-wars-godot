@@ -76,7 +76,7 @@ public static class OperationTurnFlow
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        CommanderView view = CommanderView.ForEngine(map, state, seat);
+        CommanderView view = CommanderView.For(map, state, seat);
         MatchSeat own = state.Seats.First(candidate => candidate.Id == seat);
         SeatTick tick = StepStored(view, state, seat);
         MatchState live = tick.State;
@@ -153,7 +153,7 @@ public static class OperationTurnFlow
     /// <para>Expected outcome: The match after the actions, the operations that go on, the released units and whether the seat had an event.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="view">The seat's view, with every unit of the match in it.</param>
+    /// <param name="view">The seat's view, with the units the seat sees.</param>
     /// <param name="state">The match.</param>
     /// <param name="seat">The seat.</param>
     internal static SeatTick StepStored(CommanderView view, MatchState state, SeatId seat)
@@ -187,7 +187,7 @@ public static class OperationTurnFlow
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map being played.</param>
-    /// <param name="view">The seat's view, with every unit of the match in it.</param>
+    /// <param name="view">The seat's view, with the units the seat sees.</param>
     /// <param name="live">The match as the actions of the tick have changed it.</param>
     /// <param name="seat">The seat.</param>
     /// <param name="launched">The operation, in its muster phase.</param>

@@ -32,9 +32,9 @@ public sealed class PlaybackPhaseTests
 
     /// <summary>Only the stages with rows take time, in order.</summary>
     /// <remarks>
-    /// <para>Purpose: A march and a melee loss take three stages. The melee loss also plays in the ranged casualty stage, which the reference does when no ranged loss happened, so that stage comes first.</para>
+    /// <para>Purpose: A march and a melee loss take two stages. The reference also played the ranged casualty stage for a melee loss when no ranged loss happened, 1.5 seconds of nothing, and the port leaves it out.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The ranged casualty stage runs from 0 to 1,500, movement to 3,000 and the melee casualty stage to 4,500.</para>
+    /// <para>Expected outcome: The ranged casualty stage has no length, movement runs from 0 to 1,500 and the melee casualty stage to 3,000.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -49,12 +49,12 @@ public sealed class PlaybackPhaseTests
         };
         var phase = new PlaybackPhase(playback);
         Assert.Equal(0, phase.RangedCasualtyStart);
-        Assert.Equal(1500, phase.MovementStart);
-        Assert.Equal(3000, phase.MovementEnd);
-        Assert.Equal(3000, phase.MeleeCasualtyStart);
-        Assert.Equal(4500, phase.TotalMs);
-        Assert.Equal(4500, phase.LossEnd(PlaybackStage.Melee));
-        Assert.Equal(3000, phase.LossEnd(PlaybackStage.Movement));
+        Assert.Equal(0, phase.MovementStart);
+        Assert.Equal(1500, phase.MovementEnd);
+        Assert.Equal(1500, phase.MeleeCasualtyStart);
+        Assert.Equal(3000, phase.TotalMs);
+        Assert.Equal(3000, phase.LossEnd(PlaybackStage.Melee));
+        Assert.Equal(1500, phase.LossEnd(PlaybackStage.Movement));
     }
 
     /// <summary>Progress runs from 0 to 1 inside a stage.</summary>

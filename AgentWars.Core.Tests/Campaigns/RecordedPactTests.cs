@@ -5,6 +5,7 @@ using AgentWars.Core.Briefings.Campaign;
 using AgentWars.Core.Campaigns;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Diplomacy;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -49,15 +50,15 @@ public sealed class RecordedPactTests
         return planning with { Diplomacy = planning.Diplomacy with { Agreements = rows } };
     }
 
-    /// <summary>The seat with two pacts has no campaign on turns 9 and 11, and its partners are the recorded ones.</summary>
+    /// <summary>The seat with two pacts now has an engine-chosen sea campaign on turns 9 and 11, because ships and defenders that it cannot see no longer rule out the sea route.</summary>
     /// <remarks>
-    /// <para>Purpose: Settles the open question about the recorded campaign sections of turns 9 and 11.</para>
+    /// <para>Purpose: Settles the open question about the recorded campaign sections of turns 9 and 11. The reference planned the sea route with every unit of the match, so hidden defenders and ships ruled it out and the seat had no campaign. The seat plans with the units it sees, so it has one.</para>
     /// <para>When to use: Run with the Core tests.</para>
-    /// <para>Expected outcome: <c>opponent4</c> has the partners <c>opponent</c> and <c>opponent3</c> and no campaign plan. <c>opponent3</c>, whose partners are <c>opponent2</c> and <c>opponent4</c>, still has one, and its target is not held by a partner.</para>
+    /// <para>Expected outcome: <c>opponent4</c> has the partners <c>opponent</c> and <c>opponent3</c> and a campaign plan with the target <c>811fbffffffffff</c>, approached by sea, in the Assault phase, chosen by the engine on the turn that is read (9 and 11). <c>opponent3</c>, whose partners are <c>opponent2</c> and <c>opponent4</c>, still has one, and its target is not held by a partner.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheSeatWithTwoPactsHasNoCampaignSectionOnTurnsNineAndEleven()
+    public void TheSeatWithTwoPactsHasAnEngineChosenSeaCampaignOnTurnsNineAndEleven()
     {
         GameMap map = RecordedStates.MapOf("global");
         int checkedTurns = 0;
@@ -70,7 +71,12 @@ public sealed class RecordedPactTests
             Assert.Equal(
                 [RecordedStates.SeatOf(turn, state, "opponent").Id, other],
                 CampaignPactPartners.PartnersOf(state, two).OrderBy(seat => seat.Number));
-            Assert.Null(CampaignObjectiveFlow.PlanFor(CommanderView.For(map, ConsultPreparation.Prepare(map, state, two, true), two)));
+            Campaign objective = Assert.IsType<CampaignPlan>(CampaignObjectiveFlow.PlanFor(CommanderView.For(map, ConsultPreparation.Prepare(map, state, two, true), two))).Objective;
+            Assert.Equal(HexCell.Parse("811fbffffffffff"), objective.Target);
+            Assert.Equal(CampaignApproach.Sea, objective.Approach);
+            Assert.Equal(CampaignPhase.Assault, objective.Phase);
+            Assert.Equal(CampaignSource.Engine, objective.Source);
+            Assert.Equal(turn.Turn, objective.ChosenTurn);
             MatchState prepared = ConsultPreparation.Prepare(map, state, other, true);
             CampaignPlan? plan = CampaignObjectiveFlow.PlanFor(CommanderView.For(map, prepared, other));
             Assert.NotNull(plan);

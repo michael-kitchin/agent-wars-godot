@@ -19,7 +19,7 @@ A seat's doctrine (balanced, aggressive, cautious or random) adds its own block 
 | `ConsultEvents`, `ConsultOpening` | `AgentWars.Core/Consultations` | Decides on the live state whether a seat is consulted, and makes its workspace |
 | `ConsultWorkspace` | `AgentWars.Core/Consultations` | A lock-guarded copy of the match that the commander's tools change. It is frozen when the consultation ends |
 | `Consultation` | `AgentWars.Core/Consultations` | The tool rounds, the final round and the repair (see [consultation-flow.md](ai-commander-prompts/consultation-flow.md)) |
-| `ReplyReader`, `ReplyApplication`, `ReplyOrders` | `AgentWars.Core/Replies` | Reads a reply, applies its rows and choices and builds the orders |
+| `ReplyReader`, `ReplyApplication`, `ReplyOrders` | `AgentWars.Core/Replies` | Reads a reply, applies its rows and choices and builds the orders (`ReplyOrderRun` holds the steps of `ReplyOrders`) |
 | `SeatPlanning` | `AgentWars.Core/Consultations` | The part of the workspace that belongs to the seat, put back into the live state |
 | `ModelCommander`, `CommanderPool` | `AgentWars.Core/Commanders` | Runs the consultation against the pool's deadline and returns a `ModelPlan` |
 | `OpenRouterClient` | `AgentWars.Core/ModelCalls` | The model calls ([architecture-v1.md](architecture-v1.md), Model Calls as Built) |
@@ -183,7 +183,7 @@ The two-character briefing codes of the loaded map are the contract, in the prom
 
 The briefing and every tool answer are built from the seat's own view. A unit that the seat cannot see is "not found" for a tool, exactly as a unit that does not exist, and no prompt names it.
 
-Three things still depend on more than the seat sees, as in the reference, and none of them names a hidden unit: the Fortifications rule and the planning of campaign lifts, which are both kept bugs ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port), and the airport chain that `plan_route` finds for an air unit.
+Nothing in a briefing or a tool answer depends on more than the seat sees. Campaign lifts, raids and air operations are planned with the enemy units the seat sees, seaports by what the seat knows, and the airport chain that `plan_route` finds for an air unit judges its destination by what the seat knows ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port, items 7, 15 and 16). So an AI side will sometimes send an operation to a place that turns out to be defended, as a person would, and the Operation Options table, the rule texts and the posture lines count only the enemy units "in sight".
 
 A commander reads only the messages it sent or received. The humans' Public channel, messages between two other sides, and other commanders' stances, agreements and postures are in no prompt, although every human client reads them ([commander-messages.md](commander-messages.md)).
 

@@ -53,7 +53,7 @@ internal static class RecordedOperationTick
                 continue;
             }
 
-            CommanderView view = CommanderView.ForEngine(map, state, seat);
+            CommanderView view = CommanderView.For(map, state, seat);
             SeatTick tick = OperationTurnFlow.StepStored(view, state, seat);
             MatchState live = tick.State;
             foreach (Operation operation in launched)

@@ -34,10 +34,12 @@ public sealed class ExportedTurnTests
         List<string> differences = [];
         IReadOnlyList<ReplayCase> cases = ReplayCases.Exported();
         Assert.Equal(60, cases.Count);
+        int forcedShots = 0;
         foreach (ReplayCase replay in cases)
         {
             Dictionary<SeatId, OrderSet> orders = replay.Orders.Where(row => row.Owner.Seat is not null).ToDictionary(row => row.Owner.Seat ?? default, row => row.Orders);
-            MatchState after = StrategicTurn.Resolve(ExportedTurnTables.WithUnitCounters(replay), replay.Map, orders, new SeededRandomSources()).State;
+            MatchState after = StrategicTurn.Resolve(ExportedTurnTables.WithUnitCounters(replay), ElectronOriginMaps.For(replay.Map), orders, CertainDropFire.For(new SeededRandomSources(), replay.Result)).State; // The reference's shots at a drop always hit.
+            forcedShots += CertainDropFire.IndicesOf(replay.Result).Count;
             JsonElement wanted = replay.Result.GetProperty("after");
             foreach ((string field, string[] got, string[] expected) in ExportedTurnTables.Tables(replay, after, wanted))
             {
@@ -60,5 +62,6 @@ public sealed class ExportedTurnTests
         }
 
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(6)));
+        Assert.Equal(74, forcedShots);
     }
 }

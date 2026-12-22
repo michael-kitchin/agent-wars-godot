@@ -165,7 +165,7 @@ public static class PostureFit
         int navalCap = UnitCaps.ForSize(state.Settings.Size).Naval;
         int maritimeCapacity = Math.Min(NavalInfantryCapacity * navalCap, (int)Math.Floor(ground.Length * PostureSettings.For(Posture.Maritime).LiftGroundShare));
         int naval = ownUnits.Count(unit => unit.Type == UnitType.Naval);
-        var terrain = new LiftTerrain(view, state.Units);
+        var terrain = new LiftTerrain(view);
         bool hasPort = state.Control.Any(pair => pair.Value == own && state.Infrastructure.GetValueOrDefault(pair.Key).Seaports > 0 && terrain.EmbarkLegal(pair.Key));
         IReadOnlySet<SeatId> partners = CampaignPactPartners.PartnersOf(state, view.Seat);
         List<PostureFitRow> rows = [];

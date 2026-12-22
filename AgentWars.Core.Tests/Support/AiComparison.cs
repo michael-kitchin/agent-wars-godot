@@ -138,7 +138,7 @@ internal static class AiComparison
             string[] right = ordered ? expected : [.. expected.Order(StringComparer.Ordinal)];
             if (!left.SequenceEqual(right, StringComparer.Ordinal))
             {
-                differences.Add($"{label}: {table}: the port has {got.Length} rows and the reference {expected.Length}; only the port [{string.Join("; ", got.Except(expected, StringComparer.Ordinal).Take(2).Select(Cut))}], only the reference [{string.Join("; ", expected.Except(got, StringComparer.Ordinal).Take(2).Select(Cut))}]{(left.Length == right.Length && !got.Except(expected, StringComparer.Ordinal).Any() ? " (order differs)" : string.Empty)}");
+                differences.Add($"{label}: {table}: the port has {got.Length} rows and the reference {expected.Length}; only the port [{string.Join("; ", got.Except(expected, StringComparer.Ordinal).Select(Cut))}], only the reference [{string.Join("; ", expected.Except(got, StringComparer.Ordinal).Select(Cut))}]{(left.Length == right.Length && !got.Except(expected, StringComparer.Ordinal).Any() ? " (order differs)" : string.Empty)}");
             }
         }
 
@@ -193,15 +193,15 @@ internal static class AiComparison
     /// </remarks>
     private static readonly HashSet<string> KnownRouteCaches = ["world turn 3|a2-n1", "world turn 4|a2-n1", "world turn 10|a1-n1", "islands turn 4 opponent2|a2-t5", "islands turn 4 opponent2|a2-t6"];
 
-    /// <summary>Shortens a row to 900 characters for a failure message.</summary>
+    /// <summary>Gives a row whole for a failure message.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps long rows readable when a difference is reported.</para>
+    /// <para>Purpose: A listed difference pins the whole text of a row, so a row is never cut.</para>
     /// <para>When to use: Only when a difference is reported. The comparison itself uses whole rows.</para>
-    /// <para>Expected outcome: The row itself when it has at most 900 characters, otherwise its first 900.</para>
+    /// <para>Expected outcome: The row itself.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row.</param>
-    private static string Cut(string row) => row.Length <= 900 ? row : row[..900];
+    private static string Cut(string row) => row;
 
     /// <summary>Writes the rows of one table from both sides.</summary>
     /// <remarks>

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Air;
 using AgentWars.Core.Battles.Fire;
 using AgentWars.Core.Battles.Movement;
 using AgentWars.Core.Geometry;
@@ -11,14 +12,14 @@ namespace AgentWars.Core.Battles.Beats;
 /// <remarks>
 /// <para>Purpose: Ports <c>sanitizeOpponentTacticalDraftForReadyCommit</c>: each row that the beat could not carry out is dropped on its own, so one bad row never costs the party its whole plan.</para>
 /// <para>When to use: For the draft of every AI party, on the battle as it stood before the beat.</para>
-/// <para>Expected outcome: The rows that pass, or null when none is left and the party does not exit. Air drops are not kept, as in the reference (Reference Bugs Kept Until the End of the Port).</para>
+/// <para>Expected outcome: The rows that pass, or null when none is left and the party does not exit. An air drop is kept when it passes its check for the party and its unit is not striking. The reference lost every drop of an AI party here, because its cleaned draft is built without them (fixed).</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class OpponentDrafts
 {
     /// <summary>Drops the rows of a draft that cannot be carried out.</summary>
     /// <remarks>
-    /// <para>Purpose: Marches that are refused or that end where the unit stands are dropped, a ranged attack is aimed again when its target fails, strikes and ferries are checked for the party, a ferry of a striking unit is dropped, and a boarding is checked after the party's marches.</para>
+    /// <para>Purpose: Marches that are refused or that end where the unit stands are dropped, a ranged attack is aimed again when its target fails, strikes, drops and ferries are checked for the party, a drop or a ferry of a striking unit is dropped, and a boarding is checked after the party's marches.</para>
     /// <para>When to use: Once for each AI party, before the beat.</para>
     /// <para>Expected outcome: See the type's remarks.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null context or cache.</para>
@@ -100,6 +101,19 @@ public static class OpponentDrafts
             ferries.Add(ferry);
         }
 
+        ImmutableArray<BeatDrop>.Builder drops = ImmutableArray.CreateBuilder<BeatDrop>();
+        foreach (BeatDrop drop in draft.Drops)
+        {
+            if (striking.Contains(drop.Unit) || !BattleAirDrops.ValidateGroup(context, [drop.Unit], drop.Target, party).IsValid)
+            {
+                dropped++;
+                GameLog.Debug("Dropped the air drop of {0} from a draft", drop.Unit);
+                continue;
+            }
+
+            drops.Add(drop);
+        }
+
         BattleContext projected = moves.Count == 0 ? context : BattleContext.Of(context.Map, context.State, BattleProjection.AfterMarches(context, cache, party, moves));
         ImmutableArray<BeatEmbark>.Builder embarks = ImmutableArray.CreateBuilder<BeatEmbark>();
         foreach (BeatEmbark embark in draft.Embarks)
@@ -114,7 +128,7 @@ public static class OpponentDrafts
             embarks.Add(embark);
         }
 
-        int kept = moves.Count + ranged.Count + strikes.Count + ferries.Count + embarks.Count;
+        int kept = moves.Count + ranged.Count + strikes.Count + drops.Count + ferries.Count + embarks.Count;
         if (dropped > 0)
         {
             GameLog.Debug("A draft lost {0} rows and kept {1}", dropped, kept);
@@ -125,6 +139,6 @@ public static class OpponentDrafts
             return null;
         }
 
-        return new BeatOrders(moves.ToImmutable(), ranged.ToImmutable(), strikes.ToImmutable(), [], ferries.ToImmutable(), embarks.ToImmutable(), draft.ExitBattle);
+        return new BeatOrders(moves.ToImmutable(), ranged.ToImmutable(), strikes.ToImmutable(), drops.ToImmutable(), ferries.ToImmutable(), embarks.ToImmutable(), draft.ExitBattle);
     }
 }

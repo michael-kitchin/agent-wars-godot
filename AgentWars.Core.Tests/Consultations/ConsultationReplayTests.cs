@@ -23,6 +23,15 @@ namespace AgentWars.Core.Tests.Consultations;
 /// </remarks>
 public sealed partial class ConsultationReplayTests
 {
+    /// <summary>The cause that the listed operation differences name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Operations are planned with the enemy units in sight, so a reply that names another row of the Operation Options table launches another objective.</para>
+    /// <para>When to use: In the lists of differences that this test checks.</para>
+    /// <para>Expected outcome: The constant text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string OperationsInSight = "a reply names another objective because the seat plans with the enemy units it sees";
+
     /// <summary>The model of the seat in every replay.</summary>
     /// <remarks>
     /// <para>Purpose: A seat model that needs no real key or service.</para>
@@ -76,7 +85,11 @@ public sealed partial class ConsultationReplayTests
         differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
         Assert.Equal(140, replayed);
         Assert.Equal(7, failedCalls);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
+        NamedDifferences.Check(StoredOperationDifferences.Reduce(differences),
+            new NamedDifference("an AI unit whose move is refused stays aboard its carrier (the reply sends passenger a2-i2 from its port hex to 831865fffffffff, and the move check refuses it with: infantry can move at most 1 hex(es))", "europe turn 2 opponent2: cargo: the port has 2 rows and the reference 1; only the port [a2-i2|a2-n2], only the reference []"),
+            new NamedDifference(OperationsInSight, "europe turn 7 opponent3 operations [opponent3-op7].objectiveH3: port \"831fb4fffffffff\", reference \"831f90fffffffff\""),
+            new NamedDifference(OperationsInSight, "europe turn 7 opponent3 operations [opponent3-op7].landingH3: port \"83196bfffffffff\", reference \"831fb1fffffffff\""),
+            new NamedDifference(OperationsInSight, "world turn 9 opponent operations [opponent-op9].objectiveH3: port \"811ebffffffffff\", reference \"8131bffffffffff\""));
     }
 
     /// <summary>Tells whether the reference's call of a consultation failed.</summary>
@@ -206,7 +219,7 @@ public sealed partial class ConsultationReplayTests
     /// <param name="seat">The seat that is consulted.</param>
     /// <param name="seatName">The reference's name for the seat.</param>
     /// <param name="step">The exported consultation step.</param>
-    private static MatchState NumberedLikeTheReference(MatchState state, SeatId seat, string seatName, ExportedAiStep step)
+    internal static MatchState NumberedLikeTheReference(MatchState state, SeatId seat, string seatName, ExportedAiStep step)
     {
         HashSet<int> before = [.. step.Before.Of("res_s_hire_orders").Select(row => row.GetProperty("id").GetInt32())];
         int[] added = [.. step.After.Of("res_s_hire_orders").Where(row => row.GetProperty("player_id").GetString() == seatName).Select(row => row.GetProperty("id").GetInt32()).Where(id => !before.Contains(id))];
@@ -283,8 +296,15 @@ public sealed partial class ConsultationReplayTests
 
         for (int position = 0; position < wanted.Length; position++)
         {
+            JsonNode wantedMessage = wanted[position];
+            if (index == 0)
+            {
+                string? portContent = Anonymous(request.Messages[offset + position])["content"]?.GetValue<string>();
+                wantedMessage = new JsonObject { ["role"] = wantedMessage["role"]?.GetValue<string>(), ["content"] = ElectronPrompt.Message(label, position, wantedMessage["content"]?.GetValue<string>() ?? string.Empty, portContent) };
+            }
+
             string got = Canonical(Anonymous(request.Messages[offset + position]));
-            string want = Canonical(Anonymous(wanted[position]));
+            string want = Canonical(Anonymous(wantedMessage));
             if (got != want)
             {
                 int at = 0;

@@ -18,7 +18,7 @@ internal static class AirDrops
 {
     /// <summary>Resolves the drops.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the order of the list. A drop whose unit is gone, whose check fails again or that carries no infantry is skipped without a draw. Quirk of the reference: the anti-air fire at a drop is given the raw random number and not a face from 1 to 20, so the first defender that can fire always shoots the drop down, with exactly one draw. It stays until the port matches the reference.</para>
+    /// <para>Purpose: Keeps the order of the list. A drop whose unit is gone, whose check fails again or that carries no infantry is skipped without a draw. Each defender that can fire rolls a die from 1 to 20 against its own hit number, until one hits. The reference gave this fire the raw random number from 0 to 1, so the first defender that could fire always shot the drop down with exactly one draw.</para>
     /// <para>When to use: Once per turn.</para>
     /// <para>Expected outcome: The ledger holds the new state, the dice and the drop records.</para>
     /// <para>Exceptions: None.</para>
@@ -61,7 +61,7 @@ internal static class AirDrops
     {
         MatchState state = ledger.State;
         List<MatchUnit> defenders = [.. state.Units.Where(unit => unit.Cell == target && unit.Owner != carrier.Owner && (unit.Type is not (UnitType.Infantry or UnitType.Armor) || !Cargo.SitsOut(ledger.Map, state, unit)))];
-        if (defenders.Count > 0 && AntiAirFire.Roll(ledger, target, defenders, null, raw: true) is { } shooter)
+        if (defenders.Count > 0 && AntiAirFire.Roll(ledger, target, defenders) is { } shooter)
         {
             ImmutableArray<MatchUnit> aboard = [.. Cargo.Passengers(state, carrier.Id)];
             CombatLosses.RemoveKeepingCargo(ledger, carrier, target, LossCause.AntiAir, shooter.Owner);

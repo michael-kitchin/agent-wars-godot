@@ -68,10 +68,10 @@ public sealed class BattleEveryOrderTests(MapFixture maps) : IClassFixture<MapFi
         throw new InvalidOperationException($"The scene has no legal {what} row.");
     }
 
-    /// <summary>A ship takes infantry aboard at its port with a slot edit, and the same ship cannot unload in a battle.</summary>
+    /// <summary>A ship takes infantry aboard at its port with a slot edit, and the same ship unloads again at that port.</summary>
     [Theory]
     [MemberData(nameof(Topologies))]
-    public async Task ASlotEditLoadsAShipAtItsPortButNeverUnloadsIt(string topology)
+    public async Task ASlotEditLoadsAShipAtItsPortAndUnloadsItAgain(string topology)
     {
         await using SessionTestHarness harness = Harness(topology);
         TestClient client = await harness.ConnectSeatedClientAsync(1);
@@ -82,11 +82,11 @@ public sealed class BattleEveryOrderTests(MapFixture maps) : IClassFixture<MapFi
         await client.SendAsync(new BattleCargoSlotRequest(ship.Cell, Id(ship), 1, Id(passenger)));
         BattleUpdate loaded = await client.WaitForAsync<BattleUpdate>(update => update.View?.Units.Any(unit => unit.Id == passenger.Id && unit.EmbarkedOn == ship.Id) == true);
         await client.SendAsync(new BattleCargoSlotRequest(ship.Cell, Id(ship), 1, null));
-        RequestRejected refused = await client.WaitForAsync<RequestRejected>(rejected => rejected.Reason == RejectionReason.InvalidEdit);
+        BattleUpdate unloaded = await client.WaitForAsync<BattleUpdate>(update => update.View?.Units.Any(unit => unit.Id == passenger.Id && unit.EmbarkedOn is null) == true);
 
-        Assert.Equal(ship.Id, harness.Match.State.Battle!.SubUnits.First(unit => unit.Id.ToString() == passenger.Id).EmbarkedOn?.ToString());
-        Assert.Equal(SlotEdits.DebarkNotAvailable, refused.Detail);
+        Assert.Null(harness.Match.State.Battle!.SubUnits.First(unit => unit.Id.ToString() == passenger.Id).EmbarkedOn);
         Assert.NotNull(loaded);
+        Assert.NotNull(unloaded);
     }
 
     /// <summary>A human commits a move, ranged fire, a strike and a boarding in one beat, then a drop and a ferry in the next.</summary>
@@ -128,10 +128,10 @@ public sealed class BattleEveryOrderTests(MapFixture maps) : IClassFixture<MapFi
         Assert.NotNull(third.Playback);
     }
 
-    /// <summary>A commit whose boarding is refused after the beat's fire keeps what that fire did to the match, as the reference's refused commit does.</summary>
+    /// <summary>A commit whose boarding is refused after the beat's fire changes nothing in the match.</summary>
     [Theory]
     [MemberData(nameof(Topologies))]
-    public async Task ACommitRefusedAfterItsFireKeepsWhatTheFireDid(string topology)
+    public async Task ACommitRefusedAfterItsFireChangesNothing(string topology)
     {
         await using SessionTestHarness harness = Harness(topology);
         TestClient client = await harness.ConnectSeatedClientAsync(1);
@@ -141,27 +141,20 @@ public sealed class BattleEveryOrderTests(MapFixture maps) : IClassFixture<MapFi
         BattleUnitView flying = own.First(unit => unit.Type == UnitType.Air);
         BeatAttempt Dry(BeatOrders orders) => BattleBeat.Resolve(harness.Match.Map, before, [(Me, orders)], new SeededRandomSources());
 
-        // A land unit boarding a unit that carries nothing is refused only after the fire, so every strike that changes the match shows the kept change.
+        // A land unit boarding a unit that carries nothing is refused before anything is played.
         BeatEmbark boarding = own.Where(unit => unit.Type is UnitType.Infantry or UnitType.Armor)
             .SelectMany(unit => own.Where(carrier => carrier.Type == UnitType.Air).Select(carrier => new BeatEmbark(Id(unit), Id(carrier))))
-            .First(row => Dry(BeatOrders.None with { Embarks = [row] }).StateWhenRefused is not null);
-        StrikeTarget[] kinds = [StrikeTarget.Units, StrikeTarget.Urban, StrikeTarget.Airport, StrikeTarget.Seaport];
-        BeatOrders orders = view.Cells.SelectMany(cell => kinds.Select(kind => BeatOrders.None with { Strikes = [new BeatStrike(Id(flying), cell.Cell, kind)], Embarks = [boarding] }))
-            .Prepend(BeatOrders.None with { Embarks = [boarding] })
-            .First(candidate => Dry(candidate).StateWhenRefused is { } left && !Same(left, before));
+            .First(row => Dry(BeatOrders.None with { Embarks = [row] }).Failure is not null);
+        BeatOrders orders = BeatOrders.None with { Strikes = [new BeatStrike(Id(flying), view.Cells[0].Cell, StrikeTarget.Units)], Embarks = [boarding] };
         BeatAttempt dry = Dry(orders);
 
         await client.SendAsync(new BeatReadyRequest(1, orders));
         RequestRejected refused = await client.WaitForAsync<RequestRejected>(rejected => rejected.Reason == RejectionReason.InvalidOrders);
 
         Assert.Equal(dry.Failure, refused.Detail);
-        Assert.True(Same(dry.StateWhenRefused!, harness.Match.State));
-        Assert.False(Same(before, harness.Match.State));
-        Assert.Same(before.Battle, harness.Match.State.Battle);
+        MatchState after = harness.Match.State;
+        Assert.True(before.Units.SequenceEqual(after.Units) && before.Rubble.SequenceEqual(after.Rubble) && before.Infrastructure.SequenceEqual(after.Infrastructure) && before.FortifiedCells.SequenceEqual(after.FortifiedCells), "A refused commit changed the match.");
+        Assert.Same(before.Battle, after.Battle);
         Assert.False(harness.Match.Battles.HasPlan(Me));
     }
-
-    /// <summary>Tells whether two states hold the same units, rubble and infrastructure.</summary>
-    private static bool Same(MatchState left, MatchState right) =>
-        left.Units.SequenceEqual(right.Units) && left.Rubble.SequenceEqual(right.Rubble) && left.Infrastructure.SequenceEqual(right.Infrastructure);
 }

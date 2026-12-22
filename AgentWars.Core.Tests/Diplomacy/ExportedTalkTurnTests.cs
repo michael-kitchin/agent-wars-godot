@@ -15,6 +15,15 @@ namespace AgentWars.Core.Tests.Diplomacy;
 /// </remarks>
 public sealed class ExportedTalkTurnTests
 {
+    /// <summary>The cause that the listed operation differences name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Operations are planned with the enemy units in sight, so the engine starts another operation than Electron's, which counted every unit.</para>
+    /// <para>When to use: In the list of differences that this test checks.</para>
+    /// <para>Expected outcome: The constant text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string OperationsInSight = "the engine plans operations with the enemy units it sees, so it starts another operation than the reference";
+
     /// <summary>Plays each turn step with its exported orders and dice, and compares what it leaves.</summary>
     /// <remarks>
     /// <para>Purpose: The state before each turn is the one after the human's drafts were sent, with the stored diplomacy of that moment.</para>
@@ -48,6 +57,14 @@ public sealed class ExportedTalkTurnTests
         }
 
         Assert.Equal(36, turns);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(8)));
+        NamedDifferences.Check(StoredOperationDifferences.Reduce(differences),
+            new NamedDifference(OperationsInSight, "concert turn 5 operations [opponent4-op6].objectiveH3: port \"831fa5fffffffff\", reference \"831f12fffffffff\""),
+            new NamedDifference(OperationsInSight, "concert turn 11 operations [opponent3-op12].unitIds[0]: port \"a3-i12\", reference \"a3-i21\""),
+            new NamedDifference(OperationsInSight, "concert turn 11 operations [opponent3-op12].unitIds[1]: port \"a3-i14\", reference none"),
+            new NamedDifference(OperationsInSight, "player turn 4 operations [opponent-op5].unitIds[1]: port \"a1-i1\", reference none"),
+            new NamedDifference(OperationsInSight, "concert turn 11 standing_orders [a3-i12]: port a3-i12|opponent3|march|en_route|831f10fffffffff|12|831969fffffffff|-|-|True|True||0|831f16fffffffff,831969fffffffff|831f10fffffffff,831f16fffffffff/831f16fffffffff,831969fffffffff|2|831f16fffffffff, reference none"),
+            new NamedDifference(OperationsInSight, "concert turn 11 standing_orders [a3-i14]: port a3-i14|opponent3|march|en_route|831f10fffffffff|12|831969fffffffff|-|-|True|True||0|831f16fffffffff,831969fffffffff|831f10fffffffff,831f16fffffffff/831f16fffffffff,831969fffffffff|2|831f16fffffffff, reference none"),
+            new NamedDifference(OperationsInSight, "concert turn 11 standing_orders [a3-i21]: port none, reference a3-i21|opponent3|march|en_route|831f10fffffffff|12|831969fffffffff|-|-|True|True||0|831f16fffffffff,831969fffffffff|831f10fffffffff,831f16fffffffff/831f16fffffffff,831969fffffffff|2|831f16fffffffff"),
+            new NamedDifference(OperationsInSight, "player turn 4 standing_orders [a1-i1]: port a1-i1|opponent|march|en_route|8120fffffffffff|5|8140bffffffffff|-|-|True|True||0|813d7ffffffffff,813c7ffffffffff,8140fffffffffff,8140bffffffffff|8120fffffffffff,813d7ffffffffff/813d7ffffffffff,813c7ffffffffff/813c7ffffffffff,8140fffffffffff/8140fffffffffff,8140bffffffffff|4|813d7ffffffffff, reference a1-i1|opponent|march|en_route|8124fffffffffff|1|8120bffffffffff|-|-|True|True||0|8120fffffffffff,8120bffffffffff|8125bffffffffff,8120fffffffffff/8120fffffffffff,8120bffffffffff|1|8120bffffffffff"));
     }
 }

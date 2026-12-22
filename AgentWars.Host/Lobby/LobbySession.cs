@@ -224,7 +224,9 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
         {
             if (pending is ClientAttached attached)
             {
+                // A client that attached too late for the loop was never started, and its goodbye would never be written.
                 _clients.Add(attached.Client);
+                attached.Client.Start();
             }
         }
 

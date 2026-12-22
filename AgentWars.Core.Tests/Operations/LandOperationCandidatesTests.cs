@@ -178,7 +178,7 @@ public sealed class LandOperationCandidatesTests
                     }
                 }
 
-                if (near >= 3 && beyond && new LiftTerrain(CommanderView.For(map, bare, own.Id), []).LandUnitCanOccupy(hex))
+                if (near >= 3 && beyond && new LiftTerrain(AirOperationCandidatesTests.NoUnits(CommanderView.For(map, bare, own.Id))).LandUnitCanOccupy(hex))
                 {
                     anchor = hex;
                     break;
@@ -202,7 +202,11 @@ public sealed class LandOperationCandidatesTests
         /// <para>Exceptions: None.</para>
         /// </remarks>
         /// <param name="state">The state to read.</param>
-        public LiftTerrain Terrain(MatchState state) => new(CommanderView.For(Map, state, Seat), [.. state.Units.Where(unit => unit.Owner.Seat == Seat)]);
+        public LiftTerrain Terrain(MatchState state)
+        {
+            CommanderView view = CommanderView.For(Map, state, Seat);
+            return new LiftTerrain(view with { Perspective = view.Perspective with { Units = [.. state.Units.Where(unit => unit.Owner.Seat == Seat)] } });
+        }
 
         /// <summary>Lists the land operation candidates of the seat.</summary>
         /// <remarks>

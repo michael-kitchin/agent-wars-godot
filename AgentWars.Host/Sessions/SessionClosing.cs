@@ -32,7 +32,9 @@ internal static class SessionClosing
         {
             if (pending is ClientAttached attached)
             {
+                // A client that attached too late for the loop was never started, and its last messages would never be written.
                 clients.Add(attached.Client);
+                attached.Client.Start();
             }
             else if (pending is ClientDropped dropped)
             {

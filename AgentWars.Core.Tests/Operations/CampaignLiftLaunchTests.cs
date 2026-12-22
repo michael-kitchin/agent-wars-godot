@@ -157,13 +157,13 @@ public sealed class CampaignLiftLaunchTests
     public void AHeldHexNearTheTargetIsACampaignLiftLanding()
     {
         LiftArrangement arranged = LiftArrangement.Build().WithCampaign();
-        var terrain = new LiftTerrain(arranged.View, arranged.State.Units);
+        var terrain = new LiftTerrain(arranged.View);
         HashSet<HexCell> own = [.. terrain.LandingHexes(arranged.City)];
         Dictionary<HexCell, int> near = CampaignLand.Steps(arranged.Map, [arranged.City], CampaignSeaConstants.LiftLandingMaxSteps);
         HexCell beachhead = near.Keys.Order().First(cell => !own.Contains(cell) && terrain.DebarkLegal(cell) && terrain.ShipCanEnter(cell));
         LiftArrangement held = arranged with { State = arranged.State with { Control = arranged.State.Control.SetItem(beachhead, Owner.Of(arranged.Seat)) } };
 
-        ImmutableArray<HexCell> landings = CampaignLiftLaunch.Landings(held.View, new LiftTerrain(held.View, held.State.Units), arranged.City);
+        ImmutableArray<HexCell> landings = CampaignLiftLaunch.Landings(held.View, new LiftTerrain(held.View), arranged.City);
 
         Assert.Contains(beachhead, landings);
         Assert.All(landings, hex => Assert.True(hex == beachhead || own.Contains(hex)));

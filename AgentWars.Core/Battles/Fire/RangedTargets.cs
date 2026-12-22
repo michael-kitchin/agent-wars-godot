@@ -165,7 +165,7 @@ public static class RangedTargets
 
     /// <summary>Adds the sweep to a side's draft of orders.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's <c>withTacticalTempoAttacks</c>. The draft's rows stay as they are, and a row aimed at a spared owner is kept, but nothing new is aimed at one.</para>
+    /// <para>Purpose: The reference's <c>withTacticalTempoAttacks</c>. The draft's rows stay as they are, and a row aimed at a spared owner is kept, but nothing new is aimed at one. A unit that the draft already sends on an air drop or a ferry gets no automatic strike, because the strike would take the unit and the drop or ferry would be refused (fixed: the reference's sweep did not look at drops or ferries).</para>
     /// <para>When to use: At the commit of a beat, against the battle as it stood at the start of the beat.</para>
     /// <para>Expected outcome: The draft itself when there is nothing to add, which includes null when there was no draft either, otherwise new orders.</para>
     /// <para>Exceptions: None.</para>
@@ -178,7 +178,7 @@ public static class RangedTargets
     public static BeatOrders? WithTempo(BattleContext context, BeatOrders? draft, IReadOnlySet<UnitId> holdFireParents, Owner player, IReadOnlySet<SeatId> spared)
     {
         ArgumentNullException.ThrowIfNull(context);
-        HashSet<SubUnitId> already = [.. (draft?.Ranged ?? []).Select(row => row.Unit), .. (draft?.Strikes ?? []).Select(row => row.Unit)];
+        HashSet<SubUnitId> already = [.. (draft?.Ranged ?? []).Select(row => row.Unit), .. (draft?.Strikes ?? []).Select(row => row.Unit), .. (draft?.Drops ?? []).Select(row => row.Unit), .. (draft?.Ferries ?? []).Select(row => row.Unit)];
         TempoAttacks sweep = Tempo(new TempoAttackArgs { Battle = context, Player = player, AlreadyAttacking = already, HoldFireParents = holdFireParents, SparedSides = spared });
         if (sweep.IsEmpty)
         {

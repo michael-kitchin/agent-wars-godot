@@ -40,6 +40,7 @@ internal static class OrderRowApplication
         ImmutableArray<UnitCellRow>.Builder ranged = ImmutableArray.CreateBuilder<UnitCellRow>();
         ImmutableArray<OrderEntry.Embark>.Builder embarks = ImmutableArray.CreateBuilder<OrderEntry.Embark>();
         ImmutableArray<string>.Builder reasons = ImmutableArray.CreateBuilder<string>();
+        ImmutableArray<UnitLanding>.Builder landings = ImmutableArray.CreateBuilder<UnitLanding>();
         ImmutableArray<string>.Builder standing = ImmutableArray.CreateBuilder<string>();
         ImmutableArray<Operation> operations = workspace.State.Seats.First(seat => seat.Id == workspace.Seat).Memory.Operations;
         foreach (OrderEntry row in rows.IsDefault ? [] : rows)
@@ -72,7 +73,7 @@ internal static class OrderRowApplication
                     standing.Add(cancel.Unit);
                     break;
                 case OrderEntry.ExplicitMove move:
-                    Debark(workspace, move.Unit);
+                    Debark(workspace, move.Unit, tactical ? null : landings);
                     moves.Add(new UnitCellRow(move.Unit, move.Destination));
                     break;
                 case OrderEntry.RangedAttack attack:
@@ -90,7 +91,7 @@ internal static class OrderRowApplication
 
                     break;
                 case OrderEntry.Disembark disembark:
-                    Disembark(workspace, disembark, moves, reasons);
+                    Disembark(workspace, disembark, moves, reasons, tactical ? null : landings);
                     break;
                 case OrderEntry.Embark embark:
                     embarks.Add(embark);
@@ -106,6 +107,7 @@ internal static class OrderRowApplication
             RangedAttacks = ranged.ToImmutable(),
             Embarks = embarks.ToImmutable(),
             DropReasons = reasons.ToImmutable(),
+            Landings = landings.ToImmutable(),
             AppliedStandingOrderCount = standing.Count,
             StandingOrderUnits = standing.ToImmutable(),
         };
@@ -161,7 +163,8 @@ internal static class OrderRowApplication
     /// </remarks>
     /// <param name="workspace">The consultation's workspace.</param>
     /// <param name="unitText">The unit as written.</param>
-    private static bool Debark(ConsultWorkspace workspace, string unitText)
+    /// <param name="landings">Where to note the unit and its carrier, or null for a battle reply.</param>
+    private static bool Debark(ConsultWorkspace workspace, string unitText, ImmutableArray<UnitLanding>.Builder? landings)
     {
         if (RowUnits.Find(workspace.State, unitText) is not { Carrier: not null } unit)
         {
@@ -169,6 +172,7 @@ internal static class OrderRowApplication
         }
 
         workspace.TryApply(state => state with { Units = [.. state.Units.Select(candidate => candidate.Id == unit.Id ? candidate with { Carrier = null } : candidate)] });
+        landings?.Add(new UnitLanding(unit.Id, unit.Carrier.Value));
         return true;
     }
 
@@ -183,7 +187,8 @@ internal static class OrderRowApplication
     /// <param name="row">The disembark row.</param>
     /// <param name="moves">The moves collected so far, which receives the landing move.</param>
     /// <param name="reasons">The reasons collected so far, which receives a refusal.</param>
-    private static void Disembark(ConsultWorkspace workspace, OrderEntry.Disembark row, ImmutableArray<UnitCellRow>.Builder moves, ImmutableArray<string>.Builder reasons)
+    /// <param name="landings">Where to note the unit and its carrier, or null for a battle reply.</param>
+    private static void Disembark(ConsultWorkspace workspace, OrderEntry.Disembark row, ImmutableArray<UnitCellRow>.Builder moves, ImmutableArray<string>.Builder reasons, ImmutableArray<UnitLanding>.Builder? landings)
     {
         if (RowUnits.Find(workspace.State, row.Unit) is not { Carrier: not null })
         {
@@ -195,7 +200,7 @@ internal static class OrderRowApplication
         }
         else
         {
-            Debark(workspace, row.Unit);
+            Debark(workspace, row.Unit, landings);
             moves.Add(new UnitCellRow(row.Unit, destination));
         }
     }

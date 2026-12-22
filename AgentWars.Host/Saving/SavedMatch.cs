@@ -34,10 +34,11 @@ public static class SavedMatch
         {
             MatchFileHeader header = MatchFileInspector.Inspect(prepared);
             GameMap map = LoadMap(request, header.MapId);
+            (int OpenTurn, MatchState Before)? earlier = LoadedBirths.ReadBefore(prepared, map);
             (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(prepared, map, cancellationToken, request.Autosaves).ConfigureAwait(false);
             try
             {
-                return new OpenedMatch(map, database, LoadedStates.Prepare(map, state, request.AiSeats, request.HumanSeats), header) { Handed = [.. request.AiSeats, .. request.HumanSeats], IsCopy = copied };
+                return new OpenedMatch(map, database, LoadedStates.Prepare(map, state, request.AiSeats, request.HumanSeats), header) { Handed = [.. request.AiSeats, .. request.HumanSeats], IsCopy = copied, TurnBefore = earlier is { } prior && prior.OpenTurn == state.TurnNumber ? prior.Before : null };
             }
             catch
             {

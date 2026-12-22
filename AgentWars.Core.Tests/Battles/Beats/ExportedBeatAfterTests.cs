@@ -61,7 +61,9 @@ public sealed class ExportedBeatAfterTests
     {
         int compared = 0;
         int refusals = 0;
+        List<string> played = [];
         List<string> differences = [];
+        List<string> changes = [];
         foreach (GoldenCase beat in ExportedBattles.Beats())
         {
             JsonElement answer = beat.Answer;
@@ -83,19 +85,29 @@ public sealed class ExportedBeatAfterTests
 
             state = ExportedBeatTests.WithStanding(state with { Seed = (uint)beat.Number(1), Battle = battle }, before, opening, names);
             JsonElement orders = answer.GetProperty("orders");
-            List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty(twoAi ? "lead" : "human")))];
+            List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), twoAi ? ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "lead", changes) : ExportedBeatOrders.Read(orders.GetProperty("human")))];
             if (battle.Parties.Opposing.Seat is { } seat)
             {
-                plans.Add((seat, ExportedBeatOrders.Read(orders.GetProperty("opposing"))));
+                plans.Add((seat, ExportedBeatOrders.AsElectronUsed(battle.Id.ToString(), answer, "opposing", changes)));
             }
 
             BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, new SeededRandomSources());
             if (exportedRefusal)
             {
                 refusals++;
-                if (attempt.Failure is null)
+                string key = $"{battle.Id} beat {battle.Beat}";
+                if (ExportedBeatTests.BoardingsDroppedAfterTheFire.Contains(key))
                 {
-                    differences.Add($"{battle.Id}: the reference refused the beat, but the port resolved it");
+                    // The reference refused after its fire because a boarding no longer held, and the port drops the boarding and plays the beat.
+                    played.Add(key);
+                    if (attempt.Failure is not null)
+                    {
+                        differences.Add($"{key}: the port should play the beat, but refused '{attempt.Failure}'");
+                    }
+                }
+                else if (attempt.Failure is null)
+                {
+                    differences.Add($"{key}: the reference refused the beat, but the port resolved it");
                 }
 
                 continue;
@@ -112,7 +124,9 @@ public sealed class ExportedBeatAfterTests
         }
 
         Assert.Equal(ExpectedRefusals, refusals);
+        Assert.Equal(ExportedBeatTests.BoardingsDroppedAfterTheFire.Order(StringComparer.Ordinal), played.Order(StringComparer.Ordinal));
         Assert.Equal(ExpectedBeats, compared);
+        Assert.Equal(ExportedBeatOrders.LostByElectron, changes.Order(StringComparer.Ordinal));
         return new Findings(compared, differences);
     }
 

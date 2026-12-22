@@ -264,7 +264,7 @@ public static class SystemPrompt
     private static string RulesBody(CommanderView view, ToolFlags flags, ImmutableArray<string> toolNames, bool hasAir, bool hasNaval, bool hasMissile, SeatBuildCapabilities capabilities)
     {
         ImmutableArray<GateUnit> known = [.. view.Units.Select(unit => new GateUnit(unit.Type, unit.Owner.Seat == view.Seat))];
-        bool fortified = view.State.FortifiedCells.Values.Any(cells => cells.Count > 0);
+        bool fortified = view.State.FortifiedCells.Any(pair => pair.Value.Count > 0 && view.Perspective.KnowsFortifications(pair.Key));
                 RuleTextGates ruleGates = SituationGates.For(new CombatRuleGateInput(view.Map.Profile.Rules, view.State.Settings.Bonuses, known, fortified, hasAir, hasNaval, hasMissile, capabilities.CanBuildNaval, capabilities.CanBuildMissile, flags.OrdersEnabled, flags.ProductionEnabled, string.Empty));
         ruleGates = ruleGates with
         {

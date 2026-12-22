@@ -481,7 +481,7 @@ internal sealed class HostedMatch
             }
         }
 
-        // The unit stays off its carrier even when KeepLegal then drops its move. That is the reference's bug, copied on purpose.
+        // A unit leaves its carrier only for a move that the plan check then keeps, and a refused move leaves it aboard.
         (MatchState unloaded, OrderSet unloadedOrders) = AshoreRules.UnloadForMoves(_map, State, seat, (orders ?? OrderSet.Empty).Normalized());
         State = unloaded;
         KeptOrders kept = OrderRules.KeepLegal(_map, State, seat, unloadedOrders);

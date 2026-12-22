@@ -167,22 +167,84 @@ public sealed class SlotEditsTests
         Assert.Equal("That slot is filled by the armor in the slot before it.", second.Refusal);
     }
 
-    /// <summary>Refuses to empty a ship's slot because the reference asks the strategic table about the battle cell.</summary>
+    /// <summary>The scene with the battle's hex named as another hex of the map, and the area and the stack kept in place.</summary>
+    private static BattleContext OnHex(BattleContext context, HexCell hex) =>
+        context with { Battle = context.Battle with { Hex = hex } };
+
+    /// <summary>Turns a plain hex with no seaport into a wetland of the map, which the map of the scene may not have, and puts the battle on it.</summary>
+    private static BattleContext OnWetland(BattleContext context)
+    {
+        HexCell hex = Bare(context, TerrainKind.Plains);
+        GameMap map = context.Map with { Hexes = context.Map.Hexes.SetItem(hex, context.Map.Hexes[hex] with { Terrain = TerrainKind.Wetlands }) };
+        return OnHex(context with { Map = map }, hex);
+    }
+
+    /// <summary>Finds a hex of the map with a terrain and no seaport.</summary>
+    private static HexCell Bare(BattleContext context, TerrainKind kind) =>
+        context.Map.Hexes.Values.First(hex => hex.Terrain == kind && !hex.Infrastructure.Seaports.Equals(1) && context.State.Infrastructure.GetValueOrDefault(hex.Cell).Seaports == 0).Cell;
+
+    /// <summary>Lets a ship unload where the battle's hex allows it.</summary>
     /// <remarks>
-    /// <para>Purpose: A kept quirk of the reference: a ship can never debark in a battle.</para>
+    /// <para>Purpose: The reference asked about the battle's own cell and refused every unload. The port asks about the battle's hex, as the boarding check does.</para>
     /// <para>When to use: Runs with the Core tests.</para>
-    /// <para>Expected outcome: The refusal says debark is not available.</para>
+    /// <para>Expected outcome: The ship loads and unloads on the coastal hex, and the unit stands free in the battle and in the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void AShipCannotDebarkInABattle()
+    public void AShipUnloadsWhereItsHexAllows()
     {
         (BattleContext context, Owner side, HexCell cell) = Scene();
         SlotEditResult first = SlotEdits.Apply(context, side, new SlotEdit(cell, new SubUnitId(ShipParent, 1), 1, new SubUnitId(FirstInfantry, 1)));
 
         SlotEditResult second = SlotEdits.Apply(Next(context, first), side, new SlotEdit(cell, new SubUnitId(ShipParent, 1), 1, null));
 
+        Assert.Null(second.Refusal);
+        Assert.Null(second.Battle!.SubUnits.First(unit => unit.Parent == FirstInfantry).EmbarkedOn);
+        Assert.Null(second.State!.Units.First(unit => unit.Id == FirstInfantry).Carrier);
+    }
+
+    /// <summary>Refuses to unload a ship where the world map refuses it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex of the battle decides, so a land hex with no seaport refuses the unload with the reference's text.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The refusal says debark is not available, and the unit stays aboard.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AShipCannotUnloadWhereTheWorldMapRefusesIt()
+    {
+        (BattleContext context, Owner side, HexCell cell) = Scene();
+        SlotEditResult first = SlotEdits.Apply(context, side, new SlotEdit(cell, new SubUnitId(ShipParent, 1), 1, new SubUnitId(FirstInfantry, 1)));
+        BattleContext inland = OnHex(Next(context, first), Bare(context, TerrainKind.Plains));
+
+        SlotEditResult second = SlotEdits.Apply(inland, side, new SlotEdit(cell, new SubUnitId(ShipParent, 1), 1, null));
+
         Assert.Equal(SlotEdits.DebarkNotAvailable, second.Refusal);
+    }
+
+    /// <summary>Lets a ship in a wetland hex unload one unit and keep the other aboard, and refuses loading there.</summary>
+    /// <remarks>
+    /// <para>Purpose: A wetland allows unloading and not boarding. The slot edit puts the cargo back one unit at a time, so a unit that was already aboard must not be checked for boarding again.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The unload is accepted, the other infantry stays aboard, and loading a unit is refused for want of a port.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AShipInAWetlandUnloadsOneUnitAndKeepsTheOtherAboard()
+    {
+        (BattleContext context, Owner side, HexCell cell) = Scene();
+        var ship = new SubUnitId(ShipParent, 1);
+        SlotEditResult one = SlotEdits.Apply(context, side, new SlotEdit(cell, ship, 1, new SubUnitId(FirstInfantry, 1)));
+        SlotEditResult two = SlotEdits.Apply(Next(context, one), side, new SlotEdit(cell, ship, 2, new SubUnitId(SecondInfantry, 1)));
+        BattleContext wetland = OnWetland(Next(Next(context, one), two));
+
+        SlotEditResult unloaded = SlotEdits.Apply(wetland, side, new SlotEdit(cell, ship, 1, null));
+        SlotEditResult boarded = SlotEdits.Apply(wetland with { State = unloaded.State!, Battle = unloaded.Battle! }, side, new SlotEdit(cell, ship, 1, new SubUnitId(FirstInfantry, 1)));
+
+        Assert.Null(unloaded.Refusal);
+        Assert.Null(unloaded.Battle!.SubUnits.First(unit => unit.Parent == FirstInfantry).EmbarkedOn);
+        Assert.Equal(ship, unloaded.Battle.SubUnits.First(unit => unit.Parent == SecondInfantry).EmbarkedOn);
+        Assert.Equal(SlotEdits.NeedsPort, boarded.Refusal);
     }
 
     /// <summary>Lets an air unit take infantry and put it down again, and refuses armor.</summary>

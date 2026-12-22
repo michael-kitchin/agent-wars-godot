@@ -23,6 +23,16 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class AirOperationCandidatesTests
 {
+    /// <summary>Takes the units out of a view, so that no unit blocks a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A terrain with no units makes every land hex free for the test.</para>
+    /// <para>When to use: When a test builds a <see cref="LiftTerrain"/> that must see no unit.</para>
+    /// <para>Expected outcome: The same view with an empty list of units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view.</param>
+    internal static CommanderView NoUnits(CommanderView view) => view with { Perspective = view.Perspective with { Units = [] } };
+
     /// <summary>An empty city in range of the air unit uses that airport.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the plain case.</para>
@@ -195,7 +205,7 @@ public sealed class AirOperationCandidatesTests
     /// <para>Expected outcome: Hexes that satisfy the rules above.</para>
     /// <para>Exceptions: <see cref="InvalidOperationException"/> when the map has no such place.</para>
     /// </remarks>
-    private sealed record Field(GameMap Map, MatchState Start, SeatId Seat, HexCell Airport, HexCell Mid, HexCell Two, ImmutableArray<HexCell> Ring2, HexCell Second, HexCell FarCity)
+    internal sealed record Field(GameMap Map, MatchState Start, SeatId Seat, HexCell Airport, HexCell Mid, HexCell Two, ImmutableArray<HexCell> Ring2, HexCell Second, HexCell FarCity)
     {
         /// <summary>Searches the exported with-human map for the geometry the cases need.</summary>
         /// <remarks>
@@ -208,7 +218,7 @@ public sealed class AirOperationCandidatesTests
         {
             (GameMap map, MatchState start) = AiStates.Start(ExportedAi.Match("with-human"));
             start = start with { Settings = start.Settings with { Bonuses = MatchBonuses.Off } };
-            var terrain = new LiftTerrain(CommanderView.For(map, start, start.Seats[1].Id), []);
+            var terrain = new LiftTerrain(NoUnits(CommanderView.For(map, start, start.Seats[1].Id)));
             bool Open(HexCell cell) => map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain != TerrainKind.Water && terrain.LandUnitCanOccupy(cell) && hex.Role != HexRole.NeutralBorder;
             foreach (HexCell airport in map.Hexes.Keys.Order().Where(Open))
             {
@@ -301,13 +311,13 @@ public sealed class AirOperationCandidatesTests
         public ImmutableArray<OperationCandidate> Search(MatchState state, HexCell? only = null)
         {
             CommanderView view = CommanderView.For(Map, state, Seat);
-            return AirOperationCandidates.List(new AirCandidateInput(view, new LiftTerrain(view, state.Units), [], new HashSet<UnitId>(), only));
+            return AirOperationCandidates.List(new AirCandidateInput(view, new LiftTerrain(view), [], new HashSet<UnitId>(), only));
         }
 
         /// <summary>Finds a snowy airport, a home airport three hexes away, and a city in drop range of the first only.</summary>
         public (HexCell Far, HexCell City, HexCell Home, HexCell InfantryHex) SnowGeometry()
         {
-            var terrain = new LiftTerrain(CommanderView.For(Map, Start, Seat), []);
+            var terrain = new LiftTerrain(NoUnits(CommanderView.For(Map, Start, Seat)));
             bool Open(HexCell cell) => Map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain != TerrainKind.Water && terrain.LandUnitCanOccupy(cell) && hex.Role != HexRole.NeutralBorder;
             foreach (HexCell far in Map.Hexes.Keys.Order().Where(cell => Open(cell) && WeatherRules.StateAt(Map, cell, 1, 1) == WeatherState.Snow))
             {

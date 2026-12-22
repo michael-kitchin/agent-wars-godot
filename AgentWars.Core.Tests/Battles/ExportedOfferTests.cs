@@ -67,7 +67,7 @@ public sealed class ExportedOfferTests
         var random = new RememberingRandomSources(new SeededRandomSources());
         var settings = new BattleSettings(Enum.Parse<AiOnlyBattles>(match.GetProperty("aiOnly").GetString() ?? "none", true), null, HumanBattles.HumanAgainstAi);
 
-        PausedTurn pause = StrategicTurn.ResolveToMelee(state, map, orders, random, ImmutableHashSet<SeatId>.Empty);
+        PausedTurn pause = StrategicTurn.ResolveToMelee(state, ElectronOriginMaps.For(map), orders, random, ImmutableHashSet<SeatId>.Empty);
         BattleOfferSet offers = BattleOffers.For(map, pause, settings, random);
         int firstStreams = random.Streams.Count;
         wasPaused = offers.Pauses;

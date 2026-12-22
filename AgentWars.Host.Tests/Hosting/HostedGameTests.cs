@@ -422,6 +422,8 @@ public sealed class HostedGameTests(MapFixture maps) : IClassFixture<MapFixture>
         await rig.OpenAsync();
         TestClient host = await rig.LocalAsync();
         TestClient guest = await rig.JoinAsync("Guest");
+        // The guest is in the lobby once it is told the lobby. A close during its sign-in is not what this test is about.
+        await guest.WaitForAsync<LobbyStateUpdate>(_ => true);
         if (state != "lobby")
         {
             await rig.SitAsync(host, 1);

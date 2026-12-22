@@ -173,7 +173,7 @@ public sealed class TopBarModel
         ImmutableArray<ViewAsChoice> choices = viewer is null
             ? [new ViewAsChoice(null, "All sides, no fog", true) { IsCurrent = viewAs is null }, .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null) { IsCurrent = summary.Id == viewAs })]
             : [];
-        return new TopBarModel(chips, choices, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {(viewer is null ? "Observing" : "Planning")}"), TopBarReadouts.Create(map, view, viewer ?? viewAs));
+        return new TopBarModel(chips, choices, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {LastTurnPlayed.Of(view)} · {(viewer is null ? "Observing" : "Planning")}"), TopBarReadouts.Create(map, view, viewer ?? viewAs));
     }
 
     /// <summary>Spells the date of the current turn.</summary>
@@ -187,7 +187,7 @@ public sealed class TopBarModel
     /// <param name="view">The view.</param>
     public static string DateText(GameMap map, MatchView view)
     {
-        GameDate date = GameCalendar.DateFor(map.Profile.Id, view.TurnNumber, view.Settings.Bonuses.StartMonth);
+        GameDate date = GameCalendar.DateFor(map.Profile.Id, LastTurnPlayed.Of(view), view.Settings.Bonuses.StartMonth);
         string month = Months[Math.Clamp(date.MonthIndex, 0, 11)];
         return date.Day is { } day
             ? string.Create(CultureInfo.InvariantCulture, $"{month} {day}{Suffix(day)}, Year {date.Year}")
@@ -204,18 +204,6 @@ public sealed class TopBarModel
     /// <param name="day">The day of the month.</param>
     private static string Suffix(int day) => day % 100 is >= 11 and <= 13 ? "th" : (day % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
 
-    /// <summary>Builds one chip.</summary>
-    /// <remarks>
-    /// <para>Purpose: Maps a seat's summary and readiness onto a status.</para>
-    /// <para>When to use: By <see cref="Create"/>.</para>
-    /// <para>Expected outcome: A chip. Knocked out comes from the summary, not from readiness.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="summary">The seat's summary.</param>
-    /// <param name="readiness">The seat's readiness, or the default when unknown.</param>
-    /// <param name="viewer">The viewer.</param>
-    /// <param name="aiWaitSeconds">The AI wait.</param>
     /// <summary>Picks the status a seat's chip shows.</summary>
     /// <remarks>
     /// <para>Purpose: A knocked-out seat first, then a person who is away or never came, then Ready, then a stand-in that plays, then Thinking or Planning. Away and Vacant apply only to a person's seat, so that a solo match reads as before.</para>
@@ -243,6 +231,19 @@ public sealed class TopBarModel
         };
     }
 
+    /// <summary>Builds one chip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Maps a seat's summary and readiness onto a status.</para>
+    /// <para>When to use: By <see cref="Create"/>.</para>
+    /// <para>Expected outcome: A chip. Knocked out comes from the summary, not from readiness.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="view">The view the chip's counts come from.</param>
+    /// <param name="summary">The seat's summary.</param>
+    /// <param name="readiness">The seat's readiness, or the default when unknown.</param>
+    /// <param name="viewer">The viewer.</param>
+    /// <param name="aiWaitSeconds">The AI wait.</param>
     private static TopBarChip ChipOf(GameMap map, MatchView view, SeatSummary summary, SeatReadiness readiness, SeatId? viewer, int aiWaitSeconds)
     {
         SeatStatusKind status = StatusOf(summary, readiness);

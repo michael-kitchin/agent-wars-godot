@@ -84,4 +84,78 @@ public sealed class AshoreRulesTests
         Assert.Same(state, unloaded);
         Assert.Same(orders, kept);
     }
+
+    /// <summary>A move that the move check refuses leaves the unit aboard, and the plan check then agrees with the unloading.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit leaves its carrier only when its move is allowed. The reference took it off first, so a refused move left it in the water beside its ship.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The passenger with a move onto water stays aboard and its move stays in the orders, the passenger with a legal move leaves, and every unit that left has a move that the plan check keeps.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void ARefusedMoveLeavesTheUnitAboard()
+    {
+        GameMap map = CargoBoard.Map();
+        MatchState state = CargoBoard.State([(2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Infantry, 1, CargoBoard.Coast), (2, UnitType.Infantry, 2, CargoBoard.Coast)]);
+        UnitId ship = CargoBoard.Id(state, 2, UnitType.Naval, 1);
+        UnitId[] aboard = [CargoBoard.Id(state, 2, UnitType.Infantry, 1), CargoBoard.Id(state, 2, UnitType.Infantry, 2)];
+        state = state with { Units = [.. state.Units.Select(unit => aboard.Contains(unit.Id) ? unit with { Carrier = ship } : unit)] };
+        var ai = new SeatId(2);
+        var orders = new OrderSet { Moves = [new UnitMove(aboard[0], CargoBoard.OpenWater), new UnitMove(aboard[1], CargoBoard.Inland)] };
+
+        (MatchState unloaded, OrderSet kept) = AshoreRules.UnloadForMoves(map, state, ai, orders);
+
+        Assert.Equal(ship, unloaded.Units.First(unit => unit.Id == aboard[0]).Carrier);
+        Assert.Null(unloaded.Units.First(unit => unit.Id == aboard[1]).Carrier);
+        Assert.Equal(orders.Moves, kept.Moves);
+        KeptOrders legal = OrderRules.KeepLegal(map, unloaded, ai, kept);
+        Assert.Equal([new UnitMove(aboard[1], CargoBoard.Inland)], legal.Orders.Moves);
+        Assert.Equal(aboard.Where(id => unloaded.Units.First(unit => unit.Id == id).Carrier is null), legal.Orders.Moves.Select(move => move.Unit));
+    }
+
+    /// <summary>A move to the unit's own hex unloads it only where unloading is legal.</summary>
+    /// <remarks>
+    /// <para>Purpose: In open water no unit may go ashore, and on a coast it may. The move to its own hex is taken out of the orders either way.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The unit on a coast leaves its ship, the unit in open water stays aboard, and neither move stays in the orders.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void AMoveToTheOwnHexUnloadsOnlyWhereUnloadingIsLegal()
+    {
+        GameMap map = CargoBoard.Map();
+        MatchState state = CargoBoard.State([(2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Infantry, 1, CargoBoard.Coast), (2, UnitType.Naval, 2, CargoBoard.OpenWater), (2, UnitType.Infantry, 2, CargoBoard.OpenWater)]);
+        UnitId onCoast = CargoBoard.Id(state, 2, UnitType.Infantry, 1);
+        UnitId atSea = CargoBoard.Id(state, 2, UnitType.Infantry, 2);
+        state = state with { Units = [.. state.Units.Select(unit => unit.Id == onCoast ? unit with { Carrier = CargoBoard.Id(state, 2, UnitType.Naval, 1) } : unit.Id == atSea ? unit with { Carrier = CargoBoard.Id(state, 2, UnitType.Naval, 2) } : unit)] };
+        var orders = new OrderSet { Moves = [new UnitMove(onCoast, CargoBoard.Coast), new UnitMove(atSea, CargoBoard.OpenWater)] };
+
+        (MatchState unloaded, OrderSet kept) = AshoreRules.UnloadForMoves(map, state, new SeatId(2), orders);
+
+        Assert.Null(unloaded.Units.First(unit => unit.Id == onCoast).Carrier);
+        Assert.NotNull(unloaded.Units.First(unit => unit.Id == atSea).Carrier);
+        Assert.Empty(kept.Moves);
+    }
+
+    /// <summary>With several moves for one unit, the first legal one counts.</summary>
+    /// <remarks>
+    /// <para>Purpose: The plan check keeps the first legal move of a unit and drops the repeats, so the unloading must follow the same order.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A refused move before a legal one still unloads the unit, and the plan check keeps the legal one.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void TheFirstLegalMoveOfAUnitCounts()
+    {
+        GameMap map = CargoBoard.Map();
+        MatchState state = CargoBoard.State([(2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Infantry, 1, CargoBoard.Coast)]);
+        UnitId infantry = CargoBoard.Id(state, 2, UnitType.Infantry, 1);
+        state = state with { Units = [.. state.Units.Select(unit => unit.Id == infantry ? unit with { Carrier = CargoBoard.Id(state, 2, UnitType.Naval, 1) } : unit)] };
+        var orders = new OrderSet { Moves = [new UnitMove(infantry, CargoBoard.OpenWater), new UnitMove(infantry, CargoBoard.Inland)] };
+
+        (MatchState unloaded, OrderSet kept) = AshoreRules.UnloadForMoves(map, state, new SeatId(2), orders);
+
+        Assert.Null(unloaded.Units.First(unit => unit.Id == infantry).Carrier);
+        Assert.Equal([new UnitMove(infantry, CargoBoard.Inland)], OrderRules.KeepLegal(map, unloaded, new SeatId(2), kept).Orders.Moves);
+    }
 }

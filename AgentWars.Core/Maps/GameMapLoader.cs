@@ -232,7 +232,6 @@ public static class GameMapLoader
             Weather = WeatherYears.Build(sources.Weather, label, profile.Resolutions.Strategic),
             Places = sources.StrategicNaming is { } placeNames ? HexPlaces.Build(placeNames) : FrozenDictionary<HexCell, HexPlace>.Empty,
             MajorityAreas = MajorityAreas.Build(profile, countries, areas),
-            MajorityCountries = MajorityAreas.BuildCountries(profile, countries),
             FeatureCells = FeatureCellIndex.Build(tactical, profile.Resolutions),
             RoadSides = sources.RoadRail.Road,
             RailSides = sources.RoadRail.Rail,

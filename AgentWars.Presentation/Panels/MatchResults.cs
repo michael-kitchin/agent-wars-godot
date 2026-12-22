@@ -33,8 +33,9 @@ public static class MatchResults
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
-        string date = GameDateLabel.ForTurn(map.Profile.Id, view.TurnNumber, view.Settings.Bonuses.StartMonth).Trim();
-        string dateLine = date.Length > 0 ? string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {date}") : string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber}");
+        int turn = LastTurnPlayed.Of(view);
+        string date = GameDateLabel.ForTurn(map.Profile.Id, turn, view.Settings.Bonuses.StartMonth).Trim();
+        string dateLine = date.Length > 0 ? string.Create(CultureInfo.InvariantCulture, $"Turn {turn} · {date}") : string.Create(CultureInfo.InvariantCulture, $"Turn {turn}");
         double total = commanders.IsDefault || view.Result is null ? 0 : commanders.Where(commander => double.IsFinite(commander.CostUsd)).Sum(commander => commander.CostUsd);
         return new MatchResultText(EndDialogs.MatchOver(map, view, viewer).Heading, dateLine, LineOf(map, view))
         {
@@ -67,7 +68,7 @@ public static class MatchResults
 
         if (result.Reason == GameEndReason.EndedByHuman)
         {
-            return [new(string.Create(CultureInfo.InvariantCulture, $"You ended the match on turn {view.TurnNumber}."))];
+            return [new(string.Create(CultureInfo.InvariantCulture, $"You ended the match on turn {LastTurnPlayed.Of(view)}."))];
         }
 
         if (first.Length != 1)
@@ -79,7 +80,7 @@ public static class MatchResults
         return result.Reason switch
         {
             GameEndReason.MutualElimination => [winner, new(" holds the most city hexes.")],
-            GameEndReason.TurnLimit => [winner, new(string.Create(CultureInfo.InvariantCulture, $" holds the most city hexes at the end of turn {view.TurnNumber}."))],
+            GameEndReason.TurnLimit => [winner, new(string.Create(CultureInfo.InvariantCulture, $" holds the most city hexes at the end of turn {LastTurnPlayed.Of(view)}."))],
             _ => LastStanding(map, view, first[0], winner),
         };
     }

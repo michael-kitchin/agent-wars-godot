@@ -67,7 +67,7 @@ Each client has its own log, made from its own seat's view. The filter lists eve
 - **One toast for a turn and a knockout.** The reference shows the knockout notice as a second toast that replaces the summary. Here both are on one toast, so the summary is not hidden at once. The entries are separate, as in the reference.
 - **Neutral hexes.** Strikes on hexes that nobody holds are one sentence, and strikes on hexes that Neutral holds are another, where the reference joins them.
 - **The gold dot** sits at the end of the head, where the reference puts it at the entry's top right.
-- **A flag only for units the viewer saw.** A unit that was never in a view has no flag.
+- **A flag for units the viewer saw or the host named.** A lost unit has its flag from a view the client showed, or from the birth record that the host sends beside the view for each casualty of the last turn, which also covers units the client never saw, such as the casualties of the turn before a load, which the host reads back from the match file, and those of every side when an observer watches all sides. A unit that neither names has no flag.
 - **A group's picture** is the coin picture of its type, the same as on the map.
 
 ## Open Questions
@@ -76,4 +76,4 @@ None.
 
 ## Code Entry Points
 
-`ReportLog`, `ReportText`, `LossLines`, `StrikeLines`, `HexChangeLines`, `UpdateLines`, `TurnSummary`, `TurnLossSections` and `KnockoutNotices` in `AgentWars.Presentation/Reports`. `ReportsTab`, `ReportBody` and `MapToast` in `AgentWars.Godot/Chrome`, and `MatchReports` in `AgentWars.Godot/Play`.
+`ReportLog`, `ReportText`, `LossLines`, `StrikeLines`, `HexChangeLines`, `UpdateLines`, `TurnSummary`, `TurnLossSections` and `KnockoutNotices` in `AgentWars.Presentation/Reports`. `ReportsTab`, `ReportBody` and `MapToast` in `AgentWars.Godot/Chrome`, and `UnitOriginLedger` in `AgentWars.Presentation/Reports`, and `MatchReports` in `AgentWars.Godot/Play`.

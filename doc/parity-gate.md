@@ -46,11 +46,11 @@ The reviews found five faults in what the criteria cover. Each is fixed, and eac
 | When the stored copy could not take a player's exit from that battle, the file held the talks without the plans. No real match is known to have reached this | 4 | `OpeningTalkSaveTests` |
 | A `turn_plans` or `consult_basis` value with a missing or repeated part failed later in the load. The file is now refused as damaged | 4 | `TurnPlansConfigTests`, `ConsultBasisConfigTests` |
 
-The matrices, the whole recordings and the full suites ran again after these fixes. The run with a real model was not repeated, so it used the code from before them.
+The matrices, the whole recordings and the full suites ran again after these fixes. The run with a real model was not repeated then, so it used the code from before them. Three of its matches were played again later on the corrected rules (**Run Again on the Corrected Rules**).
 
 ### After the Network Work Merges
 
-The network work merged second, on December 21, 2026, and ran the checks again. What to Run Again, at the end, lists them with their results.
+The network work merged second, on December 21, 2026, and ran the checks again. The bug fixes merged after it. What to Run Again, at the end, lists the checks with their results.
 
 ## Criteria
 
@@ -87,7 +87,7 @@ Every comparison function has a test that changes one value and shows that the d
 
 #### Latest Result of Criterion 1
 
-- **Whole recordings.** `WholeRecordingTests` read every turn of both private recordings (fog off and fog on) on December 19, 2026, on the code after the reviews: 2 passed, 0 failed, 11 seconds.
+- **Whole recordings.** `WholeRecordingTests` read every turn of both private recordings (fog off and fog on) on December 19, 2026, on the code after the reviews: 2 passed, 0 failed, 11 seconds. They passed again on December 21, 2026, on the code with the network play work and the bug fixes: 2 passed, 10 seconds.
 - **The golden suites** over `reference/` passed in the full run of the solution on the same code, as part of `AgentWars.Core.Tests`.
 
 ### 2. H3 Against h3-js
@@ -217,6 +217,21 @@ So nothing is added or repeated. What remains of the gap comes from the maps and
 A real model can lead every side of a short match on these maps. The host and the consultation loop handle its replies without a fault, and a model can lead the parties of a tactical battle.
 
 It doesn't prove that a match with a model ends in a victory, or that the model plays well.
+
+##### Run Again on the Corrected Rules
+
+The corrected rules change what an AI commander is told: it plans with only the enemy units in sight, and its drops, ferries and battle boardings changed. So the first three matches were played again on December 21, 2026 at commit `065691a`, with the same model, provider sort, seed and options, from a copy of the program in a scratch folder. The public model list gave the same list price before the run.
+
+| # | Map | Sides | Turns | Options | Calls | Tokens in | Tokens out | Cost (USD) | Wall time (s) | Outcomes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | maghreb | 2 | 4 | every-turn | 16 | 167,984 | 7,027 | 0.0451 | 30 | 8 of 8 orders and 8 of 8 talks finished |
+| 2 | western_europe | 3 | 6 | every-turn, AI-only battles balanced, beat limit 20 | 100 | 829,892 | 33,851 | 0.2217 | 98 | 50 of 50 orders and 50 of 50 talks finished (18 strategic and 32 in battles) |
+| 3 | global | 6 | 6 | events (default) | 72 | 928,742 | 36,384 | 0.2570 | 54 | 36 of 36 orders and 36 of 36 talks finished |
+| | Total | | | | 188 | 1,926,618 | 77,262 | 0.5238 | | |
+
+The wall time runs from the match file's creation to the console's last line. The key's own usage rose by the same $0.5238.
+
+Each run exited with 0 and played all its turns, and every consultation finished in one round with no tool call. Match 2 played two battles, of 9 beats, which ended by elimination, and 8 beats, which ended quiet, and its two led parties were consulted 16 times each, with a talk each time. The console logs hold no key, prompt or reply (their longest line is 206 characters), and no OpenRouter key prefix is in any match file, in its bytes or in its decompressed records. The files hold 16, 100 and 72 `consultation_exchange` records.
 
 ### 4. Save, Load and Finish
 
@@ -364,6 +379,36 @@ One test puts a mark into an unpaired view of each kind and expects it to be fou
 
 `HiddenStatePlayTests`, `HiddenStateDifferenceTests`, `HiddenStateBattleDifferenceTests` and `HiddenStateRecordTests` passed on December 19, 2026. The last three, with the check of unpaired views, are 13 tests and took 5 seconds. 18 runs of the classes side by side on one machine passed too. All four passed again in the full run after the reviews.
 
+## Corrected Rules
+
+Milestone G8.2 fixed the 16 bugs that the port had copied from the reference ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port). A corrected rule no longer gives the reference's results, so each parity test that meets one compares in one of two ways, and neither lowers the number of cases compared:
+
+- **By input.** The test gives the port the reference's old input, such as the Electron origin table or the raw number of the old anti-air shot, and the result is compared in full.
+- **By a list.** The test lists each difference in advance, from the plan, before it runs the comparison, and checks the list both ways, as a multiset: a listed case that stops differing fails, and so does a case that differs and is not listed (`NamedDifferences`). A case is never added to a list because it fails.
+
+| Entry | How it is compared | Test | Count |
+|---|---|---|---|
+| 1 Origin bonus on a regional map | By input | The parity tests with `ElectronOriginMaps` | The 13 cases that failed without it are equal with it |
+| 2 Acclimation tags of a destroyed defender's shot | By a list | `ReplayedTurnTests`, `RecordedTurnTests` | 5 anti-air dice, one of which now hits |
+| 3 Anti-air fire at an air drop | By input | The exported and recorded turns with `CertainDropFire` | 74 certain hits |
+| 4 A refused move leaves a unit aboard | By a list | `ExportedSealiftTurnTests`, the exported consultations | 106 units kept aboard, 2 cargo rows |
+| 5 A Neutral ship's landing distance | By a list | The sealift turns | 3 differences, on turn 9 and two ships |
+| 6 The Fortifications rule in a fogged prompt | By a list | `CorrectedPrompt` in the exported strategic prompts | 4 prompts lose the section |
+| 7 Operations planned with the units in sight | By a list | `CorrectedPrompt`, `OptionRowDifferences`, `StoredOperationDifferences` | 44 consultations differ in their option rows, and the stored operations that differ are listed |
+| 8 Empty ranged stages of the playback | By a list | `ReplayFramesTests.StagesAgreeWithElectron` | 6 turns, 3 in each recording, 1.5 seconds shorter |
+| 9 Seaports with no sea access in the tooltip | By unit test | `HexTooltipTests` | No reference result reads it |
+| 10 The turn named in a finished match | By unit test | `LastTurnPlayedTests`, `MatchResultsTests` | The host's number is unchanged. The result and the top bar name the turn before it |
+| 11 A refused battle beat | By a list | `ExportedBeatTests`, `RefusedBeatChangesNothingTests` | 4 of the 13 refusals in `reference/battle-rules/` are played |
+| 12 A ship unloading in a battle | By a list | `ExportedSlotEditTests` | 7 edits, 4 unload at a port and 3 name slot 0 |
+| 13 An AI party's air drops in a battle | By input | `ExportedBeatOrders.AsElectronUsed` in the exported beat tests | 1 draft with a drop |
+| 14 An AI air unit ordered to ferry | By input | The same | 3 ferries in 2 drafts |
+| 15 The route tool and an airport out of sight | By unit test | `RouteToolAirportTests` | Every exported tool answer stayed equal |
+| 16 Seaports in the planning of a landing | By a list | `KnownTransportStateTests` and the exported consultations | 26 hexes of the exports differ in their known seaports, and no exported turn changes |
+
+The prompts, the Operation Options table and the posture lines changed with entries 6, 7 and 16, so the exported prompts are compared through `CorrectedPrompt`, which translates Electron's text with fixed phrases and leaves everything else in full.
+
+A match saved before the fixes loads and plays on from the state it holds, also in the middle of a battle, and nothing is repaired (`EarlierMatchLoadTests`). A file that the earlier build wrote (commit `d08ecc0`, seed 27, seven turns, `western_europe`, AI-only battles balanced with a limit of 20) was loaded by hand with the new build: it stopped on turn 8 inside battle `tb-831f92fffffffff-8-1`, the battle ended after 3 beats, and the match went on to turn 10.
+
 ## Known Mismatches
 
 | What differs | Where | Cause in the reference | Test that skips it | Why it stays |
@@ -428,13 +473,14 @@ See **Limits of the Whole-Turn Comparison** in [architecture-v1.md](architecture
 
 ## What to Run Again
 
-The network play work merged this branch second, and ran these again on December 21, 2026, on Windows, after the merge and its fixes:
+The network play work merged second, and ran these again on December 21, 2026, on Windows, after the merge and its fixes. The bug fixes merged after it and add the last row. The final review of the bug fixes ran every row again on the merged code on December 21, 2026, on Windows, and the last sentence of each result gives that run:
 
 | Run again | Why | Result |
 |---|---|---|
-| The `HiddenState` tests, `HostSessionSocketTests` and the `TwoProcess` tests | The listener, the connections and the sign-in are new | Passed. The `HiddenState` tests run on the network play transport too. In the run of every Host test outside `TwoProcess`, 1,372 passed, 1 skipped and 1 failed: `DedicatedHostTests.AStopLeavesAFileThatAnotherRunLoadsAndPlaysOn` lost its connection once while the core tests ran beside it, and passed three runs out of three alone. The `TwoProcess` tests: 15 passed, and 1 skipped, which sends a stop signal only on Linux |
-| The `Resumed` tests and the other tests in `Saving` | The match file format goes from 8 to 9 | Passed, in the same run |
-| `python -m tools.play_matrix humans` and `ai` | Code that reads a seat's kind has changed | Humans: 10 of 10 passed. AI: 50 of 50 passed, with 80 battles |
-| The `BattleMatch` tests, `ExportedAiTurnTests` and `ConsultationReplayTests` | The same, in the rules and prompts | Passed, 240 of 240 together with the core's load and storage tests |
+| The `HiddenState` tests, `HostSessionSocketTests` and the `TwoProcess` tests | The listener, the connections and the sign-in are new | Passed. The `HiddenState` tests run on the network play transport too. In the run of every Host test outside `TwoProcess`, 1,372 passed, 1 skipped and 1 failed: `DedicatedHostTests.AStopLeavesAFileThatAnotherRunLoadsAndPlaysOn` lost its connection once while the core tests ran beside it, and passed three runs out of three alone. The `TwoProcess` tests: 15 passed, and 1 skipped, which sends a stop signal only on Linux. After the bug fixes: the whole Host suite, the `TwoProcess` tests included, passed three runs out of three limited to two cores, 1,403 passed and 2 skipped each time. In the full run of the solution one over-socket `HiddenState` case lost its last view once: a heartbeat's ping during the flush at the end of the match cut the writer off. The review fixed that in `ClientConnection.Send`, and a lobby's close that wrote no goodbye to a connection whose attach the loop never read, which had failed `HostedGameTests.ACloseSaysGoodbyeInEveryState` on both check machines |
+| The `Resumed` tests and the other tests in `Saving` | The match file format goes from 8 to 9 | Passed, in the same run. After the bug fixes: passed in the same runs |
+| `python -m tools.play_matrix humans` and `ai` | Code that reads a seat's kind has changed | Humans: 10 of 10 passed. AI: 50 of 50 passed, with 80 battles. After the bug fixes: humans 10 of 10, AI 50 of 50 with 73 battles. The corrected rules change where AI sides send lifts, raids, drops and ferries, so the battles differ |
+| The `BattleMatch` tests, `ExportedAiTurnTests` and `ConsultationReplayTests` | The same, in the rules and prompts | Passed, 240 of 240 together with the core's load and storage tests. After the bug fixes: passed in the full run of the solution |
+| The tests of the corrected rules in Corrected Rules, and the exported prompts | The bug fixes merged after the network play work. Three rule texts (Fortifications, the Operation Options table and the lines of the postures) and the seaport lines of the Naval Transport Status changed | Passed in the full run of the solution on the merged code: 2,861 core tests passed and 3 skipped (the sample files and the two whole recordings, which ran apart), 1,788 presentation tests and 58 guardrail tests. `WholeRecordingTests` read both private recordings: 2 passed |
 
-The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop. The merge adds the stand-in commander and the pause to the consultation loop, and a stand-in's battle prompt leaves out the exit flag, so the run is due. It costs money and needs the owner's key, so it waits for the owner. The final review of the network play work ran the full test suites of the solution on December 21, 2026, on Windows. Under the load of the whole run, some socket and lobby tests failed now and then: each waited on a result that another thread could deliver late, or on a ten-second handshake that a starved test process could not finish, and the tests now wait for the event itself. `DedicatedHostTests.AStopLeavesAFileThatAnotherRunLoadsAndPlaysOn` was one of them: a saved match on a dedicated host may start with an empty human seat, so the test's start could come before the second player's seat. The last full run passed: 1,388 Host tests with 2 skipped, 2,801 core tests with 3 skipped, 1,775 presentation tests and 58 guardrail tests. The whole recordings need copies of the owner's recordings, which this run did not have, so they wait for the owner, as the run with a real model does.
+The gate was declared before that merge, by the user's decision. The run with a real model isn't repeated unless the merge changes a prompt or the consultation loop. The merge adds the stand-in commander and the pause to the consultation loop, and a stand-in's battle prompt leaves out the exit flag, so the run is due. It costs money and needs the owner's key, so it waits for the owner. The corrected rules changed prompt texts too, so at the user's request the first three matches of that run were played again on them on December 21, 2026, before the network play work was merged in (**Run Again on the Corrected Rules**). That run doesn't cover the stand-in commander or the pause. The final review of the network play work ran the full test suites of the solution on December 21, 2026, on Windows. Under the load of the whole run, some socket and lobby tests failed now and then: each waited on a result that another thread could deliver late, or on a ten-second handshake that a starved test process could not finish, and the tests now wait for the event itself. `DedicatedHostTests.AStopLeavesAFileThatAnotherRunLoadsAndPlaysOn` was one of them: a saved match on a dedicated host may start with an empty human seat, so the test's start could come before the second player's seat. The last full run passed: 1,388 Host tests with 2 skipped, 2,801 core tests with 3 skipped, 1,775 presentation tests and 58 guardrail tests. The whole recordings need copies of the owner's recordings, which this run did not have. The final review of the bug fixes had copies, and both passed. The run with a real model still waits for the owner.

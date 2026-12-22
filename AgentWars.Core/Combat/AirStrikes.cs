@@ -98,18 +98,16 @@ internal static class AirStrikes
         List<MatchUnit> enemies = [.. state.Units.Where(unit => unit.Cell == target && unit.Owner != striker.Owner)];
         List<MatchUnit> defenders = [.. enemies.Where(unit => !IsLand(unit.Type) || !Cargo.SitsOut(ledger.Map, state, unit))];
         List<MatchUnit> victims = [.. enemies.Where(unit => !Cargo.RidesInAir(state, unit))];
-        UnitId? killed = null;
         if (hit && victims.Count > 0)
         {
             MatchUnit victim = victims.OrderBy(unit => unit, Comparer<MatchUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type))).First();
             if (!FortificationCombat.AbsorbHit(ledger, target, victim.Owner))
             {
                 CombatLosses.RemoveKeepingCargo(ledger, victim, target, LossCause.AirStrike, striker.Owner);
-                killed = victim.Id;
             }
         }
 
-        if (AntiAirFire.Roll(ledger, target, defenders, killed) is { } shooter)
+        if (AntiAirFire.Roll(ledger, target, defenders) is { } shooter)
         {
             CombatLosses.RemoveKeepingCargo(ledger, striker, target, LossCause.AntiAir, shooter.Owner);
         }

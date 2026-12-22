@@ -125,7 +125,7 @@ public sealed class ReplayFramesTests
     /// <remarks>
     /// <para>Purpose: A replay filmed beside Electron must run at its pace. The expected starts come from the extract's hex lists, as <c>resolutionPlaybackPlan.ts</c> and <c>getResolutionPlaybackPhase</c> do.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The same start of every stage on every turn, except the listed differences.</para>
+    /// <para>Expected outcome: The same start of every stage on every turn, with the two ranged stages worked out by the corrected rule. The turns where the reference would have played an empty ranged casualty stage for another fight are listed: turns 3, 4 and 6 of fog-off and 3, 4 and 5 of fog-on, and the combat stage never differs because a turn with melee always has ranged fire too.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="name">The match name.</param>
@@ -138,12 +138,15 @@ public sealed class ReplayFramesTests
         using var folder = new TemporaryFolder();
         MatchRecording recording = MatchRecording.Open(ReplayExtract.Write(name, folder.Path), CancellationToken.None);
         List<string> differences = [];
+        List<string> extra = [];
         double compared = 0;
         for (int step = 1; step < recording.Turns.Length; step++)
         {
             RecordingTurn turn = recording.ReadTurn(step, Global.Value);
             JsonElement result = lines.Last(line => line.Text(0) == "resolution" && line.Number(1) == turn.TurnNumber - 1).Answer;
             double[] electron = ElectronStages.Of(result).Starts;
+            (bool extraCombat, bool extraCasualty) = ElectronStages.ExtraStages(result);
+            extra.AddRange(new[] { (extraCombat, "combat"), (extraCasualty, "casualty") }.Where(stage => stage.Item1).Select(stage => $"turn {turn.TurnNumber} {stage.Item2}"));
             var phase = new PlaybackPhase(turn.Playback!, new PlaybackExtras(turn.Sights, turn.LostHexes));
             double[] port =
             [
@@ -161,6 +164,7 @@ public sealed class ReplayFramesTests
         }
 
         Assert.Empty(differences);
+        Assert.Equal(name == "fog-off" ? ["turn 3 casualty", "turn 4 casualty", "turn 6 casualty"] : ["turn 3 casualty", "turn 4 casualty", "turn 5 casualty"], extra);
         Assert.True(compared > 5_000, "The comparison must have looked at real stages.");
     }
 
