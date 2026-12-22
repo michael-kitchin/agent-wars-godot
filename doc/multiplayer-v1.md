@@ -302,7 +302,7 @@ Every active human seat must be taken before a player's hosted match starts. Unt
 - **The end.** A match that ends by its own rules keeps the connections. Until the next lobby opens, the host refuses every request and every new sign-in with "The match is over."
 - **New match.** The host player presses it, and the same people gather in a new lobby with the same map, seats, homes, commanders and options, and a new seed. The seats have the numbers of the lobby before the match, closed seats included. After a saved match, the saved commanders stay unless the host player chooses others.
 - **Guests who were away.** Tokens outlive the match, so a guest who left can rejoin the next lobby. Until then the seat shows as away, and the host releases it, removes the player or hands it to the AI. A guest who comes back after the next match has started goes straight into it.
-- **A cancelled or failed match** closes its clients with a goodbye: the host left, or a dedicated host stopped.
+- **A cancelled or failed match** closes its clients with a goodbye: the host left, or a dedicated host stopped. A connection that signed in as the game closed, and that no stage had taken yet, is sent the same goodbye before it is closed.
 
 A dedicated host offers no New match and exits instead.
 

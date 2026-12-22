@@ -202,7 +202,12 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         }
         finally
         {
-            if (!attached)
+            if (!attached && !local && Volatile.Read(ref _closed) == 1)
+            {
+                // The game ended before a stage took this connection, so it still reads why.
+                await LateGoodbye.SayAsync(transport, StopReason).ConfigureAwait(false);
+            }
+            else if (!attached)
             {
                 await transport.DisposeAsync().ConfigureAwait(false);
             }
@@ -422,7 +427,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
                 _room = null;
             }
 
-            _route.Route(new ClosedSink());
+            _route.Route(new ClosedSink(reason));
             _door.Dispose();
             _gate.Refusals.Flush();
         }
@@ -560,7 +565,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         {
             // A cancelled or failed match closed its clients, so nothing waits and nothing may attach.
             _gate.RefusesAll = RefusalReason.MatchOver;
-            _route.Route(new ClosedSink());
+            _route.Route(new ClosedSink(StopReason));
         }
     }
 }
