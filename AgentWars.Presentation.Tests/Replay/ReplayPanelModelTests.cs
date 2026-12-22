@@ -109,4 +109,19 @@ public sealed class ReplayPanelModelTests
         Assert.False(ReplayPanelModel.ShowsResult(4, turns, hasResult: false));
         Assert.False(ReplayPanelModel.ShowsResult(4, [], hasResult: true));
     }
+
+    /// <summary>Inside a battle the label, the field and the slider say Beat, and the buttons keep their names.</summary>
+    [Fact]
+    public void BeatsChangeTheLabelAndTheFieldNameOnly()
+    {
+        ReplayPanelModel beats = ReplayPanelModel.Of(new ReplayPosition(5, 1, false, false), [1, 2, 3, 4, 5], false, noun: ReplayNoun.Beat);
+        ReplayPanelModel turns = ReplayPanelModel.Of(new ReplayPosition(5, 1, false, false), [1, 2, 3, 4, 5], false);
+
+        Assert.Equal("Replay · Beat 2 of 5", beats.Label);
+        Assert.Equal("Beat", beats.FieldName);
+        Assert.Equal("Turn", turns.FieldName);
+        Assert.Equal(turns.PlayName, beats.PlayName);
+        Assert.Equal(turns.ExpandName, beats.ExpandName);
+        Assert.Equal(ReplayPanelModel.StepBackName, "Step back one turn");
+    }
 }

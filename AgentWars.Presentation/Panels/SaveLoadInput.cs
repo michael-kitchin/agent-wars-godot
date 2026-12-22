@@ -15,4 +15,17 @@ namespace AgentWars.Presentation.Panels;
 /// <param name="NewGameScreenOver">Whether the new-game screen is open over the match.</param>
 /// <param name="Kind">Whether the match is solo, or this player is the guest or the host of a match between computers.</param>
 /// <param name="ReplayOn">Whether the replay is on.</param>
-public sealed record SaveLoadInput(bool MatchLoaded, bool MatchOver, bool Resolving, bool NewGameScreenOver, LeaveKind Kind, bool ReplayOn);
+public sealed record SaveLoadInput(bool MatchLoaded, bool MatchOver, bool Resolving, bool NewGameScreenOver, LeaveKind Kind, bool ReplayOn)
+{
+    /// <summary>Gets whether this computer hosts the network game of the match, also while no guest is connected.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="Kind"/> reads Solo for a hosted match until another human seat is held, so the host's own rules need this fact.</para>
+    /// <para>When to use: Set by the client from its session.</para>
+    /// <para>Expected outcome: False for solo play and for a guest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Hosted { get; init; }
+
+    /// <summary>Gets whether this computer hosts the match, by the flag or by holding guests.</summary>
+    public bool IsHost => Hosted || Kind == LeaveKind.HostWithGuests;
+}

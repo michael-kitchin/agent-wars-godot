@@ -73,7 +73,7 @@ internal sealed class FinishedMatchServing
                     }
 
                     break;
-                case RequestReceived { Request: ReplayTurnsRequest or ReplayStepRequest } replay:
+                case RequestReceived { Request: ReplayTurnsRequest or ReplayStepRequest or ReplayBeatsRequest or ReplayBeatRequest } replay:
                     ReplayRequests.Refuse(replay.Client, replay.Request, "The match is over.");
                     replay.Client.Handled(replay);
                     break;

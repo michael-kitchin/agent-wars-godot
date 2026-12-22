@@ -182,10 +182,16 @@ internal abstract class SeatRequestSession : IMatchSession
     public void ExitBattle() => Line(client => client.ExitBattleAsync());
 
     /// <inheritdoc />
-    public void ReplayTurns(int request) => Send(client => client.ReplayTurnsAsync(request));
+    public void ReplayTurns(int request) => Send(client => client.Replay.TurnsAsync(request));
 
     /// <inheritdoc />
-    public void ReplayStep(int request, int turn) => Send(client => client.ReplayStepAsync(request, turn));
+    public void ReplayStep(int request, int turn) => Send(client => client.Replay.StepAsync(request, turn));
+
+    /// <inheritdoc />
+    public void ReplayBeats(int request, string battle) => Send(client => client.Replay.BeatsAsync(request, battle));
+
+    /// <inheritdoc />
+    public void ReplayBeat(int request, string battle, int beat) => Send(client => client.Replay.BeatAsync(request, battle, beat));
 
     /// <summary>Stops the session and frees what it holds, without blocking the caller.</summary>
     /// <remarks>

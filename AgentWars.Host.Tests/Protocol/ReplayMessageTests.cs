@@ -55,6 +55,24 @@ public sealed class ReplayMessageTests(MapFixture maps) : IClassFixture<MapFixtu
         Assert.True(failed.Failed);
     }
 
+    /// <summary>The two beat requests and the two beat answers round trip.</summary>
+    [Fact]
+    public void TheBeatReplayMessagesRoundTrip()
+    {
+        var beatsRequest = Assert.IsType<ReplayBeatsRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ReplayBeatsRequest(3, "tb-a-1-1"))));
+        var beatRequest = Assert.IsType<ReplayBeatRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ReplayBeatRequest(4, "tb-a-1-1", 7))));
+        var beats = Assert.IsType<ReplayBeatsUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayBeatsUpdate(5, "tb-a-1-1", [1, 3]) { Refusal = "No." })));
+        var beat = Assert.IsType<ReplayBeatUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayBeatUpdate(6, 2, null) { Failed = true })));
+
+        Assert.Equal((3, "tb-a-1-1"), (beatsRequest.Request, beatsRequest.Battle));
+        Assert.Equal((4, "tb-a-1-1", 7), (beatRequest.Request, beatRequest.Battle, beatRequest.Beat));
+        Assert.Equal([1, 3], beats.Beats);
+        Assert.Equal("No.", beats.Refusal);
+        Assert.True(beat.Failed);
+        Assert.Equal(2, beat.Beat);
+        Assert.Null(beat.View);
+    }
+
     /// <summary>A step of the global map with six sides is under the socket's line limit.</summary>
     /// <remarks>
     /// <para>Purpose: A step holds two views, and a line that is too long would end the connection.</para>

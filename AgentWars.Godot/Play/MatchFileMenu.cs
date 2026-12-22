@@ -28,7 +28,11 @@ internal sealed record MatchFileLinks(Action Load, string? LoadedName);
 /// <param name="InBattle">Whether a tactical battle is open.</param>
 /// <param name="Toggle">Turns replay on, or off when it is on.</param>
 /// <param name="Leave">Leaves replay, and does nothing when it is off.</param>
-internal sealed record ReplayLinks(Func<bool> On, Func<bool> InBattle, Action Toggle, Action Leave);
+internal sealed record ReplayLinks(Func<bool> On, Func<bool> InBattle, Action Toggle, Action Leave)
+{
+    /// <summary>Gets what the battle screen says about the replay of its beats: whether the scene is on screen, and whether it is busy, or null while no battle host exists.</summary>
+    public Func<(bool Shows, bool Busy)>? Battle { get; init; }
+}
 
 /// <summary>What the file entries of the game menu read from the played match.</summary>
 /// <remarks>
@@ -50,6 +54,9 @@ internal sealed record MatchFileSources(Func<bool> Busy, Func<ReadyState?> Ready
 
     /// <summary>Gets the replay's signals, or null when the match has no replay.</summary>
     public ReplayLinks? Replay { get; init; }
+
+    /// <summary>Gets whether this computer hosts the network game of the match, or null for solo play.</summary>
+    public Func<bool>? Hosted { get; init; }
 }
 
 /// <summary>Decides and runs the game menu's file entries for a played match.</summary>
@@ -114,7 +121,7 @@ internal sealed class MatchFileMenu
     /// <para>Expected outcome: A record for <see cref="SaveLoadAvailability"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public SaveLoadInput SaveLoad() => new(true, _sources.MatchOver(), Resolving(), _sources.NewGameOpen(), _sources.Kind(), _sources.Replay?.On() == true);
+    public SaveLoadInput SaveLoad() => new(true, _sources.MatchOver(), Resolving(), _sources.NewGameOpen(), _sources.Kind(), _sources.Replay?.On() == true) { Hosted = _sources.Hosted?.Invoke() == true };
 
     /// <summary>Gives the input of the Playback rules.</summary>
     /// <remarks>
@@ -123,7 +130,7 @@ internal sealed class MatchFileMenu
     /// <para>Expected outcome: A record for <see cref="ReplayAvailability"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ReplayInput ReplayFacts() => new(_sources.Replay?.InBattle() == true, Resolving(), _sources.MatchOver() && _session.Files is null, _sources.Replay?.On() == true);
+    public ReplayInput ReplayFacts() => new(_sources.Replay?.InBattle() == true, Resolving(), _sources.MatchOver() && _session.Files is null, _sources.Replay?.On() == true) { ShowsBattle = _sources.Replay?.Battle?.Invoke().Shows == true, BeatBusy = _sources.Replay?.Battle?.Invoke().Busy == true };
 
     /// <summary>Leaves replay before a menu entry that changes or saves the match.</summary>
     /// <remarks>

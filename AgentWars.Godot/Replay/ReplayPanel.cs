@@ -162,6 +162,9 @@ internal sealed partial class ReplayPanel : Container
         _seek.TurnEntered += step => TurnEntered?.Invoke(step);
     }
 
+    /// <summary>Gets or sets what the steps are, so the label, the field and the slider say Turn or Beat.</summary>
+    public ReplayNoun Noun { get; set; } = ReplayNoun.Turn;
+
     /// <summary>The column that holds the rows of the panel, with the bar as its last row.</summary>
     public VBoxContainer Content { get; }
 
@@ -246,7 +249,7 @@ internal sealed partial class ReplayPanel : Container
         _position = position;
         _thumb = thumb;
         _turns = turns;
-        ReplayPanelModel model = ReplayPanelModel.Of(position, turns, _expanded, thumb);
+        ReplayPanelModel model = ReplayPanelModel.Of(position, turns, _expanded, thumb, Noun);
         Control? focused = GetViewport()?.GuiGetFocusOwner();
         _label.Text = model.Label;
         _rewind.Disabled = !model.CanStepBack;

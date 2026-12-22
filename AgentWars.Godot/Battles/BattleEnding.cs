@@ -15,7 +15,11 @@ namespace AgentWars.Godot.Battles;
 /// </remarks>
 /// <param name="parts">The host's inputs.</param>
 /// <param name="finish">What the host does when the result has been read.</param>
-internal sealed class BattleEnding(BattleHostParts parts, Action finish)
+/// <param name="human">The part of the battle that belongs to a player who fights it.</param>
+/// <param name="watching">The held battle of other players.</param>
+/// <param name="desk">What this client has said about the beat on screen.</param>
+/// <param name="world">What the newest world view says.</param>
+internal sealed class BattleEnding(BattleHostParts parts, Action finish, HumanBattle human, BattleWatching watching, BeatDesk desk, BattleWorld world)
 {
     /// <summary>The clock of the timed notice.</summary>
     private readonly BattleNoticeClock _clock = new();
@@ -60,6 +64,41 @@ internal sealed class BattleEnding(BattleHostParts parts, Action finish)
 
         Showing = true;
         return true;
+    }
+
+    /// <summary>Shows how the battle ended, or closes it at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Files what the battle destroyed and chooses the ending of a watcher, of a party and of an observer.</para>
+    /// <para>When to use: When the ending notice has arrived and the last beat has played.</para>
+    /// <para>Expected outcome: A result shows, or the finish callback runs at once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="notice">The ending notice.</param>
+    /// <param name="last">The battle's last view, or null when none was shown.</param>
+    public void Conclude(BattleNotice notice, BattleView? last)
+    {
+        if (watching.Wanted)
+        {
+            parts.Reports()?.AddDestroyed(notice.Destroyed);
+            finish();
+            return;
+        }
+
+        if (last is not null && human.IsParty(last))
+        {
+            if (!human.Conclude(notice, last, desk.ExitSent, this))
+            {
+                finish();
+            }
+
+            return;
+        }
+
+        parts.Reports()?.AddDestroyed(notice.Destroyed);
+        if (last is null || !Begin(notice, last, world.View, desk.ExitSent))
+        {
+            finish();
+        }
     }
 
     /// <summary>Closes a timed notice when its time is up.</summary>

@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. This document describes how a match with several humans works in the Godot port. Everything here is built, except what Not Built Yet lists. "Decided" marks a choice of the user's, with its date, and those choices bind the code.*
+*Version 1.0, December 2026. This document describes how a match with several humans works in the Godot port. Everything here is built. "Decided" marks a choice of the user's, with its date, and those choices bind the code.*
 
 A match holds two to six seats, each led by a person or by an AI commander. People play from one computer or from several, over an encrypted connection, and one host owns the match. This document says what each person sees and may do, how joining, dropping out and coming back work, and which rules of the reference change. The projects, classes and messages behind it are in [architecture-v1.md](architecture-v1.md), and the screens are in [ux-specification.md](ux-specification.md).
 
@@ -22,11 +22,6 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 - Asynchronous play by exchanging turn files. The reference style guide lists this as an unbuilt target. It stays a candidate after the first release.
 - Binding alliances, shared vision or shared victory. Every side still plays for itself, as in the reference.
 - Spectators who are not seated. Possible later, since a spectator is a client with an omniscient or chosen-seat view.
-
-### Not Built Yet
-
-- **Replay of a battle's beats.** The replay of the match's turns is built for any number of humans (see Charts, Relationship Graph and Replay), and a guest cannot replay after the end because the file stays on the computer that hosted the match.
-- **Loading from the menus of a match between computers.** Load game… is disabled for the host player and the guests alike, and the lobby opens a saved match for several people. Saving is built: the host player saves from the game menu, and a guest cannot save.
 
 ---
 
@@ -289,7 +284,7 @@ A change that takes a seat away from a player who sits there needs a confirmatio
 
 The map, the options, the homes and the AI commanders are fixed by the file. Anyone may take any active human seat, and a knocked-out seat may be claimed but is not needed. A finished match is refused.
 
-A player opens a saved match with Load saved match in the host's lobby, or with the launch options `host=on load=<file>`. The button's dialog asks who sits where, and may give a human seat to the AI. Opening the file closes the lobby that was open, so people who had joined sign in again. A dedicated host takes `--load`.
+A player opens a saved match with Load saved match in the host's lobby, or with the launch options `host=on load=<file>`. The button's dialog asks who sits where, and may give a human seat to the AI. Opening the file closes the lobby that was open, so people who had joined sign in again. The host player's Load game… in the game menu of a hosted match does the same after a question: the match ends for everyone and the saved match's lobby opens with its door shut. A guest cannot load. A dedicated host takes `--load`.
 
 Every active human seat must be taken before a player's hosted match starts. Until the lobby can hand one over, a seat that stays empty means loading the file again and choosing Play as AI for it.
 
@@ -544,7 +539,7 @@ The reference shows charts and the relationship graph to its human only, and AI 
 
 The host sends two messages, `relations` and `statistics`. The second is filtered for each client's seat (`StatisticsVisibility`), and its whole history is sent again when the match ends.
 
-**Replay** of a match that is still running keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout. The host enforces it: a client asks for a replay turn with `replayStep`, the host projects the recorded frame for that client's seat (`ReplaySteps`), and a step never goes to another client. A client with no seat and no observer view gets a refusal, and each client has one read in flight at a time. An answer that a client would refuse as too large, in bytes or in items, goes as a failed answer instead.
+**Replay** of a match that is still running keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout. The host enforces it: a client asks for a replay turn with `replayStep`, the host projects the recorded frame for that client's seat (`ReplaySteps`), and a step never goes to another client. `replayBeats` and `replayBeat` serve only the open battle, which the asking client must see, cut by the battle's own sight rule, and answer "The battle is over, so the replay was closed." for any other. A client with no seat and no observer view gets a refusal, and each client has one read in flight at a time. An answer that a client would refuse as too large, in bytes or in items, goes as a failed answer instead.
 
 After the match ends, the host serves no more replay requests, and a replay that was on closes, also one that was still opening. So does a replay whose connection closed. The computer that hosted the match, or played it alone, replays every side from the match file that it still holds (`MatchFileAccess`). A guest has no file, so its Playback… is disabled with a sentence that the replay is on the computer that hosted the match (the user's decision of December 21, 2026). [ux/replay-panel.md](ux/replay-panel.md) describes both.
 
@@ -649,7 +644,7 @@ All of these are stored in the match file. The last column says whether the host
 
 Only the host saves. A match hosted from a player's game and a dedicated host both save by themselves, and no client can ask for it. A save holds every seat's units, orders and messages, so it is never sent to a client. Decided December 12, 2026: this holds for the first release, and letting other players ask the host to save waits until playtesters want it.
 
-[save-files.md](save-files.md) describes the file and how it is loaded. A match with several humans is opened in a lobby (see The Lobby of a Saved Match). A solo client plays one human seat of a loaded match, so a file with another active human seat needs that seat given to the AI, or the match opened in the host's lobby.
+[save-files.md](save-files.md) describes the file and how it is loaded. A match with several humans is opened in a lobby (see The Lobby of a Saved Match). A solo client plays one human seat of a loaded match, so a file with another active human seat needs every other active human seat given to the AI, or the match opened in the host's lobby.
 
 A saved match records which seats are human. When it loads, each human seat starts vacant, and any client may claim it, also a different person than before. The match waits until every human seat that is still in the match has been claimed, except those that a dedicated host's players left empty on purpose.
 

@@ -55,7 +55,7 @@ Automated tests cannot make these checks, so a person makes them on the exported
 
 > **Agent Wars (Godot port), preview 0.1.0-preview.1, Windows**
 >
-> This is an early preview of the Godot port of Agent Wars. You can start a match on any of the 24 maps, give every kind of order, watch the AI commanders play and talk, and open recordings of the Electron game. Replaying the beats of a battle is not built yet.
+> This is an early preview of the Godot port of Agent Wars. You can start a match on any of the 24 maps, give every kind of order, watch the AI commanders play and talk, and open recordings of the Electron game.
 >
 > **The download is not signed yet.** Windows shows "Unknown publisher", and SmartScreen may say it protected your PC. Choose More info, then Run anyway.
 >
@@ -65,7 +65,7 @@ Automated tests cannot make these checks, so a person makes them on the exported
 >
 > **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no key or message, and shows your home folder as `~`. The host program's log is the newest `host-*.log` in `%LOCALAPPDATA%\AgentWars\logs`.
 >
-> **A match can't be reopened.** One that you leave, or that is open when the client closes, can't be opened again yet.
+> **Saved matches.** The game saves every match. Continue on the title screen and Load game open one again, and the host of a match between computers opens it in a new lobby, where the other players join again.
 >
 > **Data.** The terrain is derived from data that allows non-commercial use only. See the README.
 >

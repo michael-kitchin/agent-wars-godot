@@ -1,5 +1,9 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Battles.Start;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
+using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
@@ -7,6 +11,7 @@ using AgentWars.Core.Storage.Records;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Replay;
 using AgentWars.Host.Sessions;
+using AgentWars.Host.Tests.Sessions.Battles;
 using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Sessions;
@@ -50,6 +55,186 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
             await _gate.Task.WaitAsync(cancellationToken);
             return await inner.ReadRecordsAsync(read, cancellationToken);
         }
+    }
+
+    /// <summary>Blanks the view of every beat step that the inner store reads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stands for a beat that the asking seat did not see, which the host answers with its own sentence.</para>
+    /// <para>When to use: In place of the session's store.</para>
+    /// <para>Expected outcome: Reads of a <see cref="ReplayBeat"/> come back without a view. Everything else goes through.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private sealed class BlankedBeats(IMatchStore inner) : IMatchStore
+    {
+        /// <inheritdoc />
+        public void Store(MatchState state) => inner.Store(state);
+
+        /// <inheritdoc />
+        public void Append(MatchStep recorded) => inner.Append(recorded);
+
+        /// <inheritdoc />
+        public Task WaitForRoomAsync(CancellationToken cancellationToken) => inner.WaitForRoomAsync(cancellationToken);
+
+        /// <inheritdoc />
+        public async Task<T> ReadRecordsAsync<T>(Func<MatchRecordReader, T> read, CancellationToken cancellationToken)
+        {
+            T result = await inner.ReadRecordsAsync(read, cancellationToken);
+            return result is ReplayBeat beat ? (T)(object)(beat with { View = null }) : result;
+        }
+    }
+
+    /// <summary>Settings that offer every battle with a human.</summary>
+    private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
+
+    /// <summary>Makes a state with an open battle between seats 1 and 2.</summary>
+    private MatchState Fighting(MatchState opening)
+    {
+        AgentWars.Core.Geometry.HexCell hex = BattleScenes.Hex(maps.Map);
+        MatchState contested = BattleScenes.Contested(maps.Map, opening, Every, 1, 2);
+        return BattleSession.Start(maps.Map, contested, hex, new SeededRandomSources()).State ?? throw new InvalidOperationException("The battle did not start.");
+    }
+
+    /// <summary>Plays one beat for a seated client, so that the file holds beats 1 and 2, and gives the battle's id.</summary>
+    private static async Task<string> PlayOneBeatAsync(TestClient client)
+    {
+        BattleUpdate first = await client.WaitForAsync<BattleUpdate>(update => update.View is not null);
+        await client.SendAsync(new BeatReadyRequest(first.View!.Beat, BeatOrders.None));
+        await client.WaitForAsync<BattleUpdate>(update => update.View?.Beat == first.View.Beat + 1);
+        return first.View.Id;
+    }
+
+    /// <summary>Asks for the beats until the file lists the given beat.</summary>
+    private static async Task<ReplayBeatsUpdate> BeatsWithAsync(TestClient client, string battle, int beat, int firstRequest)
+    {
+        for (int request = firstRequest; ; request++)
+        {
+            await client.SendAsync(new ReplayBeatsRequest(request, battle));
+            ReplayBeatsUpdate answer = await client.WaitForAsync<ReplayBeatsUpdate>(update => update.Request == request);
+            if (answer.Beats.Contains(beat) || answer.Failed || answer.Refusal is not null)
+            {
+                return answer;
+            }
+
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>A party of the open battle gets its beats and a step with a view.</summary>
+    [Fact]
+    public async Task APartyOfTheOpenBattleGetsItsBeatsAndAStep()
+    {
+        using var folder = new TemporaryFolder();
+        await using MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        await using var harness = new SessionTestHarness(maps.Map, "HA", store: database, prepare: Fighting);
+        await using TestClient host = await harness.ConnectSeatedClientAsync(1);
+        string battle = await PlayOneBeatAsync(host);
+
+        ReplayBeatsUpdate beats = await BeatsWithAsync(host, battle, 2, 1);
+        await host.SendAsync(new ReplayBeatRequest(90, battle, 2));
+        ReplayBeatUpdate step = await host.WaitForAsync<ReplayBeatUpdate>(update => update.Request == 90);
+
+        Assert.Equal([1, 2], beats.Beats);
+        Assert.Equal(battle, beats.Battle);
+        Assert.NotNull(step.View);
+        Assert.Equal(2, step.Beat);
+        Assert.NotNull(step.ViewBefore);
+        Assert.NotNull(step.Playback);
+        Assert.Null(step.Refusal);
+    }
+
+    /// <summary>A beat that the asking seat did not see is answered with its own sentence and no view.</summary>
+    [Fact]
+    public async Task ABeatTheSeatDidNotSeeIsRefusedWithItsSentence()
+    {
+        using var folder = new TemporaryFolder();
+        await using MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        await using var harness = new SessionTestHarness(maps.Map, "HA", store: new BlankedBeats(database), prepare: Fighting);
+        await using TestClient host = await harness.ConnectSeatedClientAsync(1);
+        string battle = await PlayOneBeatAsync(host);
+        await BeatsWithAsync(host, battle, 2, 1);
+
+        await host.SendAsync(new ReplayBeatRequest(91, battle, 2));
+        ReplayBeatUpdate step = await host.WaitForAsync<ReplayBeatUpdate>(update => update.Request == 91);
+
+        Assert.Equal("This beat was out of your side's sight.", step.Refusal);
+        Assert.Null(step.View);
+        Assert.Equal(2, step.Beat);
+    }
+
+    /// <summary>A request that names another battle is refused with the battle-over sentence and its request number.</summary>
+    [Fact]
+    public async Task ARequestForAnotherBattleIsRefusedWithItsNumber()
+    {
+        using var folder = new TemporaryFolder();
+        await using MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        await using var harness = new SessionTestHarness(maps.Map, "HA", store: database, prepare: Fighting);
+        await using TestClient host = await harness.ConnectSeatedClientAsync(1);
+        await host.WaitForAsync<BattleUpdate>(update => update.View is not null);
+
+        await host.SendAsync(new ReplayBeatsRequest(20, "tb-elsewhere-1-1"));
+        await host.SendAsync(new ReplayBeatRequest(21, "tb-elsewhere-1-1", 1));
+        ReplayBeatsUpdate beats = await host.WaitForAsync<ReplayBeatsUpdate>(update => update.Request == 20);
+        ReplayBeatUpdate step = await host.WaitForAsync<ReplayBeatUpdate>(update => update.Request == 21);
+
+        Assert.Equal("The battle is over, so the replay was closed.", beats.Refusal);
+        Assert.Equal("The battle is over, so the replay was closed.", step.Refusal);
+        Assert.Empty(beats.Beats);
+    }
+
+    /// <summary>A seat that does not see the battle is refused as if the battle were over.</summary>
+    [Fact]
+    public async Task ASeatThatDoesNotSeeTheBattleIsRefused()
+    {
+        using var folder = new TemporaryFolder();
+        await using MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        await using var harness = new SessionTestHarness(maps.Map, "HAH", store: database, prepare: Fighting);
+        await using TestClient fighter = await harness.ConnectSeatedClientAsync(1);
+        await using TestClient watcher = await harness.ConnectSeatedClientAsync(3);
+        string battle = (await fighter.WaitForAsync<BattleUpdate>(update => update.View is not null)).View!.Id;
+
+        await watcher.SendAsync(new ReplayBeatsRequest(30, battle));
+        ReplayBeatsUpdate answer = await watcher.WaitForAsync<ReplayBeatsUpdate>(update => update.Request == 30);
+
+        Assert.Equal("The battle is over, so the replay was closed.", answer.Refusal);
+    }
+
+    /// <summary>An observer of every side gets the beats of the battle it watches.</summary>
+    [Fact]
+    public async Task AnObserverOfEverySideGetsEveryBeat()
+    {
+        using var folder = new TemporaryFolder();
+        await using MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        await using var harness = new SessionTestHarness(maps.Map, "AA", store: database, waitsForObserver: true, prepare: Fighting);
+        await using TestClient observer = await harness.ConnectClientAsync();
+        await observer.SendAsync(new ObserveRequest(null));
+        BattleUpdate first = await observer.WaitForAsync<BattleUpdate>(update => update.View is not null);
+
+        ReplayBeatsUpdate beats = await BeatsWithAsync(observer, first.View!.Id, 1, 1);
+        await observer.SendAsync(new ReplayBeatRequest(95, first.View.Id, 1));
+
+        Assert.Equal([1], beats.Beats);
+        Assert.NotNull((await observer.WaitForAsync<ReplayBeatUpdate>(update => update.Request == 95)).View);
+    }
+
+    /// <summary>A second beat request while the first is in flight waits.</summary>
+    [Fact]
+    public async Task ASecondBeatRequestWhileTheFirstIsInFlightIsToldToWait()
+    {
+        using var folder = new TemporaryFolder();
+        await using MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        var gated = new GatedReads(database);
+        await using var harness = new SessionTestHarness(maps.Map, "HA", store: gated, prepare: Fighting);
+        await using TestClient host = await harness.ConnectSeatedClientAsync(1);
+        string battle = (await host.WaitForAsync<BattleUpdate>(update => update.View is not null)).View!.Id;
+
+        await host.SendAsync(new ReplayBeatsRequest(40, battle));
+        await host.SendAsync(new ReplayBeatsRequest(41, battle));
+        ReplayBeatsUpdate refused = await host.WaitForAsync<ReplayBeatsUpdate>(update => update.Request == 41);
+        gated.Open();
+        ReplayBeatsUpdate served = await host.WaitForAsync<ReplayBeatsUpdate>(update => update.Request == 40);
+
+        Assert.Equal("Wait for the turn that is loading.", refused.Refusal);
+        Assert.Null(served.Refusal);
     }
 
     /// <summary>Plays the first turn of a seated client so that the file holds turns 1 and 2.</summary>
@@ -263,11 +448,17 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
 
         await client.SendAsync(new ReplayTurnsRequest(4));
         await client.SendAsync(new ReplayStepRequest(5, 1));
+        await client.SendAsync(new ReplayBeatsRequest(6, "tb-any-1-1"));
+        await client.SendAsync(new ReplayBeatRequest(7, "tb-any-1-1", 1));
         ReplayTurnsUpdate turns = await client.WaitForAsync<ReplayTurnsUpdate>(update => update.Request == 4);
         ReplayStepUpdate step = await client.WaitForAsync<ReplayStepUpdate>(update => update.Request == 5);
+        ReplayBeatsUpdate beats = await client.WaitForAsync<ReplayBeatsUpdate>(update => update.Request == 6);
+        ReplayBeatUpdate beat = await client.WaitForAsync<ReplayBeatUpdate>(update => update.Request == 7);
 
         Assert.Equal("The match is over.", turns.Refusal);
         Assert.Equal("The match is over.", step.Refusal);
+        Assert.Equal("The match is over.", beats.Refusal);
+        Assert.Equal("The match is over.", beat.Refusal);
     }
 
     /// <summary>A joined seat client gets its step as an update, through the client's own pairing.</summary>
@@ -286,9 +477,9 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await using var client = new AgentWars.Host.Clients.SeatClient(await harness.ConnectAsync());
         await client.ClaimAsync(new SeatId(1));
 
-        await client.ReplayTurnsAsync(11);
+        await client.Replay.TurnsAsync(11);
         AgentWars.Host.Clients.ReplayTurnsArrived turns = await NextAsync<AgentWars.Host.Clients.ReplayTurnsArrived>(client);
-        await client.ReplayStepAsync(12, 1);
+        await client.Replay.StepAsync(12, 1);
         AgentWars.Host.Clients.ReplayStepArrived step = await NextAsync<AgentWars.Host.Clients.ReplayStepArrived>(client);
 
         Assert.Equal(11, turns.Answer.Request);

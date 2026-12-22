@@ -104,7 +104,7 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 - **The automatic press does not wait for the commanders' cards.** The reference presses Ready for the next beat when its own checks pass. The host here waits for every commander's plan before a beat resolves, so the press needs no wait of its own.
 - **An observer's Exit Battle tip leaves out the world-map orders.** The reference's sentence says that the world-map orders come back. An observer has none; a player's tip says so.
 - **Leaving a battle does not stop the model calls still running.** The reference cancels them. The host drops their plans, so the result is the same, but the calls finish.
-- **Replay does not reach the battle.** The reference's P key replays a battle's beats. The port's replay covers the turns of the world map, by the user's decision, so P inside a battle shows "Replay shows the turns of the world map. It is available again once this battle ends." and stays off.
+- **Replay inside a battle shows the beats, without the reference's update and message dialogs.** P steps through the battle's beats ([replay-panel.md](replay-panel.md)).
 
 ## Open Questions
 

@@ -71,7 +71,7 @@ This tab is for them. See [multiplayer-v1.md](../multiplayer-v1.md).
 
 - **Costs show to everyone,** not only to the host as board 05's note says. The user decided that every player sees what the AI commanders cost.
 - **"Remove player," not "Kick,"** by the user's decision.
-- **No Mute chat, Seat options, Resume, Turn timer or Change model buttons.** The plan leaves them out. The match's options live in Settings. There is no Stop commander button either, because commanders cannot be changed during a hosted match yet ([../multiplayer-v1.md](../multiplayer-v1.md), Not Built Yet).
+- **No Mute chat, Seat options, Resume, Turn timer or Change model buttons.** The plan leaves them out. The match's options live in Settings. There is no Stop commander button either, because commanders cannot be changed during a hosted match yet.
 - **No "home held" percentage** on a row, because the host does not send one.
 - **An away row does not say how long the player has been away,** and an AI row names no doctrine and counts its consultations where the board shows the time of the last one.
 - **Copy join address, the door's button, Release seat, Give to AI and Wait for this player** are not on board 05. Give to AI takes the words of the lobby's seat drop-down. The header has no "Host view" line and no NEW tag.

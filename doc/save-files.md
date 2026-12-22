@@ -14,7 +14,7 @@ One SQLite file holds one match, from its first turn on. `MatchDatabase` (in `Ag
 - **Its own format.** The `application_id` is `AWGD` and the `user_version` is `MatchFileSettings.FormatVersion`, 9 today. A file of version 8 is upgraded once, in place, when a load opens it for writing (`MatchFileUpgrade`): one transaction adds the three columns of version 9 and sets the version, so a failure leaves version 8 untouched, and no row changes. **An upgraded file no longer opens in an earlier build.** A file outside the matches folder is copied first, so its original stays version 8, and inspecting a file never changes it. Every other version, older or newer, is refused. Raise the version whenever a table or a stored value changes, and add the upgrade from the version before it. `turn_plans` and `consult_basis` are the two exceptions (below).
 - **One program at a time.** The file is locked exclusively while it is open. `SaveCopyAsync` copies it with SQLite's online backup, so a copy can be made during a match.
 - **Nobody has to save.** The host writes every match it hosts by itself. The client's `load=` option and the console's `--load` open one.
-- **Three screens.** The game menu's Save game… copies the running match to a file, and Load game… (on the game menu and the new-game bar) opens one in solo play from a list of the newest or with Browse…, and a `.agentwars` file always as a copy ([ux/save-and-load.md](ux/save-and-load.md)). The multiplayer lobby's Load saved match opens one for several people ([ux/network-lobby.md](ux/network-lobby.md)).
+- **Three screens.** The game menu's Save game… copies the running match to a file, and Load game… (on the game menu and the new-game bar) opens one, in solo play or for the host player of a match between computers, from a list of the newest or with Browse…, and a `.agentwars` file always as a copy ([ux/save-and-load.md](ux/save-and-load.md)). The multiplayer lobby's Load saved match opens one for several people ([ux/network-lobby.md](ux/network-lobby.md)).
 
 **Two keys without a new version.** By the owner's decision, `turn_plans` and `consult_basis` in `game_config` (see What a Load Brings Back) were added while the version stayed 8. A file without them is complete and loads as before. The upgrade from version 8 to 9 neither adds nor removes them, so an upgraded file keeps them as they were. An earlier program of version 8 ignores both keys in a newer file: it asks every led side, and in a turn that opened with a battle it applies the AI sides' plans twice. The rule stands for every other change.
 
@@ -148,7 +148,7 @@ Neither these sentences nor the exceptions and log lines of the load hold a path
 
 The client adds three sentences, which `FailureTexts.ForLoad` chooses:
 
-- A file with more than one active human seat: "This match has more than one player. Choose the seats for the AI with ai-seats=."
+- A seat list that leaves more than one active human seat: "Seats 1 and 3 would still have players, and solo play keeps one. Choose the seats for the AI with ai-seats=, such as ai-seats=2,3." It names the seats that would stay human and suggests a list that keeps the lowest one (or the one given back with `human-seats=`). Two or more seats given back get "Give back at most one seat with human-seats=." instead. The client checks the lists against the header before it loads the map, and the host's own check stays as a safety net, whose older sentence ("This match has more than one player. Choose the seats for the AI with ai-seats=.") is the fallback.
 - A seat list that does not fit the file: "The seats named for this match do not fit it."
 - Anything else: "The saved game could not be loaded. The log has the details."
 
@@ -170,7 +170,7 @@ Full detail also works for a new match, in the console and with `match=` or the 
 - **Seat lists.** A seat that neither list names stays what the file says. `--human-seats` works only for a seat that a person held before. A seat that cannot change hands, a seat in both lists, and a list for a finished match end the load with one sentence.
 - **A list that is not seat numbers from 1 to 6,** such as `ai-seats=x`, is a bad option. The console ends with the usage line. The client notes the problem, ignores the list and goes on with the load.
 - **The end of a console run.** The last line is `The run ended after turn N of the match`, because turns count from the start of the match.
-- **The client plays one human seat.** A file with another active human seat needs `ai-seats=` for it. A human seat that is knocked out and that nobody claims does not hold the match.
+- **The client plays one human seat.** `ai-seats=` must name every active human seat but one, and the client checks that before it loads the map. A human seat that is knocked out and that nobody claims does not hold the match.
 
 ## Who Leads the AI Seats After a Load
 
@@ -300,7 +300,7 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 
 ### Who May See a Row
 
-`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. The host enforces it: a replay request is answered from the open file on the writer's own connection, and `ReplaySteps` projects the recorded frame for the asking seat, or for every side when the client observes every side or the match is over. A row never goes to a client as it is stored, and the file's own path never goes anywhere.
+`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. The host enforces it: a replay request is answered from the open file on the writer's own connection, and `ReplaySteps` projects the recorded frame for the asking seat, or for every side when the client observes every side or the match is over. A beat step of the open battle is cut with the battle's own sight rule (`BattleViews`) instead, and beats that were played while a planning base was held have no frame of their own and are left out of the replay. A row never goes to a client as it is stored, and the file's own path never goes anywhere.
 
 ### Full Detail
 
@@ -346,7 +346,6 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 ## What Is Not Built
 
-- **The replay of a battle's beats.** The file holds them, and the replay steps through the turns of the world map only.
 - **A screen for handing over a seat.** Only the options and the request exist.
 
 ## Related Documents

@@ -63,9 +63,8 @@ public sealed class SaveLoadAvailabilityTests
     [Fact]
     public void LoadFollowsTheReferencesOrderAndAsksOnlyOverALiveMatch()
     {
-        string network = "Leave the match first. Loading here would end this match for the other players.";
-        Assert.Equal(new Availability(false, network), SaveLoadAvailability.Load(Running(input => input with { Kind = LeaveKind.Guest })));
-        Assert.Equal(new Availability(false, network), SaveLoadAvailability.Load(Running(input => input with { Kind = LeaveKind.HostWithGuests, Resolving = true })));
+        Assert.Equal(new Availability(false, "Only the player who hosts this match can load a saved match."), SaveLoadAvailability.Load(Running(input => input with { Kind = LeaveKind.Guest })));
+        Assert.Equal(new Availability(false, "Load game is available again once this turn or beat finishes resolving."), SaveLoadAvailability.Load(Running(input => input with { Kind = LeaveKind.HostWithGuests, Resolving = true })));
         Assert.Equal(new Availability(false, "Load game is available again once this turn or beat finishes resolving."), SaveLoadAvailability.Load(Running(input => input with { Resolving = true })));
         Assert.Equal(new Availability(true, "Open a saved game from a file. The match in progress is replaced."), SaveLoadAvailability.Load(Running()));
         Assert.Equal(new Availability(true, "Open a saved game from a file."), SaveLoadAvailability.Load(Running(input => input with { MatchOver = true })));
@@ -74,6 +73,29 @@ public sealed class SaveLoadAvailabilityTests
         Assert.True(SaveLoadAvailability.NeedsConfirm(Running()));
         Assert.False(SaveLoadAvailability.NeedsConfirm(Running(input => input with { MatchOver = true })));
         Assert.False(SaveLoadAvailability.NeedsConfirm(Running(input => input with { MatchLoaded = false })));
+    }
+
+    /// <summary>The host of a match between computers may load, and the match ends for everyone.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the host's tip with and without guests, while resolving and after the end, and that a host is not asked the solo question.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Enabled with the hosted tip, and no solo question.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheHostMayLoadAndIsNotAskedTheSoloQuestion()
+    {
+        string hosted = "Open a saved game from a file. This match ends for everyone and the saved match opens in a new lobby.";
+        Assert.Equal(new Availability(true, hosted), SaveLoadAvailability.Load(Running(input => input with { Hosted = true })));
+        Assert.Equal(new Availability(true, hosted), SaveLoadAvailability.Load(Running(input => input with { Kind = LeaveKind.HostWithGuests, Hosted = true })));
+        Assert.Equal(new Availability(false, "Load game is available again once this turn or beat finishes resolving."), SaveLoadAvailability.Load(Running(input => input with { Hosted = true, Resolving = true })));
+        Assert.Equal(new Availability(true, "Open a saved game from a file."), SaveLoadAvailability.Load(Running(input => input with { Hosted = true, MatchOver = true })));
+        Assert.False(SaveLoadAvailability.NeedsConfirm(Running(input => input with { Hosted = true })));
+        Assert.False(SaveLoadAvailability.NeedsConfirm(Running(input => input with { Kind = LeaveKind.HostWithGuests })));
+        Assert.True(SaveLoadAvailability.AsksHostedQuestion(Running(input => input with { Hosted = true })));
+        Assert.False(SaveLoadAvailability.AsksHostedQuestion(Running(input => input with { Hosted = true, MatchOver = true })));
+        Assert.False(SaveLoadAvailability.AsksHostedQuestion(Running()));
+        Assert.True(SaveLoadAvailability.NeedsConfirm(Running()));
     }
 
     /// <summary>The game menu shows the entries from the facts it is given.</summary>

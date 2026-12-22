@@ -111,6 +111,15 @@ public sealed record ReplayPanelModel
     /// </remarks>
     public const string TurnName = "Turn";
 
+    /// <summary>The name of the beat field and of the slider inside a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>replayPanel.ts</c> changes only the label, the field and the slider inside a battle.</para>
+    /// <para>When to use: By the panel, through <see cref="FieldName"/>.</para>
+    /// <para>Expected outcome: "Beat".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string BeatName = "Beat";
+
     /// <summary>The tip of the turn field.</summary>
     /// <remarks>
     /// <para>Purpose: Electron's own text.</para>
@@ -146,6 +155,15 @@ public sealed record ReplayPanelModel
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string Label { get; init; }
+
+    /// <summary>The accessible name of the field and the slider, "Turn" or "Beat".</summary>
+    /// <remarks>
+    /// <para>Purpose: The screen reads the word from the model and decides nothing.</para>
+    /// <para>When to use: By the panel and the seek row.</para>
+    /// <para>Expected outcome: <see cref="TurnName"/> for turns and <see cref="BeatName"/> for beats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string FieldName { get; init; }
 
     /// <summary>The number that the turn field shows when it is not being edited.</summary>
     /// <remarks>
@@ -266,14 +284,17 @@ public sealed record ReplayPanelModel
     /// <param name="turns">The turn number of each step, in order.</param>
     /// <param name="isExpanded">Whether the slider's row is open.</param>
     /// <param name="thumb">The step that the slider chose and that still loads, or null. The thumb and the field stay on it, as in the reference, while the label names the turn on screen.</param>
-    public static ReplayPanelModel Of(ReplayPosition position, ImmutableArray<int> turns, bool isExpanded, int? thumb = null)
+    /// <param name="noun">What the steps are. Inside a battle they are beats: the label, the field and the slider say Beat, and the button names stay as they are, as in the reference.</param>
+    public static ReplayPanelModel Of(ReplayPosition position, ImmutableArray<int> turns, bool isExpanded, int? thumb = null, ReplayNoun noun = ReplayNoun.Turn)
     {
+        string word = noun == ReplayNoun.Beat ? BeatName : TurnName;
         int TurnAt(int step) => !turns.IsDefaultOrEmpty && step >= 0 && step < turns.Length ? turns[step] : 0;
         int shown = TurnAt(position.Index);
         int last = turns.IsDefaultOrEmpty ? 0 : turns[^1];
         return new ReplayPanelModel
         {
-            Label = string.Create(CultureInfo.InvariantCulture, $"Replay · Turn {shown} of {last}"),
+            Label = string.Create(CultureInfo.InvariantCulture, $"Replay · {word} {shown} of {last}"),
+            FieldName = word,
             TurnText = TurnAt(thumb ?? position.Index).ToString(CultureInfo.InvariantCulture),
             SliderMax = Math.Max(0, position.StepCount - 1),
             SliderValue = thumb ?? position.Index,

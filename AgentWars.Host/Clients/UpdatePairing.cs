@@ -83,6 +83,8 @@ internal sealed class UpdatePairing
             CommanderStatusUpdate status => new CommanderStatusArrived(status.Rows),
             ReplayTurnsUpdate turns => new ReplayTurnsArrived(turns),
             ReplayStepUpdate step => new ReplayStepArrived(step),
+            ReplayBeatsUpdate beats => new ReplayBeatsArrived(beats),
+            ReplayBeatUpdate beat => new ReplayBeatArrived(beat),
             _ => null,
         };
     }

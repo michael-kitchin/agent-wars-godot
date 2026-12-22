@@ -101,14 +101,15 @@ internal sealed class BattleHost : IDisposable
         _picture = new BattlePicture(parts.Options);
         _loading = new BattleLoading(parts);
         _player = new BattlePlayer(parts);
-        _ending = new BattleEnding(parts, Close);
         _entry = new BattleEntry(parts, _world, () => Active);
         _wiring = new BattleWiring(parts, PressBeat, Exit);
         _opener = new BattleOpener(parts, _loading, _items, new BattleOpenerHooks(Enter, Abort, Close, Exit));
         _human = new HumanBattle(parts, _wiring, _world);
+        _ending = new BattleEnding(parts, Close, _human, _watching, _desk, _world);
         var links = new BattleOthersLinks(() => _shown, () => Stage, () => _map is not null, () => Active);
         Others = new BattleOthers(parts, _world, _watching, _desk, _human, _items, links);
         Press = new BeatPress(parts, _world, _desk, _human, links);
+        Replay = new BeatReplayLinks { Scene = () => _map, Shown = () => _shown, BoardOf = BoardOf, ShowPast = ShowPast, RedrawLive = RedrawLive, CanStart = () => Stage == BattleStage.Planning && _items.Count == 0 && !_desk.Pressed, InBattleScene = () => _map is not null, NewPlayer = () => new BattlePlayer(_parts), EscapeUsed = _watching.EscapeUsed };
         _wiring.Listen();
         _wiring.SetReady(ReadyNow);
     }
@@ -250,15 +251,23 @@ internal sealed class BattleHost : IDisposable
         }
     }
 
-    /// <summary>Keeps a turn's report for later when a seat is in a battle.</summary>
+    /// <summary>Gets what the replay of the battle's beats may ask of the battle screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Electron holds the whole update of the turn, its Reports entry and its toast included, until the battle has closed.</para>
-    /// <para>When to use: Before a shown view's report is made.</para>
-    /// <para>Expected outcome: True when the report is kept.</para>
+    /// <para>Purpose: Lets the live replay draw past beats on the battle's scene, then give the live view back.</para>
+    /// <para>When to use: By the live replay when P is pressed inside a battle.</para>
+    /// <para>Expected outcome: Made with the host.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="view">The view that is shown.</param>
-    public bool HoldReport(PlaybackRunner.PendingView view) => _holds.HoldReport(view);
+    public BeatReplayLinks Replay { get; }
+
+    /// <summary>Gets what is kept until a battle has closed: world views and a turn's report.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn's report waits for the battle's end, and the match screen asks <see cref="BattleHolds.HoldReport"/> before it files one.</para>
+    /// <para>When to use: Before a shown view's report is made.</para>
+    /// <para>Expected outcome: Made with the host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleHolds Holds => _holds;
 
     /// <summary>Leaves the battle on screen.</summary>
     /// <remarks>
@@ -293,7 +302,8 @@ internal sealed class BattleHost : IDisposable
     public void Process(double delta)
     {
         _entry.Process();
-        if (_map is not null && _watching.EscapePressed(_parts.Chrome.PopupOpen))
+        bool replaying = _parts.ReplayOn() && !_player.Playing;
+        if (_map is not null && _watching.EscapePressed(_parts.Chrome.PopupOpen || replaying))
         {
             LeaveWatch();
         }
@@ -306,7 +316,7 @@ internal sealed class BattleHost : IDisposable
         {
             _opener.Step(delta);
         }
-        else
+        else if (!replaying)
         {
             PlanStep(delta);
         }
@@ -406,7 +416,7 @@ internal sealed class BattleHost : IDisposable
     }
 
     /// <summary>Gives the stage that the battle is in.</summary>
-    private BattleStage Stage => _map is null ? BattleStage.Opening : _ending.Showing ? BattleStage.Result : _player.Playing ? BattleStage.Playing : BattleStage.Planning;
+    private BattleStage Stage => _map is null ? BattleStage.Opening : _ending.Showing ? BattleStage.Result : _player.Playing || _parts.ReplayOn() ? BattleStage.Playing : BattleStage.Planning;
 
     /// <summary>Gives the Ready state while a battle is active.</summary>
     private ReadyState? ReadyNow() => Press.ReadyNow();
@@ -507,41 +517,12 @@ internal sealed class BattleHost : IDisposable
                     _human.BeatStarts(onScreen, over, last);
                 }
 
-                _player.Start(_map!, _board!, BoardOf(over), last, onScreen.Beat, () => Conclude(notice, _shown = over));
+                _player.Start(_map!, _board!, BoardOf(over), last, onScreen.Beat, () => _ending.Conclude(notice, _shown = over));
             }
             else
             {
-                Conclude(notice, _shown);
+                _ending.Conclude(notice, _shown);
             }
-        }
-    }
-
-    /// <summary>Shows how the battle ended, or closes it at once.</summary>
-    /// <param name="notice">The ending notice.</param>
-    /// <param name="last">The battle's last view, or null when none was shown.</param>
-    private void Conclude(BattleNotice notice, BattleView? last)
-    {
-        if (_watching.Wanted)
-        {
-            _parts.Reports()?.AddDestroyed(notice.Destroyed);
-            Close();
-            return;
-        }
-
-        if (last is not null && _human.IsParty(last))
-        {
-            if (!_human.Conclude(notice, last, _desk.ExitSent, _ending))
-            {
-                Close();
-            }
-
-            return;
-        }
-
-        _parts.Reports()?.AddDestroyed(notice.Destroyed);
-        if (last is null || !_ending.Begin(notice, last, _world.View, _desk.ExitSent))
-        {
-            Close();
         }
     }
 
@@ -557,6 +538,26 @@ internal sealed class BattleHost : IDisposable
         if (_parts.Chrome.AutoAdvanceTicked && !_human.IsParty(view))
         {
             _map.FitUnits(_board);
+        }
+    }
+
+    /// <summary>Draws a past view on the scene and in the header, and leaves the live view, its board and the order drafts alone.</summary>
+    /// <param name="view">The past view.</param>
+    /// <param name="board">Its units.</param>
+    /// <param name="playing">Whether the beat that led to it plays back.</param>
+    private void ShowPast(BattleView view, BattleUnitBoard board, bool playing)
+    {
+        _map!.Show(board, view);
+        _wiring.ShowPast(view, playing);
+    }
+
+    /// <summary>Draws the live view again, with the order drafts.</summary>
+    private void RedrawLive()
+    {
+        _wiring.ShowLive();
+        if (_map is not null && _shown is { } view)
+        {
+            Present(view);
         }
     }
 

@@ -32,11 +32,21 @@ public static class ReplayAvailability
     /// <summary>The sentence for a step that could not be read.</summary>
     public const string StepFailed = "That turn could not be loaded.";
 
+    /// <summary>The sentence for a battle with no recorded beat to replay.</summary>
+    public const string NoBeats = "This battle has no recorded beats to replay yet.";
+
+    /// <summary>The sentence for a beat that could not be read.</summary>
+    public const string BeatFailed = "That beat could not be loaded.";
+
+    /// <summary>The sentence for a beat replay that closes because the battle ended under it.</summary>
+    /// <remarks>The host's refusal for a battle that is not open uses the same text, as <c>ReplayRequests.BattleNotOpen</c>. The two libraries do not reference each other, so each keeps its own constant.</remarks>
+    public const string BattleEnded = "The battle is over, so the replay was closed.";
+
     /// <summary>Gives the refusal that stops the replay from starting.</summary>
     /// <remarks>
     /// <para>Purpose: One answer for the P key and the menu.</para>
     /// <para>When to use: Before the replay turns on.</para>
-    /// <para>Expected outcome: The battle sentence first, then the guest sentence, then the busy sentence, or null. Whether the match has turns is known only from the host's answer.</para>
+    /// <para>Expected outcome: Inside a battle, the battle sentence when the client does not show it, the busy sentence while it is busy, else null. Outside one, the guest sentence, then the busy sentence, or null. Whether there are turns or beats is known only from the host's answer.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null input.</para>
     /// </remarks>
     /// <param name="input">The facts.</param>
@@ -45,7 +55,7 @@ public static class ReplayAvailability
         ArgumentNullException.ThrowIfNull(input);
         if (input.InBattle)
         {
-            return InsideBattle;
+            return !input.ShowsBattle ? InsideBattle : input.BeatBusy ? WhileResolving : null;
         }
 
         if (input.GuestAfterEnd)
