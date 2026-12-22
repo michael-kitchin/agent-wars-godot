@@ -104,8 +104,20 @@ public sealed class RunnerOptionsTests
     [InlineData("local --data")]
     [InlineData("local --matches")]
     [InlineData("join --seat 2 --matches folder")]
+    [InlineData("join --seat 2 --logs folder")]
+    [InlineData("local --logs")]
+    [InlineData("local --logs a --logs b")]
     public void BadLineIsRefused(string line) =>
         Assert.Throws<FormatException>(() => RunnerOptions.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+
+    /// <summary>The logs folder is read for local and host, and left out by default.</summary>
+    [Fact]
+    public void TheLogsFolderIsReadForLocalAndHost()
+    {
+        Assert.Equal("logs", RunnerOptions.Parse(["local", "--logs", "logs"]).LogsFolder);
+        Assert.Equal("logs", RunnerOptions.Parse(["host", "--logs", "logs"]).LogsFolder);
+        Assert.Null(RunnerOptions.Parse(["local"]).LogsFolder);
+    }
 
     /// <summary>Host and join lines are read.</summary>
     /// <remarks>

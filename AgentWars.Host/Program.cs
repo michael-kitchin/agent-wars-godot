@@ -1,7 +1,7 @@
 using AgentWars.Core.Logging;
 using AgentWars.Host.Runner;
 
-GameLog.Configure(LogLevel.Info, new ConsoleLogSink());
+HostDiagnostics.Begin();
 RunnerOptions options;
 try
 {
@@ -16,7 +16,7 @@ catch (FormatException exception)
     return 2;
 }
 
-GameLog.Configure(options.LogLevel, new ConsoleLogSink());
+using HostLogFile? logFile = HostDiagnostics.Start(options);
 using var cancellation = new CancellationTokenSource();
 var finished = new TaskCompletionSource();
 

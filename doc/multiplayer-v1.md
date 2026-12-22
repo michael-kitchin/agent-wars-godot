@@ -316,7 +316,7 @@ A dedicated host offers no New match and exits instead.
 dotnet run --project AgentWars.Host -- dedicated --settings <file.json> --matches <folder>
 ```
 
-`--load <match file>`, `--data <pack folder>` and `--log-level info` are optional. The program in the Windows download is not inside this repository, so it needs `--data` with the download's `data\generated` folder.
+`--load <match file>`, `--data <pack folder>`, `--logs <folder>` and `--log-level info` are optional. The program prints the path of its log file after its header line. The file is `host-<UTC time>-<process id>.log` in `AgentWars/logs` under the local application data folder, or in the folder of `--logs`, and the newest five stay. The program in the Windows download is not inside this repository, so it needs `--data` with the download's `data\generated` folder.
 
 ### Who Controls It
 

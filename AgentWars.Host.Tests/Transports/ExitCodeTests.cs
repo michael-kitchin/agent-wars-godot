@@ -94,6 +94,15 @@ public sealed class ExitCodeTests
         Assert.Contains(process.Output, line => line.Contains("Match finished after 3 turns", StringComparison.Ordinal));
         Assert.Contains(process.Output, line => line.Contains("Match database: ", StringComparison.Ordinal));
         Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
+
+        // The log reads like the client's: a time on each line, a header, and a file in the folder that --logs names.
+        Assert.All(process.RawOutput, line => Assert.Matches(@"^\d\d:\d\d:\d\d\.\d{3} ", line));
+        string file = Assert.Single(Directory.GetFiles(process.LogsFolder!, "host-*.log"));
+        string text = File.ReadAllText(file);
+        Assert.Contains("Agent Wars ", text, StringComparison.Ordinal);
+        Assert.Contains("started ", text, StringComparison.Ordinal);
+        Assert.Contains("seat1 finished 3 turns", text, StringComparison.Ordinal);
+        Assert.DoesNotContain('\r', text);
     }
 
     /// <summary>A match folder that cannot be made ends the program with code one and plays no turn.</summary>

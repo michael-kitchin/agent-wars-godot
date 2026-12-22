@@ -19,3 +19,4 @@ home-folder-path	.spec/completed/2026-12/2026-12-16-feature-vg8-1-client-resilie
 openai-key	AgentWars.Host.Tests/Runner/DedicatedSettingsTests.cs	Made-up keys, whose values spell out that they are invented, that test how a dedicated host refuses a settings file with a secret and reads keys from the environment.
 openai-key	tools/history_scan/allowed.tsv	The made-up keys of the dedicated settings tests, named in an earlier wording of their own entry here.	3d90be38b80e
 home-folder-path	AgentWars.Core.Tests/Logging/LogLinesTests.cs	Made-up home folders (Alex Doe, alex, x) that test how the client hides the home folder in its log.
+home-folder-path	AgentWars.Host.Tests/Runner/HostLogSinkTests.cs	Made-up home folders that test how the host hides the home folder in its log.
