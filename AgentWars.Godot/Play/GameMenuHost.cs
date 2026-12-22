@@ -50,15 +50,23 @@ internal sealed partial class GameMenuHost : Node
     /// </remarks>
     public BattleOfferSwitch? Offer { get; init; }
 
+    /// <summary>The file entries of the menu, or null before the match has them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides Save game and runs it.</para>
+    /// <para>When to use: Set once by the played match.</para>
+    /// <para>Expected outcome: Without it, Save game, Load game and Playback stay disabled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchFileMenu? Files { get; init; }
+
     /// <summary>Tells which leave and quit questions to ask, which a match between computers changes.</summary>
     /// <remarks>
     /// <para>Purpose: A guest keeps its seat, and a host with guests ends the match for them.</para>
     /// <para>When to use: Set once by the played match.</para>
-    /// <para>Expected outcome: Solo when left unset, which keeps the question of solo play.</para>
+    /// <para>Expected outcome: Solo when left unset, which asks nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public Func<LeaveKind> Kind { get; init; } = () => LeaveKind.Solo;
-
 
     /// <summary>Puts the menu and its dialog into the chrome.</summary>
     /// <remarks>
@@ -81,7 +89,7 @@ internal sealed partial class GameMenuHost : Node
         _quit = quit;
         _newGame = newGame.Open;
         _newGameOpen = newGame.IsOpen;
-        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen(), _charts.MayOpen, _charts.IsOpen) { OfferAvailable = Offer?.Available == true, OfferOn = Offer?.On == true, NetworkMatch = Kind() != LeaveKind.Solo } };
+        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen(), _charts.MayOpen, _charts.IsOpen) { OfferAvailable = Offer?.Available == true, OfferOn = Offer?.On == true, NetworkMatch = Kind() != LeaveKind.Solo, SaveLoad = Files?.SaveLoad() } };
         Name = "GameMenuHost";
         chrome.AddChild(_menu);
         chrome.AddChild(_confirm);
@@ -105,6 +113,9 @@ internal sealed partial class GameMenuHost : Node
                     break;
                 case GameMenuAction.OfferBattles:
                     Offer?.Toggle();
+                    break;
+                case GameMenuAction.SaveGame:
+                    Files?.Save();
                     break;
                 case GameMenuAction.LeaveMatch:
                     Ask(LeaveMatchText.Leave(Kind()), _leave);

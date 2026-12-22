@@ -257,7 +257,7 @@ internal sealed partial class PlayedMatch : Node
     private bool _resultShown;
 
     /// <summary>Applies a changed choice to the camera.</summary>
-    private Action<ClientPreferences>? _applyPreferences;
+    private MatchMapSettings? _mapSettings;
 
     /// <summary>Whether the pack and session are already released.</summary>
     private bool _closed;
@@ -333,7 +333,9 @@ internal sealed partial class PlayedMatch : Node
         _charts = new ChartsHost(InterfaceRoot, _chartData.Now, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartData.Viewer);
         _chrome.AddChild(_charts);
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
-        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => ProgramExit.Quit(this), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer, Kind = () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo });
+        Func<bool> worldBusy = () => _battles?.Active == true || _runner?.Busy == true || _waiting?.Holds == true;
+        var files = new MatchFileMenu(_chrome, _session, Settings, new MatchFileSources(worldBusy, () => _chrome.ReadyDriver.State, () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => NewGameIsOpen(), () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo, () => Start.Loaded.Map.Profile.DisplayName, () => _chartData.ShownTurn));
+        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => ProgramExit.Quit(this), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts) { Offer = _matchBattles.Offer, Files = files, Kind = () => _players?.Leave ?? AgentWars.Presentation.Players.LeaveKind.Solo });
         _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
         _chrome.AddChild(_forcesTab);
         _chrome.Attach(_map.Input, _matchBattles.Theater);
@@ -346,7 +348,7 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _matchBattles.Theater.UseTips(Tips, _tips);
-        _matchBattles.UseReady(new AutomaticReadySources(() => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, () => _battles?.Active == true || _runner?.Busy == true || _waiting?.Holds == true, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
+        _matchBattles.UseReady(new AutomaticReadySources(() => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, worldBusy, () => _chrome.ReadyDriver.State, () => _session!.CommandersWait, turn => OnReadyChosen(ReadyPress.SendReady, turn), _chrome.Toast) { OfferOpen = () => _chrome.Ends.BattleList.Waiting });
         _session.Acted += _matchBattles.TakeOver;
 
         _chrome.Events.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
@@ -371,24 +373,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Options.Send = (draft, rules, talk) => _session?.ChangeOptions(draft, rules, talk);
         _chrome.Options.Planning = () => _session?.Commanders?.PlanningOn == true;
         _chrome.ShowRelief(MapLoader.ParseRelief(Relief));
-        _chrome.Options.Dialog.ReliefChosen += relief =>
-        {
-            _map.SetRelief(relief);
-            if (!Options.ReliefGiven)
-            {
-                Settings.Save(relief);
-            }
-        };
-        PreferenceEffects.Apply(_map.Rig, Settings.Current);
-        _applyPreferences = preferences => PreferenceEffects.Apply(_map.Rig, preferences);
-        Settings.Changed += _applyPreferences;
-        _map.ViewShift = () => (_chrome.Size.X - _chrome.ConsoleLeft()) / 2f;
-        _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
-        _map.Inspection.Modes = Settings.MapModes;
-        // The closures keep their own references: this screen drops its fields when it leaves the tree, while the freed chrome still draws one more frame.
-        MatchMap scaledMap = _map;
-        MatchChrome scaledChrome = _chrome;
-        _chrome.ScaleBar.Attach(() => scaledMap.MetersPerPixel(scaledChrome.Size.Y), scaledChrome.ConsoleLeft);
+        _mapSettings = new MatchMapSettings(_map, _chrome, Settings, Options.ReliefGiven);
         _chrome.Events.ViewAsChosen += seat => _session?.Observe(seat);
         _chrome.Ends.WatchRequested += () =>
         {
@@ -464,11 +449,8 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _closed = true;
-        if (_applyPreferences is not null)
-        {
-            Settings.Changed -= _applyPreferences;
-        }
-
+        _mapSettings?.Dispose();
+        _mapSettings = null;
         _runner = null;
         _reader = null;
         _battles?.Dispose();

@@ -1,0 +1,94 @@
+using AgentWars.Host.Replay;
+using AgentWars.Presentation.Lobby;
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Players;
+
+namespace AgentWars.Godot.Play;
+
+/// <summary>What the file entries of the game menu read from the played match.</summary>
+/// <remarks>
+/// <para>Purpose: Names the signals once, so Save game, Load game and the replay all decide from the same facts.</para>
+/// <para>When to use: Made by the played match when the game menu is built.</para>
+/// <para>Expected outcome: A plain record of functions.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Busy">Whether a turn or beat is playing back, or a battle is open, or the host is thinking.</param>
+/// <param name="Ready">The state of the Ready button.</param>
+/// <param name="MatchOver">Whether the match has ended or the connection closed.</param>
+/// <param name="NewGameOpen">Whether the new-game screen is open over the match.</param>
+/// <param name="Kind">Whether the match is solo, or this player is a guest or the host of other players.</param>
+/// <param name="MapName">The name of the map.</param>
+/// <param name="Turn">The turn that is shown.</param>
+internal sealed record MatchFileSources(Func<bool> Busy, Func<ReadyState?> Ready, Func<bool> MatchOver, Func<bool> NewGameOpen, Func<LeaveKind> Kind, Func<string> MapName, Func<int> Turn);
+
+/// <summary>Decides and runs the game menu's file entries for a played match.</summary>
+/// <remarks>
+/// <para>Purpose: Turns the match's signals into the input records of the Presentation rules, and opens the Save dialog.</para>
+/// <para>When to use: One for each played match, given to the game menu.</para>
+/// <para>Expected outcome: The menu shows each entry's state and tip from <see cref="SaveLoadAvailability"/>.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class MatchFileMenu
+{
+    /// <summary>The signals of the match.</summary>
+    private readonly MatchFileSources _sources;
+
+    /// <summary>The match's session, which holds the access to the file.</summary>
+    private readonly IMatchSession _session;
+
+    /// <summary>Opens the Save dialog, which the chrome owns and frees.</summary>
+    private readonly Action _openSaving;
+
+    /// <summary>Sets the menu's file entries up.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the Save flow and keeps the signals.</para>
+    /// <para>When to use: When the match's chrome is built.</para>
+    /// <para>Expected outcome: The flow is a child of the chrome.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chrome">The match's chrome, which holds the flow and shows its toast.</param>
+    /// <param name="session">The match's session.</param>
+    /// <param name="settings">This computer's settings.</param>
+    /// <param name="sources">The signals of the match.</param>
+    public MatchFileMenu(MatchChrome chrome, IMatchSession session, ClientSettings settings, MatchFileSources sources)
+    {
+        _sources = sources;
+        _session = session;
+        var saving = new SaveGameFlow(settings, () => _session.Files, () => SaveFileName.Suggest(sources.MapName(), sources.Turn(), null), chrome.Toast);
+        chrome.AddChild(saving);
+        _openSaving = saving.Open;
+    }
+
+    /// <summary>Says whether a turn or beat is resolving, which holds Save game and Load game.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one function that every entry uses, so none disagrees. It is true while a playback or battle runs, or while this seat has pressed Ready or every seat has.</para>
+    /// <para>When to use: When the menu opens.</para>
+    /// <para>Expected outcome: True while the match is busy.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Resolving() => _sources.Busy() || _sources.Ready()?.Mode is ReadyMode.Unready or ReadyMode.Resolving;
+
+    /// <summary>Gives the input of the Save and Load rules.</summary>
+    /// <remarks>
+    /// <para>Purpose: Copies the match's signals into the Presentation record.</para>
+    /// <para>When to use: When the menu opens.</para>
+    /// <para>Expected outcome: A record for <see cref="SaveLoadAvailability"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SaveLoadInput SaveLoad() => new(true, _sources.MatchOver(), Resolving(), _sources.NewGameOpen(), _sources.Kind(), false);
+
+    /// <summary>Opens the Save dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs Save game….</para>
+    /// <para>When to use: When the menu entry is chosen.</para>
+    /// <para>Expected outcome: The system's dialog opens when the rules allow the save.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Save()
+    {
+        if (SaveLoadAvailability.Save(SaveLoad()).Enabled && _session.Files is not null)
+        {
+            _openSaving();
+        }
+    }
+}

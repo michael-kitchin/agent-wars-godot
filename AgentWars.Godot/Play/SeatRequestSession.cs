@@ -43,6 +43,9 @@ internal abstract class SeatRequestSession : IMatchSession
     public virtual RemoteState? Link => null;
 
     /// <inheritdoc />
+    public virtual AgentWars.Host.Replay.MatchFileAccess? Files => null;
+
+    /// <inheritdoc />
     public bool CommandersWait => Commanders is { PlanningOn: false, AnySideHasModel: true };
 
     /// <summary>The client that requests go through now, or null while there is none.</summary>

@@ -40,4 +40,13 @@ public sealed class SaveFileNameTests
         Assert.Equal("match.agentwars", SaveFileName.WithExtension("..."));
         Assert.Equal("tab-.agentwars", SaveFileName.WithExtension("tab\t"));
     }
+
+    /// <summary>The toasts name only the file.</summary>
+    [Fact]
+    public void TheToastsNameOnlyTheFile()
+    {
+        Assert.Equal("Saved mine.agentwars.", SaveLoadMessages.Saved("mine.agentwars"));
+        Assert.Equal("Loaded mine.agentwars.", SaveLoadMessages.Loaded("mine.agentwars"));
+        Assert.Equal("The game could not be saved.", SaveLoadMessages.SaveFailed);
+    }
 }

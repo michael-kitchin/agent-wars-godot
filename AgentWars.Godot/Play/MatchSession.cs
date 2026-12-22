@@ -51,6 +51,9 @@ internal sealed class MatchSession : SeatRequestSession
     public override ICommanderControls? Commanders { get; }
 
     /// <inheritdoc />
+    public override AgentWars.Host.Replay.MatchFileAccess? Files => _match.Files;
+
+    /// <inheritdoc />
     protected override SeatClient? Client => _client;
 
     /// <summary>Starts a match and takes the human seat, or observes.</summary>

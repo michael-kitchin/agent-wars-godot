@@ -84,6 +84,15 @@ internal sealed class MatchCharts
         _viewer = viewer;
     }
 
+    /// <summary>Gets the turn of the latest view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Save dialog names its suggestion after the turn that is shown.</para>
+    /// <para>When to use: When a file name is suggested.</para>
+    /// <para>Expected outcome: The turn of the latest view, 1 before the first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int ShownTurn => _shownTurn;
+
     /// <summary>Builds the snapshot that the charts dialog shows.</summary>
     /// <remarks>
     /// <para>Purpose: Joins the statistics, the relations and the seats of the latest view.</para>

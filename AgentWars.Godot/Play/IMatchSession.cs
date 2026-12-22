@@ -45,6 +45,15 @@ internal interface IMatchSession
     /// </remarks>
     RemoteState? Link { get; }
 
+    /// <summary>Gets the access to the match file that this computer hosts, or null on a guest's computer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Save game writes a copy of the file, and the replay of a finished match reads it. Only the computer that runs the match holds the file.</para>
+    /// <para>When to use: When the game menu opens, and when a file is saved or read.</para>
+    /// <para>Expected outcome: The access for a solo or hosted match, and null for a joined one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    AgentWars.Host.Replay.MatchFileAccess? Files { get; }
+
     /// <summary>Whether an observer's automatic next turn must wait.</summary>
     /// <remarks>
     /// <para>Purpose: While planning is off and a side has a model, the turns would run through on standing orders alone.</para>
