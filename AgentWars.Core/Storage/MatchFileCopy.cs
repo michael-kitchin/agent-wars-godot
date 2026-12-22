@@ -8,7 +8,7 @@ namespace AgentWars.Core.Storage;
 /// <remarks>
 /// <para>Purpose: A match is written to its file as it goes, so a file from outside the matches folder is never written to. A copy becomes the match's own file, with its own ID.</para>
 /// <para>When to use: Before a match is loaded from a path that a player gave.</para>
-/// <para>Expected outcome: The path to open. A file that lies directly in the matches folder is opened where it is. Any other file is copied there, with its journal when it has one, checked, given a new match file name and a new match ID. An original is never opened for writing, because SQLite would undo an unfinished write inside it. A file that exists is never overwritten. No message or log line holds the path that was given.</para>
+/// <para>Expected outcome: The path to open. A file with the extension <c>.agentwars</c> is always copied. Any other file that lies directly in the matches folder is opened where it is. A file elsewhere is copied there, with its journal when it has one, checked, given a new match file name and a new match ID. An original is never opened for writing, because SQLite would undo an unfinished write inside it. A file that exists is never overwritten. No message or log line holds the path that was given.</para>
 /// <para>Exceptions: <see cref="MatchStorageException"/> with a <see cref="MatchStorageException.Problem"/> for a file with a problem, and without one when the folder cannot be made or the disk fails.</para>
 /// </remarks>
 public static class MatchFileCopy
@@ -16,11 +16,20 @@ public static class MatchFileCopy
     /// <summary>What SQLite adds to the file's name for its journal.</summary>
     private const string JournalSuffix = "-journal";
 
+    /// <summary>The extension of a saved copy, which the Electron game uses too.</summary>
+    /// <remarks>
+    /// <para>Purpose: A file with it is a copy that a player made or got, so it is never written to, wherever it lies.</para>
+    /// <para>When to use: By <see cref="Prepare"/>.</para>
+    /// <para>Expected outcome: A text that starts with a dot.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string SavedCopyExtension = ".agentwars";
+
     /// <summary>Gives the path of the file to open for a match that a player chose.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps one rule for in-place opens and copies.</para>
     /// <para>When to use: Before <see cref="MatchDatabase.OpenAsync"/>.</para>
-    /// <para>Expected outcome: The given path for a file directly in the matches folder, and the path of a checked copy otherwise.</para>
+    /// <para>Expected outcome: The given path for a file directly in the matches folder whose extension is not <c>.agentwars</c>, and the path of a checked copy otherwise.</para>
     /// <para>Exceptions: <see cref="MatchStorageException"/> as the class describes, and <see cref="OperationCanceledException"/> when cancelled, with no copy left behind.</para>
     /// </remarks>
     /// <param name="path">The path the player chose.</param>
@@ -85,7 +94,7 @@ public static class MatchFileCopy
             throw MatchFileChecks.Failure(MatchFileProblem.Missing);
         }
 
-        if (LiesDirectlyIn(path, matchesFolder))
+        if (LiesDirectlyIn(path, matchesFolder) && !path.EndsWith(SavedCopyExtension, StringComparison.OrdinalIgnoreCase))
         {
             return path;
         }

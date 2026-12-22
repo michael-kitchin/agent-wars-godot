@@ -86,7 +86,8 @@ public sealed class FailureTextsTests
             Assert.Equal(MatchFileMessages.For(problem), FailureTexts.ForLoad(new AggregateException(new MatchStorageException("C:/private/save.sqlite", problem))));
         }
 
-        Assert.Equal("This match has more than one player. Choose the seats for the AI with ai-seats=.", FailureTexts.ForLoad(new ArgumentException("x", "load")));
+        Assert.Equal("This file is a recording of the Electron version of Agent Wars. Open it with Watch a recording.", FailureTexts.ForLoad(new MatchStorageException("x", MatchFileProblem.ElectronRecording)));
+                Assert.Equal("This match has more than one player. Choose the seats for the AI with ai-seats=.", FailureTexts.ForLoad(new ArgumentException("x", "load")));
         Assert.Equal("The seats named for this match do not fit it.", FailureTexts.ForLoad(new ArgumentException("x", "seat")));
         Assert.Equal("The seats named for this match do not fit it.", FailureTexts.ForLoad(new InvalidOperationException("o", new ArgumentException("x", "aiSeats"))));
         Assert.Equal(FailureTexts.StartCancelled, FailureTexts.ForLoad(new OperationCanceledException()));

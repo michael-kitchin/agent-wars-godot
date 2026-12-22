@@ -37,7 +37,7 @@ A file that cannot be watched shows one sentence on the loading screen, with Ope
 |---|---|
 | "The file could not be opened." | It is missing, or may not be read |
 | "This file is not an Agent Wars recording." | Any other kind of file |
-| "This file is a match of the new Agent Wars. Only recordings of the Electron version can be watched." | A match file of the port |
+| "This file is a saved match of this version of Agent Wars. Open it with Load game." | A match file of the port |
 | "This recording comes from a newer version of Agent Wars and cannot be read." | Its format version is above 26, the one that Electron 3.10.3 writes |
 | "This match has no recorded turns to replay yet." | It holds no turn |
 | "This recording is open in another program. Close it there and try again." | Another program has locked it |

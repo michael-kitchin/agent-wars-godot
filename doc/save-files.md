@@ -115,7 +115,7 @@ Neither key is shown to a client or written to a log, and the loaded session cle
 
 ## Where a Loaded Match Writes
 
-A file directly in the matches folder is opened where it is, and the match goes on writing to it. A file of version 8 there is upgraded in place first (see Its own format), so it no longer opens in an earlier build.
+A file directly in the matches folder is opened where it is, and the match goes on writing to it, unless its extension is `.agentwars`. A `.agentwars` file is a saved copy, and it is always copied first, wherever it lies, so a copy that a player saved is never written to and two files never share a match ID. A file of version 8 there is upgraded in place first (see Its own format), so it no longer opens in an earlier build.
 
 A file from anywhere else is copied into the matches folder first, with its journal, checked, and given a new file name and a new match ID (`MatchFileCopy.PrepareAsync`). An original is never opened for writing, and the original and the copy go on as two matches. The copy can be written also when the original is marked as read-only, such as a file from a backup. An automatic save is such a file, because it lies in a folder below, so loading one leaves it unchanged.
 
@@ -136,6 +136,7 @@ A dedicated host (`dedicated --load <file>`) opens the file the same way, then w
 | `UnknownMap` | This match uses a map that is not installed. |
 | `InUse` | This match is already open in another window or program. |
 | `Damaged` | This match file is damaged and cannot be loaded. |
+| `ElectronRecording` | This file is a recording of the Electron version of Agent Wars. Open it with Watch a recording. |
 
 The first 100 bytes are read before SQLite opens a file (`MatchFileChecks.CheckFirstBytes`). A database of another program is refused there, so SQLite never undoes a journal in it or leaves its own files beside it.
 
@@ -336,7 +337,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 - **Its own format.** The reference writes `.agentwars` files with another `application_id` and other columns. Neither program loads the other's matches. The port only replays Electron recordings ([ux/replay-panel.md](ux/replay-panel.md)).
 - **The match file is the save.** The reference plays in one database and saves a copy of it when the player asks. The port gives each match a file of its own and goes on writing to it.
-- **A load from the matches folder goes on in that file.** The reference always loads a copy. The port copies only a file from outside the folder, by the user's decision.
+- **A load from the matches folder goes on in that file.** The reference always loads a copy. The port does the same for a `.agentwars` file wherever it lies, and copies any other file only from outside the folder. The automatic `.sqlite` files go on in place, by the user's decision.
 - **Seats can change hands.** The reference has one human seat and no such choice. With several humans, a person may not come back ([multiplayer-v1.md](multiplayer-v1.md), Save and Load).
 - **Nothing has to be removed from a save.** The reference removes keys and other settings of the computer from each save. The port never writes them to a match file.
 - **Automatic saves are named in UTC,** for the reason given in Automatic Saves.
