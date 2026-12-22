@@ -441,4 +441,20 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
 
         Assert.Equal(RejectionReason.NotInLobby, rejected.Reason);
     }
+
+    /// <summary>A replay request in a lobby is answered with the replay message and its number, not a bare rejection.</summary>
+    [Fact]
+    public async Task AReplayRequestInALobbyIsRefusedWithItsNumber()
+    {
+        await using var lobby = new LobbyHarness(LobbyHarness.Specs("HA"));
+        TestClient host = await lobby.ConnectLocalAsync();
+
+        await host.SendAsync(new ReplayTurnsRequest(5));
+        ReplayTurnsUpdate turns = await host.WaitForAsync<ReplayTurnsUpdate>(update => update.Request == 5);
+        await host.SendAsync(new ReplayStepRequest(6, 2));
+        ReplayStepUpdate step = await host.WaitForAsync<ReplayStepUpdate>(update => update.Request == 6);
+
+        Assert.Equal("The match has not started.", turns.Refusal);
+        Assert.Equal("The match has not started.", step.Refusal);
+    }
 }

@@ -320,6 +320,13 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
     /// <param name="request">The request.</param>
     private void Handle(ClientConnection client, ClientMessage request)
     {
+        if (request is ReplayTurnsRequest or ReplayStepRequest)
+        {
+            // Every replay request is answered with its own number, so the client's read ends.
+            ReplayRequests.Refuse(client, request, ReplayRequests.NotStarted);
+            return;
+        }
+
         bool host = client.IsLocal && !_table.Dedicated;
         RequestRejected? rejection = request switch
         {

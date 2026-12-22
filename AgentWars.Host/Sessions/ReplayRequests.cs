@@ -23,6 +23,9 @@ internal sealed class ReplayRequests(IMatchStore store, GameMap map, SeatClaims 
     /// <summary>The sentence for a request that comes while the client's last one is still being read.</summary>
     internal const string Waiting = "Wait for the turn that is loading.";
 
+    /// <summary>The sentence for a request that reaches a lobby, where no match has started.</summary>
+    internal const string NotStarted = "The match has not started.";
+
     /// <summary>How much room an answer leaves under the socket's line limit for the envelope.</summary>
     private const int LineMargin = 4096;
 
