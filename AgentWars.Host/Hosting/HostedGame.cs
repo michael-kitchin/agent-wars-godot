@@ -565,7 +565,7 @@ public sealed class HostedGame : IClientSink, IAsyncDisposable
         {
             // A cancelled or failed match closed its clients, so nothing waits and nothing may attach.
             _gate.RefusesAll = RefusalReason.MatchOver;
-            _route.Route(new ClosedSink(StopReason));
+            _route.Route(new ClosedSink(run.Failed ? GoodbyeReason.HostFailed : StopReason));
         }
     }
 }

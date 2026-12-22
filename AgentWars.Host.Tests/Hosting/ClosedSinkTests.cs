@@ -13,6 +13,19 @@ namespace AgentWars.Host.Tests.Hosting;
 /// </remarks>
 public sealed class ClosedSinkTests
 {
+    /// <summary>A failed match's stage tells a late connection that an error on the host ended it.</summary>
+    [Fact]
+    public async Task AFailedMatchSaysHostFailed()
+    {
+        var transport = new ScriptedTransport<HostMessage, ClientMessage>();
+
+        bool handled = await new ClosedSink(GoodbyeReason.HostFailed).TryAttachAsync(transport, CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.True(transport.Disposed);
+        Assert.Equal(new Goodbye(GoodbyeReason.HostFailed), Assert.Single(transport.Sent));
+    }
+
     /// <summary>The closed stage sends one goodbye with its reason and disposes the transport.</summary>
     [Fact]
     public async Task ASinkSaysItsReasonOnceAndDisposesTheTransport()

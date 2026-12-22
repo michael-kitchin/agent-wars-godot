@@ -102,7 +102,14 @@ public sealed class HostedRun : IAsyncDisposable
         catch (Exception exception)
         {
             Failed = true;
-            GameLog.Error(exception, "The hosted match failed");
+            if (LoggedFaults.IsMarked(exception))
+            {
+                GameLog.Debug("The hosted match ended by the fault logged above");
+            }
+            else
+            {
+                GameLog.Error(exception, "The hosted match failed");
+            }
         }
     }
 }

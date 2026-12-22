@@ -55,13 +55,24 @@ public sealed class ConnectionEndTextTests
     /// <remarks>
     /// <para>Purpose: The client maps a goodbye to the cause with the same name, and the host tests pin the same list of reasons.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The six reasons come first, then the two ends with no goodbye.</para>
+    /// <para>Expected outcome: The seven reasons come first, then the two ends with no goodbye.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void TheGoodbyeCausesKeepTheHostsNames()
     {
-        Assert.Equal(["HostLeft", "MatchOver", "Removed", "Replaced", "HostStopped", "NoSeat", "GaveUp", "Lost"], Enum.GetValues<ConnectionEndCause>().Select(cause => cause.ToString()));
+        Assert.Equal(["HostLeft", "MatchOver", "Removed", "Replaced", "HostStopped", "NoSeat", "HostFailed", "GaveUp", "Lost"], Enum.GetValues<ConnectionEndCause>().Select(cause => cause.ToString()));
+    }
+
+    /// <summary>An error on the host is worded with the log and the way out.</summary>
+    [Fact]
+    public void AnErrorOnTheHostPointsToItsLog()
+    {
+        ConnectionEndView view = ConnectionEndText.Of(ConnectionEndCause.HostFailed);
+
+        Assert.Equal("An error on the host ended the match.", view.Title);
+        Assert.Equal("The host's log has the details. Leave to go back to the title screen.", view.Text);
+        Assert.False(view.CanRetry);
     }
 
     /// <summary>An end with no known cause is still worded.</summary>

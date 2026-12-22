@@ -237,7 +237,7 @@ When a signed-in player takes a seat, the seat is kept for them, and the host gi
 ### Leaving and Lost Connections
 
 - **Leaving** counts as a drop at once, and the seat and the token are kept (**decided December 18, 2026**). When the host player leaves, the match ends for everyone, after a question that says so.
-- **Goodbyes.** When the host ends a connection on purpose, it says why first: the host left, the match is over, the player was removed, the player's newer connection replaced this one, the host stopped, or the client held no seat. A client that was told does not try to come back.
+- **Goodbyes.** When the host ends a connection on purpose, it says why first: the host left, the match is over, the player was removed, the player's newer connection replaced this one, the host stopped, an error on the host ended the match, or the client held no seat. A client that was told does not try to come back.
 - **Heartbeats.** Both sides ping every 5 seconds, and treat 20 seconds without a single received byte as a lost connection. A big view over a slow line is not mistaken for silence, and one message may take two minutes at most. Time in which a side chose not to read does not count against the other.
 - **Coming back by itself.** A client that holds a seat signs in again with its token after a lost connection, 10 attempts in all: the first at once, then after 1, 2, 4 and 8 seconds, then 15 seconds apart. After the last, the player may retry by hand. The attempts stop at once for a goodbye, a refusal, a host with another certificate and a host of another run.
 - **What survives.** Draft orders live on the player's computer and stay. A request that was on its way when the connection broke is not sent again.
@@ -302,7 +302,7 @@ Every active human seat must be taken before a player's hosted match starts. Unt
 - **The end.** A match that ends by its own rules keeps the connections. Until the next lobby opens, the host refuses every request and every new sign-in with "The match is over."
 - **New match.** The host player presses it, and the same people gather in a new lobby with the same map, seats, homes, commanders and options, and a new seed. The seats have the numbers of the lobby before the match, closed seats included. After a saved match, the saved commanders stay unless the host player chooses others.
 - **Guests who were away.** Tokens outlive the match, so a guest who left can rejoin the next lobby. Until then the seat shows as away, and the host releases it, removes the player or hands it to the AI. A guest who comes back after the next match has started goes straight into it.
-- **A cancelled or failed match** closes its clients with a goodbye: the host left, or a dedicated host stopped. A connection that signed in as the game closed, and that no stage had taken yet, is sent the same goodbye before it is closed.
+- **A cancelled or failed match** closes its clients with a goodbye: the host left, or a dedicated host stopped, or, when an error ended the match, the goodbye that says so and that the host's log has the details (guests forget their token, because that match cannot be rejoined). A connection that signed in as the game closed, and that no stage had taken yet, is sent the same goodbye before it is closed.
 
 A dedicated host offers no New match and exits instead.
 

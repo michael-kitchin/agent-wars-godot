@@ -347,7 +347,14 @@ public sealed class LocalMatch : IAsyncDisposable
         }
         catch (Exception exception)
         {
-            GameLog.Error(exception, "The local match failed");
+            if (LoggedFaults.IsMarked(exception))
+            {
+                GameLog.Debug("The local match ended by the fault logged above");
+            }
+            else
+            {
+                GameLog.Error(exception, "The local match failed");
+            }
         }
     }
 }

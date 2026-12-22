@@ -31,6 +31,7 @@ public static class ConnectionEndText
         ConnectionEndCause.Replaced => View("You joined from another computer.", "That computer took the place of this one, so this one was disconnected. Leave to go back to the title screen."),
         ConnectionEndCause.HostStopped => View("The host has stopped.", "The program that hosts the match was closed, so the match ended for everyone. Leave to go back to the title screen."),
         ConnectionEndCause.NoSeat => View("No seat was open for you.", "The host let you go because you held no seat. Leave to go back to the title screen."),
+        ConnectionEndCause.HostFailed => View("An error on the host ended the match.", "The host's log has the details. Leave to go back to the title screen."),
         ConnectionEndCause.GaveUp => new ConnectionEndView("The connection to the host could not be restored.", "Every attempt failed. The host keeps your seat until it removes you, so you can try again or leave.", LeaveLabel, true),
         _ => View("The connection to the host was lost.", "The host did not say why. Leave to go back to the title screen."),
     };

@@ -54,7 +54,15 @@ catch (OperationCanceledException exception)
 }
 catch (Exception exception)
 {
-    GameLog.Error(exception, "The match failed");
+    if (LoggedFaults.IsMarked(exception))
+    {
+        GameLog.Info("The program stops because of the fault logged above");
+    }
+    else
+    {
+        GameLog.Error(exception, "The match failed");
+    }
+
     return 1;
 }
 finally

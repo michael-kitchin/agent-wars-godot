@@ -14,11 +14,11 @@ public static class SignInProtocol
     /// <summary>The number of this protocol.</summary>
     /// <remarks>
     /// <para>Purpose: Lets two programs of the same game version still refuse each other when the messages differ.</para>
-    /// <para>When to use: Raise it when a message changes shape.</para>
-    /// <para>Expected outcome: One.</para>
+    /// <para>When to use: Raise it when a message changes shape or a goodbye reason is added. It rose to two for the reason that says an error on the host ended the match.</para>
+    /// <para>Expected outcome: Two.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int Number = 1;
+    public const int Number = 2;
 
     /// <summary>The version of the game, without the commit suffix.</summary>
     /// <remarks>

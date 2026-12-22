@@ -100,7 +100,9 @@ internal static class DedicatedHost
         await run.Running.WaitAsync(cancellationToken).ConfigureAwait(false);
         if (run.Failed)
         {
-            throw new InvalidOperationException("The match ended by a fault, which is logged above.");
+            var failure = new InvalidOperationException("The match ended by a fault, which is logged above.");
+            LoggedFaults.Mark(failure);
+            throw failure;
         }
 
         GameLog.Info("The match ended");

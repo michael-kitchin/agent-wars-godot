@@ -25,6 +25,7 @@ public static class ResultEndText
     public static string Of(ConnectionEndCause cause) => cause switch
     {
         ConnectionEndCause.Removed or ConnectionEndCause.NoSeat => "Your seat is no longer kept for you. You can join again for another seat from Join multiplayer, or leave from the game menu to go back to the title screen.",
+        ConnectionEndCause.HostFailed => $"{ConnectionEndText.Of(cause).Title} The host's log has the details. {LeaveWay}",
         ConnectionEndCause.GaveUp => $"{ConnectionEndText.Of(cause).Title} You can join again from Recent games, or leave from the game menu to go back to the title screen.",
         _ => $"{ConnectionEndText.Of(cause).Title} {LeaveWay}",
     };

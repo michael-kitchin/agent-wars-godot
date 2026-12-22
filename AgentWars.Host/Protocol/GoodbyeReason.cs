@@ -26,4 +26,7 @@ public enum GoodbyeReason
 
     /// <summary>The player held no seat for two minutes in a running match, so the host let the connection go. The player may sign in again when a seat is open.</summary>
     NoSeat,
+
+    /// <summary>An error on the host ended the match. The host's log has the details.</summary>
+    HostFailed,
 }

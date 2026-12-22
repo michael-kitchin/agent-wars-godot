@@ -36,16 +36,27 @@ public static class RemoteTexts
         GoodbyeReason.Replaced => "You joined from another computer, which took the place of this one.",
         GoodbyeReason.HostStopped => "The host has stopped.",
         GoodbyeReason.NoSeat => "No seat was open for you, so the host let you go.",
+        GoodbyeReason.HostFailed => "An error on the host ended the match. The host's log has the details.",
         _ => "The host ended the connection.",
     };
+
+    /// <summary>Says why the host ended the connection, for the player whose own computer ran the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player whose own computer ran the match reads the client's sentence about an error, which points to their own log, so this gives no sentence for a failed match.</para>
+    /// <para>When to use: By a client that plays on the host's own computer, when a goodbye has arrived.</para>
+    /// <para>Expected outcome: Null for <see cref="GoodbyeReason.HostFailed"/>, and <see cref="For"/> for every other reason.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reason">The host's reason.</param>
+    public static string? ForStopped(GoodbyeReason reason) => reason == GoodbyeReason.HostFailed ? null : For(reason);
 
     /// <summary>Says whether a goodbye makes the token worthless.</summary>
     /// <remarks>
     /// <para>Purpose: A player who was removed, or whose host left or stopped, cannot rejoin that seat. A match that is over is different: the host can open the lobby again and the token still opens it. A replaced connection belongs to the same player, who still holds the token elsewhere.</para>
     /// <para>When to use: When a goodbye has arrived, to decide what the list of recent games keeps.</para>
-    /// <para>Expected outcome: True for removed, host left and host stopped.</para>
+    /// <para>Expected outcome: True for removed, host left, host stopped and host failed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="reason">The host's reason.</param>
-    public static bool ForgetsToken(GoodbyeReason reason) => reason is GoodbyeReason.Removed or GoodbyeReason.HostLeft or GoodbyeReason.HostStopped;
+    public static bool ForgetsToken(GoodbyeReason reason) => reason is GoodbyeReason.Removed or GoodbyeReason.HostLeft or GoodbyeReason.HostStopped or GoodbyeReason.HostFailed;
 }
