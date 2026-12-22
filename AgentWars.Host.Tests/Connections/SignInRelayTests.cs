@@ -86,7 +86,7 @@ public sealed class SignInRelayTests
         Greeting greeting = Assert.IsType<Greeting>(await first.ReceiveAsync(TestContext.Current.CancellationToken));
         byte[] clientNonce = new byte[32];
         PasswordKey key = PasswordKey.Create(Password, greeting.Salt);
-        var context = new ProofContext(1, first.Fingerprint, greeting.Nonce, clientNonce, greeting.Salt, greeting.RunId);
+        var context = new ProofContext(SignInProtocol.Number, first.Fingerprint, greeting.Nonce, clientNonce, greeting.Salt, greeting.RunId);
         var request = new SignInRequest(SignInProtocol.Number, SignInProtocol.GameVersion, "Halyard", clientNonce, [], SignInProof.Create(ProofKind.ClientPassword, key.Bytes, context, null), null, null);
         await first.SendAsync(request, TestContext.Current.CancellationToken);
         GateAdmission admitted = (await rig.AdvanceAndTakeAsync(firstAdmitting))!;
@@ -111,7 +111,7 @@ public sealed class SignInRelayTests
         Greeting greeting = Assert.IsType<Greeting>(await client.ReceiveAsync(TestContext.Current.CancellationToken));
         byte[] clientNonce = new byte[32];
         PasswordKey key = PasswordKey.Create(Password, greeting.Salt);
-        var context = new ProofContext(1, client.Fingerprint, greeting.Nonce, clientNonce, greeting.Salt, greeting.RunId);
+        var context = new ProofContext(SignInProtocol.Number, client.Fingerprint, greeting.Nonce, clientNonce, greeting.Salt, greeting.RunId);
         byte[] proof = SignInProof.Create(ProofKind.ClientPassword, key.Bytes, context, null);
         byte[] changed = [.. clientNonce];
         changed[0] ^= 1;
@@ -131,7 +131,7 @@ public sealed class SignInRelayTests
         Greeting greeting = Assert.IsType<Greeting>(await client.ReceiveAsync(TestContext.Current.CancellationToken));
         byte[] clientNonce = new byte[32];
         PasswordKey key = PasswordKey.Create(Password, greeting.Salt);
-        var context = new ProofContext(1, client.Fingerprint, greeting.Nonce, clientNonce, greeting.Salt, greeting.RunId);
+        var context = new ProofContext(SignInProtocol.Number, client.Fingerprint, greeting.Nonce, clientNonce, greeting.Salt, greeting.RunId);
         byte[] hostProof = SignInProof.Create(ProofKind.HostPassword, key.Bytes, context, null);
 
         await client.SendAsync(new SignInRequest(SignInProtocol.Number, SignInProtocol.GameVersion, "Halyard", clientNonce, [], hostProof, null, null), TestContext.Current.CancellationToken);
@@ -182,7 +182,7 @@ public sealed class SignInRelayTests
 
         Task<SignInResult> signingIn = SignInClient.RunAsync(client, new SignInAttempt("Halyard", Password, [], null), new ManualTimeProvider(), TestContext.Current.CancellationToken);
         var request = (SignInRequest)(await host.ReceiveAsync(TestContext.Current.CancellationToken))!;
-        var context = new ProofContext(1, host.Fingerprint, hostNonce, request.Nonce, salt, runId);
+        var context = new ProofContext(SignInProtocol.Number, host.Fingerprint, hostNonce, request.Nonce, salt, runId);
         PasswordKey key = PasswordKey.Create(Password, salt);
         await host.SendAsync(new Welcome("someone", proofOf(key, context, request), SignInStage.Match), TestContext.Current.CancellationToken);
 
