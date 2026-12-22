@@ -20,9 +20,6 @@ internal sealed partial class CommanderPopover : PanelContainer
     /// <summary>The popover's fixed width in pixels, as in the reference.</summary>
     private const float PopoverWidth = 380f;
 
-    /// <summary>The width of the right-aligned field labels, so the fields line up.</summary>
-    private const float LabelWidth = 70f;
-
     /// <summary>What the key field shows once a key is kept, in place of the key.</summary>
     private const string Dots = "••••••••";
 
@@ -30,25 +27,19 @@ internal sealed partial class CommanderPopover : PanelContainer
     private readonly VBoxContainer _body = new();
 
     /// <summary>The muted note under the key field, such as where the key is kept.</summary>
-    private readonly Label _keyNote = Note(false);
+    private readonly Label _keyNote = CommanderPopoverParts.Note(false);
 
     /// <summary>The error-colored line under the model list about loading the models.</summary>
-    private readonly Label _modelStatus = Note(true);
+    private readonly Label _modelStatus = CommanderPopoverParts.Note(true);
 
     /// <summary>The description of the chosen doctrine beside its list.</summary>
-    private readonly Label _doctrineText = Note(false);
+    private readonly Label _doctrineText = CommanderPopoverParts.Note(false);
 
     /// <summary>The nickname field, kept when it is left or Enter is pressed.</summary>
     private LineEdit _nickname = null!;
 
     /// <summary>The secret key field, which never shows a kept key.</summary>
     private LineEdit _key = null!;
-
-    /// <summary>The list of models, with the empty "select a model" entry first.</summary>
-    private OptionButton _model = null!;
-
-    /// <summary>The list of reasoning efforts that the chosen model allows.</summary>
-    private OptionButton _effort = null!;
 
     /// <summary>The button that loads the model list again.</summary>
     private Button _refresh = null!;
@@ -65,14 +56,8 @@ internal sealed partial class CommanderPopover : PanelContainer
     /// <summary>What the popover shows, with the choice updated by each change.</summary>
     private CommanderPopoverView _view = new(string.Empty, string.Empty, CommanderChoice.None, null, string.Empty);
 
-    /// <summary>The models of the last good load.</summary>
-    private ImmutableArray<OpenRouterModel> _models = [];
-
-    /// <summary>The entries of the model list, in its order.</summary>
-    private ImmutableArray<ModelChoice> _modelChoices = [];
-
-    /// <summary>The entries of the reasoning list, in its order.</summary>
-    private ImmutableArray<EffortChoice> _effortChoices = [];
+    /// <summary>The model and reasoning lists, which hold the loaded models.</summary>
+    private readonly CommanderModelPicker _picker;
 
     /// <summary>Where the button that opened the popover is, so a click on it does not count as outside.</summary>
     private Rect2 _anchorRect;
@@ -82,6 +67,9 @@ internal sealed partial class CommanderPopover : PanelContainer
 
     /// <summary>The header's title, which names the row's side.</summary>
     private Label _title = null!;
+
+    /// <summary>Makes the popover, which stays hidden until it is opened.</summary>
+    public CommanderPopover() => _picker = new CommanderModelPicker(() => _view.Choice, Emit);
 
     /// <summary>Raised with the whole choice after any change.</summary>
     public event Action<CommanderChoice>? Changed;
@@ -174,7 +162,7 @@ internal sealed partial class CommanderPopover : PanelContainer
 
         _keyNote.Text = view.KeyNote;
         _keyNote.Visible = view.KeyNote.Length > 0;
-        FillModels();
+        _picker.FillModels();
         _provider.Set(view.Choice.Sort);
         _doctrine.Set(view.Choice.Doctrine);
         _doctrineText.Text = CommanderTexts.DoctrineDescription(view.Choice.Doctrine);
@@ -197,11 +185,10 @@ internal sealed partial class CommanderPopover : PanelContainer
     /// <param name="loading">Whether a load is running.</param>
     public void ShowModels(ImmutableArray<OpenRouterModel> models, string status, bool loading)
     {
-        _models = models;
         _modelStatus.Text = status;
         _modelStatus.Visible = status.Length > 0;
         _refresh.Disabled = loading;
-        FillModels();
+        _picker.SetModels(models);
     }
 
     public override void _Ready()
@@ -271,65 +258,6 @@ internal sealed partial class CommanderPopover : PanelContainer
         Place();
     }
 
-    /// <summary>Makes a wrapped note label, hidden until it has text.</summary>
-    /// <remarks>
-    /// <para>Purpose: The key note, the model status and the doctrine description share one look.</para>
-    /// <para>When to use: When the note fields are made.</para>
-    /// <para>Expected outcome: A hidden 12 px label in the muted or error color.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static Label Note(bool error)
-    {
-        var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false, CustomMinimumSize = new Vector2(120f, 0f) };
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(error ? ChromeColors.ErrorText : ChromeColors.MutedText));
-        return label;
-    }
-
-    /// <summary>Stacks a field over its note.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the note under its own field in the grid's second column.</para>
-    /// <para>When to use: For the key field and the model line.</para>
-    /// <para>Expected outcome: A filling column with the field and the note.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static VBoxContainer WithNote(Control field, Label note)
-    {
-        var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        cell.AddThemeConstantOverride("separation", 4);
-        cell.AddChild(field);
-        cell.AddChild(note);
-        return cell;
-    }
-
-    /// <summary>Makes a right-aligned field label of the shared width.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lines the fields up behind their labels as the reference does.</para>
-    /// <para>When to use: For every labeled field.</para>
-    /// <para>Expected outcome: A 30 px tall label aligned to the right.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static Label FieldLabel(string text) => new() { Text = text, CustomMinimumSize = new Vector2(LabelWidth, 30f), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, SizeFlagsVertical = SizeFlags.ShrinkBegin };
-
-    /// <summary>Makes a text field in the console's field style.</summary>
-    /// <remarks>
-    /// <para>Purpose: The nickname and key fields share one look.</para>
-    /// <para>When to use: When the fields are built.</para>
-    /// <para>Expected outcome: A named, filling text field with its frame and colors.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static LineEdit Field(string name)
-    {
-        var edit = new LineEdit { Name = name, CustomMinimumSize = new Vector2(0f, 30f), SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Field), BorderColor = ChromeTheme.ToColor(ChromeColors.FieldBorder), ContentMarginLeft = 8f, ContentMarginRight = 8f };
-        box.SetBorderWidthAll(1);
-        edit.AddThemeStyleboxOverride("normal", box);
-        edit.AddThemeStyleboxOverride("focus", box);
-        edit.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.FieldText));
-        edit.AddThemeColorOverride("caret_color", ChromeTheme.ToColor(ChromeColors.FieldText));
-        return edit;
-    }
-
     /// <summary>Builds the title line with its close button.</summary>
     /// <remarks>
     /// <para>Purpose: Names the side and gives a way to close the popover.</para>
@@ -363,14 +291,14 @@ internal sealed partial class CommanderPopover : PanelContainer
         var grid = new GridContainer { Columns = 2 };
         grid.AddThemeConstantOverride("h_separation", 8);
         grid.AddThemeConstantOverride("v_separation", 8);
-        _nickname = Field("Nickname");
+        _nickname = CommanderPopoverParts.Field("Nickname");
         _nickname.MaxLength = CommanderTexts.NicknameMaxLength;
         _nickname.SetTip(CommanderTexts.NicknameTip);
         _nickname.TextSubmitted += _ => CommitNickname();
         _nickname.FocusExited += CommitNickname;
-        grid.AddChild(FieldLabel(CommanderTexts.NicknameLabel));
+        grid.AddChild(CommanderPopoverParts.FieldLabel(CommanderTexts.NicknameLabel));
         grid.AddChild(_nickname);
-        _key = Field("ApiKey");
+        _key = CommanderPopoverParts.Field("ApiKey");
         _key.Secret = true;
         _key.SecretCharacter = "•";
         _key.ContextMenuEnabled = false;
@@ -380,12 +308,10 @@ internal sealed partial class CommanderPopover : PanelContainer
         _key.TextSubmitted += _ => CommitKey();
         _key.FocusExited += CommitKey;
         _key.FocusEntered += () => _key.CallDeferred(LineEdit.MethodName.SelectAll);
-        grid.AddChild(FieldLabel(CommanderTexts.ApiKeyLabel));
-        grid.AddChild(WithNote(_key, _keyNote));
-        _model = new OptionButton { Name = "Model", SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, FitToLongestItem = false, CustomMinimumSize = new Vector2(0f, 30f) };
-        _model.ItemSelected += index => ChooseModel((int)index);
+        grid.AddChild(CommanderPopoverParts.FieldLabel(CommanderTexts.ApiKeyLabel));
+        grid.AddChild(CommanderPopoverParts.WithNote(_key, _keyNote));
         // The list takes no focus, so a click on it does not leave the key field. A key that was just typed must count here, because the list of models needs it.
-        _model.ButtonDown += CommitKey;
+        _picker.Model.ButtonDown += CommitKey;
         _refresh = new Button { Text = "↻", Name = "RefreshModels", CustomMinimumSize = new Vector2(30f, 30f), FocusMode = FocusModeEnum.None };
         _refresh.SetTip(CommanderTexts.RefreshModelsTip);
         _refresh.Pressed += () =>
@@ -395,10 +321,10 @@ internal sealed partial class CommanderPopover : PanelContainer
         };
         var modelLine = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         modelLine.AddThemeConstantOverride("separation", 6);
-        modelLine.AddChild(_model);
+        modelLine.AddChild(_picker.Model);
         modelLine.AddChild(_refresh);
-        grid.AddChild(FieldLabel(CommanderTexts.ModelLabel));
-        grid.AddChild(WithNote(modelLine, _modelStatus));
+        grid.AddChild(CommanderPopoverParts.FieldLabel(CommanderTexts.ModelLabel));
+        grid.AddChild(CommanderPopoverParts.WithNote(modelLine, _modelStatus));
         return grid;
     }
 
@@ -413,13 +339,11 @@ internal sealed partial class CommanderPopover : PanelContainer
     {
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 8);
-        _effort = new OptionButton { Name = "Reasoning", SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, FitToLongestItem = false, CustomMinimumSize = new Vector2(0f, 30f) };
-        _effort.ItemSelected += index => ChooseEffort((int)index);
-        line.AddChild(Pair(CommanderTexts.ReasoningLabel, _effort));
+        line.AddChild(CommanderPopoverParts.Pair(CommanderTexts.ReasoningLabel, _picker.Effort));
         _provider = new OptionPick<ProviderSort>(CommanderTexts.ProviderSorts, ProviderSort.Throughput, CommanderTexts.ProviderName, sort => Emit(_view.Choice with { Sort = sort }));
         _provider.Button.Name = "Provider";
         _provider.Button.CustomMinimumSize = new Vector2(0f, 30f);
-        line.AddChild(Pair(CommanderTexts.ProviderLabel, _provider.Button));
+        line.AddChild(CommanderPopoverParts.Pair(CommanderTexts.ProviderLabel, _provider.Button));
         return line;
     }
 
@@ -437,29 +361,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         _doctrine = new OptionPick<DoctrineChoice>(CommanderTexts.Doctrines, DoctrineChoice.Balanced, CommanderTexts.DoctrineName, choice => Emit(_view.Choice with { Doctrine = choice }));
         _doctrine.Button.Name = "Doctrine";
         _doctrine.Button.CustomMinimumSize = new Vector2(0f, 30f);
-        line.AddChild(Pair(CommanderTexts.DoctrineLabel, _doctrine.Button));
+        line.AddChild(CommanderPopoverParts.Pair(CommanderTexts.DoctrineLabel, _doctrine.Button));
         _doctrineText.Visible = true;
         _doctrineText.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _doctrineText.SizeFlagsStretchRatio = 1f;
         _doctrineText.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         line.AddChild(_doctrineText);
         return line;
-    }
-
-    /// <summary>Puts a label before a field.</summary>
-    /// <remarks>
-    /// <para>Purpose: Shares the layout of the labeled lists.</para>
-    /// <para>When to use: For the reasoning, provider and doctrine lists.</para>
-    /// <para>Expected outcome: A filling line with the label and the field.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static HBoxContainer Pair(string label, Control field)
-    {
-        var pair = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkBegin };
-        pair.AddThemeConstantOverride("separation", 8);
-        pair.AddChild(FieldLabel(label));
-        pair.AddChild(field);
-        return pair;
     }
 
     /// <summary>Replaces the copy button with the one the view describes.</summary>
@@ -488,86 +396,6 @@ internal sealed partial class CommanderPopover : PanelContainer
         button.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         button.Pressed += () => CopyRequested?.Invoke();
         _copySlot.AddChild(button);
-    }
-
-    /// <summary>Rebuilds the model list and selects the chosen model.</summary>
-    /// <remarks>
-    /// <para>Purpose: The list depends on the last load and the row's choice.</para>
-    /// <para>When to use: When the view or the loaded models change.</para>
-    /// <para>Expected outcome: The model list selects the choice, and the reasoning list is rebuilt for it.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void FillModels()
-    {
-        _modelChoices = ModelChoices.List(_models, _view.Choice.ModelId);
-        _model.Clear();
-        int selected = 0;
-        for (int index = 0; index < _modelChoices.Length; index++)
-        {
-            _model.AddItem(_modelChoices[index].Label, index);
-            if (string.Equals(_modelChoices[index].Id, _view.Choice.ModelId ?? string.Empty, StringComparison.Ordinal))
-            {
-                selected = index;
-            }
-        }
-
-        _model.Selected = selected;
-        FillEfforts();
-    }
-
-    /// <summary>Rebuilds the reasoning list for the chosen model.</summary>
-    /// <remarks>
-    /// <para>Purpose: Only the efforts that the model allows can be picked.</para>
-    /// <para>When to use: After the model list is rebuilt.</para>
-    /// <para>Expected outcome: The list selects the chosen effort, or the model's default, and is disabled when the model has no choice.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void FillEfforts()
-    {
-        OpenRouterModel? model = _view.Choice.ModelId is { Length: > 0 } id ? _models.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal)) : null;
-        EffortChoices choices = ModelChoices.Efforts(model, _view.Choice.Effort);
-        _effortChoices = choices.Items;
-        _effort.Clear();
-        int selected = 0;
-        for (int index = 0; index < _effortChoices.Length; index++)
-        {
-            _effort.AddItem(_effortChoices[index].Label, index);
-            if (string.Equals(_effortChoices[index].Value, choices.Selected, StringComparison.Ordinal))
-            {
-                selected = index;
-            }
-        }
-
-        _effort.Selected = selected;
-        _effort.Disabled = !choices.Enabled;
-    }
-
-    /// <summary>Raises the choice with the picked model.</summary>
-    /// <remarks>
-    /// <para>Purpose: A new model drops the old effort.</para>
-    /// <para>When to use: When an entry of the model list is picked.</para>
-    /// <para>Expected outcome: The choice is raised with the model's ID, or none for the empty entry, and no effort.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void ChooseModel(int index)
-    {
-        string id = _modelChoices[index].Id;
-        Emit(_view.Choice with { ModelId = id.Length > 0 ? id : null, Effort = null });
-    }
-
-    /// <summary>Raises the choice with the picked effort.</summary>
-    /// <remarks>
-    /// <para>Purpose: Stores no effort when the model's default is picked, so the default follows the model.</para>
-    /// <para>When to use: When an entry of the reasoning list is picked.</para>
-    /// <para>Expected outcome: The choice is raised with the effort, or with none for the default.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void ChooseEffort(int index)
-    {
-        OpenRouterModel? model = _view.Choice.ModelId is { Length: > 0 } id ? _models.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal)) : null;
-        string picked = _effortChoices[index].Value;
-        bool isDefault = string.Equals(picked, ModelChoices.Efforts(model, null).Selected, StringComparison.Ordinal);
-        Emit(_view.Choice with { Effort = picked.Length == 0 || isDefault ? null : picked });
     }
 
     /// <summary>Cleans the nickname field and raises it when it changed.</summary>

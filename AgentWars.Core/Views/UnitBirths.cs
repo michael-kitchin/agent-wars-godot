@@ -7,6 +7,7 @@ using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Views;
@@ -15,7 +16,7 @@ namespace AgentWars.Core.Views;
 /// <remarks>
 /// <para>Purpose: A human client reads the birthplace, formation date and hired state of every unit it sees, and of every casualty that its last turn report names.</para>
 /// <para>When to use: When a view is sent to a human client or an observer. Never for an AI side.</para>
-/// <para>Expected outcome: One record for each unit in the view and for each casualty whose birth the host kept. A unit that is not in the view has none.</para>
+/// <para>Expected outcome: One record for each unit in the view and for each casualty whose birth the host kept, for an observer of every side the casualties of every seat's report. A unit that is not in the view has none.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class UnitBirths
@@ -40,7 +41,7 @@ public static class UnitBirths
         ArgumentNullException.ThrowIfNull(gone);
         Dictionary<UnitId, MatchUnit> known = state.Units.ToDictionary(unit => unit.Id);
         HashSet<UnitId> wanted = [.. view.Own.Units.Select(unit => unit.Id), .. view.OtherUnits.Select(unit => unit.Id)];
-        if (view.Own.LastTurn is { } report)
+        foreach (TurnReport report in ReportsOf(state, view, viewer))
         {
             wanted.UnionWith(report.Combat.OwnLosses.Concat(report.Combat.EnemyLosses).Select(loss => loss.Unit));
         }
@@ -53,6 +54,19 @@ public static class UnitBirths
                 .Select(unit => Of(map, state, unit, viewer, known.ContainsKey(unit.Id))),
         ];
     }
+
+    /// <summary>Lists the last turn reports whose casualties the records may name.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat's view carries that seat's last report. The view of every side has no report, because it has no seat, so its observer reads every seat's report and needs the casualties of all of them.</para>
+    /// <para>When to use: By the public builder, once for each view.</para>
+    /// <para>Expected outcome: The report of the view, or for a viewer of every side the last report of each seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="view">The view that the records go with.</param>
+    /// <param name="viewer">The seat the view is for, or null for an observer of every side.</param>
+    private static IEnumerable<TurnReport> ReportsOf(MatchState state, MatchView view, SeatId? viewer) =>
+        view.Own.LastTurn is { } report ? [report] : viewer is null ? state.Seats.Select(seat => seat.LastTurn).OfType<TurnReport>() : [];
 
     /// <summary>Builds the birth record of one unit.</summary>
     /// <remarks>
