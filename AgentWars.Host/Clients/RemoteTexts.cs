@@ -14,6 +14,9 @@ public static class RemoteTexts
     /// <summary>Nothing answered at the address.</summary>
     public const string Unreachable = "No host answered at that address.";
 
+    /// <summary>Something answered at the address, but no secure connection could be set up.</summary>
+    public const string NotSecure = "Something answered at that address, but a secure connection could not be set up. It may not be an Agent Wars host.";
+
     /// <summary>The connection broke and the player has no seat to come back to.</summary>
     public const string LostWithoutSeat = "The connection to the host was lost.";
 
