@@ -58,7 +58,7 @@ None of its own.
 ## States
 
 - **Writing.** The copy is made on a worker, from the match's writer, so the match goes on and the turn does not wait. A second save waits until the first ends.
-- **Finished match.** The file is complete, so the copy can be loaded and replayed later.
+- **Finished match.** The file is complete, so the copy can be loaded and replayed later: load it, and P or Playback… steps through every turn with no fog ([replay-panel.md](replay-panel.md)).
 
 ## Invariants
 

@@ -1,6 +1,6 @@
 # UX Specification
 
-*Version 0.4, December 2026, with the G1.2 mockups. Every element with a document in `ux/` is built, and that document says what still differs. What has no document there, such as the screens for saving and loading, is design.*
+*Version 0.4, December 2026, with the G1.2 mockups. Every element with a document in `ux/` is built, and that document says what still differs. What has no document there is design. The screens for saving and loading, and the replay of the port's own matches, are built.*
 
 This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.3` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the look and the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
 
@@ -154,9 +154,9 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Match banners ([match-banners.md](ux/match-banners.md)) | The strip at the top of the map and the clock pill | The whole element. The battle banner has Watch for a seat that sees the hex |
 | Players tab ([players-tab.md](ux/players-tab.md)) | The console tab of a match between computers | The whole tab, with the user's decisions: costs show to everyone and the button is Remove player |
 | Multiplayer lobby ([network-lobby.md](ux/network-lobby.md)) | Its own screen over the preview of the host's map: the seat table, the options, the invitation and the chat, and Start for the player in control | The whole screen. A guest reads the options, and the host player edits them |
-| Save and load ([ux/save-and-load.md](ux/save-and-load.md)) | Native file dialogs | Save game… is built. Load in the lobby opens each human seat vacant, and the host maps old seats to people or AI ([network-lobby.md](ux/network-lobby.md)). Load game… in solo play is not built yet |
+| Save and load ([ux/save-and-load.md](ux/save-and-load.md)) | Native file dialogs | Save game… is built. Load in the lobby opens each human seat vacant, and the host maps old seats to people or AI ([network-lobby.md](ux/network-lobby.md)). Load game… in solo play is built, with a panel of the newest saved matches and Browse…, and loading a `.agentwars` file always loads a copy |
 | Charts dialog ([charts-dialog.md](ux/charts-dialog.md)) | Modal overlay, 90% of the window (board 11) | Shows all the AI sides' numbers and relations during the match, and another human's units, production and credits only once it ends |
-| Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). Built first for Electron recordings, with a Close recording button. G4.3 uses the same controls for the port's own matches | Each seat replays its own view until the match ends, then every view |
+| Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). Built first for Electron recordings, with a Close recording button. The port's own matches use the same controls, with no Close button, from P and the game menu's Playback… | Each seat replays its own view until the match ends, then every view |
 | Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list ([tactical-battles-list.md](ux/tactical-battles-list.md)) | Becomes the **Battle offer** dialog | One human on each client, asked one at a time, with the offer clock. The humans who wait read it in a banner |
 | Tactical battle controls ([tactical-battle-controls.md](ux/tactical-battle-controls.md)) | Battle header's Exit Battle and a result window | Built for observers and for a player who fights. Watchers who are seats get a "Watching" tag and "World map (view only)" instead of Exit Battle |
@@ -361,7 +361,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Build and Forces tabs.** Designed now (boards 8 and 9), built on December 16, 2026 ([ux/build-tab.md](ux/build-tab.md), [ux/forces-tab.md](ux/forces-tab.md)).
 - **Camera rotation.** Allowed, with Q and E.
 - **Camera tilt.** Added December 14, 2026: fixed at 55 degrees, with no setting.
-- **What is not built yet.** Added December 14, 2026: the title screen hid Continue, Load game, Host and Join, and in a match Save, Load, Playback and Help showed disabled (Host and Join are built since G6.1, and Continue, Load game, Save and Load since the save screens; Playback and Help are still disabled), with the tip that they are not available in this version.
+- **What is not built yet.** Added December 14, 2026: the title screen hid Continue, Load game, Host and Join, and in a match Save, Load, Playback and Help showed disabled (Host and Join are built since G6.1, and Continue, Load game, Save, Load and Playback since the save screens and the replay; Help is still disabled), with the tip that they are not available in this version.
 - **What a human sees.** Added December 14, 2026: what Electron shows its one human. Where several humans make it unclear, the point goes under Open Questions and to the user instead of a guess ([multiplayer-v1.md](multiplayer-v1.md)).
 - **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
 - **Next idle unit key.** N.

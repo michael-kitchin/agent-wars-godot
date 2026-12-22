@@ -68,7 +68,7 @@ Host multiplayer and Join multiplayer lead to the two screens for several humans
 - **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
 - **The caption of Host multiplayer and Join multiplayer is a tip,** not text on the button. Board 1 draws only the NEW tag at the right of each, and the tags are drawn.
-- **"Electron recordings"** is the caption of Watch a recording, because the port's own matches cannot be replayed yet.
+- **"Electron recordings"** is the caption of Watch a recording, because the port's own matches are replayed by loading them and pressing P ([replay-panel.md](replay-panel.md)), and that button still opens only Electron recordings.
 - **The footer does not point to the map data credits,** as board 1's does ("Map data credits in Settings › About").
 - **The footer says "Development build"** until the build tools give a version.
 

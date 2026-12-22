@@ -237,7 +237,7 @@ An automatic save is a whole copy of the match file, so it is as private as the 
 
 ## The Recorder
 
-The recorder keeps what a later replay of the port's own matches will need. The replay itself is not built yet. The match file's tables hold the state of the latest step, and `match_records` is one append-only table that `MatchTables.Replace` never clears:
+The recorder keeps what the replay of the port's own matches reads ([ux/replay-panel.md](ux/replay-panel.md)). The match file's tables hold the state of the latest step, and `match_records` is one append-only table that `MatchTables.Replace` never clears:
 
 ```sql
 CREATE TABLE match_records (
@@ -300,7 +300,7 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 
 ### Who May See a Row
 
-`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. Nothing in the host sends a row to a client yet, so this rule is for the replay that will read them.
+`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. The host enforces it: a replay request is answered from the open file on the writer's own connection, and `ReplaySteps` projects the recorded frame for the asking seat, or for every side when the client observes every side or the match is over. A row never goes to a client as it is stored, and the file's own path never goes anywhere.
 
 ### Full Detail
 
@@ -347,7 +347,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 ## What Is Not Built
 
 - **The list of recent games** is on the join screen ([ux/join-screen.md](ux/join-screen.md)).
-- **The replay of the port's own matches,** also with G4.3. No message sends a recorded row to a client yet. The replay will use the controls of [ux/replay-panel.md](ux/replay-panel.md).
+- **The replay of a battle's beats.** The file holds them, and the replay steps through the turns of the world map only.
 - **A screen for handing over a seat.** Only the options and the request exist.
 
 ## Related Documents
