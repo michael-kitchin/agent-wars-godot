@@ -121,6 +121,16 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <param name="owner">The owner.</param>
     public bool IsHuman(Owner owner) => owner.Seat is { } seat && Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Human);
 
+    /// <summary>Tells whether an owner is a seat that belongs to a person.</summary>
+    /// <remarks>
+    /// <para>Purpose: Answers "whose seat is it?" where <see cref="IsHuman"/> answers "who gives the orders?". A seat that the stand-in plays for a person who has dropped counts here, and it does not count in <see cref="IsHuman"/>, so that its orders follow the rules for AI sides while its battles follow the options for humans.</para>
+    /// <para>When to use: For the shape of a battle and the offers of the battle options, and wherever a rule counts the people of the match.</para>
+    /// <para>Expected outcome: True for a seat of kind Human and for a stand-in seat. False for any other AI seat, for Neutral and for an owner with no seat in the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="owner">The owner.</param>
+    public bool CountsAsHuman(Owner owner) => owner.Seat is { } seat && Seats.Any(candidate => candidate.Id == seat && candidate.CountsAsHuman);
+
     /// <summary>Changes one seat.</summary>
     /// <remarks>
     /// <para>Purpose: Replaces the seat with the result of the change and keeps the seat order.</para>

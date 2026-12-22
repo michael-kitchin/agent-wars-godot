@@ -52,5 +52,23 @@ public sealed record MatchTabInput
     /// <para>Expected outcome: True when the client may change options and nothing locks them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool Editable => Live && CanChange && !Locked;
+    public bool Editable => Live && CanChange && !Locked && !Dedicated;
+
+    /// <summary>Whether the match is played between computers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The options for several humans (the turn timer, dropped players, the pause) have a section only in such a match.</para>
+    /// <para>When to use: When building the rows.</para>
+    /// <para>Expected outcome: True for a joined client and for a match that this game hosts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Network { get; init; }
+
+    /// <summary>Whether a dedicated host runs the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dedicated host has no seat that may change the options, so every row is locked for everyone and the note says why.</para>
+    /// <para>When to use: When building the rows.</para>
+    /// <para>Expected outcome: True locks every row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Dedicated { get; init; }
 }

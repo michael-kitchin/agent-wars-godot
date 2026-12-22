@@ -76,7 +76,8 @@ internal static class MatchFileChecks
     /// </remarks>
     /// <param name="connection">The open connection.</param>
     /// <param name="map">The map the caller loaded, or null to check the stored ID against the catalog.</param>
-    public static string Check(SqliteConnection connection, GameMap? map)
+    /// <param name="lowestVersion">The oldest format version that the caller accepts, which only a caller that upgrades the file or reads its header may lower.</param>
+    public static string Check(SqliteConnection connection, GameMap? map, int lowestVersion = MatchFileSettings.FormatVersion)
     {
         ArgumentNullException.ThrowIfNull(connection);
         try
@@ -87,7 +88,7 @@ internal static class MatchFileChecks
             }
 
             long version = Pragma(connection, "user_version");
-            if (version != MatchFileSettings.FormatVersion)
+            if (version < lowestVersion || version > MatchFileSettings.FormatVersion)
             {
                 throw Failure(MatchFileProblem.OtherVersion, string.Create(CultureInfo.InvariantCulture, $"It has format version {version}, and this program reads version {MatchFileSettings.FormatVersion}."));
             }

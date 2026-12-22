@@ -22,6 +22,18 @@ internal static class StateFrames
         "turn_notes_history", "side_messages", "commander_propaganda", "relations_history", "statistics_history",
     };
 
+    /// <summary>The columns that a later format added to a frame table, which a frame of an earlier format lacks.</summary>
+    /// <remarks>
+    /// <para>Purpose: A frame names its columns, so one that was written before a column existed still restores, and the column gets its default.</para>
+    /// <para>When to use: By <see cref="Fill"/>.</para>
+    /// <para>Expected outcome: The stand-in mark of a seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly Dictionary<string, string[]> AddedColumns = new(StringComparer.Ordinal)
+    {
+        ["seats"] = ["stand_in"],
+    };
+
     /// <summary>The tables that a frame holds.</summary>
     /// <remarks>
     /// <para>Purpose: Names what a frame copies.</para>
@@ -195,17 +207,22 @@ internal static class StateFrames
     /// <para>Purpose: The normal table readers can then read the frame.</para>
     /// <para>When to use: By <see cref="Restore"/>, on the database in memory.</para>
     /// <para>Expected outcome: The table holds the rows of the frame.</para>
-    /// <para>Exceptions: A storage exception when the columns differ or a cell does not read.</para>
+    /// <para>Exceptions: A storage exception when the columns differ, beyond the ones that a later format added, or a cell does not read.</para>
     /// </remarks>
     private static void Fill(SqliteConnection connection, SqliteTransaction transaction, string table, JsonElement stored)
     {
         List<(string Name, string Type)> columns = Columns(connection, transaction, table);
         string[] names = [.. stored.GetProperty("columns").EnumerateArray().Select(column => column.GetString() ?? string.Empty)];
-        if (!names.SequenceEqual(columns.Select(column => column.Name), StringComparer.Ordinal))
+        string[] known = [.. columns.Select(column => column.Name)];
+        string[] allowedMissing = AddedColumns.GetValueOrDefault(table, []);
+        if (names.Distinct(StringComparer.Ordinal).Count() != names.Length
+            || names.Any(name => !known.Contains(name, StringComparer.Ordinal))
+            || known.Any(name => !names.Contains(name, StringComparer.Ordinal) && !allowedMissing.Contains(name, StringComparer.Ordinal)))
         {
             throw new MatchStorageException("A frame in the match file has other columns than this version.");
         }
 
+        string[] types = [.. names.Select(name => columns.First(column => string.Equals(column.Name, name, StringComparison.Ordinal)).Type)];
         using SqliteCommand command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = $"INSERT INTO {table} ({string.Join(", ", names)}) VALUES ({string.Join(", ", names.Select((_, index) => "$" + index.ToString(CultureInfo.InvariantCulture)))})";
@@ -224,7 +241,7 @@ internal static class StateFrames
             int index = 0;
             foreach (JsonElement cell in row.EnumerateArray())
             {
-                command.Parameters[index].Value = ToCell(cell, columns[index].Type);
+                command.Parameters[index].Value = ToCell(cell, types[index]);
                 index++;
             }
 

@@ -1,0 +1,208 @@
+using System.Collections.Immutable;
+using AgentWars.Presentation.Lobby;
+using AgentWars.Presentation.Players;
+
+namespace AgentWars.Presentation.Tests.Players;
+
+/// <summary>Checks the Players tab for each role.</summary>
+/// <remarks>
+/// <para>Purpose: Checks the Players tab for each role.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: Every test passes.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class PlayersTabModelTests
+{
+    /// <summary>Builds a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps each test to the fields it is about.</para>
+    /// <para>When to use: By the tests of this class.</para>
+    /// <para>Expected outcome: A human seat that is connected, unless told otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static PlayerRowInput Row(int seat, string? name, LobbyPresenceInput presence = LobbyPresenceInput.Connected, bool standIn = false, bool knockedOut = false) =>
+        new(seat, name, PlayerKindInput.Human, presence, standIn, knockedOut, null, false, false, null, null, null, 0, false);
+
+    /// <summary>Builds the four seats of the mockup and a tab for one role.</summary>
+    /// <remarks>
+    /// <para>Purpose: A shared tab for the tests.</para>
+    /// <para>When to use: By the tests of this class.</para>
+    /// <para>Expected outcome: The host's own seat, a connected player, an away player waited for, and an AI commander.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static PlayersTabInput Tab(bool youControl, bool youHost = false, bool dedicated = false, bool doorOpen = true) =>
+        new(
+            [
+                new PlayerRowInput(1, "Michael", PlayerKindInput.Human, LobbyPresenceInput.Connected, false, false, null, true, true, "N. America", null, null, 0, false),
+                new PlayerRowInput(2, "Corsair", PlayerKindInput.Human, LobbyPresenceInput.Connected, false, false, 44, false, false, "S. America", null, null, 0, false),
+                new PlayerRowInput(3, "Halyard", PlayerKindInput.Human, LobbyPresenceInput.Away, false, false, null, false, false, "Oceania", null, null, 0, true),
+                new PlayerRowInput(4, "E. Asia", PlayerKindInput.Ai, LobbyPresenceInput.Open, false, false, null, false, false, "Eastern Asia", "google/gemini", 0.12, 3, false),
+            ],
+            youControl,
+            youHost,
+            dedicated,
+            doorOpen,
+            "192.168.1.20:47800",
+            false);
+
+    /// <summary>Rows are in seat order, with the cost of AI commanders for everyone.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rows are in seat order, with the cost of AI commanders for everyone.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryRowIsWordedAndAIRowsShowCostToEveryone()
+    {
+        PlayersTabView view = PlayersTabModel.Of(Tab(youControl: false));
+        Assert.Equal([1, 2, 3, 4], view.Rows.Select(row => row.Seat));
+        Assert.Equal(["You", "Corsair", "Halyard", "E. Asia"], view.Rows.Select(row => row.Name));
+        Assert.Equal("Human · N. America", view.Rows[0].Detail);
+        Assert.DoesNotContain("Human · Human", view.Rows.Select(row => row.Detail));
+        Assert.Equal("google/gemini · Eastern Asia · Cost so far $0.12 · 3 consultations", view.Rows[3].Detail);
+        Assert.Equal(["Host"], view.Rows[0].Badges);
+        Assert.Equal(["AI"], view.Rows[3].Badges);
+        Assert.Equal("44 ms", view.Rows[1].Right);
+        Assert.Equal("Away", view.Rows[2].Right);
+    }
+
+    /// <summary>A player without control sees no actions and no host controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player without control sees no actions and no host controls.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARowWithoutControlHasNoButtonsAndNoHostArea()
+    {
+        PlayersTabView view = PlayersTabModel.Of(Tab(youControl: false));
+        Assert.All(view.Rows, row => Assert.False(row.Actions.CanRelease || row.Actions.CanRemove || row.Actions.ShowWaitSwitch));
+        Assert.Empty(view.Controls);
+        Assert.Null(view.DoorNote);
+    }
+
+    /// <summary>Control acts on other people only.</summary>
+    /// <remarks>
+    /// <para>Purpose: Control acts on other people only.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ControlMayReleaseAndRemoveButNotItselfOrAnAiSeat()
+    {
+        PlayersTabView view = PlayersTabModel.Of(Tab(youControl: true));
+        Assert.False(view.Rows[0].Actions.CanRemove);
+        Assert.True(view.Rows[1].Actions.CanRemove);
+        Assert.False(view.Rows[1].Actions.CanRelease);
+        Assert.True(view.Rows[2].Actions.CanRelease);
+        Assert.True(view.Rows[2].Actions.CanRemove);
+        Assert.True(view.Rows[2].Actions.ShowWaitSwitch);
+        Assert.True(view.Rows[2].Actions.WaitOn);
+        Assert.True(view.Rows[2].Highlight);
+        Assert.Equal(new RowActions(false, false, false, false), view.Rows[3].Actions);
+    }
+
+    /// <summary>Save match is shown but disabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: Save match is shown but disabled.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void SaveMatchStaysDisabledAndSaysTheHostSavesByItself()
+    {
+        PlayersControl save = PlayersTabModel.Of(Tab(youControl: true)).Controls.Single(control => control.Kind == PlayersControlKind.SaveMatch);
+        Assert.False(save.Enabled);
+        Assert.Equal("The host saves the match by itself, every turn.", save.Tip);
+    }
+
+    /// <summary>Only the host player's own client has Open to players, and a closed door is said plainly.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the host player's own client has Open to players, and a closed door is said plainly.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheHostPlayerCanOpenTheDoorAndIsToldWhenItIsClosed()
+    {
+        PlayersTabView closed = PlayersTabModel.Of(Tab(youControl: true, youHost: true, doorOpen: false));
+        Assert.Equal(PlayersControlKind.OpenToPlayers, closed.Controls[^1].Kind);
+        Assert.Equal("Open to players", closed.Controls[^1].Label);
+        Assert.Contains("Nobody can join or come back", closed.DoorNote, StringComparison.Ordinal);
+        Assert.False(closed.Controls.Single(control => control.Kind == PlayersControlKind.CopyJoinAddress).Enabled);
+        PlayersTabView open = PlayersTabModel.Of(Tab(youControl: true, youHost: true, doorOpen: true));
+        Assert.Equal(PlayersControlKind.StopLettingIn, open.Controls[^1].Kind);
+        Assert.Null(open.DoorNote);
+        Assert.True(open.Controls.Single(control => control.Kind == PlayersControlKind.CopyJoinAddress).Enabled);
+    }
+
+    /// <summary>A dedicated host shows no Open to players.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dedicated host shows no Open to players.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ADedicatedHostHasNoDoorControlsForAnyone()
+    {
+        PlayersTabView view = PlayersTabModel.Of(Tab(youControl: true, dedicated: true));
+        Assert.DoesNotContain(view.Controls, control => control.Kind is PlayersControlKind.OpenToPlayers or PlayersControlKind.StopLettingIn);
+        Assert.Null(view.DoorNote);
+    }
+
+    /// <summary>A stand-in seat reads as a person's, marked, with its cost.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stand-in seat reads as a person's, marked, with its cost.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStandInSeatIsAPersonsWithAMarkAndItsCostShows()
+    {
+        PlayerRowInput standIn = Row(2, "Corsair", standIn: true) with { Model = "m", CostUsd = 0.5, Consultations = 1 };
+        PlayersRowView row = PlayersTabModel.Of(Tab(false) with { Rows = [standIn] }).Rows[0];
+        Assert.Equal(["Stand-in"], row.Badges);
+        Assert.Equal("Stand-in commander plays this seat · Cost so far $0.50 · 1 consultation", row.Detail);
+    }
+
+    /// <summary>Open and knocked-out seats have their words.</summary>
+    /// <remarks>
+    /// <para>Purpose: Open and knocked-out seats have their words.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnOpenSeatAndAKnockedOutSeatAreWorded()
+    {
+        PlayerRowInput open = Row(5, null, presence: LobbyPresenceInput.Open);
+        PlayerRowInput knocked = Row(6, "Dax", knockedOut: true);
+        PlayersTabView view = PlayersTabModel.Of(Tab(true) with { Rows = [open, knocked] });
+        Assert.Equal("Open seat", view.Rows[0].Name);
+        Assert.Equal("Open", view.Rows[0].Right);
+        Assert.False(view.Rows[0].Actions.CanRemove);
+        Assert.Equal("Knocked out", view.Rows[1].Right);
+    }
+
+    /// <summary>The cost format.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cost format.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The assertions hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void CostsAreWordedWithTwoDecimalsAndNeverNegative()
+    {
+        Assert.Equal("$0.00", PlayersTabModel.Cost(0));
+        Assert.Equal("$12.35", PlayersTabModel.Cost(12.345));
+        Assert.Equal("$0.00", PlayersTabModel.Cost(-1));
+    }
+}

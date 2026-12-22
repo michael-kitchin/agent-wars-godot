@@ -54,7 +54,8 @@ internal sealed class SeatsTable : IMatchTable
           think_time_ms INTEGER NOT NULL DEFAULT 0,
           offers_battles INTEGER NOT NULL DEFAULT 1,
           was_human INTEGER NOT NULL DEFAULT 0 CHECK (was_human IN (0, 1)),
-          former_nickname TEXT
+          former_nickname TEXT,
+          stand_in INTEGER NOT NULL DEFAULT 0 CHECK (stand_in IN (0, 1))
         )
         """;
 
@@ -74,7 +75,7 @@ internal sealed class SeatsTable : IMatchTable
         ArgumentNullException.ThrowIfNull(state);
         using RowInsert insert = writer.Insert(
             "INSERT INTO seats (seat_id, seat_order, side_code, kind, home_region, nickname, model_id, reasoning_effort, provider_sort, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, "
-            + "consultation_count, cost_usd, think_time_ms, offers_battles, was_human, former_nickname) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)", 21);
+            + "consultation_count, cost_usd, think_time_ms, offers_battles, was_human, former_nickname, stand_in) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)", 22);
         for (int index = 0; index < state.Seats.Length; index++)
         {
             MatchSeat seat = state.Seats[index];
@@ -86,7 +87,7 @@ internal sealed class SeatsTable : IMatchTable
                 seat.Knockout?.Turn, seat.Knockout?.By is { } by ? StoredText.Of(by) : null,
                 StoredJson.Write(seat.Knockout?.Reasons ?? []), seat.Place,
                 seat.Tally.Consultations, seat.Tally.CostUsd, (long)seat.Tally.ThinkTime.TotalMilliseconds,
-                seat.OffersBattles ? 1 : 0, seat.FormerPlayer is null ? 0 : 1, seat.FormerPlayer?.Nickname);
+                seat.OffersBattles ? 1 : 0, seat.FormerPlayer is null ? 0 : 1, seat.FormerPlayer?.Nickname, seat.IsStandIn ? 1 : 0);
         }
     }
 
@@ -106,7 +107,7 @@ internal sealed class SeatsTable : IMatchTable
         ArgumentNullException.ThrowIfNull(map);
         List<SeatRow> rows = reader.Query(
             "SELECT seat_id, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, offers_battles, side_code, model_id, reasoning_effort, provider_sort, "
-            + "consultation_count, cost_usd, think_time_ms, was_human, former_nickname FROM seats ORDER BY seat_order",
+            + "consultation_count, cost_usd, think_time_ms, was_human, former_nickname, stand_in FROM seats ORDER BY seat_order",
             row => new SeatRow(
                 StoredText.ParseSeat(RowReader.Text(row, 0)), StoredText.ParseSeatKind(RowReader.Text(row, 1)), RowReader.Text(row, 2), RowReader.OptionalText(row, 3),
                 RowReader.OptionalText(row, 4) is { } choice && RowReader.OptionalText(row, 5) is { } doctrine
@@ -119,6 +120,7 @@ internal sealed class SeatsTable : IMatchTable
                 Tally = new CommanderTally(row.GetDouble(16), row.GetInt32(15), TimeSpan.FromMilliseconds(row.GetInt64(17))),
                 WasHuman = row.GetInt32(18) != 0,
                 FormerNickname = RowReader.OptionalText(row, 19),
+                StandIn = row.GetInt32(20) != 0,
             });
         ImmutableArray<MatchSeat>.Builder seats = ImmutableArray.CreateBuilder<MatchSeat>(rows.Count);
         HashSet<SideCode> used = [];
@@ -132,6 +134,11 @@ internal sealed class SeatsTable : IMatchTable
             if (row.WasHuman && row.Kind != SeatKind.Ai)
             {
                 throw new MatchStorageException("The match file says that a person held a seat that is not an AI seat.");
+            }
+
+            if (row.StandIn && row.Kind != SeatKind.Ai)
+            {
+                throw new MatchStorageException("The match file says that the stand-in plays a seat that is not an AI seat.");
             }
 
             HomeRegion home = map.Homes.FirstOrDefault(candidate => string.Equals(candidate.Id, row.Home, StringComparison.Ordinal))
@@ -148,6 +155,7 @@ internal sealed class SeatsTable : IMatchTable
                 Commander = row.Commander,
                 Tally = row.Tally,
                 FormerPlayer = row.WasHuman ? new FormerPlayer(row.FormerNickname) : null,
+                IsStandIn = row.StandIn,
             });
         }
 
@@ -217,6 +225,15 @@ internal sealed class SeatsTable : IMatchTable
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public string? FormerNickname { get; init; }
+
+        /// <summary>Gets whether the stand-in commander plays the seat for a person.</summary>
+        /// <remarks>
+        /// <para>Purpose: Carries the flag to the check and to the seat.</para>
+        /// <para>When to use: Inside the table.</para>
+        /// <para>Expected outcome: The flag of the column.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public bool StandIn { get; init; }
     }
 
     /// <summary>The text of a provider sort.</summary>

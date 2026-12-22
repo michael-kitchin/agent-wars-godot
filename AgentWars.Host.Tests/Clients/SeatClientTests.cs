@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Clients;
@@ -238,6 +239,28 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
 
         Assert.True(first.CanChangeOptions);
         Assert.True(changed.CanChangeOptions);
+    }
+
+    /// <summary>The client of the host seat changes the options for several humans and every client sees them in its view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the request that the Match tab sends: the timer, the rule for a dropped player and the pause rule, over a real session.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The view after the change shows a 3-minute timer, ask the host and the all-human pause.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheClientOfTheHostSeatChangesTheOptionsForSeveralHumans()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 3, hostSeat: 1);
+        await using var client = new SeatClient(await harness.ConnectAsync());
+        await client.ClaimAsync(new SeatId(1));
+        await NextViewAsync(client, _ => true);
+
+        await client.ChangeOptionsAsync(true, AgentWars.Core.Diplomacy.AgreementOptions.Default, null, new HumanOptionValues("3", PlayerDrops.AskHost, PauseOnDisconnect.AllHumanOnly));
+        ViewArrived changed = await NextViewAsync(client, view => view.View.Settings.Humans.TurnTimerMinutes == 3);
+
+        Assert.Equal(PlayerDrops.AskHost, changed.View.Settings.Humans.PlayerDrops);
+        Assert.Equal(PauseOnDisconnect.AllHumanOnly, changed.View.Settings.Humans.PauseOnDisconnect);
     }
 
     /// <summary>Polls a client for the next view that satisfies a condition.</summary>

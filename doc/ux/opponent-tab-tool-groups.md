@@ -8,7 +8,7 @@ Let the player turn tool groups on or off, and see how many times each group was
 
 ## Availability
 
-Shown on the Commanders tab below the cards and above the [AI activity log](ai-activity-log.md), while the console is unfolded. It is absent where the console is. A joining client has no such section yet ([Several Humans](#several-humans)).
+Shown on the Commanders tab below the cards and above the [AI activity log](ai-activity-log.md), while the console is unfolded. It is absent where the console is. A match between computers has no such section ([Several Humans](#several-humans)).
 
 ## Information Displayed
 
@@ -53,7 +53,7 @@ Strategic only. In the reference the same section serves both theaters, and a st
 
 ## Several Humans
 
-Only the host seat's client has this section. The change applies to the whole match, for every model-led seat. Other humans do not see the cells, as [../ux-specification.md](../ux-specification.md) says, and a joining client has no Commanders tab yet.
+The section shows in a solo match and for an observer of this computer's own match. The change applies to the whole match, for every model-led seat. In a match between computers nobody sees it, the host player included, because the commanders cannot be changed there yet ([../multiplayer-v1.md](../multiplayer-v1.md), Not Built Yet).
 
 ## Related Documents
 

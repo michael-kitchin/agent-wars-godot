@@ -30,7 +30,7 @@ public sealed class BattleReplyOrdersTests
     /// <para>Expected outcome: A workspace whose battle holds the AI's infantry and armor and the human's infantry.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static (BattleWorld World, ConsultWorkspace Workspace, ReplyContext Context, SubUnit Shooter, SubUnit Enemy) Open()
+    private static (BattleWorld World, ConsultWorkspace Workspace, ReplyContext Context, SubUnit Shooter, SubUnit Enemy) Open(bool standIn = false)
     {
         var world = BattleWorld.Start();
         HexCell center = world.Center;
@@ -39,9 +39,28 @@ public sealed class BattleReplyOrdersTests
         SubUnit enemy = BattleWorld.Sub(world.Human, UnitType.Infantry, 2, beside);
         BattleContext made = world.With(shooter, enemy);
         Battle plains = made.Battle with { TerrainKinds = made.Area.Cells.ToImmutableSortedDictionary(cell => cell, _ => AgentWars.Core.Terrain.TerrainKind.Plains) };
-        var workspace = new ConsultWorkspace(world.Map, made.State with { Battle = plains }, world.Ai.Seat!.Value);
+        MatchState opened = made.State with { Battle = plains };
+        var workspace = new ConsultWorkspace(world.Map, standIn ? opened.WithSeat(world.Ai.Seat!.Value, seat => seat with { IsStandIn = true }) : opened, world.Ai.Seat!.Value);
         var context = new ReplyContext(workspace.View.Codes, workspace.View.Units, true, false) { Area = workspace.Battle!.Area, SubUnits = plains.SubUnits };
         return (world, workspace, context, shooter, enemy);
+    }
+
+    /// <summary>A stand-in's exit flag is dropped when the other party is a person.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model-led party in a battle with a person has no exit, so a model that sends the flag anyway changes nothing.</para>
+    /// <para>When to use: Run it after a change to how a battle reply is read.</para>
+    /// <para>Expected outcome: The orders carry no exit flag, and a model-led seat that is no stand-in still carries it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStandInsExitFlagIsDroppedAgainstAPerson()
+    {
+        (_, ConsultWorkspace standIn, ReplyContext standInContext, _, _) = Open(true);
+        (_, ConsultWorkspace plain, ReplyContext plainContext, _, _) = Open();
+        const string Reply = "{\"strategy\":\"hold\",\"propaganda\":\"\",\"orders\":[],\"exitBattle\":true}";
+
+        Assert.False(Run(standIn, standInContext, Reply).BattleOrders!.ExitBattle);
+        Assert.True(Run(plain, plainContext, Reply).BattleOrders!.ExitBattle);
     }
 
     /// <summary>Reads and applies one final reply in the battle.</summary>

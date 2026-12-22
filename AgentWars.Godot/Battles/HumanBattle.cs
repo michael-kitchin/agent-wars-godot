@@ -73,6 +73,31 @@ internal sealed class HumanBattle(BattleHostParts parts, BattleWiring wiring, Ba
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The view.</param>
+    /// <summary>Takes the orders drafted so far for a beat whose clock ran out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host asks for what the player has, and drops what is not valid. The client does the same check as Ready and sends no orders when it fails.</para>
+    /// <para>When to use: When the beat clock's send-now message arrives.</para>
+    /// <para>Expected outcome: The orders, or none with a toast that says why.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BeatOrders Draft()
+    {
+        if (wiring.Orders is not { Planning: { } planning } orders)
+        {
+            return BeatOrders.None;
+        }
+
+        BattleReadyOrders ready = BattleOrderPlanner.ForReady(planning, orders.Drafts);
+        if (ready.Failure is { } failure)
+        {
+            parts.Chrome.Toast(failure + " The orders for this beat were dropped.");
+            return BeatOrders.None;
+        }
+
+        orders.Carry(ready.Continuations);
+        return ready.Orders;
+    }
+
     public void Shown(BattleView view) => _tally = _tally.Saw(view.Beat);
 
     /// <summary>Counts and reports a beat when its playback starts.</summary>

@@ -203,6 +203,9 @@ public sealed class ReadyStateTests
         Assert.True(ConsoleState.IsEnabled(ConsoleTab.Build));
         Assert.False(ConsoleState.IsEnabled(ConsoleTab.Build, observing: true));
         Assert.False(ConsoleState.IsEnabled(ConsoleTab.Players));
+        Assert.True(ConsoleState.IsEnabled(ConsoleTab.Players, players: true));
+        Assert.Equal(ConsoleTab.Players, (ConsoleState.Start with { HasPlayers = true }).Click(ConsoleTab.Players).Selected);
+        Assert.Equal(ConsoleTab.Orders, ConsoleState.Start.Click(ConsoleTab.Players).Selected);
         Assert.True(ConsoleState.IsEnabled(ConsoleTab.Forces));
         Assert.False(ConsoleState.IsEnabled(ConsoleTab.Forces, observing: true));
         Assert.Equal(ConsoleTab.Command, ConsoleState.Start.Click(ConsoleTab.Forces).Observing(true).Selected);

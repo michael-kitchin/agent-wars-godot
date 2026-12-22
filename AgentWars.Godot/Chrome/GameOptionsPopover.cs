@@ -73,6 +73,10 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <summary>The AI-to-AI messages check.</summary>
     private CheckBox _aiMessages = null!;
 
+    private readonly List<Control> _soloOnly = [];
+
+    private Control _nicknameRow = null!;
+
     /// <summary>Raised when the nickname is kept, on submit, on losing focus and on closing.</summary>
     /// <remarks>
     /// <para>Purpose: The client saves it in the settings file.</para>
@@ -94,6 +98,22 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// </remarks>
     /// <param name="change">Applies new options.</param>
     public void Bind(Action<LobbyOptions> change) => _change = change;
+
+    /// <summary>Leaves out what only a match on this computer uses.</summary>
+    /// <remarks>
+    /// <para>Purpose: The multiplayer lobby edits the same options, but a player sits at a seat, so the nickname (the lobby has its own name field), the AI-only battles with their beat limit, and the automatic start of AI commanders do not apply there.</para>
+    /// <para>When to use: Once, by a screen that is not the new-game screen, after the pop-over is in the tree.</para>
+    /// <para>Expected outcome: Those rows are hidden and everything else works as on the new-game screen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ForLobby()
+    {
+        _nicknameRow.Visible = false;
+        foreach (Control control in _soloOnly)
+        {
+            control.Visible = false;
+        }
+    }
 
     /// <summary>Opens the popover below a button, or closes it when it is open.</summary>
     /// <remarks>
@@ -258,7 +278,8 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _body.AddThemeConstantOverride("separation", 0);
         AddChild(_body);
         _body.AddChild(Title());
-        _body.AddChild(NicknameRow());
+        _nicknameRow = NicknameRow();
+        _body.AddChild(_nicknameRow);
         _body.AddChild(Part("VICTORY", Victory()));
         _body.AddChild(Part("RULES", Rules()));
         _body.AddChild(Part("AGREEMENTS", Agreements()));
@@ -389,16 +410,22 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _limit.ItemSelected += index => _change(_options with { TurnLimit = (int)_limit.GetItemId((int)index) });
         _limit.SetTip(LobbyOptionTexts.TurnLimitTip);
         grid.AddChild(_limit);
-        grid.AddChild(new Label { Text = "AI-only battles" });
+        var modeLabel = new Label { Text = "AI-only battles" };
+        _soloOnly.Add(modeLabel);
+        grid.AddChild(modeLabel);
         _modePick = new OptionPick<AiOnlyBattles>(LobbyOptionTexts.AiOnlyModes, _options.AiOnlyBattles, AiOnlyBattleModes.Label, mode => _change(_options with { AiOnlyBattles = mode }));
         _modePick.Button.Name = "AiOnlyBattles";
         _modePick.Button.SetTip(LobbyOptionTexts.AiOnlyBattlesTip);
         grid.AddChild(_modePick.Button);
-        grid.AddChild(new Label { Text = "Beat limit" });
+        _soloOnly.Add(_modePick.Button);
+        var beatLabel = new Label { Text = "Beat limit" };
+        _soloOnly.Add(beatLabel);
+        grid.AddChild(beatLabel);
         _beatLimit = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, Name = "BeatLimit" };
         _beatLimit.ItemSelected += index => _change(_options with { BeatLimit = LobbyOptionTexts.BeatLimits[(int)index] });
         _beatLimit.SetTip(LobbyOptionTexts.BeatLimitTip);
         grid.AddChild(_beatLimit);
+        _soloOnly.Add(_beatLimit);
         return grid;
     }
 
@@ -508,6 +535,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         autoStart.Toggled += on => _change(_options with { AutoStartAi = on });
         autoStart.SetTip(LobbyOptionTexts.AutoStartTip);
         box.AddChild(autoStart);
+        _soloOnly.Add(autoStart);
         return box;
     }
 

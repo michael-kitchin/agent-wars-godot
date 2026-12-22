@@ -46,7 +46,7 @@ public static class MatchViewProjection
             state.TurnNumber,
             state.Phase,
             state.Settings,
-            [.. state.Seats.Select(candidate => new SeatSummary(candidate.Id, candidate.Kind, candidate.Code, candidate.Home.Id, candidate.Nickname, candidate.Knockout, candidate.Place) { RevealedDoctrine = state.Result is null ? null : candidate.Doctrine })],
+            [.. state.Seats.Select(candidate => new SeatSummary(candidate.Id, candidate.CountsAsHuman ? SeatKind.Human : candidate.Kind, candidate.Code, candidate.Home.Id, candidate.Nickname, candidate.Knockout, candidate.Place) { RevealedDoctrine = state.Result is null ? null : candidate.Doctrine, IsStandIn = candidate.IsStandIn })],
             state.Result,
             CityCounts(state),
             OwnData(state, own, viewer),
@@ -57,7 +57,7 @@ public static class MatchViewProjection
             fog ? [.. own.Intel.Units.Values] : [])
         {
             Damage = [.. state.Infrastructure.Where(pair => perspective.KnowsFortifications(pair.Key) && map.Hexes.TryGetValue(pair.Key, out StrategicHex? hex) && hex.Infrastructure != pair.Value).Select(pair => new HexDamage(pair.Key, pair.Value))],
-            Diplomacy = own.Kind == SeatKind.Human ? SeatDiplomacyProjection.For(state, seat) : SeatDiplomacy.None,
+            Diplomacy = own.CountsAsHuman ? SeatDiplomacyProjection.For(state, seat) : SeatDiplomacy.None,
             ActiveBattle = BattleViews.Summary(map, state, seat),
         };
     }

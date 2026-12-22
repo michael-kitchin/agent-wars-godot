@@ -65,6 +65,27 @@ internal sealed class TurnCycleParts
     /// <summary>The commanders, whose planning switch a battle started in planning keeps.</summary>
     public required CommanderRoster Roster { get; init; }
 
+    /// <summary>Says whose request for the next turn counts when only watchers are left.</summary>
+    public required HostControl Control { get; init; }
+
+    /// <summary>The pause that holds the match while it waits for a dropped player.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cycle resolves nothing, starts no consultation and no battle while it holds.</para>
+    /// <para>When to use: By the cycle's checks.</para>
+    /// <para>Expected outcome: The session's pause.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Pausing.MatchPause Pause { get; init; }
+
+    /// <summary>The seats that the stand-in commander plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stand-in takes over just before the consultations of a turn start.</para>
+    /// <para>When to use: By the cycle when it starts a turn's consultations.</para>
+    /// <para>Expected outcome: The session's stand-in seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required StandIns.StandInSeats StandIns { get; init; }
+
     /// <summary>How the consultations of a turn relate to the battles that open it.</summary>
     /// <remarks>
     /// <para>Purpose: The turn cycle asks it when to begin the consultations, whether a battle waits for a plan, and when planning opens.</para>
@@ -123,20 +144,21 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanResolve() =>
-        !parts.Match.Battles.Busy
+        !parts.Pause.Holds
+        && !parts.Match.Battles.Busy
         && parts.Claims.EveryHumanSeatWasClaimed
         && parts.Seats.Seats.All(seat => Commitments.HasCommitted(seat.Id) || parts.Claims.IsVacant(seat) || !parts.Match.IsActive(seat.Id))
         && ObserversAllow();
 
     /// <summary>Tells whether the observers let the turn resolve.</summary>
     /// <remarks>
-    /// <para>Purpose: While a human seat is playing, observers do not matter. With none playing and an observer watching, the turn waits until every observer has asked for it. With none playing and no observer, a match that waits for an observer waits, and any other runs on.</para>
+    /// <para>Purpose: While a human seat is playing, observers do not matter. With none playing and an observer watching, the turn waits until every observer has asked for it. Over the network only the watcher with control has to ask. With none playing and no observer, a match that waits for an observer waits, and any other runs on.</para>
     /// <para>When to use: By <see cref="CanResolve"/>.</para>
     /// <para>Expected outcome: True when the turn may resolve.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool ObserversAllow() =>
-        AnyHumanPlays() || (parts.Observers.Count == 0 ? !parts.WaitsForObserver : parts.Observers.AllAskedFor(parts.Match.State.TurnNumber));
+        AnyHumanPlays() || (parts.Observers.Count == 0 ? !parts.WaitsForObserver : parts.Observers.AllAskedFor(parts.Match.State.TurnNumber, client => parts.Control.MustAsk(client, parts.Claims.SeatOf(client))));
 
     /// <summary>Tells whether any human seat is still in the match.</summary>
     /// <remarks>
@@ -145,7 +167,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Expected outcome: True when some human seat has not been knocked out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool AnyHumanPlays() => parts.Seats.Seats.Any(seat => seat.Kind == SeatKind.Human && parts.Match.IsActive(seat.Id));
+    public bool AnyHumanPlays() => parts.Seating.Humans.Any(seat => parts.Match.IsActive(seat.Id));
 
     /// <summary>Resolves the turn and starts the next one.</summary>
     /// <remarks>
@@ -180,6 +202,22 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     public bool Resume(CancellationToken stop)
     {
+        // A battle that ended before its beat resolved ends its calls before anything asks a seat again.
+        parts.Battling.EndCalls();
+        if (parts.Pause.Holds)
+        {
+            // Nothing starts while the match waits for a player: no beat, no offer to an absent seat and no consultation.
+            return false;
+        }
+
+        if (_handedDuringPause.Count > 0)
+        {
+            SeatId[] handed = [.. _handedDuringPause];
+            _handedDuringPause.Clear();
+            handed.ToList().ForEach(SeatHandedToAi);
+            return true;
+        }
+
         if (parts.Offers.Announce())
         {
             return true;
@@ -248,6 +286,11 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="ready">Whether the seat is Ready.</param>
     public RequestRejected? StartBattle(SeatId seat, StartBattleRequest request, bool ready)
     {
+        if (parts.Pause.Holds)
+        {
+            return new RequestRejected(RejectionReason.MatchPaused, "The match is paused.");
+        }
+
         if (parts.Offers.Start(seat, request, ready) is { } rejection)
         {
             return rejection;
@@ -299,7 +342,8 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
 
         bool moved = false;
-        foreach (SeatId seat in battles.Parties.Where(IsAi))
+        bool waiting = _pause.Check(parts.Match.State.Battle);
+        foreach (SeatId seat in battles.Parties.Where(party => !waiting && IsAi(party)))
         {
             if (parts.Battling.Wants(seat))
             {
@@ -312,7 +356,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             }
         }
 
-        if (_pause.Check(parts.Match.State.Battle))
+        if (waiting)
         {
             // No beat is played until a human party reclaims its seat, and the loop reads its queue meanwhile.
             return moved;
@@ -341,7 +385,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         BeatStep step = battles.ResolveBeat();
         parts.Battling.Resolved(beat, step);
         GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
-        RecordBeat(beatKey, plans, step);
+        TurnRecording.Beat(parts.Keeper.Recorder, beatKey, plans, step);
         if (step.Result is null)
         {
             parts.Keeper.Keep();
@@ -366,7 +410,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     public void BattleConsulted(BattleConsultationSettled settled)
     {
         var spared = PlanReaim.SparedOf(parts.Match, settled.Seat);
-        if (parts.Battling.Take(settled) is { } orders)
+        if (parts.Battling.Take(settled) is { } orders && IsAi(settled.Seat))
         {
             PlanReaim.Apply(parts.Match, Commitments, settled.Seat, spared);
             parts.Match.Battles.CommitBeat(settled.Seat, orders);
@@ -386,6 +430,27 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
     /// <summary>Tells whether the turn is held for its battle offers.</summary>
     private bool _held;
+
+    /// <summary>Gets whether the humans may plan the turn now.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn clock runs only while the players plan. It stops while the turn is held for battle offers, while a battle runs or waits, and while the consultations wait for a battle that a human started.</para>
+    /// <para>When to use: By the clocks of the session.</para>
+    /// <para>Expected outcome: True from the opening of planning until the turn resolves, except while a battle holds the turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlanningOpen => !Held && !parts.Match.Battles.Busy && !parts.Opening.Due && !parts.Pause.Holds;
+
+    /// <summary>Whether the match is paused for a dropped player.</summary>
+    /// <remarks>
+    /// <para>Purpose: The beat and offer clocks stop while the pause holds, as the turn clock does through <see cref="PlanningOpen"/>.</para>
+    /// <para>When to use: By the clocks.</para>
+    /// <para>Expected outcome: True while the pause holds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PauseHolds => parts.Pause.Holds;
+
+    /// <summary>Whether the battle waits for the AI sides' plans of the turn, so that its beat clock does not run.</summary>
+    public bool WaitsForTurnPlans => parts.Opening.WaitsForTurnPlans;
 
     /// <summary>Gets whether the turn is held for its battle offers.</summary>
     /// <remarks>
@@ -418,6 +483,12 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     public void SeatHandedToAi(SeatId seat)
     {
         Commitments.Withdraw(seat);
+        if (parts.Pause.Holds)
+        {
+            // No consultation starts while the match is paused, so the seat starts when the pause ends.
+            _handedDuringPause.Add(seat);
+            return;
+        }
 
         // While the gate is closed, or when no battle is open, the seat plans at once. Otherwise planning asks it when the last battle has ended.
         if (!Held && !parts.Opening.Due && parts.Opening.MayAskNow())
@@ -426,80 +497,11 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
     }
 
+    /// <summary>The seats that were handed to an AI commander during a pause and wait for it to end.</summary>
+    private readonly List<SeatId> _handedDuringPause = [];
+
     /// <summary>The number of the turn that resolved last, which keys its events. The state already counts the next turn.</summary>
     private int _resolvedTurn;
-
-    /// <summary>Records a beat that was resolved: what each party ordered, the resolution with its dice and, when the beat ended the battle, the end.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the events of a beat under the beat's own step key. A refused beat records nothing.</para>
-    /// <para>When to use: Right after <see cref="BattleRunner.ResolveBeat"/>.</para>
-    /// <para>Expected outcome: One <c>tactical_orders_committed</c> for each party, one <c>tactical_resolution</c>, and one <c>battle_ended</c> when the beat ended the battle.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="key">The beat's step key, read before the beat was resolved.</param>
-    /// <param name="plans">What each party committed, read before the beat was resolved.</param>
-    /// <param name="step">The beat's result.</param>
-    private void RecordBeat(StepKey key, ImmutableArray<(SeatId Seat, BeatOrders Orders)> plans, BeatStep step)
-    {
-        if (step.Result is not { } result)
-        {
-            return;
-        }
-
-        MatchRecorder recorder = parts.Keeper.Recorder;
-        foreach ((SeatId seat, BeatOrders orders) in plans)
-        {
-            recorder.Add(key, RecordTypes.TacticalOrdersCommitted, seat, orders);
-        }
-
-        recorder.Add(key, RecordTypes.TacticalResolution, null, step.Playback ?? throw new InvalidOperationException("A resolved beat has a playback."));
-        if (step.End is { } end && key.Battle is { } battle)
-        {
-            recorder.Add(key, RecordTypes.BattleEnded, null, new BattleEndedFacts(battle, result.Battle.EndReason, end.Destroyed, ResolvedBeat.WinnerOf(result.Battle)));
-            recorder.MarkEnded(battle);
-        }
-    }
-
-    /// <summary>Records the resolved turn: what each seat ordered, the resolution with its dice and what each seat was shown.</summary>
-    /// <remarks>
-    /// <para>Purpose: Puts the events of the turn at the head of the step that is about to be written, before any battle that the turn started.</para>
-    /// <para>When to use: In <see cref="Complete"/>, before the commitments are replaced.</para>
-    /// <para>Expected outcome: Events keyed to the turn that resolved. A match that its victory rule ended also gets <c>match_ended</c>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void RecordTurn()
-    {
-        var step = new StepKey(_resolvedTurn, null, 0);
-        List<MatchRecord> events = [];
-        foreach ((SeatId seat, OrderSet orders) in Commitments.Orders.OrderBy(pair => pair.Key.Number))
-        {
-            events.Add(new MatchRecord(step, RecordTypes.OrdersCommitted, seat, orders));
-        }
-
-        if (parts.Match.LastResult is { } result)
-        {
-            events.Add(new MatchRecord(step, RecordTypes.StrategicResolution, null, new StrategicResolutionFacts(result.FullPlayback, result.Reports, result.SpentMissiles)));
-            foreach (SeatPlayback own in result.Playbacks)
-            {
-                events.Add(new MatchRecord(step, RecordTypes.SeatPlayback, own.Seat, new SeatPlaybackFacts(own.Playback, result.Reports.FirstOrDefault(report => report.Seat == own.Seat))));
-            }
-        }
-
-        foreach (IGrouping<SeatId, AgentWars.Core.Recordings.SightBeam> lines in parts.Match.LastSights.GroupBy(beam => beam.Seat).OrderBy(group => group.Key.Number))
-        {
-            events.Add(new MatchRecord(step, RecordTypes.SightCues, lines.Key, new SightCuesFacts([.. lines])));
-        }
-
-        for (int index = events.Count - 1; index >= 0; index--)
-        {
-            parts.Keeper.Recorder.Add(events[index].Step, events[index].Type, events[index].Seat, events[index].Payload, first: true);
-        }
-
-        if (parts.Match.IsEnded && parts.Match.State.Result is { } ended)
-        {
-            parts.Keeper.Recorder.Add(StepKey.Of(parts.Match.State), RecordTypes.MatchEnded, null, new MatchEndedFacts(ended, [.. parts.Match.State.Seats.Select(seat => new EndedSeat(seat.Id, seat.Place, seat.Tally))]));
-        }
-    }
 
     /// <summary>Takes the resolved turn into the session.</summary>
     /// <remarks>
@@ -511,7 +513,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     private void Complete(CancellationToken stop)
     {
-        RecordTurn();
+        TurnRecording.Turn(parts.Keeper.Recorder, parts.Match, _resolvedTurn, Commitments.Orders);
         Commitments = new TurnCommitments();
         parts.Observers.DropOutSeats(parts.Match.IsActive);
         parts.Broadcast.SendPlaybacks();
@@ -562,6 +564,9 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     private void BeginConsultations(CancellationToken stop)
     {
         _stop = stop;
+
+        // A stand-in that was chosen for a dropped player takes the seat here, after the person's orders for the last turn were resolved.
+        parts.StandIns.Apply();
         TurnPlans? restored = parts.Opening.TakeRestored();
         TurnPlansSource? source = parts.Keeper.Plans;
         parts.Keeper.BeginPlanning(restored is { Seats.Length: > 0 });

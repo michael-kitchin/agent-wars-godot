@@ -215,4 +215,24 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.True(back.IsRestart);
         Assert.Equal(update.Lines, back.Lines);
     }
+
+    /// <summary>A player who has the seat back reads what the stand-in planned for it, and nobody else does.</summary>
+    /// <remarks>
+    /// <para>Purpose: The notes of a stand-in stay private to the seat whose units it led.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The seat's own client has the strategy line and the other client only the public line.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheSeatsOwnPlayerReadsTheNotesOfTheStandIn()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: Wrote(1, [new TurnNote(1, "stand-in plan")], [new Broadcast(1, "stand-in speaks")]));
+        TestClient own = await harness.ConnectSeatedClientAsync(1);
+        TestClient other = await harness.ConnectSeatedClientAsync(2);
+        await BarrierAsync(own, 3);
+        await BarrierAsync(other, 3);
+
+        Assert.Equal(new CommanderWords(new SeatId(1), 1, "stand-in speaks", "stand-in plan"), Assert.Single(Updates(own).SelectMany(update => update.Lines)));
+        Assert.Equal(new CommanderWords(new SeatId(1), 1, "stand-in speaks", null), Assert.Single(Updates(other).SelectMany(update => update.Lines)));
+    }
 }

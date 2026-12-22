@@ -19,6 +19,15 @@ internal static class ChromeIcons
     /// <summary>The icons made so far, by name.</summary>
     private static readonly Dictionary<string, ImageTexture> Made = [];
 
+    /// <summary>An arrow that turns back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The folded Ready button shows it for Un-ready.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white hooked arrow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Undo => Of("undo", "<path d=\"M5.5 3L2.5 6l3 3M2.5 6H10a3.5 3.5 0 0 1 0 7H6\"/>");
+
     /// <summary>A chevron that points up.</summary>
     /// <remarks>
     /// <para>Purpose: The expand control of the selection panel while it is compact.</para>

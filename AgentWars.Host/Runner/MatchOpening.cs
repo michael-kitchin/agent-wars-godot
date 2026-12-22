@@ -56,6 +56,12 @@ public sealed record MatchOpening(ImmutableArray<SeatRequest> Seats, MatchSettin
         Require(Enum.IsDefined(battles.AiOnly), "AI-only battles");
         Require(battles.BeatLimit is null || VictorySettings.IsOffered(battles.BeatLimit.Value), "AI-only beat limit");
         Require(Enum.IsDefined(battles.WithHumans), "human battles");
+        Require(battles.HumanBeatLimit is null || HumanBeatLimits.IsOffered(battles.HumanBeatLimit.Value), "beat limit between humans");
+        HumanSettings humans = settings.Humans ?? throw new ArgumentException("The options for several humans are missing.", nameof(Settings));
+        Require(humans.TurnTimerMinutes is null || HumanSettings.IsOffered(humans.TurnTimerMinutes.Value), "turn timer");
+        Require(Enum.IsDefined(humans.PlayerDrops), "player drops");
+        Require(Enum.IsDefined(humans.PauseOnDisconnect), "pause on disconnect");
+        Require(Enum.IsDefined(humans.KnockedOutSee), "knocked-out view");
         return this;
     }
 

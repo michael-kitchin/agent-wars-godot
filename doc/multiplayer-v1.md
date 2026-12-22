@@ -1,8 +1,8 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits, mercenaries, combat, air power and weather are built, with every kind of order in one order set, and units fight. Cargo slot edits and boarding orders for every seat, and Neutral's transports, are built, and a model can lead an AI seat. Messages, stances and agreements are built, with Public and direct messages between any seats. Every human client gets the AI sides' agreements, stances, postures, broadcasts and strategy notes, and the birth records of the units it sees, and the host seat changes the options for messages and the rules during a match. The client writes messages from its chat panel. Tactical battles are built in the core, the host, the protocol and the client, for one human on each client. Everything else here is design intent.*
+*Version 1.0, December 2026. This document describes how a match with several humans works in the Godot port. Everything here is built, except what Not Built Yet lists. "Decided" marks a choice of the user's, with its date, and those choices bind the code.*
 
-Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
+A match holds two to six seats, each led by a person or by an AI commander. People play from one computer or from several, over an encrypted connection, and one host owns the match. This document says what each person sees and may do, how joining, dropping out and coming back work, and which rules of the reference change. The projects, classes and messages behind it are in [architecture-v1.md](architecture-v1.md), and the screens are in [ux-specification.md](ux-specification.md).
 
 ---
 
@@ -23,6 +23,13 @@ Multiplayer is designed in from the start of the port, not added later. This doc
 - Binding alliances, shared vision or shared victory. Every side still plays for itself, as in the reference.
 - Spectators who are not seated. Possible later, since a spectator is a client with an omniscient or chosen-seat view.
 
+### Not Built Yet
+
+- **A screen for handing a vacant seat to the AI while a loaded match waits** (`handSeatToAi`). The host accepts the request, and the lobby of a saved match hands seats over before the start.
+- **Changing the battle options during a match** from the client. The host accepts them (`changeOptions`), and the lobby sets them before the start.
+- **Replay of the port's own matches,** for any number of humans. The rules for it are under Charts, Relationship Graph and Replay.
+- **Saving and loading from the menus of a match.** The lobby opens a saved match, and the other screens come with G4.3.
+
 ---
 
 ## Who Is Who
@@ -30,9 +37,11 @@ Multiplayer is designed in from the start of the port, not added later. This doc
 | Role | What it means |
 |---|---|
 | Host | The process that owns the match. It runs inside one player's game or as a dedicated host with no window |
-| Host seat | The human seat whose client started the match. It controls match options and commander settings. A dedicated host has none (see Dedicated Hosts) |
+| Host seat | The human seat of the player whose game hosts the match. In a match that the console starts, the first human seat. It controls the match options. A dedicated host has none (see Dedicated Hosts) |
+| Player in control | Who makes the host's choices now. In a match that a player hosts, the host seat. On a dedicated host, the connected player with a human seat who signed in first. That player may start the match, release a seat, remove a player and answer for a dropped one, but may not change options or commanders |
 | Human seat | A side played by a person, claimed by one connected client or vacant |
 | AI seat | A side played by a commander through the host's commander pool |
+| Stand-in seat | A human seat that the stand-in commander plays until its player returns. It still counts as a person's seat |
 | Neutral | Not a seat. Units of a knocked-out side and unclaimed land, as in the reference |
 
 ---
@@ -43,65 +52,306 @@ The reference's WEGO turn already suits networking: everyone commits, the engine
 
 1. **Planning.** Each human plans in their own client against their own view. AI consultations run on the host at the same time.
 2. **Ready.** Each human marks Ready and may take it back until the turn resolves. Each client shows who is still planning, human or AI.
-3. **Resolve.** The first turn does not resolve until every human seat has been claimed once, so the turns do not run out before anyone joins. After that, when every human seat is Ready and every AI consultation has settled or timed out, the host resolves the turn.
-4. **Playback.** Each client plays back the resolution as its seat saw it. The host sends each seated client one `turnPlayed` message for the turn, built for that seat. The new view can arrive before it on a slow connection, and the client then holds the view until the playback is there. A move's two ends are each judged by what the seat saw at that time, the hex it saw before the turn for the start and the hex it sees after for the end, so a hex that comes into sight only afterwards does not tell who stood there. Fire and flights are judged by what the seat saw before the turn. A shot from a hex the seat did not see has no origin and no owner, and all such shots at one hex are one row, so their number is not told. A striker's attack die is sent only with its flight's origin or to its owner. A seat's own return fire at an attacker it did not see is not sent. Missile launches show no origin to other owners. The losses are the ones in the seat's combat report, grouped by the stage that ended with them. The playback also holds `UnseenBattles`: the names of the continents where fighting happened on hexes that the seat did not see before or after the turn and took no part in, sorted and without repeats, with one empty name for a fight on a hex that no continent covers. It is empty with fog off, and the seat never learns a hex, a side or a count from it. An observer of every side has no seat, so its view update and the end of the match carry each seat's last report (`Reports`), which the client merges into one turn summary. An observer who views as one seat, and a player, get none.
+3. **Resolve.** When every human seat is Ready and every AI consultation has settled or timed out, the host resolves the turn. The first turn also waits until every human seat has been claimed once, so the turns do not run out before anyone joins. A seat that was left empty on purpose at the start of a dedicated host's match does not hold it up.
+4. **Playback.** Each client plays back the resolution as its seat saw it. Nobody waits for another client's animation.
 
-   Cargo has a move of its own beside its carrier's, because the view shows it as a unit too. Only its owner, and an observer of every side, is told that it rode along. A unit that goes ashore from a hidden ship has a move with no start, so it does not tell where the ship is. Infantry that was dropped and moved on in the same turn starts its move on the drop's target, so that start is sent only when the target was in sight before the turn. Neutral's transports follow the same rules as any other side's.
+### What Each Client Plays Back
 
-   What an AI commander's operations do after the resolution, such as boarding a ship, going off one or taking a new standing order, moves no unit to another hex. It isn't part of the playback and shows in the next view.
+The host sends each seated client one `turnPlayed` message for the turn, built for that seat. The new view can arrive before it on a slow connection, and the client then holds the view until the playback is there. The playback is a description for the eye: the state in the next `seatView` stays the truth.
 
-   The playback is a description for the eye: the state in the next `seatView` stays the truth.
+- **Moves.** A move's two ends are each judged by what the seat saw at that time: the start by what it saw before the turn, and the end by what it sees after. So a hex that comes into sight only afterwards does not tell who stood there.
+- **Fire and flights** are judged by what the seat saw before the turn. A shot from a hex the seat did not see has no origin and no owner, and all such shots at one hex are one row, so their number is not told. A striker's attack die is sent only with its flight's origin or to its owner. A seat's own return fire at an attacker it did not see is not sent. Missile launches show no origin to other owners.
+- **Losses** are the ones in the seat's combat report, grouped by the stage that ended with them.
+- **Battles elsewhere.** `UnseenBattles` holds the names of the continents where fighting happened on hexes that the seat did not see before or after the turn and took no part in. The names are sorted and without repeats, with one empty name for a fight on a hex that no continent covers. The list is empty with fog off, and the seat never learns a hex, a side or a count from it.
+- **Cargo** has a move of its own beside its carrier's, because the view shows it as a unit too. Only its owner, and an observer of every side, is told that it rode along. A unit that goes ashore from a hidden ship has a move with no start, so it does not tell where the ship is. Infantry that was dropped and moved on in the same turn starts its move on the drop's target, so that start is sent only when the target was in sight before the turn. Neutral's transports follow the same rules as any other side's.
+- **What AI commanders do afterwards,** such as boarding a ship, going off one or taking a new standing order, moves no unit to another hex. It isn't part of the playback and shows in the next view.
 
-**Vacant human seats.** A human seat whose player has disconnected runs on its standing orders, like an AI seat whose consultation timed out, so the match does not stall. That is the default, with no pause.
+An observer of every side has no seat, so its view update and the end of the match carry each seat's last report (`Reports`), which the client merges into one turn summary. An observer who views as one seat, and a player, get none.
 
-Orders a player committed before disconnecting still count for that turn, because marking Ready was a commitment and losing a connection does not take it back. A player who reclaims the seat before the turn resolves finds it still Ready, and may take that back or send new orders.
+### The Turn Timer
 
-A match option, "Pause and ask the host," instead pauses the match and lets the host choose: wait for the player, run standing orders, or hand the seat to the stand-in commander until the player rejoins and takes it back.
+The turn timer is optional: off (the default), or 2, 3, 5, 10 or 15 minutes. When it runs out, human seats that are not Ready commit what they have. It never cuts off an AI consultation, which keeps its own deadline.
 
-**The stand-in commander.** Handing a seat to an AI uses one stand-in commander, set up on the host with its own model, key, reasoning, provider and doctrine, like any AI seat's commander. It is optional, in any match, including one with no AI seats. Several handed-over seats may use it at once, each with its own consultations and memory.
+**When the turn clock runs:**
 
-- **Not set up.** The choice to hand over a seat is unavailable, with the reason shown. The host can still wait or run standing orders. No other commander's key is used instead.
-- **Set up.** It makes no model call, and costs nothing, until a seat is handed over.
-- **When it takes over.** It starts with the next planning phase and sees only what the seat may see. The seat still counts as a human seat for match options.
-- **Diplomacy.** It acts like any AI commander: it sends and receives messages, and makes agreements, in the seat's name. Its messages are marked as coming from the stand-in, and the AI-to-AI messages option applies to it as to any commander. It never sees Public, the player's earlier messages, or a direct message from another human, which waits for the player.
-- **When the player returns.** A consultation in progress is canceled, the player gets the seat back, and orders already given stand until the player changes them. The player can read every message the stand-in sent or received, and what it agreed to. Other commanders may still expect the seat to keep those agreements, though the engine enforces none of them on a human. The stand-in's own agreement records have no effect while the player holds the seat, because a human keeps none.
+- It is ready to run when a turn opens for planning and every human seat has been claimed. It starts when every connected, active human's playback has finished, or 60 seconds later at the latest.
+- A player who drops or is removed during the playback no longer counts. A player who joins later does not move the clock.
+- It stops during a battle, while the offers of a resolution are open, and while the match is paused. It then goes on with the time that was left.
+- Each turn starts a new clock, and a change of the option takes effect when the next turn opens.
 
-Decided December 12, 2026, and built with networked play (G6.1).
+**When it reaches zero:**
 
-**Pause on disconnect.** A match option for when no human is connected at all. It applies to matches that were set up with at least one human seat, so an AI-only match is never paused.
+1. The host asks each connected human seat that is not Ready for its draft orders (`sendNow`). The client sends them by itself (`timedReady`).
+2. The host keeps the legal orders and drops only the bad ones, and tells the seat what it dropped.
+3. A seat that does not answer within 5 seconds commits nothing and plays its standing orders. So does a player who joins after that.
+4. From zero on, nobody can take Ready back or start a battle in that turn. An edit within the 5 seconds still counts.
+5. The turn resolves when the AI consultations have settled.
+
+**Battles have clocks of their own** whenever the turn timer is on, with no separate option. Each lasts a quarter of the turn time, at least 30 seconds and at most 2 minutes:
+
+- **The beat clock** starts when a beat opens for a human party that is connected, or when one returns during the beat. It does not wait for AI sides that still plan the beat. At zero the party's drafts are sent in the same way, and a party that does not answer commits no orders.
+- **The offer clock** starts when a battle offer reaches a seat. At zero the offer counts as Ignore.
+
+The host sends `clock` messages so that each client can show the time. A beat clock goes only to seats that see the battle's hex, and an offer clock only to the seat that is asked. A match with the timer off sends none.
+
+---
+
+## When a Player Drops
+
+A player drops when the connection is lost or when they leave. The seat is kept for them either way (see Kept Seats and the Rejoin Token).
+
+Orders that a player committed before dropping still count for that turn, because marking Ready was a commitment and losing a connection does not take it back. A player who reclaims the seat before the turn resolves finds it still Ready, and may take that back or send new orders.
+
+What happens to the seat meanwhile depends on the match option **Player drops**, which is either Standing orders or Pause and ask the host. The person in control may also set **Wait for this player** for one seat on the Players tab, under either option. It stays set until it is changed.
+
+### Standing Orders
+
+This is the default. The seat runs on its standing orders, like an AI seat whose consultation timed out, and the match goes on with no pause.
+
+### Pause and Ask the Host
+
+The match pauses when the player of an active seat drops, and the person in control answers what the seat does (`answerDrop`):
+
+| Answer | What it does |
+|---|---|
+| Wait | The match stays paused until the player returns or the answer changes |
+| Standing orders | The seat plays its standing orders until the player returns, through every later turn, offer and battle |
+| Stand-in | The stand-in commander plays the seat until the player returns. Without one, the answer is refused with "No stand-in commander is set up." |
+
+- **While the match is paused,** the host resolves no turn or beat, starts no consultation and no battle, and answers no battle offer for the absent seat. Connected players may still plan and press Ready. The clocks stop. The host writes the match file when a pause begins, and every seated client is told who is waited for (`matchPause`).
+- **On a dedicated host,** any connected player with a seat may answer too, two minutes after the question opened (**decided December 18, 2026**). The first answer counts, and a new question starts the two minutes again. A match that a player hosts has no such rule, because its player is at that computer.
+- **No question opens** for a seat that was knocked out, released or removed, or that nobody has claimed yet.
+
+### A Battle That Waits for Its Players
+
+When every human party of a battle has dropped, the battle pauses for them (**decided December 16, 2026**). It plays no beat, writes nothing to the match file and calls no model, and every client's view says that the battle waits (`battlePaused`). A player who reclaims a party's seat gets the battle as it stands and carries it on.
+
+Other people may be waiting, and a battle between a human and an AI side has no beat limit, so the wait can be ended. The person in control answers "standing orders" for the absent players, under either option, or another player does under the two-minute rule. The absent seats then take back their plans for the beat and leave the battle, and the turn goes on. Releasing a seat or removing its player has the same effect. Another battle of that seat that waits in the queue is left in the same way when its turn comes.
+
+While another human party is still there, the absent party misses its beats with empty orders instead.
+
+### The Stand-In Commander
+
+**Decided December 12, 2026.** Handing a seat to an AI uses one stand-in commander, set up on the host with its own model, key, reasoning, provider and doctrine, like any AI seat's commander. It is optional in any match, including one with no AI seats. Several handed-over seats may use it at once, each with its own consultations and memory.
+
+**Setting it up:**
+
+- The host player sets it up in the lobby, also in the lobby of a saved match, when Player drops is Pause and ask the host.
+- The console takes `--stand-in-model` and its sister options, and a dedicated host reads `standIn` from its settings file. Both read the key only from `AGENT_WARS_STAND_IN_KEY`.
+- Without a set-up, the seat cannot be handed over, and the host can still wait or run standing orders. No other commander's key is used instead.
+- It makes no model call, and costs nothing, until a seat is handed over.
+
+**Taking over:**
+
+- It starts with the next planning phase, so the player's orders for the turn in progress stand, or the seat plays its standing orders. A seat that is in a battle changes hands at once and is played as an AI party.
+- The match waits for the stand-in's plan as for any commander's, and no longer for the absent player.
+- In a battle against a person, the stand-in cannot leave: only the person's exit ends the battle early. Two stand-ins end a battle only when both exit, as two AI sides do.
+- The change touches only that seat's part of an open battle. What the other party gave for the beat stands.
+
+**What others see.** The seat's status stays "human" and carries a stand-in mark. Its model, state and cost show as for an AI seat. Every rule that counts people counts the seat as a person's: the pause, who may claim the seat, the battle options, the sight lines of an observer and the statistics.
+
+**Diplomacy.** The stand-in acts like any AI commander: it sends and receives messages and makes agreements in the seat's name. Its messages are marked as coming from the stand-in, and the option for AI-to-AI messages applies to it. It never sees Public, the player's earlier messages, or a direct message from another human, which waits for the player.
+
+**Privacy.** **Decided December 18, 2026:** other players cannot read the stand-in's private notes until the match ends, and the seat's own player can read them after returning. **Decided December 20, 2026:** a person who takes the seat after a release or a removal reads them too, as the seat's history goes with the seat.
+
+| What the stand-in made | Other players and observers | The person who has the seat back |
+|---|---|---|
+| Public broadcasts | At once | At once |
+| Messages it sent or received | As for any human's messages | At once |
+| Strategy notes | When the match has ended | At once |
+| Agreements, with reasons, verdicts and attacks | When the match has ended | At once |
+| Stances and postures | When the match has ended | When the match has ended |
+| The seat's row in the charts | When the match has ended | At once, as their own side |
+
+**When the player returns,** claiming the seat or rejoining gives it back at once:
+
+- The consultation in progress is released, and a late answer commits nothing. The stand-in's own plan for the turn is withdrawn, and its memory is dropped.
+- Changes it already made to the seat, such as standing orders and build queues, stay until the player changes them.
+- Other commanders may still expect the seat to keep the stand-in's agreements, though the engine enforces none of them on a human. The agreement records have no effect while the player holds the seat, because a human keeps none.
+- A choice of the stand-in that was not applied yet is forgotten. The person in control may also take it back with another answer.
+
+### When Nobody Is Connected
+
+**Pause on disconnect** is a match option for when no human is connected at all. It is separate from Pause and ask the host, which covers one player dropping while others are still there. It applies to matches with at least one human seat still in play, so an AI-only match is never paused.
 
 | Value | What happens when every human has disconnected |
 |---|---|
 | **Any match** (the default) | The match pauses, with or without AI seats |
 | **All-human matches only** | A match with no AI seat pauses. A match with AI seats plays on, with the vacant seats on standing orders or with the stand-in if they were handed over, and its model calls keep costing money |
 
-When a match pauses, the host saves it, stops the turn and beat timers, resolves nothing and starts no new AI consultation. A consultation that is already running may finish, and its orders are kept. The match resumes when any human rejoins, and the other vacant seats then follow the rules above.
+When a match pauses, the host saves it, stops the clocks, resolves nothing and starts no new AI consultation. A consultation that is already running may finish, and its orders are kept. The match resumes when any human rejoins, and the other vacant seats then follow the rules above. The first human who comes back is told that the match had been paused.
 
-This option is separate from "Pause and ask the host," which covers one player dropping while others are still connected.
+A pause begins only with a drop, never because nobody has connected yet, so solo play, the console and a loaded match do not begin paused. A person counts as connected when their client holds a human seat, also a knocked-out one that watches. A match with no active human seat left never pauses.
 
-**Turn timer.** Optional per match. When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline. When the turn timer is on, live battles also get a beat timer; when it runs out, unready beat orders commit. There's no separate option.
+### States That Wait on Purpose
+
+- **Nobody is connected,** also on a dedicated host. The match is saved and costs nothing while it waits, so an operator can stop the program and load the match later.
+- **A battle whose only human party is gone,** with nobody else connected and Pause on disconnect set to all-human matches. It waits for any player, and it calls no model.
+- **The person in control chose to wait.** They can change the answer, and so can whoever has control next.
 
 ---
 
 ## Joining and Rejoining
 
-Decided December 12, 2026. Not built yet: today's listener accepts connections from its own machine only.
+**Decided December 12, 2026, with the encryption added on December 18, 2026.** A host accepts connections from its own computer only, unless it is told to listen on every network: with Open to players in the game, `--listen network` on the console, or `listen` in a dedicated host's settings file.
 
-- **Password.** The host may set a match password. Without the right one, a client sees nothing about the match and cannot claim a seat.
-- **Rejoin token.** When a player claims a seat, the host gives that client a random token. After a drop, only a client with the token can take the seat back, until the host seat releases it to anyone. Tokens belong to one run of the host. Loading a save makes every human seat vacant and open again.
-- **No encryption in the first release.** The password keeps strangers out, but someone who can watch the network can read it and the match. Say so on the host screen, and tell players not to reuse a password. Passwords and tokens never go into a log, a save or a recording.
+### Signing In
+
+Inside the encrypted connection, the host and the client exchange a greeting, a sign-in and an answer before anything else. Nothing unsigned reaches a lobby or a match.
+
+- **The password** is optional, 1 to 64 characters. Without the right one, a client sees nothing about the match and cannot claim a seat. It is never sent: the client proves that it knows a key stretched from it, and the host proves the same back. The console and the launch options read it only from the environment variable `AGENT_WARS_MATCH_PASSWORD`, because other programs can read a command line.
+- **The versions and the map** must match. A client of another version, or without the host's map, is refused with one sentence.
+- **A refusal** is always one sentence, such as "The password is wrong." The `join` program prints it alone and exits with 1.
+- **No answer.** A client that hears nothing, or whose connection is cut before the sign-in is done, reads "The host did not answer in time. Try again in a moment." Only a reply that is no sign-in marks a wrong program.
+
+### What the Encryption Does and Does Not Do
+
+Every connection between computers uses TLS, and no option turns it off. The host makes a new certificate for each run, and nobody vouches for it, so a client cannot check it the usual way.
+
+- **Somebody who only listens** learns nothing: not the match, the token, or a proof to test passwords against.
+- **Somebody between the two computers, with a password set,** must show a certificate of their own. Each side puts the fingerprint of the certificate it sees or uses into its proof, so the proofs do not match and both sides stop. That attacker still holds one proof of the client and can test guesses against it offline, so a long password matters.
+- **Without a password,** a new player cannot tell a false host from the true one. The host's screen and the join screen say so, in the words of `ConnectionWarning.Text`. A returning player can tell, because the token's proof covers the fingerprint too.
+- **A client that typed a password** stops when the host asks for none, because a false host could otherwise skip the check by not asking.
+
+### Kept Seats and the Rejoin Token
+
+When a signed-in player takes a seat, the seat is kept for them, and the host gives that client a random token, sent once inside the encrypted connection.
+
+- **Coming back.** Only a client with the token can take the seat back, until it is released. The token stands in for the password, and a valid one is let in also from an address that is blocked and on a host that is full.
+- **Two connections.** A rejoin with a valid token replaces the player's old connection at once, even when the host still counts it alive. The seat changes hands in one step, so nobody sees it vacant, and no question or pause starts.
+- **Asking for a kept seat** is refused, whether its player is connected or away.
+- **Tokens belong to one run of the host.** After a load, every human seat is vacant and open again.
+
+**Opening a kept seat.** The person in control may release a seat whose player is away, or remove a player, connected or away. Both open the seat to anyone, end the token and delete the messages that the player had not sent. The seat follows its standing orders until somebody claims it. A removed player may sign in again as a new player, and the host seat cannot be removed.
+
+**The next person in the seat** takes over the side as it stands, after a release, a removal or a load. They can read every message the side sent or received, including the direct messages of the person before them, and the notes and agreements of a stand-in that played the seat. **Decided December 20, 2026:** that stays so. The seat's history, its stand-in's notes and agreements go with the seat, while other players still read none of a stand-in's private records before the match ends.
+
+**Players without a seat.** A client that signed in and holds no seat is told the list of players and nothing else about the match, and may only claim a seat. A client that came over the network must hold a human seat to observe, so a stranger cannot read every side or hold up the match.
+
+- In a running match it is let go after two minutes without a seat, and may sign in again. In a lobby it is let go after the same time, but only while the host has no room for another connection.
+- A new player who signs in to a running match when every human seat is held or kept is refused with "Every seat of this match is taken."
+- A player who holds no seat is forgotten when their connection ends.
+
+**A knocked-out seat that nobody holds or keeps** is open to a new player, who can only watch. So a friend who is out may join a loaded match to see the end, as far as the option Knocked-out players see allows.
+
+### Leaving and Lost Connections
+
+- **Leaving** counts as a drop at once, and the seat and the token are kept (**decided December 18, 2026**). When the host player leaves, the match ends for everyone, after a question that says so.
+- **Goodbyes.** When the host ends a connection on purpose, it says why first: the host left, the match is over, the player was removed, the player's newer connection replaced this one, the host stopped, or the client held no seat. A client that was told does not try to come back.
+- **Heartbeats.** Both sides ping every 5 seconds, and treat 20 seconds without a single received byte as a lost connection. A big view over a slow line is not mistaken for silence, and one message may take two minutes at most. Time in which a side chose not to read does not count against the other.
+- **Coming back by itself.** A client that holds a seat signs in again with its token after a lost connection, 10 attempts in all: the first at once, then after 1, 2, 4 and 8 seconds, then 15 seconds apart. After the last, the player may retry by hand. The attempts stop at once for a goodbye, a refusal, a host with another certificate and a host of another run.
+- **What survives.** Draft orders live on the player's computer and stay. A request that was on its way when the connection broke is not sent again.
+- **With no seat** there is no token, so a lost connection ends, and the join screen opens with its fields kept.
+
+### Recent Games
+
+The client keeps up to eight hosts, with the address, the port, the player's name, the last use, and the token of a kept seat. The file is encrypted for this Windows user (**decided December 18, 2026**). Where no such encryption exists, the list stays in memory only. It never holds the password.
+
+The token is dropped when the player was removed, when the host left or stopped, or when the seat is no longer kept. It stays when the player leaves, when the match is over, because the host can open the lobby again, when another run of the host answers, and when the host cannot be reached.
+
+### Limits on Strangers and Hosts
+
+Every byte from the network is treated as hostile.
+
+| What | Limit |
+|---|---|
+| A connection that has not signed in | 4 KiB a message, 10 seconds for the handshake and 10 more for the sign-in |
+| Connections that have not signed in | 8 at once, 4 from one address |
+| Signed-in connections | 12 |
+| Wrong passwords or tokens | Each is answered after a second, and 5 from one address within a minute block passwords from that address for a minute |
+| Requests of a signed-in client | Slowed down above 40 a second, never cut off |
+| A patrol, a build queue | 64 waypoints, 100 entries |
+
+A client guards itself against its host too. It bounds lists and texts before a screen sees them, ends the connection after 16 messages that it has to refuse, and stops reading while 1,024 updates or 64 MiB wait.
+
+Passwords, proofs, tokens, nonces and network addresses never go into a log, a save or a recording. Refused connections are logged once a minute for each reason, with a count and nothing about who they were. The encryption, the proofs and the limits are described in [architecture-v1.md](architecture-v1.md), Connections as Built.
+
+---
+
+## The Lobby
+
+Before a match, the players gather in a lobby. It holds the map, the seats, the match options and a chat, and every client sees the same state. The screen is in [ux/network-lobby.md](ux/network-lobby.md).
+
+**Every player** may take an open human seat and leave it, pick a home region, change their name and write in the chat. Two seats cannot share a home. The chat takes 300 characters a line and one line a second after a burst of five, shows the last 100 lines to a player who arrives later, and is never logged, saved or carried into the match.
+
+**The host player** also:
+
+- changes the map. That opens every seat and clears the homes, and it is refused while a connected player lacks the map or when the map takes fewer sides than the lobby has.
+- makes each seat human, AI or closed, and names an AI seat's commander and model. A key never enters the lobby's messages.
+- sets the match options, which every guest can read before taking a seat.
+- opens the door to other computers and closes it again.
+
+A change that takes a seat away from a player who sits there needs a confirmation, which names them. On a dedicated host the settings file decides all of this, and nobody can change it in the lobby.
+
+**Starting.** The person in control starts the match. The lobby names what the start waits for: an empty human seat, a player who is away, a player with no home, or fewer than two sides. An AI seat with no home gets a free one that no player picked.
+
+**Empty seats.** In a match that a player hosts, an empty human seat blocks the start, and the host makes it AI or closes it. On a dedicated host (**decided December 18, 2026**) the person in control may start with empty seats after confirming, if at least two sides remain. A new match leaves them out and renumbers the rest. A loaded match keeps them on their standing orders, and they can still be taken later. A seat whose player is away must be released first.
+
+### The Lobby of a Saved Match
+
+The map, the options, the homes and the AI commanders are fixed by the file. Anyone may take any active human seat, and a knocked-out seat may be claimed but is not needed. A finished match is refused.
+
+A player opens a saved match with Load saved match in the host's lobby, or with the launch options `host=on load=<file>`. The button's dialog asks who sits where, and may give a human seat to the AI. Opening the file closes the lobby that was open, so people who had joined sign in again. A dedicated host takes `--load`.
+
+Every active human seat must be taken before a player's hosted match starts. Until the lobby can hand one over, a seat that stays empty means loading the file again and choosing Play as AI for it.
+
+### From the Lobby to the Match and Back
+
+- **The door.** The host's lobby starts closed, and no port is open until the host player sets the port and the password and presses Open to players (**decided December 18, 2026**). Closing the door keeps the players who are connected, but nobody can join or come back until it opens again. It can open in a lobby and during a match, also with another port or password. A listener that breaks closes the door and leaves the match running.
+- **The start.** The host builds the match before it moves anyone. When that fails, everybody stays in the lobby and reads why in one sentence. The connections carry over, so nobody signs in again, and each client is told its map and seat (`matchStarting`).
+- **The end.** A match that ends by its own rules keeps the connections. Until the next lobby opens, the host refuses every request and every new sign-in with "The match is over."
+- **New match.** The host player presses it, and the same people gather in a new lobby with the same map, seats, homes, commanders and options, and a new seed. The seats have the numbers of the lobby before the match, closed seats included. After a saved match, the saved commanders stay unless the host player chooses others.
+- **Guests who were away.** Tokens outlive the match, so a guest who left can rejoin the next lobby. Until then the seat shows as away, and the host releases it, removes the player or hands it to the AI. A guest who comes back after the next match has started goes straight into it.
+- **A cancelled or failed match** closes its clients with a goodbye: the host left, or a dedicated host stopped.
+
+A dedicated host offers no New match and exits instead.
 
 ---
 
 ## Dedicated Hosts
 
-Decided December 12, 2026. A dedicated host is `AgentWars.Host` running a match with no window and no player of its own.
+**Decided December 12, 2026.** A dedicated host is `AgentWars.Host` running a match with no window and no player of its own:
 
-- **Setup.** Match options, seats, AI commanders and the stand-in commander come from a settings file on the host machine. AI keys and the match password come from environment variables, not from that file.
-- **In-match choices.** There is no host seat, so the first human seat makes the choices the host seat would, such as what to do when a player drops, or releasing a seat. While that player is away, the next connected human seat does. Nobody can change AI commander settings or see a key from a client.
-- **When everyone leaves.** The program keeps running, and the Pause on disconnect option decides what the match does.
+```powershell
+dotnet run --project AgentWars.Host -- dedicated --settings <file.json> --matches <folder>
+```
 
-A match hosted from inside a player's game is different: the host closes with that game, and the other players are disconnected. The match continues when the host loads its save.
+`--load <match file>`, `--data <pack folder>` and `--log-level info` are optional. The program in the Windows download is not inside this repository, so it needs `--data` with the download's `data\generated` folder.
+
+### Who Controls It
+
+There is no host seat. The connected player with a human seat who signed in first is in control: they start the match, release seats, remove players and answer for a dropped one. While that player is away, the next connected one with a human seat is in control, and it comes back with the first. Somebody who signed in earlier but holds no seat never has control. Nobody can change options or AI commander settings, or see a key, from a client.
+
+### The Settings File
+
+The file is JSON, at most 256 KiB, and [samples/dedicated-host.json](samples/dedicated-host.json) is an example.
+
+| Setting | Value |
+|---|---|
+| `port` | 47800 by default, 0 for a free one |
+| `listen` | `this-computer` (the default) or `network` |
+| `map`, `seed` | As the console's options |
+| `turns` | The number of turns after which the host ends the match. No limit by default |
+| `ai-messages`, `agreements`, `knocked-out-messages`, `reveal-direct`, `ai-only-battles`, `beat-limit`, `battles`, `human-beat-limit`, `turn-timer`, `player-drops`, `pause-on-disconnect`, `knocked-out-see`, `sight-cues` | The match options, with the names, values and defaults of the console's options without the dashes. So `battles` is off unless the file sets it |
+| `consult`, `full-detail` | As `--consult` and `--full-detail` are for `host`: when a model-led commander is consulted, and whether the match file keeps every prompt, reply and random draw, with the warning that full detail has |
+| `seats` | Two to six, each with `kind` (`human` or `ai`), and optionally `name` and `home`. An AI seat may also have `model`, `effort`, `sort` and `doctrine` |
+| `standIn` | `model`, `effort`, `sort` and `doctrine` |
+
+The game size, the starting month, the victory rule, fog and the bonuses have no setting, so a new match has their defaults (see Plans and Ready).
+
+- **Secrets stay out of the file.** The keys come from `AGENT_WARS_OPENROUTER_KEY` (every AI seat with a model) and `AGENT_WARS_STAND_IN_KEY`, and the password from `AGENT_WARS_MATCH_PASSWORD`. A name that holds `key`, `secret`, `password` or `token` is refused, at any depth, with the environment variable to use.
+- **A bad file** is refused with the place in it, such as `seats[2].home`, and exit code 2. No message repeats a value or the file's path. A file with no human seat is refused, because nobody could start the match.
+- **With `--load`,** the match file fixes the map, the seed, the seats and the options, so the settings file may hold only `port`, `listen`, `turns` and `standIn`.
+
+### Running It
+
+The program logs `Listening on port N`, waits in the lobby for the person in control to start, and keeps running when everybody leaves. Pause on disconnect decides what the match does then. A host that listens on the network with no password logs the warning about it.
+
+- **The match ends.** The program exits with 0 once the last messages are out, after at most 30 seconds (**decided December 18, 2026**). A player who was away then finds no host. A match that a fault ends exits with 1.
+- **It is stopped** with Ctrl+C, a stop signal or a closed console window. It says goodbye, finishes the match file and exits with 1, all within 4 seconds. A later `--load` plays on.
+- **The match file is finished already.** The program says so and exits with 0.
+
+A match hosted from inside a player's game is different: it closes with that game, and the other players are disconnected. The match continues when the host loads its save.
 
 ---
 
@@ -119,7 +369,7 @@ Decided December 12, 2026, as an experiment. The reference stops at four sides o
 
 A regional map allows one side for each home region (a side group in its manifest), up to six. The reference already has these home regions, and stops at four sides anyway.
 
-- **The limit is data.** A regional map's maximum comes from its side groups, and the global map states its own. A match can't have more sides than the map has home regions. `SeatList.MaxSeats` is the ceiling for every map, and is built. Each map's own maximum is built too: `MapProfile.MaxSides` comes from the manifest's side groups, or is 6 for the global map, and creating a match refuses a seat count outside two to that maximum. No other code, message or screen may assume a number of sides.
+- **The limit is data.** A regional map's maximum comes from its side groups, and the global map states its own. A match can't have more sides than the map has home regions. `SeatList.MaxSeats` is the ceiling for every map. `MapProfile.MaxSides` is each map's own maximum, and creating a match refuses a seat count outside two to that maximum. No other code, message or screen may assume a number of sides.
 - **Two to four sides stay exactly as in the reference,** including AI prompts.
 - **Five and six have nothing to be compared with.** They need their own tests, then a playtest. Watch for crowded starts where home regions are close together, side colors that are hard to tell apart, long waits while battles are played one at a time, and the cost and length of AI prompts.
 - **Scaling back** means lowering a map's maximum for new matches. Keep the ceiling at six, so that saves and recordings with five or six sides still open.
@@ -154,7 +404,7 @@ From two humans up to the map's maximum can play with no AI commander, on any ma
 
 The reference assumes one human everywhere: `HUMAN_SEAT_ID` appears in 103 of its source files. Each assumption below must be restated for many human seats. The rest of the rules carry over unchanged ([combat-rules-v4.md](combat-rules-v4.md)).
 
-**What a human may see.** Decided December 14, 2026: a human sees what Electron shows its one human, and no AI side is given another side's private records. With several humans that can be unclear, most of all for a fact that belongs to another human, such as their plans, economy or messages. Each such point is asked of the user and listed under Open Decisions below until it is answered, instead of being guessed. The sections below hold the answers given so far.
+**What a human may see.** Decided December 14, 2026: a human sees what Electron shows its one human, and no AI side is given another side's private records. With several humans that can be unclear, most of all for a fact that belongs to another human, such as their plans, economy or messages. Each such point is asked of the user and listed under Open Decisions below until it is answered, instead of being guessed. The sections below hold the answers.
 
 ### Seats in a New Match
 
@@ -177,11 +427,18 @@ A hex that the seat has not explored and that is in no home region has no contro
 
 **What a view holds.** `MatchViewProjection` lists each member on purpose:
 
-- **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the doctrine of each AI seat once the match has ended (a Random choice stays hidden until then), the controller of every home-region hex and, in a match with a turn limit and in every match once it has ended, each side's count of city hexes, in a seat's view and in the view of every side alike.
+- **Public, in a seat's view and in the view of every side alike:**
+  - the map, turn, phase, settings and result
+  - each seat's kind, nickname, code, home, knockout and place
+  - the doctrine of each AI seat once the match has ended (a Random choice stays hidden until then)
+  - the controller of every home-region hex
+  - each side's count of city hexes, in a match with a turn limit and in every match once it has ended
 - **The seat's own:** units (with the carrier of a passenger, the birth hex and the code of the origin flag), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
 - **From its perspective:** other units on visible hexes (ID, owner, hex, display number and the code of the origin flag, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
 
-The origin flag code of a unit is its subdivision code, or else its country code, and a seat that sees a unit learns it. **Decided (December 14, 2026):** a human client or observer also learns where and when each unit it sees was born, because Electron's Bonuses tooltip is the same for every unit: the birth hex, its terrain, the birthplace text, the turn it was formed, whether it is hired, whether a Neutral unit may be hired again, and the tech tier of its birth hex. These come as `UnitBirth` records beside the view (`Births` of the view updates, of `MatchEnded` and of what the client reads), for each unit in the view and each casualty that the seat's last turn report names, and never inside `MatchView`. An AI commander never gets one, so no briefing, tool result or prompt changes. A unit out of sight has no record, and the host keeps the births of the units that a turn removed only until the next turn resolves.
+The origin flag code of a unit is its subdivision code, or else its country code, and a seat that sees a unit learns it. **Decided (December 14, 2026):** a human client or observer also learns where and when each unit it sees was born, because Electron's Bonuses tooltip is the same for every unit: the birth hex, its terrain, the birthplace text, the turn it was formed, whether it is hired, whether a Neutral unit may be hired again, and the tech tier of its birth hex.
+
+These facts come as `UnitBirth` records beside the view (`Births` of the view updates, of `MatchEnded` and of what the client reads), for each unit in the view and each casualty that the seat's last turn report names, and never inside `MatchView`. An AI commander never gets one, so no briefing, tool result or prompt changes. A unit out of sight has no record, and the host keeps the births of the units that a turn removed only until the next turn resolves.
 
 With fog off a view holds every unit, controller, fortified count and damaged hex, and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
 
@@ -203,10 +460,17 @@ A seat that is knocked out this turn still gets this turn's report.
 - **A human's Ready is refused as a whole when it holds a bad order.** An order of any kind (a move, ranged attack, air strike, ferry, air drop, missile launch or boarding) that is not legal, or two orders of one kind for one unit, refuses the whole Ready with the reason of the first bad order, and the seat stays as it was, so the player can fix the plan. A target under fog gets the same answer whether or not a hidden unit stands there. A Ready without a set of orders does not decode and is refused. The reference drops bad rows silently and refuses the whole plan only for two moves of one unit.
 - **Going ashore differs by kind of seat.** See Boarding and Going Ashore, below.
 - **The host drops the bad rows of a scripted commander's plan one by one.** A bad edit or a bad order of any kind is logged with its seat, turn and reason and nothing else, and the good rows stand. A scripted commander that times out or fails gives an empty plan.
-- **A model thinks while the humans plan, and only its own seat's part comes back.** Humans edit and Ready meanwhile, and the turn waits for the consultation to settle or time out (675 seconds). The result never overwrites an edit that a human made. A bad row of a model's reply is dropped when the reply is read. What a failed, timed-out or skipped consultation leaves behind is in [hybrid-ai.md](hybrid-ai.md), What Comes Back. No view or seat message holds a commander's memory, prompt or key. Its broadcasts and strategy notes go to every human client, whether the player is in, out or only watching, in a `commanderWords` message of their own that is never part of a view. No AI side ever gets another side's strategy note: not in a prompt, a briefing, a talk prompt, the result of a tool or a view (`CommanderSecretsTests` reads every one of them for a marker).
+- **A model thinks while the humans plan, and only its own seat's part comes back.** Humans edit and Ready meanwhile, and the turn waits for the consultation to settle or time out (675 seconds). The result never overwrites an edit that a human made. A bad row of a model's reply is dropped when the reply is read. What a failed, timed-out or skipped consultation leaves behind is in [hybrid-ai.md](hybrid-ai.md), What Comes Back.
+- **A commander's words reach people, and its secrets reach nobody.** No view or seat message holds a commander's memory, prompt or key. Its broadcasts and strategy notes go to every human client, whether the player is in, out or only watching, in a `commanderWords` message of their own that is never part of a view. The strategy notes of a stand-in wait (see The Stand-In Commander). No AI side ever gets another side's strategy note: not in a prompt, a briefing, a talk prompt, the result of a tool or a view (`CommanderSecretsTests` reads every one of them for a marker).
 - **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. A queue edit may apply in part: the entries that can't be built are skipped, and the seat gets the reason for the first one and then its new view. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
 - **A seat that is out is not waited for.** The turn does not wait for it, its commander is not consulted, its edits are refused, and a Ready from it commits nothing. It still gets its view and the final view.
-- **A hosted match has the starting settings it was opened with, and the defaults when none are named.** The new-game screen can choose them for a match that the client hosts, the host seat changes the rules and the options for messages on the Match tab of Settings while it plans a turn, and a match that joins over the network has the defaults, until the lobby for several humans lets the host choose. The defaults are the Default size (medium, which doubles the unit caps of Small), fog on, all four bonuses low (the reference's Default level), a start in January, and an end when one side is left or the turn limit passes. Besides the options for messages and agreements, which Match Options and Commanders describes, the host accepts a size, a victory rule with its turn limit, fog, and the four bonuses with the starting month. The new-game screen offers the rule, the limit, the fog, the bonuses, AI-to-AI messages and the five allowances.
+- **A match has the starting settings that its setup names, and the defaults for the rest.** The defaults are:
+  - the Default size (medium, which doubles the unit caps of Small)
+  - fog on
+  - all four bonuses low (the reference's Default level), and a start in January
+  - an end when one side is left or the turn limit passes
+
+  The new-game screen and the lobby of a hosted match offer the size, the starting month, the victory rule with its turn limit, fog, the bonuses, AI-to-AI messages and the agreement allowances. The console and a dedicated host's settings file have no option for the size, the month, the rule, fog or the bonuses, so their matches have the defaults. What can change later is in Match Options and Commanders.
 
 ### Boarding and Going Ashore
 
@@ -242,46 +506,93 @@ Going ashore by a move is the one rule where what a seat may do depends on its k
 In the reference, the human reads every message between every side, with fog on or off, and each AI commander sees only its own. **Decided (December 11, 2026):** humans get two kinds of message.
 
 - **Public:** one channel shared by every human seat. AI commanders never see it.
-- **Direct:** a message to one other human or to one AI commander. Only the sender and the recipient see it.
+- **Direct:** a message to one other human or to one AI commander.
 
-Each human sees Public, their own direct messages and every message between two AI sides, with fog on or off. A message between another human and an AI side stays hidden from a player until the match ends, when every human reads it. An observer sees it during the match (`MessageVisibility`). The host sends them in a separate `messages` update, once: a whole history when a player first holds a seat, and then only new lines. AI commanders still see only their own messages. The lobby has its own chat, which doesn't carry over into the match.
+**Who reads what** (`MessageVisibility`):
+
+| Reader | During the match | Once it has ended |
+|---|---|---|
+| A human seat | Public, its own direct messages, and every message between two AI sides, with fog on or off | Also every message to or from an AI commander. Direct messages between humans only with the option Reveal direct messages |
+| An observer with no human playing | Also every message to or from an AI commander | The same |
+| An AI commander | Its own messages only | The same |
+
+The seat is the reader, and not the person. Two things follow:
+
+- The next person in a seat reads the whole history of that seat.
+- When a load hands a human seat to the AI, its old messages count as an AI side's. So its messages with other AI sides become readable to every player, and when both seats of a conversation go to the AI, so do the direct messages between the two people.
+
+**Decided December 20, 2026:** both stay as they are, and the next person in a seat reads the direct messages of the person before them. A stand-in does not change who may read a seat's messages, because its seat stays a person's.
+
+The host sends messages in a `messages` update of their own, once: the whole history when a player first holds a seat, and then only new lines. The lobby has its own chat, which doesn't carry over into the match.
 
 **When a message goes out.** Human messages use the same chat panel, length limit and delivery rule as messages to commanders. **Decided (December 14, 2026):** a message is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it, after taking Ready back. The messages of a seat that is not Ready wait for the next turn.
 
-**What a human sees of agreements.** **Decided (December 14, 2026):** every human client gets, during the match, every AI commander's agreements with their terms, intent, reasons and decisions, every stance (trust and threat, without its written reason) and every posture, also between two AI sides, as the reference's one human sees them in the charts. They come in a `relations` message of their own and never in a view. The view's `SeatDiplomacy` still holds the state of the agreements with the seat's own side, and no AI side gets another side's records. This replaces the rule of December 11, which kept the terms and the reasons from every human but the keeper's counterpart.
+**What a human sees of agreements.** **Decided (December 14, 2026):** every human client gets, during the match, every AI commander's agreements with their terms, intent, reasons and decisions, every stance (trust and threat, without its written reason) and every posture, also between two AI sides, as the reference's one human sees them in the charts. This replaces the rule of December 11, which kept the terms and the reasons from every human but the keeper's counterpart.
+
+- They come in a `relations` message of their own and never in a view. The view's `SeatDiplomacy` still holds the state of the agreements with the seat's own side.
+- What a stand-in made stays out until the match ends (see The Stand-In Commander).
+- No AI side gets another side's records.
 
 [commander-messages.md](commander-messages.md) has the rules as built, and the reason for each difference from the reference.
 
 ### Charts, Relationship Graph and Replay
 
-The reference shows charts and the relationship graph to its human only, and AI commanders never see them. With several humans, each human sees either everything (as the single human does today) or only what their seat could know. **Decided (December 14, 2026, replacing the rule of December 11):** during the match every human gets all the AI sides' numbers and relations in the charts and the relationship graph, as the single human does: the agreements, stances and postures of every AI side. Another human's units, production and credits stay hidden until the match ends, unless a human is observing every side after a knockout (see Knocked-Out Humans below). After it ends, charts, the relationship graph and replay show everything to everyone. The host sends the relations and the numbers of the sides in two messages, `relations` and `statistics`. The `statistics` message is filtered for each client's seat (`StatisticsVisibility`): another human's side and its captures are left out until the match ends, an observer gets every side, and the whole history is sent again when the match ends. The recorder (G3.8) extends the same history instead of building another. The replay of a live match keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout.
+The reference shows charts and the relationship graph to its human only, and AI commanders never see them. **Decided (December 14, 2026, replacing the rule of December 11):**
+
+- **During the match,** every human gets all the AI sides' numbers and relations, as the single human does: the agreements, stances and postures of every AI side. Another human's units, production and credits stay hidden.
+- **After the match,** charts, the relationship graph and replay show everything to everyone.
+- **Observers** get every side during the match, except the row of a side that a stand-in plays. That includes a knocked-out human who may see every side (see Knocked-Out Humans).
+
+The host sends two messages, `relations` and `statistics`. The second is filtered for each client's seat (`StatisticsVisibility`), and its whole history is sent again when the match ends.
+
+**Replay** of a match that is still running keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout.
 
 ### Tactical Battles
 
-This is the hardest change. In the reference, a tactical battle pauses the whole strategic map. A battle offer goes to the one human when their hex holds exactly one other owner, and AI-only battles run when no human is playing. With several humans, any battle involving one of them makes the others wait.
+In the reference, a tactical battle pauses the whole strategic map. A battle offer goes to the one human when their hex holds exactly one other owner, and AI-only battles run when no human is playing. With several humans, any battle involving one of them makes the others wait.
 
-Options considered:
+#### Which Battles Are Offered
 
-| Option | What happens | Cost |
+A match option of the host decides it (`human_battles`):
+
+| Value | What is offered | Consequence |
 |---|---|---|
-| A. Battles for every human | Every battle involving a human is offered; other players wait and may watch | Long waits in large matches |
-| B. Human against AI only | Battles between a human and an AI or Neutral are offered; human-against-human contacts resolve with strategic dice | Players lose the most interesting battles |
-| C. A match option | The host chooses A, B or off when creating the match | One more option to explain |
-| D. Simultaneous battles | Battles in different hexes run in parallel; the strategic turn waits for all of them | Most complex; resolution order across battles must stay deterministic |
+| Off | No battle to any human | Every contact resolves with strategic dice |
+| Human against AI | Battles between a human and an AI side or Neutral | Contacts between humans resolve with strategic dice |
+| Every battle | Every battle that involves a human | Long waits in large matches |
 
-**Decided (December 11, 2026): C, with B as the default when the match has an AI seat. Decided (December 12, 2026): when every seat is human, A is the default,** because B would leave such a match with almost no battles. The lobby sets the default from the seats, and the host can change it before the match starts. It does not change by itself during a match, even if a dropped player's seat is handed to an AI. **Decided (December 16, 2026), replacing the earlier rule that it stays fixed:** the host seat may change it during a match with `changeOptions`, as it changes the other battle options.
+**Decided (December 11, 2026):** human against AI is the default when the match has an AI seat. **Decided (December 12, 2026):** every battle is the default when all seats are human, because the other default would leave such a match with almost no battles. Both are built: the lobby sets the option from its seats, so an all-human lobby offers every battle and a seat given to an AI brings back battles against AI only, until the host picks a value, which then stays. A dedicated host's file that names `battles` has picked it, and one that leaves it out follows the seats. The console's `--battles` and solo play keep their own defaults.
 
-B keeps the single-player experience unchanged, avoids the worst waits, and leaves A available for small matches between friends.
+The option does not change by itself during a match, even if a dropped player's seat is handed to an AI. **Decided (December 16, 2026), replacing the earlier rule that it stays fixed:** the host seat may change it during a match with `changeOptions`, as it changes the other battle options.
 
-Battles are offered after resolution, one at a time. While one is fought, the other humans wait and may watch. A player who watches a battle sees only what their own seat can see (everything, with fog off), because the host sends each client only its seat's view. Watching never shows a third party what the fighters see through fog.
+Battles in different hexes never run at the same time. That was considered and left out, because the order of resolution must stay the same for the same seed.
 
-**As built (G3.7).** After the strategic ranged phase, the host works out the offers (`BattleOffers`) and asks each human who plays, one at a time in seat order, which of its offered hexes to fight, if any (`battleChoice`). While the offers are open, an offered seat's view shows its offered hexes as seen this turn, as the reference's does (`BattleOffers.Widen`). A human picks at most one hex, and a hex that an earlier choice claimed drops out of later offers. A human may also start a battle from a contested hex it sees during planning (`startBattle`), which holds the turn until the battle ends. A human who has already fought a battle in the turn cannot start one this way. The parties commit their beats (`beatReady`, `beatUnready`), edit cargo slots (`battleCargoSlot`) and leave (`exitBattle`), and a model-led party is consulted. Between two humans, lead and opposing follow seat order, and either may exit. A human's orders are checked and refused with a reason whichever party it is, and are never cleaned as an AI's draft is. A human party whose player drops misses its beats with empty orders while another human party holds its seat. **Decided (December 16, 2026):** when every human party of a battle has dropped, the battle pauses: it plays no beat and writes nothing to the match file, the host goes on reading messages so that the player can reclaim the seat, and every client's view says that the battle waits (`battlePaused`). A player who reclaims a party's seat gets the battle as it stands and carries it on. This is apart from the Pause on disconnect option above, which is not built yet.
+#### How a Battle Starts
 
-**The AI sides plan while an offered battle is open (December 18, 2026).** When a turn starts with an offered battle, the host asks the AI sides about the turn at once and the battle waits for their answers, as in the reference. `TurnOpening.WaitsForTurnPlans` is true only while the battle waits, so a beat clock should start only when it is false.
+- **After resolution.** After the strategic ranged phase, the host works out the offers (`BattleOffers`) and asks each human who plays, one at a time in seat order, which of its offered hexes to fight, if any (`battleChoice`). A human picks at most one hex, and a hex that an earlier choice claimed drops out of later offers. While the offers are open, an offered seat's view shows its offered hexes as seen this turn, as the reference's does (`BattleOffers.Widen`).
+- **During planning.** A human may start a battle from a contested hex it sees (`startBattle`), which holds the turn until the battle ends. A human who has already fought a battle in the turn cannot.
 
-**The end of a battle between two humans (December 17, 2026).** The host ends such a battle after three beats with no fighting, or at the beat limit for AI-only battles, because it shares its shape with a battle between two AI sides. An earlier decision did not intend this. By the user's decision it stays until the multiplayer milestone (G6). A battle between a human and an AI side or Neutral has neither ending.
+**The AI sides plan while an offered battle is open (December 18, 2026).** When a turn starts with an offered battle, the host asks the AI sides about the turn at once and the battle waits for their answers, as in the reference. `TurnOpening.WaitsForTurnPlans` is true only while the battle waits, and the beat clock starts only when it is false, so a slow model costs the players no time. The turn clock waits until planning opens after the last battle.
 
-**What the host tells a client about battles:**
+#### Fighting It
+
+The parties commit their beats (`beatReady`, `beatUnready`), edit cargo slots (`battleCargoSlot`) and leave (`exitBattle`), and a model-led party is consulted. Between two humans, lead and opposing follow seat order, and either may exit. A human's orders are checked and refused with a reason whichever party it is, and are never cleaned as an AI's draft is. What happens when a party's player drops is under A Battle That Waits for Its Players.
+
+**The end of a battle between two humans.** **Decided December 18, 2026,** replacing the rule of December 17, which ended such a battle after three quiet beats or at the AI-only beat limit. It ends only when a side is wiped out, when a player exits, or at its own limit, the *beat limit between humans*: 20, 30, 40, 50, 100 or no limit, 50 by default (`BattleSettings.HumanBeatLimit`, in the match file as `human_beat_limit`).
+
+- At the limit the battle closes as an AI-only battle does at its own limit, so both sides keep what stands and weakened units are lost.
+- Quiet beats still count but end nothing, and the AI-only limit does not apply.
+- A battle between a human and an AI side or Neutral has neither ending, and a battle between two AI sides ends as before (`AiOnlyBeat.Finish`).
+
+#### Watching and What Each Client Is Told
+
+The sides of a battle are public. While one is fought, every seat that is not a party shows as waiting.
+
+- **A seat that sees the hex** may watch, through its own fog. Units, marches, shots and losses on hexes it does not see are left out, the rubble and fortifications of cells in hexes it has not explored are hidden, and other sides' units show no cargo or mercenary mark (`BattleWatch`). So watching never shows a third party what the fighters see.
+- **A seat that does not see the hex** gets one notice with the sides and the battle's continents when it starts, and one when it ends, never one for each beat, so it cannot count the beats (**decided December 18, 2026**).
+- **In the client,** a seat that sees the hex gets a banner with Watch, and the battle opens only when the player presses it. "World map (view only)" or Escape leaves it again. Both send nothing, and a watcher gives no order ([ux/match-banners.md](ux/match-banners.md)).
+
+The messages about battles say no more than that:
 
 - A seat's own view says whether it has fought a battle this turn (`FoughtThisTurn`). No other seat's view does.
 - An offer lists the seat's own units in each offered hex. Apart from those, it lists the contested hexes that the seat sees and cannot fight. It never lists a hex that the seat does not see.
@@ -289,31 +600,57 @@ Battles are offered after resolution, one at a time. While one is fought, the ot
 - A human whose beat is refused as it resolves gets the reason. A beat is refused only for a reason that no dice decide, so the reason never tells the player part of the beat's dice: a boarding that the beat's fire makes impossible is dropped, and the beat is played ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port, item 11).
 - A message written during a battle reaches its readers marked as such, and the mark carries no battle or beat.
 
-The sides of a battle are public. Its view goes to the parties and to the seats that see the hex. A seat that sees the hex but does not fight sees the battle and each beat through its own fog: units, marches, shots and losses on hexes it does not see are left out, the rubble and fortifications of cells in hexes it has not explored are hidden, and other sides' units show no cargo or mercenary mark (`BattleWatch`). A seat that does not see the hex gets one notice with the sides and the battle's continents when it starts and one when it ends, never one for each beat, so it cannot count the beats. Every seat that is not a party shows as waiting.
+#### Battles of AI Sides
 
-An observer who views as a seat that cannot see the battle's hex is changed to All sides while the battle shows, and goes back to that seat when it closes. A seat that sees the hex keeps its own fog. A local observer of a match with no human seat readies the beats of an AI-only battle one by one and may exit. A battle of AI sides runs while a human plays only when one of its seats was handed to the AI after a load. Nobody may observe then, so its beats play by themselves, and a human who sees the hex has Ready and Exit Battle disabled. A match that the client starts has no AI-only battle unless the observer's new-game screen or the console turns them on, and a match with a human seat offers that human its battles against AI sides. AI-only battles are off there whatever the choice, because only an observer answers an offer between AI seats ([combat-rules-v4.md](combat-rules-v4.md), Tactical Battles in the Port; [architecture-v1.md](architecture-v1.md), The Protocol as Built).
+- **With no human playing,** a local observer readies the beats of an AI-only battle one by one and may exit. An observer who views as a seat that cannot see the battle's hex is changed to All sides while the battle shows, and goes back to that seat when it closes.
+- **While a human plays,** AI-only battles are off whatever the option says, because only an observer answers an offer between AI seats. A battle that is already open becomes one between AI sides when a load hands its last human party to the AI, or when stand-ins take over. Its beats then play by themselves, and a human who sees the hex watches it with Ready and Exit Battle disabled.
+- **In the client,** a match has no AI-only battle unless the observer's new-game screen or `ai-only-battles=` turns them on.
+
+The rules of the battles themselves are in [combat-rules-v4.md](combat-rules-v4.md), Tactical Battles in the Port, and the messages in [architecture-v1.md](architecture-v1.md), The Protocol as Built.
 
 ### Match Options and Commanders
 
-Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead. Every client can see the options.
+Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead, and nobody can change them. Every client can see the options.
 
-**The options for messages and agreements.** A match starts with eight (`DiplomacySettings`): AI-to-AI messages (on by default), one allowance for each of the five agreement kinds (Default, which is `limited`), Knocked-out players can message (off) and Reveal direct messages after the match (off). The console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`, and they are stored in the match file. The new-game screen's Game Options sets the first two, and the Match tab of Settings shows the last two read-only for everyone, as "Knocked-out players can message" and "Reveal direct messages after the match". They stay read-only until the lobby for several humans (G6.1) lets the host set them before the start (decided December 14, 2026).
+All of these are stored in the match file. The last column says whether the host seat can still change them during a match:
 
-**The options for battles.** A match also starts with three battle options (`BattleSettings`): which AI-only battles are offered (`ai_only_battles`: None, Balanced, Unbalanced or Random), how many beats an AI-only battle may last (`ai_only_beat_limit`: 20, 30, 40, 50, 100 or no limit), and which humans may fight (`human_battles`: Off, human against AI, or every battle, a port option for several humans). They are stored in the match file with the battle that is being fought, if there is one. **Decided (December 15, 2026), changed when a human could fight (G5.2): the defaults of `BattleSettings` and of the console stay off,** no AI-only battle (the reference's new match uses Balanced), a limit of 30 and no battle for a human, because a console run has no player to answer an offer. The Godot client's new match with a human seat asks for human against AI, and for no AI-only battle. A stored value follows the reference: a missing AI-only mode reads as None, and a missing or unlisted limit reads as no limit. The console sets them with `--ai-only-battles`, `--beat-limit` and `--battles`, the host seat's `changeOptions` request may carry them, and the client keeps its own options read-only during a match. The AI-only default stays off in the client, which is a known difference from the reference.
+| Option | Values, default first | During a match |
+|---|---|---|
+| AI-to-AI messages | On, off | Yes |
+| Five agreement allowances | Limited (shown as Default), off, exclusive, unlimited | Yes |
+| Knocked-out players can message | Off, on | No |
+| Reveal direct messages after the match | Off, on | No |
+| AI-only battles | None, Balanced, Unbalanced, Random | Yes |
+| Beat limit of an AI-only battle | 30, or 20, 40, 50, 100, no limit | Yes |
+| Battles with humans | See Which Battles Are Offered | Yes |
+| Beat limit between humans | 50, or 20, 30, 40, 100, no limit | Yes |
+| Turn timer | Off, or 2, 3, 5, 10, 15 minutes | Yes, from the next turn |
+| Player drops | Standing orders, pause and ask the host | Yes |
+| Pause on disconnect | Any match, all-human matches only | Yes |
+| Knocked-out players see | Own view, every side | No |
+| Sight cues | On, off | Yes |
+| Victory rule, turn limit and the four bonuses | See Plans and Ready | Yes, with `changeRules` |
+| Game size, starting month, fog of war | See Plans and Ready | No |
 
-**Whether a player is offered battles.** The client's launch option `battles=on|off` and the game menu's Offer tactical battles tick decide whether a player is offered battles; the tick is the seat's `offerBattles` request.
+**Where they are set.** The lobby of a hosted match carries all of them, so every guest reads them before taking a seat. The new-game screen offers the ones that matter to one person, and [AGENTS.md](../AGENTS.md) lists the console's options. During a match the client sends the messages, allowances, sight cues, timer, drop and pause options and the rules from the Match tab of Settings. It shows Knocked-out players can message and Reveal direct messages read-only (decided December 14, 2026), and it has no control for the battle options yet.
 
-**Changing them during a match.** Decided December 14, 2026: the host seat can change six of them with one `changeOptions` request, AI-to-AI messages and the five allowances. The other two are fixed when the match starts, and the request cannot carry them. The same request may also carry the three battle options (the AI-only mode, the beat limit and the mode of battles with humans), and one it does not name stays as it is. Sight cues goes the same way.
+**Defaults that differ.** **Decided (December 15, 2026), changed when a human could fight (G5.2):** the defaults of `BattleSettings` and of the console offer no battle at all, because a console run has no player to answer an offer. The Godot client's new match with a human seat asks for human against AI. The reference's new match has Balanced AI-only battles, and the client's default of none is a known difference. A stored value follows the reference: a missing AI-only mode reads as None, and a missing or unlisted limit reads as no limit.
 
-A second request, `changeRules`, changes the victory rule, the turn limit and the four bonuses, and nothing else: the size, the starting month, the fog and the seats stay as they were. A turn limit may not be earlier than the current turn, a limit equal to it ends the match after that turn resolves, and Deathmatch drops the limit. The new values count from the resolution of the turn in progress, a change that arrives while a turn resolves counts for the turn after, and every client reads them from its next view. It has the same right and the same rejections as `changeOptions`. The host seat is the first human seat, and it may send the request whether it is Ready or knocked out, and also while it observes. While that seat is vacant nobody can. A match with no human has no host seat, and the observer that the host's own process makes (never one from a socket) counts as the host, as the reference's watcher can change options, for both requests. A change closes the agreements that a lowered allowance no longer permits, and results that arrive later, such as a round of talks that was out, follow the options in force then.
+**Whether one player is offered battles.** The client's launch option `battles=on|off` and the game menu's Offer tactical battles tick decide whether a player is offered battles. The tick is the seat's own `offerBattles` request and not a match option.
+
+**`changeOptions`** carries any of the options marked Yes above except the rules. An option it does not name stays as it is, and a value that is not offered refuses the whole request. A change closes the agreements that a lowered allowance no longer permits, and results that arrive later, such as a round of talks that was out, follow the options in force then.
+
+**`changeRules`** changes the victory rule, the turn limit and the four bonuses, and nothing else. A turn limit may not be earlier than the current turn, a limit equal to it ends the match after that turn resolves, and Deathmatch drops the limit. The new values count from the resolution of the turn in progress, and a change that arrives while a turn resolves counts for the turn after.
+
+**Who may send them.** The host seat may send both whether it is Ready or knocked out, and also while it observes. While that seat is vacant nobody can. A match with no human has no host seat, and the observer that the host's own process makes, never one from a socket, then counts as the host, as the reference's watcher can change options.
 
 ### Save and Load
 
-Only the host saves. In a match hosted from a player's game, the host seat saves. A dedicated host saves by itself, and no client can ask it to. A save holds every seat's units, orders and messages, so it is never sent to a client. Decided December 12, 2026: this holds for the first release, and letting other players ask the host to save waits until playtesters want it.
+Only the host saves. A match hosted from a player's game and a dedicated host both save by themselves, and no client can ask for it. A save holds every seat's units, orders and messages, so it is never sent to a client. Decided December 12, 2026: this holds for the first release, and letting other players ask the host to save waits until playtesters want it.
 
-The host saves every match and loads one ([save-files.md](save-files.md)), and the client opens one with `load=`. Until G4.3 builds the screens for it, a player cannot open a match from the client's menus, and the client says so before it ends a running match. The client plays one human seat of a loaded match, so a file with another active human seat needs that seat given to the AI.
+[save-files.md](save-files.md) describes the file and how it is loaded. A match with several humans is opened in a lobby (see The Lobby of a Saved Match). A solo client plays one human seat of a loaded match, so a file with another active human seat needs that seat given to the AI, or the match opened in the host's lobby.
 
-A saved match records which seats are human. When it loads, each human seat starts vacant, and any client may claim it, also a different person than before. The match waits until every human seat that is still in the match has been claimed.
+A saved match records which seats are human. When it loads, each human seat starts vacant, and any client may claim it, also a different person than before. The match waits until every human seat that is still in the match has been claimed, except those that a dedicated host's players left empty on purpose.
 
 **A seat that nobody comes back for.** Decided December 17, 2026: the host may hand an active human seat to an AI commander, at the load or while the loaded match waits for its players, and a later load may give the seat back to a person. The seat keeps its side code, units, orders, credits, messages and agreement records. [save-files.md](save-files.md), Handing Over a Seat and Giving It Back, has the details, also for a seat in an open battle.
 
@@ -323,61 +660,81 @@ In the reference, the one human can watch every side after being knocked out, be
 
 **Decided (December 11, 2026):** two match options, side by side, apply while another human is still playing.
 
-The first is Knocked-out players see:
+**Knocked-out players see:**
 
 - **Own view** (the default): the host keeps sending only what their own seat could know.
-- **Every side:** the host sends them the full state, so the players have to trust each other.
+- **Every side:** the player may observe every side, or view as one seat, so the players have to trust each other.
 
-The second is Knocked-out players can message:
+**Knocked-out players can message:**
 
 - **Off** (the default): they can read their messages but not send any.
 - **On:** while another human is still in the match, even a vacant seat, they can send Public and direct messages to other humans, and an active human can write to them. They and the AI commanders cannot write to each other, because a commander is never offered a side that is out as a recipient. Their messages are delivered each time a turn resolves, even when their client has dropped, because a knocked-out seat no longer commits a turn. They can change a message until then.
 
-Neither option opens other people's direct messages. Those stay private, as in Messages above.
+Neither option opens other people's direct messages. A player who observes while others play reads messages as a player does, and never holds up a turn.
 
 Once no other human is playing, a knocked-out human observes every side and can't send messages, as in the reference. Any draft that is left is deleted when that turn resolves, and the client gets the watcher's history when it starts to observe.
 
-**Observing, as built.** An observer is a client that watches and gives no orders. It sends an `observe` request, which names one seat to watch as, or none for every side. The host refuses it while any human seat is still playing, vacant seats included. It is also refused for a seat that does not exist or is out. The client of a knocked-out human may observe, and then gets observer views instead of its seat's view. A second request changes the view at once and keeps what the observer already asked for this turn.
+### Observers
 
-While no human is playing and somebody observes, a turn resolves only after every AI consultation has settled and every observer has asked for it, with the same Ready request that a seat uses, for the current turn and with empty orders. An observer may look, change its view and ask while the commanders still think, and it takes the ask back with Unready. A match can be created to wait for an observer: while no human is playing, no turn resolves until an observer is there and asks, and a dropped observer does not set it running. The client's own matches use this, and the console runner does not, so its matches run as they did before.
+An observer is a client that watches and gives no orders. It sends an `observe` request, which names one seat to watch as, or none for every side. A second request changes the view at once and keeps what the observer already asked for this turn.
 
-An observer gets the playback of every side, or that of the seat it watches as. If that seat is knocked out, the observer goes back to every side before that turn's playback and view are sent, so both are those of every side. At the end the observer gets one final message with the view it watches, which says whether it is an observer's and whose.
+**Who may observe.** The host refuses the request while any human seat is still playing, vacant seats included, except from a knocked-out human when the option is Every side. It is also refused for a seat that does not exist or is out, and for a client from the network that holds no human seat.
+
+**How the turns run.** While no human is playing and somebody observes, a turn resolves only after every AI consultation has settled and every observer has asked for it, with the same Ready request that a seat uses, for the current turn and with empty orders. An observer may look, change its view and ask while the commanders still think, and it takes the ask back with Unready.
+
+A match can be created to wait for an observer: while no human is playing, no turn resolves until an observer is there and asks, and a dropped observer does not set it running. The client's own matches use this, and the console runner does not.
+
+**What an observer gets.** It gets the playback of every side, or that of the seat it watches as. If that seat is knocked out, the observer goes back to every side before that turn's playback and view are sent, so both are those of every side. At the end the observer gets one final message with the view it watches, which says whether it is an observer's and whose.
 
 ### The End of a Match
 
-Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen, with the standings of every side and the doctrine that each AI seat drew. A client that joined a match another process hosts gets no commander news yet, so its standings show no commander lines and a model cost of $0.00 ([ux/new-game-dialog.md](ux/new-game-dialog.md), Known Deviations).
+The reference's win rules, knockout and standings apply to every seat. Each human sees the results screen, with the standings of every side, the doctrine that each AI seat drew, and each AI commander's model, consultations, thinking time and cost. A client that joined over the network gets those facts from the host's `commanderStatus`, at most twice a second while the match runs and once more before its end. It gets no activity log ([ux/new-game-dialog.md](ux/new-game-dialog.md), Known Deviations).
 
-Once the match ends, the recording opens with fog lifted to everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private unless the match option to reveal them is on, and then they are revealed too. The host sends every client its history, restarted for this row of the table, before it sends the end of the match.
+Once the match ends, fog is lifted for everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private unless the match option to reveal them is on. The host sends every client its message history again under these rules before it sends the end of the match.
 
 ---
 
 ## Cost and Trust
 
+- **Every client sees what the models cost** (**decided December 18, 2026**). The host tells each client that holds a seat or watches the model, state, number of consultations and cost of each AI seat, and of a seat that the stand-in plays.
+- **Every joined client gets the list of human seats** (`players`), with each player's name, whether they are connected or away, whether a stand-in plays the seat, and the round trip. Round trips alone are sent at most every five seconds.
 - **The host pays for every model.** All AI consultations run on the host with each AI seat's key. Say this plainly when a match is created.
-- **Keys stay on the host.** Keys are only ever entered on the host's machine: in the host player's own game, or in a dedicated host's environment. No key is sent over a socket, in either direction. A key typed in the game is encrypted for the current Windows user and kept in a file of its own, and on Linux and macOS it stays in memory only until those versions ship (decided December 14, 2026).
+- **Keys stay on the host.** Keys are only ever entered on the host's machine: in the host player's own game, or in a dedicated host's environment. No key, prompt or reply is sent over a socket, in either direction. A key typed in the game is encrypted for the current Windows user and kept in a file of its own, and on Linux and macOS it stays in memory only until those versions ship (decided December 14, 2026).
 - **Clients are not trusted.** The host validates every request against the requesting seat, as the reference validates IPC payloads.
 
 ---
 
 ## Open Decisions
 
-| Decision | Decide by | Decision or working assumption |
+### Waiting for the User
+
+Nothing is waiting for the user.
+
+### Decided
+
+| Decision | Decided | What was decided |
 |---|---|---|
-| What a human may see in general | Decided December 14, 2026 | What Electron shows its one human. A point that several humans make unclear is asked of the user and listed here until it is answered. None is open today |
-| Tactical battles with several humans | Decided December 11, 2026 | Match option. The default is human-against-AI only, or every battle when all seats are human (added December 12, 2026). A watcher sees only what their own seat can see |
-| What each human sees in charts, the relationship graph and replay | Decided December 11, 2026, changed December 14, 2026 | During the match every human gets all the AI sides' numbers and relations (agreements, stances, postures), and another human's units, production and credits only when the match ends. Replay of a live match keeps the first rule |
-| Messages between seats | Decided December 11, 2026 | Public messages to every human at once, plus direct messages to any one human or AI |
-| A disconnected human's seat | Decided December 11, 2026 | Standing orders with no pause by default. A match option pauses and asks the host: wait, standing orders, or hand the seat to the stand-in commander until the player rejoins |
-| Turn timer | Decided December 11, 2026 | Optional, off by default. Unready human seats commit what they have; it never cuts off an AI consultation. Live battles get a beat timer whenever it's on |
-| What a knocked-out human sees | Decided December 11, 2026 | A match option while another human is still playing: own view by default, or every side |
-| Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default. On, a knocked-out human can write to Public and to other humans, but not to an AI commander |
-| Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private unless the match option to reveal them is on |
-| What happens when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Not built yet. The host still plays the remaining turns without them |
-| Who may connect and claim a seat | Decided December 12, 2026 | An optional password and a rejoin token for each player, with no encryption in the first release |
-| Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file for setup, and the first connected human seat for in-match choices |
-| Which commander takes over a dropped seat | Decided December 12, 2026 | An optional stand-in commander set up on the host, with full diplomacy. Without one, a seat cannot be handed to an AI |
-| Whether two players may have the same name | Decided December 12, 2026 | Yes. A numbered flag goes with every name, and code identifies seats by ID |
-| How many sides a match may have | Decided December 12, 2026 | Each map sets its maximum: six on the global map, and one for each home region on a regional map, three to six today. An experiment, to be judged by playtests |
-| Who can save a match | Decided December 12, 2026 | Only the host. The file never goes to a client |
-| Side codes in unit IDs and AI prompts | Decided December 12, 2026 | The reference has `h1` for its one human and `a1` to `a4` for AIs, and unit IDs start with them. The port uses `h1` to `h6` and `a1` to `a6`, each numbered in seat order, so a match the reference can play keeps its exact codes. A handed-over seat keeps its `h` code. Players see the numbered flag and name, not the code |
-| Reclaiming or converting seats on load | Decided December 17, 2026 | Built: any client may reclaim a vacant human seat, and the host seat may convert it to AI at the load or while the match waits. A seat that a person held can be given back at a later load ([save-files.md](save-files.md)) |
+| What a human may see in general | December 14, 2026 | What Electron shows its one human. A point that several humans make unclear is asked of the user and listed above until it is answered |
+| Tactical battles with several humans | December 11 and 12, 2026 | Match option. The default is human-against-AI only, or every battle when all seats are human. A watcher sees only what their own seat can see |
+| How a battle between two humans ends | December 18, 2026 | Only by a wipe-out, an exit or its own beat limit |
+| What each human sees in charts, the relationship graph and replay | December 11, 2026, changed December 14 | During the match every human gets all the AI sides' numbers and relations (agreements, stances, postures), and another human's units, production and credits only when the match ends. Replay of a live match keeps the first rule |
+| Messages between seats | December 11, 2026 | Public messages to every human at once, plus direct messages to any one human or AI |
+| A disconnected human's seat | December 11, 2026 | Standing orders with no pause by default. A match option pauses and asks the host: wait, standing orders, or hand the seat to the stand-in commander until the player rejoins |
+| Who answers on a dedicated host | December 18, 2026 | The player in control, and any connected seated player after two minutes |
+| Turn timer | December 11 and 18, 2026 | Optional, off by default. Unready human seats commit what they have; it never cuts off an AI consultation. Beats and battle offers get a quarter of the time, from 30 seconds to 2 minutes |
+| What a knocked-out human sees | December 11, 2026 | A match option while another human is still playing: own view by default, or every side |
+| Whether a knocked-out human can send messages | December 11, 2026 | A second match option beside it, off by default. On, a knocked-out human can write to Public and to other humans, but not to an AI commander |
+| Messages after the match | December 11, 2026 | Everything opens to everyone; direct messages between humans stay private unless the match option to reveal them is on |
+| What happens when every human seat is vacant | December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones |
+| Who may connect and claim a seat | December 12, 2026, encryption added December 18 | An optional password and a rejoin token for each player, inside a TLS connection with a certificate that the host makes for each run. The password and the token are proved and never sent |
+| Who controls a match on a dedicated host | December 12, 2026 | A settings file for setup, and the first connected human seat for in-match choices |
+| Starting a dedicated host's match with empty seats | December 18, 2026 | Allowed after a confirmation when at least two sides remain |
+| Which commander takes over a dropped seat | December 12, 2026 | An optional stand-in commander set up on the host, with full diplomacy. Without one, a seat cannot be handed to an AI |
+| Who reads a stand-in's private notes | December 18 and 20, 2026 | Nobody else until the match ends, and the seat's own player after returning. The next person in a released or removed seat reads them too |
+| Whether the next person in a seat reads the direct messages of the person before | December 20, 2026 | Yes. The messages belong to the seat |
+| Whether direct messages between two people open up when a load gives both seats to the AI | December 20, 2026 | Yes, as messages between AI sides are readable to everyone |
+| Whether two players may have the same name | December 12, 2026 | Yes. A numbered flag goes with every name, and code identifies seats by ID |
+| How many sides a match may have | December 12, 2026 | Each map sets its maximum: six on the global map, and one for each home region on a regional map, three to six today. An experiment, to be judged by playtests |
+| Who can save a match | December 12, 2026 | Only the host. The file never goes to a client |
+| Side codes in unit IDs and AI prompts | December 12, 2026 | The reference has `h1` for its one human and `a1` to `a4` for AIs, and unit IDs start with them. The port uses `h1` to `h6` and `a1` to `a6`, each numbered in seat order, so a match the reference can play keeps its exact codes. A handed-over seat keeps its `h` code. Players see the numbered flag and name, not the code |
+| Reclaiming or converting seats on load | December 17, 2026 | Any client may reclaim a vacant human seat, and the player in control may convert it to AI at the load or while the match waits. A seat that a person held can be given back at a later load ([save-files.md](save-files.md)) |

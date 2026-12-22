@@ -1,5 +1,7 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Recordings;
 using AgentWars.Core.Seats;
+using AgentWars.Presentation.Commanders;
 
 namespace AgentWars.Presentation.Panels;
 
@@ -59,5 +61,28 @@ public sealed record StandingCommander(SeatId Seat, double CostUsd, int Consulta
             ModelLabel = recorded.ModelId,
             Effort = recorded.Effort,
         };
+    }
+
+    /// <summary>Makes the standings' commanders from the commander cards.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match played here and a match joined from another computer keep the same cards, the second from the host's status of every commander, so both end with every commander's model, consultations, thinking time and cost.</para>
+    /// <para>When to use: When a finished match's result is built.</para>
+    /// <para>Expected outcome: One entry for each card. A card with no model is marked built-in.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
+    /// </remarks>
+    /// <param name="cards">The cards.</param>
+    /// <param name="labelOf">Gives the label of a model from its identifier, or null when unknown.</param>
+    /// <param name="effortOf">Gives the reasoning effort of a seat, or null when not known on this computer.</param>
+    public static ImmutableArray<StandingCommander> FromCards(IEnumerable<CommanderCard> cards, Func<string, string?> labelOf, Func<SeatId, string?> effortOf)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        ArgumentNullException.ThrowIfNull(labelOf);
+        ArgumentNullException.ThrowIfNull(effortOf);
+        return [.. cards.Select(card => new StandingCommander(card.Seat, card.CostUsd, card.Consultations, card.ThinkTime)
+        {
+            ModelLabel = card.Model is { } id ? labelOf(id) ?? id : null,
+            Effort = card.Model is null ? null : effortOf(card.Seat),
+            BuiltIn = card.Model is null,
+        })];
     }
 }

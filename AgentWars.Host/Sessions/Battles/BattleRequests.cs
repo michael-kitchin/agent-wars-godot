@@ -23,8 +23,8 @@ namespace AgentWars.Host.Sessions.Battles;
 /// <param name="keeper">The keeper that is told of a change of a seat's offer setting.</param>
 internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Observers observers, SessionKeeper keeper)
 {
-    /// <summary>The offer that was last sent, so that each is sent once.</summary>
-    private (int Turn, SeatId? Seat, int Hexes)? _announced;
+    /// <summary>The offer that was last sent and the client that got it, so that each is sent once to each connection of the seat.</summary>
+    private (int Turn, SeatId? Seat, int Hexes, ClientConnection? Client)? _announced;
 
     /// <summary>Answers an offer for a seated human.</summary>
     /// <remarks>
@@ -166,25 +166,11 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
 
         if (left is not null && step.Ended)
         {
-            NoteLeft(BattleEndings.ModeOf(left));
+            keeper.BattleLeft(BattleEndings.ModeOf(left));
         }
 
         return null;
     }
-
-    /// <summary>Ends the battle in the state that the file holds while the AI sides plan.</summary>
-    /// <remarks>
-    /// <para>Purpose: A player can leave the battle that opened the turn while the AI sides still plan. The file then holds the state from before their plans, so the battle ends there too, and the battle that waited behind it starts there as it did in the match.</para>
-    /// <para>When to use: After a battle ended at once because a player or the observer left it.</para>
-    /// <para>Expected outcome: The stored state follows the match. The placement of a battle is seeded by its ID, so the next battle is the same one, and its draws are not recorded again.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="mode">How the battle ended in the match.</param>
-    private void NoteLeft(BattleEndMode mode) => keeper.Changed("battle exit", state =>
-    {
-        MatchState ended = BattleSession.End(match.Map, state, mode).State;
-        return match.State.Battle is { } next ? BattleSession.Start(match.Map, ended, next.Hex, new SeededRandomSources(), id: next.Id).State : ended;
-    });
 
     /// <summary>Edits a cargo slot for a party.</summary>
     /// <param name="seat">The seat.</param>
@@ -240,7 +226,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
                 return null;
             case ExitBattleRequest:
                 match.Battles.ExitAsObserver();
-                NoteLeft(BattleEndMode.TwoParty);
+                keeper.BattleLeft(BattleEndMode.TwoParty);
                 return null;
             default:
                 return new RequestRejected(RejectionReason.StaleTurn, "The beat has changed.");
@@ -265,7 +251,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool AllAi(Battle battle) =>
-        new[] { battle.Parties.Lead, battle.Parties.Opposing }.All(owner => owner.Seat is { } seat && match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Ai));
+        new[] { battle.Parties.Lead, battle.Parties.Opposing }.All(owner => owner.Seat is { } seat && match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Ai && !row.IsStandIn));
 
     /// <summary>Checks that a seat is a party to the open battle and that its request names the open beat.</summary>
     /// <remarks>
@@ -304,7 +290,7 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
     /// <remarks>
     /// <para>Purpose: The human who is asked, or the local observers for an offer between AI seats, learn what may be fought. A vacant seat's offer is ignored at once.</para>
     /// <para>When to use: After every event of the session.</para>
-    /// <para>Expected outcome: Each offer is sent once. True when it answered an offer for a vacant seat, so the caller checks again.</para>
+    /// <para>Expected outcome: Each offer is sent once, and again to a player who comes back on another connection while it is open. True when it answered an offer for a vacant seat, so the caller checks again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool Announce()
@@ -317,14 +303,15 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
         }
 
         SeatId? asking = battles.Asking;
-        if (asking is { } seat && claims.Holders.FirstOrDefault(pair => pair.Key == seat).Value is not { } holder)
+        ClientConnection? holder = asking is { } asked ? claims.Holders.FirstOrDefault(pair => pair.Key == asked).Value : null;
+        if (asking is { } seat && holder is null)
         {
             battles.Answer(seat, null);
             return true;
         }
 
         ImmutableArray<MeleeCandidate> rows = battles.CandidatesFor(asking);
-        var key = (match.State.TurnNumber, asking, rows.Length);
+        var key = (match.State.TurnNumber, asking, rows.Length, holder);
         if (rows.IsEmpty || _announced == key)
         {
             return false;
@@ -333,9 +320,9 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
         _announced = key;
         ImmutableArray<OfferedHex> worldMapOnly = asking is { } own ? [.. battles.RowsFor(own).Where(row => !row.Eligible).Select(row => Offered(row.Candidate, asking))] : [];
         var update = new BattleOfferUpdate(match.State.TurnNumber, [.. rows.Select(row => Offered(row, asking))]) { WorldMapOnly = worldMapOnly };
-        if (asking is { } chooser)
+        if (holder is not null)
         {
-            claims.Holders.FirstOrDefault(pair => pair.Key == chooser).Value?.Send(update);
+            holder.Send(update);
         }
         else
         {

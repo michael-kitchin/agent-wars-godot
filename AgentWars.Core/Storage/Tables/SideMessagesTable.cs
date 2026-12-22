@@ -53,6 +53,8 @@ internal sealed class SideMessagesTable : IMatchTable
           battle_id TEXT NOT NULL DEFAULT '',
           beat_number INTEGER NOT NULL DEFAULT 0,
           seen_by_recipient INTEGER NOT NULL DEFAULT 0 CHECK (seen_by_recipient IN (0, 1)),
+          from_stand_in INTEGER NOT NULL DEFAULT 0 CHECK (from_stand_in IN (0, 1)),
+          to_stand_in INTEGER NOT NULL DEFAULT 0 CHECK (to_stand_in IN (0, 1)),
           CHECK (from_seat_id <> to_seat_id)
         )
         """;
@@ -71,19 +73,19 @@ internal sealed class SideMessagesTable : IMatchTable
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(state);
-        using RowInsert insert = writer.Insert("INSERT INTO side_messages (message_id, from_seat_id, to_seat_id, status, body, scope, turn_number, battle_id, beat_number, seen_by_recipient) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", 10);
+        using RowInsert insert = writer.Insert("INSERT INTO side_messages (message_id, from_seat_id, to_seat_id, status, body, scope, turn_number, battle_id, beat_number, seen_by_recipient, from_stand_in, to_stand_in) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)", 12);
         MatchDiplomacy diplomacy = state.Diplomacy;
         foreach (SideMessage message in diplomacy.Messages)
         {
             insert.Run(
                 message.Id, StoredText.Of(message.From), RecipientText(message.To), "sent", message.Text, message.Battle is null ? "strategic" : "tactical", message.TurnNumber,
-                message.Battle?.Value ?? string.Empty, message.Beat, message.IsSeen ? 1 : 0);
+                message.Battle?.Value ?? string.Empty, message.Beat, message.IsSeen ? 1 : 0, message.FromStandIn ? 1 : 0, message.ToStandIn ? 1 : 0);
         }
 
         int next = MessageRules.NextId(diplomacy);
         foreach (MessageDraft draft in diplomacy.Drafts)
         {
-            insert.Run(next++, StoredText.Of(draft.From), RecipientText(draft.To), "staged", draft.Text, "strategic", state.TurnNumber, string.Empty, 0, 0);
+            insert.Run(next++, StoredText.Of(draft.From), RecipientText(draft.To), "staged", draft.Text, "strategic", state.TurnNumber, string.Empty, 0, 0, 0, 0);
         }
     }
 
@@ -101,10 +103,10 @@ internal sealed class SideMessagesTable : IMatchTable
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(state);
-        List<(int Id, SeatId From, SeatId? To, string Status, string Text, int Turn, bool Seen, string Battle, int Beat)> rows = reader.Query(
-            "SELECT message_id, from_seat_id, to_seat_id, status, body, turn_number, seen_by_recipient, battle_id, beat_number FROM side_messages ORDER BY message_id",
-            row => (row.GetInt32(0), StoredText.ParseSeat(RowReader.Text(row, 1)), ParseRecipient(RowReader.Text(row, 2)), RowReader.Text(row, 3), RowReader.Text(row, 4), row.GetInt32(5), row.GetInt32(6) == 1, RowReader.Text(row, 7), row.GetInt32(8)));
-        ImmutableArray<SideMessage> messages = [.. rows.Where(row => row.Status == "sent").Select(row => new SideMessage(row.Id, row.From, row.To, row.Text, row.Turn, row.Seen) { Battle = row.Battle.Length == 0 ? null : new BattleId(row.Battle), Beat = row.Beat })];
+        List<(int Id, SeatId From, SeatId? To, string Status, string Text, int Turn, bool Seen, string Battle, int Beat, bool FromStandIn, bool ToStandIn)> rows = reader.Query(
+            "SELECT message_id, from_seat_id, to_seat_id, status, body, turn_number, seen_by_recipient, battle_id, beat_number, from_stand_in, to_stand_in FROM side_messages ORDER BY message_id",
+            row => (row.GetInt32(0), StoredText.ParseSeat(RowReader.Text(row, 1)), ParseRecipient(RowReader.Text(row, 2)), RowReader.Text(row, 3), RowReader.Text(row, 4), row.GetInt32(5), row.GetInt32(6) == 1, RowReader.Text(row, 7), row.GetInt32(8), row.GetInt32(9) == 1, row.GetInt32(10) == 1));
+        ImmutableArray<SideMessage> messages = [.. rows.Where(row => row.Status == "sent").Select(row => new SideMessage(row.Id, row.From, row.To, row.Text, row.Turn, row.Seen) { Battle = row.Battle.Length == 0 ? null : new BattleId(row.Battle), Beat = row.Beat, FromStandIn = row.FromStandIn, ToStandIn = row.ToStandIn })];
         ImmutableArray<MessageDraft> drafts = [.. rows.Where(row => row.Status == "staged").Select(row => new MessageDraft(row.From, row.To, row.Text))];
         return state with { Diplomacy = state.Diplomacy with { Messages = messages, Drafts = drafts } };
     }

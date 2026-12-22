@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Outcomes;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 
 namespace AgentWars.Core.Views;
@@ -39,7 +40,7 @@ public static class AllSidesView
             state.TurnNumber,
             state.Phase,
             state.Settings,
-            [.. state.Seats.Select(seat => new SeatSummary(seat.Id, seat.Kind, seat.Code, seat.Home.Id, seat.Nickname, seat.Knockout, seat.Place) { RevealedDoctrine = state.Result is null ? null : seat.Doctrine })],
+            [.. state.Seats.Select(seat => new SeatSummary(seat.Id, seat.CountsAsHuman ? SeatKind.Human : seat.Kind, seat.Code, seat.Home.Id, seat.Nickname, seat.Knockout, seat.Place) { RevealedDoctrine = state.Result is null ? null : seat.Doctrine, IsStandIn = seat.IsStandIn })],
             state.Result,
             counts,
             new OwnView([], [], [], 0, [], null),

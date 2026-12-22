@@ -1,5 +1,6 @@
 using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
+using AgentWars.Core.State;
 
 namespace AgentWars.Host.Protocol;
 
@@ -15,4 +16,41 @@ namespace AgentWars.Host.Protocol;
 /// <param name="AiOnlyBattles">The new mode of AI-only battles, which counts from the next offer, or null to leave it.</param>
 /// <param name="BeatLimit">The new beat limit, 20, 30, 40, 50, 100 or <c>unlimited</c>, which counts from the next beat, or null to leave it.</param>
 /// <param name="HumanBattles">The new mode of battles with humans, which counts from the next offer, or null to leave it.</param>
-public sealed record ChangeOptionsRequest(bool AiMessages, AgreementOptions Agreements, AiOnlyBattles? AiOnlyBattles = null, string? BeatLimit = null, HumanBattles? HumanBattles = null, bool? SightCues = null) : ClientMessage;
+public sealed record ChangeOptionsRequest(bool AiMessages, AgreementOptions Agreements, AiOnlyBattles? AiOnlyBattles = null, string? BeatLimit = null, HumanBattles? HumanBattles = null, bool? SightCues = null) : ClientMessage
+{
+    /// <summary>The turn timer to set: "off", or 2, 3, 5, 10 or 15 minutes, or null to leave it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A text and not a number, so that "off" and "leave it as it is" differ.</para>
+    /// <para>When to use: By the host seat, during a match. It takes effect when the next turn opens.</para>
+    /// <para>Expected outcome: Refused when it is none of the offered values.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? TurnTimer { get; init; }
+
+    /// <summary>What a drop does, or null to leave it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host change how the match treats a player who drops out.</para>
+    /// <para>When to use: By the host seat, during a match.</para>
+    /// <para>Expected outcome: Refused when it is not a known value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PlayerDrops? PlayerDrops { get; init; }
+
+    /// <summary>Which matches pause when nobody is connected, or null to leave it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host change the pause option.</para>
+    /// <para>When to use: By the host seat, during a match.</para>
+    /// <para>Expected outcome: Refused when it is not a known value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PauseOnDisconnect? PauseOnDisconnect { get; init; }
+
+    /// <summary>The beat limit of a battle between two humans: "unlimited", or 20, 30, 40, 50 or 100, or null to leave it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A text, like <see cref="BeatLimit"/>, so that "unlimited" and "leave it as it is" differ.</para>
+    /// <para>When to use: By the host seat, during a match.</para>
+    /// <para>Expected outcome: Refused when it is none of the offered values.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? HumanBeatLimit { get; init; }
+}

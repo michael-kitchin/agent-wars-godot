@@ -3,6 +3,7 @@ using AgentWars.Core.Edits;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions.Clocks;
 
 namespace AgentWars.Host.Sessions;
 
@@ -31,6 +32,51 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// </remarks>
     public required SeatHandovers Handovers { get; init; }
 
+    /// <summary>Says who has control of the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hand-over of a seat is for whoever has control.</para>
+    /// <para>When to use: Set when the session is made.</para>
+    /// <para>Expected outcome: The same control as the options use.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HostControl Control { get; init; }
+
+    /// <summary>Opens the seats of players who are away, and removes players.</summary>
+    /// <remarks>
+    /// <para>Purpose: Handles the two requests that take a seat away from its player.</para>
+    /// <para>When to use: Set when the session is made.</para>
+    /// <para>Expected outcome: One for the session.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlayerRequests Players { get; init; }
+
+    /// <summary>The clocks of the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the requests that belong to the clocks and says when time is up, so that an unready or a start of a battle can be refused.</para>
+    /// <para>When to use: Set when the session is made.</para>
+    /// <para>Expected outcome: The session's own clocks, which the loop also reconciles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HostClocks Clocks { get; init; }
+
+    /// <summary>The pause that answers for dropped players.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes <see cref="AnswerDropRequest"/> and <see cref="WaitForPlayerRequest"/>.</para>
+    /// <para>When to use: By <see cref="Handle"/>.</para>
+    /// <para>Expected outcome: The session's pause.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Pausing.MatchPause Pause { get; init; }
+
+    /// <summary>The seats that the stand-in commander plays, which a claim takes back.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player who claims the seat of a stand-in gets it back at once.</para>
+    /// <para>When to use: By the claim request.</para>
+    /// <para>Expected outcome: The session's stand-in seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required StandIns.StandInSeats StandIns { get; init; }
+
     /// <summary>Answers observer requests.</summary>
     private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
 
@@ -51,23 +97,44 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// <exception cref="InvalidOperationException">The type is one the loop does not know, which means a type was added without a case here.</exception>
     public void Handle(ClientConnection client, ClientMessage request)
     {
+        if (request is PlaybackFinishedRequest or TimedReadyRequest or TimedBeatReadyRequest)
+        {
+            Clocks.Handle(client, request);
+            return;
+        }
+
+        if (request is AnswerDropRequest or WaitForPlayerRequest)
+        {
+            if (Pause.Handle(client, request) is { } refused)
+            {
+                client.Send(refused);
+            }
+
+            return;
+        }
+
         MatchState before = match.State;
         TurnCommitments commitments = cycle.Commitments;
         RequestRejected? rejection = (request, claims.SeatOf(client)) switch
         {
-            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments, match.State.Battle)),
+            (ObserveRequest observe, var seated) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments, match.State.Battle), seated),
             (EditRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
-            (StageMessageRequest or CancelMessageRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
+            (StageMessageRequest or CancelMessageRequest, _) when observers.Contains(client) && !IsPlayerWatching(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
             (UnreadyRequest unready, _) when observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
             (StartBattleRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer starts no battle."),
             (BattleChoiceRequest choice, _) when observers.Contains(client) => cycle.Offers.ChooseAsObserver(client.IsLocal, choice),
             (BeatReadyRequest or BeatUnreadyRequest or ExitBattleRequest or BattleCargoSlotRequest, _) when observers.Contains(client) => cycle.Offers.AsObserver(client.IsLocal, request),
             (ChangeOptionsRequest change, var held) => options.Change(held, IsLocalObserver(client), change),
-            (HandSeatToAiRequest hand, var held) => Handovers.Handle(held, IsLocalObserver(client), hand, cycle.SeatHandedToAi),
+            (HandSeatToAiRequest hand, var held) => Handovers.Handle(Control.Controls(client, held, IsLocalObserver(client)), hand, cycle.SeatHandedToAi),
+            (LobbyRequest, _) => new RequestRejected(RejectionReason.NotInLobby, "There is no lobby now."),
+            (ReleaseSeatRequest release, var held) => Players.Release(client, held, release),
+            (RemovePlayerRequest remove, var held) => Players.Remove(client, held, remove),
             (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
-            (ClaimSeatRequest claim, _) => claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
+            (ClaimSeatRequest claim, _) => Claim(client, claim),
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
+            (UnreadyRequest or StartBattleRequest, _) when Clocks.TurnTimeIsUp => HostClocks.TimeIsUpRefusal(),
+            (BeatUnreadyRequest, _) when Clocks.BeatTimeIsUp => HostClocks.TimeIsUpRefusal(),
             (BattleChoiceRequest choice, { } seat) => cycle.Offers.Choose(seat, choice),
             (OfferBattlesRequest offering, { } seat) => OfferBattles(seat, offering),
             (StartBattleRequest start, { } seat) => cycle.StartBattle(seat, start, seats.IsReady(seat, commitments)),
@@ -104,6 +171,30 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         }
 
         cycle.SendViews();
+        if (request is ClaimSeatRequest)
+        {
+            Clocks.SendCurrent(client);
+        }
+    }
+
+    /// <summary>Seats a client, and takes the seat back from the stand-in commander when it played it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place where a claim changes who plays a seat.</para>
+    /// <para>When to use: For a <see cref="ClaimSeatRequest"/>.</para>
+    /// <para>Expected outcome: Null when the seat was claimed, otherwise the refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    /// <param name="claim">The request.</param>
+    private RequestRejected? Claim(ClientConnection client, ClaimSeatRequest claim)
+    {
+        if (claims.TryClaim(client, claim.Seat) is { } reason)
+        {
+            return new RequestRejected(reason, $"{claim.Seat} cannot be claimed.");
+        }
+
+        StandIns.Returned(claim.Seat);
+        return null;
     }
 
     /// <summary>Tells whether a connection is the host's own observer.</summary>
@@ -119,6 +210,16 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         cycle.Offers.Offering(seat, request);
         return null;
     }
+
+    /// <summary>Tells whether a client is a knocked-out player who watches while other humans still play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Such a watcher is still a player of the match, so the rules for writing messages are the player's.</para>
+    /// <para>When to use: Before a message request of an observer is refused.</para>
+    /// <para>Expected outcome: True for an observer that holds a seat while a human plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    private bool IsPlayerWatching(ClientConnection client) => claims.SeatOf(client) is not null && cycle.AnyHumanPlays();
 
     /// <summary>Says whether a client observes from the host's own process.</summary>
     /// <remarks>

@@ -44,6 +44,15 @@ internal sealed partial class CommanderCardRow : PanelContainer
     /// </remarks>
     public event Action<SeatId, Control>? SummaryPressed;
 
+    /// <summary>Whether the card only shows, with its button disabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: A joined player reads another computer's commanders and cannot change them.</para>
+    /// <para>When to use: When the card is built and when the tab becomes read-only.</para>
+    /// <para>Expected outcome: The button is disabled and ignores the mouse.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ReadOnly { get; set; }
+
     /// <summary>The seat that the row shows.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the tab find the row of a seat.</para>
@@ -139,7 +148,8 @@ internal sealed partial class CommanderCardRow : PanelContainer
         SetText(_detail, text.Detail ?? string.Empty);
         _detail.Visible = text.Detail is not null;
         SetText(_summary, card.Summary);
-        _summary.Disabled = text.SummaryDisabled;
+        _summary.Disabled = ReadOnly || text.SummaryDisabled;
+        _summary.MouseFilter = ReadOnly ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
         Modulate = text.Dimmed ? new Color(1f, 1f, 1f, 0.55f) : Colors.White;
     }
 

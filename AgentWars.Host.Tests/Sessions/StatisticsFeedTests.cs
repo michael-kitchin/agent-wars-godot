@@ -200,9 +200,12 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
     {
         await using var harness = new SessionTestHarness(maps.Map, "HHAA", turnLimit: 3);
         TestClient early = await harness.ConnectSeatedClientAsync(1);
+        TestClient bystander = await harness.ConnectSeatedClientAsync(2);
         await BarrierAsync(early);
         StatisticsHistory had = Store(early);
         await early.DisposeAsync();
+        // The claim is refused while the host still holds the seat for the old connection, so wait until another seat sees it vacant.
+        await bystander.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
         TestClient again = await harness.ConnectSeatedClientAsync(1);
         await again.WaitForViewAsync(_ => true);
         await BarrierAsync(again);

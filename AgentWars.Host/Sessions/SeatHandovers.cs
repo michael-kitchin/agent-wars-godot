@@ -17,10 +17,9 @@ namespace AgentWars.Host.Sessions;
 /// <param name="match">The hosted match.</param>
 /// <param name="claims">Which seats were claimed.</param>
 /// <param name="seating">The seats of the session.</param>
-/// <param name="options">Tells who is the host seat.</param>
 /// <param name="keeper">Writes the file and keeps the planning copy.</param>
 /// <param name="isLoaded">Whether the match was loaded from a file.</param>
-internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, SessionSeats seating, OptionRequests options, SessionKeeper keeper, bool isLoaded)
+internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, SessionSeats seating, SessionKeeper keeper, bool isLoaded)
 {
     /// <summary>Checks the request and, when it fits, hands the seat over.</summary>
     /// <remarks>
@@ -29,15 +28,14 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
     /// <para>Expected outcome: Null when the seat was handed over, otherwise the refusal. <paramref name="started"/> gets the seat after a success.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="held">The seat of the client that asks, or null.</param>
-    /// <param name="localObserver">Whether the client is the local observer.</param>
+    /// <param name="mayControl">Whether the client that asks has the control of the host.</param>
     /// <param name="request">The request.</param>
     /// <param name="started">Called with the seat once the match follows the handover.</param>
-    public RequestRejected? Handle(SeatId? held, bool localObserver, HandSeatToAiRequest request, Action<SeatId> started)
+    public RequestRejected? Handle(bool mayControl, HandSeatToAiRequest request, Action<SeatId> started)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(started);
-        if (!options.MayChange(held, localObserver))
+        if (!mayControl)
         {
             return Refuse(RejectionReason.NotHostSeat, "Only the host seat can hand a seat to an AI commander.");
         }
@@ -76,7 +74,7 @@ internal sealed class SeatHandovers(HostedMatch match, SeatClaims claims, Sessio
         if (match.Battles.Parties.Contains(request.Seat))
         {
             // Other battles keep their plans: nothing would tell a party that its Ready was taken back.
-            match.Battles.Reshaped();
+            match.Battles.Reshaped(request.Seat);
         }
 
         started(request.Seat);

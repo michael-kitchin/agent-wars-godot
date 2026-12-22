@@ -154,4 +154,91 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     SeatCannotBeHandedOver,
+
+    /// <summary>The seat is kept for another player.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a player who signed in that the seat they asked for belongs to somebody else, who is away or was handed it first, and that only the host can open it.</para>
+    /// <para>When to use: For a claim of a seat that the register keeps for another player.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    SeatKept,
+
+    /// <summary>No player holds the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the host that the seat has no player to release or remove, for instance because it belongs to this computer or to nobody.</para>
+    /// <para>When to use: For a release or a removal of a seat that no signed-in player holds.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NoSuchPlayer,
+
+    /// <summary>The player of the seat is connected.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the host that a seat can be released only while its player is away. A connected player is removed instead.</para>
+    /// <para>When to use: For a release of a seat whose player is connected.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    PlayerConnected,
+
+    /// <summary>The seat is the host's own.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host cannot remove its own seat, because the match is its.</para>
+    /// <para>When to use: For a removal of the host seat.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    HostSeatKept,
+
+    /// <summary>The clock has run out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a player that after the time is up nobody can take Ready back or start a battle in that turn.</para>
+    /// <para>When to use: For an unready, a start of a battle or an unready of a beat after the clock ran out.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    TimeIsUp,
+
+    /// <summary>The match is paused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a player that nobody can start a battle while the match waits for a dropped player.</para>
+    /// <para>When to use: For a start of a battle during a pause.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    MatchPaused,
+
+    /// <summary>Nothing waits for that seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the person in control that the seat has no dropped player to answer for.</para>
+    /// <para>When to use: For an answer or a switch about a seat whose player is connected, is out of the match, or whose seat was opened to anyone.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NoQuestion,
+
+    /// <summary>No stand-in commander is set up.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the person in control that the host holds no stand-in commander, and no other commander's key stands in for one.</para>
+    /// <para>When to use: For the answer that hands a dropped seat to the stand-in.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NoStandIn,
+
+    /// <summary>The request belongs to the lobby, and no lobby is open.</summary>
+    NotInLobby,
+
+    /// <summary>The lobby refused the request, and the text says why.</summary>
+    LobbyRefused,
+
+    /// <summary>The request would take a seat from a player, and the sender has not confirmed it.</summary>
+    NeedsConfirmation,
+
+    /// <summary>The request came too fast.</summary>
+    TooFast,
+
+    /// <summary>The match is over, and the connection waits for the host to open another lobby.</summary>
+    MatchOver,
 }

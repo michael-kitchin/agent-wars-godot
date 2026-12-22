@@ -35,7 +35,34 @@ internal static class BeatChecks
             return null;
         }
 
+        if (RepeatedUnit(orders) is { } repeated)
+        {
+            return $"Duplicate beat order for {repeated}";
+        }
+
         return BattleBeat.Resolve(map, match.State, [(seat, orders)], new SeededRandomSources()).Failure;
+    }
+
+    /// <summary>Finds a sub-unit that was given two orders of one kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: The beat plays every strike and shot of its list, so a client that names one sub-unit many times would fire it many times. The game's own client and the reply reader never send such a list.</para>
+    /// <para>When to use: Before a person's orders are tried.</para>
+    /// <para>Expected outcome: The first such sub-unit, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="orders">The orders.</param>
+    private static SubUnitId? RepeatedUnit(BeatOrders orders)
+    {
+        IEnumerable<SubUnitId>[] kinds =
+        [
+            orders.Moves.Select(row => row.Unit),
+            orders.Ranged.Select(row => row.Unit),
+            orders.Strikes.Select(row => row.Unit),
+            orders.Drops.Select(row => row.Unit),
+            orders.Ferries.Select(row => row.Unit),
+            orders.Embarks.Select(row => row.Unit),
+        ];
+        return kinds.SelectMany(units => units.GroupBy(unit => unit).Where(group => group.Count() > 1).Select(group => (SubUnitId?)group.Key)).FirstOrDefault();
     }
 
     /// <summary>Finds the party whose orders refused the beat.</summary>

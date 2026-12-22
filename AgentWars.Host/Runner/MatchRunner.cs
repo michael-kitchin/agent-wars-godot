@@ -61,6 +61,7 @@ public static class MatchRunner
         {
             RunnerMode.Local => await RunLocalAsync(options, cancellationToken).ConfigureAwait(false),
             RunnerMode.Host => await HostMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
+            RunnerMode.Dedicated => await DedicatedHost.RunAsync(options, cancellationToken).ConfigureAwait(false),
             _ => await JoinMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
         };
         if (options.Mode != RunnerMode.Join && turnsPlayed >= 0)
@@ -88,9 +89,9 @@ public static class MatchRunner
         AgentWars.Host.Recording.FullDetail? detail = AgentWars.Host.Recording.FullDetail.When(options.FullDetail);
         var random = AgentWars.Host.Recording.FullDetail.SourcesFor(detail);
         var match = new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default, options.Diplomacy);
-        match.Adopt(match.State with { Settings = match.State.Settings with { Battles = options.Battles, SightCues = options.SightCues } });
+        match.Adopt(match.State with { Settings = match.State.Settings with { Battles = options.Battles, Humans = options.Humans, SightCues = options.SightCues } });
         var commanders = new CommanderOptions { Calls = wiring?.Calls, Setups = wiring?.Setups, Board = wiring?.Board ?? new CommanderStatusBoard(null, TimeProvider.System) };
-        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats), Commanders = commanders, Detail = detail }, CreateCommanderPool(), match, store);
+        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats), Commanders = commanders, Detail = detail, StandIn = options.StandIn.SetupFor(options.StandInKey) }, CreateCommanderPool(), match, store);
     }
 
     /// <summary>Names the seat whose holder may change the options during the match.</summary>

@@ -566,15 +566,20 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
 
     /// <summary>Forgets what the parties of the open battle planned.</summary>
     /// <remarks>
-    /// <para>Purpose: A seat handed to an AI commander may change who the parties are, so the plans of the beat, a party's wish to leave and the observer's Ready no longer stand.</para>
-    /// <para>When to use: After the state took the handover of a party.</para>
-    /// <para>Expected outcome: The beat is planned again from the same beat number. No battle end is sent.</para>
+    /// <para>Purpose: When a seat changes hands, only its own plan and its wish to leave no longer stand. The other party keeps its plan, because nothing would tell a person to press Ready again and a model is not asked twice in a beat.</para>
+    /// <para>When to use: With the seat after the state took its handover, and without one when a beat or a battle is over.</para>
+    /// <para>Expected outcome: The party plans the same beat again. No battle end is sent.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Reshaped()
+    /// <param name="changed">The seat that changed hands, or null for every party.</param>
+    public void Reshaped(SeatId? changed = null)
     {
-        _plans.Clear();
-        _exiting.Clear();
+        foreach (SeatId seat in _plans.Keys.Union(_exiting).Where(seat => changed is null || seat == changed).ToArray())
+        {
+            _plans.Remove(seat);
+            _exiting.Remove(seat);
+        }
+
         ObserverReady = false;
     }
 

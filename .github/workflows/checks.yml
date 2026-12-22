@@ -43,8 +43,9 @@ jobs:
       - name: Build
         run: dotnet build AgentWars.slnx
 
+      # A test that hangs is stopped after 15 minutes and named in the log, instead of holding the job until its limit.
       - name: Test
-        run: dotnet test AgentWars.slnx --no-build
+        run: dotnet test AgentWars.slnx --no-build --blame-hang --blame-hang-timeout 15m --blame-hang-dump-type none
 
       - name: Check the map packs
         run: python -m tools.generated_packs verify

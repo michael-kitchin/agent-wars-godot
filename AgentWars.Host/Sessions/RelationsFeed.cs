@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Relations;
+using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
 
 namespace AgentWars.Host.Sessions;
@@ -38,10 +39,10 @@ internal sealed class RelationsFeed(HostedMatch match, SeatClaims claims, Observ
     /// </remarks>
     public void Flush()
     {
-        RelationsHistory current = match.State.Relations;
         HashSet<ClientConnection> clients = [.. claims.Holders.Select(holder => holder.Value), .. observers.Watching.Select(entry => entry.Client)];
         foreach (ClientConnection client in clients)
         {
+            RelationsHistory current = Visible(claims.SeatOf(client));
             bool first = !_sent.TryGetValue(client, out RelationsHistory? had);
             if (!first && ReferenceEquals(had, current))
             {
@@ -69,6 +70,44 @@ internal sealed class RelationsFeed(HostedMatch match, SeatClaims claims, Observ
     /// </remarks>
     /// <param name="client">The client that left.</param>
     public void Forget(ClientConnection client) => _sent.Remove(client);
+
+    /// <summary>The history that was read last for the clients that read none of a stand-in's agreements, and what it came from, so that an unchanged state gives the same object.</summary>
+    private (RelationsHistory Whole, bool Ended, int Hidden, RelationsHistory Shown)? _shown;
+
+    /// <summary>The history that was read last for each seat whose person plays it again, with what it came from.</summary>
+    private readonly Dictionary<SeatId, (RelationsHistory Whole, bool Ended, int Hidden, RelationsHistory Shown)> _shownToReturned = [];
+
+    /// <summary>Reads the history that a client may see now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves out what the stand-in commander recorded for a person until the match has ended, except that a person who has the seat back reads the agreements that their own stand-in made. It keeps the same object while nothing changed, so that the feed can skip its comparison.</para>
+    /// <para>When to use: At each flush, for each client.</para>
+    /// <para>Expected outcome: The visible history.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat that the client holds, or null for an observer.</param>
+    private RelationsHistory Visible(SeatId? seat)
+    {
+        AgentWars.Core.State.MatchState state = match.State;
+        bool ended = state.Phase == AgentWars.Core.State.MatchPhase.Ended;
+        int hidden = state.Seats.Count(candidate => StandIns.StandInPrivacy.Hides(state, candidate));
+        (RelationsHistory Whole, bool Ended, int Hidden, RelationsHistory Shown)? known = seat is { } own ? _shownToReturned.GetValueOrDefault(own) : _shown;
+        if (known is { } kept && ReferenceEquals(kept.Whole, state.Relations) && kept.Ended == ended && kept.Hidden == hidden)
+        {
+            return kept.Shown;
+        }
+
+        RelationsHistory shown = StandIns.StandInPrivacy.Visible(state, state.Relations, seat);
+        if (seat is { } holder)
+        {
+            _shownToReturned[holder] = (state.Relations, ended, hidden, shown);
+        }
+        else
+        {
+            _shown = (state.Relations, ended, hidden, shown);
+        }
+
+        return shown;
+    }
 
     /// <summary>Finds the records that are new or changed.</summary>
     /// <remarks>

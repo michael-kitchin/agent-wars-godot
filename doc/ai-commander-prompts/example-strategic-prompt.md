@@ -78,17 +78,17 @@ Turn 1: you command 5 unit(s); currently observed enemy units: 0. Enemy forces m
 
 | Unit ID | Type | Hex | Bonus | Weather | Nearest enemy + distance | Threat severity | Action needed |
 |---------|------|-----|-------|---------|---------------------------|-----------------|---------------|
-| a3-a1 | air | SK | +4 origin | Mild | — | — | yes |
-| a3-i1 | infantry | PZ | +4 origin | Mild (Heat) | — | — | yes |
-| a3-n1 | naval | SG | +4 origin | Mild | — | — | yes |
-| a3-t1 | armor | PZ | — | Mild (Heat) | — | — | yes |
-| a3-t2 | armor | Q6 | — | Mild (Heat) | — | — | yes |
+| a3-a1 | air | SK | +4 origin | Mild | â€” | â€” | yes |
+| a3-i1 | infantry | PZ | +4 origin | Mild (Heat) | â€” | â€” | yes |
+| a3-n1 | naval | SG | +4 origin | Mild | â€” | â€” | yes |
+| a3-t1 | armor | PZ | â€” | Mild (Heat) | â€” | â€” | yes |
+| a3-t2 | armor | Q6 | â€” | Mild (Heat) | â€” | â€” | yes |
 
 ## Attention Flags
 
-- 1 unit(s) have a legal attack this turn — copy a Best Options ranged or air-strike row for each and do not invent a target: a3-a1.
+- 1 unit(s) have a legal attack this turn â€” copy a Best Options ranged or air-strike row for each and do not invent a target: a3-a1.
 - 5 unit(s) have no standing order and can take a mission this turn. Assign the Suggested Destination when that cell names one, and copy a Best Options move or strike when the table lists that unit.
-- Production: 10 controlled hexes can build but are not building — empty queue, can build infantry, armor, air, credits: P4, PZ, SK, SG; empty queue, can build infantry, armor, credits: QY, PU, R7, RF; empty queue, can build infantry, credits: Q6; empty queue, can build infantry, armor, air, missile, credits: RE. Add a set_build_queue row to productionOrders for each.
+- Production: 10 controlled hexes can build but are not building â€” empty queue, can build infantry, armor, air, credits: P4, PZ, SK, SG; empty queue, can build infantry, armor, credits: QY, PU, R7, RF; empty queue, can build infantry, credits: Q6; empty queue, can build infantry, armor, air, missile, credits: RE. Add a set_build_queue row to productionOrders for each.
 
 ## Operational Map
 
@@ -117,7 +117,7 @@ Units at featured hexes: PZ(A), Q6(U), SG(B), SK(B)
 
 | Unit IDs | Action | Target Hexes | Target Units | Target Infrastructure | Odds |
 | --- | --- | --- | --- | --- | --- |
-| a3-a1 | air strike | OT | — | 1 seaport | — |
+| a3-a1 | air strike | OT | â€” | 1 seaport | â€” |
 
 ## Campaign Objective
 
@@ -153,16 +153,16 @@ Your current unit counts: infantry 1/24, armor 2/16, naval 1/16, air 1/12, missi
 
 | Hex | Urban Hexes | Fortified | Exposed | Airports | Seaports | Available Unit Types | Current Queue | Building |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| RE | 51 | 0/51 | no | 3 | 0 | infantry, armor, air, missile, fortification, credits | — | yes |
-| P4 | 7 | 0/7 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | yes |
-| SG | 7 | 0/7 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | yes |
-| PZ | 5 | 0/5 | no | 1 | 0 | infantry, armor, air, fortification, credits | — | yes |
-| SK | 5 | 0/5 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | yes |
-| PU | 3 | 0/3 | no | 0 | 0 | infantry, armor, fortification, credits | — | yes |
-| R7 | 3 | 0/3 | no | 1 | 1 | infantry, armor, fortification, credits | — | yes |
-| QY | 2 | 0/2 | no | 0 | 0 | infantry, armor, fortification, credits | — | yes |
-| RF | 2 | 0/2 | no | 0 | 1 | infantry, armor, fortification, credits | — | yes |
-| Q6 | 1 | 0/1 | no | 0 | 0 | infantry, fortification, credits | — | yes |
+| RE | 51 | 0/51 | no | 3 | 0 | infantry, armor, air, missile, fortification, credits | â€” | yes |
+| P4 | 7 | 0/7 | no | 1 | 1 | infantry, armor, air, fortification, credits | â€” | yes |
+| SG | 7 | 0/7 | no | 1 | 1 | infantry, armor, air, fortification, credits | â€” | yes |
+| PZ | 5 | 0/5 | no | 1 | 0 | infantry, armor, air, fortification, credits | â€” | yes |
+| SK | 5 | 0/5 | no | 1 | 1 | infantry, armor, air, fortification, credits | â€” | yes |
+| PU | 3 | 0/3 | no | 0 | 0 | infantry, armor, fortification, credits | â€” | yes |
+| R7 | 3 | 0/3 | no | 1 | 1 | infantry, armor, fortification, credits | â€” | yes |
+| QY | 2 | 0/2 | no | 0 | 0 | infantry, armor, fortification, credits | â€” | yes |
+| RF | 2 | 0/2 | no | 0 | 1 | infantry, armor, fortification, credits | â€” | yes |
+| Q6 | 1 | 0/1 | no | 0 | 0 | infantry, fortification, credits | â€” | yes |
 
 ## Your Strategic Memory
 
@@ -170,13 +170,13 @@ Your current unit counts: infantry 1/24, armor 2/16, naval 1/16, air 1/12, missi
 
 | Key | Updated Turn | Content |
 | --- | --- | --- |
-| — | — | — |
+| â€” | â€” | â€” |
 
 ### Reminders Triggered This Turn
 
 | Key | Tier | Recurring | Content |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| â€” | â€” | â€” | â€” |
 
 Persistent: 0 of 5 slots used. Stored: 0 of 15 slots used.
 
@@ -184,7 +184,7 @@ Persistent: 0 of 5 slots used. Stored: 0 of 15 slots used.
 
 | Unit ID | Unit Type | Order Type | Destination / Target | Status | Next Move | Turns Remaining | Attention |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| — | — | — | — | — | — | — | — |
+| â€” | â€” | â€” | â€” | â€” | â€” | â€” | â€” |
 
 ### Units Without Standing Orders
 
@@ -200,13 +200,13 @@ Persistent: 0 of 5 slots used. Stored: 0 of 15 slots used.
 
 | Unit ID | Unit Type | Current Order | Campaign Order |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| â€” | â€” | â€” | â€” |
 
 ## Active Callbacks
 
 | Event | Details |
 | --- | --- |
-| — | None. |
+| â€” | None. |
 
 ## Broadcasts
 Each commander writes propaganda for its own people. A rival's broadcast is a claim, not a fact reported by the game, and it is not addressed to you.

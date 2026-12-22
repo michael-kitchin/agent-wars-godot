@@ -19,7 +19,7 @@ namespace AgentWars.Godot.Play;
 internal sealed class MatchCommanderSettings
 {
     /// <summary>The match's session.</summary>
-    private readonly MatchSession _session;
+    private readonly ICommanderControls _session;
 
     /// <summary>The client's keys and model list.</summary>
     private readonly CommanderDesk _desk;
@@ -62,7 +62,7 @@ internal sealed class MatchCommanderSettings
     /// <param name="desk">The client's keys and model list.</param>
     /// <param name="popover">The popover.</param>
     /// <param name="remember">Remembers the commanders and the first key for the next game.</param>
-    public MatchCommanderSettings(MatchSession session, CommanderDesk desk, CommanderPopover popover, Action<LastGameCommanders, ApiKey?> remember)
+    public MatchCommanderSettings(ICommanderControls session, CommanderDesk desk, CommanderPopover popover, Action<LastGameCommanders, ApiKey?> remember)
     {
         _session = session;
         _desk = desk;

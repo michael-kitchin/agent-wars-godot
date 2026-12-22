@@ -92,6 +92,18 @@ public static class GameLog
     public static void Error(Exception exception, [StringSyntax(StringSyntaxAttribute.CompositeFormat)] string format, params ReadOnlySpan<object?> args) =>
         Write(LogLevel.Error, exception, format, args);
 
+    /// <summary>Logs an error line that holds no exception.</summary>
+    /// <remarks>
+    /// <para>Purpose: Records a failure whose exception must not be written, such as one of a network connection, whose text can quote an address or the bytes of a stranger. The caller names the failure by its type.</para>
+    /// <para>When to use: In a <c>catch</c> block that must not log the exception itself.</para>
+    /// <para>Expected outcome: The line holds only the formatted message.</para>
+    /// </remarks>
+    /// <param name="format">A composite format string.</param>
+    /// <param name="args">The values for the format string.</param>
+    /// <exception cref="FormatException">The line would be written and the format string does not fit its arguments.</exception>
+    public static void Error([StringSyntax(StringSyntaxAttribute.CompositeFormat)] string format, params ReadOnlySpan<object?> args) =>
+        Write(LogLevel.Error, null, format, args);
+
     /// <summary>Checks the level, formats the line with the invariant culture, and hands it to the sink.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps every public method cheap when its level is off, because nothing is formatted before the check.</para>

@@ -69,6 +69,15 @@ internal sealed partial class EndDialogLayer : Control
     /// </remarks>
     public event Action? LeaveRequested;
 
+    /// <summary>Raised when the stopped dialog's Try again is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Passes the press on to the match.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised after the dialog closed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? RetryRequested;
+
     /// <summary>Opens the dialog of a match that stopped because of an error.</summary>
     /// <remarks>
     /// <para>Purpose: The player needs a way back to the new-game screen without restarting the program.</para>
@@ -76,7 +85,28 @@ internal sealed partial class EndDialogLayer : Control
     /// <para>Expected outcome: The dialog is open, over any other end dialog.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void ShowStopped()
+    /// <param name="reason">The host's reason for ending the connection, or null for the usual sentence about an error.</param>
+    public void ShowStopped(string? reason = null)
+    {
+        _stopped.SetReason(reason);
+        OpenStopped();
+    }
+
+    /// <summary>Shows why a joined player's connection ended, with Leave match and sometimes Try again.</summary>
+    /// <remarks>
+    /// <para>Purpose: A removed, cut-off or let-go player must read what happened and have a way out.</para>
+    /// <para>When to use: When the connection ended for good before the match was over.</para>
+    /// <para>Expected outcome: The stopped dialog opens with the view's words.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The words.</param>
+    public void ShowStopped(AgentWars.Presentation.Players.ConnectionEndView view)
+    {
+        _stopped.SetEnd(view);
+        OpenStopped();
+    }
+
+    private void OpenStopped()
     {
         _knockedOut.Close();
 
@@ -103,6 +133,7 @@ internal sealed partial class EndDialogLayer : Control
         _knockedOut.WatchRequested += () => WatchRequested?.Invoke();
         _knockedOut.LeaveRequested += () => LeaveRequested?.Invoke();
         _stopped.LeaveRequested += () => LeaveRequested?.Invoke();
+        _stopped.RetryRequested += () => RetryRequested?.Invoke();
     }
 
     /// <summary>Opens the dialog that a view calls for, once.</summary>

@@ -66,6 +66,7 @@ internal static partial class HiddenStateCheck
         new(typeof(SeatSummary), nameof(SeatSummary.Knockout), "A knock-out is announced to all."),
         new(typeof(SeatSummary), nameof(SeatSummary.Place), "The place is shown after a side is out or the match ends."),
         new(typeof(SeatSummary), nameof(SeatSummary.RevealedDoctrine), "A doctrine is shown only when the match reveals it."),
+        new(typeof(SeatSummary), nameof(SeatSummary.IsStandIn), "Every side sees the stand-in mark of a seat whose player dropped, as the multiplayer document says."),
         new(typeof(SeatCityCount), nameof(SeatCityCount.Seat), "The city hex count is the standings table, which is public."),
         new(typeof(SeatCityCount), nameof(SeatCityCount.CityHexes), "The city hex count is the standings table, which is public."),
     ];

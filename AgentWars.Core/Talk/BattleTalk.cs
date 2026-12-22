@@ -40,7 +40,7 @@ public static class BattleTalk
 
     /// <summary>Tells whether the commanders of a battle may talk, reading the match's seats.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference reads the one human seat of its match. Here a party counts as the human when its seat is a human seat.</para>
+    /// <para>Purpose: The reference reads the one human seat of its match. Here a party counts as the human when its seat is a human seat or one that the stand-in plays for a person.</para>
     /// <para>When to use: When the prompt of a battle consultation is written.</para>
     /// <para>Expected outcome: Always true in mode all, always false in mode off, and in human-only mode true when a party is a human seat.</para>
     /// <para>Exceptions: An argument null exception when an argument is missing.</para>
@@ -52,7 +52,7 @@ public static class BattleTalk
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(battle);
         SideMessageMode mode = DiplomacyGates.Mode(state, true);
-        SeatId? human = state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive && (battle.Parties.Lead.Seat == seat.Id || battle.Parties.Opposing.Seat == seat.Id))?.Id;
+        SeatId? human = state.Seats.FirstOrDefault(seat => seat.CountsAsHuman && seat.IsActive && (battle.Parties.Lead.Seat == seat.Id || battle.Parties.Opposing.Seat == seat.Id))?.Id;
         return IsEnabled(mode, battle, human);
     }
 

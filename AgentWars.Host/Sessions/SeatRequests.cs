@@ -91,6 +91,11 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
             return new RequestRejected(RejectionReason.SeatReady, "Withdraw your Ready before you edit.");
         }
 
+        if (EditLimits.Refusal(edit.Edit) is { } tooLong)
+        {
+            return new RequestRejected(RejectionReason.InvalidEdit, tooLong);
+        }
+
         string? refusal = match.ApplyEdit(seat, edit.Edit);
 
         // A queue edit keeps the entries that fit and refuses the rest, so the planning copy takes the same partial result.
@@ -133,7 +138,7 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
     {
         ArgumentNullException.ThrowIfNull(settled);
         GameLog.Debug("Committing the plan of {0} for turn {1}", settled.Seat, settled.TurnNumber);
-        if (settled.TurnNumber != match.State.TurnNumber || !match.IsActive(settled.Seat) || commitments.HasCommitted(settled.Seat))
+        if (settled.TurnNumber != match.State.TurnNumber || !match.IsActive(settled.Seat) || commitments.HasCommitted(settled.Seat) || !match.State.Seats.Any(row => row.Id == settled.Seat && row.Kind == SeatKind.Ai))
         {
             GameLog.Trace("Ignored a late plan of {0} for turn {1}", settled.Seat, settled.TurnNumber);
             return;

@@ -216,19 +216,47 @@ public sealed class TopBarModel
     /// <param name="readiness">The seat's readiness, or the default when unknown.</param>
     /// <param name="viewer">The viewer.</param>
     /// <param name="aiWaitSeconds">The AI wait.</param>
+    /// <summary>Picks the status a seat's chip shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: A knocked-out seat first, then a person who is away or never came, then Ready, then a stand-in that plays, then Thinking or Planning. Away and Vacant apply only to a person's seat, so that a solo match reads as before.</para>
+    /// <para>When to use: By <see cref="Create"/> for each chip.</para>
+    /// <para>Expected outcome: One status.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="summary">The seat in the view.</param>
+    /// <param name="readiness">The seat's readiness.</param>
+    private static SeatStatusKind StatusOf(SeatSummary summary, SeatReadiness readiness)
+    {
+        if (summary.Knockout is not null)
+        {
+            return SeatStatusKind.KnockedOut;
+        }
+
+        bool person = summary.Kind == SeatKind.Human && !readiness.IsStandIn;
+        return readiness switch
+        {
+            { Presence: SeatPresence.Vacant } when person => SeatStatusKind.Vacant,
+            { Presence: SeatPresence.Away } when person => SeatStatusKind.Away,
+            { IsReady: true } => SeatStatusKind.Ready,
+            { IsStandIn: true } => SeatStatusKind.StandIn,
+            _ => summary.Kind == SeatKind.Ai ? SeatStatusKind.Thinking : SeatStatusKind.Planning,
+        };
+    }
+
     private static TopBarChip ChipOf(GameMap map, MatchView view, SeatSummary summary, SeatReadiness readiness, SeatId? viewer, int aiWaitSeconds)
     {
-        SeatStatusKind status = summary.Knockout is not null
-            ? SeatStatusKind.KnockedOut
-            : readiness.IsReady ? SeatStatusKind.Ready : summary.Kind == SeatKind.Ai ? SeatStatusKind.Thinking : SeatStatusKind.Planning;
+        SeatStatusKind status = StatusOf(summary, readiness);
         string text = status switch
         {
             SeatStatusKind.KnockedOut => "Knocked out",
             SeatStatusKind.Ready => "Ready",
+            SeatStatusKind.Away => "Away · standing orders",
+            SeatStatusKind.StandIn => "Stand-in playing",
+            SeatStatusKind.Vacant => "Vacant seat",
             SeatStatusKind.Thinking => string.Create(CultureInfo.InvariantCulture, $"Thinking {Math.Max(0, aiWaitSeconds) / 60}:{Math.Max(0, aiWaitSeconds) % 60:00}"),
             _ => "Planning",
         };
         bool counted = viewer is null ? summary.Kind == SeatKind.Ai : summary.Id == viewer;
-        return new TopBarChip(summary.Id, SideNames.Of(map, summary), status, summary.Id == viewer, text, summary.Knockout?.Turn) { Counts = counted ? SideUnitCounts.Of(map, view, summary.Id) : null };
+        return new TopBarChip(summary.Id, SideNames.Of(map, summary), status, summary.Id == viewer, text, summary.Knockout?.Turn) { Counts = counted ? SideUnitCounts.Of(map, view, summary.Id) : null, IsStandIn = readiness.IsStandIn };
     }
 }
