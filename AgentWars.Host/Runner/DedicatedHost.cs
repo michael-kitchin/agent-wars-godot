@@ -67,7 +67,16 @@ internal static class DedicatedHost
         try
         {
             game.BeginLobby(lobby);
-            int port = await game.OpenAsync(settings.Port, options.Dedicated!.Password, settings.Listen, cancellationToken).ConfigureAwait(false);
+            int port;
+            try
+            {
+                port = await game.OpenAsync(settings.Port, options.Dedicated!.Password, settings.Listen, cancellationToken).ConfigureAwait(false);
+            }
+            catch (System.Net.Sockets.SocketException exception)
+            {
+                throw ListenRefusedException.From(exception, settings.Port);
+            }
+
             GameLog.Info("Listening on port {0}", port);
             listening?.Invoke(port);
             await PlayAsync(game, cancellationToken).ConfigureAwait(false);

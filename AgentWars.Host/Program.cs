@@ -47,6 +47,11 @@ catch (JoinRefusedException exception)
     GameLog.Error("{0}", exception.Message);
     return 1;
 }
+catch (ListenRefusedException exception)
+{
+    GameLog.Error("{0}", exception.Message);
+    return 1;
+}
 catch (OperationCanceledException exception)
 {
     GameLog.Error(exception, "The match was cancelled");

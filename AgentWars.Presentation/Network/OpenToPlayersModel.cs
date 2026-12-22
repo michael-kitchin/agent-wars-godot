@@ -72,6 +72,24 @@ public static class OpenToPlayersModel
     /// <param name="port">The port.</param>
     public static string PortBusy(int port) => string.Create(CultureInfo.InvariantCulture, $"Port {port} is already in use on this computer. Choose another port.");
 
+    /// <summary>What the dialog says when the door could not be opened for a reason that is not a busy or refused port.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every failure gets a sentence that points to the log, because nothing else on screen says what went wrong.</para>
+    /// <para>When to use: When the host's attempt to open the door failed.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string OpenFailed = "The door could not be opened. The log has the details.";
+
+    /// <summary>What the dialog says when the door could not be closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A failed close is no longer silent.</para>
+    /// <para>When to use: When the host's attempt to close the door failed.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string CloseFailed = "The door could not be closed. The log has the details.";
+
     private static string Join(string address, int port) =>
         address.Contains(':', StringComparison.Ordinal) ? string.Create(CultureInfo.InvariantCulture, $"[{address}]:{port}") : string.Create(CultureInfo.InvariantCulture, $"{address}:{port}");
 
@@ -80,7 +98,7 @@ public static class OpenToPlayersModel
         OpenToPlayersPhase.Opening => ("Opening…", false),
         OpenToPlayersPhase.Open => (input.ThisComputerOnly ? "Open on this computer only." : "Open. Players can join by the addresses below.", false),
         OpenToPlayersPhase.PortBusy => (PortBusy(port), true),
-        OpenToPlayersPhase.Failed => (input.FailureText ?? "The door could not be opened.", true),
+        OpenToPlayersPhase.Failed => (input.FailureText ?? OpenFailed, true),
         _ => ("Closed. Nobody can join or come back.", false),
     };
 }

@@ -25,7 +25,7 @@ internal static class HostMatch
     /// </remarks>
     /// <param name="options">The parsed options.</param>
     /// <param name="cancellationToken">Ends the match early.</param>
-    /// <exception cref="System.Net.Sockets.SocketException">The port is in use or cannot be opened.</exception>
+    /// <exception cref="ListenRefusedException">The port is in use or cannot be opened.</exception>
     /// <exception cref="MatchStorageException">The match file cannot be made.</exception>
     /// <exception cref="InvalidOperationException">The session rejected this process's own player, such as when a joiner had already claimed its seat.</exception>
     /// <exception cref="IOException">The session failed and closed this process's own player.</exception>
@@ -40,7 +40,7 @@ internal static class HostMatch
 
         SeatList seats = SeatList.Create(options.Seats);
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
-        using var listener = new SocketListener(options.Port, options.Network.Listen);
+        using SocketListener listener = Listen(options);
         using var certificate = HostCertificate.Create(TimeProvider.System);
         GameLog.Info("Listening on port {0}", listener.Port);
         // The listener comes first, so a busy port leaves no empty match file.
@@ -63,6 +63,26 @@ internal static class HostMatch
         }
     }
 
+    /// <summary>Opens the listener, or says in one sentence why it cannot be opened.</summary>
+    /// <remarks>
+    /// <para>Purpose: A busy or refused port is a sentence for the operator, not a socket exception with its stack.</para>
+    /// <para>When to use: Before anything else is made, so a refused port leaves no match file.</para>
+    /// <para>Expected outcome: The listener.</para>
+    /// <para>Exceptions: <see cref="ListenRefusedException"/> when the port is in use or refused.</para>
+    /// </remarks>
+    /// <param name="options">The options.</param>
+    private static SocketListener Listen(RunnerOptions options)
+    {
+        try
+        {
+            return new SocketListener(options.Port, options.Network.Listen);
+        }
+        catch (System.Net.Sockets.SocketException exception)
+        {
+            throw ListenRefusedException.From(exception, options.Port);
+        }
+    }
+
     /// <summary>Hosts a saved match.</summary>
     /// <remarks>
     /// <para>Purpose: The host mode of <c>--load</c>: the host plays the first active human seat itself, and the others join over the socket.</para>
@@ -74,7 +94,7 @@ internal static class HostMatch
     /// <param name="cancellationToken">Cancels the run.</param>
     private static async Task<int> RunLoadedAsync(RunnerOptions options, CancellationToken cancellationToken)
     {
-        using var listener = new SocketListener(options.Port, options.Network.Listen);
+        using SocketListener listener = Listen(options);
         using var certificate = HostCertificate.Create(TimeProvider.System);
         GameLog.Info("Listening on port {0}", listener.Port);
         await using LoadedParts parts = await LoadedRun.OpenAsync(options, cancellationToken).ConfigureAwait(false);

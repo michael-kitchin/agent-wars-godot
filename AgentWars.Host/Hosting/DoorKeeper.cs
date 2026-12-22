@@ -1,5 +1,7 @@
+using System.Net.Sockets;
 using AgentWars.Core.Logging;
 using AgentWars.Host.Lobby;
+using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
 
 namespace AgentWars.Host.Hosting;
@@ -8,7 +10,7 @@ namespace AgentWars.Host.Hosting;
 /// <remarks>
 /// <para>Purpose: Takes the door's own bookkeeping out of the hosted game: the port, password and scope of the last opening, which a request from the lobby to open the door again reuses, and the sentence that says why the door closed by itself.</para>
 /// <para>When to use: One for each hosted game, made with its door. The hosted game sets <see cref="HostedDoor.Changed"/> to <see cref="DoorChanged"/>.</para>
-/// <para>Expected outcome: A request that fails is logged and does not escape. The lobby that is current hears of every change of the door.</para>
+/// <para>Expected outcome: A request that fails is logged and does not escape, and the lobby that is current is told in one sentence. The lobby also hears of every change of the door.</para>
 /// <para>Exceptions: None from the request handlers.</para>
 /// </remarks>
 /// <param name="door">The door.</param>
@@ -43,9 +45,9 @@ internal sealed class DoorKeeper(HostedDoor door, Func<LobbySession?> lobby)
 
     /// <summary>Answers the host player's request to open or close the door.</summary>
     /// <remarks>
-    /// <para>Purpose: The lobby's switch for the door. A failure is logged, and the lobby that is current is not told by this method.</para>
+    /// <para>Purpose: The lobby's switch for the door. A failure is logged, and the lobby that is current is told.</para>
     /// <para>When to use: When the lobby asks to open or close the door.</para>
-    /// <para>Expected outcome: The door is in the state asked for, or the failure is logged.</para>
+    /// <para>Expected outcome: The door is in the state asked for, or the failure is logged and the lobby is told that the door could not be changed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="open">True to open.</param>
@@ -64,8 +66,9 @@ internal sealed class DoorKeeper(HostedDoor door, Func<LobbySession?> lobby)
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            // Only the type is logged, because the text of a socket exception can quote an address.
-            GameLog.Info("The door could not be changed ({0})", exception.GetType().Name);
+            // Only the error code or the type is logged, because the text of a socket exception can quote an address.
+            GameLog.Error("The door could not be changed ({0})", exception is SocketException socket ? socket.SocketErrorCode : exception.GetType().Name);
+            lobby()?.Tell(new RequestRejected(RejectionReason.LobbyRefused, FaultTexts.Door));
         }
     }
 

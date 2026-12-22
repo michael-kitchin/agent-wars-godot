@@ -107,6 +107,18 @@ public sealed class OpenToPlayersModelTests
         Assert.True(view.CanPress);
     }
 
+    /// <summary>A failed opening with no sentence of its own points to the log, and a failed closing is worded.</summary>
+    [Fact]
+    public void AFailureThatHasNoSentenceOfItsOwnPointsToTheLog()
+    {
+        OpenToPlayersView opening = OpenToPlayersModel.Of(Input("47800", "pw", OpenToPlayersPhase.Failed));
+        OpenToPlayersView closing = OpenToPlayersModel.Of(Input("47800", "pw", OpenToPlayersPhase.Failed) with { FailureText = OpenToPlayersModel.CloseFailed });
+
+        Assert.Equal("The door could not be opened. The log has the details.", opening.Status);
+        Assert.Equal("The door could not be closed. The log has the details.", closing.Status);
+        Assert.True(opening.StatusIsError);
+    }
+
     /// <summary>A long password disables the button and is not repeated.</summary>
     /// <remarks>
     /// <para>Purpose: A long password disables the button and is not repeated.</para>
