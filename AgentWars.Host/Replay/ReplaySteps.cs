@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Recordings;
@@ -73,6 +75,71 @@ public static class ReplaySteps
             Sights = viewer.IsEverySide ? SightsOf(reader, events) : [],
             Births = UnitBirths.Of(map, state, view, new Dictionary<UnitId, MatchUnit>(), viewer.Seat),
         };
+    }
+
+    /// <summary>Lists the beats of a battle that a replay can show.</summary>
+    /// <remarks>
+    /// <para>Purpose: The beats of the beat replay's slider.</para>
+    /// <para>When to use: When a beat replay opens.</para>
+    /// <para>Expected outcome: The beat of each recorded frame, lowest first. Beats are numbered from 1, so a battle that played two beats lists 1, 2 and 3, and the last is the beat on screen. A beat played while a planning base was held left no frame of its own, so the list can have gaps, stop short or be empty.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a key that does not read.</para>
+    /// </remarks>
+    /// <param name="reader">The reader.</param>
+    /// <param name="battle">The battle.</param>
+    public static ImmutableArray<int> Beats(MatchRecordReader reader, BattleId battle)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        return [.. reader.BattleSteps(battle).Select(key => key.Beat)];
+    }
+
+    /// <summary>Builds the step of one beat of a battle for one viewer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Projects the frames of the beat and the one before through the battle's own sight rule, with the playback that led to the beat.</para>
+    /// <para>When to use: For each beat step a viewer opens.</para>
+    /// <para>Expected outcome: The view from the frame <c>t{beat}</c>, the view before from the frame <c>t{beat-1}</c> when it is recorded, and the playback from the <c>tactical_resolution</c> of <c>t{beat-1}</c>, projected with the state after the beat as the live host does. The view is null for a viewer who sees only the battle's notice.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> when the beat is not one of <see cref="Beats"/>, or a record does not read.</para>
+    /// </remarks>
+    /// <param name="reader">The reader.</param>
+    /// <param name="map">The match's map.</param>
+    /// <param name="battle">The battle.</param>
+    /// <param name="beat">The beat to show.</param>
+    /// <param name="viewer">Through whose eyes.</param>
+    public static ReplayBeat BuildBeat(MatchRecordReader reader, GameMap map, BattleId battle, int beat, ReplayViewer viewer)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(viewer);
+        GameLog.Debug("Building the replay step of beat {0}", beat);
+        ImmutableArray<StepKey> keys = reader.BattleSteps(battle);
+        int at = keys.Select((candidate, index) => (candidate, index)).Where(pair => pair.candidate.Beat == beat).Select(pair => pair.index).DefaultIfEmpty(-1).First();
+        if (at < 0)
+        {
+            throw new MatchStorageException("The match file holds no replay step for that beat.");
+        }
+
+        StepKey key = keys[at];
+        MatchState after = reader.FrameAt(key, map);
+        BattleView? view = BattleViews.For(map, after, viewer.Seat)?.View;
+        BattleView? before = null;
+        if (at > 0 && keys[at - 1].Beat == beat - 1)
+        {
+            before = BattleViews.For(map, reader.FrameAt(keys[at - 1], map), viewer.Seat)?.View;
+        }
+
+        return new ReplayBeat { Beat = beat, View = view, ViewBefore = before, Playback = BeatPlaybackOf(reader, map, after, new StepKey(key.Turn, battle, beat - 1), viewer) };
+    }
+
+    /// <summary>Finds the playback of the beat before a frame that a viewer may see.</summary>
+    /// <remarks>
+    /// <para>Purpose: The live host cuts a playback with the state after the beat, and so does the replay.</para>
+    /// <para>When to use: By <see cref="BuildBeat"/>.</para>
+    /// <para>Expected outcome: Null when the step has no such row, or when no battle is open in the state.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a payload that does not read.</para>
+    /// </remarks>
+    private static BeatPlayback? BeatPlaybackOf(MatchRecordReader reader, GameMap map, MatchState after, StepKey resolved, ReplayViewer viewer)
+    {
+        RecordRow? row = reader.EventsOf(resolved).FirstOrDefault(record => record.Type == RecordTypes.TacticalResolution);
+        return row is null || after.Battle is not { } open ? null : BattleViews.PlaybackFor(map, after, open, viewer.Seat, reader.Payload<BeatPlayback>(row));
     }
 
     /// <summary>Projects a state for a viewer.</summary>

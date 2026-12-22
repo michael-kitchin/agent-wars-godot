@@ -143,6 +143,33 @@ public sealed class MatchDatabaseReadTests : IDisposable
         Assert.Equal([1, 3], reader.StrategicTurns());
     }
 
+    /// <summary>The frames of a battle are listed in beat order and leave out other battles and strategic steps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the listing that a beat replay reads, on a closed copy where frames are moved into two battles.</para>
+    /// <para>When to use: Run it after a change to the record reader.</para>
+    /// <para>Expected outcome: The two frames of one battle, lowest beat first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task BattleStepsListOnlyTheNamedBattleInBeatOrder()
+    {
+        await using MatchDatabase database = await MatchDatabase.CreateAsync(_folder.Path, _map, TestContext.Current.CancellationToken);
+        database.Append(Step(1));
+        database.Append(Step(2));
+        database.Append(Step(3));
+        database.Append(Step(4));
+        string copy = Path.Combine(_folder.Path, "copy.sqlite");
+        await database.SaveCopyAsync(copy, TestContext.Current.CancellationToken);
+        Run(copy, "UPDATE match_records SET step_key = 's1-bx1-t2' WHERE step_key = 's1' AND kind = 'frame'");
+        Run(copy, "UPDATE match_records SET step_key = 's2-bx2-t1' WHERE step_key = 's2' AND kind = 'frame'");
+        Run(copy, "UPDATE match_records SET step_key = 's3-bx1-t1' WHERE step_key = 's3' AND kind = 'frame'");
+
+        using MatchRecordReader reader = MatchRecordReader.Open(copy);
+
+        Assert.Equal([new StepKey(3, new AgentWars.Core.Battles.BattleId("x1"), 1), new StepKey(1, new AgentWars.Core.Battles.BattleId("x1"), 2)], reader.BattleSteps(new AgentWars.Core.Battles.BattleId("x1")));
+        Assert.Empty(reader.BattleSteps(new AgentWars.Core.Battles.BattleId("none")));
+    }
+
     /// <summary>A reader that borrows the connection leaves it open, so reads can follow each other.</summary>
     /// <remarks>
     /// <para>Purpose: Proves <c>Over</c> does not close the writer's connection and lists its steps only when asked.</para>
