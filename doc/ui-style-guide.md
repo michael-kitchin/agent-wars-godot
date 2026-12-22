@@ -40,6 +40,20 @@ The client reads as a professional operations view, not a toy.
 | The console's title and the new-game panel's message (semibold) | 15 px |
 | Ready (semibold) | 16 px |
 
+### Label and Control Columns
+
+Wherever a dialog, popover or panel has more than one consecutive row of labeled controls (text fields, lists, check boxes, sliders), the labels and the controls stand in orderly, aligned columns. The user's rule comes before the reference's layout, and each element document records any difference under its Known Deviations.
+
+- Each control column is as wide as its widest item, so a list shows its longest entry whole.
+- Controls of the same kind in one column share one width, the largest of that kind. A label column may take width back from them when a label would wrap to more lines than its control is tall, and a control never shrinks below 70 percent of its width.
+- Labels are left-aligned and wrap as needed. A label's first line sits level with the text inside its control, so a one-line label reads as centered beside a taller field.
+- A check box that carries its own text keeps it and stands in the control column with no label. It takes a row of its own.
+- A text field gets a fixed width that its screen chooses from what the field typically holds, not from its maximum length.
+- A form of two pairs per row, such as Game Options, lines its columns up across every section, with the section titles as full-width rows. A note under a field runs from the control column to the form's right edge.
+- Not covered: tables whose rows already line up in columns, rows with no label column, single labeled rows, and forms that put the caption above each field, such as the Join screen.
+
+`FormColumns` in `AgentWars.Godot/Chrome/Forms` and `FormColumnLayout` in `AgentWars.Presentation/Forms` are the only way to build such rows: the container measures and places, and the model decides every width and offset. Do not add another row builder.
+
 ---
 
 ## Interface Colors
@@ -145,7 +159,7 @@ A color that tells something about a seat or a selection is never lit by the sun
 - **Buttons** have 13 px text with 6.4 px of padding above and below and 12 px at the sides, and are one size per row. Focus shows as a 1 px outline in the accent edge color. A button that opens a popup shows no arrow unless a menu follows.
 - **Checkboxes** are small light teal boxes, 0.85 times the base size, with a dark check. A toggle button shows its state by its face and by a mark or a sign, never by color alone.
 - **Dropdowns** are light fields with a chevron.
-- **Dialogs** are centered over a 50% black backdrop, at least 300 px wide, with 32 px of margin above and below, 24 px at the sides and 16 px between blocks. The title is 18 px semibold, the text 14 px and centered, and the buttons have 8 px by 16 px of padding. Settings is 380 px wide over a 55% backdrop, and a click on the backdrop closes it.
+- **Dialogs** are centered over a 50% black backdrop, at least 300 px wide, with 32 px of margin above and below, 24 px at the sides and 16 px between blocks. The title is 18 px semibold, the text 14 px and centered, and the buttons have 8 px by 16 px of padding. Settings is at least 440 px wide, grows to the width of its visible page, and sits over a 55% backdrop, and a click on the backdrop closes it.
 - **Panels** can fold. A folded panel leaves a handle so that it can come back, and a fold never loses what was typed or chosen in it.
 - **Tips** appear one second after the pointer rests on a control. They arrive with the control tooltips of a later milestone.
 
