@@ -95,6 +95,7 @@ This element is for them. See [multiplayer-v1.md](../multiplayer-v1.md).
 - **The battle banner names the continent.** Board 07's names the hex, which would tell a seat something that fog hides (the user's decision of December 18, 2026).
 - **An error on the host has a sentence of its own.** The reference has no network play, so it has no sentence for a fault on the host. The port words it as above, and its text says that the host's log has the details, because the guest has no log of the host to open.
 - **Answer… and Try again are not on board 07.** Answer… keeps the question reachable after Decide later. Try again offers the hand retry that the connection already has.
+- **The banner of a loaded match that waits for its seats, and its Players button, are not on board 07.** The reference has no network play, so no loaded match of its waits for people. The banner keeps that wait from being silent and leads the person in control to Give to AI on the Players tab.
 
 ## Open Questions
 

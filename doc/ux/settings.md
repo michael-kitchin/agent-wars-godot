@@ -64,7 +64,7 @@ The tab shows no path, because the folder's path holds the player's user name, a
 
 ## States
 
-Closed and open. The values last in `user://settings.cfg`: `[display] relief, window`, `[camera] rotation, rotation_speed`, `[sound] ready_chime, end_chime, volume`. The same file holds the game menu's Offer tactical battles as `[battles] offer` ([game-menu.md](game-menu.md)).
+Closed and open. The values last in `user://settings.cfg`: `[display] relief, window, palette`, `[camera] rotation, rotation_speed`, `[sound] ready_chime, end_chime, volume`. The same file holds the game menu's Offer tactical battles as `[battles] offer` ([game-menu.md](game-menu.md)).
 
 ## Invariants
 
@@ -93,7 +93,6 @@ Every player has their own file. Nothing is shared.
 - **No nickname row.** The nickname is the seat's own, kept by the new-game screen and shown in the seat's name. Auto-start AI is a locked row, as in the reference.
 - **A value in force that changed while the player edited is marked.** The reference has no second player who can change an option, so it does not mark one. The mark is the label's colour and a sentence in the tip, quiet on the lit map.
 - **The dialog is Settings and not Game Options.** The reference's Game Options popover serves the new-game screen and, with Apply and Cancel, the match. Here the new-game screen keeps the popover and a match has this tab, with the same rows.
-
 - **A Map palette row.** The reference keeps map themes, and the port keeps palettes as a setting with a list of its own: the user chose Fewer as the default and the others stay as choices (December 22, 2026). The reference applies a theme at once. Here a palette is applied when the next map loads, because the map's shaders and caches take their colors then.
 
 ## Open Questions
@@ -102,4 +101,4 @@ None.
 
 ## Code Entry Points
 
-`ClientPreferences`, `PreferenceTexts` and `RotationSteps`, and `MatchOptionsEdit`, `MatchOptionsDraft`, `MatchField`, `MatchChoice`, `MatchTabInput`, `MatchTabModel`, `MatchTabSection` and `MatchTabRow` for the Match tab, in `AgentWars.Presentation/Settings`, and `AgreementTexts` in `AgentWars.Presentation/Lobby`; `ClientSettings`, `WindowModes` and `PreferenceEffects` in `AgentWars.Godot/Play`; `MatchOptionsEditor` in `AgentWars.Godot/Play`; `AboutTexts` in `AgentWars.Presentation/Settings`; `ThisComputerPage`, `AboutPage`, `SettingsRows`, `MatchOptionsPage` and `SettingsDialog` in `AgentWars.Godot/Chrome`.
+`ClientPreferences`, `PreferenceTexts` and `RotationSteps`, and `MatchOptionsEdit`, `MatchOptionsDraft`, `MatchField`, `MatchChoice`, `MatchTabInput`, `MatchTabModel`, `MatchTabSection` and `MatchTabRow` for the Match tab, in `AgentWars.Presentation/Settings`, and `AgreementTexts` in `AgentWars.Presentation/Lobby`; `MapPalettes` and `MapPaletteChoice` for the Map palette row in `AgentWars.Presentation/Map`; `ClientSettings`, `WindowModes` and `PreferenceEffects` in `AgentWars.Godot/Play`; `MatchOptionsEditor` in `AgentWars.Godot/Play`; `AboutTexts` in `AgentWars.Presentation/Settings`; `ThisComputerPage`, `AboutPage`, `SettingsRows`, `MatchOptionsPage` and `SettingsDialog` in `AgentWars.Godot/Chrome`.
