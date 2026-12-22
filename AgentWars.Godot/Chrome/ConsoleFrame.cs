@@ -500,6 +500,22 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         Refresh();
     }
 
+    /// <summary>Opens the console on the Players tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The banner of a loaded match that waits for seats sends the player there.</para>
+    /// <para>When to use: When the banner's Players button is pressed.</para>
+    /// <para>Expected outcome: The console is unfolded on the Players tab. A tab that is already open stays open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void OpenPlayers()
+    {
+        if (_state.IsFolded || _state.Selected != ConsoleTab.Players)
+        {
+            _state = _state.Click(ConsoleTab.Players);
+            Refresh();
+        }
+    }
+
     /// <summary>Applies the state to the controls.</summary>
     /// <remarks>
     /// <para>Purpose: Shows or hides the panel and enables or disables the tabs.</para>

@@ -110,6 +110,9 @@ internal sealed partial class MatchWaiting : Node
                 case BannerAction.Answer:
                     _players.ReopenQuestion();
                     break;
+                case BannerAction.ShowPlayers:
+                    _chrome.Console.OpenPlayers();
+                    break;
                 default:
                     break;
             }

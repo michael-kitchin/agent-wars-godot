@@ -234,4 +234,83 @@ public sealed class MatchBannersTests
         var banners = MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, ["Corsair"], new ClockInput(ClockKindInput.Turn, 60_000, 10_000, true), new BannerBattleInput(["A"], null, 3, true)));
         Assert.Equal([BannerKind.PlayerDropped], banners.Where(banner => banner.FiledInReports).Select(banner => banner.Kind));
     }
+
+    /// <summary>Builds a quiet input that waits for loaded seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps each test to what it is about.</para>
+    /// <para>When to use: By the tests of the loaded-seat banner.</para>
+    /// <para>Expected outcome: An input with no pause and the given waiting seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static MatchBannersInput Waiting(BannerSeatWait? wait, ConnectionStateInput state = ConnectionStateInput.Connected, ClockInput? clock = null, ImmutableArray<string>? dropped = null) =>
+        new(new BannerConnection(state, 1, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), dropped ?? [], clock, null) { SeatWait = wait };
+
+    /// <summary>The person in control is told what the match waits for and gets a button to the Players tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loaded match that waits for open seats is never silent.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: An amber banner with the control sentence and the Players button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALoadedMatchThatWaitsTellsControlWhereToGiveSeatsToTheAi()
+    {
+        Banner banner = Assert.Single(MatchBanners.Of(Waiting(new BannerSeatWait(["Oceania", "seat 4"], true))));
+
+        Assert.Equal(BannerKind.WaitingForLoadedSeats, banner.Kind);
+        Assert.Equal("Waiting for Oceania and seat 4 to take their seats.", banner.Title);
+        Assert.Equal("The match was loaded and waits for every human seat. Give a seat to an AI commander from the Players tab, or wait for its player.", banner.Text);
+        Assert.Equal(BannerAction.ShowPlayers, banner.Action);
+        Assert.Equal("Players", banner.ActionLabel);
+        Assert.Equal(BannerTone.Warning, banner.Tone);
+    }
+
+    /// <summary>Everyone else is told that the host can give a seat to the AI, and has no button.</summary>
+    /// <remarks>
+    /// <para>Purpose: A guest cannot hand a seat over, so the banner says who can.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The other sentence, no action.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AGuestSeesWhoCanGiveTheSeat()
+    {
+        Banner banner = Assert.Single(MatchBanners.Of(Waiting(new BannerSeatWait(["Oceania"], false))));
+
+        Assert.Equal("The match was loaded and waits for every human seat. The host can give a seat to an AI commander.", banner.Text);
+        Assert.Equal(BannerAction.None, banner.Action);
+        Assert.Null(banner.ActionLabel);
+    }
+
+    /// <summary>No banner without a waiting seat, and none under a lost connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Like every other banner, it hides under "Connection to the host lost".</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No banner for null or empty names, and only the connection banner while reconnecting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBannerIsAbsentWithNothingToWaitForAndHiddenUnderALostConnection()
+    {
+        Assert.Empty(MatchBanners.Of(Waiting(null)));
+        Assert.Empty(MatchBanners.Of(Waiting(new BannerSeatWait([], true))));
+        Assert.Equal(BannerKind.Connection, Assert.Single(MatchBanners.Of(Waiting(new BannerSeatWait(["Oceania"], true), ConnectionStateInput.Reconnecting))).Kind);
+    }
+
+    /// <summary>The banner sits after the dropped notice and before the clock.</summary>
+    /// <remarks>
+    /// <para>Purpose: It follows the other waiting banners and comes before the clock banner.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Dropped, loaded seats, then the clock.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBannerSitsAfterTheWaitingBannersAndBeforeTheClock()
+    {
+        var clock = new ClockInput(ClockKindInput.Turn, 60000, 5000, true);
+
+        var banners = MatchBanners.Of(Waiting(new BannerSeatWait(["Oceania"], true), clock: clock, dropped: ["Halyard"]));
+
+        Assert.Equal([BannerKind.PlayerDropped, BannerKind.WaitingForLoadedSeats, BannerKind.ClockLow], banners.Select(banner => banner.Kind));
+    }
 }

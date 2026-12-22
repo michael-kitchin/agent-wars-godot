@@ -21,6 +21,9 @@ public enum BannerKind
     /// <summary>The match waits for players to come back.</summary>
     WaitingForPlayer,
 
+    /// <summary>A loaded match waits for human seats that nobody has taken, and the host could hand them to an AI commander.</summary>
+    WaitingForLoadedSeats,
+
     /// <summary>The host is deciding what to do about a dropped player.</summary>
     HostDeciding,
 

@@ -92,4 +92,28 @@ public sealed class BannersFeedTests
         Banner banner = Assert.Single(MatchBanners.Of(BannersFeed.Of(Feed(None), Connected, new ClockInput(ClockKindInput.Turn, 120000, 15000, true), null)));
         Assert.Equal("15 seconds left.", banner.Title);
     }
+
+    /// <summary>The seats the host flags become the banner's names, with the viewer's control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client never judges which seats wait. It names the flagged ones by their side.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The flagged seats in seat order by side name, the control flag copied, and nothing without a flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void FlaggedSeatsBecomeTheLoadedSeatWait()
+    {
+        PlayersFeed flagged = Feed(
+            None,
+            new PlayersFeedHuman(1, "Me", LobbyPresenceInput.Connected, false, false, null),
+            new PlayersFeedHuman(3, null, LobbyPresenceInput.Open, false, false, null) { CanHandToAi = true },
+            new PlayersFeedHuman(2, "Halyard", LobbyPresenceInput.Away, false, false, null) { CanHandToAi = true });
+
+        BannerSeatWait wait = BannersFeed.Of(flagged with { Context = flagged.Context with { YouControl = true } }, Connected, null, null).SeatWait!;
+
+        Assert.Equal(["E. Asia", "Oceania"], wait.Names);
+        Assert.True(wait.YouControl);
+        Assert.False(BannersFeed.Of(flagged, Connected, null, null).SeatWait!.YouControl);
+        Assert.Null(BannersFeed.Of(Feed(None, new PlayersFeedHuman(2, "Halyard", LobbyPresenceInput.Away, false, false, null)), Connected, null, null).SeatWait);
+    }
 }
