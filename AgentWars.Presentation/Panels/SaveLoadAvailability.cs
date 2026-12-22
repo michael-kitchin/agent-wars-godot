@@ -29,8 +29,11 @@ public static class SaveLoadAvailability
     /// <summary>The tip of Save game when it can be clicked.</summary>
     public const string SaveTip = "Save this match to a file.";
 
-    /// <summary>The tip of Load game in a match between computers.</summary>
-    public const string LoadNetwork = "Leave the match first. Loading here would end this match for the other players.";
+    /// <summary>The tip of Load game for a guest of a match between computers.</summary>
+    public const string LoadGuest = "Only the player who hosts this match can load a saved match.";
+
+    /// <summary>The tip of Load game for the host of a match between computers that has not ended.</summary>
+    public const string LoadHosted = "Open a saved game from a file. This match ends for everyone and the saved match opens in a new lobby.";
 
     /// <summary>The tip of Load game while a turn or beat resolves.</summary>
     public const string LoadWhileResolving = "Load game is available again once this turn or beat finishes resolving.";
@@ -77,18 +80,18 @@ public static class SaveLoadAvailability
 
     /// <summary>Decides Load game.</summary>
     /// <remarks>
-    /// <para>Purpose: Follows the reference's order, with the port's rule for a match between computers first. It stays enabled while the new-game screen is open, because the screen's own Load game uses it.</para>
+    /// <para>Purpose: Follows the reference's order, with the port's rules for a match between computers: a guest cannot load, and a host can, which ends the match for everyone. It stays enabled while the new-game screen is open, because the screen's own Load game uses it.</para>
     /// <para>When to use: By the game menu and the new-game bar.</para>
-    /// <para>Expected outcome: Disabled in a match between computers and while a turn or beat resolves.</para>
+    /// <para>Expected outcome: Disabled for a guest and while a turn or beat resolves.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null input.</para>
     /// </remarks>
     /// <param name="input">The facts.</param>
     public static Availability Load(SaveLoadInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.MatchLoaded && input.Kind != LeaveKind.Solo)
+        if (input.MatchLoaded && input.Kind == LeaveKind.Guest)
         {
-            return new Availability(false, LoadNetwork);
+            return new Availability(false, LoadGuest);
         }
 
         if (input.MatchLoaded && Resolves(input))
@@ -96,12 +99,17 @@ public static class SaveLoadAvailability
             return new Availability(false, LoadWhileResolving);
         }
 
+        if (input.MatchLoaded && input.IsHost && !input.MatchOver)
+        {
+            return new Availability(true, LoadHosted);
+        }
+
         return new Availability(true, NeedsConfirm(input) ? LoadReplaces : LoadTip);
     }
 
     /// <summary>Says whether a load must ask before it replaces the match.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference asks "Load a saved game?" only over a live match.</para>
+    /// <para>Purpose: The reference asks "Load a saved game?" only over a live match. A host asks its own question after the seat dialog instead, so this is false for a host.</para>
     /// <para>When to use: When the player chooses a file to load.</para>
     /// <para>Expected outcome: True when a match is loaded and has not ended.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null input.</para>
@@ -110,7 +118,7 @@ public static class SaveLoadAvailability
     public static bool NeedsConfirm(SaveLoadInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        return input.MatchLoaded && !input.MatchOver;
+        return input.MatchLoaded && !input.MatchOver && !input.IsHost;
     }
 
     /// <summary>Says whether a turn or beat resolves, which a replay never does.</summary>
