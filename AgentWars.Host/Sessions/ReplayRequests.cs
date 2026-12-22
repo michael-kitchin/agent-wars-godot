@@ -1,6 +1,7 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Replay;
 using AgentWars.Host.Transports;
@@ -119,9 +120,10 @@ internal sealed class ReplayRequests(IMatchStore store, GameMap map, SeatClaims 
                 _ => throw new ArgumentException("Not a replay request.", nameof(request)),
             };
             int size = MessageCodec.Encode(answer).Length;
-            if (size > SocketLimits.MaxLineBytes - LineMargin)
+            if (size > SocketLimits.MaxLineBytes - LineMargin || !HostMessageLimits.Accepts(answer))
             {
-                GameLog.Error(new MatchStorageException("A replay answer is too large."), "The replay answer for turn {0} is {1} bytes and was not sent", (request as ReplayStepRequest)?.Turn, size);
+                // A client drops an answer over its limits without a word, so it would wait for the step for good.
+                GameLog.Error(new MatchStorageException("A replay answer is too large."), "The replay answer for turn {0} is {1} bytes or holds too many items and was not sent", (request as ReplayStepRequest)?.Turn, size);
                 answer = Failed(request);
             }
         }

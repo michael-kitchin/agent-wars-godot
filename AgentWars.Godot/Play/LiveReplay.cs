@@ -262,9 +262,9 @@ internal sealed partial class LiveReplay : Node
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
-        if (_host is not null && _stage == Stage.On && _parts.MatchOver())
+        if (_host is not null && _stage != Stage.Off && _parts.MatchOver())
         {
-            // The host answers no more requests once the match is over, so a replay that it served would fail on every step.
+            // The host answers no more requests once the match is over or the connection closed, so a replay that it served would fail on every step, and a request still open would never be answered.
             _parts.Chrome.Toast(ReplayAvailability.EndedUnderReplay);
             Leave();
             return;
