@@ -337,7 +337,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 - **Its own format.** The reference writes `.agentwars` files with another `application_id` and other columns. Neither program loads the other's matches. The port only replays Electron recordings ([ux/replay-panel.md](ux/replay-panel.md)).
 - **The match file is the save.** The reference plays in one database and saves a copy of it when the player asks. The port gives each match a file of its own and goes on writing to it.
-- **A load from the matches folder goes on in that file.** The reference always loads a copy. The port does the same for a `.agentwars` file wherever it lies, and copies any other file only from outside the folder. The automatic `.sqlite` files go on in place, by the user's decision.
+- **A load from the matches folder goes on in that file, for a `.sqlite` file.** The reference always loads a copy. The port does the same for a `.agentwars` file wherever it lies, and copies any other file only from outside the folder. The automatic `.sqlite` files go on in place, by the user's decision.
 - **Seats can change hands.** The reference has one human seat and no such choice. With several humans, a person may not come back ([multiplayer-v1.md](multiplayer-v1.md), Save and Load).
 - **Nothing has to be removed from a save.** The reference removes keys and other settings of the computer from each save. The port never writes them to a match file.
 - **Automatic saves are named in UTC,** for the reason given in Automatic Saves.

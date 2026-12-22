@@ -159,7 +159,7 @@ These are optional, and nothing waits for them: the check of the MCP servers fro
 **The preview is not finished, and says so.** It points to the Electron build's README and play documents, and lists these as coming soon:
 
 - Tactical battles. Every match plays as the reference does with Offer tactical battles unchecked and AI-only battles set to None, so fights are settled by strategic dice. The commanders' prompts are the reference's for that case ([Outcome of G3.5](#outcome-of-g35)). The Electron replay of a match with battles shows their results on the world map.
-- The screens for saving and loading, and the replay of the port's own matches. The host saves and loads (G3.8), and `load=` opens a match, and the multiplayer lobby's Load saved match opens one too (G6.1), but until G4.3 builds the screens a solo player cannot open one from the menus.
+- The replay of the port's own matches. The screens for saving and loading are built: the game menu's Save game… and Load game…, the new-game bar's Load game…, and the title screen's Continue and Load game ([ux/save-and-load.md](ux/save-and-load.md)).
 - The Build and Forces tabs.
 - Multiplayer on a network.
 - The fixes to the bugs copied from the reference (G8.2).
@@ -714,7 +714,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 - **How to play** in the game menu and **the Help** of the top bar, to G8.3, which writes the port's own play documents that they would open. Until then they are disabled, and the preview points to the Electron build's documents.
 - **The legend's theme list,** to no milestone yet. It waits until the port has more than one map palette ([ux/terrain-legend.md](ux/terrain-legend.md)), and the user may have the whole palette rebalanced later, not now (see G7).
 - **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
-- **Sight cues and loading,** built in G3.8: the option and its lines, and `load=`. The screens for loading come with G4.3.
+- **Sight cues and loading,** built in G3.8: the option and its lines, and `load=`. The screens for loading are built since ([ux/save-and-load.md](ux/save-and-load.md)).
 - **The console's Build and Forces tabs** were left to G4.4 and are built. Its **Players tab,** built with G6.1 for a match between computers, stays shown disabled in solo play ([ux/console.md](ux/console.md)).
 - **The game menu's entry icons,** done in G7.1 ([ux/game-menu.md](ux/game-menu.md)).
 - **What a person must try,** because an agent cannot: whether the two chimes sound pleasant and loud enough, a real model with a real key, the key file after signing in as another Windows user or after an administrator resets the password, the system's file dialog behind "Watch a recording…", and the look of each new panel beside the running Electron game where no copy was at hand.
@@ -843,7 +843,7 @@ People on different computers play one match. One hosts from the game, or from `
 **Left out:**
 
 - NAT traversal, relays, accounts and a vouched certificate.
-- Saving and loading from the game menu, which belongs to G4.3.
+- Saving and loading from the game menu, which are built since ([ux/save-and-load.md](ux/save-and-load.md)).
 - The smaller gaps in [multiplayer-v1.md](multiplayer-v1.md), Not Built Yet, such as changing the battle options during a match from the client.
 
 **Not tried in a window:** a battle between two people that ends because one side is wiped out. The tests cover it, and a battle between two people was played in a window to its 20-beat limit. No trial used two separate computers. That is the playtest of G6.2.
