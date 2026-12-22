@@ -28,6 +28,15 @@ internal sealed partial class NetworkResultStrip : PanelContainer
     /// </remarks>
     public Func<NetworkResultBar?>? Source { get; set; }
 
+    /// <summary>Tells whether the strip steps aside for now, or null when it never does. Set by the owner.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay of a finished match sets the result aside, and the strip below it must not stay over a past turn.</para>
+    /// <para>When to use: Set it with <see cref="Source"/>, and clear it with <see cref="Clear"/>.</para>
+    /// <para>Expected outcome: While it says true the strip is hidden, and its words stay as they were.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool>? Aside { get; set; }
+
     /// <summary>The words last shown, so a frame that changes nothing draws nothing.</summary>
     private NetworkResultBar? _shown;
 
@@ -77,7 +86,7 @@ internal sealed partial class NetworkResultStrip : PanelContainer
     /// <remarks>
     /// <para>Purpose: Draws what <see cref="Source"/> says now.</para>
     /// <para>When to use: Called by the engine.</para>
-    /// <para>Expected outcome: The strip shows, changes or hides with the source.</para>
+    /// <para>Expected outcome: The strip shows, changes or hides with the source, and hides while <see cref="Aside"/> says so.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="delta">The seconds since the last frame.</param>
@@ -87,6 +96,8 @@ internal sealed partial class NetworkResultStrip : PanelContainer
         {
             Show(source());
         }
+
+        Visible = _shown is not null && Aside?.Invoke() != true;
 
         if (Visible)
         {
@@ -112,7 +123,7 @@ internal sealed partial class NetworkResultStrip : PanelContainer
 
         _shown = bar;
         BarChanged?.Invoke(bar);
-        Visible = bar is not null;
+        Visible = bar is not null && Aside?.Invoke() != true;
         _text.Text = bar?.Text ?? string.Empty;
         _button.Visible = bar?.HasNewMatch == true;
         _button.Disabled = false;
@@ -129,6 +140,7 @@ internal sealed partial class NetworkResultStrip : PanelContainer
     public void Clear()
     {
         Source = null;
+        Aside = null;
         Show(null);
     }
 

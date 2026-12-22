@@ -30,6 +30,15 @@ internal sealed class BeatPress(BattleHostParts parts, BattleWorld world, BeatDe
         return BattleReady.Of(new BattleReadyInput(links.Stage(), planning, desk.Pressed, (int)desk.Planning) { IsParty = human.IsParty(links.Shown()), Watching = BattleViewer.Watches(world.Observing, world.Viewer, links.Shown()) });
     }
 
+    /// <summary>Gives the beat whose orders are being given on screen, before Ready is pressed for it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Save game… may be used while a battle's orders are given, as in the reference, and its suggested name says " battle turn {T}".</para>
+    /// <para>When to use: By the game menu's file entries.</para>
+    /// <para>Expected outcome: The beat on screen while it is planned and this client has not pressed Ready for it, and otherwise null, also while the battle opens, plays a beat or shows its result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? PlannedBeat() => links.Stage() == BattleStage.Planning && !desk.Pressed && links.Shown() is { } view ? view.Beat : null;
+
     /// <summary>Presses Ready for the beat on screen.</summary>
     public void Press()
     {

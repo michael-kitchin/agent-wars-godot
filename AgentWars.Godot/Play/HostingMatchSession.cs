@@ -52,6 +52,9 @@ internal sealed class HostingMatchSession : SeatRequestSession
     public HostedGame Game => _game;
 
     /// <inheritdoc />
+    public override AgentWars.Host.Replay.MatchFileAccess? Files => _game.Run?.Files;
+
+    /// <inheritdoc />
     protected override SeatClient? Client => _client;
 
     /// <summary>Attaches the host player's own client to a hosted game.</summary>

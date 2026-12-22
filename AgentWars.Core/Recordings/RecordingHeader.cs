@@ -21,15 +21,6 @@ internal static class RecordingHeader
     /// </remarks>
     private const int HeaderLength = 100;
 
-    /// <summary>The application ID of the Electron game's files, the letters AWSV.</summary>
-    /// <remarks>
-    /// <para>Purpose: Tells a recording from any other SQLite file.</para>
-    /// <para>When to use: By <see cref="Check"/>.</para>
-    /// <para>Expected outcome: A frozen number, the same in every release of the Electron game since 2.20.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const int ElectronApplicationId = 0x41575356;
-
     /// <summary>The newest user version that this reader understands.</summary>
     /// <remarks>
     /// <para>Purpose: A newer file may hold a layout that this reader would misread.</para>
@@ -81,7 +72,7 @@ internal static class RecordingHeader
             throw new RecordingException(RecordingProblem.PortMatch);
         }
 
-        if (applicationId != ElectronApplicationId)
+        if (applicationId != MatchFileSettings.ElectronApplicationId)
         {
             throw new RecordingException(RecordingProblem.NotARecording);
         }

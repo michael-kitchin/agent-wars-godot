@@ -22,7 +22,7 @@ internal sealed class ReplayPlayer
     private readonly ReplaySequence _sequence;
 
     /// <summary>Reads the frames.</summary>
-    private readonly ReplayFrames _frames;
+    private readonly IReplayFrameSource _frames;
 
     /// <summary>The map that shows the boards.</summary>
     private readonly MatchMap _map;
@@ -81,7 +81,7 @@ internal sealed class ReplayPlayer
     /// <param name="map">The map.</param>
     /// <param name="chrome">The interface.</param>
     /// <param name="updateChrome">Shows a frame's view in the interface.</param>
-    public ReplayPlayer(ReplayFrames frames, int step, MatchMap map, MatchChrome chrome, Action<ReplayFrame> updateChrome)
+    public ReplayPlayer(IReplayFrameSource frames, int step, MatchMap map, MatchChrome chrome, Action<ReplayFrame> updateChrome)
     {
         _frames = frames;
         _map = map;
@@ -424,8 +424,7 @@ internal sealed class ReplayPlayer
         }
 
         _readStep = wanted;
-        ReplayFrames frames = _frames;
-        _read = Task.Run(() => frames.Read(wanted));
+        _read = _frames.ReadAsync(wanted, CancellationToken.None);
     }
 
     /// <summary>Does what a change of the sequence asks.</summary>

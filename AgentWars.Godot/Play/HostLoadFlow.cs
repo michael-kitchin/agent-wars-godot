@@ -72,7 +72,7 @@ internal sealed partial class HostLoadFlow : Node
     /// </remarks>
     public override void _Ready()
     {
-        _files.AddFilter("*.db, *.sqlite, *.agentwarsmatch", "Saved match");
+        _files.AddFilter("*.db, *.sqlite, *.agentwars, *.agentwarsmatch", "Saved match");
         _files.AddFilter("*", "Any file");
         _files.FileSelected += Read;
         _dialog.Confirmed += choices =>

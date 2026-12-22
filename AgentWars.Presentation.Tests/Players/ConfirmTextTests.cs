@@ -72,18 +72,19 @@ public sealed class ConfirmTextTests
         Assert.Contains("standing orders", release.Body, StringComparison.Ordinal);
     }
 
-    /// <summary>Solo reads as it does today, a guest keeps the seat, and a host ends the match for all.</summary>
+    /// <summary>Solo play asks nothing, a guest keeps the seat, and a host ends the match for all.</summary>
     /// <remarks>
-    /// <para>Purpose: Solo reads as it does today, a guest keeps the seat, and a host ends the match for all.</para>
+    /// <para>Purpose: Solo play asks no question before Leave match or Quit, and the two kinds of network play do.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: The assertions hold.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void SoloKeepsTodaysWordsAndTheOthersDiffer()
+    public void SoloAsksNothingAndTheOthersDiffer()
     {
-        Assert.Equal(new ConfirmText("Leave this match?", "The match ends and cannot be opened again in this version.", "Leave match"), LeaveMatchText.Leave(LeaveKind.Solo));
-        Assert.Equal(new ConfirmText("Quit Agent Wars?", "The match ends and cannot be opened again in this version.", "Quit"), LeaveMatchText.Quit(LeaveKind.Solo));
+        Assert.False(LeaveMatchText.Asks(LeaveKind.Solo));
+        Assert.True(LeaveMatchText.Asks(LeaveKind.Guest));
+        Assert.True(LeaveMatchText.Asks(LeaveKind.HostWithGuests));
         Assert.Contains("seat is kept", LeaveMatchText.Leave(LeaveKind.Guest).Body, StringComparison.Ordinal);
         Assert.Contains("ends for everyone", LeaveMatchText.Leave(LeaveKind.HostWithGuests).Body, StringComparison.Ordinal);
         Assert.Equal("Quit", LeaveMatchText.Quit(LeaveKind.Guest).ConfirmLabel);

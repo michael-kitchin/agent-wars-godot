@@ -20,6 +20,15 @@ internal static class MatchFileSettings
     /// </remarks>
     public const int ApplicationId = 0x41574744;
 
+    /// <summary>The application ID of the Electron game's files, the letters AWSV.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a load tell a recording of the Electron game from any other SQLite file, because both programs use the extension <c>.agentwars</c>.</para>
+    /// <para>When to use: By the checks of a match file and by the reader of a recording.</para>
+    /// <para>Expected outcome: A frozen number, the same in every release of the Electron game since 2.20.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int ElectronApplicationId = 0x41575356;
+
     /// <summary>The format version. Any later change to a table or a stored value raises it by one.</summary>
     /// <remarks>
     /// <para>Purpose: A program refuses a file that it would misread.</para>

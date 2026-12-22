@@ -71,5 +71,8 @@ public sealed class HostSessionFaultTests(MapFixture maps) : IClassFixture<MapFi
             await _released.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             throw new InvalidOperationException("A test fault");
         }
+
+        /// <inheritdoc />
+        public Task<T> ReadRecordsAsync<T>(Func<MatchRecordReader, T> read, CancellationToken cancellationToken) => inner.ReadRecordsAsync(read, cancellationToken);
     }
 }

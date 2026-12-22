@@ -27,8 +27,8 @@ A match holds two to six seats, each led by a person or by an AI commander. Peop
 
 - **A screen for handing a vacant seat to the AI while a loaded match waits** (`handSeatToAi`). The host accepts the request, and the lobby of a saved match hands seats over before the start.
 - **Changing the battle options during a match** from the client. The host accepts them (`changeOptions`), and the lobby sets them before the start.
-- **Replay of the port's own matches,** for any number of humans. The rules for it are under Charts, Relationship Graph and Replay.
-- **Saving and loading from the menus of a match.** The lobby opens a saved match, and the other screens come with G4.3.
+- **Replay of a battle's beats.** The replay of the match's turns is built for any number of humans (see Charts, Relationship Graph and Replay), and a guest cannot replay after the end because the file stays on the computer that hosted the match.
+- **Loading from the menus of a match between computers.** Load game… is disabled for the host player and the guests alike, and the lobby opens a saved match for several people. Saving is built: the host player saves from the game menu, and a guest cannot save.
 
 ---
 
@@ -200,7 +200,7 @@ A pause begins only with a drop, never because nobody has connected yet, so solo
 Inside the encrypted connection, the host and the client exchange a greeting, a sign-in and an answer before anything else. Nothing unsigned reaches a lobby or a match.
 
 - **The password** is optional, 1 to 64 characters. Without the right one, a client sees nothing about the match and cannot claim a seat. It is never sent: the client proves that it knows a key stretched from it, and the host proves the same back. The console and the launch options read it only from the environment variable `AGENT_WARS_MATCH_PASSWORD`, because other programs can read a command line.
-- **The versions and the map** must match. A client of another version, or without the host's map, is refused with one sentence. The version has two parts, the game's and the protocol's, and the protocol is number 2 since the goodbye that says an error on the host ended the match, so a host and a client from before it refuse each other.
+- **The versions and the map** must match. A client of another version, or without the host's map, is refused with one sentence. The version has two parts, the game's and the protocol's, and the protocol is number 2 since the goodbye that says an error on the host ended the match and the replay requests were added, so a host and a client from before it refuse each other.
 - **A refusal** is always one sentence, such as "The password is wrong." The `join` program prints it alone and exits with 1.
 - **No answer.** A client that hears nothing, or whose connection is cut before the sign-in is done, reads "The host did not answer in time. Try again in a moment." Only a reply that is no sign-in marks a wrong program.
 
@@ -541,12 +541,14 @@ The host sends messages in a `messages` update of their own, once: the whole his
 The reference shows charts and the relationship graph to its human only, and AI commanders never see them. **Decided (December 14, 2026, replacing the rule of December 11):**
 
 - **During the match,** every human gets all the AI sides' numbers and relations, as the single human does: the agreements, stances and postures of every AI side. Another human's units, production and credits stay hidden.
-- **After the match,** charts, the relationship graph and replay show everything to everyone.
+- **After the match,** charts and the relationship graph show everything to everyone. Replay shows every side too, on the computer that hosted the match, as described below.
 - **Observers** get every side during the match, except the row of a side that a stand-in plays. That includes a knocked-out human who may see every side (see Knocked-Out Humans).
 
 The host sends two messages, `relations` and `statistics`. The second is filtered for each client's seat (`StatisticsVisibility`), and its whole history is sent again when the match ends.
 
-**Replay** of a match that is still running keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout.
+**Replay** of a match that is still running keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout. The host enforces it: a client asks for a replay turn with `replayStep`, the host projects the recorded frame for that client's seat (`ReplaySteps`), and a step never goes to another client. A client with no seat and no observer view gets a refusal, and each client has one read in flight at a time. An answer that a client would refuse as too large, in bytes or in items, goes as a failed answer instead.
+
+After the match ends, the host serves no more replay requests, and a replay that was on closes, also one that was still opening. So does a replay whose connection closed. The computer that hosted the match, or played it alone, replays every side from the match file that it still holds (`MatchFileAccess`). A guest has no file, so its Playback… is disabled with a sentence that the replay is on the computer that hosted the match (the user's decision of December 21, 2026). [ux/replay-panel.md](ux/replay-panel.md) describes both.
 
 ### Tactical Battles
 

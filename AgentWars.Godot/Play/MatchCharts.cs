@@ -84,6 +84,15 @@ internal sealed class MatchCharts
         _viewer = viewer;
     }
 
+    /// <summary>Gets the turn of the latest view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Save dialog names its suggestion after the turn that is shown.</para>
+    /// <para>When to use: When a file name is suggested.</para>
+    /// <para>Expected outcome: The turn of the latest view, 1 before the first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int ShownTurn => _shownTurn;
+
     /// <summary>Builds the snapshot that the charts dialog shows.</summary>
     /// <remarks>
     /// <para>Purpose: Joins the statistics, the relations and the seats of the latest view.</para>
@@ -91,5 +100,18 @@ internal sealed class MatchCharts
     /// <para>Expected outcome: An empty snapshot until the first statistics arrive.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ChartsSnapshot Now() => ChartsSnapshotBuilder.Build(_seats, _statistics, Relations, _shownTurn);
+    public ChartsSnapshot Now()
+    {
+        ChartsSnapshot snapshot = ChartsSnapshotBuilder.Build(_seats, _statistics, Relations, _shownTurn);
+        return ReplayTurn?.Invoke() is { } turn ? ChartsTurnCap.Cap(snapshot, turn) : snapshot;
+    }
+
+    /// <summary>Gets or sets what gives the turn that replay shows, or null while it shows none.</summary>
+    /// <remarks>
+    /// <para>Purpose: While replay is on, the charts show the match as it stood on that turn, as they do over a recording.</para>
+    /// <para>When to use: Set once by the match screen.</para>
+    /// <para>Expected outcome: <see cref="Now"/> leaves out every turn, agreement, decision and attack after it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<int?>? ReplayTurn { get; set; }
 }

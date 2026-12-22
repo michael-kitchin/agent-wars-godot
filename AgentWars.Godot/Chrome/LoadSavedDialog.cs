@@ -14,6 +14,12 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class LoadSavedDialog : ModalDialog
 {
+    /// <summary>The heading, which differs between the lobby's load and a solo load.</summary>
+    private readonly Label _headingLabel = Heading("Load saved match");
+
+    /// <summary>Whether the dialog asks a solo player which seat to take.</summary>
+    private bool _solo;
+
     /// <summary>The line under the heading.</summary>
     private readonly Label _subtitle = Copy();
 
@@ -48,7 +54,7 @@ internal sealed partial class LoadSavedDialog : ModalDialog
     public LoadSavedDialog()
     {
         Name = "LoadSavedDialog";
-        Body.AddChild(Heading("Load saved match"));
+        Body.AddChild(_headingLabel);
         _subtitle.HorizontalAlignment = HorizontalAlignment.Center;
         _subtitle.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         Body.AddChild(_subtitle);
@@ -111,22 +117,45 @@ internal sealed partial class LoadSavedDialog : ModalDialog
             {
                 _choices = LoadHandoverModel.With(_model, _choices, row, _model[row].Choices[(int)selected]);
                 Sync();
+                _open.Disabled = _solo && !LoadHandoverModel.SoloConfirmable(_choices);
             };
             _pickers.Add(picker);
             line.AddChild(picker);
             _rows.AddChild(line);
         }
 
+        _solo = false;
+        _headingLabel.Text = "Load saved match";
+        _open.Text = "Open lobby";
         _note.Text = "Opening it closes this lobby. People who joined must join again.";
         _open.Disabled = false;
         Open();
     }
 
-    /// <summary>Shows the sentence of a file that cannot be opened.</summary>
+    /// <summary>Shows the seats of a file for a solo player.</summary>
     /// <remarks>
-    /// <para>Purpose: A refused file explains itself, with no path.</para>
-    /// <para>When to use: When reading the picked file failed.</para>
-    /// <para>Expected outcome: No rows, the sentence and Cancel.</para>
+    /// <para>Purpose: A file with several human seats needs to know which one this player takes. The choices are Me and the AI only.</para>
+    /// <para>When to use: When <see cref="LoadHandoverModel.NeedsSoloChoice"/> is true for the picked file.</para>
+    /// <para>Expected outcome: The button is enabled only while exactly one seat is Me.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="subtitle">The line under the heading.</param>
+    /// <param name="rows">The solo rows.</param>
+    /// <param name="wasHuman">Whether each row's seat was held by a human, for the wording.</param>
+    public void ShowSolo(string subtitle, ImmutableArray<LoadDialogRow> rows, ImmutableArray<bool> wasHuman)
+    {
+        ShowRows(subtitle, rows, wasHuman);
+        _solo = true;
+        _headingLabel.Text = "Load game";
+        _open.Text = "Load game";
+        _note.Text = "Choose the seat you play. The AI plays the other human seats.";
+    }
+
+    /// <summary>Shows a problem in place of the seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: A refused file names its reason here.</para>
+    /// <para>When to use: When a file cannot be opened.</para>
+    /// <para>Expected outcome: The dialog shows the sentence and Open stays disabled.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="sentence">The sentence.</param>

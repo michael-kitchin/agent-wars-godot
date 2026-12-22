@@ -407,7 +407,7 @@ public sealed class MatchFileLoadTests : IDisposable
 
         string[] sentences = [.. problems.Select(MatchFileMessages.For)];
 
-        Assert.Equal(7, problems.Length);
+        Assert.Equal(8, problems.Length);
         Assert.Equal(sentences.Length, sentences.Distinct(StringComparer.Ordinal).Count());
         Assert.All(sentences, sentence =>
         {

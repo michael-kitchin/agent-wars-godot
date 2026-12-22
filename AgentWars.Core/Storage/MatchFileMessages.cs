@@ -25,6 +25,7 @@ public static class MatchFileMessages
         MatchFileProblem.NoMatch => "This file has no match in it.",
         MatchFileProblem.UnknownMap => "This match uses a map that is not installed.",
         MatchFileProblem.InUse => "This match is already open in another window or program.",
+        MatchFileProblem.ElectronRecording => "This file is a recording of the Electron version of Agent Wars. Open it with Watch a recording.",
         MatchFileProblem.Damaged => "This match file is damaged and cannot be loaded.",
         _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, "Not a match file problem."),
     };

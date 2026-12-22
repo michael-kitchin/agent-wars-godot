@@ -90,6 +90,15 @@ public sealed record ClientPreferences(
     /// </remarks>
     public bool OfferBattles { get; init; } = true;
 
+    /// <summary>The folder of the last game that the player saved or opened outside the automatic saves.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Save and Open dialogs start there, as the reference's do.</para>
+    /// <para>When to use: Read when a file dialog opens, and set after a manual save or open.</para>
+    /// <para>Expected outcome: Empty until a file has been saved or opened. A folder that no longer exists is ignored by the dialogs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string SaveFolder { get; init; } = string.Empty;
+
     /// <summary>The volume of a new file.</summary>
     public const int DefaultVolume = 70;
 

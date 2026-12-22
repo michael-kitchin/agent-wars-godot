@@ -79,8 +79,8 @@ internal sealed class BattleHost : IDisposable
     /// <summary>The held battle of other players, until Watch.</summary>
     private readonly BattleWatching _watching = new();
 
-    /// <summary>The Ready button of the battle.</summary>
-    private readonly BeatPress _press;
+    /// <summary>Gets the Ready button of the battle, which also names the beat whose orders are being given.</summary>
+    public BeatPress Press { get; }
 
     /// <summary>The state that the Ready button shows.</summary>
     private ReadyState? _lastReady;
@@ -108,7 +108,7 @@ internal sealed class BattleHost : IDisposable
         _human = new HumanBattle(parts, _wiring, _world);
         var links = new BattleOthersLinks(() => _shown, () => Stage, () => _map is not null, () => Active);
         Others = new BattleOthers(parts, _world, _watching, _desk, _human, _items, links);
-        _press = new BeatPress(parts, _world, _desk, _human, links);
+        Press = new BeatPress(parts, _world, _desk, _human, links);
         _wiring.Listen();
         _wiring.SetReady(ReadyNow);
     }
@@ -409,10 +409,10 @@ internal sealed class BattleHost : IDisposable
     private BattleStage Stage => _map is null ? BattleStage.Opening : _ending.Showing ? BattleStage.Result : _player.Playing ? BattleStage.Playing : BattleStage.Planning;
 
     /// <summary>Gives the Ready state while a battle is active.</summary>
-    private ReadyState? ReadyNow() => _press.ReadyNow();
+    private ReadyState? ReadyNow() => Press.ReadyNow();
 
     /// <summary>Presses Ready for the beat on screen.</summary>
-    private void PressBeat() => _press.Press();
+    private void PressBeat() => Press.Press();
 
     /// <summary>Takes the update that waits, while a battle is on screen, and plays the autoplay press.</summary>
     /// <param name="delta">The seconds since the last frame.</param>

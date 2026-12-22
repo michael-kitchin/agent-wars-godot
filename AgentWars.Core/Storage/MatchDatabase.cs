@@ -164,7 +164,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
                     GameLog.Error(exception, "Could not create the tables of {0}", file.FilePath);
                     string path = file.FilePath;
                     file.Dispose();
-                    DeleteQuietly(path);
+                    MatchFileBackup.DeleteQuietly(path);
                     throw;
                 }
             },
@@ -307,7 +307,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     {
         GameLog.Debug("Flushing {0}", FilePath);
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Enqueue(new Request(null, done));
+        Enqueue(new Request(null, done, null));
         await done.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -323,16 +323,41 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     public async Task SaveCopyAsync(string targetPath, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(targetPath);
-        GameLog.Debug("Saving a copy of {0} to {1}", FilePath, targetPath);
+        GameLog.Debug("Saving a copy of {0}", FilePath);
         StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (string.Equals(Path.GetFullPath(targetPath), Path.GetFullPath(FilePath), comparison))
         {
-            throw new MatchStorageException($"A copy cannot replace the match file {FilePath} itself.");
+            throw new MatchStorageException("A copy cannot replace the match file itself.");
         }
 
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Enqueue(new Request(targetPath, done));
+        Enqueue(new Request(targetPath, done, null));
         await done.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads the recorded steps while the match file is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The file is locked while the match runs, so a replay reads through the writer's own connection.</para>
+    /// <para>When to use: For each replay step, from any thread.</para>
+    /// <para>Expected outcome: Runs <paramref name="read"/> on the writer loop after the waiting steps are written, with a reader that borrows the connection and must not be kept. An exception from the read faults only the returned task.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The writer is closed, or a write that the read waited for failed.</exception>
+    /// <typeparam name="T">The type of what the read returns.</typeparam>
+    /// <param name="read">The read, which runs on the writer loop and so must be quick.</param>
+    /// <param name="cancellationToken">Stops the wait. A running read is completed.</param>
+    public async Task<T> ReadRecordsAsync<T>(Func<MatchRecordReader, T> read, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        GameLog.Trace("Reading recorded steps of {0}", FilePath);
+        T? result = default;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Enqueue(new Request(null, done, connection =>
+        {
+            using MatchRecordReader reader = MatchRecordReader.Over(connection);
+            result = read(reader);
+        }));
+        await done.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        return result!;
     }
 
     /// <summary>Runs what is left, writes the waiting state and closes the file.</summary>
@@ -363,7 +388,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// </remarks>
     private void Wake()
     {
-        if (Interlocked.Exchange(ref _wakePending, 1) == 0 && !_requests.Writer.TryWrite(new Request(null, null)))
+        if (Interlocked.Exchange(ref _wakePending, 1) == 0 && !_requests.Writer.TryWrite(new Request(null, null, null)))
         {
             Volatile.Write(ref _wakePending, 0);
             GameLog.Error(_fatal ?? new MatchStorageException($"The match file {FilePath} is closed."), "A turn was not written because the writer has stopped");
@@ -448,7 +473,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
         Exception? failure = WriteWaiting();
         if (failure is null)
         {
-            _autosaver?.Save(Copy);
+            _autosaver?.Save(target => MatchFileBackup.Copy(_file.Connection, target));
         }
 
         if (request.Done is null)
@@ -458,7 +483,13 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
 
         if (failure is null && request.CopyTarget is not null)
         {
-            failure = Copy(request.CopyTarget);
+            failure = MatchFileBackup.Copy(_file.Connection, request.CopyTarget);
+        }
+
+        if (failure is null && request.Read is not null)
+        {
+            RunRead(request);
+            return;
         }
 
         if (failure is null)
@@ -468,6 +499,32 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
         else
         {
             request.Done.TrySetException(failure as MatchStorageException ?? new MatchStorageException($"Could not write the match file {FilePath}: {failure.Message}", failure));
+        }
+    }
+
+    /// <summary>Runs a read of the records and completes its caller.</summary>
+    /// <remarks>
+    /// <para>Purpose: A read that throws faults only its own task and never stops the loop.</para>
+    /// <para>When to use: By <see cref="Handle"/>, after the waiting steps were written.</para>
+    /// <para>Expected outcome: The caller's task completes, with the read's exception when it threw. A database exception is wrapped, because its text can quote a path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="request">The request that holds a read and a completion.</param>
+    private void RunRead(Request request)
+    {
+        try
+        {
+            request.Read!(_file.Connection);
+            request.Done!.TrySetResult();
+        }
+        catch (SqliteException exception)
+        {
+            GameLog.Error(exception, "A read of the records failed ({0})", exception.GetType().Name);
+            request.Done!.TrySetException(new MatchStorageException($"The records of the match file could not be read ({exception.GetType().Name})."));
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            request.Done!.TrySetException(exception);
         }
     }
 
@@ -521,65 +578,15 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
         }
     }
 
-    /// <summary>Copies the file from the writer's own connection.</summary>
-    /// <remarks>
-    /// <para>Purpose: Makes the copy at a partial name and moves it over the target, so a reader never sees half a file.</para>
-    /// <para>When to use: By <see cref="Handle"/>.</para>
-    /// <para>Expected outcome: Null on success. A failure deletes only the partial file.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="target">The path of the copy.</param>
-    private MatchStorageException? Copy(string target)
-    {
-        string partial = $"{target}.{Guid.NewGuid():N}.partial";
-        try
-        {
-            using (var destination = new SqliteConnection(MatchFile.ConnectionString(partial, SqliteOpenMode.ReadWriteCreate)))
-            {
-                destination.Open();
-                _file.Connection.BackupDatabase(destination);
-            }
-
-            File.Move(partial, target, overwrite: true);
-            GameLog.Info("Saved a copy of {0} to {1}", FilePath, target);
-            return null;
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            GameLog.Error(exception, "Could not copy {0} to {1}", FilePath, target);
-            DeleteQuietly(partial);
-            return new MatchStorageException($"Could not save a copy of the match file {FilePath} to {target}: {exception.Message}", exception);
-        }
-    }
-
-    /// <summary>Deletes a file that this code made, and ignores a failure.</summary>
-    /// <remarks>
-    /// <para>Purpose: Cleans up a partial copy or an unfinished file.</para>
-    /// <para>When to use: Only for a file that this code created.</para>
-    /// <para>Expected outcome: The file is gone, or left if it cannot be deleted.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="path">The path to delete.</param>
-    private static void DeleteQuietly(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            GameLog.Error(exception, "Could not delete {0}", path);
-        }
-    }
-
     /// <summary>One request for the loop.</summary>
     /// <remarks>
-    /// <para>Purpose: A wake has neither field, a flush has a completion, and a copy has both.</para>
+    /// <para>Purpose: A wake has no field, a flush has a completion, a copy has a target and a completion, and a read has a delegate and a completion.</para>
     /// <para>When to use: By the methods above.</para>
     /// <para>Expected outcome: A plain record.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="CopyTarget">The path of a copy, or null.</param>
     /// <param name="Done">Completes the caller, or null for a wake.</param>
-    private sealed record Request(string? CopyTarget, TaskCompletionSource? Done);
+    /// <param name="Read">A read of the records on the writer's connection, or null.</param>
+    private sealed record Request(string? CopyTarget, TaskCompletionSource? Done, Action<SqliteConnection>? Read);
 }

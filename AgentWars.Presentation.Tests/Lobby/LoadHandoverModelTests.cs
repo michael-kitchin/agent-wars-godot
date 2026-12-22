@@ -83,4 +83,42 @@ public sealed class LoadHandoverModelTests
     {
         Assert.Equal("Turn 7 · Global", LoadHandoverModel.Subtitle(Header(), "Global"));
     }
+
+    /// <summary>Only a file with several active human seats needs a solo choice.</summary>
+    [Fact]
+    public void OnlySeveralActiveHumanSeatsNeedASoloChoice()
+    {
+        Assert.True(LoadHandoverModel.NeedsSoloChoice(Header()));
+        Assert.False(LoadHandoverModel.NeedsSoloChoice(new MatchFileHeader("global", 1, false, [Seat(1, SeatKind.Human, "Solo", true), Seat(2, SeatKind.Ai, "Ada", true)])));
+        Assert.False(LoadHandoverModel.NeedsSoloChoice(new MatchFileHeader("global", 1, false, [Seat(1, SeatKind.Human, "Gone", false), Seat(2, SeatKind.Human, "Quinn", true)])));
+    }
+
+    /// <summary>The solo rows offer Me and Play as AI only, and one Me is needed.</summary>
+    [Fact]
+    public void SoloRowsOfferMeOrTheAiAndNeedExactlyOneMe()
+    {
+        ImmutableArray<LoadDialogRow> rows = LoadHandoverModel.SoloRows(Header());
+
+        Assert.Equal([1, 2, 5], rows.Select(row => row.Seat));
+        Assert.All(rows, row => Assert.DoesNotContain(LoadSeatChoice.OpenHuman, row.Choices));
+        Assert.Equal([LoadSeatChoice.Me, LoadSeatChoice.Ai, LoadSeatChoice.Ai], rows.Select(row => row.Default));
+        Assert.True(LoadHandoverModel.SoloConfirmable(LoadHandoverModel.Defaults(rows)));
+        Assert.False(LoadHandoverModel.SoloConfirmable([LoadSeatChoice.Ai, LoadSeatChoice.Ai, LoadSeatChoice.Ai]));
+        Assert.False(LoadHandoverModel.SoloConfirmable([LoadSeatChoice.Me, LoadSeatChoice.Me, LoadSeatChoice.Ai]));
+    }
+
+    /// <summary>The solo choices hand the other humans to the AI and may give a seat back.</summary>
+    [Fact]
+    public void SoloResolveHandsTheOtherHumansToTheAiAndMayGiveASeatBack()
+    {
+        LoadHandover keep = LoadHandoverModel.SoloResolve(Header(), [LoadSeatChoice.Me, LoadSeatChoice.Ai, LoadSeatChoice.Ai]);
+        Assert.Equal([2], keep.ToAi);
+        Assert.Empty(keep.ToHuman);
+        Assert.Equal(1, keep.HostSeat);
+
+        LoadHandover back = LoadHandoverModel.SoloResolve(Header(), [LoadSeatChoice.Ai, LoadSeatChoice.Ai, LoadSeatChoice.Me]);
+        Assert.Equal([1, 2], back.ToAi);
+        Assert.Equal([5], back.ToHuman);
+        Assert.Equal(5, back.HostSeat);
+    }
 }

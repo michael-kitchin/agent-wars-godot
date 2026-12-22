@@ -134,6 +134,9 @@ public sealed class RecordingMatchStore : IMatchStore
     /// </remarks>
     /// <param name="cancellationToken">Not used.</param>
     public Task WaitForRoomAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task<T> ReadRecordsAsync<T>(Func<MatchRecordReader, T> read, CancellationToken cancellationToken) => Task.FromException<T>(new MatchStorageException("This store keeps no file."));
 }
 
 /// <summary>One write to a match store.</summary>
