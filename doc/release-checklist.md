@@ -31,7 +31,7 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 
 1. Check the items under Before It Is Published in [The Preview Release](devleopment-plan-godot-v2.md#the-preview-release) of the development plan.
 2. Confirm that `config/version` in `AgentWars.Godot/project.godot` is `0.1.0-preview.1`.
-3. Run `release.yml` only after the repository is public. A private repository on the free plan has too little Actions storage for the downloads: the run keeps three, so it needs about three times the size of the Windows zip, which is about 618 MiB.
+3. Run `release.yml` only after the repository is public. A private repository on the free plan has too little Actions storage for the downloads: the run keeps three, about 1.9 GiB together. On December 22, 2026 the Windows zip was 621 MiB, the Linux `.tar.gz` 611 MiB and the macOS zip 678 MiB.
 4. Create and push the tag `v0.1.0-preview.1`. The workflow refuses a tag that is not `v` and the project's version.
 5. Wait for `release.yml`. It keeps three artifacts for 14 days: `AgentWars-windows` (the zip), `AgentWars-linux` (the `.tar.gz`) and `AgentWars-macos` (the zip with the app). Each also holds `SHA256SUMS.txt`, which lists all three downloads. The job `linux-clean-check` then unpacks the Linux download in a clean Ubuntu container and plays a short match, so a red job means that the Linux download does not start.
    - On the first run, a "missing export template" error means that Godot looks for its templates somewhere other than `editor_data/export_templates` beside the editor, and `tools/godot_download.py` must change.

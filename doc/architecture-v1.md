@@ -407,7 +407,7 @@ Every byte from a socket is hostile:
 - **The client's side** is `SignInClient`. It checks the host's proof before it uses anything else of the `welcome`. It stops without sending anything when it typed a password and the host asks for none, or when the run's ID is not the one that issued its token. It never retries by itself.
 - **The players** of a run are in `PlayerRegister` (ID, name, token, the seat kept for each, order of sign-in, connected or away) under one lock. It forgets a player without a token when their connection ends. The session and the gate share one (`HostSession.Players`).
 - **The texts** of the refusals are in `RefusalTexts` and the one warning in `ConnectionWarning`, both in `AgentWars.Host/Protocol`, because the console prints them and the client hands them to Presentation as strings.
-- **The game version** that both sides compare is the `Version` of the host project, which a guardrail test keeps equal to `config/version` of the Godot project.
+- **The game version** that both sides compare is the `Version` of the host project, which a guardrail test keeps equal to `config/version` of the Godot project and to the `Version` of the client project, whose version the title screen, the About tab and the client's log header show.
 
 #### Kept Seats as Built
 

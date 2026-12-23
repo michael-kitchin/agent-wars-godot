@@ -116,19 +116,25 @@ def match_problems(host: Path, environment: dict[str, str], scratch: Path) -> li
         port = _wait_for_port(process, lines)
         if port is None:
             return ["The host never said that it was listening."]
-        joined = subprocess.run(
-            [str(host), "join", "--seat", "1", "--port", str(port)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=MATCH_TIME_LIMIT_SECONDS,
-            check=False,
-            env=environment,
-            cwd=scratch,
-        )
-        print(joined.stdout)
+        try:
+            joined = subprocess.run(
+                [str(host), "join", "--seat", "1", "--port", str(port)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=MATCH_TIME_LIMIT_SECONDS,
+                check=False,
+                env=environment,
+                cwd=scratch,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return [f"The joiner did not finish: {type(error).__name__}."]
+        print(joined.stdout + joined.stderr)
         problems = [f"The joiner exited with code {joined.returncode}"] if joined.returncode != 0 else []
+        if problems and process.poll() is None:
+            # A host whose only player failed waits in its lobby for good, so it is stopped at once, as the Linux check does.
+            process.kill()
         try:
             host_code = process.wait(timeout=MATCH_TIME_LIMIT_SECONDS)
         except subprocess.TimeoutExpired:

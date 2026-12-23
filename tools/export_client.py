@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 from typing import Final
 
-from tools.check_scene import QUIT_AFTER_FRAMES, find_problems
+from tools.check_scene import QUIT_AFTER_FRAMES, find_problems, scratch_environment
 from tools.export_platforms import PLATFORMS, WINDOWS, ExportPlatform, platform_for
 from tools.export_process import ANSI_PATTERN, run_export
 from tools.generated_packs import region_ids
@@ -373,14 +373,17 @@ def prepare_output(output: Path, clean: bool, platform: ExportPlatform = WINDOWS
     return None
 
 
-def run_godot(godot_path: str, arguments: list[str], time_limit: int) -> tuple[str, int]:
+def run_godot(
+    godot_path: str, arguments: list[str], time_limit: int, environment: dict[str, str] | None = None
+) -> tuple[str, int]:
     """
     Why this exists:
         Run one program and hand back its combined output and exit code.
     When to use:
-        For the export and for the start check.
+        For the start check and the picture of an exported program.
     What to expect:
         An exit code of -1 and the text so far when the time limit passes, or a message when the program cannot start.
+        ``environment`` replaces the inherited one when given.
     """
     try:
         result = subprocess.run(
@@ -391,6 +394,7 @@ def run_godot(godot_path: str, arguments: list[str], time_limit: int) -> tuple[s
             errors="replace",
             timeout=time_limit,
             check=False,
+            env=environment,
         )
     except subprocess.TimeoutExpired as expired:
         text = (expired.stdout or b"")
@@ -426,9 +430,14 @@ def start_exported_program(output: Path) -> list[str]:
         A list of reasons the start failed, empty when it printed the ready line and no error.
     """
     program = exported_program(output)
-    text, code = run_godot(
-        str(program), ["--headless", "--quit-after", str(QUIT_AFTER_FRAMES)], START_TIME_LIMIT_SECONDS
-    )
+    # The exported client keeps its settings, key and logs in the user's profile, so it starts with a scratch one.
+    with tempfile.TemporaryDirectory(prefix="agent-wars-export-") as profile:
+        text, code = run_godot(
+            str(program),
+            ["--headless", "--quit-after", str(QUIT_AFTER_FRAMES)],
+            START_TIME_LIMIT_SECONDS,
+            scratch_environment(Path(profile)),
+        )
     print(text)
     problems = find_problems(text)
     if code != 0:
@@ -452,6 +461,7 @@ def take_picture(output: Path, map_id: str) -> list[str]:
             str(program),
             ["--resolution", "960x540", "--", f"map={map_id}", f"screenshot={picture}"],
             PICTURE_TIME_LIMIT_SECONDS,
+            scratch_environment(Path(folder) / "profile"),
         )
         print(text)
         problems = [line for line in find_problems(text) if not line.startswith("Missing line:")]
