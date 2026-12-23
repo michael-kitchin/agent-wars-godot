@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 from tools import release_package as package
+from tools.export_platforms import LINUX, MACOS, WINDOWS
 
 
 def sha256(data: bytes) -> str:
@@ -81,6 +82,8 @@ class PackageProblemTests(unittest.TestCase):
             "THIRD-PARTY-NOTICES.md",
             "OFL.txt",
             "README.md",
+            "DEDICATED-HOST.md",
+            "dedicated-host.json",
             "licenses/godot-4.7.2/COPYRIGHT.txt",
             "licenses/dotnet-runtime-10.0.2/THIRD-PARTY-NOTICES.TXT",
         ):
@@ -204,6 +207,90 @@ class ZipAndSumsTests(unittest.TestCase):
         digest = package.write_sums(zip_path, sums)
         self.assertEqual(f"{sha256(zip_path.read_bytes())}  {zip_path.name}\n", sums.read_bytes().decode("utf-8"))
         self.assertEqual(digest, sha256(zip_path.read_bytes()))
+
+
+class PlatformPackageTests(unittest.TestCase):
+    """The required files of each platform, and the names and sums of the archives."""
+
+    def make_folder(self, names: list[str]) -> Path:
+        """Makes a package folder with the named files and a pack list."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        folder = Path(holder.name) / "package"
+        for name in (*names, "data/generated/SHA256SUMS"):
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"" if name.endswith("SHA256SUMS") else b"x")
+        return folder
+
+    COMMON = (
+        "LICENSE", "THIRD-PARTY-NOTICES.md", "OFL.txt", "README.md", "DEDICATED-HOST.md", "dedicated-host.json",
+        "licenses/godot-4.7.2/COPYRIGHT.txt", "licenses/dotnet-runtime-10.0.2/THIRD-PARTY-NOTICES.TXT",
+    )
+    LINUX_FILES = (
+        "AgentWars.x86_64", "AgentWars.pck", "data_AgentWars.Godot_linuxbsd_x86_64/AgentWars.Godot.dll",
+        "data_AgentWars.Godot_linuxbsd_x86_64/AgentWars.Host",
+    )
+    MACOS_DATA = "Agent Wars.app/Contents/Resources/data_AgentWars.Godot_macos_{arch}"
+
+    def macos_folder(self, architectures: tuple[str, ...] = ("arm64", "x86_64"), with_pck: bool = True) -> Path:
+        """Makes a macOS package: Godot's zip holds the app, and the notices sit beside it."""
+        folder = self.make_folder(list(self.COMMON))
+        with zipfile.ZipFile(folder / MACOS.export_file, "w") as source:
+            source.writestr(MACOS.program, b"x")
+            if with_pck:
+                source.writestr(MACOS.pack_file, b"x")
+            for architecture in architectures:
+                data = self.MACOS_DATA.format(arch=architecture)
+                source.writestr(f"{data}/AgentWars.Godot.dll", b"x")
+                source.writestr(f"{data}/AgentWars.Host", b"x")
+        return folder
+
+    def test_names_follow_the_platform(self) -> None:
+        """Each platform has its own name and extension."""
+        self.assertEqual("AgentWars-1-linux-x86_64", package.package_name("1", None, LINUX))
+        self.assertEqual("AgentWars-1-linux-x86_64.tar.gz", package.archive_file_name("AgentWars-1-linux-x86_64", LINUX))
+        self.assertEqual("AgentWars-1-untagged-abcdef0-macos-universal.zip", package.archive_file_name(
+            package.package_name("1", "abcdef0123", MACOS), MACOS))
+        self.assertEqual("AgentWars-1-windows-x86_64.zip", package.archive_file_name(package.package_name("1", None), WINDOWS))
+
+    def test_a_complete_linux_package_passes_and_a_missing_host_is_reported(self) -> None:
+        """The host program and the guide are required, and the Windows host name is not."""
+        folder = self.make_folder([*self.COMMON, *self.LINUX_FILES])
+        self.assertEqual([], package.find_package_problems(folder, [], LINUX))
+        (folder / self.LINUX_FILES[3]).unlink()
+        (folder / "DEDICATED-HOST.md").unlink()
+        problems = package.find_package_problems(folder, [], LINUX)
+        self.assertIn("Missing file: data_*/AgentWars.Host", problems)
+        self.assertIn("Missing file: DEDICATED-HOST.md", problems)
+
+    def test_macos_files_are_looked_for_inside_the_app(self) -> None:
+        """The program, the pack and both data folders count from the names inside Godot's zip."""
+        self.assertEqual([], package.find_package_problems(self.macos_folder(), [], MACOS))
+
+    def test_macos_with_one_data_folder_or_no_pack_is_reported(self) -> None:
+        """The platform table says two data folders, and the pack is required."""
+        problems = package.find_package_problems(self.macos_folder(("arm64",)), [], MACOS)
+        self.assertEqual(2, len(problems))
+        self.assertTrue(all("1 files match" in problem for problem in problems))
+        problems = package.find_package_problems(self.macos_folder(with_pck=False), [], MACOS)
+        self.assertEqual([f"Missing file: {MACOS.pack_file}"], problems)
+
+    def test_sums_have_one_line_for_each_archive_in_order(self) -> None:
+        """The sums file lists every archive that was written, in the order they were given."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        base = Path(holder.name)
+        paths = [base / "a-windows-x86_64.zip", base / "b-linux-x86_64.tar.gz", base / "c-macos-universal.zip"]
+        for index, path in enumerate(paths):
+            path.write_bytes(bytes([index]))
+        package.write_sums(paths, base / "SHA256SUMS.txt")
+        lines = (base / "SHA256SUMS.txt").read_bytes().decode("utf-8").splitlines()
+        self.assertEqual([f"{sha256(bytes([i]))}  {path.name}" for i, path in enumerate(paths)], lines)
+
+    def test_an_unknown_platform_is_refused(self) -> None:
+        """A typo exits with 1 before anything is exported."""
+        self.assertEqual(1, package.main(["--tag", "v0.1.0-preview.1", "--platform", "beos", "--output", tempfile.gettempdir()]))
 
 
 class CommandLineTests(unittest.TestCase):

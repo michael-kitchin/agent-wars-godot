@@ -93,7 +93,8 @@ python -m tools.export_client --clean --maps global,western_europe
 python -m tools.export_client --platform linux --maps none --clean
 python -m tools.export_client --platform macos --maps none --clean
 python -m tools.release_package --untagged <commit sha> --output <folder>
-python -m unittest tools.tests.test_release_package
+python -m unittest tools.tests.test_release_package tools.tests.test_release_archive
+python -m tools.release_package --untagged <commit sha> --platform linux --output <folder>
 python -m unittest tools.tests.test_export_client tools.tests.test_export_platforms
 python -m tools.history_scan
 python -m unittest tools.tests.test_history_scan tools.tests.test_history_scan_kinds

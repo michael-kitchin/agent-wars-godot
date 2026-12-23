@@ -1,7 +1,8 @@
-"""Build the Windows download: export the client with every map, check the folder, zip it and sum it.
+"""Build the downloads: export the client with every map, check each folder, archive it and sum the archives.
 
-Run it as ``python -m tools.release_package --tag v0.1.0-preview.1`` or ``--untagged <commit sha>``. It needs
-``GODOT_PATH`` and the 4.7.2 mono export templates, like ``tools.export_client``. It uses only the standard library.
+Run it as ``python -m tools.release_package --tag v0.1.0-preview.1`` or ``--untagged <commit sha>``. ``--platform``
+picks ``windows``, ``linux``, ``macos`` or ``all`` (the default). It needs ``GODOT_PATH`` and the 4.7.2 mono export
+templates, like ``tools.export_client``. It uses only the standard library.
 """
 
 from __future__ import annotations
@@ -11,32 +12,41 @@ import fnmatch
 import re
 import shutil
 import sys
-import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
 from tools import export_client
+from tools.export_platforms import PLATFORMS, WINDOWS, ExportPlatform, platform_for
 from tools.generated_packs import PackError, read_checksums, sha256_of
+from tools.release_archive import (
+    TAR_SUFFIX,
+    archive_names,
+    relative_files,
+    write_macos_zip,
+    write_tar_gz,
+    write_zip,
+)
 
 REPO_ROOT: Final[Path] = export_client.REPO_ROOT
 PROJECT_FILE: Final[Path] = REPO_ROOT / "AgentWars.Godot" / "project.godot"
 DEFAULT_OUTPUT: Final[Path] = export_client.DIST_DIR / "release"
 SUMS_FILE_NAME: Final[str] = "SHA256SUMS.txt"
 MINIMUM_SHA_LENGTH: Final[int] = 7
-# Files that every package must hold, as patterns relative to the package folder. A pattern with ``*`` must match exactly one file.
-REQUIRED_PATTERNS: Final[tuple[str, ...]] = (
-    export_client.PROGRAM_NAME,
-    "AgentWars.pck",
-    "data_*/AgentWars.Godot.dll",
-    "data_*/AgentWars.Host.exe",
+# Files that every package must hold whatever the platform, as patterns relative to the package folder. A pattern
+# with ``*`` must match exactly one file.
+COMMON_REQUIRED_PATTERNS: Final[tuple[str, ...]] = (
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
     "OFL.txt",
     "README.md",
+    "DEDICATED-HOST.md",
+    "dedicated-host.json",
     "licenses/godot-*/COPYRIGHT.txt",
     "licenses/dotnet-runtime-*/THIRD-PARTY-NOTICES.TXT",
     "data/generated/SHA256SUMS",
 )
+ASSEMBLY_PATTERN_NAME: Final[str] = export_client.ASSEMBLY_NAME
 # Names that a package must never hold: debug symbols, a person's own data, keys, certificates and logs.
 FORBIDDEN_PATTERNS: Final[tuple[str, ...]] = (
     "*.pdb",
@@ -98,26 +108,69 @@ def check_untagged(sha: str) -> str | None:
     return None
 
 
-def package_name(version: str, untagged_sha: str | None) -> str:
+def required_patterns(platform: ExportPlatform) -> list[tuple[str, int]]:
     """
     Why this exists:
-        One place decides the names of the folder, the zip and its top folder.
+        The program, its pack, the client's assembly and the host sit in places that differ by platform, and a
+        universal macOS app holds one data folder for each architecture.
+    When to use:
+        By ``find_package_problems``.
+    What to expect:
+        Each required pattern with the number of files that must match it: one for a program, a pack and a plain file,
+        and the platform's data folder count for the assembly and the host.
+    """
+    data = platform.data_folder_glob
+    return [
+        (platform.program, 1),
+        (platform.pack_file, 1),
+        (f"{data}/{ASSEMBLY_PATTERN_NAME}", platform.data_folder_count),
+        (f"{data}/{platform.host_program}", platform.data_folder_count),
+        *((pattern, 1) for pattern in COMMON_REQUIRED_PATTERNS),
+    ]
+
+
+# The patterns that a Windows package must hold, for the tests and for the single-platform default.
+REQUIRED_PATTERNS: Final[tuple[str, ...]] = tuple(pattern for pattern, _ in required_patterns(WINDOWS))
+
+
+def package_name(version: str, untagged_sha: str | None, platform: ExportPlatform = WINDOWS) -> str:
+    """
+    Why this exists:
+        One place decides the names of the folder, the archive and its top folder.
     When to use:
         Before exporting.
     What to expect:
-        ``AgentWars-<version>-windows-x86_64``, with ``untagged-<first 7 of the sha>`` after the version for a build without a tag.
+        ``AgentWars-<version>-<platform and architecture>``, with ``untagged-<first 7 of the sha>`` after the version
+        for a build without a tag. It has no extension: ``archive_file_name`` adds it.
     """
+    kind = platform.archive_suffix.split(".", 1)[0]
     if untagged_sha is None:
-        return f"AgentWars-{version}-windows-x86_64"
-    return f"AgentWars-{version}-untagged-{untagged_sha[:MINIMUM_SHA_LENGTH].lower()}-windows-x86_64"
+        return f"AgentWars-{version}-{kind}"
+    return f"AgentWars-{version}-untagged-{untagged_sha[:MINIMUM_SHA_LENGTH].lower()}-{kind}"
 
 
-def _relative_files(folder: Path) -> list[str]:
-    """Every file under the folder, relative, with forward slashes, in ordinal order."""
-    return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file())
+def archive_file_name(name: str, platform: ExportPlatform = WINDOWS) -> str:
+    """The file name of a platform's archive: the package name and the extension of the platform's suffix."""
+    return f"{name}.{platform.archive_suffix.split('.', 1)[1]}"
 
 
-def find_package_problems(folder: Path, maps: list[str]) -> list[str]:
+def package_files(folder: Path, platform: ExportPlatform = WINDOWS) -> list[str]:
+    """
+    Why this exists:
+        The macOS app is inside Godot's zip until the archive is written, so its files are read from the zip's names.
+    When to use:
+        By ``find_package_problems``.
+    What to expect:
+        Every file of the package, relative with forward slashes, in ordinal order. For a zipped export Godot's zip
+        itself is left out and the names inside it are added, because the download holds the app and not the zip.
+    """
+    files = relative_files(folder)
+    if platform.zipped_export:
+        files = sorted([*(name for name in files if name != platform.export_file), *export_client.export_names(folder, platform)])
+    return files
+
+
+def find_package_problems(folder: Path, maps: list[str], platform: ExportPlatform = WINDOWS) -> list[str]:
     """
     Why this exists:
         Decide whether a folder is a complete, clean release before anything is zipped.
@@ -127,15 +180,17 @@ def find_package_problems(folder: Path, maps: list[str]) -> list[str]:
         Every reason the folder is not a release, in a stable order. Empty when it is. It names paths and
         patterns, never file contents.
     """
-    files = _relative_files(folder)
+    files = package_files(folder, platform)
     lowered = {name: name.lower() for name in files}
     problems: list[str] = []
-    for pattern in REQUIRED_PATTERNS:
+    for pattern, expected in required_patterns(platform):
         matched = sum(1 for name in files if fnmatch.fnmatchcase(name, pattern))
         if matched == 0:
             problems.append(f"Missing file: {pattern}")
-        elif matched > 1:
-            problems.append(f"More than one file matches: {pattern}")
+        elif matched != expected:
+            problems.append(
+                f"More than one file matches: {pattern}" if expected == 1 else f"{matched} files match {pattern}, not {expected}."
+            )
     for map_id in maps:
         pack = f"data/generated/elevation/{map_id}/elevation_pack.json.zip"
         if pack not in files:
@@ -164,35 +219,39 @@ def _find_pack_problems(generated: Path) -> list[str]:
     ]
 
 
-def write_zip(folder: Path, zip_path: Path) -> None:
+def write_archive(folder: Path, archive_path: Path, platform: ExportPlatform) -> None:
     """
     Why this exists:
-        Make the one file that players download.
+        Pick the writer that the platform's download needs: a tar for Linux, Godot's own entries for macOS, a zip for Windows.
     When to use:
         After ``find_package_problems`` returns nothing.
     What to expect:
-        Every file under ``folder`` in the zip, below a top folder named like the zip, deflated, in ordinal
-        order, with forward slashes.
+        The archive at ``archive_path``, below a top folder named like it.
     """
-    top = zip_path.stem
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for name in _relative_files(folder):
-            archive.write(folder / name, f"{top}/{name}")
+    if archive_path.name.endswith(TAR_SUFFIX):
+        write_tar_gz(folder, archive_path, platform)
+    elif platform.zipped_export:
+        write_macos_zip(folder, platform.export_file, archive_path)
+    else:
+        write_zip(folder, archive_path)
 
 
-def write_sums(zip_path: Path, sums_path: Path) -> str:
+def write_sums(archives: Path | list[Path], sums_path: Path) -> str:
     """
     Why this exists:
-        Let a player check the download with ``sha256sum -c`` or PowerShell's ``Get-FileHash``.
+        Let a player check the downloads with ``sha256sum -c`` or PowerShell's ``Get-FileHash``.
     When to use:
-        After the zip is written.
+        After every archive is written.
     What to expect:
-        ``<sha256 hex>  <zip file name>`` and a line feed in ``sums_path``. Returns the hex sum.
+        ``<sha256 hex>  <archive file name>`` and a line feed for each archive, in the given order, in ``sums_path``.
+        Returns the hex sum of the first archive.
     """
-    digest = sha256_of(zip_path)
+    paths = [archives] if isinstance(archives, Path) else archives
+    digests = [(sha256_of(path), path.name) for path in paths]
     with sums_path.open("w", encoding="utf-8", newline="\n") as stream:
-        stream.write(f"{digest}  {zip_path.name}\n")
-    return digest
+        for digest, name in digests:
+            stream.write(f"{digest}  {name}\n")
+    return digests[0][0]
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -200,6 +259,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--clean", action="store_true")
+    parser.add_argument(
+        "--platform", default="all", help=f"One of {', '.join(p.key for p in PLATFORMS)}, or all. Default: %(default)s."
+    )
     parser.add_argument("--no-picture", action="store_true", help="Skip the window check, for a machine with no GPU.")
     name = parser.add_mutually_exclusive_group()
     name.add_argument("--tag", help="The tag being built. It must be 'v' and the project's version.")
@@ -207,8 +269,41 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+@dataclass(frozen=True)
+class BuildSettings:
+    """What every platform's build shares: the output folder, the version, the untagged sha, the maps and whether to draw."""
+
+    output: Path
+    version: str
+    untagged: str | None
+    maps: list[str]
+    draw_picture: bool
+
+
+def build_platform(platform: ExportPlatform, settings: BuildSettings) -> tuple[Path | None, list[str]]:
+    """
+    Why this exists:
+        Export, check and archive one platform, so that ``--platform all`` can build every platform before it fails.
+    When to use:
+        By ``main``, once for each platform.
+    What to expect:
+        The archive and no problems, or no archive and the platform's problems, each prefixed with its key.
+    """
+    name = package_name(settings.version, settings.untagged, platform)
+    folder = settings.output / name
+    problems = export_client.export_client(folder, settings.maps, False, settings.draw_picture, platform)
+    if not problems:
+        shutil.copy2(REPO_ROOT / "README.md", folder / "README.md")
+        problems = find_package_problems(folder, settings.maps, platform)
+    if problems:
+        return None, [f"{platform.key}: {problem}" for problem in problems]
+    archive_path = settings.output / archive_file_name(name, platform)
+    write_archive(folder, archive_path, platform)
+    return archive_path, []
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Build the package and return the exit code: 0 built, 1 refused or failed, 2 bad usage."""
+    """Build the packages and return the exit code: 0 built, 1 refused or failed, 2 bad usage."""
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
     parser = build_parser()
     options = parser.parse_args(argv)
@@ -217,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Give --tag or --untagged, so that a download is never unnamed.")
         return 2
     try:
+        platforms = list(PLATFORMS) if options.platform == "all" else [platform_for(options.platform)]
         version = read_project_version(PROJECT_FILE)
         maps = export_client.parse_maps("all")
     except ValueError as error:
@@ -226,27 +322,29 @@ def main(argv: list[str] | None = None) -> int:
     if refusal:
         print(refusal)
         return 1
-    name = package_name(version, options.untagged)
     output = options.output.resolve()
     refusal = export_client.prepare_output(output, options.clean)
     if refusal:
         print(refusal)
         return 1
-    folder = output / name
-    problems = export_client.export_client(folder, maps, False, not options.no_picture)
-    if not problems:
-        shutil.copy2(REPO_ROOT / "README.md", folder / "README.md")
-        problems = find_package_problems(folder, maps)
+    settings = BuildSettings(output, version, options.untagged, maps, not options.no_picture)
+    archives: list[Path] = []
+    problems: list[str] = []
+    for platform in platforms:
+        archive_path, platform_problems = build_platform(platform, settings)
+        problems.extend(platform_problems)
+        if archive_path:
+            archives.append(archive_path)
     if problems:
         print("PACKAGE FAILED")
         for problem in problems:
             print(f"- {problem}")
         return 1
-    zip_path = output / f"{name}.zip"
-    write_zip(folder, zip_path)
-    digest = write_sums(zip_path, output / SUMS_FILE_NAME)
-    print(f"Package: {zip_path}")
-    print(f"SHA-256: {digest}")
+    sums_path = output / SUMS_FILE_NAME
+    write_sums(archives, sums_path)
+    for archive_path in archives:
+        print(f"Package: {archive_path}")
+    print(f"Sums: {sums_path}")
     return 0
 
 
