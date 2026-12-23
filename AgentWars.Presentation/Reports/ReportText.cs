@@ -40,16 +40,4 @@ public sealed record ReportText(ImmutableArray<ReportSection> Sections)
         ArgumentNullException.ThrowIfNull(originOf);
         return new([.. Sections.Select(section => section with { Lines = [.. section.Lines.Select(line => new ReportLine([.. line.Runs.Select(run => run.Kind == ReportRunKind.Unit && run.Unit is { } unit ? run with { OriginCode = originOf(unit) } : run)]))] })]);
     }
-
-    /// <summary>Writes a count with its noun.</summary>
-    /// <remarks>
-    /// <para>Purpose: "1 hit" or "2 hits".</para>
-    /// <para>When to use: In sentences that count things.</para>
-    /// <para>Expected outcome: The count and the singular or the plural.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="count">The count.</param>
-    /// <param name="singular">The singular.</param>
-    /// <param name="plural">The plural.</param>
-    public static string Count(int count, string singular, string plural) => string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? singular : plural)}");
 }

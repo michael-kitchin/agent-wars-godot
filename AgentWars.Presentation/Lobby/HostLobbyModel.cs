@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Lobby;
 
@@ -105,7 +106,7 @@ public static class HostLobbyModel
         int humans = input.Seats.Count(seat => seat.Kind == LobbySeatKindInput.Human);
         int ais = input.Seats.Count(seat => seat.Kind == LobbySeatKindInput.Ai);
         string door = input.HostOpen ? "Lobby open" : "Lobby closed to new players";
-        return string.Create(CultureInfo.InvariantCulture, $"{door} · {humans} {(humans == 1 ? "human" : "humans")} · {ais} AI · {input.MapName}");
+        return string.Create(CultureInfo.InvariantCulture, $"{door} · {humans} {Counted.Word(humans, "human", "humans")} · {ais} AI · {input.MapName}");
     }
 
     private static ImmutableArray<HostLobbyOptionRow> Options(LobbyInput input, bool editable)

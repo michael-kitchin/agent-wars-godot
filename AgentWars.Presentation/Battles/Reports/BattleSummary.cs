@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Battles.Reports;
 
@@ -80,14 +81,10 @@ public static class BattleSummary
                 int lost = tally.Lost.GetValueOrDefault(owner, []).Count;
                 int destroyed = tally.Destroyed.GetValueOrDefault(owner, []).Count;
                 string name = owner == player ? "You" : sideName(owner);
-                lines.Add(string.Create(CultureInfo.InvariantCulture, $"{name}: {Count(lost)} lost, {destroyed} destroyed"));
+                lines.Add(string.Create(CultureInfo.InvariantCulture, $"{name}: {Counted.Of(lost, "sub-unit", "sub-units")} lost, {destroyed} destroyed"));
             }
         }
 
         return new BattleSummaryText(title, [.. lines]);
     }
-
-    /// <summary>Counts sub-units with the right noun.</summary>
-    /// <param name="count">The number.</param>
-    private static string Count(int count) => string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? "sub-unit" : "sub-units")}");
 }

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Network;
 
@@ -113,7 +114,7 @@ public static class PlayersTabModel
         string detail = who + home;
         if (row.CostUsd is { } cost && (!human || row.StandIn))
         {
-            detail += string.Create(CultureInfo.InvariantCulture, $" · Cost so far {Cost(cost)} · {row.Consultations} {(row.Consultations == 1 ? "consultation" : "consultations")}");
+            detail += string.Create(CultureInfo.InvariantCulture, $" · Cost so far {Cost(cost)} · {row.Consultations} {Counted.Word(row.Consultations, "consultation", "consultations")}");
             if (row.ConsultedAtMilliseconds is { } consulted)
             {
                 detail += string.Concat(" · last consult ", ElapsedText.Clock(now - consulted), " ago");

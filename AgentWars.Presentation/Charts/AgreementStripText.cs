@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Charts;
 
@@ -154,7 +155,7 @@ public static class AgreementStripText
         List<string> parts = [];
         if (item.UnitsDestroyedByAttack > 0)
         {
-            parts.Add(string.Create(CultureInfo.InvariantCulture, $"destroyed {item.UnitsDestroyedByAttack} {(item.UnitsDestroyedByAttack == 1 ? "unit" : "units")} of {counterpart} by attack"));
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"destroyed {item.UnitsDestroyedByAttack} {Counted.Word(item.UnitsDestroyedByAttack, "unit", "units")} of {counterpart} by attack"));
         }
 
         if (item.DecidedBreakThisTurn)

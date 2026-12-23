@@ -1,5 +1,6 @@
 using System.Globalization;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Lobby;
 
 namespace AgentWars.Presentation.Commanders;
@@ -57,6 +58,6 @@ public sealed record StartQuestion(string Heading, string Copy, string Confirm)
         string sides = without == total && total == 1
             ? "The AI side has no model or key."
             : string.Create(CultureInfo.InvariantCulture, $"{without} of {total} AI sides have no model or key.");
-        return new StartQuestion(Title, sides + " The built-in commander plays " + (without == 1 ? "it" : "them") + ". Start anyway?", "Start");
+        return new StartQuestion(Title, sides + " The built-in commander plays " + Counted.Word(without, "it", "them") + ". Start anyway?", "Start");
     }
 }

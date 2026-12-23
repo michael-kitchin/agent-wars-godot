@@ -42,5 +42,5 @@ public static class BattleWatchText
     public static string Paused(ImmutableArray<string> names) =>
         names.IsDefaultOrEmpty
             ? "The battle is paused until its players are back."
-            : $"The battle is paused until {ProseList.WithAnd(names)} {(names.Length == 1 ? "is" : "are")} back.";
+            : $"The battle is paused until {ProseList.WithAnd(names)} {Counted.Word(names.Length, "is", "are")} back.";
 }

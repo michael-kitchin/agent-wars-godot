@@ -4,6 +4,7 @@ using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Tooltips;
 
@@ -57,7 +58,7 @@ internal static class HexTooltipProduction
         }
 
         int intact = fortified + Fortifications.FortifiableCells(context.Map, context.State, cell).Length;
-        string noun = intact == 1 ? "city cell" : "city cells";
+        string noun = Counted.Word(intact, "city cell", "city cells");
         return HexTooltipLine.Labeled("Fortified", string.Create(CultureInfo.InvariantCulture, $"{fortified} of {intact} {noun}"));
     }
 

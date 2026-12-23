@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Orders;
@@ -91,8 +92,8 @@ public sealed class ForcesTabModel
             int mercenaries = _rows.Count(row => row.IsMercenary);
             int fielded = _rows.Length - mercenaries;
             return mercenaries > 0
-                ? string.Create(CultureInfo.InvariantCulture, $"{fielded} + {mercenaries} {(mercenaries == 1 ? "mercenary" : "mercenaries")}")
-                : string.Create(CultureInfo.InvariantCulture, $"{fielded} {(fielded == 1 ? "unit" : "units")}");
+                ? string.Create(CultureInfo.InvariantCulture, $"{fielded} + {mercenaries} {Counted.Word(mercenaries, "mercenary", "mercenaries")}")
+                : string.Create(CultureInfo.InvariantCulture, $"{fielded} {Counted.Word(fielded, "unit", "units")}");
         }
     }
 

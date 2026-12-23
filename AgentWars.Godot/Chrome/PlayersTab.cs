@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Players;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -229,6 +230,6 @@ internal sealed partial class PlayersTab : ScrollContainer
     public static string Subtitle(PlayersTabView view)
     {
         int humans = view.Rows.Count(row => !row.Badges.Contains("AI", StringComparer.Ordinal));
-        return string.Create(CultureInfo.InvariantCulture, $"{humans} {(humans == 1 ? "player" : "players")}");
+        return string.Create(CultureInfo.InvariantCulture, $"{humans} {Counted.Word(humans, "player", "players")}");
     }
 }

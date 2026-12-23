@@ -5,6 +5,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Panels;
@@ -82,7 +83,7 @@ public sealed class BuildTabModel
         get
         {
             int count = Rows.Count(row => row.IsBuildHex);
-            return string.Create(CultureInfo.InvariantCulture, $"{count} build {(count == 1 ? "hex" : "hexes")}");
+            return string.Create(CultureInfo.InvariantCulture, $"{count} build {Counted.Word(count, "hex", "hexes")}");
         }
     }
 

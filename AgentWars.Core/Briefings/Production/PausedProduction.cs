@@ -147,6 +147,6 @@ public static class PausedProduction
             group.Codes.Add(hex.HexText);
         }
 
-        return groups.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{(pair.Value.Codes.Count == 1 ? "Queue" : "Queues")} paused at {ProseList.Hexes(pair.Value.Codes)}: {ProseList.WithSerialComma(pair.Value.Reasons.Select(QueuePauseText.Of))}.");
+        return groups.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{Counted.Word(pair.Value.Codes.Count, "Queue", "Queues")} paused at {ProseList.Hexes(pair.Value.Codes)}: {ProseList.WithSerialComma(pair.Value.Reasons.Select(QueuePauseText.Of))}.");
     }
 }

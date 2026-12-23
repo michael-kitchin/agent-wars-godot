@@ -40,7 +40,7 @@ public static class UpdateLines
         if (built.Length > 0)
         {
             int total = DeployedOrder.Sum(type => report.Production.Built.GetValueOrDefault(type));
-            lines.Add($"{ProseList.WithSerialComma(built)} {(total == 1 ? "unit" : "units")} deployed");
+            lines.Add($"{ProseList.WithSerialComma(built)} {Counted.Word(total, "unit", "units")} deployed");
         }
 
         AddCount(lines, report.Production.Fortifications, "1 city cell fortified.", " city cells fortified.");
@@ -91,7 +91,7 @@ public static class UpdateLines
             group.Codes.Add(codes.GetValueOrDefault(pause.Cell));
         }
 
-        return [.. groups.OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => ReportLine.Of($"{(group.Codes.Count == 1 ? "Queue" : "Queues")} paused at {ProseList.Hexes(group.Codes)}: {ProseList.WithSerialComma(group.Reasons.Select(QueuePauseText.Of))}."))];
+        return [.. groups.OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => ReportLine.Of($"{Counted.Word(group.Codes.Count, "Queue", "Queues")} paused at {ProseList.Hexes(group.Codes)}: {ProseList.WithSerialComma(group.Reasons.Select(QueuePauseText.Of))}."))];
     }
 
     /// <summary>Adds a sentence for a count.</summary>

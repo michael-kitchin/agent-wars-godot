@@ -111,7 +111,7 @@ public static class MissileForcesSection
             return $"Missiles: {first.InRange} can launch. Best target: {target}, a {first.Owner} airport or seaport. Add a missileLaunches entry.";
         }
 
-        return string.Create(CultureInfo.InvariantCulture, $"Missiles: {first.InRange} can launch. Best target: {target}, a {first.Owner} city with {first.Urban} {(first.Urban == 1 ? "city cell" : "city cells")}. Add a missileLaunches entry.");
+        return string.Create(CultureInfo.InvariantCulture, $"Missiles: {first.InRange} can launch. Best target: {target}, a {first.Owner} city with {first.Urban} {Counted.Word(first.Urban, "city cell", "city cells")}. Add a missileLaunches entry.");
     }
 
     /// <summary>Lists the seat's missiles with the hexes each can reach.</summary>

@@ -3,6 +3,7 @@ using System.Globalization;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Text;
 using AgentWars.Host.Connections;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
@@ -415,7 +416,7 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
         string[] holders = [.. Enumerable.Range(1, _rows.Count).Select(seat => RowAt(seat) is { } row ? HolderOf(seat, row, register.Players()) : null).OfType<HolderView>().Where(holder => holder.PlayerId is not null).Select(holder => holder.Name)];
         if (holders.Length > 0 && !confirmed)
         {
-            return Confirmation($"Changing the map opens every seat. {string.Join(", ", holders)} would lose {(holders.Length == 1 ? "their seat" : "their seats")} and would have to take one again.");
+            return Confirmation($"Changing the map opens every seat. {string.Join(", ", holders)} would lose {Counted.Word(holders.Length, "their seat", "their seats")} and would have to take one again.");
         }
 
         for (int seat = 1; seat <= _rows.Count; seat++)

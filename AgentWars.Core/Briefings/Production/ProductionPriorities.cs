@@ -4,6 +4,7 @@ using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Production;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Briefings.Production;
@@ -139,7 +140,7 @@ public static class ProductionPriorities
             return null;
         }
 
-        string cells = chosen.Urban == 1 ? "city cell" : "city cells";
+        string cells = Counted.Word(chosen.Urban, "city cell", "city cells");
         return $"- Missile: {view.Codes.Code(chosen.Builder)} can build one in {TurnsWord(chosen.Turns)} and reaches {view.Codes.Code(chosen.Target)}, a {OwnerName(view, chosen.Target)} city with {chosen.Urban} {cells}.";
     }
 

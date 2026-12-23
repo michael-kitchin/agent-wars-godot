@@ -1,4 +1,5 @@
 using AgentWars.Core.Seats;
+using AgentWars.Core.Text;
 using AgentWars.Host.Clients;
 using AgentWars.Presentation.Battles;
 using Godot;
@@ -64,7 +65,7 @@ internal sealed class BattleWatching
 
         if (arrived.Notice is { Continents.IsDefaultOrEmpty: false } notice)
         {
-            _continent = BattleBannerText.List(notice.Continents);
+            _continent = ProseList.WithAnd(notice.Continents);
         }
 
         if (arrived.Notice is { Ended: true })

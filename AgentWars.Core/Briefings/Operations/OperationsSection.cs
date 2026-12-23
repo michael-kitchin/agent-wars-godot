@@ -111,17 +111,6 @@ public static class OperationsSection
         return options.Length > 0 ? $"{text}\n\n{options}" : text;
     }
 
-    /// <summary>Gives a noun its singular or plural form for a count.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the bullets and table cells grammatical by adding an s to every count except one.</para>
-    /// <para>When to use: Wherever a count sits beside a noun in the section.</para>
-    /// <para>Expected outcome: The singular word for a count of one, otherwise the word with an s.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="count">The number of things.</param>
-    /// <param name="singular">The noun in its singular form.</param>
-    private static string Noun(int count, string singular) => count == 1 ? singular : singular + "s";
-
     /// <summary>Writes a number as text that does not depend on the machine's culture.</summary>
     /// <remarks>
     /// <para>Purpose: The text goes to a model, so the digits must be the same on every machine.</para>
@@ -155,7 +144,7 @@ public static class OperationsSection
     private static string CityText(CommanderView view, HexCell objective)
     {
         int urban = view.State.Infrastructure.GetValueOrDefault(objective).UrbanCells;
-        return $"an enemy city with {Format(urban)} {Noun(urban, "city cell")}";
+        return $"an enemy city with {Format(urban)} {Counted.Word(urban, "city cell", "city cells")}";
     }
 
     /// <summary>Finds the units of an operation that sit on one of its carriers.</summary>
@@ -202,14 +191,14 @@ public static class OperationsSection
             case OperationPhase.Muster:
                 int ground = view.State.Units.Count(unit => unit.Cell == operation.Muster && operation.Units.Contains(unit.Id));
                 int shipCount = view.State.Units.Count(unit => unit.Cell == operation.Muster && operation.Carriers.Contains(unit.Id));
-                return $"- {id}: {bySea} to {objective}, {city}. Mustering at {muster}: {Format(ground)} of {Format(operation.Units.Length)} {Noun(operation.Units.Length, "ground unit")} and {Format(shipCount)} of {Format(operation.Carriers.Length)} {Noun(operation.Carriers.Length, "ship")} are there. Units: {units}. Ships: {ships}.";
+                return $"- {id}: {bySea} to {objective}, {city}. Mustering at {muster}: {Format(ground)} of {Format(operation.Units.Length)} {Counted.Word(operation.Units.Length, "ground unit", "ground units")} and {Format(shipCount)} of {Format(operation.Carriers.Length)} {Counted.Word(operation.Carriers.Length, "ship", "ships")} are there. Units: {units}. Ships: {ships}.";
             case OperationPhase.Transit:
                 string landing = operation.Landing is { } cell ? view.Codes.Code(cell) : "an unknown landing";
                 ImmutableArray<UnitId> cargo = CargoAboard(view, operation);
-                string aboard = cargo.IsEmpty ? "with 0 ground units aboard" : $"with {Format(cargo.Length)} {Noun(cargo.Length, "ground unit")} aboard: {Ids(cargo, ", ")}";
+                string aboard = cargo.IsEmpty ? "with 0 ground units aboard" : $"with {Format(cargo.Length)} {Counted.Word(cargo.Length, "ground unit", "ground units")} aboard: {Ids(cargo, ", ")}";
                 return $"- {id}: {bySea} to {objective}, {city}. At sea, heading for {landing}, {aboard}. Ships: {ships}.";
             case OperationPhase.Assault:
-                return $"- {id}: {bySea} to {objective}, {city}. Landed. {Format(operation.Units.Length)} {Noun(operation.Units.Length, "ground unit")} {(operation.Units.Length == 1 ? "is" : "are")} marching on it: {units}.";
+                return $"- {id}: {bySea} to {objective}, {city}. Landed. {Format(operation.Units.Length)} {Counted.Word(operation.Units.Length, "ground unit", "ground units")} {Counted.Word(operation.Units.Length, "is", "are")} marching on it: {units}.";
             default:
                 ImmutableArray<UnitId> back = CargoAboard(view, operation);
                 string withCargo = back.IsEmpty ? string.Empty : $" with {Ids(back, ", ")} aboard";
@@ -275,7 +264,7 @@ public static class OperationsSection
 
         if (objective is { Phase: CampaignPhase.Assemble, Staging: { } staging })
         {
-            return string.Create(CultureInfo.InvariantCulture, $"- {OperationIds.Campaign}: by land to {target}, {city}. Assembling at {view.Codes.Code(staging)}: {plan.MassedCount} of {plan.Threshold} ground units {(plan.MassedCount == 1 ? "is" : "are")} within {CampaignRules.MassRadius} hexes.");
+            return string.Create(CultureInfo.InvariantCulture, $"- {OperationIds.Campaign}: by land to {target}, {city}. Assembling at {view.Codes.Code(staging)}: {plan.MassedCount} of {plan.Threshold} ground units {Counted.Word(plan.MassedCount, "is", "are")} within {CampaignRules.MassRadius} hexes.");
         }
 
         return $"- {OperationIds.Campaign}: by land to {target}, {city}. Assaulting.";
@@ -291,7 +280,7 @@ public static class OperationsSection
     /// <param name="count">The units the option uses.</param>
     /// <param name="total">The units of that kind that the seat owns.</param>
     /// <param name="singular">The noun in its singular form.</param>
-    private static string OfTotal(int count, int total, string singular) => count == 1 && total == 1 ? $"1 {singular}" : $"{Format(count)} of {Format(total)} {Noun(total, singular)}";
+    private static string OfTotal(int count, int total, string singular) => count == 1 && total == 1 ? $"1 {singular}" : $"{Format(count)} of {Format(total)} {Counted.Word(total, singular, singular + "s")}";
 
     /// <summary>Builds one row of the Operation Options table.</summary>
     /// <remarks>
@@ -324,20 +313,20 @@ public static class OperationsSection
         else if (candidate.Method == OperationChoiceMethod.Air)
         {
             string carrier = ships == 0 ? string.Empty : Storage.StoredText.Of(candidate.Carriers[0]);
-            string them = units == 1 ? "it" : "them";
+            string them = Counted.Word(units, "it", "them");
             string carries = candidate.Landing == candidate.Muster ? $"carries {them}" : $"ferries {them} to {landing}";
-            plan = $"{Format(units)} infantry {Noun(units, "unit")} {(units == 1 ? "musters" : "muster")} at {muster}; {carrier} {carries}; drops on {objective}";
-            cost = $"{OfTotal(units, groundTotal, "ground unit")}, {OfTotal(ships, airTotal, "air unit")}, about {Format(candidate.EtaTurns)} {Noun(candidate.EtaTurns, "turn")}";
+            plan = $"{Format(units)} infantry {Counted.Word(units, "unit", "units")} {Counted.Word(units, "musters", "muster")} at {muster}; {carrier} {carries}; drops on {objective}";
+            cost = $"{OfTotal(units, groundTotal, "ground unit")}, {OfTotal(ships, airTotal, "air unit")}, about {Format(candidate.EtaTurns)} {Counted.Word(candidate.EtaTurns, "turn", "turns")}";
         }
         else
         {
-            plan = $"{Format(units)} {Noun(units, "ground unit")} muster at {muster}; {Format(ships)} {Noun(ships, "ship")} sail to {landing}; assault {objective}";
-            cost = $"{OfTotal(units, groundTotal, "ground unit")}, {OfTotal(ships, navalTotal, "ship")}, about {Format(candidate.EtaTurns)} {Noun(candidate.EtaTurns, "turn")}";
+            plan = $"{Format(units)} {Counted.Word(units, "ground unit", "ground units")} muster at {muster}; {Format(ships)} {Counted.Word(ships, "ship", "ships")} sail to {landing}; assault {objective}";
+            cost = $"{OfTotal(units, groundTotal, "ground unit")}, {OfTotal(ships, navalTotal, "ship")}, about {Format(candidate.EtaTurns)} {Counted.Word(candidate.EtaTurns, "turn", "turns")}";
         }
 
-        string impact = $"{Format(candidate.UrbanCells)} {Noun(candidate.UrbanCells, "city cell")}{(candidate.InEnemyHome ? ", in an enemy home region" : string.Empty)}";
-        string risk = $"{Format(candidate.Defenders)} {Noun(candidate.Defenders, "enemy unit")} in sight within {Format(LiftRules.ObjectiveClearRadius)} hexes; {Format(candidate.Reinforcers)} more can reach it in {Format(candidate.EtaTurns)} {Noun(candidate.EtaTurns, "turn")}";
-        string fortified = candidate.KnownFortifiedCount > 0 ? $"; {Format(candidate.KnownFortifiedCount)} {Noun(candidate.KnownFortifiedCount, "fortified cell")}" : string.Empty;
+        string impact = $"{Format(candidate.UrbanCells)} {Counted.Word(candidate.UrbanCells, "city cell", "city cells")}{(candidate.InEnemyHome ? ", in an enemy home region" : string.Empty)}";
+        string risk = $"{Format(candidate.Defenders)} {Counted.Word(candidate.Defenders, "enemy unit", "enemy units")} in sight within {Format(LiftRules.ObjectiveClearRadius)} hexes; {Format(candidate.Reinforcers)} more can reach it in {Format(candidate.EtaTurns)} {Counted.Word(candidate.EtaTurns, "turn", "turns")}";
+        string fortified = candidate.KnownFortifiedCount > 0 ? $"; {Format(candidate.KnownFortifiedCount)} {Counted.Word(candidate.KnownFortifiedCount, "fortified cell", "fortified cells")}" : string.Empty;
         return [letter, objective, candidate.Method.ToString().ToLowerInvariant(), plan, impact, cost, risk + fortified];
     }
 }
