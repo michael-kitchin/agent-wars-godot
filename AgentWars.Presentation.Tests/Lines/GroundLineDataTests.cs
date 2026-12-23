@@ -79,16 +79,10 @@ public sealed class GroundLineDataTests
     [Fact]
     public void AMissingPackGivesNoLines()
     {
-        string folder = Directory.CreateTempSubdirectory("lines").FullName;
-        try
-        {
-            Assert.Empty(GroundLineData.Load(folder, MapCatalog.GlobalId).Lines);
-            Assert.Empty(GroundLineData.Load(folder, "western_europe").Lines);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        using TemporaryFolder temporary = new();
+        string folder = temporary.Path;
+        Assert.Empty(GroundLineData.Load(folder, MapCatalog.GlobalId).Lines);
+        Assert.Empty(GroundLineData.Load(folder, "western_europe").Lines);
     }
 
     /// <summary>A damaged pack fails and names the pack.</summary>
@@ -101,28 +95,22 @@ public sealed class GroundLineDataTests
     [Fact]
     public void ADamagedPackFailsAndNamesThePack()
     {
-        string folder = Directory.CreateTempSubdirectory("lines").FullName;
-        try
-        {
-            File.WriteAllText(Path.Combine(folder, "terrain_res4_road_rail_vectors.json.zip"), "not a zip");
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => GroundLineData.Load(folder, MapCatalog.GlobalId));
-            Assert.Contains("terrain_res4_road_rail_vectors.json.zip", error.Message, StringComparison.Ordinal);
+        using TemporaryFolder temporary = new();
+        string folder = temporary.Path;
+        File.WriteAllText(Path.Combine(folder, "terrain_res4_road_rail_vectors.json.zip"), "not a zip");
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => GroundLineData.Load(folder, MapCatalog.GlobalId));
+        Assert.Contains("terrain_res4_road_rail_vectors.json.zip", error.Message, StringComparison.Ordinal);
 
-            string vectors = Path.Combine(folder, "basemap", "vectors");
-            Directory.CreateDirectory(vectors);
-            File.Delete(Path.Combine(folder, "terrain_res4_road_rail_vectors.json.zip"));
-            using (ZipArchive zip = ZipFile.Open(Path.Combine(vectors, "admin_borders.json.zip"), ZipArchiveMode.Create))
-            {
-                using var writer = new StreamWriter(zip.CreateEntry("admin_borders.json").Open());
-                writer.Write("""{"schema_version":"9.9.9","kind":"admin_borders","quantum_deg":0.00001,"groups":[]}""");
-            }
-
-            InvalidDataException borders = Assert.Throws<InvalidDataException>(() => GroundLineData.Load(folder, MapCatalog.GlobalId));
-            Assert.Contains("admin_borders.json.zip", borders.Message, StringComparison.Ordinal);
-        }
-        finally
+        string vectors = Path.Combine(folder, "basemap", "vectors");
+        Directory.CreateDirectory(vectors);
+        File.Delete(Path.Combine(folder, "terrain_res4_road_rail_vectors.json.zip"));
+        using (ZipArchive zip = ZipFile.Open(Path.Combine(vectors, "admin_borders.json.zip"), ZipArchiveMode.Create))
         {
-            Directory.Delete(folder, recursive: true);
+            using var writer = new StreamWriter(zip.CreateEntry("admin_borders.json").Open());
+            writer.Write("""{"schema_version":"9.9.9","kind":"admin_borders","quantum_deg":0.00001,"groups":[]}""");
         }
+
+        InvalidDataException borders = Assert.Throws<InvalidDataException>(() => GroundLineData.Load(folder, MapCatalog.GlobalId));
+        Assert.Contains("admin_borders.json.zip", borders.Message, StringComparison.Ordinal);
     }
 }

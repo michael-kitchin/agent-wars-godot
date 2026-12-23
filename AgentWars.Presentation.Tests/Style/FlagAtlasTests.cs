@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text.Json;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tests.Surface;
 
@@ -94,7 +95,7 @@ public sealed class FlagAtlasTests
     [Fact]
     public void PictureSizeMatchesTheIndex()
     {
-        string root = FindRepositoryRoot();
+        string root = RepositoryPaths.Root();
         using JsonDocument index = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "AgentWars.Presentation", "Style", "flags.json")));
         int width = index.RootElement.GetProperty("width").GetInt32();
         int height = index.RootElement.GetProperty("height").GetInt32();
@@ -111,23 +112,5 @@ public sealed class FlagAtlasTests
 
         Assert.Equal(columns * width, pngWidth);
         Assert.Equal((count + columns - 1) / columns * height, pngHeight);
-    }
-
-    /// <summary>Finds the repository root from the test's folder.</summary>
-    /// <remarks>
-    /// <para>Purpose: The picture lives in the Godot project, outside the test output.</para>
-    /// <para>When to use: By the picture test.</para>
-    /// <para>Expected outcome: The folder that holds <c>AgentWars.slnx</c>.</para>
-    /// <para>Exceptions: <see cref="DirectoryNotFoundException"/> when no parent holds it.</para>
-    /// </remarks>
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? folder = new(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "AgentWars.slnx")))
-        {
-            folder = folder.Parent;
-        }
-
-        return folder?.FullName ?? throw new DirectoryNotFoundException("The repository root was not found.");
     }
 }

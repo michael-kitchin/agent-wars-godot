@@ -83,26 +83,19 @@ public sealed class RoadRailSidesTests
     [Fact]
     public void AMapWithoutThePackLoadsWithNoSides()
     {
-        DirectoryInfo root = Directory.CreateTempSubdirectory("agent-wars-no-sides-");
-        try
+        using TemporaryFolder root = new();
+        string source = Path.Combine(PackFolder.Root(), "regions", "western_europe");
+        string target = Directory.CreateDirectory(Path.Combine(root.Path, "regions", "western_europe")).FullName;
+        foreach (string file in Directory.GetFiles(source, "*.zip").Where(file => !Path.GetFileName(file).Contains("road_rail_sides", StringComparison.Ordinal)))
         {
-            string source = Path.Combine(PackFolder.Root(), "regions", "western_europe");
-            string target = Directory.CreateDirectory(Path.Combine(root.FullName, "regions", "western_europe")).FullName;
-            foreach (string file in Directory.GetFiles(source, "*.zip").Where(file => !Path.GetFileName(file).Contains("road_rail_sides", StringComparison.Ordinal)))
-            {
-                File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
-            }
-
-            GameMap map = GameMapLoader.Load(root.FullName, "western_europe");
-
-            Assert.Empty(map.RoadSides);
-            Assert.Empty(map.RailSides);
-            Assert.NotEmpty(map.Hexes);
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
         }
-        finally
-        {
-            root.Delete(recursive: true);
-        }
+
+        GameMap map = GameMapLoader.Load(root.Path, "western_europe");
+
+        Assert.Empty(map.RoadSides);
+        Assert.Empty(map.RailSides);
+        Assert.NotEmpty(map.Hexes);
     }
 
     /// <summary>A damaged pack gives no sides instead of stopping the load.</summary>
@@ -119,29 +112,22 @@ public sealed class RoadRailSidesTests
         Assert.Throws<InvalidDataException>(() => RoadRailSidesReader.Build(bad, "test", 6));
         Assert.Throws<InvalidDataException>(() => RoadRailSidesReader.Build(bad with { Resolution = 5 }, "test", 6));
 
-        DirectoryInfo root = Directory.CreateTempSubdirectory("agent-wars-bad-sides-");
-        try
+        using TemporaryFolder root = new();
+        string source = Path.Combine(PackFolder.Root(), "regions", "western_europe");
+        string target = Directory.CreateDirectory(Path.Combine(root.Path, "regions", "western_europe")).FullName;
+        foreach (string file in Directory.GetFiles(source, "*.zip").Where(file => !Path.GetFileName(file).Contains("road_rail_sides", StringComparison.Ordinal)))
         {
-            string source = Path.Combine(PackFolder.Root(), "regions", "western_europe");
-            string target = Directory.CreateDirectory(Path.Combine(root.FullName, "regions", "western_europe")).FullName;
-            foreach (string file in Directory.GetFiles(source, "*.zip").Where(file => !Path.GetFileName(file).Contains("road_rail_sides", StringComparison.Ordinal)))
-            {
-                File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
-            }
-
-            using (ZipArchive archive = ZipFile.Open(Path.Combine(target, "terrain_res_t_road_rail_sides.json.zip"), ZipArchiveMode.Create))
-            using (var writer = new StreamWriter(archive.CreateEntry("terrain_res_t_road_rail_sides.json").Open()))
-            {
-                writer.Write("{ \"schema_version\": \"1.1.0\", \"resolution\": 6, \"records\": [ { \"h3_index\": \"86182980fffffff\", \"road_sides\": [true], \"rail_sides\": [true] } ] }");
-            }
-
-            GameMap map = GameMapLoader.Load(root.FullName, "western_europe");
-            Assert.Empty(map.RoadSides);
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
         }
-        finally
+
+        using (ZipArchive archive = ZipFile.Open(Path.Combine(target, "terrain_res_t_road_rail_sides.json.zip"), ZipArchiveMode.Create))
+        using (var writer = new StreamWriter(archive.CreateEntry("terrain_res_t_road_rail_sides.json").Open()))
         {
-            root.Delete(recursive: true);
+            writer.Write("{ \"schema_version\": \"1.1.0\", \"resolution\": 6, \"records\": [ { \"h3_index\": \"86182980fffffff\", \"road_sides\": [true], \"rail_sides\": [true] } ] }");
         }
+
+        GameMap map = GameMapLoader.Load(root.Path, "western_europe");
+        Assert.Empty(map.RoadSides);
     }
 
     /// <summary>Writes the flags of one cell as a string of 0 and 1.</summary>

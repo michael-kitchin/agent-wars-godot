@@ -16,7 +16,7 @@ public sealed class DedicatedOptionsTests
     private static string? NoEnvironment(string name) => null;
 
     /// <summary>The sample file of the repository.</summary>
-    private static string Sample() => Path.GetFullPath(Path.Combine(PackFolder.Root(), "..", "..", "doc", "samples", "dedicated-host.json"));
+    private static string Sample() => Path.GetFullPath(RepositoryPaths.Of("doc", "samples", "dedicated-host.json"));
 
     /// <summary>The mode, the file, the folders and the log level are read, and the match options come from the file.</summary>
     [Fact]

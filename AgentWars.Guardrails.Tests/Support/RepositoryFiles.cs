@@ -1,3 +1,5 @@
+using AgentWars.Core.Tests.Support;
+
 namespace AgentWars.Guardrails.Tests.Support;
 
 /// <summary>Finds the repository and lists its C# source files.</summary>
@@ -25,18 +27,7 @@ public static class RepositoryFiles
     /// <para>Expected outcome: The absolute path of the root.</para>
     /// </remarks>
     /// <exception cref="DirectoryNotFoundException">No folder above the assembly holds the solution file.</exception>
-    public static string Root()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            if (File.Exists(Path.Combine(folder.FullName, "AgentWars.slnx")))
-            {
-                return folder.FullName;
-            }
-        }
-
-        throw new DirectoryNotFoundException("AgentWars.slnx was not found above the test assembly.");
-    }
+    public static string Root() => RepositoryPaths.Root();
 
     /// <summary>Lists the C# files of the <c>AgentWars.*</c> folders.</summary>
     /// <remarks>

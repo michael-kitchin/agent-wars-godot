@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="AgentWars.Core.Tests.Support" />
   </ItemGroup>
 
   <ItemGroup>
@@ -16,6 +17,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\AgentWars.Core.Tests\Support\TemporaryFolder.cs" Link="Support\TemporaryFolder.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Support\PackFolder.cs" Link="Support\PackFolder.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Support\RepositoryPaths.cs" Link="Support\RepositoryPaths.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Support\ScriptedModelServer.cs" Link="Support\ScriptedModelServer.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Support\ManualTimeProvider.cs" Link="Support\ManualTimeProvider.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Support\StateWalker.cs" Link="Support\StateWalker.cs" />

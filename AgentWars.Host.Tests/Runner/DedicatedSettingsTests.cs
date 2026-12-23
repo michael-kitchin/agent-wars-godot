@@ -24,7 +24,7 @@ public sealed class DedicatedSettingsTests
     private static string File(string seats, string extra = "") => $$"""{ "map": "western_europe", {{extra}} "seats": [{{seats}}] }""";
 
     /// <summary>The committed sample file of the repository.</summary>
-    private static string SamplePath() => Path.GetFullPath(Path.Combine(PackFolder.Root(), "..", "..", "doc", "samples", "dedicated-host.json"));
+    private static string SamplePath() => Path.GetFullPath(RepositoryPaths.Of("doc", "samples", "dedicated-host.json"));
 
     /// <summary>The sample file in doc/samples is valid, and its homes exist on its map.</summary>
     [Fact]
