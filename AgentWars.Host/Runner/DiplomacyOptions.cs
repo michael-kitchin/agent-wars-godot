@@ -34,35 +34,10 @@ public static class DiplomacyOptions
         DiplomacySettings settings = DiplomacySettings.Default;
         return settings with
         {
-            AiMessages = Switch(values, "--ai-messages", settings.AiMessages),
+            AiMessages = SwitchOption.Parse(values, "--ai-messages", settings.AiMessages),
             Agreements = values.TryGetValue("--agreements", out string? text) ? ParseAgreements(text) : settings.Agreements,
-            KnockedOutMayMessage = Switch(values, "--knocked-out-messages", settings.KnockedOutMayMessage),
-            RevealDirectMessages = Switch(values, "--reveal-direct", settings.RevealDirectMessages),
-        };
-    }
-
-    /// <summary>Reads an on or off option.</summary>
-    /// <remarks>
-    /// <para>Purpose: Three of the options are switches.</para>
-    /// <para>When to use: By <see cref="Parse"/>.</para>
-    /// <para>Expected outcome: The default when the option is absent, and otherwise true for on and false for off.</para>
-    /// <para>Exceptions: A format exception for any other value.</para>
-    /// </remarks>
-    /// <param name="values">The options by name.</param>
-    /// <param name="name">The option's name.</param>
-    /// <param name="fallback">The value when the option is absent.</param>
-    private static bool Switch(IReadOnlyDictionary<string, string> values, string name, bool fallback)
-    {
-        if (!values.TryGetValue(name, out string? text))
-        {
-            return fallback;
-        }
-
-        return text switch
-        {
-            "on" => true,
-            "off" => false,
-            _ => throw new FormatException($"{name} must be on or off."),
+            KnockedOutMayMessage = SwitchOption.Parse(values, "--knocked-out-messages", settings.KnockedOutMayMessage),
+            RevealDirectMessages = SwitchOption.Parse(values, "--reveal-direct", settings.RevealDirectMessages),
         };
     }
 

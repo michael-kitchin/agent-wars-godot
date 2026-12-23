@@ -32,25 +32,7 @@ public sealed record DedicatedOptions(string SettingsFile, DedicatedSettings Set
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(environment);
-        Dictionary<string, string> values = new(StringComparer.Ordinal);
-        for (int index = 1; index < args.Count; index += 2)
-        {
-            string name = args[index];
-            if (!Allowed.Contains(name, StringComparer.Ordinal))
-            {
-                throw new FormatException($"The option {name} is unknown or not used in this mode.");
-            }
-
-            if (index + 1 >= args.Count)
-            {
-                throw new FormatException($"The option {name} needs a value.");
-            }
-
-            if (!values.TryAdd(name, args[index + 1]))
-            {
-                throw new FormatException($"The option {name} was given more than once.");
-            }
-        }
+        Dictionary<string, string> values = OptionPairs.Read(args, Allowed);
 
         string file = values.GetValueOrDefault("--settings") ?? throw new FormatException("The dedicated mode needs --settings <file>.");
         LoadOptions? load = values.TryGetValue("--load", out string? loadFile) ? new LoadOptions(loadFile, [], [], ImmutableDictionary<string, string>.Empty) : null;

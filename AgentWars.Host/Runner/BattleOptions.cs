@@ -1,5 +1,7 @@
 using System.Globalization;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Outcomes;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Host.Runner;
 
@@ -61,7 +63,7 @@ public static class BattleOptions
     private static int? ParseLimit(string text) =>
         string.Equals(text, AiOnlyBeatLimit.Unlimited, StringComparison.Ordinal)
             ? null
-            : AiOnlyBeatLimit.FromStored(text) is { } limit && string.Equals(limit.ToString(CultureInfo.InvariantCulture), text, StringComparison.Ordinal)
+            : PlainNumber.TryRead(text, VictorySettings.IsOffered, out int limit)
                 ? limit
                 : throw new FormatException("--beat-limit must be 20, 30, 40, 50, 100 or unlimited.");
 
