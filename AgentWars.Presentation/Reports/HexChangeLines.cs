@@ -53,12 +53,24 @@ public static class HexChangeLines
         foreach ((Owner loser, Dictionary<Owner, int> counts) in lostTo)
         {
             int total = counts.Values.Sum();
-            string[] names = [.. counts.Keys
+            Owner[] takers = [.. counts.Keys
                 .OrderBy(key => key == own ? 0 : 1)
                 .ThenBy(key => sideName(key), StringComparer.OrdinalIgnoreCase)
-                .ThenBy(Order)
-                .Select(key => Label(key, false))];
-            lines[loser] = [ReportLine.Of($"{Label(loser, true)} lost {ReportText.Count(total, "hex", "hexes")} to {ReportText.Join(names)}.")];
+                .ThenBy(Order)];
+            ReportRun Run(Owner owner, bool subject) => owner != own && owner.Seat is { } seat ? new ReportRun(ReportRunKind.Side, Label(owner, subject), Seat: seat) : ReportRun.Plain(Label(owner, subject));
+            List<ReportRun> runs = [Run(loser, true), ReportRun.Plain($" lost {ReportText.Count(total, "hex", "hexes")} to ")];
+            for (int index = 0; index < takers.Length; index++)
+            {
+                if (index > 0)
+                {
+                    runs.Add(ReportRun.Plain(takers.Length == 2 ? " and " : index == takers.Length - 1 ? ", and " : ", "));
+                }
+
+                runs.Add(Run(takers[index], false));
+            }
+
+            runs.Add(ReportRun.Plain("."));
+            lines[loser] = [new ReportLine([.. runs])];
         }
 
         return lines.ToImmutable();

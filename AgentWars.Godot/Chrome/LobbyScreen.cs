@@ -518,7 +518,7 @@ internal sealed partial class LobbyScreen : Control
             foldedStart.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         }
 
-        _content.AddChild(Header(_result?.Heading ?? (_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.CaptionFor(OverMatch)), _model?.Map is not null, _collapsed, () =>
+        _content.AddChild(Header(LobbyHeading.Of(_result, _model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.CaptionFor(OverMatch)), _model?.Map is not null, _collapsed, () =>
         {
             _collapsed = !_collapsed;
             _panel.StartSlide();

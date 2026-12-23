@@ -20,4 +20,7 @@ public enum ReportRunKind
 
     /// <summary>A hex code.</summary>
     Hex,
+
+    /// <summary>A side's name, drawn after the side's numbered flag when it has a seat.</summary>
+    Side,
 }

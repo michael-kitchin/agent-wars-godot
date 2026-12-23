@@ -87,6 +87,7 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 
 ## Known Deviations
 
+- **The heading of a watched finished match has the winner's numbered flag.** The reference's heading is plain text. The port puts a numbered flag beside every seat name.
 ### The User's Decisions
 
 - **A finished match names the last turn played.** The reference names the turn after it, "Turn 21" for a match with a 20-turn limit. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
@@ -120,7 +121,6 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 
 ### Not Built Yet
 
-- **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
 - **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
 - **The preview does not follow the starting month,** because it draws no weather yet.
 

@@ -56,7 +56,7 @@ public static class TurnLossSections
             }
 
             string title = id == own ? "Your Losses" : id == Owner.Neutral ? "Neutral Losses" : sideName(id) + " Losses";
-            sections.Add(new ReportSection(title, id, lines));
+            sections.Add(new ReportSection(title, id, lines) { FlagSeat = id == own ? null : id.Seat });
         }
 
         return sections.ToImmutable();

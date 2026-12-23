@@ -43,12 +43,12 @@ public sealed record SideUnitCounts(ImmutableArray<SideUnitCountRow> Rows)
 
     /// <summary>The tip: a line for each row, then a bold Total.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference draws a mini token before each line. Here the lines have no token.</para>
+    /// <para>Purpose: The reference draws a mini token before each line. Here each line has the type's picture instead of a coin in the side's colors.</para>
     /// <para>When to use: In the chip's tip.</para>
     /// <para>Expected outcome: Lines such as "10 Infantry", then "Total: 12" with the word Total in bold.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public TipText Tip => TipText.Of([.. Rows.Select(row => ImmutableArray.Create(new TipRun($"{row.Count} {row.Label}"))), [new TipRun("Total:", TipRunStyle.Bold), new TipRun($" {Total}")]]);
+    public TipText Tip => TipText.Of([.. Rows.Select(row => ImmutableArray.Create(new TipRun($"{row.Count} {row.Label}", Icon: TipIcons.ForType(row.Type)))), [new TipRun("Total:", TipRunStyle.Bold), new TipRun($" {Total}")]]);
 
     /// <summary>The tip text: a line for each row, then the total.</summary>
     /// <remarks>
