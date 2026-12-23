@@ -16,7 +16,7 @@ Every mode of the full table is built: Lobby, Join, Strategic planning, Waiting,
 
 The new-game screen, laid out as the reference's setup panel: the map, two to the map's maximum of sides, each side's home with a randomize button, an Observe only choice and Start. See [new-game-dialog.md](new-game-dialog.md). A map's packs must be installed to be listed.
 
-Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence, Open log folder and Back. A start that failed because its match file could not be written says so, and every other failure says that the map's data may be missing or damaged. Each says that the log has the details.
+Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a progress bar that moves through the steps and flows when a step takes more than 5 seconds, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence, Open log folder and Back. A start that failed because its match file could not be written says so, and every other failure says that the map's data may be missing or damaged. Each says that the log has the details.
 
 The `load=` launch option, Load game… and the title screen's Continue use the same loading screen and lead into the turn or the battle that the file holds ([save-and-load.md](save-and-load.md)). A refused file shows its own sentence there ([../save-files.md](../save-files.md), When a File Is Refused).
 

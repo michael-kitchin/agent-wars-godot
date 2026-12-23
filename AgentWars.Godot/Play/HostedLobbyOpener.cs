@@ -94,7 +94,7 @@ internal sealed partial class HostedLobbyOpener : Node
     {
         LoadingShown();
         Loading.Visible = true;
-        Loading.Begin("the saved game");
+        Loading.Begin("the saved game", AgentWars.Presentation.Progress.LoadKind.SavedGame);
         Loading.SetStep(string.Empty);
     }
 

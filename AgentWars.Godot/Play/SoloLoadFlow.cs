@@ -146,7 +146,7 @@ internal sealed class SoloLoadFlow
         };
         _parts.Lobby.Visible = false;
         _parts.Loading.Visible = true;
-        _parts.Loading.Begin("the saved game");
+        _parts.Loading.Begin("the saved game", AgentWars.Presentation.Progress.LoadKind.SavedGame);
         EngineGate gate = _parts.Gate;
         _parts.Start.Begin("Reading the saved game", (token, step) => SavedMatchStarter.RunAsync(plan, gate, step, token));
     }

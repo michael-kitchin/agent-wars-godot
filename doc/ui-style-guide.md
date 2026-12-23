@@ -164,6 +164,7 @@ A color that tells something about a seat or a selection is never lit by the sun
 - **Dialogs** are centered over a 50% black backdrop, at least 300 px wide, with 32 px of margin above and below, 24 px at the sides and 16 px between blocks. The title is 18 px semibold, the text 14 px and centered, and the buttons have 8 px by 16 px of padding. Settings is at least 440 px wide, grows to the width of its visible page, and sits over a 55% backdrop, and a click on the backdrop closes it.
 - **Panels** can fold. A folded panel leaves a handle so that it can come back, and a fold never loses what was typed or chosen in it.
 - **Tips** appear one second after the pointer rests on a control. They arrive with the control tooltips of a later milestone.
+- **Bars and spinners** show machine work. A bar is 12 px high on a dark track with an accent-colored fill (`ChromeColors.Accent` on `Divider`, with a `Border` outline), and shows when the work can take 10 seconds or more. It turns into a flowing stripe, 30 percent of its width, when progress cannot be measured or has not moved for 5 seconds. A spinner is a ring with a bright quarter that turns, 16 px in a button or a row and 32 px in a panel, and shows when work with no bar takes more than 2 seconds. Under reduced motion the stripe and the ring do not flow or turn: the bar or ring pulses its opacity slowly in place. The rule is `ProgressLook`, the drawing is `WorkBar` and `WorkSpinner`, and [ux/notifications-and-feedback.md](ux/notifications-and-feedback.md) says which work gets which.
 
 ---
 

@@ -54,6 +54,12 @@ The knocked-out dialog ([modes-and-transitions.md](modes-and-transitions.md)) ha
 
 The first time something unexpected goes wrong in a run, a small panel shows at the top center, below the top bar. It says "Something went wrong. The log has the details." and has two buttons, "Open log folder" and "Close". What counts is an error that the engine or a script raised and that nothing handled, which includes an exception that a callback threw. A background task that failed with nothing looking at it is logged but does not count, because it can surface long after its cause. A failure that the code caught and handled has its own screen where one is needed, and does not count. The notice shows once per run, however many errors follow, and does not block the map or take focus, so keys still reach it. It is left out when a picture or a measurement is made, so those stay comparable. The error is logged either way.
 
+### Machine Work
+
+Machine work that can reasonably take 10 seconds or more shows a progress bar where the work happens. The bar turns into a flowing stripe when progress cannot be measured, or when it has not moved for 5 seconds. Machine work that takes more than 2 seconds and has no bar shows a spinner where the work happens. Quicker work shows nothing. Under reduced motion the stripe and the spinner pulse slowly in place. Waits on AI commanders and on people are not machine work and keep what they show, such as the ready counts. `ProgressLook` holds the rule, and `WorkBar` and `WorkSpinner` draw it.
+
+The loading screen's indicator is a bar with no delay, because the screen is given over to the wait. It moves through the steps of the load with weights taken from the times that the client's log records (`LoadSteps`), and flows when a step takes longer than 5 seconds, because the steps report no amounts inside themselves. A step that the weights do not know leaves the bar flowing.
+
 ## Inputs and Responses
 
 ### Mouse

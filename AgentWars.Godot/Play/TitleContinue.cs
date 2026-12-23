@@ -85,7 +85,7 @@ internal sealed partial class TitleContinue : Node
             FromTitle = true;
             _title.Visible = false;
             _loading.Visible = true;
-            _loading.Begin("the saved game");
+            _loading.Begin("the saved game", AgentWars.Presentation.Progress.LoadKind.SavedGame);
             _loading.Fail(sentence);
         };
     }
