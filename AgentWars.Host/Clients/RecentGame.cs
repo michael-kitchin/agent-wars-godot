@@ -9,15 +9,71 @@ namespace AgentWars.Host.Clients;
 /// <para>Expected outcome: A value with the address as the player typed it, the name used there, when it was last used and, for a player who held a seat, the run's ID, the player's ID and the token.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Host">The host name or address as typed. Never logged.</param>
-/// <param name="Port">The port.</param>
-/// <param name="Name">The name the player used there.</param>
-/// <param name="LastUsed">When the game was last joined.</param>
-/// <param name="RunId">The ID of the host's run that issued the token, or null with no token.</param>
-/// <param name="PlayerId">The player's ID in that run, or null with no token.</param>
-/// <param name="Token">The token that proves the player, or null.</param>
-public sealed record RecentGame(string Host, int Port, string Name, DateTimeOffset LastUsed, byte[]? RunId, string? PlayerId, byte[]? Token)
+public sealed record RecentGame
 {
+    /// <summary>The host name or address as typed. Never logged.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the host name or address as typed. Never logged.</para>
+    /// <para>When to use: Set it when a <see cref="RecentGame"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Host { get; init; }
+
+    /// <summary>The port.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the port.</para>
+    /// <para>When to use: Set it when a <see cref="RecentGame"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Port { get; init; }
+
+    /// <summary>The name the player used there.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the name the player used there.</para>
+    /// <para>When to use: Set it when a <see cref="RecentGame"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Name { get; init; }
+
+    /// <summary>When the game was last joined.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies when the game was last joined.</para>
+    /// <para>When to use: Set it when a <see cref="RecentGame"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required DateTimeOffset LastUsed { get; init; }
+
+    /// <summary>The ID of the host's run that issued the token, or null with no token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the ID of the host's run that issued the token, or null with no token.</para>
+    /// <para>When to use: Set it when a <see cref="RecentGame"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required byte[]? RunId { get; init; }
+
+    /// <summary>The player's ID in that run, or null with no token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the player's ID in that run, or null with no token.</para>
+    /// <para>When to use: Set it when a <see cref="RecentGame"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? PlayerId { get; init; }
+
+    /// <summary>The token that proves the player, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the token that proves the player, or null.</para>
+    /// <para>When to use: Set it when a <see cref="RecentGame"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required byte[]? Token { get; init; }
+
     /// <summary>Whether this entry can rejoin without a password.</summary>
     /// <remarks>
     /// <para>Purpose: The title screen shows Rejoin instead of Join.</para>

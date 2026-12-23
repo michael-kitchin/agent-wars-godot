@@ -33,15 +33,71 @@ public sealed record NewLobbySeat(bool IsHuman, string? Home = null, string Comm
 /// <para>Expected outcome: A lobby whose host player sits at a human seat of its own client.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Map">The map's summary.</param>
-/// <param name="Seats">The seats, in order.</param>
-/// <param name="Settings">The match settings that the lobby shows and that the start builds on.</param>
-/// <param name="Seed">The seed of the match.</param>
-/// <param name="LoadMap">Loads a map by ID, for the start.</param>
-/// <param name="FindMap">Finds the summary of an installed map by ID, for a map change, or null when it is not installed.</param>
-/// <param name="MatchesFolder">The folder of the match file, or null for the default one.</param>
-public sealed record NewLobbyRequest(MapSummary Map, ImmutableArray<NewLobbySeat> Seats, MatchSettings Settings, uint Seed, Func<string, GameMap> LoadMap, Func<string, MapSummary?> FindMap, string? MatchesFolder)
+public sealed record NewLobbyRequest
 {
+    /// <summary>The map's summary.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the map's summary.</para>
+    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MapSummary Map { get; init; }
+
+    /// <summary>The seats, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seats, in order.</para>
+    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<NewLobbySeat> Seats { get; init; }
+
+    /// <summary>The match settings that the lobby shows and that the start builds on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the match settings that the lobby shows and that the start builds on.</para>
+    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MatchSettings Settings { get; init; }
+
+    /// <summary>The seed of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seed of the match.</para>
+    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required uint Seed { get; init; }
+
+    /// <summary>Loads a map by ID, for the start.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies loads a map by ID, for the start.</para>
+    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<string, GameMap> LoadMap { get; init; }
+
+    /// <summary>Finds the summary of an installed map by ID, for a map change, or null when it is not installed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies finds the summary of an installed map by ID, for a map change, or null when it is not installed.</para>
+    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<string, MapSummary?> FindMap { get; init; }
+
+    /// <summary>The folder of the match file, or null for the default one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the folder of the match file, or null for the default one.</para>
+    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? MatchesFolder { get; init; }
+
     /// <summary>The model shelf that model-led commanders call through, or null.</summary>
     public ModelShelf? Models { get; init; }
 
@@ -89,10 +145,10 @@ public static class HostedLobbies
         ImmutableArray<LobbySeatSpec> seats =
         [
             .. request.Seats.Select(seat => seat.Closed
-                ? new LobbySeatSpec(LobbySeatKind.Closed)
+                ? new LobbySeatSpec { Kind = LobbySeatKind.Closed }
                 : seat.IsHuman
-                    ? new LobbySeatSpec(LobbySeatKind.Human, Home: seat.Home)
-                    : new LobbySeatSpec(LobbySeatKind.Ai, null, null, seat.CommanderName, seat.Model, Home: seat.Home)),
+                    ? new LobbySeatSpec { Kind = LobbySeatKind.Human, Home = seat.Home }
+                    : new LobbySeatSpec { Kind = LobbySeatKind.Ai, FixedName = null, FixedHome = null, CommanderName = seat.CommanderName, Model = seat.Model, Home = seat.Home }),
         ];
         var content = new LobbyContent(request.Map, seats, LobbyContents.SettingsOf(request.Settings), false, false)
         {

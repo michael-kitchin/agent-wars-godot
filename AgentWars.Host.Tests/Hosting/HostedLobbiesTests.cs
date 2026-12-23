@@ -153,8 +153,15 @@ public sealed class HostedLobbiesTests(MapFixture maps) : IClassFixture<MapFixtu
     private NewLobbyRequest Request(HostedGameRig rig, bool withKeys)
     {
         var key = new ApiKey(KeyText);
-        return new NewLobbyRequest(rig.Summary, [new(true), new(true), new(false, CommanderName: "Ada", Model: withKeys ? "openai/gpt-4o" : null), new(false, Closed: true)], MatchOpening.DefaultSettings, 1, _ => maps.Map, id => string.Equals(id, rig.Summary.Id, StringComparison.Ordinal) ? rig.Summary : null, rig.Folder)
+        return new NewLobbyRequest
         {
+            Map = rig.Summary,
+            Seats = [new(true), new(true), new(false, CommanderName: "Ada", Model: withKeys ? "openai/gpt-4o" : null), new(false, Closed: true)],
+            Settings = MatchOpening.DefaultSettings,
+            Seed = 1,
+            LoadMap = _ => maps.Map,
+            FindMap = id => string.Equals(id, rig.Summary.Id, StringComparison.Ordinal) ? rig.Summary : null,
+            MatchesFolder = rig.Folder,
             TurnLimit = 2,
             CommanderFor = withKeys ? _ => new CommanderSetup(key, "openai/gpt-4o", null, ProviderSort.Throughput) : null,
             StandInFor = withKeys ? () => new StandInSetup(key, "openai/gpt-4o", null, ProviderSort.Throughput, DoctrineChoice.Balanced) : null,

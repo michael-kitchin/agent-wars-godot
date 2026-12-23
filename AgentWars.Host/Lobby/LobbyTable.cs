@@ -105,7 +105,7 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
         for (int index = 0; index < _rows.Count; index++)
         {
             Row row = _rows[index];
-            views.Add(new SeatView(index + 1, row.Kind, row.FixedHome ?? row.Home, HolderOf(index + 1, row, players), row.KnockedOut, row.HandedToAi, row.FixedName, row.FixedHome is not null, row.CommanderName, row.Model));
+            views.Add(new SeatView { Number = index + 1, Kind = row.Kind, HomeId = row.FixedHome ?? row.Home, Holder = HolderOf(index + 1, row, players), KnockedOut = row.KnockedOut, HandedToAi = row.HandedToAi, FixedName = row.FixedName, HomeFixed = row.FixedHome is not null, CommanderName = row.CommanderName, Model = row.Model });
         }
 
         return views.MoveToImmutable();

@@ -13,24 +13,80 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: An immutable record.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Ground">The drawn ground at the chosen relief.</param>
-/// <param name="Images">The images for the shader.</param>
-/// <param name="Looks">Gives the look of every cell for a selection.</param>
-/// <param name="Proof">The sample coins and route of the map proof, or null for a match.</param>
-/// <param name="Hints">The cells whose terrain has hints, with that terrain, and the cells whose middle keeps free of them.</param>
-/// <param name="Describe">Describes a cell for the label.</param>
-/// <param name="StrategicResolution">The map's strategic resolution, which picks the exaggeration.</param>
-/// <param name="Battle">Whether the scene is a battle.</param>
-internal sealed record SceneContent(
-    DrawnGround Ground,
-    TerrainImages Images,
-    Func<HexCell?, ImmutableArray<CellLook>> Looks,
-    ProofContent? Proof,
-    HintGround Hints,
-    Func<HexCell, string> Describe,
-    int StrategicResolution,
-    bool Battle)
+internal sealed record SceneContent
 {
+    /// <summary>The drawn ground at the chosen relief.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the drawn ground at the chosen relief.</para>
+    /// <para>When to use: Set it when a <see cref="SceneContent"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required DrawnGround Ground { get; init; }
+
+    /// <summary>The images for the shader.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the images for the shader.</para>
+    /// <para>When to use: Set it when a <see cref="SceneContent"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required TerrainImages Images { get; init; }
+
+    /// <summary>Gives the look of every cell for a selection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies gives the look of every cell for a selection.</para>
+    /// <para>When to use: Set it when a <see cref="SceneContent"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<HexCell?, ImmutableArray<CellLook>> Looks { get; init; }
+
+    /// <summary>The sample coins and route of the map proof, or null for a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the sample coins and route of the map proof, or null for a match.</para>
+    /// <para>When to use: Set it when a <see cref="SceneContent"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ProofContent? Proof { get; init; }
+
+    /// <summary>The cells whose terrain has hints, with that terrain, and the cells whose middle keeps free of them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the cells whose terrain has hints, with that terrain, and the cells whose middle keeps free of them.</para>
+    /// <para>When to use: Set it when a <see cref="SceneContent"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HintGround Hints { get; init; }
+
+    /// <summary>Describes a cell for the label.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies describes a cell for the label.</para>
+    /// <para>When to use: Set it when a <see cref="SceneContent"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<HexCell, string> Describe { get; init; }
+
+    /// <summary>The map's strategic resolution, which picks the exaggeration.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the map's strategic resolution, which picks the exaggeration.</para>
+    /// <para>When to use: Set it when a <see cref="SceneContent"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int StrategicResolution { get; init; }
+
+    /// <summary>Whether the scene is a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the scene is a battle.</para>
+    /// <para>When to use: Set it when a <see cref="SceneContent"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Battle { get; init; }
+
     /// <summary>What the lines and names of a strategic map are read from, or null for a battle.</summary>
     /// <remarks>
     /// <para>Purpose: Lets <see cref="MapDetails"/> start reading on a worker without the caller knowing the pack folder.</para>

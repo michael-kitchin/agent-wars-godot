@@ -27,14 +27,95 @@ internal sealed record LobbyStart(string MapId, ImmutableArray<LobbyStartSeat> S
 /// <para>Expected outcome: The match opens with the seat as described.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Original">The seat number in the lobby.</param>
-/// <param name="Number">The seat number in the match. It differs from the original when an earlier seat was left out of a new match.</param>
-/// <param name="Kind">Human or AI. A closed seat is never here.</param>
-/// <param name="HomeId">The home picked, or null for the match to choose.</param>
-/// <param name="Name">The name of the player or the fixed name, or null.</param>
-/// <param name="CommanderName">The name an AI seat is shown with.</param>
-/// <param name="Model">The model of an AI seat, or null.</param>
-/// <param name="PlayerId">The ID of the registered player who holds the seat, or null.</param>
-/// <param name="Empty">Whether a human seat of a saved match has nobody. It follows its standing orders and counts as claimed.</param>
-/// <param name="HandedToAi">Whether the host player gave a human seat of a saved match to the AI.</param>
-internal sealed record LobbyStartSeat(int Original, int Number, LobbySeatKind Kind, string? HomeId, string? Name, string CommanderName, string? Model, string? PlayerId, bool Empty, bool HandedToAi);
+internal sealed record LobbyStartSeat
+{
+    /// <summary>The seat number in the lobby.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seat number in the lobby.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Original { get; init; }
+
+    /// <summary>The seat number in the match. It differs from the original when an earlier seat was left out of a new match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seat number in the match. It differs from the original when an earlier seat was left out of a new match.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Number { get; init; }
+
+    /// <summary>Human or AI. A closed seat is never here.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies human or AI. A closed seat is never here.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required LobbySeatKind Kind { get; init; }
+
+    /// <summary>The home picked, or null for the match to choose.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the home picked, or null for the match to choose.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? HomeId { get; init; }
+
+    /// <summary>The name of the player or the fixed name, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the name of the player or the fixed name, or null.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? Name { get; init; }
+
+    /// <summary>The name an AI seat is shown with.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the name an AI seat is shown with.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string CommanderName { get; init; }
+
+    /// <summary>The model of an AI seat, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the model of an AI seat, or null.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? Model { get; init; }
+
+    /// <summary>The ID of the registered player who holds the seat, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the ID of the registered player who holds the seat, or null.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? PlayerId { get; init; }
+
+    /// <summary>Whether a human seat of a saved match has nobody. It follows its standing orders and counts as claimed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a human seat of a saved match has nobody. It follows its standing orders and counts as claimed.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Empty { get; init; }
+
+    /// <summary>Whether the host player gave a human seat of a saved match to the AI.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the host player gave a human seat of a saved match to the AI.</para>
+    /// <para>When to use: Set it when a <see cref="LobbyStartSeat"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HandedToAi { get; init; }
+}

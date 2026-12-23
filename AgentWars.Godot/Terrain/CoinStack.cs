@@ -7,24 +7,6 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>How one coin stack looks.</summary>
-/// <remarks>
-/// <para>Purpose: Groups the facts that a stack copies from a pile.</para>
-/// <para>When to use: By <see cref="CoinStack.Set"/>.</para>
-/// <para>Expected outcome: An immutable value.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="Body">The color of the coin's face.</param>
-/// <param name="Rim">The color of the rim.</param>
-/// <param name="Symbol">The symbol's picture name.</param>
-/// <param name="Glyph">The color of the symbol.</param>
-/// <param name="Mirror">Whether the symbol faces the other way.</param>
-/// <param name="Alpha">How solid the coin is.</param>
-/// <param name="Coins">How many coins to show.</param>
-/// <param name="Count">The count for the _badge.</param>
-/// <param name="Hired">Whether the credits sign shows.</param>
-internal readonly record struct CoinLook(RgbColor Body, RgbColor Rim, string Symbol, RgbColor Glyph, bool Mirror, float Alpha, int Coins, int Count, bool Hired);
-
 /// <summary>One reusable node: up to two coins, a symbol, a badge, a credits sign and the selection ring.</summary>
 /// <remarks>
 /// <para>Purpose: Created once and set again for every view.</para>
@@ -552,7 +534,15 @@ internal sealed class CoinStack
         }
 
         _look = look;
-        (RgbColor body, RgbColor rim, string symbol, RgbColor glyph, bool mirror, float alpha, int coins, int count, bool hired) = look;
+        RgbColor body = look.Body;
+        RgbColor rim = look.Rim;
+        string symbol = look.Symbol;
+        RgbColor glyph = look.Glyph;
+        bool mirror = look.Mirror;
+        float alpha = look.Alpha;
+        int coins = look.Coins;
+        int count = look.Count;
+        bool hired = look.Hired;
         for (int index = 0; index < MaxCoins; index++)
         {
             (MeshInstance3D coinBody, MeshInstance3D coinRim) = _coins[index];

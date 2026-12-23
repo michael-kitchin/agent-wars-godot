@@ -39,7 +39,7 @@ internal static class BattleLoader
         {
             var board = new BattleBoard(map, hex);
             ImmutableArray<(HexCell Cell, TerrainKind Terrain)> hinted = [.. surface.Cells.Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && !HintKinds.For(tactical.Terrain).IsEmpty).Select(cell => (cell, map.TacticalCells[cell].Terrain))];
-            return new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, BattleBoard.SideColors, []), new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)]), cell => CellDescription.Describe(map, surface, cell), map.Profile.Resolutions.Strategic, true);
+            return new SceneContent { Ground = ground, Images = images, Looks = selected => board.Looks(surface.Cells, selected), Proof = new ProofContent(board.Coins, BattleBoard.SideColors, []), Hints = new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)]), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = map.Profile.Resolutions.Strategic, Battle = true };
         }, cancellation);
 
     /// <summary>Loads a battle that a match plays.</summary>
@@ -63,8 +63,16 @@ internal static class BattleLoader
             SurfaceFrame frame = surface.Frame;
             double radius = Math.Sqrt((frame.WorldWidth * frame.WorldWidth) + (frame.WorldDepth * frame.WorldDepth)) / 2.0 / frame.UnitsPerMeter / 1000.0 * CornerMargin;
             var detail = new BattleDetail(HexGrid.Center(view.Hex), radius, surface.Cells.ToHashSet());
-            return new SceneContent(ground, images, _ => looks, null, new HintGround(hinted, []), _ => string.Empty, request.Map.Profile.Resolutions.Strategic, true)
+            return new SceneContent
             {
+                Ground = ground,
+                Images = images,
+                Looks = _ => looks,
+                Proof = null,
+                Hints = new HintGround(hinted, []),
+                Describe = _ => string.Empty,
+                StrategicResolution = request.Map.Profile.Resolutions.Strategic,
+                Battle = true,
                 Details = new MapDetailSource(request.PackFolder, request.Map) { SharedLines = request.Lines, Battle = detail },
             };
         }, cancellation);

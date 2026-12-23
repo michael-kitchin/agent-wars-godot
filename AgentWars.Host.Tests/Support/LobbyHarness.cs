@@ -89,7 +89,7 @@ internal sealed class LobbyHarness : IAsyncDisposable
     /// </remarks>
     /// <param name="code">The letters.</param>
     public static ImmutableArray<LobbySeatSpec> Specs(string code) =>
-        [.. code.Select(letter => new LobbySeatSpec(letter == 'H' ? LobbySeatKind.Human : letter == 'A' ? LobbySeatKind.Ai : LobbySeatKind.Closed, CommanderName: letter == 'A' ? "Commander" : string.Empty))];
+        [.. code.Select(letter => new LobbySeatSpec { Kind = letter == 'H' ? LobbySeatKind.Human : letter == 'A' ? LobbySeatKind.Ai : LobbySeatKind.Closed, CommanderName = letter == 'A' ? "Commander" : string.Empty })];
 
     /// <summary>Connects the host player's own client.</summary>
     /// <remarks>

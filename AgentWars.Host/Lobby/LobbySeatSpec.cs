@@ -9,11 +9,68 @@ namespace AgentWars.Host.Lobby;
 /// <para>Expected outcome: The lobby starts with the seat as described.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Kind">Who plays the seat.</param>
-/// <param name="FixedName">A name that the settings file fixed, or null.</param>
-/// <param name="FixedHome">A home region that the settings file fixed, or null.</param>
-/// <param name="CommanderName">The name an AI seat is shown with.</param>
-/// <param name="Model">The model that leads an AI seat, or null. Never a key.</param>
-/// <param name="KnockedOut">Whether the seat of a saved match was out when it was saved.</param>
-/// <param name="Home">A home picked at the start, or null. A saved match gives each seat its home.</param>
-internal sealed record LobbySeatSpec(LobbySeatKind Kind, string? FixedName = null, string? FixedHome = null, string CommanderName = "", string? Model = null, bool KnockedOut = false, string? Home = null);
+internal sealed record LobbySeatSpec
+{
+    /// <summary>Who plays the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies who plays the seat.</para>
+    /// <para>When to use: Set it when a <see cref="LobbySeatSpec"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required LobbySeatKind Kind { get; init; }
+
+    /// <summary>A name that the settings file fixed, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies a name that the settings file fixed, or null.</para>
+    /// <para>When to use: Set it when a <see cref="LobbySeatSpec"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? FixedName { get; init; }
+
+    /// <summary>A home region that the settings file fixed, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies a home region that the settings file fixed, or null.</para>
+    /// <para>When to use: Set it when a <see cref="LobbySeatSpec"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? FixedHome { get; init; }
+
+    /// <summary>The name an AI seat is shown with.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the name an AI seat is shown with.</para>
+    /// <para>When to use: Set it when a <see cref="LobbySeatSpec"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string CommanderName { get; init; } = "";
+
+    /// <summary>The model that leads an AI seat, or null. Never a key.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the model that leads an AI seat, or null. Never a key.</para>
+    /// <para>When to use: Set it when a <see cref="LobbySeatSpec"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Model { get; init; }
+
+    /// <summary>Whether the seat of a saved match was out when it was saved.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat of a saved match was out when it was saved.</para>
+    /// <para>When to use: Set it when a <see cref="LobbySeatSpec"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool KnockedOut { get; init; }
+
+    /// <summary>A home picked at the start, or null. A saved match gives each seat its home.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies a home picked at the start, or null. A saved match gives each seat its home.</para>
+    /// <para>When to use: Set it when a <see cref="LobbySeatSpec"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Home { get; init; }
+}
