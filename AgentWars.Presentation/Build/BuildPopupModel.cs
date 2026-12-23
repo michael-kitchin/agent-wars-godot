@@ -5,6 +5,7 @@ using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
@@ -182,6 +183,6 @@ public sealed class BuildPopupModel
         }
 
         QueuePauseReason[] order = [QueuePauseReason.Occupation, QueuePauseReason.AllCellsFortified, QueuePauseReason.UnitCap];
-        return $"Queue paused: {BuildPopupTexts.JoinList(order.Where(reasons.Contains).Select(QueuePauseText.Of))}.";
+        return $"Queue paused: {ProseList.WithSerialComma(order.Where(reasons.Contains).Select(QueuePauseText.Of))}.";
     }
 }

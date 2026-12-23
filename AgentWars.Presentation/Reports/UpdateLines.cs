@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Production;
+using AgentWars.Core.Text;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 
@@ -39,7 +40,7 @@ public static class UpdateLines
         if (built.Length > 0)
         {
             int total = DeployedOrder.Sum(type => report.Production.Built.GetValueOrDefault(type));
-            lines.Add($"{ReportText.Join(built)} {(total == 1 ? "unit" : "units")} deployed");
+            lines.Add($"{ProseList.WithSerialComma(built)} {(total == 1 ? "unit" : "units")} deployed");
         }
 
         AddCount(lines, report.Production.Fortifications, "1 city cell fortified.", " city cells fortified.");
@@ -50,7 +51,7 @@ public static class UpdateLines
         UnitType[] capped = [.. CapOrder.Where(report.Production.CapReached.Contains)];
         if (own && capped.Length > 0)
         {
-            lines.Add($"Maximum human {ReportText.Join(capped.Select(TypeWord))} units deployed.");
+            lines.Add($"Maximum human {ProseList.WithSerialComma(capped.Select(TypeWord))} units deployed.");
         }
 
         return [.. lines.Select(ReportLine.Of)];
@@ -90,7 +91,7 @@ public static class UpdateLines
             group.Codes.Add(codes.GetValueOrDefault(pause.Cell));
         }
 
-        return [.. groups.OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => ReportLine.Of($"{(group.Codes.Count == 1 ? "Queue" : "Queues")} paused at {ReportText.HexList(group.Codes)}: {ReportText.Join(group.Reasons.Select(QueuePauseText.Of))}."))];
+        return [.. groups.OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => ReportLine.Of($"{(group.Codes.Count == 1 ? "Queue" : "Queues")} paused at {ProseList.Hexes(group.Codes)}: {ProseList.WithSerialComma(group.Reasons.Select(QueuePauseText.Of))}."))];
     }
 
     /// <summary>Adds a sentence for a count.</summary>

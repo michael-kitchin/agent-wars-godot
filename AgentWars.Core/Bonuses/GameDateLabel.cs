@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Bonuses;
 
@@ -58,8 +59,6 @@ public static class GameDateLabel
     private static string Ordinal(int value)
     {
         int normalized = Math.Max(1, value);
-        int lastTwo = normalized % 100;
-        string suffix = lastTwo is >= 11 and <= 13 ? "th" : (normalized % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
-        return normalized.ToString("N0", CultureInfo.InvariantCulture) + suffix;
+        return normalized.ToString("N0", CultureInfo.InvariantCulture) + OrdinalSuffix.Of(normalized);
     }
 }

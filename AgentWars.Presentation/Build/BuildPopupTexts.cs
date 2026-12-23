@@ -126,20 +126,6 @@ public static class BuildPopupTexts
     /// <param name="amount">The credits.</param>
     public static string Credits(int amount) => CreditsSign + amount.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Joins parts with a serial comma.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ports <c>joinWithSerialComma</c>.</para>
-    /// <para>When to use: For the pause note.</para>
-    /// <para>Expected outcome: A, A and B, or A, B, and C.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="parts">The parts.</param>
-    public static string JoinList(IEnumerable<string> parts)
-    {
-        string[] list = [.. parts];
-        return list.Length <= 1 ? string.Concat(list) : list.Length == 2 ? $"{list[0]} and {list[1]}" : $"{string.Join(", ", list[..^1])}, and {list[^1]}";
-    }
-
     /// <summary>Corrects the text of a count field.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>sanitizeBuildCountInputText</c>: digits only, two at most, from 1 to 99.</para>

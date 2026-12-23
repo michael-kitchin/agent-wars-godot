@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Diagnostics;
 
@@ -44,7 +45,7 @@ public static class FailureTexts
     /// <param name="still">The seats that would still have players, ascending.</param>
     /// <param name="suggestion">The seats of the suggested list, ascending.</param>
     public static string SeatsStillHuman(ImmutableArray<int> still, ImmutableArray<int> suggestion) =>
-        string.Create(CultureInfo.InvariantCulture, $"Seats {SeatList(still)} would still have players, and solo play keeps one. Choose the seats for the AI with ai-seats=, such as ai-seats={string.Join(',', suggestion)}.");
+        string.Create(CultureInfo.InvariantCulture, $"Seats {ProseList.WithAnd(still.Select(seat => seat.ToString(CultureInfo.InvariantCulture)))} would still have players, and solo play keeps one. Choose the seats for the AI with ai-seats=, such as ai-seats={string.Join(',', suggestion)}.");
 
     /// <summary>Words the sentence for more than one seat given back to a person.</summary>
     /// <remarks>
@@ -55,14 +56,7 @@ public static class FailureTexts
     /// </remarks>
     /// <param name="still">The seats that would still have players, ascending.</param>
     public static string TooManySeatsGivenBack(ImmutableArray<int> still) =>
-        string.Create(CultureInfo.InvariantCulture, $"Seats {SeatList(still)} would still have players, and solo play keeps one. Give back at most one seat with human-seats=.");
-
-    /// <summary>Writes seat numbers as "1 and 3" or "1, 3 and 4".</summary>
-    private static string SeatList(ImmutableArray<int> seats)
-    {
-        string[] texts = [.. seats.Select(seat => seat.ToString(CultureInfo.InvariantCulture))];
-        return texts.Length <= 1 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
-    }
+        string.Create(CultureInfo.InvariantCulture, $"Seats {ProseList.WithAnd(still.Select(seat => seat.ToString(CultureInfo.InvariantCulture)))} would still have players, and solo play keeps one. Give back at most one seat with human-seats=.");
 
     /// <summary>The sentence for a seat list that does not fit the file.</summary>
     public const string SeatsDoNotFit = "The seats named for this match do not fit it.";

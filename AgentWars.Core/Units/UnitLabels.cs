@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Units;
 
@@ -80,9 +81,7 @@ public static class UnitLabels
     /// <param name="value">The number, at least 1.</param>
     private static string Ordinal(int value)
     {
-        int teens = value % 100;
-        string suffix = teens is >= 11 and <= 13 ? "th" : (value % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
-        return string.Create(CultureInfo.InvariantCulture, $"{value:N0}{suffix}");
+        return string.Create(CultureInfo.InvariantCulture, $"{value:N0}{OrdinalSuffix.Of(value)}");
     }
 
     /// <summary>Writes a number as a Roman numeral.</summary>

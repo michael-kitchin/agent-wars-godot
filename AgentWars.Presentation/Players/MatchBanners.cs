@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Battles;
 
 namespace AgentWars.Presentation.Players;
@@ -54,7 +55,7 @@ public static class MatchBanners
         {
             banners.Add(new Banner(
                 BannerKind.WaitingForLoadedSeats,
-                $"Waiting for {BattleBannerText.List(wait.Names)} to take their seats.",
+                $"Waiting for {ProseList.WithAnd(wait.Names)} to take their seats.",
                 wait.YouControl ? LoadedSeatsControlText : LoadedSeatsGuestText,
                 wait.YouControl ? BannerAction.ShowPlayers : BannerAction.None,
                 wait.YouControl ? PlayersLabel : null,
@@ -109,7 +110,7 @@ public static class MatchBanners
             return;
         }
 
-        string names = BattleBannerText.List(pause.WaitedNames);
+        string names = ProseList.WithAnd(pause.WaitedNames);
         if (pause.QuestionOpen && !pause.CanAnswer)
         {
             banners.Add(new Banner(BannerKind.HostDeciding, $"{names} dropped out.", pause.InBattle ? "The battle is paused. The host is deciding." : "The host is deciding.", BannerAction.None, null, BannerTone.Warning, false));
@@ -136,7 +137,7 @@ public static class MatchBanners
         string[] dropped = [.. input.DroppedNames.Where(name => !waited.Contains(name, StringComparer.Ordinal))];
         if (dropped.Length > 0)
         {
-            banners.Add(new Banner(BannerKind.PlayerDropped, $"{BattleBannerText.List(dropped)} lost connection.", dropped.Length == 1 ? "Their side plays its standing orders until they rejoin." : "Their sides play their standing orders until they rejoin.", BannerAction.None, null, BannerTone.Alert, true));
+            banners.Add(new Banner(BannerKind.PlayerDropped, $"{ProseList.WithAnd(dropped)} lost connection.", dropped.Length == 1 ? "Their side plays its standing orders until they rejoin." : "Their sides play their standing orders until they rejoin.", BannerAction.None, null, BannerTone.Alert, true));
         }
     }
 

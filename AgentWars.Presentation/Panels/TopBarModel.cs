@@ -3,6 +3,7 @@ using System.Globalization;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
@@ -191,19 +192,9 @@ public sealed class TopBarModel
         GameDate date = GameCalendar.DateFor(map.Profile.Id, LastTurnPlayed.Of(view), view.Settings.Bonuses.StartMonth);
         string month = Months[Math.Clamp(date.MonthIndex, 0, 11)];
         return date.Day is { } day
-            ? string.Create(CultureInfo.InvariantCulture, $"{month} {day}{Suffix(day)}, Year {date.Year}")
+            ? string.Create(CultureInfo.InvariantCulture, $"{month} {day}{OrdinalSuffix.Of(day)}, Year {date.Year}")
             : string.Create(CultureInfo.InvariantCulture, $"{month}, Year {date.Year}");
     }
-
-    /// <summary>Gives the ordinal suffix of a day.</summary>
-    /// <remarks>
-    /// <para>Purpose: 1st, 2nd, 3rd, 4th, and 11th to 13th.</para>
-    /// <para>When to use: By <see cref="DateText"/>.</para>
-    /// <para>Expected outcome: st, nd, rd or th.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="day">The day of the month.</param>
-    private static string Suffix(int day) => day % 100 is >= 11 and <= 13 ? "th" : (day % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
 
     /// <summary>Picks the status a seat's chip shows.</summary>
     /// <remarks>

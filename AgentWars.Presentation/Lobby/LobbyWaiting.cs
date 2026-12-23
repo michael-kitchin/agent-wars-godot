@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Lobby;
 
@@ -67,7 +68,7 @@ public static class LobbyWaiting
 
     private static string Group(WaitingKind kind, LobbyWaitInput[] members, bool dedicated)
     {
-        string names = Listed([.. members.Select(reason => string.IsNullOrWhiteSpace(reason.Name) ? "a player" : reason.Name)]);
+        string names = ProseList.WithAnd([.. members.Select(reason => string.IsNullOrWhiteSpace(reason.Name) ? "a player" : reason.Name)]);
         switch (kind)
         {
             case WaitingKind.NeedsHome:
@@ -75,7 +76,7 @@ public static class LobbyWaiting
             case WaitingKind.PlayerAway:
                 return $"Waiting for {names} to come back, or for their seats to be released";
             case WaitingKind.SeatEmpty:
-                string seats = Listed([.. members.Select(reason => reason.Seat.ToString(CultureInfo.InvariantCulture))]);
+                string seats = ProseList.WithAnd([.. members.Select(reason => reason.Seat.ToString(CultureInfo.InvariantCulture))]);
                 return dedicated
                     ? $"Seats {seats} have no player and will be left out"
                     : $"Seats {seats} have no player. Close them or give them to an AI commander";
@@ -83,10 +84,6 @@ public static class LobbyWaiting
                 return Sentence(members[0], dedicated);
         }
     }
-
-    /// <summary>Joins items as "a, b and c".</summary>
-    private static string Listed(string[] items) =>
-        items.Length == 1 ? items[0] : string.Join(", ", items[..^1]) + " and " + items[^1];
 
     /// <summary>The question that a start with empty seats asks.</summary>
     /// <remarks>

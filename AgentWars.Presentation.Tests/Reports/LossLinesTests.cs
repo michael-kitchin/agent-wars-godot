@@ -4,6 +4,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Reports;
@@ -245,9 +246,9 @@ public sealed class LossLinesTests
     [Fact]
     public void HexListsAreSortedAndNameTheUnknownLast()
     {
-        Assert.Equal("AA, BB, and an unidentified hex", ReportText.HexList(["BB", "AA", "BB", null]));
-        Assert.Equal("AA", ReportText.HexList(["AA"]));
-        Assert.Equal(string.Empty, ReportText.HexList([]));
-        Assert.Equal("A, B, and C", ReportText.Join(["A", "B", "C"]));
+        Assert.Equal("AA, BB, and an unidentified hex", ProseList.Hexes(["BB", "AA", "BB", null]));
+        Assert.Equal("AA", ProseList.Hexes(["AA"]));
+        Assert.Equal(string.Empty, ProseList.Hexes([]));
+        Assert.Equal("A, B, and C", ProseList.WithSerialComma(["A", "B", "C"]));
     }
 }
