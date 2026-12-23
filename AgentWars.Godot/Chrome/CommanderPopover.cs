@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Seats;
+using AgentWars.Godot.Chrome.Forms;
+using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Commanders;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
@@ -10,21 +12,24 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The popover of one AI row's commander: nickname, key, model, reasoning, provider and doctrine.</summary>
 /// <remarks>
-/// <para>Purpose: Lets the player give a side a model, as the reference's commander popover does, in its order: Nickname, API key, Model with its refresh button, Reasoning and Provider on one line, Doctrine with its description, and a copy button.</para>
+/// <para>Purpose: Lets the player give a side a model, as the reference's commander popover does, in its order, with the labels and fields in aligned columns: Nickname, API key, Model with its refresh button, Reasoning, Provider, Doctrine with its description under it, and a copy button.</para>
 /// <para>When to use: When the commander button of a row is pressed on the new-game screen.</para>
 /// <para>Expected outcome: Every change is raised as the whole <see cref="CommanderChoice"/>. The key field is secret, with its menu and drag turned off, and what is typed goes to <see cref="KeyEntered"/> when the field is left or Enter is pressed, after which the field holds only dots.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class CommanderPopover : PanelContainer
 {
-    /// <summary>The popover's fixed width in pixels, as in the reference.</summary>
+    /// <summary>The popover's least width in pixels, as in the reference. It grows when its rows need more room.</summary>
     private const float PopoverWidth = 380f;
 
     /// <summary>What the key field shows once a key is kept, in place of the key.</summary>
     private const string Dots = "••••••••";
 
-    /// <summary>The column that holds the header, fields, choices, doctrine and copy slot.</summary>
+    /// <summary>The column that holds the header, the form and the copy slot.</summary>
     private readonly VBoxContainer _body = new();
+
+    /// <summary>The labeled rows: nickname, key, model, reasoning, provider and doctrine, with their notes under them.</summary>
+    private readonly FormColumns _form = new();
 
     /// <summary>The muted note under the key field, such as where the key is kept.</summary>
     private readonly Label _keyNote = CommanderPopoverParts.Note(false);
@@ -32,7 +37,7 @@ internal sealed partial class CommanderPopover : PanelContainer
     /// <summary>The error-colored line under the model list about loading the models.</summary>
     private readonly Label _modelStatus = CommanderPopoverParts.Note(true);
 
-    /// <summary>The description of the chosen doctrine beside its list.</summary>
+    /// <summary>The description of the chosen doctrine under its list.</summary>
     private readonly Label _doctrineText = CommanderPopoverParts.Note(false);
 
     /// <summary>The nickname field, kept when it is left or Enter is pressed.</summary>
@@ -99,7 +104,7 @@ internal sealed partial class CommanderPopover : PanelContainer
     /// <remarks>
     /// <para>Purpose: Shows a row's commander.</para>
     /// <para>When to use: When a commander button is pressed.</para>
-    /// <para>Expected outcome: Visible at 380 px wide.</para>
+    /// <para>Expected outcome: Visible at its content's width, 380 px at least.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="anchor">The button that opened it.</param>
@@ -167,6 +172,7 @@ internal sealed partial class CommanderPopover : PanelContainer
         _doctrine.Set(view.Choice.Doctrine);
         _doctrineText.Text = CommanderTexts.DoctrineDescription(view.Choice.Doctrine);
         FillCopy(view.Copy);
+        _form.Refit();
         if (Visible)
         {
             Callable.From(Settle).CallDeferred();
@@ -189,6 +195,7 @@ internal sealed partial class CommanderPopover : PanelContainer
         _modelStatus.Visible = status.Length > 0;
         _refresh.Disabled = loading;
         _picker.SetModels(models);
+        _form.Refit();
     }
 
     public override void _Ready()
@@ -217,11 +224,14 @@ internal sealed partial class CommanderPopover : PanelContainer
         _body.AddThemeConstantOverride("separation", 8);
         AddChild(_body);
         _body.AddChild(Header());
-        _body.AddChild(Fields());
-        _body.AddChild(Choices());
-        _body.AddChild(DoctrineRow());
+        _body.AddChild(_form);
+        Rows();
         _copySlot = new Control();
         _body.AddChild(_copySlot);
+        _picker.EffortsFilled += _form.Refit;
+        FieldWidths.Fit(_nickname, "Commander Wolfe");
+        FieldWidths.Fit(_key, Dots);
+        FieldWidths.FitList(_picker.Model, "OpenAI: GPT-4o [$12.50/M]");
         Replace(_view, true);
     }
 
@@ -279,25 +289,21 @@ internal sealed partial class CommanderPopover : PanelContainer
         return bar;
     }
 
-    /// <summary>Builds the nickname, key and model fields.</summary>
+    /// <summary>Adds the labeled rows to the form.</summary>
     /// <remarks>
-    /// <para>Purpose: Wires each field to keep its value when it is left, and the refresh button to keep the key before it asks for a load.</para>
+    /// <para>Purpose: Wires each field to keep its value when it is left, and the refresh button to keep the key before it asks for a load. Every row is one pair, with the notes under their fields, so the labels and controls line up.</para>
     /// <para>When to use: Once, when the popover is made.</para>
-    /// <para>Expected outcome: A two-column grid of labels and fields.</para>
+    /// <para>Expected outcome: Nickname, API key, Model with its refresh button, Reasoning, Provider and Doctrine, each with a left-aligned label.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private GridContainer Fields()
+    private void Rows()
     {
-        var grid = new GridContainer { Columns = 2 };
-        grid.AddThemeConstantOverride("h_separation", 8);
-        grid.AddThemeConstantOverride("v_separation", 8);
         _nickname = CommanderPopoverParts.Field("Nickname");
         _nickname.MaxLength = CommanderTexts.NicknameMaxLength;
         _nickname.SetTip(CommanderTexts.NicknameTip);
         _nickname.TextSubmitted += _ => CommitNickname();
         _nickname.FocusExited += CommitNickname;
-        grid.AddChild(CommanderPopoverParts.FieldLabel(CommanderTexts.NicknameLabel));
-        grid.AddChild(_nickname);
+        _form.AddPair(new Label { Text = CommanderTexts.NicknameLabel }, _nickname, FieldKind.Text);
         _key = CommanderPopoverParts.Field("ApiKey");
         _key.Secret = true;
         _key.SecretCharacter = "•";
@@ -308,8 +314,8 @@ internal sealed partial class CommanderPopover : PanelContainer
         _key.TextSubmitted += _ => CommitKey();
         _key.FocusExited += CommitKey;
         _key.FocusEntered += () => _key.CallDeferred(LineEdit.MethodName.SelectAll);
-        grid.AddChild(CommanderPopoverParts.FieldLabel(CommanderTexts.ApiKeyLabel));
-        grid.AddChild(CommanderPopoverParts.WithNote(_key, _keyNote));
+        _form.AddPair(new Label { Text = CommanderTexts.ApiKeyLabel }, _key, FieldKind.Text);
+        _form.AddNote(_keyNote);
         // The list takes no focus, so a click on it does not leave the key field. A key that was just typed must count here, because the list of models needs it.
         _picker.Model.ButtonDown += CommitKey;
         _refresh = new Button { Text = "↻", Name = "RefreshModels", CustomMinimumSize = new Vector2(30f, 30f), FocusMode = FocusModeEnum.None };
@@ -319,55 +325,23 @@ internal sealed partial class CommanderPopover : PanelContainer
             CommitKey();
             RefreshRequested?.Invoke();
         };
-        var modelLine = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var modelLine = new HBoxContainer();
         modelLine.AddThemeConstantOverride("separation", 6);
         modelLine.AddChild(_picker.Model);
         modelLine.AddChild(_refresh);
-        grid.AddChild(CommanderPopoverParts.FieldLabel(CommanderTexts.ModelLabel));
-        grid.AddChild(CommanderPopoverParts.WithNote(modelLine, _modelStatus));
-        return grid;
-    }
-
-    /// <summary>Builds the reasoning and provider lists on one line.</summary>
-    /// <remarks>
-    /// <para>Purpose: Follows the reference's layout, with each pick raising the whole choice.</para>
-    /// <para>When to use: Once, when the popover is made.</para>
-    /// <para>Expected outcome: A line with the two labeled lists.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private HBoxContainer Choices()
-    {
-        var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 8);
-        line.AddChild(CommanderPopoverParts.Pair(CommanderTexts.ReasoningLabel, _picker.Effort));
+        _form.AddPair(new Label { Text = CommanderTexts.ModelLabel }, modelLine, FieldKind.Other).AlignTo = _picker.Model;
+        _form.AddNote(_modelStatus);
+        _form.AddPair(new Label { Text = CommanderTexts.ReasoningLabel }, _picker.Effort, FieldKind.List);
         _provider = new OptionPick<ProviderSort>(CommanderTexts.ProviderSorts, ProviderSort.Throughput, CommanderTexts.ProviderName, sort => Emit(_view.Choice with { Sort = sort }));
         _provider.Button.Name = "Provider";
         _provider.Button.CustomMinimumSize = new Vector2(0f, 30f);
-        line.AddChild(CommanderPopoverParts.Pair(CommanderTexts.ProviderLabel, _provider.Button));
-        return line;
-    }
-
-    /// <summary>Builds the doctrine list with its description.</summary>
-    /// <remarks>
-    /// <para>Purpose: Shows what the chosen doctrine means beside the list.</para>
-    /// <para>When to use: Once, when the popover is made.</para>
-    /// <para>Expected outcome: A line with the labeled list and the wrapped description.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private HBoxContainer DoctrineRow()
-    {
-        var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 8);
+        _form.AddPair(new Label { Text = CommanderTexts.ProviderLabel }, _provider.Button, FieldKind.List);
         _doctrine = new OptionPick<DoctrineChoice>(CommanderTexts.Doctrines, DoctrineChoice.Balanced, CommanderTexts.DoctrineName, choice => Emit(_view.Choice with { Doctrine = choice }));
         _doctrine.Button.Name = "Doctrine";
         _doctrine.Button.CustomMinimumSize = new Vector2(0f, 30f);
-        line.AddChild(CommanderPopoverParts.Pair(CommanderTexts.DoctrineLabel, _doctrine.Button));
+        _form.AddPair(new Label { Text = CommanderTexts.DoctrineLabel }, _doctrine.Button, FieldKind.List);
         _doctrineText.Visible = true;
-        _doctrineText.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _doctrineText.SizeFlagsStretchRatio = 1f;
-        _doctrineText.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        line.AddChild(_doctrineText);
-        return line;
+        _form.AddNote(_doctrineText);
     }
 
     /// <summary>Replaces the copy button with the one the view describes.</summary>
@@ -440,6 +414,7 @@ internal sealed partial class CommanderPopover : PanelContainer
         ShowKey();
         _keyNote.Text = reply.Note;
         _keyNote.Visible = reply.Note.Length > 0;
+        _form.Refit();
         if (reply.HasKey != _view.Choice.HasKey)
         {
             Emit(_view.Choice with { HasKey = reply.HasKey });
@@ -483,7 +458,7 @@ internal sealed partial class CommanderPopover : PanelContainer
     private void Place()
     {
         Vector2 room = GetViewportRect().Size;
-        float left = Mathf.Clamp(_anchorRect.Position.X + (_anchorRect.Size.X - PopoverWidth) / 2f, 12f, Mathf.Max(12f, room.X - PopoverWidth - 12f));
+        float left = Mathf.Clamp(_anchorRect.Position.X + (_anchorRect.Size.X - Size.X) / 2f, 12f, Mathf.Max(12f, room.X - Size.X - 12f));
         float below = _anchorRect.End.Y + 6f;
         float top = below + Size.Y <= room.Y - 12f ? below : Mathf.Max(12f, _anchorRect.Position.Y - 6f - Size.Y);
         GlobalPosition = new Vector2(left, top);

@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The options that choose what the map screen shows at start.</summary>
 /// <remarks>
-/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close|closest</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c> and <c>palette=&lt;name&gt;</c> and <c>effects-off=&lt;names&gt;</c>, a comma-separated list of the effects to leave out for measuring (see <see cref="LookEffect"/>). A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
+/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close|closest</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c> and <c>palette=&lt;name&gt;</c> and <c>panel=&lt;name&gt;</c> and <c>effects-off=&lt;names&gt;</c>, a comma-separated list of the effects to leave out for measuring (see <see cref="LookEffect"/>). A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
 /// <para>When to use: Once at start, with the arguments that follow <c>--</c>.</para>
 /// <para>Expected outcome: An immutable record. The defaults are the global map, Miller, Default relief and the wide view.</para>
 /// <para>Exceptions: None.</para>
@@ -282,6 +282,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public MapPalette Palette { get; init; } = MapPalettes.Default;
 
+    /// <summary>The dialog that <c>panel=</c> asked to open for a picture.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets <c>screenshot=</c> take a picture of one named dialog, so that the layout of each can be proved. It is only a picture tool and needs <c>screenshot=</c>.</para>
+    /// <para>When to use: By the client's screenshot, after the screen it opens from is shown.</para>
+    /// <para>Expected outcome: <see cref="LaunchPanel.None"/> after an unknown name or an option that does not go with it. See <see cref="LaunchPanels"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LaunchPanel Panel { get; init; }
+
     /// <summary>Whether <c>palette=</c> named the palette.</summary>
     /// <remarks>
     /// <para>Purpose: A palette that the launch gave wins over the Map palette setting for this run, as a given relief does.</para>
@@ -379,6 +388,12 @@ public sealed record MapLaunchOptions
         {
             problems.Add("Bad option 'busy'. It needs measure=<file>. It is ignored.");
             options = options with { Busy = null };
+        }
+
+        (options, string? panelProblem) = LaunchPanels.Check(options, given);
+        if (panelProblem is not null)
+        {
+            problems.Add(panelProblem);
         }
 
         return options with { Problems = problems.ToImmutable() };
@@ -526,6 +541,11 @@ public sealed record MapLaunchOptions
                 return options with { Palette = palette, PaletteGiven = true };
             case "palette":
                 problems.Add($"Bad option 'palette={value}'. It is not a palette. It is ignored.");
+                return options;
+            case "panel" when LaunchPanels.TryFind(value, out LaunchPanel panel):
+                return options with { Panel = panel };
+            case "panel":
+                problems.Add($"Bad option 'panel={value}'. It is not a panel. It is ignored.");
                 return options;
             case "models" when Uri.TryCreate(value, UriKind.Absolute, out Uri? service) && service.Scheme == Uri.UriSchemeHttp && service.IsLoopback && service.UserInfo.Length == 0:
                 return options with { Models = service };

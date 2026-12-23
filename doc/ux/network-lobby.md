@@ -21,7 +21,7 @@ Every text and every flag that enables a control comes from `HostLobbyModel` in 
 
 The bar holds the title "Multiplayer lobby" with a NEW tag at the left, and Leave lobby at the right. Under it are three columns:
 
-- **Left:** the map, the forces and the match options.
+- **Left:** the map, the forces and the match options. From the map row down, the rows of the Forces and Game options parts are one form: the labels start at one x and the controls at another, each control kind has one width in the column (the widest item of its kind, shrunk only as far as the column's width needs), read-only values are left-aligned in the control column, and a NEW tag stands between its label and the control, so rows with and without a tag line up. A label that is too long wraps, and a value that is too long for its column ends in an ellipsis. The form keeps the width that the lobby gives the column.
 - **Middle:** the seat table, with the start row at its foot.
 - **Right:** the invitation and the chat.
 
@@ -142,6 +142,7 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 - **A Load saved match button,** which the board does not have.
 - **What the AI seats cost shows for everyone,** and the note says so. Board 2's note says that only the host sees it.
 - **"Remove player," not "Kick,"** and no control that keeps a seat, because every dropped player's seat is kept by itself.
+- **The left column's values are left-aligned in the control column.** The mockup puts a read-only value at the right edge of its row. Here values and controls start at one x, so that consecutive rows line up (the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md)).
 
 ### Missing or Different
 
@@ -156,6 +157,7 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 ### Layout
 
 - **No map thumbnail in the left column.** The map shows full screen behind the columns, because the preview is a 3D scene that cannot sit inside a panel without a second viewport. At 1,280 by 720 the three columns use the whole width and the map shows only at their edges, and in wider windows it shows to the right.
+- **The columns run past the right edge of a narrow window.** This is a fault, older than the aligned setup column, and it is not fixed yet. The left column takes 27 percent of the window within 440 to 520 px, the right column 20 percent within 240 to 420 px, and the seat table the rest within 500 to 1,200 px, with 12 px around and between them (`NetworkLobbyColumns`). At their floors the three columns need 1,228 px, and they fit only in a window at least 1,235 px wide. In Godot's default window of 1,152 by 648, which pictures taken with `screenshot=` use, the last 76 px of the right column fall outside the window, and a player who narrows the window toward its 800 px minimum loses more of it.
 - **The seat table folds at 1,280 by 720.** The commander control sits under the player's name there, and the window's width is used in full at 1,920 by 1,080. The mockup is drawn at one width.
 - **The load dialog names a seat by its nickname, not its side,** and does not say who saved the match. A match file's header holds no home region and no name of the person who saved it. The colored number badge is the board's.
 - **A new lobby starts with three seats on the first installed map,** the rest closed up to the most any installed map takes.
@@ -164,7 +166,7 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 
 ## Open Questions
 
-None.
+- **How the lobby fits a narrow window.** The three columns need 1,228 px at their floors and run off the right edge of any window under 1,235 px wide, Godot's default 1,152 px window included (Known Deviations, Layout). The setup column could narrow further, the seat table could fold into fewer columns, or the window could keep a larger minimum while the lobby shows.
 
 ## Code Entry Points
 

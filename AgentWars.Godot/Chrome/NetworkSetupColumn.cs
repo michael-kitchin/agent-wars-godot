@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
+using AgentWars.Godot.Chrome.Forms;
+using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -19,8 +21,11 @@ internal sealed class NetworkSetupColumn
     /// <summary>The card.</summary>
     private readonly NetworkCard _card = new(string.Empty, "SetupCard");
 
-    /// <summary>The box that holds the content.</summary>
+    /// <summary>The box that holds the map tabs and the form.</summary>
     private readonly VBoxContainer _content = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+
+    /// <summary>The rows from the Map row down, which the lobby's width sizes, so the form fits the column it is given.</summary>
+    private FormColumns _form = null!;
 
     /// <summary>Forgets the choices of a lobby that was left.</summary>
     /// <remarks>
@@ -231,70 +236,72 @@ internal sealed class NetworkSetupColumn
         {
             _regionId = LobbyMapTabs.Add(_content, model!, _regionId, chosen => MapPicked?.Invoke(chosen.Map!.Id));
         }
-        else
+
+        _form = new FormColumns { FillsParent = true, RowMinHeight = 36f, RowGap = 4f, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _content.AddChild(_form);
+        if (!edits)
         {
-            _content.AddChild(TextRow("Map", input.MapName));
+            AddText("Map", input.MapName);
         }
 
         string sides = input.MaxSides > 0 ? $"Up to {input.MaxSides} sides" : "This map is not installed on this computer";
-        _content.AddChild(NetworkLobbyRows.Small(sides, ChromeColors.MutedText));
-        _content.AddChild(Space(8f));
+        _form.AddWide(NetworkLobbyRows.Small(sides, ChromeColors.MutedText));
+        _form.AddWide(Space(4f));
         Button? opener = null;
         if (view.Controls.CanChangeOptions && model is not null)
         {
             VBoxContainer forces = LobbyForces.Build(model, options => SetupChanged?.Invoke(options), Options.Toggle);
             opener = forces.FindChild("GameOptionsButton", true, false) as Button;
             opener?.GetParent().RemoveChild(opener);
-            _content.AddChild(forces);
+            _form.AddWide(forces);
         }
         else
         {
-            _content.AddChild(Caps("Forces"));
+            _form.AddWide(Caps("Forces"));
             foreach (HostLobbySetupRow row in view.ForcesRows.IsDefault ? [] : view.ForcesRows)
             {
-                _content.AddChild(TextRow(row.Label, row.Value));
+                AddText(row.Label, row.Value);
             }
 
             if (map is not null && input.Settings.Setup is { } setup)
             {
-                _content.AddChild(Space(6f));
-                _content.AddChild(LobbyForces.Units(ForcesSection.Of(map, setup.Size)));
+                _form.AddWide(Space(2f));
+                _form.AddWide(LobbyForces.Units(ForcesSection.Of(map, setup.Size)));
             }
         }
 
-        _content.AddChild(Space(14f));
-        _content.AddChild(Caps("Game options"));
+        _form.AddWide(Space(10f));
+        _form.AddWide(Caps("Game options"));
         foreach (HostLobbySetupRow row in view.GameRows.IsDefault ? [] : view.GameRows)
         {
-            _content.AddChild(TextRow(row.Label, row.Value));
+            AddText(row.Label, row.Value);
         }
 
         foreach (HostLobbyOptionRow option in view.Options)
         {
-            _content.AddChild(OptionRow(option));
+            AddOption(option);
             if (option.Key == "PlayerDrops" && model is not null && (view.Controls.CanChangeOptions || input.Loaded) && input.Settings.PlayerDrops == AgentWars.Core.State.PlayerDrops.AskHost)
             {
-                _content.AddChild(StandInRow(model));
+                AddStandIn(model);
             }
         }
 
         if (view.DefaultsNote is { } note)
         {
-            Label label = NetworkLobbyRows.Small(note, ChromeColors.MutedText);
-            _content.AddChild(Space(6f));
-            _content.AddChild(label);
+            _form.AddWide(Space(2f));
+            _form.AddWide(NetworkLobbyRows.Small(note, ChromeColors.MutedText));
         }
 
         if (opener is not null)
         {
             opener.Text = "Edit game options";
             opener.CustomMinimumSize = new Vector2(0f, 38f);
-            _content.AddChild(Space(8f));
-            _content.AddChild(opener);
+            _form.AddWide(Space(4f));
+            _form.AddWide(opener);
         }
     }
 
-    /// <summary>Makes the row of the stand-in commander.</summary>
+    /// <summary>Adds the row of the stand-in commander.</summary>
     /// <remarks>
     /// <para>Purpose: When a dropped player's side asks the host, the host player sets up who plays it, with the commander pop-over. Only this computer holds its key.</para>
     /// <para>When to use: Under Player drops, when it is Pause and ask the host.</para>
@@ -302,15 +309,14 @@ internal sealed class NetworkSetupColumn
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The shadow model.</param>
-    private VBoxContainer StandInRow(LobbyModel model)
+    private void AddStandIn(LobbyModel model)
     {
         Button button = Commanders.ButtonFor(model, NetworkShadow.StandInRow(model));
         button.Name = "StandInCommander";
-        button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        return Row("Stand-in commander", button, false, "Plays the side of a player who dropped, when you let it. Its key stays on this computer.");
+        AddRow("Stand-in commander", button, FieldKind.Button, false, "Plays the side of a player who dropped, when you let it. Its key stays on this computer.");
     }
 
-    /// <summary>Makes the row of an option for several humans.</summary>
+    /// <summary>Adds the row of an option for several humans.</summary>
     /// <remarks>
     /// <para>Purpose: A drop-down or a check box for the host player, and the value as text for a guest.</para>
     /// <para>When to use: For each option row of the view.</para>
@@ -318,21 +324,23 @@ internal sealed class NetworkSetupColumn
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="option">The row.</param>
-    private VBoxContainer OptionRow(HostLobbyOptionRow option)
+    private void AddOption(HostLobbyOptionRow option)
     {
         if (!option.Editable)
         {
-            return Row(option.Label, ValueLabel(option.Value), option.IsNew, option.Tip);
+            AddRow(option.Label, ValueLabel(option.Value), FieldKind.Value, option.IsNew, option.Tip);
+            return;
         }
 
         if (option.Choices.IsDefaultOrEmpty)
         {
-            var box = new CheckBox { Text = string.Empty, ButtonPressed = string.Equals(option.Value, "On", StringComparison.Ordinal), Name = "Toggle" + option.Key, SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd, TooltipText = option.Tip };
+            var box = new CheckBox { Text = string.Empty, ButtonPressed = string.Equals(option.Value, "On", StringComparison.Ordinal), Name = "Toggle" + option.Key, TooltipText = option.Tip };
             box.Toggled += _ => OptionToggled?.Invoke(option.Key);
-            return Row(option.Label, box, option.IsNew, option.Tip);
+            AddRow(option.Label, box, FieldKind.Check, option.IsNew, option.Tip);
+            return;
         }
 
-        var pick = new OptionButton { Name = "Pick" + option.Key, FitToLongestItem = false, ClipText = true, CustomMinimumSize = new Vector2(150f, 0f), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, TooltipText = option.Tip };
+        var pick = new OptionButton { Name = "Pick" + option.Key, FitToLongestItem = false, ClipText = true, TooltipText = option.Tip };
         foreach (string choice in option.Choices)
         {
             pick.AddItem(choice);
@@ -340,60 +348,53 @@ internal sealed class NetworkSetupColumn
 
         pick.Select(option.Selected);
         pick.ItemSelected += index => OptionPicked?.Invoke(option.Key, (int)index);
-        return Row(option.Label, pick, option.IsNew, option.Tip);
+        AddRow(option.Label, pick, FieldKind.List, option.IsNew, option.Tip);
     }
 
-    /// <summary>Makes a label and value row.</summary>
+    /// <summary>Adds a label and value row.</summary>
     /// <remarks>
     /// <para>Purpose: A read-only line of the column.</para>
     /// <para>When to use: For forces and game options that this player cannot edit here.</para>
-    /// <para>Expected outcome: The label at the left and the value at the right.</para>
+    /// <para>Expected outcome: The label at the left and the value, left-aligned, in the control column.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="label">The label.</param>
     /// <param name="value">The value.</param>
-    private static VBoxContainer TextRow(string label, string value) => Row(label, ValueLabel(value), false, string.Empty);
+    private void AddText(string label, string value) => AddRow(label, ValueLabel(value), FieldKind.Value, false, string.Empty);
 
-    /// <summary>Makes the right-aligned value label.</summary>
+    /// <summary>Makes the value label.</summary>
     /// <remarks>
-    /// <para>Purpose: Values are plain text on the right of a row.</para>
+    /// <para>Purpose: Values are plain text in the control column, left-aligned, so they line up with the controls of the editable rows.</para>
     /// <para>When to use: For a read-only value.</para>
-    /// <para>Expected outcome: A label that wraps when it is long.</para>
+    /// <para>Expected outcome: A label that never wraps and ends in an ellipsis when its column is narrow.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="value">The value.</param>
-    private static Label ValueLabel(string value) => new() { Text = value, HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(90f, 0f), VerticalAlignment = VerticalAlignment.Center };
+    private static Label ValueLabel(string value) => new() { Text = value };
 
-    /// <summary>Makes one row of the column: a label with an optional NEW tag, and a control.</summary>
+    /// <summary>Adds one row of the column: a label with an optional NEW tag, a control, and a rule under it.</summary>
     /// <remarks>
-    /// <para>Purpose: All rows share one shape and a rule under them.</para>
+    /// <para>Purpose: All rows share one shape and a rule under them, and the form lines their columns up.</para>
     /// <para>When to use: By the row builders.</para>
-    /// <para>Expected outcome: The row with a thin rule below it.</para>
+    /// <para>Expected outcome: The pair, with the NEW tag as its tag, and a thin rule below it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="label">The label.</param>
     /// <param name="value">The control that holds the value.</param>
+    /// <param name="kind">What the control is.</param>
     /// <param name="isNew">Whether to tag the label NEW.</param>
     /// <param name="tip">The tip, or empty.</param>
-    private static VBoxContainer Row(string label, Control value, bool isNew, string tip)
+    private void AddRow(string label, Control value, FieldKind kind, bool isNew, string tip)
     {
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 0);
-        var line = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 36f) };
-        line.AddThemeConstantOverride("separation", 8);
-        var name = new Label { Text = label, VerticalAlignment = VerticalAlignment.Center, TooltipText = tip };
+        var name = new Label { Text = label, TooltipText = tip };
         name.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        line.AddChild(name);
+        FormPair pair = _form.AddPair(name, value, kind);
         if (isNew)
         {
-            line.AddChild(NetworkFields.NewTag());
+            pair.Tag = NetworkFields.NewTag();
         }
 
-        value.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        line.AddChild(value);
-        box.AddChild(line);
-        box.AddChild(LobbyParts.Rule());
-        return box;
+        _form.AddWide(LobbyParts.Rule());
     }
 
     /// <summary>Makes a small capital heading.</summary>
