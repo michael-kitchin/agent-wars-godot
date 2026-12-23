@@ -56,6 +56,24 @@ public sealed record ConsoleState
     /// </remarks>
     public bool HasPlayers { get; init; }
 
+    /// <summary>Whether a replay of the match is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference skips the Orders tab while it replays, because a past turn has no orders to give.</para>
+    /// <para>When to use: Set through <see cref="Replay"/>.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsReplaying { get; init; }
+
+    /// <summary>Whether the Orders tab was selected when the replay began.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaving the replay selects Orders again, as the reference's <c>ordersTabWasSelected</c> does.</para>
+    /// <para>When to use: Set through <see cref="Replay"/>.</para>
+    /// <para>Expected outcome: False outside a replay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool OrdersWasSelected { get; init; }
+
     /// <summary>Tells whether a tab can be clicked.</summary>
     /// <remarks>
     /// <para>Purpose: Orders, Reports, Command, Build and Forces work. Orders is off while observing, as the reference's is, and Build and Forces are off then too, because they list only this seat's own hexes and units.</para>
@@ -66,7 +84,33 @@ public sealed record ConsoleState
     /// <param name="tab">The tab.</param>
     /// <param name="observing">Whether no human plays.</param>
     /// <param name="players">Whether the match is between computers, which turns Players on.</param>
-    public static bool IsEnabled(ConsoleTab tab, bool observing = false, bool players = false) => tab is ConsoleTab.Reports or ConsoleTab.Command || (tab == ConsoleTab.Players && players) || (tab is ConsoleTab.Orders or ConsoleTab.Build or ConsoleTab.Forces && !observing);
+    /// <param name="replaying">Whether a replay is on, which turns Orders off.</param>
+    public static bool IsEnabled(ConsoleTab tab, bool observing = false, bool players = false, bool replaying = false) =>
+        tab is ConsoleTab.Reports or ConsoleTab.Command || (tab == ConsoleTab.Players && players) || (tab is ConsoleTab.Orders or ConsoleTab.Build or ConsoleTab.Forces && !observing && !(replaying && tab == ConsoleTab.Orders));
+
+    /// <summary>Turns the replay state on or off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Entering a replay moves a console that shows Orders to Command and notes it, and leaving puts Orders back. A folded console stays folded.</para>
+    /// <para>When to use: When a replay of the running match starts or ends.</para>
+    /// <para>Expected outcome: The same state when nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="on">Whether the replay is on.</param>
+    public ConsoleState Replay(bool on)
+    {
+        if (on == IsReplaying)
+        {
+            return this;
+        }
+
+        if (on)
+        {
+            bool orders = Selected == ConsoleTab.Orders;
+            return this with { IsReplaying = true, OrdersWasSelected = orders, Selected = orders ? ConsoleTab.Command : Selected };
+        }
+
+        return this with { IsReplaying = false, OrdersWasSelected = false, Selected = OrdersWasSelected && IsEnabled(ConsoleTab.Orders, IsObserving, HasPlayers) ? ConsoleTab.Orders : Selected };
+    }
 
     /// <summary>Tells the console whether a human plays.</summary>
     /// <remarks>
@@ -101,7 +145,7 @@ public sealed record ConsoleState
     /// <param name="tab">The tab clicked.</param>
     public ConsoleState Click(ConsoleTab tab)
     {
-        if (!IsEnabled(tab, IsObserving, HasPlayers))
+        if (!IsEnabled(tab, IsObserving, HasPlayers, IsReplaying))
         {
             return this;
         }

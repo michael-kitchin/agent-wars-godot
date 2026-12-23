@@ -466,6 +466,21 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <param name="available">Whether this computer hosts the commanders.</param>
     public void SetCommanderControls(bool available) => _commandersTab.ReadOnly = !available;
 
+    /// <summary>Turns the replay state of the console on or off.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay of the running match leaves the Orders tab, makes the commander cards inert and puts Orders back when it ends.</para>
+    /// <para>When to use: When the replay of the live match starts or ends.</para>
+    /// <para>Expected outcome: The tabs and the cards follow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="on">Whether the replay is on.</param>
+    public void SetReplay(bool on)
+    {
+        _state = _state.Replay(on);
+        _commandersTab.Inert = on;
+        Refresh();
+    }
+
     /// <summary>Draws the tool groups of the Commanders tab.</summary>
     /// <remarks>
     /// <para>Purpose: The cells show the counts and which groups are on.</para>
@@ -558,7 +573,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         {
             if (child is Button button && Enum.TryParse(button.Name.ToString(), out ConsoleTab tab))
             {
-                button.Disabled = !ConsoleState.IsEnabled(tab, _observing, _state.HasPlayers);
+                button.Disabled = !ConsoleState.IsEnabled(tab, _observing, _state.HasPlayers, _state.IsReplaying);
                 button.ButtonPressed = !_state.IsFolded && _state.Selected == tab;
                 button.ToggleMode = true;
                 button.Modulate = button.Disabled ? new Color(1f, 1f, 1f, 0.6f) : Colors.White;

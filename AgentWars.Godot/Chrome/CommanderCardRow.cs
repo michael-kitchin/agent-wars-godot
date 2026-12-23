@@ -53,6 +53,15 @@ internal sealed partial class CommanderCardRow : PanelContainer
     /// </remarks>
     public bool ReadOnly { get; set; }
 
+    /// <summary>Whether the card ignores presses while a replay is on, with nothing hidden.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay shows past turns, so the card's summary opens no popover.</para>
+    /// <para>When to use: When a replay of the running match starts or ends.</para>
+    /// <para>Expected outcome: The button is disabled and ignores the mouse until the next <see cref="Show"/>, which reads this flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Inert { get; set; }
+
     /// <summary>The seat that the row shows.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the tab find the row of a seat.</para>
@@ -148,8 +157,8 @@ internal sealed partial class CommanderCardRow : PanelContainer
         SetText(_detail, text.Detail ?? string.Empty);
         _detail.Visible = text.Detail is not null;
         SetText(_summary, card.Summary);
-        _summary.Disabled = ReadOnly || text.SummaryDisabled;
-        _summary.MouseFilter = ReadOnly ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
+        _summary.Disabled = ReadOnly || Inert || text.SummaryDisabled;
+        _summary.MouseFilter = ReadOnly || Inert ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
         Modulate = text.Dimmed ? new Color(1f, 1f, 1f, 0.55f) : Colors.White;
     }
 

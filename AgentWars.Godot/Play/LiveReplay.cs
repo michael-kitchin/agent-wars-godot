@@ -8,6 +8,7 @@ using AgentWars.Host.Clients;
 using AgentWars.Host.Replay;
 using AgentWars.Presentation.Replay;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Selection;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -97,6 +98,9 @@ internal sealed partial class LiveReplay : Node
 
     /// <summary>The parts of the match.</summary>
     private readonly LiveReplayParts _parts;
+
+    /// <summary>The selection from before the replay, which leaving puts back.</summary>
+    private UnitSelection _savedSelection = UnitSelection.Empty;
 
     /// <summary>The replay of the beats of the battle on screen.</summary>
     private readonly BeatReplay _beats;
@@ -264,8 +268,11 @@ internal sealed partial class LiveReplay : Node
         _stage = Stage.Off;
         if (shown)
         {
+            _parts.Chrome.Console.SetReplay(false);
             _parts.Chrome.SetPlayback(false, _parts.Live.Shown?.View.TurnNumber ?? _turn);
             _parts.Live.Restore();
+            _parts.Map.Input.Restore(_savedSelection);
+            _savedSelection = UnitSelection.Empty;
             _parts.Charts.MarkChanged();
         }
 
@@ -415,8 +422,10 @@ internal sealed partial class LiveReplay : Node
         }
 
         ReplayFrame frame = first.Result;
+        _savedSelection = _parts.Map.Input.Selection;
         _parts.Map.Input.Clear();
         _parts.Map.Orders.Show(null, [], [], null);
+        _parts.Chrome.Console.SetReplay(true);
         _parts.Chrome.SetPlayback(true, frame.TurnNumber);
         _player = new ReplayPlayer(_source!, _source!.Turns.Length - 1, _parts.Map, _parts.Chrome, Show);
         _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };

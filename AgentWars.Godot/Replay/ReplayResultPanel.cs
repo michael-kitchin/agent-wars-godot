@@ -1,5 +1,6 @@
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Replay;
 using AgentWars.Presentation.Style;
 using Godot;
 
@@ -25,6 +26,33 @@ internal sealed partial class ReplayResultPanel : PanelContainer
 
     /// <summary>Holds the date, the result line and the standings, which are rebuilt each time the panel is shown.</summary>
     private readonly VBoxContainer _details = new() { MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>Scrolls the date, the result line and the standings when the window is short.</summary>
+    private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, MouseFilter = MouseFilterEnum.Pass };
+
+    /// <summary>The column of the panel, whose parts above the list do not scroll.</summary>
+    private readonly VBoxContainer _body;
+
+    /// <summary>Limits the list to what the window leaves.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match with many sides lists more standings than a short window holds, and the panel must stay under the top bar and inside the window.</para>
+    /// <para>When to use: Each time the replay screen places the panel.</para>
+    /// <para>Expected outcome: The list is as tall as its content, or as tall as <see cref="ResultPanelHeight.Max"/> allows and scrolls.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="windowHeight">The window's height.</param>
+    public void Fit(float windowHeight)
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        float fixedParts = _body.GetCombinedMinimumSize().Y - _scroll.GetCombinedMinimumSize().Y + (2f * 8f);
+        float most = ResultPanelHeight.Max(windowHeight, TopBar.BarHeight, Margin, 14f, fixedParts);
+        _scroll.CustomMinimumSize = new Vector2(0f, Math.Min(most, _details.GetCombinedMinimumSize().Y));
+        ResetSize();
+    }
 
     /// <summary>Builds the panel.</summary>
     /// <remarks>
@@ -52,7 +80,10 @@ internal sealed partial class ReplayResultPanel : PanelContainer
         _line.MouseFilter = MouseFilterEnum.Ignore;
         body.AddChild(_line);
         _details.AddThemeConstantOverride("separation", 8);
-        body.AddChild(_details);
+        _details.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _scroll.AddChild(_details);
+        body.AddChild(_scroll);
+        _body = body;
         AddChild(body);
     }
 
