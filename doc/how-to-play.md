@@ -447,7 +447,7 @@ Save game… and Load game… are in the game menu, under the button at the top 
 - **Loading:** Load game… lists the eight newest saved matches, with the map, the turn, when it was saved and who played. **Browse…** opens a file from anywhere. If a match is still going, the game asks before replacing it.
 - **Who plays:** a saved match with more than one human seat asks which seat you play, and the AI plays the other human seats. A load starts with planning off, and Start on the Command tab turns the commanders back on. The multiplayer lobby's Load saved match opens one for several people.
 - **Autosaves:** the game saves at the start of every turn, and every beat in a battle, and keeps the last five in an `autosaves` folder inside the matches folder. Open one with Load game….
-- **Where the files are:** the matches folder is `AgentWars/matches` under your local application data folder, which is `%LOCALAPPDATA%\AgentWars\matches` on Windows. The first file of a match is the match itself, and a file you save with Save game… is a copy.
+- **Where the files are:** the matches folder is `AgentWars/matches` under your local application data folder, which is `%LOCALAPPDATA%\AgentWars\matches` on Windows and `~/.local/share/AgentWars/matches` on Linux. The first file of a match is the match itself, and a file you save with Save game… is a copy.
 - **What the file leaves out:** API keys. A file written by another version of Agent Wars may not open.
 - **New game** from the menu leaves the current match running. Close the screen to go back to it.
 

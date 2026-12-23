@@ -487,6 +487,7 @@ def export_client(
         ["--headless", "--path", str(CLIENT_DIR), "--export-release", platform.preset, str(output / platform.export_file)],
         platform,
         EXPORT_TIME_LIMIT_SECONDS,
+        output,
     )
     print(text)
     problems = find_export_problems(text, code, output, platform)

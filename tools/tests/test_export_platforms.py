@@ -151,28 +151,57 @@ class MacosNoticeTests(unittest.TestCase):
 
 
 class RunExportTests(unittest.TestCase):
-    """The export command stops a Godot that stays idle after it has finished."""
+    """The export command stops a Godot that stays idle after it has finished, and only then."""
+
+    def make_folder(self) -> Path:
+        """A new empty folder that is removed after the test."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        return Path(folder.name)
 
     def test_an_idle_program_after_the_finished_line_is_stopped_as_a_success(self) -> None:
         """The platform's finished line starts a grace period, and the end of it stops the program."""
         script = "import time; print('\\x1b[92m[ DONE ] export', flush=True); time.sleep(600)"
         with mock.patch.object(export_process, "EXPORT_EXIT_GRACE_SECONDS", 1):
-            text, code = export_process.run_export(sys.executable, ["-c", script], MACOS, time_limit=300)
+            text, code = export_process.run_export(sys.executable, ["-c", script], MACOS, 300, self.make_folder())
         self.assertEqual(0, code)
         self.assertIn("[ DONE ] export", text)
         self.assertIn("stayed idle", text)
 
     def test_a_program_that_exits_keeps_its_own_code(self) -> None:
         """A normal exit is returned as it is."""
-        text, code = export_process.run_export(sys.executable, ["-c", "print('hello'); raise SystemExit(3)"], LINUX, time_limit=300)
+        script = "print('hello'); raise SystemExit(3)"
+        text, code = export_process.run_export(sys.executable, ["-c", script], LINUX, 300, self.make_folder())
         self.assertEqual(3, code)
         self.assertIn("hello", text)
 
     def test_a_program_that_cannot_start_is_a_failure(self) -> None:
         """A missing program is one sentence and code -1."""
-        text, code = export_process.run_export("aw-no-such-program-" + "x" * 8, [], LINUX, time_limit=300)
+        text, code = export_process.run_export("aw-no-such-program-" + "x" * 8, [], LINUX, 300, self.make_folder())
         self.assertEqual(-1, code)
         self.assertIn("Could not start", text)
+
+    def test_idle_counts_from_the_later_of_the_finished_line_and_the_last_change(self) -> None:
+        """A copy that goes on after the finished line holds the stop off, and nothing stops before that line."""
+        grace = export_process.EXPORT_EXIT_GRACE_SECONDS
+        self.assertFalse(export_process.is_idle(None, 0.0, 10.0 * grace))
+        self.assertTrue(export_process.is_idle(100.0, 0.0, 100.0 + grace + 1))
+        self.assertFalse(export_process.is_idle(100.0, 150.0, 100.0 + grace + 1))
+        self.assertTrue(export_process.is_idle(100.0, 150.0, 150.0 + grace + 1))
+
+    def test_the_folder_signature_changes_with_a_new_or_a_grown_file(self) -> None:
+        """A new file and a longer file each change it, and a missing folder is all zeros."""
+        folder = self.make_folder()
+        self.assertEqual((0, 0, 0), export_process.folder_signature(folder / "missing"))
+        empty = export_process.folder_signature(folder)
+        (folder / "data").mkdir()
+        (folder / "data" / "a.dll").write_bytes(b"x")
+        one = export_process.folder_signature(folder)
+        self.assertNotEqual(empty, one)
+        self.assertEqual((1, 1), one[:2])
+        with (folder / "data" / "a.dll").open("ab") as stream:
+            stream.write(b"yz")
+        self.assertEqual((1, 3), export_process.folder_signature(folder)[:2])
 
 
 if __name__ == "__main__":

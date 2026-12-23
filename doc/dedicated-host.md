@@ -44,7 +44,7 @@ On macOS, with the quarantine steps below done first:
 "./Agent Wars.app/Contents/Resources/data_AgentWars.Godot_macos_arm64/AgentWars.Host" dedicated --settings ./dedicated-host.json
 ```
 
-The program prints the path of its log file and then `Listening on port 47800`. To join it from the same computer, start the game, choose Join multiplayer, type your name and the address `127.0.0.1`, and take a seat. The player who joined first starts the match once every human seat is filled.
+The program prints the path of its log file and then `Listening on port 47800`. To join it from the same computer, start the game, choose Join multiplayer, type your name and the address `127.0.0.1`, and take a seat. The player who joined first is in control and starts the match. When a human seat is still empty, the lobby asks them to confirm, and the match then starts without that seat, as long as two sides are left.
 
 ## The Settings File
 
@@ -100,7 +100,7 @@ The program writes a log file named `host-<UTC time>-<process id>.log` and a mat
 |---|---|
 | Windows | `%LOCALAPPDATA%` |
 | Linux | `$XDG_DATA_HOME`, or `~/.local/share` when it isn't set |
-| macOS | `~/.local/share` (untested) |
+| macOS | `~/Library/Application Support` (untested) |
 
 The newest five log files stay. To play a saved match on, start the host with `--load <match file>`. The match file then fixes the map, the seats and the options, so the settings file may hold only `port`, `listen`, `turns` and `standIn`.
 
