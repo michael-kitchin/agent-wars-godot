@@ -47,6 +47,7 @@ internal sealed class TitleBackdrop
         {
             _failed = true;
             _title.SetBackdropDrawn(false);
+            _title.SetBackdropLoading(false);
         };
         title.VisibilityChanged += OnTitleVisibility;
     }
@@ -91,6 +92,7 @@ internal sealed class TitleBackdrop
         }
 
         _failed = false;
+        _title.SetBackdropLoading(true);
         _preview.UseForTitle(TitleBackdropChoice.MapFor(null, _maps));
     }
 
@@ -98,6 +100,7 @@ internal sealed class TitleBackdrop
     {
         _drawn = drawn && _title.Visible;
         _title.SetBackdropDrawn(_drawn);
+        _title.SetBackdropLoading(IsLoading);
     }
 
     private void OnTitleVisibility()
@@ -110,6 +113,7 @@ internal sealed class TitleBackdrop
         }
 
         _title.SetBackdropDrawn(false);
+        _title.SetBackdropLoading(false);
         Callable.From(() =>
         {
             if (!_title.Visible && !_lobbyShown())

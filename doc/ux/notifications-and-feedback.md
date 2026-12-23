@@ -60,6 +60,25 @@ Machine work that can reasonably take 10 seconds or more shows a progress bar wh
 
 The loading screen's indicator is a bar with no delay, because the screen is given over to the wait. It moves through the steps of the load with weights taken from the times that the client's log records (`LoadSteps`), and flows when a step takes longer than 5 seconds, because the steps report no amounts inside themselves. A step that the weights do not know leaves the bar flowing.
 
+#### Inventory of Machine Work
+
+The times are estimates from the code, the sizes of what is read, and the times that the client's log records, on the development machine (a global map takes about 11 seconds from request to drawn, and Western Europe about 5). Work that touches the network, or whose size grows with the map or the match, counts as able to pass 2 seconds.
+
+| Work | Can pass | Shows |
+|---|---|---|
+| A new match's map load (`MatchStarter`, `MapLoader`) | 10 s (global) | A bar on the loading screen, built |
+| A saved game, Continue, a recording and a joined match's map (`SavedMatchStarter`, `RecordingLoader`, `JoinedMapLoad`) | 10 s | The same bar, built |
+| The model list (`ModelList`, over the network) | 2 s | A spinner beside the refresh button of the commander popover, built, with its "Loading models…" note kept |
+| The title screen's faint map (`TitleBackdrop`) | 10 s (global), decorative | A 16 px spinner at the end of the footer, built. It takes no mouse and shows nothing when the load fails |
+| The new-game preview's map (`LobbyPreview`) | 10 s (global) | The lobby's status line, kept. A bar is not built yet |
+| Signing in to a host (`JoinFlow`, over the network) | 10 s | A step text. A bar or spinner is not built yet |
+| Opening a battle (`BattleLoading`, `BattleLoader`) | 2 s | Nothing. A spinner is not built yet |
+| The map's lines and names (`MapDetails`, a worker after the map shows) | 10 s (global) | Nothing. A spinner is not built yet |
+| The minimap's picture (`MinimapPainter`) | Under 2 s | Nothing, and it stays so |
+| Save game… (`SaveGameFlow`, a file copy) | Under 2 s | Nothing, and it stays so |
+| Load game…'s list of saved matches (`SavedMatchFiles`) | Under 2 s | Nothing, and it stays so |
+| Hosting a lobby (`HostedLobbyOpener`, `HostDoor`) | 2 s | The loading screen's bar when a saved match loads, and nothing otherwise |
+
 ## Inputs and Responses
 
 ### Mouse

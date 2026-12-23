@@ -20,6 +20,8 @@ internal sealed partial class TitleScreen : Control
 
     private Tween? _fade;
 
+    private readonly AgentWars.Godot.Chrome.Progress.WorkSpinner _backdropWork = new();
+
     private Button? _first;
 
     /// <summary>The column that holds the name and the buttons.</summary>
@@ -68,16 +70,30 @@ internal sealed partial class TitleScreen : Control
         _column = column;
         AddEntries(Entries);
         AddChild(column);
-        var footer = new Label { Text = TitleModel.Footer(ClientVersion.Informational), Position = new Vector2(96f, 0f) };
+        var footer = new Label { Text = TitleModel.Footer(ClientVersion.Informational) };
         footer.AddThemeFontSizeOverride("font_size", 12);
         footer.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        footer.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
-        footer.OffsetLeft = 96f;
-        footer.OffsetTop = -44f;
-        AddChild(footer);
+        var footerLine = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        footerLine.AddThemeConstantOverride("separation", 8);
+        footerLine.AddChild(footer);
+        footerLine.AddChild(_backdropWork);
+        footerLine.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
+        footerLine.OffsetLeft = 96f;
+        footerLine.OffsetTop = -44f;
+        AddChild(footerLine);
         VisibilityChanged += FocusFirst;
         FocusFirst();
     }
+
+    /// <summary>Says whether the map behind the screen is loading.</summary>
+    /// <remarks>
+    /// <para>Purpose: A 16 px spinner at the end of the footer shows when the load takes more than 2 seconds. It is decoration: it takes no mouse, blocks no button and shows nothing when the load fails.</para>
+    /// <para>When to use: When the backdrop starts, ends or fails to load.</para>
+    /// <para>Expected outcome: The spinner follows the rule of <see cref="AgentWars.Presentation.Progress.ProgressLook"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="loading">True while the map loads.</param>
+    public void SetBackdropLoading(bool loading) => _backdropWork.Track(loading);
 
     /// <summary>Lets the map behind the screen show faintly, or hides it again.</summary>
     /// <remarks>

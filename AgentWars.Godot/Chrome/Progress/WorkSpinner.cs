@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Chrome.Progress;
 /// <summary>The client's spinner for machine work that has no bar.</summary>
 /// <remarks>
 /// <para>Purpose: Shows that work is going on where it happens. Under reduced motion the ring pulses slowly in place and does not turn.</para>
-/// <para>When to use: Put it beside the control that started the work, or in the panel it fills, and hand it each frame's <see cref="ProgressLook"/> through <see cref="Show"/>. It is 16 px for a button or a row and 32 px for a panel.</para>
+/// <para>When to use: Put it beside the control that started the work, or in the panel it fills, and tell it through <see cref="Track"/> when the work runs. It is 16 px for a button or a row and 32 px for a panel.</para>
 /// <para>Expected outcome: Visible only while the look is a spinner, and it never takes the mouse.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -25,6 +25,8 @@ internal sealed partial class WorkSpinner : Control
 
     private bool _running;
 
+    private DateTimeOffset? _since;
+
     /// <summary>Makes a hidden spinner.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the size.</para>
@@ -40,16 +42,32 @@ internal sealed partial class WorkSpinner : Control
         Visible = false;
     }
 
-    /// <summary>Takes the look to draw.</summary>
+    /// <summary>Says whether the work that this spinner stands for is running.</summary>
     /// <remarks>
-    /// <para>Purpose: The owner of the work decides, with <see cref="ProgressLook.Of"/>, whether the spinner shows.</para>
-    /// <para>When to use: Each frame while the work runs.</para>
-    /// <para>Expected outcome: The spinner shows only for the spinner look.</para>
+    /// <para>Purpose: The owner reports only when the work starts and ends. The spinner keeps its own clock and, by the shared rule in <see cref="ProgressLook.Of"/>, shows only after the work has run for more than 2 seconds.</para>
+    /// <para>When to use: When the work starts or ends. Calling it again with the same value changes nothing.</para>
+    /// <para>Expected outcome: Hidden when the work is not running or is quick, and a spinner otherwise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="look">The look.</param>
-    public void Show(ProgressLook look)
+    /// <param name="running">True while the work runs.</param>
+    public void Track(bool running)
     {
+        if (running)
+        {
+            _since ??= DateTimeOffset.UtcNow;
+            return;
+        }
+
+        _since = null;
+        Apply();
+    }
+
+    private void Apply()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        ProgressLook look = _since is { } since
+            ? ProgressLook.Of(new WorkProgress(WorkLength.Brief, null, string.Empty, since), now, now - since, ProgressLook.DefaultShowAfter)
+            : new ProgressLook(ProgressKind.Hidden, 0.0);
         _running = look.Kind == ProgressKind.Spinner;
         Visible = _running;
         QueueRedraw();
@@ -92,9 +110,9 @@ internal sealed partial class WorkSpinner : Control
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
-        if (_running)
+        if (_since is not null)
         {
-            QueueRedraw();
+            Apply();
         }
     }
 }
