@@ -123,6 +123,7 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 
 - **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
 - **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them, because they concern several humans: the multiplayer lobby sets them, the console does with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.
+- **A bar while the preview's map loads.** The reference has no map to load. Here the map's name on the dark ground has a 300 by 10 px bar under it after 2 seconds, because the global map can take 10 seconds ([notifications-and-feedback.md](notifications-and-feedback.md), Machine Work).
 
 ## Open Questions
 

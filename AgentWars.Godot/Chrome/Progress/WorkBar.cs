@@ -21,6 +21,29 @@ internal sealed partial class WorkBar : Control
 
     private ProgressLook _look = new(ProgressKind.Hidden, 0.0);
 
+    /// <summary>When tracked work started, or null when none runs.</summary>
+    private DateTimeOffset? _since;
+
+    /// <summary>Says whether work that cannot be measured is running.</summary>
+    /// <remarks>
+    /// <para>Purpose: For lengthy work with no amounts to report. The bar keeps its own clock and, by the shared rule in <see cref="ProgressLook.Of"/>, shows a flowing stripe only after the work has run for more than 2 seconds.</para>
+    /// <para>When to use: When the work starts or ends. Calling it again with the same value changes nothing.</para>
+    /// <para>Expected outcome: Hidden when the work is not running or is quick, and a flowing stripe otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="running">True while the work runs.</param>
+    public void Track(bool running)
+    {
+        if (running)
+        {
+            _since ??= DateTimeOffset.UtcNow;
+            return;
+        }
+
+        _since = null;
+        Show(new ProgressLook(ProgressKind.Hidden, 0.0));
+    }
+
     /// <summary>Makes a bar of the given minimum size.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the size.</para>
@@ -34,6 +57,7 @@ internal sealed partial class WorkBar : Control
     {
         CustomMinimumSize = new Vector2(width, height);
         MouseFilter = MouseFilterEnum.Ignore;
+        Visible = false;
     }
 
     /// <summary>Takes the look to draw.</summary>
@@ -97,6 +121,16 @@ internal sealed partial class WorkBar : Control
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
+        if (_since is { } since)
+        {
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            ProgressLook look = ProgressLook.Of(new WorkProgress(WorkLength.Lengthy, null, string.Empty, since), now, now - since, ProgressLook.DefaultShowAfter);
+            if (look != _look)
+            {
+                Show(look);
+            }
+        }
+
         if (Visible && _look.Kind == ProgressKind.Indeterminate)
         {
             QueueRedraw();

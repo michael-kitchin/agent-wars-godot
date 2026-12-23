@@ -36,6 +36,9 @@ internal sealed partial class LobbyScreen : Control
     /// <summary>The name of the map that the preview is still loading, shown on the dark ground.</summary>
     private readonly Label _previewName = new() { Visible = false, HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
 
+    /// <summary>The bar under the map's name while the preview's map loads.</summary>
+    private readonly AgentWars.Godot.Chrome.Progress.WorkBar _previewWork = new(300f, 10f) { Name = "PreviewWork" };
+
     /// <summary>Whether the preview's map is drawn, which clears the ground.</summary>
     private bool _previewDrawn;
 
@@ -202,6 +205,7 @@ internal sealed partial class LobbyScreen : Control
         _previewDrawn = drawn;
         _previewName.Text = loading ?? string.Empty;
         _previewName.Visible = IsNodeReady() && loading is not null && !OverMatch;
+        _previewWork.Track(_previewName.Visible);
         ApplyGround();
     }
 
@@ -305,6 +309,7 @@ internal sealed partial class LobbyScreen : Control
         OverMatch = over;
         _result = null;
         _previewName.Visible = !over && _previewName.Text.Length > 0;
+        _previewWork.Track(_previewName.Visible);
         ApplyGround();
         _bar.Visible = !over;
         _collapsed = false;
@@ -367,6 +372,13 @@ internal sealed partial class LobbyScreen : Control
         _previewName.OffsetLeft = 160f;
         _previewName.OffsetRight = 460f;
         AddChild(_previewName);
+        _previewWork.MouseFilter = MouseFilterEnum.Ignore;
+        _previewWork.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
+        _previewWork.OffsetLeft = 160f;
+        _previewWork.OffsetRight = 460f;
+        _previewWork.OffsetTop = 28f;
+        _previewWork.OffsetBottom = 38f;
+        AddChild(_previewWork);
         _bar = new NewGameBar();
         _bar.BackRequested += () => BackRequested?.Invoke();
         _bar.LoadRequested += () => LoadRequested?.Invoke();

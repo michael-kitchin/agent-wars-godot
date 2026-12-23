@@ -64,6 +64,9 @@ internal sealed partial class JoinScreen : Control
     /// <summary>The connecting state or the refusal.</summary>
     private readonly Label _status = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
+    /// <summary>The bar under the status line while a host is being reached or signed in to.</summary>
+    private readonly AgentWars.Godot.Chrome.Progress.WorkBar _work = new(300f, 10f) { Name = "JoinWork" };
+
     /// <summary>The button that joins.</summary>
     private readonly Button _join = new() { Name = "JoinLobby", CustomMinimumSize = new Vector2(0f, 42f), SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
@@ -171,6 +174,7 @@ internal sealed partial class JoinScreen : Control
         buttons.AddChild(_join);
         form.AddChild(buttons);
         form.AddChild(_status);
+        form.AddChild(_work);
         form.AddChild(_recent);
         form.AddChild(_note);
         form.AddChild(_warning);
@@ -380,6 +384,8 @@ internal sealed partial class JoinScreen : Control
         _status.Text = view.Status ?? string.Empty;
         _status.Visible = view.Status is not null;
         _status.AddThemeColorOverride("font_color", ChromeTheme.ToColor(view.StatusIsError ? ChromeColors.ErrorText : ChromeColors.MutedText));
+        _work.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _work.Track(_phase != JoinPhase.Editing);
         _join.Text = view.JoinLabel;
         _join.Disabled = !view.CanJoin;
         _cancel.Visible = view.CanCancel;

@@ -133,6 +133,9 @@ internal sealed partial class MapDetails : Node
         AddToGroup(MapMeasurement.LoadingGroup);
     }
 
+    /// <summary>The bar over the map area that shows while the lines and names first load.</summary>
+    private readonly AgentWars.Godot.Chrome.Progress.MapAreaWork _work = new();
+
     /// <summary>Makes the details of a map and adds them to a parent.</summary>
     /// <remarks>
     /// <para>Purpose: Lets <c>MatchMap</c> hold one field and make it with one call.</para>
@@ -147,6 +150,7 @@ internal sealed partial class MapDetails : Node
     {
         var details = new MapDetails(scene, source);
         parent.AddChild(details);
+        details.AddChild(details._work);
         return details;
     }
 
@@ -269,6 +273,16 @@ internal sealed partial class MapDetails : Node
             RemoveFromGroup(MapMeasurement.LoadingGroup);
         }
     }
+
+    /// <summary>Shows the bar while the workers still read the lines and names.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first read of the packs can take 10 seconds on the global map, and nothing else on screen says so. A later recomputation after a camera move is quick and shows nothing.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: The bar over the map area flows after 2 seconds while a worker runs, and hides when both have ended, also when one failed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta) => _work.TrackBar(_load is { IsCompleted: false } || _namesLoad is { IsCompleted: false });
 
     /// <summary>Stops the worker and frees the meshes when the match is left.</summary>
     /// <remarks>

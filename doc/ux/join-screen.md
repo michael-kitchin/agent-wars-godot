@@ -67,6 +67,7 @@ The whole screen is for several humans. Names may repeat among players, so the s
 - **No Copy of the address, no scan for hosts and no join code.** The first release joins by address only.
 - **A secure connection that cannot be set up has its own sentence.** When something answers at the address but no secure connection can be made, the form reads "Something answered at that address, but a secure connection could not be set up. It may not be an Agent Wars host." and not "No host answered at that address." The reference has no such screen, and the sentence tells the player that the address is wrong.
 - **The status says "Connecting…" while the password is stretched,** because the connection does not tell the two apart. "Signing in…" shows once the host has answered.
+- **A bar while the host is reached.** The reference shows only the status words while a join connects. Here a 300 by 10 px bar flows under the status line after 2 seconds of connecting, signing in or reconnecting, because the wait can pass 10 seconds over a network ([notifications-and-feedback.md](notifications-and-feedback.md), Machine Work).
 
 ## Open Questions
 

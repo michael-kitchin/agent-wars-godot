@@ -274,6 +274,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - A view says how many cells of a hex were lost and not which, so rubble takes the first cells of its kind in cell order.
 - A live view does not say which units of another side are hired, so an observer of a live match sees no `¤` on them. The reference shows it for every side, and so does a replay.
+- **A bar while the lines and names load.** The reference draws its lines and names from data it already holds. Here a flowing 240 by 10 px bar shows at the top center of the map area, below the top bar, while the first read of the packs runs for more than 2 seconds ([notifications-and-feedback.md](notifications-and-feedback.md), Machine Work).
 
 ## Open Questions
 

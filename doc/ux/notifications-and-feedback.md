@@ -70,10 +70,11 @@ The times are estimates from the code, the sizes of what is read, and the times 
 | A saved game, Continue, a recording and a joined match's map (`SavedMatchStarter`, `RecordingLoader`, `JoinedMapLoad`) | 10 s | The same bar, built |
 | The model list (`ModelList`, over the network) | 2 s | A spinner beside the refresh button of the commander popover, built, with its "Loading models…" note kept |
 | The title screen's faint map (`TitleBackdrop`) | 10 s (global), decorative | A 16 px spinner at the end of the footer, built. It takes no mouse and shows nothing when the load fails |
-| The new-game preview's map (`LobbyPreview`) | 10 s (global) | The lobby's status line, kept. A bar is not built yet |
-| Signing in to a host (`JoinFlow`, over the network) | 10 s | A step text. A bar or spinner is not built yet |
-| Opening a battle (`BattleLoading`, `BattleLoader`) | 2 s | Nothing. A spinner is not built yet |
-| The map's lines and names (`MapDetails`, a worker after the map shows) | 10 s (global) | Nothing. A spinner is not built yet |
+| The new-game preview's map (`LobbyPreview`) | 10 s (global) | The map's name on the dark ground, kept, with a 300 by 10 px flowing bar under it from 2 seconds on, built |
+| Signing in to a host (`JoinFlow`, over the network) | 10 s | The step text, kept, with a 300 by 10 px flowing bar under it from 2 seconds on while it connects, signs in or reconnects, built |
+| Opening a battle (`BattleLoading`, `BattleLoader`) | 2 s | A 32 px spinner in the middle of the map area, built |
+| The map's lines and names (`MapDetails`, a worker after the map shows) | 10 s (global) | A flowing bar, 240 by 10 px, at the top center of the map area below the top bar, built. It shows only while the first read of the packs runs, and not for the quick recomputation after a camera move |
+| Recoloring the map after a palette pick, and applying a MAP EFFECTS row (`MapScene.Repaint`, `ApplySwitches`) | Under 2 s | Nothing. Each change logs its milliseconds as `Palette change repainted` or `Map effect change applied`, so a slow machine shows in the log. Add a spinner if a timing passes 2 seconds |
 | The minimap's picture (`MinimapPainter`) | Under 2 s | Nothing, and it stays so |
 | Save game… (`SaveGameFlow`, a file copy) | Under 2 s | Nothing, and it stays so |
 | Load game…'s list of saved matches (`SavedMatchFiles`) | Under 2 s | Nothing, and it stays so |
