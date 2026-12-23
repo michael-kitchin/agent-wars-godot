@@ -96,7 +96,6 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 - **The result waits until the last beat has played.** The reference shows it at once. The user decided this on December 17, 2026.
 - **A watcher has a tag and a tip, not the board's "Watching this battle" side panel.** The note that a watcher sees only its own sight and can give no order is the tag's tip only. A paused battle has no screen of its own: the strip at the top of the map, which stays visible inside a battle, says that the battle is paused and whom it waits for ([match-banners.md](match-banners.md)).
 - **Parts of board 04 that are left out:** the "Live battle, both sides human" notice, the "Battles this turn" list, the battle's own chat in the console, the battle states on the seat chips, and the sentence "{name} is ready. Waiting on you." The chat panel is the same inside a battle.
-- **A message that the player writes during a battle** goes out when the turn resolves and has no mark ([chat-panel.md](chat-panel.md)). The reference sends it with the beat.
 - **A boarding is sent only as a cargo edit,** never with a beat's orders, so that the host checks it at once and the player sees at the slot whether it holds. A boarding in a beat's orders that the beat's fire makes impossible is dropped by the host and the beat is played.
 - **The tip of a battle's cell leaves out** what [hex-tooltips.md](hex-tooltips.md) lists.
 - **Scripted commanders do not march in a battle** and only fire automatically, by the user's decision. The reference has no scripted commanders.

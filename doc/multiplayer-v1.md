@@ -519,7 +519,7 @@ The seat is the reader, and not the person. Two things follow:
 
 The host sends messages in a `messages` update of their own, once: the whole history when a player first holds a seat, and then only new lines. The lobby has its own chat, which doesn't carry over into the match.
 
-**When a message goes out.** Human messages use the same chat panel, length limit and delivery rule as messages to commanders. **Decided (December 14, 2026):** a message is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it, after taking Ready back. The messages of a seat that is not Ready wait for the next turn.
+**When a message goes out.** Human messages use the same chat panel, length limit and delivery rule as messages to commanders. **Decided (December 14, 2026):** a message is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it, after taking Ready back. The messages of a seat that is not Ready wait for the next turn. A message that a party of a battle writes during the battle goes out with the next beat and carries the battle and the beat. A human who is not a party keeps theirs until the turn resolves.
 
 **What a human sees of agreements.** **Decided (December 14, 2026):** every human client gets, during the match, every AI commander's agreements with their terms, intent, reasons and decisions, every stance (trust and threat, without its written reason) and every posture, also between two AI sides, as the reference's one human sees them in the charts. This replaces the rule of December 11, which kept the terms and the reasons from every human but the keeper's counterpart.
 

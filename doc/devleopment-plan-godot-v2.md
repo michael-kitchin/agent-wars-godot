@@ -796,7 +796,7 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 **What it leaves over:**
 
 - **The lobby's chat** comes with G6.1, and the panel cannot be tried with two humans before it.
-- **The ` (battle)` marker** on a message sent in a battle shows to its readers. A message that the player writes during a battle goes out when the turn resolves and has no mark ([ux/chat-panel.md](ux/chat-panel.md)).
+- **The ` (battle)` marker** on a message sent in a battle shows to its readers. A message that the player writes during a battle goes out with the next beat and carries the mark ([ux/chat-panel.md](ux/chat-panel.md)).
 - **Known differences** from the reference's panel are listed in [ux/chat-panel.md](ux/chat-panel.md).
 
 ---

@@ -157,8 +157,8 @@ internal sealed partial class ChatPanel : PanelContainer
         _staged.CancelPressed += key => CancelRequested?.Invoke(key);
         _expand.Pressed += Toggle;
         _expand.SetTip(() => ControlTips.Text(_unfolded ? ControlTipKind.ChatCollapse : ControlTipKind.ChatExpand));
-        _field.SetTip(ControlTipKind.ChatField);
-        _send.SetTip(() => _content is { IsReady: true } ? ChatTexts.ReadyBlock : ControlTips.Text(ControlTipKind.ChatSend));
+        _field.SetTip(() => ChatTexts.Tip(ControlTips.Text(ControlTipKind.ChatField), _content is { WithBeat: true }));
+        _send.SetTip(() => _content is { IsReady: true } ? ChatTexts.ReadyBlock : ChatTexts.Tip(ControlTips.Text(ControlTipKind.ChatSend), _content is { WithBeat: true }));
         _send.Pressed += Stage;
         _field.GuiInput += OnFieldInput;
         _field.TextChanged += OnFieldChanged;
@@ -185,7 +185,7 @@ internal sealed partial class ChatPanel : PanelContainer
         bool changedTab = _content?.Chosen != content.Chosen;
         _content = content;
         _tabs.Fill(content.Tabs, content.Chosen);
-        _staged.Fill(content.CanSend ? content.Staged : [], content.IsReady);
+        _staged.Fill(content.CanSend ? content.Staged : [], content.IsReady, content.WithBeat);
         _field.Visible = content.CanSend;
         _send.Visible = content.CanSend;
         _title.Visible = !content.CanSend;

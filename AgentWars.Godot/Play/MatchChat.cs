@@ -47,6 +47,9 @@ internal sealed class MatchChat : IDisposable
     /// <summary>Whether the viewer is Ready.</summary>
     private bool _ready;
 
+    /// <summary>Whether this seat is a party of the battle in progress, so its messages go out with the next beat.</summary>
+    private bool _withBeat;
+
     /// <summary>Whether anyone can message or be read.</summary>
     private bool _messagingAvailable = true;
 
@@ -109,7 +112,8 @@ internal sealed class MatchChat : IDisposable
         _turn = view.TurnNumber;
         _state = _state.WithSides(ChatSides.From(map, view, viewer));
         _drafts = view.Diplomacy.Drafts.IsDefault ? [] : view.Diplomacy.Drafts;
-        _ready = viewer is { } seat && !seats.IsDefault && seats.Any(status => status.Seat == seat && status.Phase == SeatPhase.Ready);
+        _withBeat = viewer is { } party && view.ActiveBattle is { } fight && (fight.Lead.Seat == party || fight.Opposing.Seat == party);
+        _ready = view.ActiveBattle is null && viewer is { } seat && !seats.IsDefault && seats.Any(status => status.Seat == seat && status.Phase == SeatPhase.Ready);
         _messagingAvailable = ChatVisibility.MessagingAvailable(view.Settings.Diplomacy.AiMessages, view.Seats.Any(summary => summary.Kind == SeatKind.Human && summary.Knockout is null));
         if (_pending is { } pending && ChatDraftEcho.Holds(_drafts, pending.To, pending.Text))
         {
@@ -164,7 +168,7 @@ internal sealed class MatchChat : IDisposable
         if (_dirty)
         {
             _dirty = false;
-            _panel.Show(_state.Content(_drafts, _ready));
+            _panel.Show(_state.Content(_drafts, _ready, _withBeat));
         }
 
         if (show)

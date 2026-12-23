@@ -110,7 +110,7 @@ public static class HumanDrafts
 
     /// <summary>Sends the sender's drafts.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>sendStagedHumanSideMessages</c>: first the drafts to a side that is out are deleted, then every other draft goes out as a message of the state's turn.</para>
+    /// <para>Purpose: Ports <c>sendStagedHumanSideMessages</c>: first the drafts to a side that is out are deleted, then every other draft goes out as a message of the state's turn, marked with the battle and beat when it goes out with a beat.</para>
     /// <para>When to use: When the sender's turn is delivered.</para>
     /// <para>Expected outcome: The sent messages in the order of the drafts, and the state holding them. Nothing is sent when talk is off or the sender is not a human seat that is in the match.</para>
     /// <para>Exceptions: None.</para>
@@ -118,7 +118,8 @@ public static class HumanDrafts
     /// <param name="state">The state.</param>
     /// <param name="talkEnabled">False when the consultation settings turn all talk off.</param>
     /// <param name="sender">The seat whose drafts go out.</param>
-    public static (MatchState State, ImmutableArray<SideMessage> Sent) Send(MatchState state, bool talkEnabled, SeatId sender)
+    /// <param name="battle">The battle and beat that the messages go out with, or null for a message of the turn.</param>
+    public static (MatchState State, ImmutableArray<SideMessage> Sent) Send(MatchState state, bool talkEnabled, SeatId sender, (Battles.BattleId Id, int Beat)? battle = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         GameLog.Debug("Sending the drafts of one seat on turn {0}", state.TurnNumber);
@@ -128,7 +129,7 @@ public static class HumanDrafts
         }
 
         MatchDiplomacy kept = state.Diplomacy with { Drafts = [.. state.Diplomacy.Drafts.Where(draft => draft.From != sender || MessageAudience.MayWriteTo(state, sender, draft.To))] };
-        (MatchDiplomacy sent, ImmutableArray<SideMessage> added) = MessageRules.Send(kept, [sender], state.TurnNumber);
+        (MatchDiplomacy sent, ImmutableArray<SideMessage> added) = MessageRules.Send(kept, [sender], state.TurnNumber, battle);
         (MatchDiplomacy marked, ImmutableArray<SideMessage> messages) = StandInMessages.Stamp(state, sent, added);
         return (state with { Diplomacy = marked }, messages);
     }

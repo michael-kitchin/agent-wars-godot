@@ -382,7 +382,9 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         int beat = parts.Match.State.Battle?.Beat ?? 0;
         StepKey beatKey = StepKey.Of(parts.Match.State);
         var plans = battles.Plans;
+        BeatDelivery drafts = BeatDelivery.Before(parts.Match.State, battles.Parties.Where(seat => !IsAi(seat)));
         BeatStep step = battles.ResolveBeat();
+        parts.Match.Adopt(drafts.Deliver(parts.Match.State));
         parts.Battling.Resolved(beat, step);
         GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
         TurnRecording.Beat(parts.Keeper.Recorder, beatKey, plans, step);

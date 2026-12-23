@@ -161,8 +161,8 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (EditRequest edit, { } seat) => seats.Edit(seat, edit, commitments),
             (ReadyRequest ready, { } seat) => seats.Commit(seat, ready, commitments),
             (UnreadyRequest unready, { } seat) => seats.Withdraw(seat, unready, commitments),
-            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, seats.IsReady(seat, commitments)),
-            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, seats.IsReady(seat, commitments)),
+            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, seats.IsReady(seat, commitments) && !match.Battles.Busy),
+            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, seats.IsReady(seat, commitments) && !match.Battles.Busy),
             _ => throw new InvalidOperationException($"Unknown request {request.GetType().Name}."),
         };
         if (rejection is not null)
