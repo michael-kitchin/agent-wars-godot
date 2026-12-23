@@ -2,7 +2,7 @@
 
 These are the steps that only the owner can take: they involve a GitHub setting, an account, a payment or a published file. The code, the checks and the workflow are built, and they stop short of each of these on purpose. Nothing in this repository changes a setting, signs in anywhere or publishes a file.
 
-The first release is the preview, version `0.1.0-preview.1`, for Windows, unsigned. Linux and macOS wait for a test on a real machine.
+The first release is the preview, version `0.1.0-preview.1`, unsigned. The workflow builds the Windows, Linux and macOS downloads. Windows is published first, and Linux and macOS wait for a test on a real machine.
 
 ## Before the Repository Goes Public
 
@@ -31,14 +31,14 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 
 1. Check the items under Before It Is Published in [The Preview Release](devleopment-plan-godot-v2.md#the-preview-release) of the development plan.
 2. Confirm that `config/version` in `AgentWars.Godot/project.godot` is `0.1.0-preview.1`.
-3. Run `release.yml` only after the repository is public. A private repository on the free plan has too little Actions storage for the download, which is about 618 MiB.
+3. Run `release.yml` only after the repository is public. A private repository on the free plan has too little Actions storage for the downloads: the run keeps three, so it needs about three times the size of the Windows zip, which is about 618 MiB. The later stages measure the real sizes.
 4. Create and push the tag `v0.1.0-preview.1`. The workflow refuses a tag that is not `v` and the project's version.
 5. Wait for `release.yml`. It keeps three artifacts for 14 days: `AgentWars-windows` (the zip), `AgentWars-linux` (the `.tar.gz`) and `AgentWars-macos` (the zip with the app). Each also holds `SHA256SUMS.txt`, which lists all three downloads. The job `linux-clean-check` then unpacks the Linux download in a clean Ubuntu container and plays a short match, so a red job means that the Linux download does not start.
    - On the first run, a "missing export template" error means that Godot looks for its templates somewhere other than `editor_data/export_templates` beside the editor, and `tools/godot_download.py` must change.
    - A failure of the runtime version check means that the runner's SDK ships another .NET runtime patch than `licenses/` holds. Take the version from the log, copy `THIRD-PARTY-NOTICES.TXT` and `LICENSE.TXT` from the NuGet package `microsoft.netcore.app.runtime.win-x64` of that version into `licenses/dotnet-runtime-<version>`, remove the old folder, update `licenses/README.md`, and run again.
 6. Check the sum: run `Get-FileHash -Algorithm SHA256 <zip>` and compare it with `SHA256SUMS.txt`.
 7. Test on a clean Windows machine, with a person who has not built the project. They unzip the download, start `AgentWars.exe`, type a key and finish a match. The workflow skips the picture check because its runner has no GPU, so this test is the only one that draws the map from the download.
-8. Create a GitHub pre-release from the tag, with the zip and `SHA256SUMS.txt` attached, and paste the release notes below.
+8. Create a GitHub pre-release from the tag, with the downloads that passed their tests and `SHA256SUMS.txt` attached, and paste the release notes below. Drop the Linux paragraph of the notes when the Linux download is not attached.
 
 ### Checks by Hand Before a Release
 
@@ -49,11 +49,12 @@ Automated tests cannot make these checks, so a person makes them on the exported
    - Type a key and start a match, so that `commander-key.bin` is written.
    - Copy that file into the same folder of another Windows user, or reset the first user's password as an administrator.
    - Start the program as that user. The key field is empty, the log has one line, "The key file could not be read (CryptographicException)", and nothing else fails.
-3. **Linux and macOS,** once their downloads exist. Type a key and start a match. The key popover says "Kept in memory only.", no `commander-key.bin` appears in the program's user folder, and after a restart no key is filled in.
+3. **Linux and macOS.** Type a key and start a match. The key popover says "Kept in memory only.", no `commander-key.bin` appears in the program's user folder, and after a restart no key is filled in. The Linux download can be checked on a Linux desktop, and the macOS one waits for a Mac.
+4. **The Linux download on a real desktop.** The clean check in the workflow has no display, so it never draws the map. On a Linux desktop with a Vulkan driver, follow the README's Linux steps, start `./AgentWars.x86_64`, and finish a match. This is the only test that draws the map from the Linux download.
 
 ### Release Notes to Paste
 
-> **Agent Wars (Godot port), preview 0.1.0-preview.1, Windows**
+> **Agent Wars (Godot port), preview 0.1.0-preview.1**
 >
 > This is an early preview of the Godot port of Agent Wars. You can start a match on any of the 24 maps, give every kind of order, watch the AI commanders play and talk, and open recordings of the Electron game.
 >
@@ -61,7 +62,9 @@ Automated tests cannot make these checks, so a person makes them on the exported
 >
 > **Check the download.** In PowerShell, run `Get-FileHash -Algorithm SHA256 <the zip>` and compare the result with `SHA256SUMS.txt`.
 >
-> **Your key.** A model key that you type is saved encrypted for your Windows account.
+> **Linux.** The Linux download needs two libraries and a Vulkan graphics driver, which the README lists. It was started in a clean Ubuntu 24.04 container and has had little testing on a desktop, so please report what you find.
+>
+> **Your key.** A model key that you type is saved encrypted for your Windows account on Windows, and kept in memory only on Linux.
 >
 > **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no key or message, and shows your home folder as `~`. The host program's log is the newest `host-*.log` in `%LOCALAPPDATA%\AgentWars\logs`.
 >
