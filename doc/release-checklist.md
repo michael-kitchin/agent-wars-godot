@@ -33,7 +33,7 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 2. Confirm that `config/version` in `AgentWars.Godot/project.godot` is `0.1.0-preview.1`.
 3. Run `release.yml` only after the repository is public. A private repository on the free plan has too little Actions storage for the download, which is about 618 MiB.
 4. Create and push the tag `v0.1.0-preview.1`. The workflow refuses a tag that is not `v` and the project's version.
-5. Wait for `release.yml`, then download its artifact `AgentWars-windows`. It holds the zip and `SHA256SUMS.txt`, and is kept for 14 days.
+5. Wait for `release.yml`. It keeps three artifacts for 14 days: `AgentWars-windows` (the zip), `AgentWars-linux` (the `.tar.gz`) and `AgentWars-macos` (the zip with the app). Each also holds `SHA256SUMS.txt`, which lists all three downloads. The job `linux-clean-check` then unpacks the Linux download in a clean Ubuntu container and plays a short match, so a red job means that the Linux download does not start.
    - On the first run, a "missing export template" error means that Godot looks for its templates somewhere other than `editor_data/export_templates` beside the editor, and `tools/godot_download.py` must change.
    - A failure of the runtime version check means that the runner's SDK ships another .NET runtime patch than `licenses/` holds. Take the version from the log, copy `THIRD-PARTY-NOTICES.TXT` and `LICENSE.TXT` from the NuGet package `microsoft.netcore.app.runtime.win-x64` of that version into `licenses/dotnet-runtime-<version>`, remove the old folder, update `licenses/README.md`, and run again.
 6. Check the sum: run `Get-FileHash -Algorithm SHA256 <zip>` and compare it with `SHA256SUMS.txt`.
@@ -73,10 +73,10 @@ Automated tests cannot make these checks, so a person makes them on the exported
 
 ## Updating an Action in the Release Workflow
 
-`release.yml` uses four actions: `actions/checkout`, `actions/setup-dotnet`, `actions/setup-python` and `actions/upload-artifact`. Each is pinned to a full commit id, with its major version in a comment after it, because a version tag can be moved to other code and this workflow builds what players download. `checks.yml` builds nothing that ships, so it keeps the version tags. No check compares a pin with its comment, so keep the two in step by hand.
+`release.yml` uses five actions: `actions/checkout`, `actions/setup-dotnet`, `actions/setup-python`, `actions/upload-artifact` and `actions/download-artifact`. Each is pinned to a full commit id, with its major version in a comment after it, because a version tag can be moved to other code and this workflow builds what players download. `checks.yml` builds nothing that ships, so it keeps the version tags. No check compares a pin with its comment, so keep the two in step by hand.
 
 1. Find the commit of the new version, for example `git ls-remote https://github.com/actions/checkout "refs/tags/v8*"`. When a tag has a second line ending in `^{}`, that line's id is the commit. Otherwise the tag's own line is.
-2. Read the action's release notes for that version, and replace the id and the comment in `release.yml` together.
+2. Read the action's release notes for that version, and replace the id and the comment in `release.yml` together. `actions/download-artifact` has its own major version, which does not move with `actions/upload-artifact`: take the newest major whose release notes say that it reads what the pinned `upload-artifact` writes. On December 22, 2026 that is `download-artifact` v8 with `upload-artifact` v7.
 3. Run `release.yml` by hand from the Actions tab, and check that it still keeps the download.
 
 ## Adding Windows Signing Later
@@ -92,10 +92,10 @@ The preview ships unsigned, and the release workflow has no signing step. Add si
 
 ## Linux and macOS
 
-Both wait for a real test machine.
+`release.yml` builds both downloads, and neither is published until the owner has tested it on a real machine.
 
-- **Linux** needs an export preset (milestone G8.3), and SHA-256 sums published with the download. No system-wide signing exists.
-- **macOS** needs the Apple Developer Program at $99 a year, a Developer ID certificate, notarization with `rcodesign`, and a Mac to test on.
+- **Linux** is a `.tar.gz` whose modes are set by the packaging, so the program and the host start without `chmod`. The `linux-clean-check` job proves that a plain Ubuntu 24.04 container with only the README's packages starts the client headless and plays a two-turn match against the dedicated host. It runs headless, so it does not prove that the client draws: that needs a test on a real Linux desktop with a Vulkan driver. SHA-256 sums go with the download. No system-wide signing exists.
+- **macOS** is a universal app in a zip, with the ad-hoc signature that Godot makes itself. It has been exported and never run, because no Mac was available. It needs a test on a Mac, the Apple Developer Program at $99 a year, a Developer ID certificate and notarization with `rcodesign` before it is published.
 
 ## Signing the Electron Build
 

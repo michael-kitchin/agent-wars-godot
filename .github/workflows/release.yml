@@ -1,6 +1,7 @@
-# Builds the Windows download of the game on a version tag (v*), or by hand, and keeps it as a workflow artifact for 14 days.
+# Builds the Windows, Linux and macOS downloads of the game on a version tag (v*), or by hand, and keeps each as a workflow
+# artifact for 14 days. A Linux job then unpacks the Linux download in a clean container and plays a short match.
 # It signs nothing yet, publishes nothing (no GitHub release, not even a draft) and reads no secret: the owner downloads the
-# artifact, tests it and publishes it. See doc/release-checklist.md. Never start this from a pull request: a guardrail
+# artifacts, tests them and publishes them. See doc/release-checklist.md. Never start this from a pull request: a guardrail
 # test (AgentWars.Guardrails.Tests/Workflows) fails when this file has a pull request trigger.
 name: Release
 
@@ -18,7 +19,7 @@ permissions:
 
 jobs:
   package:
-    name: Build the Windows download
+    name: Build the downloads
     runs-on: windows-2025
     timeout-minutes: 120
     steps:
@@ -59,26 +60,82 @@ jobs:
           & $env:GODOT_PATH --headless --path AgentWars.Godot --import
           if ($LASTEXITCODE -ne 0) { throw "The Godot import exited with code $LASTEXITCODE." }
 
-      # The picture check is skipped because the runner has no GPU. The owner's test on a clean machine covers it.
+      # Godot exports every platform from this one machine. The picture check is skipped because the runner has no GPU,
+      # and only the Windows program could be drawn here anyway. The owner's test on a clean machine covers it.
       - name: Package
         run: |
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            python -m tools.release_package --no-picture --tag $env:GITHUB_REF_NAME
+            python -m tools.release_package --no-picture --platform all --tag $env:GITHUB_REF_NAME
           } else {
-            python -m tools.release_package --no-picture --untagged $env:GITHUB_SHA
+            python -m tools.release_package --no-picture --platform all --untagged $env:GITHUB_SHA
           }
           if ($LASTEXITCODE -ne 0) { throw "The release package exited with code $LASTEXITCODE." }
 
       # Signing will go here, in a job that runs under environment: release with named repository settings, after the owner
       # opens the signing account (see doc/release-checklist.md). It does not exist yet.
 
-      - name: Keep the download
+      # Each artifact names its own archive, so that no download takes another platform's file. The sums file lists all three.
+      - name: Keep the Windows download
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: AgentWars-windows
           path: |
-            dist/release/*.zip
+            dist/release/*-windows-x86_64.zip
             dist/release/SHA256SUMS.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+      - name: Keep the Linux download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: AgentWars-linux
+          path: |
+            dist/release/*-linux-x86_64.tar.gz
+            dist/release/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      # The macOS download is built and kept, but never started: no Mac was available to test it.
+      - name: Keep the macOS download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: AgentWars-macos
+          path: |
+            dist/release/*-macos-universal.zip
+            dist/release/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  # Proves the Linux download on a real Linux machine: a plain Ubuntu container installs only the packages that the README
+  # lists, starts the client headless and plays a short match against the dedicated host. It reads no secret and keeps nothing.
+  linux-clean-check:
+    name: Check the Linux download
+    runs-on: ubuntu-24.04
+    needs: package
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The runner's own Python is 3.12, and the tools run on the version that the pull request checks use.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+
+      # download-artifact has its own major version: v8 is the newest that reads what upload-artifact v7 writes.
+      - name: Fetch the Linux download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: AgentWars-linux
+          path: linux-download
+
+      - name: Check the download in a clean container
+        run: |
+          set -- linux-download/*-linux-x86_64.tar.gz
+          python -m tools.clean_machine linux --download "$1" --name-prefix aw-clean-
