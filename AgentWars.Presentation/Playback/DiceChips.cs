@@ -167,7 +167,7 @@ public static class DiceChips
     {
         DieRoll first = group[0];
         ImmutableArray<double> faces = group.Length <= MaxFaces ? [.. group.Select(roll => roll.Face).Order()] : [];
-        return new DiceChipRow(TagOf(first.Kind), first.Kind, first.Owner, first.Unit, first.Defense, first.Threshold, group.Length, group.Count(IsHit), faces);
+        return new DiceChipRow { Tag = TagOf(first.Kind), Kind = first.Kind, Owner = first.Owner, Unit = first.Unit, Defense = first.Defense, Threshold = first.Threshold, RollCount = group.Length, HitCount = group.Count(IsHit), Faces = faces };
     }
 
     /// <summary>Ranks a kind of roll in a chip.</summary>

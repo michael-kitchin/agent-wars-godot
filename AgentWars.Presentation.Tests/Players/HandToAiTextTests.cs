@@ -18,7 +18,7 @@ public sealed class HandToAiTextTests
     /// <para>Expected outcome: An open seat 3 with the given home name.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static PlayersRowView Row(string? home) => new(3, "Open seat", "Human", "Open", [], new RowActions(false, false, false, false, true), false) { HomeName = home };
+    private static PlayersRowView Row(string? home) => new() { Seat = 3, Name = "Open seat", Detail = "Human", Right = "Open", Badges = [], Actions = new RowActions(false, false, false, false, true), Highlight = false, HomeName = home };
 
     /// <summary>The question names the side by its home.</summary>
     /// <remarks>

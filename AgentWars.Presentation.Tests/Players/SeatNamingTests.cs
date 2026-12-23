@@ -26,7 +26,7 @@ public sealed class SeatNamingTests
         [new(1, false, "N. America", "Ann", false, "Ann"), new(2, false, "S. America", "Player 2", false, "Player 2")],
         [],
         new PlayersFeedPause(true, [2], true, true),
-        new PlayersFeedContext(1, true, true, false, true, "host:1", 4, false, null, false));
+        new PlayersFeedContext { OwnSeat = 1, Hosting = true, YouControl = true, Dedicated = false, DoorOpen = true, JoinAddress = "host:1", Turn = 4, InBattle = false, StandIn = null, StandInUnknown = false });
 
     /// <summary>The row, the drop question and the banner all call the seat by its side's name, and say who plays it.</summary>
     [Fact]

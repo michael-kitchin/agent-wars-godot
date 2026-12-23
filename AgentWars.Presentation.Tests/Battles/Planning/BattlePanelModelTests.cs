@@ -162,7 +162,7 @@ public sealed class BattlePanelModelTests(MapFixture maps)
     [Fact]
     public void APartysHeaderHasNoCountdownAndItsOwnExitTip()
     {
-        BattleHeaderInput input = new(null, "Paris", 2, 30, true, false, 2, false, "April", false, null, null, BattleSamples.Lead, BattleSamples.Opposing, "Gaul", "Rome", 3, 1);
+        BattleHeaderInput input = new BattleHeaderInput { Code = null, Caption = "Paris", Beat = 2, BeatLimit = 30, AiOnly = true, Playing = false, QuietStreak = 2, Ended = false, DateText = "April", GarrisonDefends = false, WeatherWord = null, WeatherIcon = null, Lead = BattleSamples.Lead, Opposing = BattleSamples.Opposing, LeadName = "Gaul", OpposingName = "Rome", LeadCount = 3, OpposingCount = 1 };
 
         BattleHeaderModel watcher = BattleHeaderModel.Create(input);
         BattleHeaderModel party = BattleHeaderModel.Create(input with { IsParty = true });

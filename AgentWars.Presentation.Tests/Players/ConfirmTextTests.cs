@@ -54,7 +54,7 @@ public sealed class ConfirmTextTests
     }
 
     /// <summary>Makes a row with a name and the right-hand cell.</summary>
-    private static PlayersRowView Row(string name, string? right) => new(2, name, string.Empty, right, [], new RowActions(false, false, false, false), false);
+    private static PlayersRowView Row(string name, string? right) => new() { Seat = 2, Name = name, Detail = string.Empty, Right = right, Badges = [], Actions = new RowActions(false, false, false, false), Highlight = false };
 
     /// <summary>Release words the open seat and the standing orders.</summary>
     /// <remarks>

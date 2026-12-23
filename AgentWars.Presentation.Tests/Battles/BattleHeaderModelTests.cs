@@ -15,7 +15,7 @@ public sealed class BattleHeaderModelTests
     private static BattleHeaderInput Input(
         int beat = 2, int? limit = 30, bool aiOnly = true, bool playing = false, int quiet = 0, bool ended = false, string date = "April, Year 1",
         bool garrison = false, string? weather = null, string? code = "E8", Owner? opposing = null, int lead = 3, int foe = 1) =>
-        new(code, "Paris", beat, limit, aiOnly, playing, quiet, ended, date, garrison, weather, weather is null ? null : "rain", BattleSamples.Lead, opposing ?? BattleSamples.Opposing, "Gaul", "Rome", lead, foe);
+        new() { Code = code, Caption = "Paris", Beat = beat, BeatLimit = limit, AiOnly = aiOnly, Playing = playing, QuietStreak = quiet, Ended = ended, DateText = date, GarrisonDefends = garrison, WeatherWord = weather, WeatherIcon = weather is null ? null : "rain", Lead = BattleSamples.Lead, Opposing = opposing ?? BattleSamples.Opposing, LeadName = "Gaul", OpposingName = "Rome", LeadCount = lead, OpposingCount = foe };
 
     /// <summary>The title names the hex or says only Battle.</summary>
     [Theory]

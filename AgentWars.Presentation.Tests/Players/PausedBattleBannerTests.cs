@@ -19,7 +19,7 @@ public sealed class PausedBattleBannerTests
     [InlineData(false, "The host chose to wait. The turn resolves when they are back or the host stops waiting.")]
     public void TheWaitingBannerSaysWhetherTheBattleIsPaused(bool inBattle, string expected)
     {
-        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard (Player 2)"], false, false, false, inBattle);
+        var pause = new BannerPause { Paused = true, Cause = PauseCauseInput.WaitingForSeats, WaitedNames = ["Halyard (Player 2)"], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false, InBattle = inBattle };
 
         Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, [], null, null)));
 
@@ -35,7 +35,7 @@ public sealed class PausedBattleBannerTests
     [InlineData(false, "The battle is paused. The host is deciding.")]
     public void AnOpenQuestionSaysThatTheBattleIsPaused(bool canAnswer, string expected)
     {
-        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard (Player 2)"], true, canAnswer, false, true);
+        var pause = new BannerPause { Paused = true, Cause = PauseCauseInput.WaitingForSeats, WaitedNames = ["Halyard (Player 2)"], QuestionOpen = true, CanAnswer = canAnswer, ResumedAfterEmpty = false, InBattle = true };
 
         Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, [], null, null)));
 

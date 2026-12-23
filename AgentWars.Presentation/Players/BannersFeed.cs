@@ -43,7 +43,7 @@ public static class BannersFeed
                 .OrderBy(human => human.Seat)
                 .Select(human => feed.Seats.FirstOrDefault(seat => seat.Seat == human.Seat)?.SideName is { Length: > 0 } side ? side : $"seat {human.Seat}"),
         ];
-        return new MatchBannersInput(connection, new BannerPause(pause.Paused, pause.Cause, waited, pause.QuestionOpen, pause.CanAnswer, pause.ResumedAfterEmpty, feed.Context.InBattle), dropped, clock, battle)
+        return new MatchBannersInput(connection, new BannerPause { Paused = pause.Paused, Cause = pause.Cause, WaitedNames = waited, QuestionOpen = pause.QuestionOpen, CanAnswer = pause.CanAnswer, ResumedAfterEmpty = pause.ResumedAfterEmpty, InBattle = feed.Context.InBattle }, dropped, clock, battle)
         {
             SeatWait = open.IsEmpty ? null : new BannerSeatWait(open, feed.Context.YouControl),
         };

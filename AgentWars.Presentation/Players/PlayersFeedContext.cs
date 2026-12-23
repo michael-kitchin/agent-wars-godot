@@ -7,24 +7,95 @@ namespace AgentWars.Presentation.Players;
 /// <para>Expected outcome: An immutable record.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="OwnSeat">This client's seat, or null when it holds none.</param>
-/// <param name="Hosting">Whether this computer hosts the match.</param>
-/// <param name="YouControl">Whether this client has the host's controls.</param>
-/// <param name="Dedicated">Whether the host is a program with no player.</param>
-/// <param name="DoorOpen">Whether the door is open, which only the hosting computer knows.</param>
-/// <param name="JoinAddress">The address that other players join by, or null.</param>
-/// <param name="Turn">The turn on screen.</param>
-/// <param name="InBattle">Whether a tactical battle is on screen.</param>
-/// <param name="StandIn">The stand-in commander's description, or null when none is set up. Only the hosting computer knows it, so a guest passes <see langword="true"/> in <paramref name="StandInUnknown"/>.</param>
-/// <param name="StandInUnknown">Whether this client cannot tell if a stand-in is set up, and leaves the host to refuse.</param>
-public sealed record PlayersFeedContext(
-    int? OwnSeat,
-    bool Hosting,
-    bool YouControl,
-    bool Dedicated,
-    bool DoorOpen,
-    string? JoinAddress,
-    int Turn,
-    bool InBattle,
-    string? StandIn,
-    bool StandInUnknown);
+public sealed record PlayersFeedContext
+{
+    /// <summary>This client's seat, or null when it holds none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies this client's seat, or null when it holds none.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int? OwnSeat { get; init; }
+
+    /// <summary>Whether this computer hosts the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether this computer hosts the match.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Hosting { get; init; }
+
+    /// <summary>Whether this client has the host's controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether this client has the host's controls.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool YouControl { get; init; }
+
+    /// <summary>Whether the host is a program with no player.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the host is a program with no player.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Dedicated { get; init; }
+
+    /// <summary>Whether the door is open, which only the hosting computer knows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the door is open, which only the hosting computer knows.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool DoorOpen { get; init; }
+
+    /// <summary>The address that other players join by, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the address that other players join by, or null.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? JoinAddress { get; init; }
+
+    /// <summary>The turn on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the turn on screen.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Turn { get; init; }
+
+    /// <summary>Whether a tactical battle is on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a tactical battle is on screen.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool InBattle { get; init; }
+
+    /// <summary>The stand-in commander's description, or null when none is set up. Only the hosting computer knows it, so a guest passes <see langword="true"/> in <paramref name="StandInUnknown"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the stand-in commander's description, or null when none is set up. Only the hosting computer knows it, so a guest passes <see langword="true"/> in <paramref name="StandInUnknown"/>.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? StandIn { get; init; }
+
+    /// <summary>Whether this client cannot tell if a stand-in is set up, and leaves the host to refuse.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether this client cannot tell if a stand-in is set up, and leaves the host to refuse.</para>
+    /// <para>When to use: Set it when a <see cref="PlayersFeedContext"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool StandInUnknown { get; init; }
+}

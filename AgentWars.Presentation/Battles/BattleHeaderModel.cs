@@ -13,38 +13,143 @@ namespace AgentWars.Presentation.Battles;
 /// <para>Expected outcome: A title, a caption, the status in its pieces and joined, and the force bar's two sides.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Title">The title, such as <c>Battle at (E8)</c>.</param>
-/// <param name="Caption">The hex's name.</param>
-/// <param name="BeforeBeatsLeft">The status up to the beats left, such as <c>Beat 2</c>.</param>
-/// <param name="BeatsLeft">The beats left label such as <c> (4 left)</c>, or null.</param>
-/// <param name="BeatsLeftUrgent">Whether the beats left are few enough to show in the attack color.</param>
-/// <param name="AfterBeatsLeft">The rest of the status line.</param>
-/// <param name="WeatherIcon">The weather icon's name, or null.</param>
-/// <param name="ForceCaption">The caption of the force bar.</param>
-/// <param name="Lead">The lead party.</param>
-/// <param name="Opposing">The opposing party.</param>
-/// <param name="LeadName">The lead party's name.</param>
-/// <param name="OpposingName">The opposing party's name.</param>
-/// <param name="LeadCount">The lead party's count, grouped as text.</param>
-/// <param name="OpposingCount">The opposing party's count, grouped as text.</param>
-/// <param name="LeadShare">The lead party's share of both counts, from 0 to 1.</param>
-public sealed record BattleHeaderModel(
-    string Title,
-    string Caption,
-    string BeforeBeatsLeft,
-    string? BeatsLeft,
-    bool BeatsLeftUrgent,
-    string AfterBeatsLeft,
-    string? WeatherIcon,
-    string ForceCaption,
-    Owner Lead,
-    Owner Opposing,
-    string LeadName,
-    string OpposingName,
-    string LeadCount,
-    string OpposingCount,
-    double LeadShare)
+public sealed record BattleHeaderModel
 {
+    /// <summary>The title, such as <c>Battle at (E8)</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the title, such as <c>Battle at (E8)</c>.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Title { get; init; }
+
+    /// <summary>The hex's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hex's name.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Caption { get; init; }
+
+    /// <summary>The status up to the beats left, such as <c>Beat 2</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the status up to the beats left, such as <c>Beat 2</c>.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string BeforeBeatsLeft { get; init; }
+
+    /// <summary>The beats left label such as <c> (4 left)</c>, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the beats left label such as <c> (4 left)</c>, or null.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? BeatsLeft { get; init; }
+
+    /// <summary>Whether the beats left are few enough to show in the attack color.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the beats left are few enough to show in the attack color.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool BeatsLeftUrgent { get; init; }
+
+    /// <summary>The rest of the status line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the rest of the status line.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string AfterBeatsLeft { get; init; }
+
+    /// <summary>The weather icon's name, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the weather icon's name, or null.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? WeatherIcon { get; init; }
+
+    /// <summary>The caption of the force bar.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the caption of the force bar.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string ForceCaption { get; init; }
+
+    /// <summary>The lead party.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the lead party.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Owner Lead { get; init; }
+
+    /// <summary>The opposing party.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the opposing party.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Owner Opposing { get; init; }
+
+    /// <summary>The lead party's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the lead party's name.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string LeadName { get; init; }
+
+    /// <summary>The opposing party's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the opposing party's name.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string OpposingName { get; init; }
+
+    /// <summary>The lead party's count, grouped as text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the lead party's count, grouped as text.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string LeadCount { get; init; }
+
+    /// <summary>The opposing party's count, grouped as text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the opposing party's count, grouped as text.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string OpposingCount { get; init; }
+
+    /// <summary>The lead party's share of both counts, from 0 to 1.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the lead party's share of both counts, from 0 to 1.</para>
+    /// <para>When to use: Set it when a <see cref="BattleHeaderModel"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double LeadShare { get; init; }
+
     /// <summary>The tip of the header's Exit button.</summary>
     /// <remarks>
     /// <para>Purpose: A party's Exit leaves its own battle and brings the world map's orders back, so it has the reference's own sentence.</para>
@@ -139,23 +244,23 @@ public sealed record BattleHeaderModel(
         }
 
         int total = input.LeadCount + input.OpposingCount;
-        return new BattleHeaderModel(
-            string.IsNullOrEmpty(input.Code) ? "Battle" : $"Battle at ({input.Code})",
-            input.Caption,
-            string.Create(CultureInfo.InvariantCulture, $"Beat {input.Beat}"),
-            left is { } remaining ? AiOnlyBeatLimit.LeftLabel(remaining) : null,
-            left is { } count && AiOnlyBeatLimit.IsUrgent(count),
-            after,
-            input.WeatherWord is { Length: > 0 } ? input.WeatherIcon : null,
-            ForceBarCaption,
-            input.Lead,
-            input.Opposing,
-            input.LeadName,
-            input.OpposingName,
-            input.LeadCount.ToString("N0", CultureInfo.InvariantCulture),
-            input.OpposingCount.ToString("N0", CultureInfo.InvariantCulture),
-            total == 0 ? 0.5 : (double)input.LeadCount / total)
+        return new BattleHeaderModel
         {
+            Title = string.IsNullOrEmpty(input.Code) ? "Battle" : $"Battle at ({input.Code})",
+            Caption = input.Caption,
+            BeforeBeatsLeft = string.Create(CultureInfo.InvariantCulture, $"Beat {input.Beat}"),
+            BeatsLeft = left is { } remaining ? AiOnlyBeatLimit.LeftLabel(remaining) : null,
+            BeatsLeftUrgent = left is { } count && AiOnlyBeatLimit.IsUrgent(count),
+            AfterBeatsLeft = after,
+            WeatherIcon = input.WeatherWord is { Length: > 0 } ? input.WeatherIcon : null,
+            ForceCaption = ForceBarCaption,
+            Lead = input.Lead,
+            Opposing = input.Opposing,
+            LeadName = input.LeadName,
+            OpposingName = input.OpposingName,
+            LeadCount = input.LeadCount.ToString("N0", CultureInfo.InvariantCulture),
+            OpposingCount = input.OpposingCount.ToString("N0", CultureInfo.InvariantCulture),
+            LeadShare = total == 0 ? 0.5 : (double)input.LeadCount / total,
             ExitTip = input.Watching ? BattleWatchText.ExitTip : input.IsParty ? Tooltips.BattleControlTips.HumanExit : Tooltips.BattleControlTips.ObserverExit,
             WatchTag = input.Watching ? BattleWatchText.Tag : null,
             ExitLabel = input.Watching ? BattleWatchText.ExitLabel : BattleWatchText.PartyExitLabel,

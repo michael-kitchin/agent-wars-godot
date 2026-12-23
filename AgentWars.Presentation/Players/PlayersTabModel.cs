@@ -99,7 +99,7 @@ public static class PlayersTabModel
             CanRemove: input.YouControl && human && !open && !row.IsHostSeat && !row.IsYou,
             CanHandToAi: input.YouControl && human && row.CanHandToAi && !row.IsYou);
         string name = NameOf(row, human, open);
-        return new PlayersRowView(row.Seat, name, DetailOf(row, human, input.NowMilliseconds), RightOf(row, human, away, open, input.NowMilliseconds), badges.ToImmutable(), actions, row.Waiting || away) { HomeName = human ? row.HomeName : null };
+        return new PlayersRowView { Seat = row.Seat, Name = name, Detail = DetailOf(row, human, input.NowMilliseconds), Right = RightOf(row, human, away, open, input.NowMilliseconds), Badges = badges.ToImmutable(), Actions = actions, Highlight = row.Waiting || away, HomeName = human ? row.HomeName : null };
     }
 
     private static string NameOf(PlayerRowInput row, bool human, bool open) =>

@@ -27,7 +27,7 @@ public sealed class ConnectionEndTextTests
             Assert.False(string.IsNullOrWhiteSpace(view.Title), cause.ToString());
             Assert.False(string.IsNullOrWhiteSpace(view.Text), cause.ToString());
             Assert.Equal("Leave match", view.LeaveLabel);
-            Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Ended, 0, 10, cause), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], null, null)));
+            Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Ended, 0, 10, cause), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], null, null)));
             Assert.Equal(BannerKind.Ended, banner.Kind);
             Assert.Equal(view.Title, banner.Title);
             Assert.Equal(view.Text, banner.Text);
@@ -85,7 +85,7 @@ public sealed class ConnectionEndTextTests
     [Fact]
     public void AnEndWithNoCauseReadsAsALostConnection()
     {
-        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Ended, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], null, null)));
+        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Ended, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], null, null)));
         Assert.Equal("The connection to the host was lost.", banner.Title);
     }
 }

@@ -21,7 +21,7 @@ public sealed class PlayersTabModelTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static PlayerRowInput Row(int seat, string? name, LobbyPresenceInput presence = LobbyPresenceInput.Connected, bool standIn = false, bool knockedOut = false) =>
-        new(seat, name, PlayerKindInput.Human, presence, standIn, knockedOut, null, false, false, null, null, null, 0, false);
+        new() { Seat = seat, Name = name, Kind = PlayerKindInput.Human, Presence = presence, StandIn = standIn, KnockedOut = knockedOut, RoundTripMilliseconds = null, IsYou = false, IsHostSeat = false, HomeName = null, Model = null, CostUsd = null, Consultations = 0, Waiting = false };
 
     /// <summary>Builds the four seats of the mockup and a tab for one role.</summary>
     /// <remarks>
@@ -31,19 +31,21 @@ public sealed class PlayersTabModelTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static PlayersTabInput Tab(bool youControl, bool youHost = false, bool dedicated = false, bool doorOpen = true) =>
-        new(
-            [
-                new PlayerRowInput(1, "Michael", PlayerKindInput.Human, LobbyPresenceInput.Connected, false, false, null, true, true, "N. America", null, null, 0, false),
-                new PlayerRowInput(2, "Corsair", PlayerKindInput.Human, LobbyPresenceInput.Connected, false, false, 44, false, false, "S. America", null, null, 0, false),
-                new PlayerRowInput(3, "Halyard", PlayerKindInput.Human, LobbyPresenceInput.Away, false, false, null, false, false, "Oceania", null, null, 0, true),
-                new PlayerRowInput(4, "E. Asia", PlayerKindInput.Ai, LobbyPresenceInput.Open, false, false, null, false, false, "Eastern Asia", "google/gemini", 0.12, 3, false),
+        new()
+        {
+            Rows = [
+                new PlayerRowInput { Seat = 1, Name = "Michael", Kind = PlayerKindInput.Human, Presence = LobbyPresenceInput.Connected, StandIn = false, KnockedOut = false, RoundTripMilliseconds = null, IsYou = true, IsHostSeat = true, HomeName = "N. America", Model = null, CostUsd = null, Consultations = 0, Waiting = false },
+                new PlayerRowInput { Seat = 2, Name = "Corsair", Kind = PlayerKindInput.Human, Presence = LobbyPresenceInput.Connected, StandIn = false, KnockedOut = false, RoundTripMilliseconds = 44, IsYou = false, IsHostSeat = false, HomeName = "S. America", Model = null, CostUsd = null, Consultations = 0, Waiting = false },
+                new PlayerRowInput { Seat = 3, Name = "Halyard", Kind = PlayerKindInput.Human, Presence = LobbyPresenceInput.Away, StandIn = false, KnockedOut = false, RoundTripMilliseconds = null, IsYou = false, IsHostSeat = false, HomeName = "Oceania", Model = null, CostUsd = null, Consultations = 0, Waiting = true },
+                new PlayerRowInput { Seat = 4, Name = "E. Asia", Kind = PlayerKindInput.Ai, Presence = LobbyPresenceInput.Open, StandIn = false, KnockedOut = false, RoundTripMilliseconds = null, IsYou = false, IsHostSeat = false, HomeName = "Eastern Asia", Model = "google/gemini", CostUsd = 0.12, Consultations = 3, Waiting = false },
             ],
-            youControl,
-            youHost,
-            dedicated,
-            doorOpen,
-            "192.168.1.20:47800",
-            false);
+            YouControl = youControl,
+            YouHost = youHost,
+            Dedicated = dedicated,
+            DoorOpen = doorOpen,
+            JoinAddress = "192.168.1.20:47800",
+            Paused = false,
+        };
 
     /// <summary>Rows are in seat order, with the cost of AI commanders for everyone.</summary>
     /// <remarks>
@@ -218,14 +220,14 @@ public sealed class PlayersTabModelTests
     {
         PlayerRowInput[] rows =
         [
-            new PlayerRowInput(1, "Michael", PlayerKindInput.Human, LobbyPresenceInput.Connected, false, false, null, true, true, "N. America", null, null, 0, false),
-            new PlayerRowInput(2, null, PlayerKindInput.Human, LobbyPresenceInput.Open, false, false, null, false, false, "S. America", null, null, 0, false) { CanHandToAi = true },
-            new PlayerRowInput(3, "Halyard", PlayerKindInput.Human, LobbyPresenceInput.Away, false, false, null, false, false, "Oceania", null, null, 0, true) { CanHandToAi = true },
-            new PlayerRowInput(4, "Corsair", PlayerKindInput.Human, LobbyPresenceInput.Away, false, false, null, false, false, "Africa", null, null, 0, false),
+            new PlayerRowInput { Seat = 1, Name = "Michael", Kind = PlayerKindInput.Human, Presence = LobbyPresenceInput.Connected, StandIn = false, KnockedOut = false, RoundTripMilliseconds = null, IsYou = true, IsHostSeat = true, HomeName = "N. America", Model = null, CostUsd = null, Consultations = 0, Waiting = false },
+            new PlayerRowInput { Seat = 2, Name = null, Kind = PlayerKindInput.Human, Presence = LobbyPresenceInput.Open, StandIn = false, KnockedOut = false, RoundTripMilliseconds = null, IsYou = false, IsHostSeat = false, HomeName = "S. America", Model = null, CostUsd = null, Consultations = 0, Waiting = false, CanHandToAi = true },
+            new PlayerRowInput { Seat = 3, Name = "Halyard", Kind = PlayerKindInput.Human, Presence = LobbyPresenceInput.Away, StandIn = false, KnockedOut = false, RoundTripMilliseconds = null, IsYou = false, IsHostSeat = false, HomeName = "Oceania", Model = null, CostUsd = null, Consultations = 0, Waiting = true, CanHandToAi = true },
+            new PlayerRowInput { Seat = 4, Name = "Corsair", Kind = PlayerKindInput.Human, Presence = LobbyPresenceInput.Away, StandIn = false, KnockedOut = false, RoundTripMilliseconds = null, IsYou = false, IsHostSeat = false, HomeName = "Africa", Model = null, CostUsd = null, Consultations = 0, Waiting = false },
         ];
 
-        PlayersTabView control = PlayersTabModel.Of(new PlayersTabInput([.. rows], true, true, false, true, "host:1", false));
-        PlayersTabView guest = PlayersTabModel.Of(new PlayersTabInput([.. rows], false, false, false, true, "host:1", false));
+        PlayersTabView control = PlayersTabModel.Of(new PlayersTabInput { Rows = [.. rows], YouControl = true, YouHost = true, Dedicated = false, DoorOpen = true, JoinAddress = "host:1", Paused = false });
+        PlayersTabView guest = PlayersTabModel.Of(new PlayersTabInput { Rows = [.. rows], YouControl = false, YouHost = false, Dedicated = false, DoorOpen = true, JoinAddress = "host:1", Paused = false });
 
         Assert.Equal([false, true, true, false], control.Rows.Select(row => row.Actions.CanHandToAi));
         Assert.False(control.Rows[1].Actions.CanRelease);
@@ -245,8 +247,8 @@ public sealed class PlayersTabModelTests
     public void ElapsedTimesGrowWithTheClientsClock()
     {
         PlayerRowInput away = Row(3, "Halyard", LobbyPresenceInput.Away) with { AwayStartedAtMilliseconds = 1_000 };
-        PlayerRowInput ai = new(4, "E. Asia", PlayerKindInput.Ai, LobbyPresenceInput.Open, false, false, null, false, false, "Eastern Asia", "google/gemini", 0.12, 3, false) { ConsultedAtMilliseconds = 10_000 };
-        PlayersTabInput input = new([away, ai], false, false, false, true, null, false);
+        PlayerRowInput ai = new PlayerRowInput { Seat = 4, Name = "E. Asia", Kind = PlayerKindInput.Ai, Presence = LobbyPresenceInput.Open, StandIn = false, KnockedOut = false, RoundTripMilliseconds = null, IsYou = false, IsHostSeat = false, HomeName = "Eastern Asia", Model = "google/gemini", CostUsd = 0.12, Consultations = 3, Waiting = false, ConsultedAtMilliseconds = 10_000 };
+        PlayersTabInput input = new PlayersTabInput { Rows = [away, ai], YouControl = false, YouHost = false, Dedicated = false, DoorOpen = true, JoinAddress = null, Paused = false };
 
         PlayersTabView first = PlayersTabModel.Of(input with { NowMilliseconds = 42_000 });
         Assert.Equal("Away 0:41", first.Rows[0].Right);
@@ -267,7 +269,7 @@ public sealed class PlayersTabModelTests
     [Fact]
     public void ARowWithNoTimeKeepsItsWords()
     {
-        PlayersTabView view = PlayersTabModel.Of(new PlayersTabInput([Row(3, "Halyard", LobbyPresenceInput.Away)], false, false, false, true, null, false) { NowMilliseconds = 5_000 });
+        PlayersTabView view = PlayersTabModel.Of(new PlayersTabInput { Rows = [Row(3, "Halyard", LobbyPresenceInput.Away)], YouControl = false, YouHost = false, Dedicated = false, DoorOpen = true, JoinAddress = null, Paused = false, NowMilliseconds = 5_000 });
         Assert.Equal("Away", view.Rows[0].Right);
     }
 

@@ -84,7 +84,7 @@ internal sealed partial class MatchPlayers : Node
         _session = session;
         _network = network;
         bool hosting = session is HostingMatchSession;
-        _feed = new PlayersFeed([], [], [], new PlayersFeedPause(false, [], false, false), new PlayersFeedContext(null, hosting, hosting, false, false, GuestAddress(session), 0, false, null, !hosting));
+        _feed = new PlayersFeed([], [], [], new PlayersFeedPause(false, [], false, false), new PlayersFeedContext { OwnSeat = null, Hosting = hosting, YouControl = hosting, Dedicated = false, DoorOpen = false, JoinAddress = GuestAddress(session), Turn = 0, InBattle = false, StandIn = null, StandInUnknown = !hosting });
         chrome.AddChild(_confirm);
         chrome.AddChild(_drop);
         chrome.AddChild(_doorDialog);

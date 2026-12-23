@@ -9,38 +9,143 @@ namespace AgentWars.Presentation.Players;
 /// <para>Expected outcome: An immutable record.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Seat">The seat's number, which also picks its flag.</param>
-/// <param name="Name">The player's name, or null.</param>
-/// <param name="Kind">Human or AI.</param>
-/// <param name="Presence">Whether the player is there.</param>
-/// <param name="StandIn">Whether a stand-in commander plays the seat.</param>
-/// <param name="KnockedOut">Whether the seat was knocked out.</param>
-/// <param name="RoundTripMilliseconds">The round trip, or null.</param>
-/// <param name="IsYou">Whether the seat is this client's.</param>
-/// <param name="IsHostSeat">Whether the seat is the host player's own.</param>
-/// <param name="HomeName">The home region's display name.</param>
-/// <param name="Model">The model of an AI or stand-in commander, or null.</param>
-/// <param name="CostUsd">What the commander cost so far, or null for a person.</param>
-/// <param name="Consultations">How many times the commander was asked.</param>
-/// <param name="Waiting">Whether the match is waiting for this seat.</param>
-/// <param name="PlayedBy">The name of the person who plays the seat when it differs from <paramref name="Name"/>, or null.</param>
-public sealed record PlayerRowInput(
-    int Seat,
-    string? Name,
-    PlayerKindInput Kind,
-    LobbyPresenceInput Presence,
-    bool StandIn,
-    bool KnockedOut,
-    long? RoundTripMilliseconds,
-    bool IsYou,
-    bool IsHostSeat,
-    string? HomeName,
-    string? Model,
-    double? CostUsd,
-    int Consultations,
-    bool Waiting,
-    string? PlayedBy = null)
+public sealed record PlayerRowInput
 {
+    /// <summary>The seat's number, which also picks its flag.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seat's number, which also picks its flag.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Seat { get; init; }
+
+    /// <summary>The player's name, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the player's name, or null.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? Name { get; init; }
+
+    /// <summary>Human or AI.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies human or AI.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlayerKindInput Kind { get; init; }
+
+    /// <summary>Whether the player is there.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the player is there.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required LobbyPresenceInput Presence { get; init; }
+
+    /// <summary>Whether a stand-in commander plays the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a stand-in commander plays the seat.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool StandIn { get; init; }
+
+    /// <summary>Whether the seat was knocked out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat was knocked out.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool KnockedOut { get; init; }
+
+    /// <summary>The round trip, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the round trip, or null.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required long? RoundTripMilliseconds { get; init; }
+
+    /// <summary>Whether the seat is this client's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat is this client's.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IsYou { get; init; }
+
+    /// <summary>Whether the seat is the host player's own.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat is the host player's own.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IsHostSeat { get; init; }
+
+    /// <summary>The home region's display name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the home region's display name.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? HomeName { get; init; }
+
+    /// <summary>The model of an AI or stand-in commander, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the model of an AI or stand-in commander, or null.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? Model { get; init; }
+
+    /// <summary>What the commander cost so far, or null for a person.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies what the commander cost so far, or null for a person.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double? CostUsd { get; init; }
+
+    /// <summary>How many times the commander was asked.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how many times the commander was asked.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Consultations { get; init; }
+
+    /// <summary>Whether the match is waiting for this seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the match is waiting for this seat.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Waiting { get; init; }
+
+    /// <summary>The name of the person who plays the seat when it differs from <paramref name="Name"/>, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the name of the person who plays the seat when it differs from <paramref name="Name"/>, or null.</para>
+    /// <para>When to use: Set it when a <see cref="PlayerRowInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? PlayedBy { get; init; }
+
     /// <summary>Whether the host says the player in control could hand this seat to an AI commander now.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the row offer Give to AI where the host would accept it.</para>

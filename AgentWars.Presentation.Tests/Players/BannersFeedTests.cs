@@ -20,7 +20,7 @@ public sealed class BannersFeedTests
         [new(1, false, "N. America", null, false), new(2, false, "E. Asia", null, false), new(3, false, "Oceania", null, false), new(4, true, "Europe", "Rex", false)],
         [],
         pause,
-        new PlayersFeedContext(1, false, false, false, false, null, 3, false, null, true));
+        new PlayersFeedContext { OwnSeat = 1, Hosting = false, YouControl = false, Dedicated = false, DoorOpen = false, JoinAddress = null, Turn = 3, InBattle = false, StandIn = null, StandInUnknown = true });
 
     private static readonly PlayersFeedPause None = new(false, [], false, false);
 
