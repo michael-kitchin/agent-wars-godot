@@ -80,7 +80,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 - **Back takes the place of the game menu button** on the new-game bar and returns to the [title screen](title-screen.md), which the reference does not have. "Watch a recording…" is new there too ([new-game-dialog.md](new-game-dialog.md)).
 - **Help opens the guide.** The reference keeps Help disabled, with the tip "Help is not available in this version." The port opens the How to play guide from it, as the game menu's entry does, by the user's decision. The Match tab of Settings already shows the options in force, and the host seat changes them there while it plans a turn ([settings.md](settings.md)).
 - **New for several humans:** the statuses of seats that people left and the clock pill, as [match-banners.md](match-banners.md) says. Solo play shows neither.
-- **The place name has no flags.** The reference draws the flags of the countries in the hex beside the caption. The port writes the name alone.
+- **The battle header's flags stand before the name.** The reference draws each country's flag inside the caption. The header draws one flag for each country, then the plain name, so the name can still be trimmed with an ellipsis.
 
 ## Open Questions
 

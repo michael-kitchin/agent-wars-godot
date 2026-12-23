@@ -233,6 +233,61 @@ internal static class BuildPopupParts
         return label;
     }
 
+    /// <summary>Makes the caption line of a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The bold code, then the place's name with the flag of each country, as the reference's flagged caption.</para>
+    /// <para>When to use: By the build popup and the hire panel for their first line.</para>
+    /// <para>Expected outcome: A wrapped label, or null when there is neither a code nor a name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="code">The hex's code, or null.</param>
+    /// <param name="naming">The plain name, used when the runs are empty.</param>
+    /// <param name="runs">The caption's runs.</param>
+    /// <param name="atlas">The atlas that picks the flags, or null for none.</param>
+    public static RichTextLabel? Caption(string? code, string? naming, System.Collections.Immutable.ImmutableArray<TipRun> runs, FlagAtlas? atlas)
+    {
+        if (code is null && runs.IsDefaultOrEmpty && string.IsNullOrWhiteSpace(naming))
+        {
+            return null;
+        }
+
+        RichTextLabel label = Line(string.Empty);
+        if (code is not null)
+        {
+            label.PushBold();
+            label.AddText($"({code}) ");
+            label.Pop();
+        }
+
+        if (runs.IsDefaultOrEmpty)
+        {
+            label.AddText(naming ?? string.Empty);
+            return label;
+        }
+
+        foreach (TipRun run in runs)
+        {
+            if (run.FlagCode is not null && atlas is not null)
+            {
+                label.AddImage(TipPictures.Flag(atlas, run.FlagCode), TipPictures.ChipWidth, TipPictures.ChipHeight, null, InlineAlignment.Center);
+                label.AddText(" ");
+            }
+
+            if (run.Style == TipRunStyle.Bold)
+            {
+                label.PushBold();
+                label.AddText(run.Text);
+                label.Pop();
+            }
+            else
+            {
+                label.AddText(run.Text);
+            }
+        }
+
+        return label;
+    }
+
     /// <summary>Makes a muted note.</summary>
     /// <remarks>
     /// <para>Purpose: The paused note and the reason a hex cannot build, in the reference's smaller muted text.</para>

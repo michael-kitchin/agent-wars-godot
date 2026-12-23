@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.State;
 
 namespace AgentWars.Presentation.Battles;
@@ -73,4 +74,22 @@ public sealed record BattleHeaderInput(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool BetweenHumans { get; init; }
+
+    /// <summary>The flag codes of the caption's countries, in order, each once.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws the country flags in the place name. The header draws them before the name.</para>
+    /// <para>When to use: Set from the hex's caption.</para>
+    /// <para>Expected outcome: Empty for a hex with no flagged caption.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<string> CaptionFlagCodes { get; init; } = [];
+
+    /// <summary>The atlas that picks the flag of each code, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the client draw the flags.</para>
+    /// <para>When to use: Set with <see cref="CaptionFlagCodes"/>.</para>
+    /// <para>Expected outcome: Null when the facts were made with no map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Presentation.Style.FlagAtlas? Flags { get; init; }
 }

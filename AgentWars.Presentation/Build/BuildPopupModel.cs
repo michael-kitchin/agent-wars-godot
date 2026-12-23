@@ -6,6 +6,8 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Units;
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Presentation.Build;
@@ -38,6 +40,12 @@ public sealed class BuildPopupModel
 
     /// <summary>The line that names the place, or null.</summary>
     public string? Naming { get; private init; }
+
+    /// <summary>The place's caption as runs, with the flag code of each country, as the hex tooltip names it.</summary>
+    public ImmutableArray<TipRun> NamingRuns { get; private init; } = [];
+
+    /// <summary>The atlas that picks the flag of each run of <see cref="NamingRuns"/>.</summary>
+    public FlagAtlas? Flags { get; private init; }
 
     /// <summary>The tier of units the hex produces, "Basic" or "Advanced", or null when the tech bonus is off or the hex makes no units.</summary>
     public string? TechText { get; private init; }
@@ -118,6 +126,8 @@ public sealed class BuildPopupModel
             Cell = cell,
             Code = code,
             Naming = naming,
+            NamingRuns = SelectionPlace.Runs(map, cell),
+            Flags = FlagAtlas.For(map),
             TechText = tech is null ? null : tech.Value ? "Advanced" : "Basic",
             TechIcon = tech is null ? null : tech.Value ? TipIcon.TechAdvanced : TipIcon.TechBasic,
             ProductionText = capacity > 0 ? $"{BuildPopupTexts.Production(capacity)} / turn" : "(none)",

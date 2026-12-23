@@ -89,6 +89,8 @@ public static class BattleHeaderFacts
             IsParty = party,
             Watching = moment.Watching,
             BetweenHumans = betweenHumans,
+            CaptionFlagCodes = [.. SelectionPlace.Runs(map, view.Hex).Select(run => run.FlagCode).OfType<string>().Distinct(StringComparer.Ordinal)],
+            Flags = AgentWars.Presentation.Style.FlagAtlas.For(map),
         };
     }
 }

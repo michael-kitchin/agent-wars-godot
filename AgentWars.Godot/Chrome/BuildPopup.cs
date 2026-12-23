@@ -167,10 +167,9 @@ internal sealed partial class BuildPopup : PanelContainer
     /// <param name="content">The column.</param>
     private void AddSummary(VBoxContainer content)
     {
-        string head = (_model.Code is { } code ? $"[b]({code})[/b] " : string.Empty) + (_model.Naming ?? string.Empty);
-        if (head.Trim().Length > 0)
+        if (Caption(_model.Code, _model.Naming, _model.NamingRuns, _model.Flags) is { } head)
         {
-            content.AddChild(Line(head));
+            content.AddChild(head);
             content.AddChild(Gap(6f));
         }
 

@@ -173,6 +173,8 @@ public sealed class BuildPopupModelTests
         BuildPopupModel model = BuildPopupModel.Create(map, queued, new SeatId(1), cell, "AB1", "Somewhere")!;
         Assert.True(model.ShowsQueue);
         Assert.Equal("AB1", model.Code);
+        Assert.Equal(AgentWars.Presentation.Panels.SelectionPlace.Runs(map, cell), model.NamingRuns);
+        Assert.NotNull(model.Flags);
         Assert.StartsWith(BuildPopupTexts.ProductionSign, model.ProductionText, StringComparison.Ordinal);
         Assert.EndsWith(" / turn", model.ProductionText, StringComparison.Ordinal);
         Assert.StartsWith(BuildPopupTexts.ProductionSign, model.QueueText, StringComparison.Ordinal);
