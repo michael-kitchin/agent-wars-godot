@@ -60,6 +60,7 @@ The first time something unexpected goes wrong in a run, a small panel shows at 
 
 - A click on the dismiss control hides the toast and cancels its timer.
 - A click on the toast stays on the toast. The wheel still zooms the map, unless the toast can scroll in that direction.
+- The commanders' message window and the map toast close together, as the reference's `hidePlanningChromeToasts` does, when the selected units change, when aiming with a ranged, air or missile order begins, when the build popup or the hire panel opens, and when a battle opens. A new line still opens the window later.
 
 ### Keyboard
 
@@ -115,9 +116,9 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 - **Banners and the chimes are new.** Banners are for several humans, and the user chose the chimes.
 - **Informational toasts.** A turn's summary shows on the toast after its playback ends, with a steel border, and is filed once for each turn. It is built from the viewing seat's own report, so it has the lines that report holds ([reports-tab.md](reports-tab.md), Known Deviations). A turn that changed nothing shows nothing. A knockout notice and a summary share one toast.
 - **Other channels.** The others come later.
-- **The message window closes only by its button or its timer.** The reference also hides it when the player selects a unit, opens the build popup, arms a target or enters a battle. The port has no such hook yet, and the window sits in the band over the map where those actions seldom need the pointer.
-- **A built-in commander's tab stays off.** The reference's no-model line, "No commander model is set.", is ported but never produced, because the host does not say that a seat was meant to have a model. The line for a failed consult is the same: the host has no such state. The sentences for a knocked-out side, a time-out and standing orders are used.
-- **Not in this battle and no units left in this battle** are message-tab lines in the reference (`formatCommanderAbsenceMessage`), not toasts, and are not built that way yet. The host's refusal text shows as a toast instead.
+- **A built-in commander's tab stays off.** The reference's no-model line, "No commander model is set.", is ported but never produced, because the host does not say that a seat was meant to have a model. The line for a failed consult is the same: the host has no such state. The sentences for a knocked-out side, a time-out, standing orders and "Not in this battle." are used.
+- **"Not in this battle." follows the open battle's parties.** While a battle is open, the tab of an AI seat that is not one of its two parties reads it. The reference decides it from the host's status rows, which look at the opposing party's latest consultation. The client's rule is the simpler form of it.
+- **"No units left in this battle."** is a message-tab line in the reference, not a toast, and is not produced yet. The host's refusal text shows as a toast instead.
 - **The battle summary is new,** by the user's decision ([tactical-battle-controls.md](tactical-battle-controls.md)). The reference shows nothing after Exit Battle.
 - **The window opens only after a turn has been played back,** so words that arrive during a playback wait for it to end. Words that arrive again with a restart of the feed, as for a client that connects late, never open it.
 - **The tabs say what a player may read.** A player sees every commander's broadcast and strategy note, the lines to their own side, and the lines between two AI sides, and the window filters nothing of what the host sent. Hovering a text in which a side code was replaced by a name shows the original. With several humans, the lines between one human and an AI side stay private to that human during the match, every human reads them once it ends, and an observer sees them ([../multiplayer-v1.md](../multiplayer-v1.md)).

@@ -145,7 +145,7 @@ internal sealed class MatchBattles : IDisposable
     {
         if (update is BattleArrived arrived)
         {
-            Newest = arrived.View is { } view ? new BattlePlace(view.Id, view.Beat, view.StrategicTurn) : null;
+            Newest = arrived.View is { } view ? new BattlePlace(view.Id, view.Beat, view.StrategicTurn) { Parties = [.. new[] { view.Lead.Seat, view.Opposing.Seat }.OfType<AgentWars.Core.Seats.SeatId>()] } : null;
         }
     }
 

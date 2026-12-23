@@ -45,6 +45,16 @@ public static class AbsenceText
             return null;
         }
 
+        if (standing.NotInBattle)
+        {
+            return AbsenceReason.NotInBattle;
+        }
+
+        if (standing.NoUnitsInBattle)
+        {
+            return AbsenceReason.NoUnitsInBattle;
+        }
+
         if (standing.ConsultFailed)
         {
             return AbsenceReason.ConsultFailed;
@@ -72,6 +82,8 @@ public static class AbsenceText
             AbsenceReason.NoModel => "No commander model is set.",
             AbsenceReason.TimedOut => at is null ? "No reply in time, so its standing orders ran instead." : $"No reply in time on turn {at}, so its standing orders ran instead.",
             AbsenceReason.NoNewConsult => "No new consult was required, so its standing orders still apply.",
+            AbsenceReason.NotInBattle => "Not in this battle.",
+            AbsenceReason.NoUnitsInBattle => "No units left in this battle.",
             AbsenceReason.ConsultFailed => "The consult failed.",
             _ => throw new ArgumentOutOfRangeException(nameof(reason)),
         };

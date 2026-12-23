@@ -366,6 +366,7 @@ internal sealed partial class PlayedMatch : Node
         _matchBattles = new MatchBattles(_map.Input);
         _matchBattles.UseOffer(Settings, _session);
         _messages = new MatchMessages(_chrome, _commanders, _reports, () => _matchBattles.Newest);
+        _messages.Closer = MessageWindowCloser.For(_messages, _chrome, _matchBattles);
         _chat = new MatchChat(_chrome, _session, () => _chrome.Ends.IsOpen || _resultShown);
         _chartData.ReplayTurn = () => _replay?.ShownTurn;
         _charts = new ChartsHost(InterfaceRoot, _chartData.Now, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartData.Viewer);

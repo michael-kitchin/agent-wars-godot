@@ -91,6 +91,15 @@ internal sealed partial class MapToast : PanelContainer
         Visible = true;
     }
 
+    /// <summary>Hides the toast at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference hides its toasts when the player starts planning, as selecting a unit, aiming, opening the build popup or entering a battle.</para>
+    /// <para>When to use: By the closer of the message window.</para>
+    /// <para>Expected outcome: The panel is hidden. Does nothing when it is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Dismiss() => Visible = false;
+
     /// <summary>Puts the toast at the lower right of the map.</summary>
     /// <remarks>
     /// <para>Purpose: 12 px from the right and bottom of the map, at most a third of its width and 40 percent of the window's height.</para>

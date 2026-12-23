@@ -31,4 +31,22 @@ public sealed record SeatStanding(CommanderPhase Phase, int? OutTurn, int? Timed
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool NoModel { get; init; }
+
+    /// <summary>Whether the commander is not a party of the battle on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference reads this from the host's status rows. The port works it out from the open battle's parties, which is simpler.</para>
+    /// <para>When to use: Set by the caller that knows the open battle.</para>
+    /// <para>Expected outcome: Defaults to false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NotInBattle { get; init; }
+
+    /// <summary>Whether the host reported that the commander has no units left in the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party with nothing left on the field is not asked for orders.</para>
+    /// <para>When to use: Set by the caller that knows.</para>
+    /// <para>Expected outcome: Defaults to false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NoUnitsInBattle { get; init; }
 }
