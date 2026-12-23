@@ -91,7 +91,7 @@ This element is for them. See [multiplayer-v1.md](../multiplayer-v1.md).
 ## Known Deviations
 
 - **Banners are one line of bold title and text,** where board 07 sets the title and the sentence as one paragraph at a larger size. The strip uses the console's type.
-- **The seat chips show a mark and a tip,** not the status text under the name that board 07 draws. The reference's chip has a mark only, and the three new statuses follow it. The chips have no human or AI icon, and none says "Timed out: standing orders", as the board's do.
+- **The seat chips show a mark and a tip,** not the status text under the name that board 07 draws. The reference's chip has a mark only, and the three new statuses follow it. The chips carry a human or AI icon from board 07, because the reference's chip has none, but none says "Timed out: standing orders", as the board's do.
 - **The battle banner names the continent.** Board 07's names the hex, which would tell a seat something that fog hides (the user's decision of December 18, 2026).
 - **An error on the host has a sentence of its own.** The reference has no network play, so it has no sentence for a fault on the host. The port words it as above, and its text says that the host's log has the details, because the guest has no log of the host to open.
 - **Answer… and Try again are not on board 07.** Answer… keeps the question reachable after Decide later. Try again offers the hand retry that the connection already has.

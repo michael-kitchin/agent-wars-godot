@@ -109,6 +109,24 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture AirDrop => Of("air-drop", "<path d=\"M2 7a6 6 0 0 1 12 0\"/><path d=\"M8 7v4M5 11h6\"/>");
 
+    /// <summary>The person's outline that stands before a human seat's name on a top bar chip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Board 07 marks a person's seat with a one-person outline, drawn from the Players tab's path.</para>
+    /// <para>When to use: On a top bar chip of a seat that a person plays.</para>
+    /// <para>Expected outcome: A white drawing, 12 pixels square.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture SeatHuman => Of("seat-human", "<circle cx=\"8\" cy=\"5.5\" r=\"2.5\"/><path d=\"M3 14c0-3 2-4.5 5-4.5s5 1.5 5 4.5\"/>", 12);
+
+    /// <summary>The chip glyph that stands before an AI seat's name on a top bar chip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Board 07 marks an AI seat with a chip glyph, drawn from the Command tab's path.</para>
+    /// <para>When to use: On a top bar chip of a seat that an AI commander or a stand-in plays.</para>
+    /// <para>Expected outcome: A white drawing, 12 pixels square.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture SeatAi => Of("seat-ai", "<rect x=\"4\" y=\"4\" width=\"8\" height=\"8\" rx=\"1\"/><path d=\"M6 1.5V4M10 1.5V4M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5\"/>", 12);
+
     /// <summary>The icon of a console tab.</summary>
     /// <remarks>
     /// <para>Purpose: A white line drawing above the tab's label, from the reference's own icon paths. The Players tab has none in the reference, so a person-shaped one is drawn in the same style.</para>

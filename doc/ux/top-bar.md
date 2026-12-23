@@ -15,8 +15,8 @@ Shown in a match, 44 px high, on the deeper bar color of [../ui-style-guide.md](
 From left to right:
 
 - **The game menu button,** which opens [the game menu](game-menu.md).
-- **This seat's chip,** with the numbered seat flag, its name as "{name} (You)", and then the word "vs". While observing, an eye and the word "Observing" take their place.
-- **One chip per other seat,** in seat order, each with its numbered seat flag, its name and a status:
+- **This seat's chip,** with the numbered seat flag, a person's outline for a human seat or a chip glyph for a seat that an AI commander or a stand-in plays (from board 07, because the reference has neither), its name as "{name} (You)", and then the word "vs". While observing, an eye and the word "Observing" take their place.
+- **One chip per other seat,** in seat order, each with its numbered seat flag, the same person or chip icon, its name and a status:
   - Planning is an arc in the seat's text color.
   - Ready is a check in `#86EFAC`.
   - A knocked-out seat has a dimmed flag, its name struck through, and "(T{N})" for the turn it went out. Knocked out comes from the view, not from the seat's phase.

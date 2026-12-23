@@ -59,6 +59,8 @@ public sealed class TopBarSeveralHumansTests : IClassFixture<MapFixture>
         Assert.Equal("Stand-in playing", chip.StatusText);
         Assert.True(chip.IsStandIn);
         Assert.False(bar.Chips.Single(item => item.Seat.Number == 1).IsStandIn);
+        Assert.Equal([false, true, true], bar.Chips.Select(item => item.IsAi));
+        Assert.NotEqual(chip, chip with { IsAi = false });
     }
 
     /// <summary>Away and vacant chips have their words.</summary>
