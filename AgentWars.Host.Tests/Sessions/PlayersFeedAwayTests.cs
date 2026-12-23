@@ -63,4 +63,41 @@ public sealed class PlayersFeedAwayTests(MapFixture maps) : IClassFixture<MapFix
         PlayersUpdate later = await secondView.WaitForAsync<PlayersUpdate>(_ => true);
         Assert.Equal(41_000, later.Rows[0].AwayMilliseconds);
     }
+
+    /// <summary>A seat that goes away while no client is connected starts its clock all the same, so the first player back reads the true time.</summary>
+    [Fact]
+    public async Task AnAwaySeatsClockRunsWhileNoClientIsConnected()
+    {
+        var clock = new ManualTimeProvider();
+        SeatList seats = SessionTestHarness.SeatsFor("HA");
+        var match = new HostedMatch(maps.Map, seats, 1, new SeededRandomSources());
+        var register = new PlayerRegister();
+        PlayerConnection away = register.TryAdd("Halyard", 12)!.Value;
+        register.TryTakeSeat(away.PlayerId, new SeatId(1), out _);
+        PlayerConnection returning = register.TryAdd("Corsair", 12)!.Value;
+        var seating = new SessionSeats(seats);
+        List<ClientConnection> clients = [];
+        var feed = new PlayersFeed(match, new PlayersFeedParts
+        {
+            Claims = new SeatClaims(seating, null, register),
+            Observers = new Observers(),
+            Players = register,
+            Control = new HostControl(new SeatId(2), false, register, seating),
+            Time = clock,
+            Clients = () => [.. clients],
+            Wake = () => { },
+        });
+
+        feed.Poll();
+        clock.Advance(TimeSpan.FromSeconds(90));
+        InProcessConnection link = InProcessConnection.Create();
+        var client = new ClientConnection(link.HostEnd, _ => Task.CompletedTask, clock) { PlayerId = returning.PlayerId };
+        client.Start();
+        clients.Add(client);
+        feed.Poll();
+
+        PlayersUpdate update = await new TestClient(link.ClientEnd, CancellationToken.None).WaitForAsync<PlayersUpdate>(_ => true);
+        Assert.Equal(PlayerPresence.Away, update.Rows[0].Presence);
+        Assert.Equal(90_000, update.Rows[0].AwayMilliseconds);
+    }
 }

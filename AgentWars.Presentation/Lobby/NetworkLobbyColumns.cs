@@ -43,7 +43,7 @@ public sealed record NetworkLobbyColumns(float Left, float Middle, float Right, 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="windowWidth">The window's width in pixels.</param>
-    /// <param name="leftNeed">The width that the settings column's content needs, such as a row of paired check boxes with their scroll bar. The column is never narrower, and the folds follow it.</param>
+    /// <param name="leftNeed">The width that the settings column's content needs, with the room of its scroll bar. The column is never narrower, and the folds follow it.</param>
     public static NetworkLobbyColumns For(float windowWidth, float leftNeed = LeftFloor)
     {
         float left = Math.Max(Math.Clamp(MathF.Round(windowWidth * 0.27f), LeftFloor, 520f), MathF.Ceiling(leftNeed));

@@ -350,9 +350,9 @@ internal sealed class NetworkSetupColumn
 
     /// <summary>Adds an on and off option as a check box that carries its own label.</summary>
     /// <remarks>
-    /// <para>Purpose: Check boxes stand two to a row in the form's paired columns, with no label in the label column and no On word. A guest sees the box disabled.</para>
+    /// <para>Purpose: A check box carries its own label, with no label in the label column and no On word. Unlike the paired columns of other forms, each box stands on its own row, because two side by side would widen this narrow column and fold the invitation and chat column at windows where it fits now. A guest sees the box disabled.</para>
     /// <para>When to use: For an option row that has no choices.</para>
-    /// <para>Expected outcome: The box, followed by the NEW tag when the row has one.</para>
+    /// <para>Expected outcome: The box, followed by the NEW tag when the row has one, alone on its row in the first column.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="option">The row.</param>
@@ -367,17 +367,20 @@ internal sealed class NetworkSetupColumn
             TooltipText = option.Tip,
         };
         box.Toggled += _ => OptionToggled?.Invoke(option.Key);
-        if (!option.IsNew)
+        if (option.IsNew)
+        {
+            var line = new HBoxContainer();
+            line.AddThemeConstantOverride("separation", 6);
+            line.AddChild(box);
+            line.AddChild(NetworkFields.NewTag());
+            _form.AddSelfLabelled(line);
+        }
+        else
         {
             _form.AddSelfLabelled(box);
-            return;
         }
 
-        var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 6);
-        line.AddChild(box);
-        line.AddChild(NetworkFields.NewTag());
-        _form.AddSelfLabelled(line);
+        _form.EndRow();
     }
 
     /// <summary>Adds a label and value row.</summary>

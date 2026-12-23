@@ -106,6 +106,7 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 - **Remove shows only on the last opponent,** because the model removes the last side.
 - **The Game size and Starting month row is tighter.** Each list is as wide as its longest choice, so "September" shows in full, and the row's gaps are 3 px where the reference's are 6 px, because Godot's lists take more room beside their arrow than the reference's do.
 - **A bar while the preview's map loads.** The reference has no map to load. Here the map's name on the dark ground has a 300 by 10 px bar under it after 2 seconds, because the global map can take 10 seconds ([notifications-and-feedback.md](notifications-and-feedback.md), Machine Work).
+- **No options for several humans.** Knocked-out players can message and Reveal direct messages are match options that the reference does not have ([../commander-messages.md](../commander-messages.md)). The dialog does not offer them, because they concern several humans: the multiplayer lobby sets them, the console does with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.
 
 ### Differences in the Result
 
@@ -119,11 +120,6 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 - **The panel holds only the result while the strip shows,** where the reference's always has its setup below. There is no Map, Sides or Forces section and no New game button, because New game would leave the match and end it for every other player. When a guest loses the connection for good, the strip says why and what to do ([match-banners.md](match-banners.md), Connection Ends), and the whole panel comes back, so New game starts a solo match.
 - **No results page of its own.** Board 06 draws one, with Watch the replay, Save recording, Rematch in the lobby and Main menu, a chart of city hexes, a note that fog is lifted, and the turn from which an AI played a person's seat. The port keeps the reference's result panel and adds the strip. The charts dialog has the chart. Playback… and the P key replay the finished match with its turns, which is the reference's way of watching the replay, and Save game… writes the match to a file that Load game… opens again ([replay-panel.md](replay-panel.md), [save-and-load.md](save-and-load.md)). A rematch and the turn from which an AI played a seat are not built.
 - **A joined client's result lines** come from the host's `commanderStatus`, which gives the model, state, planning time and cost of each AI seat. No trial with a model-led side on a joined client was run yet.
-
-### Not Built Yet
-
-- **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
-- **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them, because they concern several humans: the multiplayer lobby sets them, the console does with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.
 
 ## Open Questions
 

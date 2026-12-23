@@ -63,6 +63,8 @@ public sealed class HostLobbyColumnsTests
     /// <summary>A window that is too narrow for three columns folds the invitation and chat column first, then the settings column, and the seat table always keeps room for its folded rows.</summary>
     [Theory]
     [InlineData(1280, true, true)]
+    [InlineData(1270, true, true)]
+    [InlineData(1269, true, false)]
     [InlineData(1235, true, false)]
     [InlineData(1152, true, false)]
     [InlineData(1004, true, false)]
@@ -91,7 +93,7 @@ public sealed class HostLobbyColumnsTests
         }
     }
 
-    /// <summary>A settings column whose content needs more than its share, such as paired check boxes beside a scroll bar, keeps that width, and the folds follow it so that nothing passes the window's edge.</summary>
+    /// <summary>A settings column whose content needs more than its share, with the room of its scroll bar, keeps that width, and the folds follow it so that nothing passes the window's edge.</summary>
     [Fact]
     public void AWideSettingsColumnKeepsItsWidthAndTheFoldsFollow()
     {

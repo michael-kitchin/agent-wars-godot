@@ -491,7 +491,7 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// </remarks>
     private void Arrange()
     {
-        // The content's own minimum, without the width set here, so that paired check boxes and the scroll bar widen the column and the folds follow it.
+        // The content's own minimum, without the width set here, so that content wider than the column's share, with the scroll bar's room, widens the column and the folds follow it.
         NetworkLobbyColumns widths = NetworkLobbyColumns.For(Size.X, _setup.Root.GetMinimumSize().X);
         _setup.Root.CustomMinimumSize = new Vector2(widths.Left, 0f);
         _seats.Root.CustomMinimumSize = new Vector2(widths.Middle, 0f);
