@@ -62,7 +62,7 @@ The tab shows no path, because the folder's path holds the player's user name, a
 
 - Each control saves when it changes. The volume slider saves when it is let go.
 - Rotation off makes Q and E do nothing. Home still resets the camera. Normal is 60 degrees a second, Slow half and Fast double.
-- Borderless is the engine's full screen mode and Full screen its exclusive full screen. When the system does not take the mode, the log holds one line.
+- Borderless is the engine's full screen mode and Full screen its exclusive full screen. When the system does not take the mode, the log holds one line. The window changes only when the Window value itself is picked, never when another setting changes, and Windowed leaves a maximized or minimized window as it is.
 - A launch with `screenshot=` or `measure=` ignores the saved window mode, because both set their own size.
 - The settings file keeps the keys of other sections and of later versions when it saves.
 
@@ -107,4 +107,4 @@ None.
 
 ## Code Entry Points
 
-`ClientPreferences`, `PreferenceTexts` and `RotationSteps`, and `MatchOptionsEdit`, `MatchOptionsDraft`, `MatchField`, `MatchChoice`, `MatchTabInput`, `MatchTabModel`, `MatchTabSection` and `MatchTabRow` for the Match tab, in `AgentWars.Presentation/Settings`, and `AgreementTexts` in `AgentWars.Presentation/Lobby`; `MapPalettes` and `MapPaletteChoice` for the Map palette row in `AgentWars.Presentation/Map`; `ClientSettings`, `WindowModes` and `PreferenceEffects` in `AgentWars.Godot/Play`; `MatchOptionsEditor` in `AgentWars.Godot/Play`; `AboutTexts` in `AgentWars.Presentation/Settings`; `ThisComputerPage`, `AboutPage`, `SettingsRows`, `MatchOptionsPage` and `SettingsDialog` in `AgentWars.Godot/Chrome`.
+`ClientPreferences`, `PreferenceTexts` and `RotationSteps`, and `MatchOptionsEdit`, `MatchOptionsDraft`, `MatchField`, `MatchChoice`, `MatchTabInput`, `MatchTabModel`, `MatchTabSection` and `MatchTabRow` for the Match tab, in `AgentWars.Presentation/Settings`, and `AgreementTexts` in `AgentWars.Presentation/Lobby`; `MapPalettes` and `MapPaletteChoice` for the Map palette row in `AgentWars.Presentation/Map`; `ClientSettings`, `WindowModes` and `PreferenceEffects` in `AgentWars.Godot/Play`, `WindowModeRule` and `WindowState` in `AgentWars.Presentation/Settings`; `MatchOptionsEditor` in `AgentWars.Godot/Play`; `AboutTexts` in `AgentWars.Presentation/Settings`; `ThisComputerPage`, `AboutPage`, `SettingsRows`, `MatchOptionsPage` and `SettingsDialog` in `AgentWars.Godot/Chrome`.

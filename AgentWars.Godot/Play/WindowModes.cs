@@ -13,9 +13,51 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal static class WindowModes
 {
+    private static WindowChoice? _applied;
+
+    /// <summary>Applies the saved choice at start.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the first mode, or only remembers the choice when a screenshot or measurement sets its own size.</para>
+    /// <para>When to use: Once, from the client's start.</para>
+    /// <para>Expected outcome: Later preference changes compare with this choice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="window">The window.</param>
+    /// <param name="choice">The saved choice.</param>
+    /// <param name="apply">False to leave the window as it is.</param>
+    public static void Start(Window window, WindowChoice choice, bool apply)
+    {
+        if (apply)
+        {
+            Apply(window, choice);
+        }
+
+        _applied = choice;
+    }
+
+    /// <summary>Applies the choice only when the Window value itself changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A relief, palette or sound change must not take a maximized window out of its state.</para>
+    /// <para>When to use: On every preference change.</para>
+    /// <para>Expected outcome: The window is touched only for a new Window value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="window">The window.</param>
+    /// <param name="choice">The choice in the preferences.</param>
+    public static void Follow(Window window, WindowChoice choice)
+    {
+        if (!WindowModeRule.Changed(_applied, choice))
+        {
+            return;
+        }
+
+        _applied = choice;
+        Apply(window, choice);
+    }
+
     /// <summary>Puts the window in a mode.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies one choice.</para>
+    /// <para>Purpose: Applies one choice, leaving a window that already satisfies it alone.</para>
     /// <para>When to use: See the class.</para>
     /// <para>Expected outcome: Nothing happens without a display, as in a headless run.</para>
     /// <para>Exceptions: None.</para>
@@ -29,21 +71,31 @@ internal static class WindowModes
             return;
         }
 
-        Window.ModeEnum wanted = choice switch
-        {
-            WindowChoice.Borderless => Window.ModeEnum.Fullscreen,
-            WindowChoice.FullScreen => Window.ModeEnum.ExclusiveFullscreen,
-            _ => Window.ModeEnum.Windowed,
-        };
-        if (window.Mode == wanted)
+        WindowState? wanted = WindowModeRule.Needs(choice, StateOf(window.Mode));
+        if (wanted is null)
         {
             return;
         }
 
-        window.Mode = wanted;
-        if (window.Mode != wanted)
+        Window.ModeEnum mode = wanted switch
+        {
+            WindowState.Fullscreen => Window.ModeEnum.Fullscreen,
+            WindowState.ExclusiveFullscreen => Window.ModeEnum.ExclusiveFullscreen,
+            _ => Window.ModeEnum.Windowed,
+        };
+        window.Mode = mode;
+        if (window.Mode != mode)
         {
             GameLog.Info("The system did not accept the window mode {0}", choice);
         }
     }
+
+    private static WindowState StateOf(Window.ModeEnum mode) => mode switch
+    {
+        Window.ModeEnum.Minimized => WindowState.Minimized,
+        Window.ModeEnum.Maximized => WindowState.Maximized,
+        Window.ModeEnum.Fullscreen => WindowState.Fullscreen,
+        Window.ModeEnum.ExclusiveFullscreen => WindowState.ExclusiveFullscreen,
+        _ => WindowState.Windowed,
+    };
 }
