@@ -115,6 +115,9 @@ public sealed partial class GameClient : Node
     /// <summary>Finds the match that Continue opens.</summary>
     private TitleContinue _titleContinue = null!;
 
+    /// <summary>The faint map behind the title screen.</summary>
+    private TitleBackdrop _backdrop = null!;
+
     /// <summary>Tells whether the first view of the match is drawn.</summary>
     /// <remarks>
     /// <para>Purpose: A screenshot waits for it.</para>
@@ -181,6 +184,7 @@ public sealed partial class GameClient : Node
         _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
         _preview.StatusChanged += _lobby.SetPreviewStatus;
         AddChild(_preview);
+        _backdrop = new TitleBackdrop(_title, _preview, () => _lobby.Visible);
         _lobby.ModelChanged += _ => _preview.Sync(_lobby);
         _lobby.VisibilityChanged += () => _preview.Sync(_lobby);
         _lobby.SettingsRequested += () => _settingsDialog.Toggle();
@@ -241,7 +245,7 @@ public sealed partial class GameClient : Node
 
         if (_options.Screenshot is string picture)
         {
-            AddChild(new MapScreenshot { Path = picture, Panel = _options.Panel, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _options.Load is null && (_lobby.Visible || _title.Visible) && _maps.Length > 0), HasFailed = () => HasFailed });
+            AddChild(new MapScreenshot { Path = picture, Panel = _options.Panel, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _options.Load is null && (_lobby.Visible || (_title.Visible && _backdrop.IsSettled)) && _maps.Length > 0), HasFailed = () => HasFailed });
         }
     }
 
@@ -308,6 +312,7 @@ public sealed partial class GameClient : Node
 
         _maps = read.Result;
         _lobby.Show(_maps, _options.Sides, _options.Observe);
+        _backdrop.SetMaps(_maps);
         if (_options.Network.Join is not null)
         {
             _join.StartFromOptions(_options.Network);

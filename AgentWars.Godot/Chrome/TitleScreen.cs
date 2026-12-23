@@ -15,6 +15,11 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class TitleScreen : Control
 {
     /// <summary>The first button, which takes focus whenever the screen shows.</summary>
+    /// <summary>The dark ground, which fades to a scrim when the map behind it is drawn.</summary>
+    private readonly ColorRect _scrim = new() { MouseFilter = MouseFilterEnum.Ignore };
+
+    private Tween? _fade;
+
     private Button? _first;
 
     /// <summary>The column that holds the name and the buttons.</summary>
@@ -45,9 +50,9 @@ internal sealed partial class TitleScreen : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar), MouseFilter = MouseFilterEnum.Ignore };
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(backdrop);
+        _scrim.Color = ChromeTheme.ToColor(ChromeColors.Bar);
+        _scrim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_scrim);
         var column = new VBoxContainer { Position = new Vector2(96f, 96f), CustomMinimumSize = new Vector2(420f, 0f) };
         column.AddThemeConstantOverride("separation", 10);
         var tagline = new Label { Text = TitleModel.Tagline };
@@ -72,6 +77,29 @@ internal sealed partial class TitleScreen : Control
         AddChild(footer);
         VisibilityChanged += FocusFirst;
         FocusFirst();
+    }
+
+    /// <summary>Lets the map behind the screen show faintly, or hides it again.</summary>
+    /// <remarks>
+    /// <para>Purpose: Board 1 shows the map under a dark scrim. The ground is opaque until the map is drawn, then fades to the scrim, at once under reduced motion.</para>
+    /// <para>When to use: When the backdrop is drawn, fails or is closed.</para>
+    /// <para>Expected outcome: The ground's opacity is <see cref="AgentWars.Presentation.Lobby.TitleBackdropChoice.ScrimAlpha"/> with the map and 1 without.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="drawn">Whether the map is drawn behind the screen.</param>
+    public void SetBackdropDrawn(bool drawn)
+    {
+        float alpha = drawn ? AgentWars.Presentation.Lobby.TitleBackdropChoice.ScrimAlpha : 1f;
+        _fade?.Kill();
+        Color now = _scrim.Color;
+        if (MotionSetting.Reduced || !IsInsideTree())
+        {
+            _scrim.Color = new Color(now, alpha);
+            return;
+        }
+
+        _fade = CreateTween();
+        _fade.TweenProperty(_scrim, "color:a", alpha, 0.8);
     }
 
     /// <summary>Replaces the buttons, as when Continue appears.</summary>

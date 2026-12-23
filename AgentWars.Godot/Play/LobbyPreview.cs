@@ -99,6 +99,40 @@ internal sealed partial class LobbyPreview : Node3D
     /// </remarks>
     public bool IsDrawn => _scene is not null && _active;
 
+    /// <summary>Raised when a map load failed, so the title screen stops waiting for its backdrop.</summary>
+    /// <remarks>
+    /// <para>Purpose: A failed load leaves the plain background, so whoever waits for a picture must be told.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised after the failure is logged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? Failed;
+
+    /// <summary>The map that the title screen asked for, while no lobby model is shown.</summary>
+    private string? _titleMap;
+
+    /// <summary>Shows a map behind the title screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The title screen's faint backdrop is this preview. When the new-game screen opens on the same map, <see cref="Use"/> keeps the loaded scene, so the map is not loaded twice.</para>
+    /// <para>When to use: When the title screen shows and the installed maps are known.</para>
+    /// <para>Expected outcome: The map loads in the background after the settle time and is announced through <see cref="StatusChanged"/> when drawn. Without a map nothing loads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map, or null for none.</param>
+    public void UseForTitle(string? mapId)
+    {
+        _active = true;
+        _model = null;
+        _titleMap = mapId;
+        PreviewStep step = _choice.Choose(mapId, _clock());
+        if (step.Cancel)
+        {
+            CancelLoad();
+        }
+
+        Announce();
+    }
+
     /// <summary>Shows the preview for some choices.</summary>
     /// <remarks>
     /// <para>Purpose: A new map restarts the settle wait. A new home or side changes the looks.</para>
@@ -110,6 +144,7 @@ internal sealed partial class LobbyPreview : Node3D
     public void Use(LobbyModel model)
     {
         _active = true;
+        _titleMap = null;
         _model = model;
         if (_root is not null)
         {
@@ -140,7 +175,7 @@ internal sealed partial class LobbyPreview : Node3D
         {
             Use(model);
         }
-        else
+        else if (_titleMap is null)
         {
             Close();
         }
@@ -156,6 +191,7 @@ internal sealed partial class LobbyPreview : Node3D
     public void Close()
     {
         _active = false;
+        _titleMap = null;
         CancelLoad();
         FreeScene();
         _choice.Released();
@@ -275,6 +311,7 @@ internal sealed partial class LobbyPreview : Node3D
             }
 
             _choice.Released();
+            Failed?.Invoke();
             return;
         }
 
@@ -341,7 +378,8 @@ internal sealed partial class LobbyPreview : Node3D
     private void Announce()
     {
         string? chosen = _model?.Map?.DisplayName;
-        bool shown = _model?.Map is { } map && string.Equals(_choice.Loaded, map.Id, StringComparison.Ordinal);
+        string? wanted = _model is null ? _titleMap : _model.Map?.Id;
+        bool shown = wanted is not null && string.Equals(_choice.Loaded, wanted, StringComparison.Ordinal);
         StatusChanged?.Invoke(shown ? null : chosen, shown);
         if (_root is not null)
         {

@@ -27,6 +27,8 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
   - **Quit**
 - A footer, "Version {version} · Godot .NET · Map data credits in Settings › About". The version is the build's informational version without the part after a plus sign. A build with no version reads "Development build · Godot .NET · Map data credits in Settings › About".
 
+The map behind the screen. The new-game screen's preview of the first installed map loads in the background after the title shows, so the buttons work at once, and fades in under a dark scrim until about 12 percent of it shows, as on board 1. A failed or missing load leaves the plain background and logs one line. Pressing New game keeps the loaded preview when the new-game screen opens on the same map, and any other screen that replaces the title frees it. The loaded map takes the saved relief and map palette. A picture of the title screen waits for the map or its failure. The reference has no title screen. The port has no memory of the last game's map, so it is always the first installed one, as the new-game screen opens.
+
 ## Inputs and Responses
 
 - Continue opens the newest unfinished saved match among the newest 40 files of the matches folder, and the match goes on in that file. The folder is read on a worker each time the screen shows, after a match that was just left has closed its file, and the screen does not wait: Continue appears first when the read ends, and takes focus only if the player has not moved it. A file with several human seats asks which one the player takes. A problem shows its sentence on the loading screen, and Back returns here. A file whose map pack is not installed is passed over, so Continue never leads to a refusal for it, and the Load panel still lists it.
@@ -64,7 +66,7 @@ Host multiplayer and Join multiplayer lead to the two screens for several humans
 
 ## Known Deviations
 
-- **Not built yet.** The faint map behind the screen. The list of recent games is on the [join screen](join-screen.md) and not here, and the Load panel lists saved matches.
+- **Not built yet.** The list of recent games is on the [join screen](join-screen.md) and not here, and the Load panel lists saved matches.
 - **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
 - **The caption of Host multiplayer and Join multiplayer is a tip,** not text on the button. Board 1 draws only the NEW tag at the right of each, and the tags are drawn.
