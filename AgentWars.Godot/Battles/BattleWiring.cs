@@ -6,6 +6,7 @@ using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Surface;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Battles;
@@ -35,6 +36,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
     /// <summary>The order input of the battle on screen, made when a shown view makes the client a party.</summary>
     private BattleOrderInput? _orders;
+
+    private BattleTips? _tips;
 
     /// <summary>The past beat that the replay of the beats shows, and whether it plays back, or null for the live beat.</summary>
     private (BattleView View, bool Playing)? _past;
@@ -148,12 +151,14 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         if (_orders is null)
         {
-            var tips = new BattleTips(map, parts.Theater, parts.Map, owner => SideNames.Of(parts.Map, world.View ?? strategic, owner), () => parts.Chrome.StrikeTarget, () => parts.Chrome.PopupOpen);
-            _orders = new BattleOrderInput(map, parts.Theater, new BattleOrderHooks(parts.Chrome.Toast, () => parts.Chrome.StrikeTarget, tips), parts.Session.EditBattleCargo);
+            _tips = new BattleTips(map, parts.Theater, parts.Map, owner => SideNames.Of(parts.Map, world.View ?? strategic, owner), () => parts.Chrome.StrikeTarget, () => parts.Chrome.PopupOpen);
+            _orders = new BattleOrderInput(map, parts.Theater, new BattleOrderHooks(parts.Chrome.Toast, () => parts.Chrome.StrikeTarget, _tips), parts.Session.EditBattleCargo);
             parts.Theater.CargoChosen += _orders.ChooseSlot;
             parts.Theater.OrderCancelled += _orders.Cancel;
         }
 
+        UnitBonusTips bonuses = new(parts.Map, strategic, world.Births);
+        _tips!.IdentityOf = unit => bonuses.FactsFor(unit.Parent) is { } facts ? (facts.Identity, facts.Birth) : (null, null);
         _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
     }
 

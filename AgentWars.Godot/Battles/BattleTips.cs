@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.State;
@@ -34,6 +35,15 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
     private (object? Planning, object? Drafts, AimMode Aim, StrikeTarget Strike, int Selected) _last;
 
     private bool _transient;
+
+    /// <summary>Gives the identity and birth facts of a sub-unit's parent, for the Bonuses of a single sub-unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex tip of a cell with one sub-unit lists its Bonuses, as the world map's coin tip does.</para>
+    /// <para>When to use: Set each time a view is shown, because the birth records come with the view.</para>
+    /// <para>Expected outcome: Null leaves the Bonuses out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? IdentityOf { get; set; }
 
     /// <summary>A number that changes when the tip of the same hex would read differently.</summary>
     /// <remarks>
@@ -111,7 +121,7 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
 
         if (!target.Ordering)
         {
-            return BattleHexTooltip.Build(face.Planning, target.Cell);
+            return BattleHexTooltip.Build(face.Planning, target.Cell, IdentityOf);
         }
 
         OrderTip? tip = BattleOrderTips.Build(face.Planning, face.Drafts, new PlanRequest { Selection = theater.Selection.Units, Target = target.Cell, Mode = theater.Aim, StrikeTarget = strikeTarget() }, sideName);
