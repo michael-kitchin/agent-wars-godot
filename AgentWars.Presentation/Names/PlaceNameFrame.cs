@@ -145,11 +145,17 @@ public static class PlaceNameFrame
     /// <param name="name">The placed name.</param>
     /// <param name="feature">The feature it names.</param>
     /// <param name="level">The level of the frame.</param>
-    private static DrawnPlaceName Drawn(PlacedPlaceName name, PlaceNameFeature feature, MapDetailLevel level) => new(
-        name.FeatureId, name.Kind, name.Text, name.X, name.Y, name.Width, name.Height,
-        PlaceNameRules.StyleForView(name.Kind, level.Zoom, level.IsDetail),
-        PlaceNameRules.KindOpacity(name.Kind, level.Zoom, level.IsDetail))
+    private static DrawnPlaceName Drawn(PlacedPlaceName name, PlaceNameFeature feature, MapDetailLevel level) => new()
     {
+        Key = name.FeatureId,
+        Kind = name.Kind,
+        Text = name.Text,
+        X = name.X,
+        Y = name.Y,
+        Width = name.Width,
+        Height = name.Height,
+        Style = PlaceNameRules.StyleForView(name.Kind, level.Zoom, level.IsDetail),
+        Opacity = PlaceNameRules.KindOpacity(name.Kind, level.Zoom, level.IsDetail),
         Anchor = feature.Anchors[name.AnchorIndex],
         OriginX = name.OriginX,
         OriginY = name.OriginY,

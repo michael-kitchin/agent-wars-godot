@@ -7,11 +7,68 @@ namespace AgentWars.Presentation.Panels;
 /// <para>Expected outcome: An immutable value. All sizes are in pixels.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="AnchorX">The x of the click.</param>
-/// <param name="AnchorY">The y of the click.</param>
-/// <param name="Width">The popup's width.</param>
-/// <param name="Height">The popup's height.</param>
-/// <param name="ViewportWidth">The window's width.</param>
-/// <param name="ViewportHeight">The window's height.</param>
-/// <param name="Offset">How far below and to the right of the click the popup opens.</param>
-public readonly record struct PopupRequest(double AnchorX, double AnchorY, double Width, double Height, double ViewportWidth, double ViewportHeight, double Offset);
+public readonly record struct PopupRequest
+{
+    /// <summary>The x of the click.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the x of the click.</para>
+    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double AnchorX { get; init; }
+
+    /// <summary>The y of the click.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the y of the click.</para>
+    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double AnchorY { get; init; }
+
+    /// <summary>The popup's width.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the popup's width.</para>
+    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Width { get; init; }
+
+    /// <summary>The popup's height.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the popup's height.</para>
+    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Height { get; init; }
+
+    /// <summary>The window's width.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the window's width.</para>
+    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double ViewportWidth { get; init; }
+
+    /// <summary>The window's height.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the window's height.</para>
+    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double ViewportHeight { get; init; }
+
+    /// <summary>How far below and to the right of the click the popup opens.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how far below and to the right of the click the popup opens.</para>
+    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Offset { get; init; }
+}

@@ -86,7 +86,7 @@ public static class CityNamePlacement
                 y += CollisionStepPx;
             }
 
-            names.Add(new DrawnPlaceName($"city:{key}", null, text, x, y, width, size, style, 1.0) { OriginX = x, OriginY = cellY });
+            names.Add(new DrawnPlaceName { Key = $"city:{key}", Kind = null, Text = text, X = x, Y = y, Width = width, Height = size, Style = style, Opacity = 1.0, OriginX = x, OriginY = cellY });
             placed.Add((x - (width * 0.5) - 1, x + (width * 0.5) + 1, y - (size * 0.5) - 2, y + (size * 0.5) + 2));
         }
 

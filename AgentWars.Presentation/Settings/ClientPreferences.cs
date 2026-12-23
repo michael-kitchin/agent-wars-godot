@@ -67,22 +67,71 @@ public enum MotionChoice
 /// <para>Expected outcome: Defaults are rotation on at Normal, both chimes on, volume 70, a window, default relief, the default palette, motion as the system asks, and every map effect on.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Relief">The height scale of the terrain.</param>
-/// <param name="RotationOn">Whether Q and E turn the camera.</param>
-/// <param name="RotationSpeed">How fast they turn it.</param>
-/// <param name="ReadyChime">Whether a chime plays when Ready becomes usable.</param>
-/// <param name="EndChime">Whether a double chime plays when the match ends.</param>
-/// <param name="Volume">The chime volume, 0 to 100.</param>
-/// <param name="Window">How the window is shown.</param>
-public sealed record ClientPreferences(
-    ReliefExaggeration Relief = ReliefExaggeration.Default,
-    bool RotationOn = true,
-    RotationSpeed RotationSpeed = RotationSpeed.Normal,
-    bool ReadyChime = true,
-    bool EndChime = true,
-    int Volume = 70,
-    WindowChoice Window = WindowChoice.Windowed)
+public sealed record ClientPreferences
 {
+    /// <summary>The height scale of the terrain.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the height scale of the terrain.</para>
+    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ReliefExaggeration Relief { get; init; } = ReliefExaggeration.Default;
+
+    /// <summary>Whether Q and E turn the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether Q and E turn the camera.</para>
+    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool RotationOn { get; init; } = true;
+
+    /// <summary>How fast they turn it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how fast they turn it.</para>
+    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public RotationSpeed RotationSpeed { get; init; } = RotationSpeed.Normal;
+
+    /// <summary>Whether a chime plays when Ready becomes usable.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a chime plays when Ready becomes usable.</para>
+    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ReadyChime { get; init; } = true;
+
+    /// <summary>Whether a double chime plays when the match ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a double chime plays when the match ends.</para>
+    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool EndChime { get; init; } = true;
+
+    /// <summary>The chime volume, 0 to 100.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the chime volume, 0 to 100.</para>
+    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Volume { get; init; } = 70;
+
+    /// <summary>How the window is shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how the window is shown.</para>
+    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public WindowChoice Window { get; init; } = WindowChoice.Windowed;
+
     /// <summary>The nickname that the new-game screen starts with.</summary>
     /// <remarks>
     /// <para>Purpose: The player's name for their own side, kept between runs under the player section of the settings file.</para>

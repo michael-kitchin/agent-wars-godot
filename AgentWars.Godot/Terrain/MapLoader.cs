@@ -105,7 +105,7 @@ internal static class MapLoader
     /// <param name="cells">The cells of the surface.</param>
     /// <param name="selected">The selected cell, or null.</param>
     private static ImmutableArray<CellLook> UnknownLooks(ImmutableArray<HexCell> cells, HexCell? selected) =>
-        [.. cells.Select(cell => new CellLook(TerrainPalette.Unexplored, default, false, false, selected == cell))];
+        [.. cells.Select(cell => new CellLook { Ground = TerrainPalette.Unexplored, Side = default, HasBorder = false, Explored = false, Selected = selected == cell })];
 
     /// <summary>Turns a relief name into the setting.</summary>
     /// <remarks>

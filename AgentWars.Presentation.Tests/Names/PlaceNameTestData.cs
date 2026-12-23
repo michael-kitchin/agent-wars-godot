@@ -40,7 +40,7 @@ internal static class PlaceNameTestData
     public static PlaceNameFeature Feature(string id, PlaceNameKind kind, PlaceNameAnchor[] anchors, string? name = null, double minZoom = 1, bool narrow = false)
     {
         var bounds = new PlaceNameBounds(anchors.Min(a => a.Longitude), anchors.Min(a => a.Latitude), anchors.Max(a => a.Longitude), anchors.Max(a => a.Latitude));
-        return new PlaceNameFeature(id, kind, name ?? id, 0, minZoom, [.. anchors], narrow, bounds);
+        return new PlaceNameFeature { Id = id, Kind = kind, Name = name ?? id, Rank = 0, MinZoom = minZoom, Anchors = [.. anchors], Narrow = narrow, Bounds = bounds };
     }
 
     /// <summary>Makes a water feature with one anchor at the origin.</summary>

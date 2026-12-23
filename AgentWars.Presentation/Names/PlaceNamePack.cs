@@ -142,7 +142,7 @@ public sealed record PlaceNamePack(ImmutableArray<PlaceNameFeature> Features)
 
         ImmutableArray<PlaceNameAnchor> all = anchors.MoveToImmutable();
         PlaceNameBounds bounds = new(all.Min(a => a.Longitude), all.Min(a => a.Latitude), all.Max(a => a.Longitude), all.Max(a => a.Latitude));
-        return new PlaceNameFeature(json.Id, kind, json.Name, json.Rank, json.MinZoom, all, json.Narrow, bounds);
+        return new PlaceNameFeature { Id = json.Id, Kind = kind, Name = json.Name, Rank = json.Rank, MinZoom = json.MinZoom, Anchors = all, Narrow = json.Narrow, Bounds = bounds };
     }
 
     /// <summary>Finds the kind that a stored word names.</summary>

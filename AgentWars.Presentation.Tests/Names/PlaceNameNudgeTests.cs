@@ -42,7 +42,7 @@ public sealed class PlaceNameNudgeTests
     /// <param name="y">The y.</param>
     /// <param name="width">The width.</param>
     /// <param name="height">The height.</param>
-    private static PlacedPlaceName Label(string id, PlaceNameKind kind, double x, double y, double width = 100, double height = 36) => new(id, kind, id, x, y, width, height, 0);
+    private static PlacedPlaceName Label(string id, PlaceNameKind kind, double x, double y, double width = 100, double height = 36) => new() { FeatureId = id, Kind = kind, Text = id, X = x, Y = y, Width = width, Height = height, AnchorIndex = 0 };
 
     /// <summary>Makes the small country name that the cases put over a broad name.</summary>
     /// <remarks>

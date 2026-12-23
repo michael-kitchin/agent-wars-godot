@@ -174,7 +174,7 @@ public sealed class ForcesTabModel
             .. view.Own.Units
                 .OrderBy(unit => Array.IndexOf(Types, unit.Id.Type))
                 .ThenBy(unit => unit.Id)
-                .Select(unit => new ForcesTabRow(unit.Id, UnitLabels.Of(unit.Id), unit.OriginCode, unit.IsMercenary, unit.Cell, codes.GetValueOrDefault(unit.Cell) ?? "?", statuses[unit.Id], unit.Carrier is null)),
+                .Select(unit => new ForcesTabRow { Unit = unit.Id, Name = UnitLabels.Of(unit.Id), OriginCode = unit.OriginCode, IsMercenary = unit.IsMercenary, Cell = unit.Cell, Code = codes.GetValueOrDefault(unit.Cell) ?? "?", Status = statuses[unit.Id], IsSelectable = unit.Carrier is null }),
         ];
         UnitCaps caps = UnitCaps.ForSize(view.Settings.Size);
         ImmutableDictionary<UnitType, (int Fielded, int Cap)> counts = Types.ToImmutableDictionary(type => type, type => (SideTotals.Fielded(view, type), caps.For(type)));

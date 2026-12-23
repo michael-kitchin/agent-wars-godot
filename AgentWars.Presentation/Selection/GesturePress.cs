@@ -7,22 +7,86 @@ namespace AgentWars.Presentation.Selection;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="SnapshotAtMs">When the gesture's selection snapshot was taken, or 0 when there is none.</param>
-/// <param name="SnapshotX">The screen x of the press that took the snapshot.</param>
-/// <param name="SnapshotY">The screen y of the press that took the snapshot.</param>
-/// <param name="SnapshotUnitCount">How many units the snapshot holds.</param>
-/// <param name="LiveSelectionDiffers">Whether the live selection differs from the snapshot.</param>
-/// <param name="Shift">Whether Shift is held.</param>
-/// <param name="X">The screen x of this press.</param>
-/// <param name="Y">The screen y of this press.</param>
-/// <param name="NowMs">The time of this press.</param>
-public readonly record struct GesturePress(
-    long SnapshotAtMs,
-    double SnapshotX,
-    double SnapshotY,
-    int SnapshotUnitCount,
-    bool LiveSelectionDiffers,
-    bool Shift,
-    double X,
-    double Y,
-    long NowMs);
+public readonly record struct GesturePress
+{
+    /// <summary>When the gesture's selection snapshot was taken, or 0 when there is none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies when the gesture's selection snapshot was taken, or 0 when there is none.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required long SnapshotAtMs { get; init; }
+
+    /// <summary>The screen x of the press that took the snapshot.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the screen x of the press that took the snapshot.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double SnapshotX { get; init; }
+
+    /// <summary>The screen y of the press that took the snapshot.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the screen y of the press that took the snapshot.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double SnapshotY { get; init; }
+
+    /// <summary>How many units the snapshot holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how many units the snapshot holds.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int SnapshotUnitCount { get; init; }
+
+    /// <summary>Whether the live selection differs from the snapshot.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the live selection differs from the snapshot.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool LiveSelectionDiffers { get; init; }
+
+    /// <summary>Whether Shift is held.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether Shift is held.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Shift { get; init; }
+
+    /// <summary>The screen x of this press.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the screen x of this press.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double X { get; init; }
+
+    /// <summary>The screen y of this press.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the screen y of this press.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Y { get; init; }
+
+    /// <summary>The time of this press.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the time of this press.</para>
+    /// <para>When to use: Set it when a <see cref="GesturePress"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required long NowMs { get; init; }
+}

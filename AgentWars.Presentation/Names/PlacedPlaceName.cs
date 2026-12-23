@@ -7,16 +7,80 @@ namespace AgentWars.Presentation.Names;
 /// <para>Expected outcome: The text to write and the box to write it in.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="FeatureId">The feature's id.</param>
-/// <param name="Kind">The kind.</param>
-/// <param name="Text">The text, in capitals where the kind uses them.</param>
-/// <param name="X">The middle's x in pixels.</param>
-/// <param name="Y">The middle's y in pixels.</param>
-/// <param name="Width">The text's width in pixels.</param>
-/// <param name="Height">The text's height in pixels.</param>
-/// <param name="AnchorIndex">The anchor that the name is written at.</param>
-public sealed record PlacedPlaceName(string FeatureId, PlaceNameKind Kind, string Text, double X, double Y, double Width, double Height, int AnchorIndex)
+public sealed record PlacedPlaceName
 {
+    /// <summary>The feature's id.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the feature's id.</para>
+    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string FeatureId { get; init; }
+
+    /// <summary>The kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the kind.</para>
+    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlaceNameKind Kind { get; init; }
+
+    /// <summary>The text, in capitals where the kind uses them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the text, in capitals where the kind uses them.</para>
+    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Text { get; init; }
+
+    /// <summary>The middle's x in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the middle's x in pixels.</para>
+    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double X { get; init; }
+
+    /// <summary>The middle's y in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the middle's y in pixels.</para>
+    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Y { get; init; }
+
+    /// <summary>The text's width in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the text's width in pixels.</para>
+    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Width { get; init; }
+
+    /// <summary>The text's height in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the text's height in pixels.</para>
+    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Height { get; init; }
+
+    /// <summary>The anchor that the name is written at.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the anchor that the name is written at.</para>
+    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int AnchorIndex { get; init; }
+
     /// <summary>How far the name was moved from its anchor by the nudge.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's <c>nudge</c>; the memory of the next frame keeps it.</para>

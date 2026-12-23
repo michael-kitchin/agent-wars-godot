@@ -92,8 +92,8 @@ public sealed class ClientPreferencesTests
     [Fact]
     public void VolumeIsClampedAndDefaultsHold()
     {
-        Assert.Equal(100, new ClientPreferences(Volume: 400).ClampedVolume);
-        Assert.Equal(0, new ClientPreferences(Volume: -3).ClampedVolume);
+        Assert.Equal(100, new ClientPreferences { Volume = 400 }.ClampedVolume);
+        Assert.Equal(0, new ClientPreferences { Volume = -3 }.ClampedVolume);
         var defaults = new ClientPreferences();
         Assert.True(defaults.RotationOn);
         Assert.True(defaults.ReadyChime);

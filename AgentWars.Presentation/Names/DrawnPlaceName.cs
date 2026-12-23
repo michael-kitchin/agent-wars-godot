@@ -7,17 +7,89 @@ namespace AgentWars.Presentation.Names;
 /// <para>Expected outcome: The text, the middle of its box, its style and its opacity.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Key">A key that stays the same for the same name from frame to frame, so a label can be reused.</param>
-/// <param name="Kind">The kind, or null for a city name.</param>
-/// <param name="Text">The text to write.</param>
-/// <param name="X">The box's middle x in pixels.</param>
-/// <param name="Y">The box's middle y in pixels.</param>
-/// <param name="Width">The text's width in pixels.</param>
-/// <param name="Height">The text's height in pixels.</param>
-/// <param name="Style">How to write it.</param>
-/// <param name="Opacity">The ink's opacity.</param>
-public sealed record DrawnPlaceName(string Key, PlaceNameKind? Kind, string Text, double X, double Y, double Width, double Height, PlaceNameStyle Style, double Opacity)
+public sealed record DrawnPlaceName
 {
+    /// <summary>A key that stays the same for the same name from frame to frame, so a label can be reused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies a key that stays the same for the same name from frame to frame, so a label can be reused.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Key { get; init; }
+
+    /// <summary>The kind, or null for a city name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the kind, or null for a city name.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlaceNameKind? Kind { get; init; }
+
+    /// <summary>The text to write.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the text to write.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Text { get; init; }
+
+    /// <summary>The box's middle x in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the box's middle x in pixels.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double X { get; init; }
+
+    /// <summary>The box's middle y in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the box's middle y in pixels.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Y { get; init; }
+
+    /// <summary>The text's width in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the text's width in pixels.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Width { get; init; }
+
+    /// <summary>The text's height in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the text's height in pixels.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Height { get; init; }
+
+    /// <summary>How to write it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how to write it.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlaceNameStyle Style { get; init; }
+
+    /// <summary>The ink's opacity.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the ink's opacity.</para>
+    /// <para>When to use: Set it when a <see cref="DrawnPlaceName"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Opacity { get; init; }
+
     /// <summary>The anchor that the name is written at, or null for a city name.</summary>
     /// <remarks>
     /// <para>Purpose: The layer puts the label at this place on the ground.</para>

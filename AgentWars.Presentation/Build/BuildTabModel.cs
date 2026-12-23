@@ -258,7 +258,7 @@ public sealed class BuildTabModel
         (BuildRowKind kind, string status) = popup.PausedNote is { } note
             ? (BuildRowKind.Paused, note)
             : next is { } upcoming ? (BuildRowKind.Building, NextIn(rules, upcoming, production.StoredPoints, capacity)) : (BuildRowKind.Idle, "Nothing queued");
-        return new BuildTabRow(cell, code, name, popup.ProductionText, chips, popup.KeepBuilding, popup.KeepEnabled, progress, status, kind == BuildRowKind.Paused, kind, canHire, true);
+        return new BuildTabRow { Cell = cell, Code = code, Name = name, ProductionText = popup.ProductionText, Chips = chips, KeepBuilding = popup.KeepBuilding, KeepEnabled = popup.KeepEnabled, Progress = progress, StatusText = status, IsWarning = kind == BuildRowKind.Paused, Kind = kind, CanHire = canHire, IsBuildHex = true };
     }
 
     /// <summary>Builds the row of a hex that only hires.</summary>
@@ -271,7 +271,7 @@ public sealed class BuildTabModel
     /// <param name="context">The context.</param>
     /// <param name="cell">The hex.</param>
     private static BuildTabRow HireOnlyRow(HexTooltipContext context, HexCell cell) =>
-        new(cell, context.Codes.GetValueOrDefault(cell) ?? "?", SelectionPlace.Name(context, cell), string.Empty, [], false, false, 0, "Mercenaries for hire", false, BuildRowKind.HireOnly, true, false);
+        new() { Cell = cell, Code = context.Codes.GetValueOrDefault(cell) ?? "?", Name = SelectionPlace.Name(context, cell), ProductionText = string.Empty, Chips = [], KeepBuilding = false, KeepEnabled = false, Progress = 0, StatusText = "Mercenaries for hire", IsWarning = false, Kind = BuildRowKind.HireOnly, CanHire = true, IsBuildHex = false };
 
     /// <summary>Writes the "next in" status.</summary>
     /// <remarks>

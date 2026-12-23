@@ -105,7 +105,7 @@ public static class PlaceNamePlacement
         (int Index, double X, double Y) chosen = input.PreviousAnchors.TryGetValue(feature.Id, out int previous) && usable.Any(anchor => anchor.Index == previous)
             ? usable.First(anchor => anchor.Index == previous)
             : usable.Any(anchor => anchor.Index == 0) ? usable.First(anchor => anchor.Index == 0) : NearestMiddle(usable, input.View);
-        return new PlacedPlaceName(feature.Id, feature.Kind, PlaceNameRules.DisplayText(feature), chosen.X, chosen.Y, width, height, chosen.Index) { OriginX = chosen.X, OriginY = chosen.Y };
+        return new PlacedPlaceName { FeatureId = feature.Id, Kind = feature.Kind, Text = PlaceNameRules.DisplayText(feature), X = chosen.X, Y = chosen.Y, Width = width, Height = height, AnchorIndex = chosen.Index, OriginX = chosen.X, OriginY = chosen.Y };
     }
 
     /// <summary>Finds the anchor nearest the middle of the view.</summary>

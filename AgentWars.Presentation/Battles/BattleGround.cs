@@ -30,7 +30,7 @@ public static class BattleGround
     /// <param name="explored">Whether the cell is drawn without fog.</param>
     /// <param name="selected">Whether the cell is selected.</param>
     public static CellLook Look(TerrainKind? terrain, bool explored, bool selected) =>
-        new(terrain is { } kind ? TerrainPalette.ColorOf(kind) : TerrainPalette.OffMap, default, false, explored, selected, Terrain: terrain);
+        new() { Ground = terrain is { } kind ? TerrainPalette.ColorOf(kind) : TerrainPalette.OffMap, Side = default, HasBorder = false, Explored = explored, Selected = selected, Terrain = terrain };
 
     /// <summary>Gives a look for each cell of the surface.</summary>
     /// <remarks>

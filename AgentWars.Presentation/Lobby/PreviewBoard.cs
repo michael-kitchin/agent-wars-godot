@@ -55,10 +55,10 @@ public static class PreviewBoard
             TerrainKind? terrain = hex?.Terrain;
             if (!held.TryGetValue(cell, out RgbColor color))
             {
-                return new CellLook(ground, default, false, true, false, Terrain: terrain);
+                return new CellLook { Ground = ground, Side = default, HasBorder = false, Explored = true, Selected = false, Terrain = terrain };
             }
 
-            return new CellLook(Mix(ground, color), color, true, true, false, Terrain: terrain);
+            return new CellLook { Ground = Mix(ground, color), Side = color, HasBorder = true, Explored = true, Selected = false, Terrain = terrain };
         })];
     }
 

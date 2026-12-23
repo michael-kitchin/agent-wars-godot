@@ -9,24 +9,80 @@ namespace AgentWars.Presentation.Names;
 /// <para>Expected outcome: A feature with at least one anchor.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Id">The feature's id, which is unique in the pack and is the last tie-break of every order.</param>
-/// <param name="Kind">The kind of name.</param>
-/// <param name="Name">The name as stored.</param>
-/// <param name="Rank">The rank, smaller first.</param>
-/// <param name="MinZoom">The map zoom from which the name may show.</param>
-/// <param name="Anchors">The places where it may be written, the main one first.</param>
-/// <param name="Narrow">True for a strait or other narrow water, which has no size test.</param>
-/// <param name="Bounds">The box around the anchors.</param>
-public sealed record PlaceNameFeature(
-    string Id,
-    PlaceNameKind Kind,
-    string Name,
-    double Rank,
-    double MinZoom,
-    ImmutableArray<PlaceNameAnchor> Anchors,
-    bool Narrow,
-    PlaceNameBounds Bounds)
+public sealed record PlaceNameFeature
 {
+    /// <summary>The feature's id, which is unique in the pack and is the last tie-break of every order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the feature's id, which is unique in the pack and is the last tie-break of every order.</para>
+    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Id { get; init; }
+
+    /// <summary>The kind of name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the kind of name.</para>
+    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlaceNameKind Kind { get; init; }
+
+    /// <summary>The name as stored.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the name as stored.</para>
+    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Name { get; init; }
+
+    /// <summary>The rank, smaller first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the rank, smaller first.</para>
+    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Rank { get; init; }
+
+    /// <summary>The map zoom from which the name may show.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the map zoom from which the name may show.</para>
+    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double MinZoom { get; init; }
+
+    /// <summary>The places where it may be written, the main one first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the places where it may be written, the main one first.</para>
+    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<PlaceNameAnchor> Anchors { get; init; }
+
+    /// <summary>True for a strait or other narrow water, which has no size test.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies true for a strait or other narrow water, which has no size test.</para>
+    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Narrow { get; init; }
+
+    /// <summary>The box around the anchors.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the box around the anchors.</para>
+    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlaceNameBounds Bounds { get; init; }
+
     /// <summary>The largest radius of any anchor, in meters.</summary>
     /// <remarks>
     /// <para>Purpose: Port of <c>largestAnchorRadiusM</c>. The largest piece decides whether the feature has room.</para>

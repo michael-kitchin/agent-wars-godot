@@ -91,7 +91,7 @@ internal sealed partial class PopupLayer : Control
         AddChild(popup);
         Vector2 size = popup.GetCombinedMinimumSize();
         Vector2 window = GetViewportRect().Size;
-        var place = AgentWars.Presentation.Panels.PopupPlacement.Place(new AgentWars.Presentation.Panels.PopupRequest(at.X, at.Y, size.X, size.Y, window.X, window.Y, 12.0));
+        var place = AgentWars.Presentation.Panels.PopupPlacement.Place(new AgentWars.Presentation.Panels.PopupRequest { AnchorX = at.X, AnchorY = at.Y, Width = size.X, Height = size.Y, ViewportWidth = window.X, ViewportHeight = window.Y, Offset = 12.0 });
         popup.Position = new Vector2((float)place.X, (float)place.Y);
     }
 
