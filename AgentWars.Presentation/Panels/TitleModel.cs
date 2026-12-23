@@ -70,13 +70,13 @@ public static class TitleModel
     /// <remarks>
     /// <para>Purpose: The version is the assembly's informational version without the part after a plus sign. A build that sets none shows "Development build" and no made-up number.</para>
     /// <para>When to use: When the screen is made.</para>
-    /// <para>Expected outcome: For example "Version 0.3.0 · Godot .NET", or "Development build · Godot .NET".</para>
+    /// <para>Expected outcome: For example "Version 0.3.0 · Godot .NET · Map data credits in Settings › About", or "Development build · Godot .NET · Map data credits in Settings › About".</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="informationalVersion">The assembly's informational version, or null.</param>
     public static string Footer(string? informationalVersion)
     {
         string? version = BuildVersion.Of(informationalVersion);
-        return (version is null ? DevelopmentBuild : "Version " + version) + " · Godot .NET";
+        return (version is null ? DevelopmentBuild : "Version " + version) + " · Godot .NET · Map data credits in Settings › About";
     }
 }
