@@ -52,7 +52,7 @@ After a save the map shows "Saved {file name}." If the copy fails it shows "The 
 A panel headed "Load game" that lists the eight newest saved matches directly in the matches folder, files with the extension `.sqlite` or `.agentwars`. The `autosaves` folder is left out, and so is a file that cannot be read, such as the running match's own file. A game saved in another folder opens with Browse….
 
 - **Each row** reads "{Map} · turn {N}", with a muted line "{when} · {who}" under it and a Load button. When is "Now", the time of day, "Yesterday" or the date. Who is "solo", "{N} humans, {N} AI" or "observed", and a finished match adds " · Finished".
-- **With no saved match** the panel says "No saved matches yet." When the folder cannot be read it says "The saved matches could not be listed."
+- **With no saved match** the panel says "No saved matches yet.", also when the matches folder has not been made yet, as on a first start. When the folder exists but cannot be read it says "The saved matches could not be listed."
 - **Browse… and Cancel** are below the rows.
 
 ### The Question Over a Live Match

@@ -140,6 +140,21 @@ class MapDataTests(unittest.TestCase):
         )
         self.assertIn("SIL OPEN FONT LICENSE", (output / "OFL.txt").read_text(encoding="utf-8"))
 
+    def test_the_host_guide_and_its_sample_settings_go_next_to_the_program(self) -> None:
+        """Both files arrive by their download names, from the real repository."""
+        output = self.make_folder()
+        export.copy_guides(output)
+        self.assertEqual(["DEDICATED-HOST.md", "dedicated-host.json"], sorted(path.name for path in output.iterdir()))
+        self.assertEqual(
+            (export.REPO_ROOT / "doc" / "samples" / "dedicated-host.json").read_bytes(),
+            (output / "dedicated-host.json").read_bytes(),
+        )
+
+    def test_a_missing_guide_is_an_error(self) -> None:
+        """An export without the host's instructions cannot be made."""
+        with self.assertRaises(FileNotFoundError):
+            export.copy_guides(self.make_folder(), self.make_root())
+
     def test_licenses_folder_is_copied_with_its_subfolders(self) -> None:
         """A fake root's licenses tree arrives whole under the output."""
         root = self.make_root()

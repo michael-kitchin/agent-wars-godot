@@ -124,6 +124,9 @@ internal sealed partial class GameMenuHost : Node
                 case GameMenuAction.Playback:
                     Files?.Playback();
                     break;
+                case GameMenuAction.HowToPlay:
+                    GuideOpener.Open(chrome.Toast);
+                    break;
                 case GameMenuAction.LeaveMatch:
                     Ask(LeaveMatchText.Leave(Kind()), _leave);
                     break;

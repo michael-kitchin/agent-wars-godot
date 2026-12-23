@@ -9,3 +9,6 @@ licenses/** -text
 
 # Test samples are read as text and must keep \n line endings on every system.
 AgentWars.Core.Tests/Storage/Samples/*.sql text eol=lf
+
+# Shell scripts run inside containers and must keep LF line endings on every system.
+*.sh text eol=lf
