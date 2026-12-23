@@ -91,7 +91,7 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 ### The User's Decisions
 
 - **A finished match names the last turn played.** The reference names the turn after it, "Turn 21" for a match with a 20-turn limit. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
-- **The preview has no T key and no sight of the panel.** In the reference T adds the grid and the tech icons, and here T shows nothing on the preview yet. The weather icons that the reference draws are under Not Built Yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
+- **The preview has no T key and no sight of the panel.** In the reference T adds the grid and the tech icons, and here T shows nothing on the preview yet. The preview draws one weather icon on each strategic hex for the starting month and the weather option, from the rule that a match uses on its first turn, and redraws it when either changes. It shows them while a hex is wide enough on the screen, as the match does, and does not hide them at battle-detail zoom as the reference does. The camera does not shift to keep the map clear of the panel, as it does in a match.
 - **A new match starts with AI-only battles at None.** The reference starts at Default. Here a new match has no AI-only battle and a beat limit of 30, and the observer chooses a mode on purpose (the user's decision of December 15, 2026; [../multiplayer-v1.md](../multiplayer-v1.md), Tactical Battles). A match with a human side offers that human its battles against AI sides, as the reference does, and the game menu's Offer tactical battles switches the list off ([tactical-battles-list.md](tactical-battles-list.md)).
 - **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
 - **"Built-in commander".** The reference has no built-in commander, so a side without a model reads "No model · standing orders only" there. Here a side that the scripted commander played reads "Built-in commander", by the user's choice, with its consultations, thinking time and cost at 0.
@@ -122,8 +122,6 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 ### Not Built Yet
 
 - **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
-- **The preview does not follow the starting month,** because it draws no weather yet.
-
 - **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them, because they concern several humans: the multiplayer lobby sets them, the console does with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.
 
 ## Open Questions

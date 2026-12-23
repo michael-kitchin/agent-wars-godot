@@ -42,6 +42,8 @@ internal sealed partial class LobbyPreview : Node3D
     /// <summary>The scene of the previewed map.</summary>
     private MapScene? _scene;
 
+    private PreviewWeatherLayer? _weather;
+
     /// <summary>The camera of the previewed map, which dragging and the wheel move.</summary>
     private CameraRig? _rig;
 
@@ -257,6 +259,10 @@ internal sealed partial class LobbyPreview : Node3D
         {
             _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
             _scene.ShowHintsFor(_rig.Pose.Distance);
+            if (GetViewport().GetCamera3D() is { } camera)
+            {
+                _weather?.Update(camera, _rig);
+            }
         }
     }
 
@@ -347,6 +353,7 @@ internal sealed partial class LobbyPreview : Node3D
         _scene = new MapScene { Name = "Preview" };
         _root.AddChild(_scene);
         _scene.Build(loaded.Content);
+        _weather = new PreviewWeatherLayer(_root, _scene);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, "wide", (0.0, 0.0), 0.0);
     }
@@ -366,6 +373,7 @@ internal sealed partial class LobbyPreview : Node3D
         }
 
         _scene.ApplyLooks(PreviewBoard.Looks(_loaded.Map, _scene.Cells, _model.Rows));
+        _weather?.Set(_loaded.Map, _model.Options);
     }
 
     /// <summary>Tells the screen which map is still loading.</summary>
@@ -428,6 +436,7 @@ internal sealed partial class LobbyPreview : Node3D
             _root.Free();
             _root = null;
             _scene = null;
+            _weather = null;
             _rig = null;
             _bands = null;
         }
