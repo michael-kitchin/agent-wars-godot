@@ -287,3 +287,401 @@ An ignored or abandoned battle can go on for more turns. Its hex keeps its magni
 - **Missiles and hiring:** missiles can't launch, and no one can hire, in a battle.
 
 The full battle rules are in [combat-rules-v4.md](combat-rules-v4.md) §12.
+
+## Talking to Commanders
+
+You can send any AI commander a message, and they send messages to you and to each other. A message is up to 280 characters, from one side to one other side. Nothing in the game enforces it, so a promise, a threat, or an offer is only as good as whoever made it (think: "Diplomacy"). Untick **AI-to-AI messages** in [Game Options](#game-options) to stop the messages between commanders, and agreements with them. You can still message the commanders, and they still reply.
+
+The chat panel at the map's bottom right is where you write. Each commander's messages and strategy for this turn show in the commanders' words window at the top of the map.
+
+### Sending a Message
+
+1. In the chat panel, pick the tab of a side. There is one tab for every other side, with its numbered flag and a count of the lines you haven't read. A match with more than one person also has a **Public** tab, which only people read.
+2. Type, and press Enter or click the arrow. Shift+Enter starts a new line.
+3. The draft waits above the field, under the note "Sent when the turn resolves.", until you press **Ready**, or commit a battle beat, and then it's sent. **Edit** (the pencil) brings it back into the field, and **×** discards it.
+4. Replies come on a later turn. Click the chevron at the panel's left to show the history, grouped by turn.
+
+The panel opens folded, and its size lasts until you close the game. Drag the grip at its top-left corner to resize it. The field is disabled for a side that is out of the match, and it hides while the box "Start the next turn when every commander is ready" is ticked.
+
+### What a Commander Does With It
+
+- **It reads it next time it plans.** An unread message makes that commander plan on its next turn, even when it otherwise wouldn't have (see [Managing Commanders](#managing-commanders)).
+- **It sees only its own mail.** A commander reads the messages it sent and the ones sent to it, never your messages to another side. No commander sees the Public tab.
+- **It talks before it acts.** Before a commander plans its orders, it may write to other sides and update how it sees them. In a battle, only two AI commanders fighting each other talk.
+- **It weighs deeds over words.** Each commander keeps a private stance toward every other side (hostile, wary, neutral, cordial, or friendly), with trust and threat scores from 0 to 4. The game shows it a record of the units each side destroyed, and tells it to judge a side more by that than by what it says. A friendly message while your armor rolls over its cities won't get you far. A stance is never an alliance, and neither is an [agreement](#agreements).
+
+### Agreements
+
+Commanders can also make deals, with each other or with you. When a commander believes it has agreed to something, it writes it down in a private record that only it can read, and it sees that record every time it plans.
+
+- **Five kinds:** non-aggression, a ceasefire in place, a no-entry zone (up to 6 hexes), joint action against a third side, and information sharing.
+- **No handshake:** each commander records a deal as proposed or active as it sees fit, so two sides' records can disagree. One side may think there's a ceasefire while the other thinks there isn't.
+- **Short-lived:** a deal lasts at most 10 turns, and a commander keeps at most 5 open with any one side. A deal with a side that's been knocked out lapses.
+- **Limits:** a match can limit or turn off each kind in [Game Options](#game-options). Under Exclusive and Default, a newer deal of a kind with a side replaces the older one. A commander is told its limits, and which deals they left out. The game ends the deals a changed setting or a knockout no longer allows. It checks again when you open or load a match still being played.
+- **Keep or break:** whenever a commander plans its orders, it can decide to keep or break each active deal. It sees the game's record of losses both ways since the deal began, so a side that says one thing and does another gets noticed.
+- **Never enforced:** no order is blocked or changed because of an agreement. A commander is told when its units share a hex with a partner in an active non-aggression or ceasefire deal, and the game won't aim its own campaigns or operations at that partner. A deal doesn't hold fire by itself: a commander that wants its units to stop firing on their own at a side has to say so in its orders.
+- **Made on the world map:** battles don't make or change agreements. In a battle between two AI commanders, each can read its own deals with the other.
+- **You don't keep a record.** To make a deal with a commander, write to it. If it agrees, it records the deal with you on its side, and whether it keeps it is up to it.
+- **Watching them:** you can't open a commander's record, but the [Charts](#charts) show every commander's agreements turn by turn.
+
+### Propaganda
+
+Every turn, and every beat of a battle, each AI commander also writes a short broadcast to its own people, up to 280 characters, in a voice that fits its home nation and stays the same from turn to turn. Each broadcast is meant to say something new about what just happened, not repeat the last one. It is propaganda, not a report: a commander shows its people the war as it wants them to see it, and every other AI commander can read it. A commander sees its own last three broadcasts and the last three of each rival, so it can keep its persona and notice what others claim. In a battle, it sees the broadcasts of the side it is fighting, when that side is an AI commander.
+
+You see a broadcast in the commander's tab of the commanders' words window, above the message lines, and in the Reports tab. Propaganda is written whether AI-to-AI messages is ticked or not.
+
+### Reading Messages
+
+- **The commanders' words window,** at the top of the map and left of the console, has a tab for each AI side. A tab is off until its commander says something. It holds the commander's [propaganda](#propaganda), the messages it sent, then its strategy. The window opens when words arrive, once the turn has played back, and closes after 24 seconds or with its close button.
+- **The chat history,** under the chat panel's chevron, lists the lines of the chosen tab by turn. The tab of a side holds every line that side wrote or received, so a line between two AI sides shows in both of their tabs.
+- **The Reports tab** keeps a copy of what each commander sent, and its **Show reports from** list narrows them to one sender.
+- **The Charts** show how each commander regards each side, with trust and threat, its stance turn by turn, and its agreements. See [Charts](#charts).
+- **Side codes:** commanders often name sides by short codes (`h1` for you, `a1` to `a4` for the AI sides). The chat panel, the words window, and the Reports tab show those codes as names in messages and strategies. Rest the pointer on changed text to see what was actually written.
+
+## Managing Commanders
+
+The console's **Command** tab (its header reads Commanders) is where you run the opponents during a match.
+
+- **Start or Stop** turns opponent planning on or off for every commander that a model leads. With planning off, the commanders make no model calls, and every side plays on its standing orders. The button stays off until at least one side that still plays has a model and a key. Start folds the console, and the Command tab stays selected.
+- **A card per commander** shows its status (Planning with a timer, Ready, Standing orders, Timed out, Out, or Built-in), and what it has cost this match. Its summary button opens the commander's settings, where you can change its key, model, reasoning, provider, doctrine or nickname. Changing the model, the reasoning, or the provider stops that commander's current plan and starts it again. A new key is used from the commander's next consultation, and a new doctrine or nickname cancels nothing.
+- **The built-in commander:** a side with no model or no key shows Built-in, and its card shows no cost. It plays standing orders and makes no model calls.
+- **Waiting:** while commanders plan, the line above Ready reads **Commanders planning**, and Ready shows **AI:**, a timer, and `(xN)` for how many are still planning. You can keep giving orders while you wait. Only Ready waits for them.
+- **Stop** during a plan stops it. If the turn hasn't resolved yet, Ready can resolve it without those orders.
+- **Not every turn:** with **Events** on (the default) in the tool groups, a commander is consulted when something it's watching happens, when it has an unread message, and at least every five turns. In between, its standing orders run. Turn Events off to consult every commander every turn, at more cost.
+- **Campaigns and postures:** with the Orders tool group on, each commander's ground units work toward one enemy city at a time, its campaign. When fewer than half of them can march there, the game gathers them at a port and ships them across the sea, and later landings reinforce the first. A commander that calls a crossing off gets no new crossing to that city for 10 turns. Each commander also names a posture every turn, overland, maritime, strangle, or blitz, that shapes what it builds and which operations it runs, and keeps a new one for at least 6 turns. The [Charts](#charts) show each commander's posture turn by turn.
+- **Tool groups** are the tools a commander's model may use: Precomputation, Planning, Assessment, Estimation, Memory, Orders, and Production, with Events beside them. The number on each is how many times the commanders used the group in their present consultation. Leave them at their defaults unless you're experimenting. [ai-tools.md](ai-tools.md) describes each.
+- **The activity log** at the bottom records each consult, retry, and error. Its filter shows one commander's lines.
+- **After a load,** planning starts off, so a remembered key calls no model by itself. Press Start when you want the commanders back.
+
+## Reading the Game
+
+### Turn Reports
+
+After Ready, the map toast and the Reports tab give each side a section when it lost a visible unit, lost hexes, was hit by a missile you could see, or lost fortifications. A report names the side that took a hex only when you know who holds it after the turn, and names every loss of yours and the side that caused it, but never an attacker you couldn't see. **Updates** lists what you fortified, credits added, mercenaries hired or deserted, hire orders that couldn't be filled, and queues that paused, naming each hex by its code. The Reports tab keeps everything from this match, newest first, with unread entries marked by a dot.
+
+### Tooltips, Map Modes, and the Legend
+
+- **Hex tooltips:** rest the pointer on a hex for its place name, control, production, tech, features, terrain, weather, and effects.
+- **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with.
+- **Hold T** to hide terrain fill and show hex codes and tech icons.
+- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production label on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of This computer chooses the palette for your next match.
+- **An enemy you lose sight of** stays at its last known hex as a faded coin for two turns, then it's gone.
+
+### Charts
+
+Press **C**, or tick **Charts…** in the game menu, to see how the match is going. Press **C** again, press Escape, or click outside to close it. The charts show every side and every turn the host sent you, and no AI commander ever sees them. Another person's numbers show only when the match ends.
+
+- **Relationships:** a card for each side the commanders report on, headed "How they see you" for yours. Each line is one commander's view: its color is the stance, its width is trust, and a dashed line is a report more than three turns old. The table under it adds threat, the hexes that commander took from that side in the last five turns, and when it last reported. Use it to see who's turning on whom.
+- **Stance:** pick a side from **How they see** to see each commander's stance toward it, turn by turn. A solid cell was reported that turn, and a faded one carries an earlier report forward. Hovering a turn lists each commander's stance.
+- **Agreements:** a row for each AI commander, and a cell for each turn with the number of active [agreements](#agreements) it held. **Kind** narrows it to one kind of deal, and **With** to deals with one side. The legend under the strip explains the marks:
+  - **A dashed edge** means there's at least one proposal.
+  - **Red hatching and !** mean a breach that turn: the commander destroyed the other side's units on the world map with ranged fire, air strikes, or missiles, or decided to break the deal. Melee and battle losses don't count, because the game can't tell who started them.
+  - **An amber corner** means another AI commander doesn't record a matching deal of the same kind. Deals with you never get one, since you don't keep a record.
+  - **Hovering a cell** lists each deal's terms, zone, decisions, and intent, and whether the other side records it too.
+- **Posture:** a row for each AI commander, and a cell for each turn, colored by its posture. A solid color means the posture's main activity ran that turn (a land assault, a sea operation, a missile launch, or an air operation), and a light color means it didn't. A colored outline means the commander is on the default, overland, without having named a posture. A gray outline means the turn wasn't recorded, or the commander is out.
+- **Line charts:** built units, mercenary units, hexes held, production per turn, stored production points, credits, upkeep, units lost per turn, and model cost so far. Built and mercenary units can show one unit type.
+
+Hover a chart for each side's value at that turn. Scroll over a chart to zoom the turns, drag to move along it, and double-click to show the newest turns again. Until the first turn has been played the charts say "No turns have been recorded yet."
+
+### Replay
+
+Press **P**, or tick **Playback…** in the game menu, to look back at turns already played. A panel at the map's bottom-left steps back and forward through the turns, jumps to the first or last turn with the double arrows, and its chevron shows a slider and a field for jumping to any turn. **Play** runs every turn's movement and combat up to the present. The toggle beside the chevron keeps the map fitted to the units at every step. Drag the dotted grip in the panel's upper-right corner to move the panel out of the way. Press **P** again or Escape to return.
+
+Each step shows the map as you saw it then, with that turn's messages. After the match, or while you're watching, replay shows every side. Replay changes nothing, and while it's on, Ready and map clicks do nothing, and a turn that resolves meanwhile waits until you leave. It's refused while a turn is resolving, and says so.
+
+Inside a battle, **P** replays that battle's beats instead. The [Charts](#charts) can stay open over replay. They show the match as it stood on the turn you are viewing, and follow the slider. On the result screen, **P** opens the last turn, and a finished match that you saved and loaded again replays the same way.
+
+## Agent-Only Games
+
+You can also sit back and let the LLMs fight it out among themselves. It's a good way to compare models, to eavesdrop on what they say to each other, and to watch them make (and break) deals.
+
+### Setting One Up
+
+1. On the new-game screen, tick **Observe only: an AI commander plays every side**. Every row becomes an AI side with its own commander.
+2. Give each side a key, a model, and a doctrine. **Add another side** copies the settings of the row above.
+3. In Game Options, set **AI-only battles**. It picks one battle between AI sides to fight out beat by beat on the battle map, while the others resolve on the world map. **Default** picks the one where the sides are closest in numbers, **Unbalanced** the least equal one, and **Random** any one. **None**, which a new match starts with, leaves every battle on the world map. **Beat limit** (20, 30, 40, 50, or 100 beats, 30 by default, or Unlimited) caps how long one of those battles runs.
+4. Leave **Sight cues** on to start each turn's playback with lines showing what each commander could see when it planned. They need fog of war, so the box is unavailable while Fog of war is off.
+
+Every side's commander makes its own model calls on its own key, so a four-way match costs four commanders' worth of tokens (and you're paying for all of them). The Command tab shows each one's cost as it goes. A side with no model or no key is played by the built-in commander instead, at no cost.
+
+A battle between AI sides is offered only on a hex that holds the units of exactly two AI sides and nobody else, so a match can play many turns before its first one. You watch it on the same map, with a battle header, a force bar, each beat's dice, and a result window with an Ok button.
+
+### Watching
+
+The next turn waits until you click **Ready**, or tick **Start the next turn when every commander is ready**, above Ready. While that box is ticked, the chat panel hides, and the map frames the units you can see at the start of each turn.
+
+| To | Do this |
+| --- | --- |
+| Look through one side's fog | Pick that side from **View as**, in the top bar. |
+| See every side, with no fog | Pick **All sides, no fog** from View as. |
+| Count a side's units | Rest the pointer on its name in the top bar. |
+| Read the diplomacy | Untick **Start the next turn when every commander is ready**, then open the chat panel's history. It's read-only while you watch. |
+| See how the sides regard each other, and what they've agreed to | Open the [Charts](#charts). |
+| Look back | Use [Replay](#replay). |
+
+### After the Match
+
+The result screen names the winner, such as "Japan wins.", and lists every side and what its model cost. The match's whole history is in its match file, which the game wrote as the match ran (see [Saving and Loading](#saving-and-loading)). Press **P** to replay it.
+
+## Playing With Friends
+
+People play one match together over a network: one person hosts, the others join by address, and every seat is a peer, whether a person or an AI commander plays it.
+
+- **Host:** choose **Host multiplayer** on the title screen. The lobby opens with its door shut. Pick the map, the seats and the match options, then press **Open to players…**, which asks for a port (47800 to start with) and a password. Only that button starts listening.
+- **Join:** choose **Join multiplayer**, type your name, the host's address (with `:port` when it isn't 47800) and the password if there is one, and press **Join lobby**. Joining needs no OpenRouter key: the host's computer runs the match and every AI seat. Everyone needs the same version of the game.
+- **Seats:** each seat is a person, an AI commander, or open. People pick a seat and a home, and the host sets the AI seats. The player in control starts the match once every seat is filled.
+- **A password:** the connection is encrypted, but nobody can check that they reached the right host, so a host that listens on the network should set a long password that it uses nowhere else.
+- **Reaching the host:** allow the game through the firewall on the port. Friends outside your own network need that TCP port forwarded on your router to your computer, and your public address. The game has no relay and no matchmaking.
+- **Dropping and rejoining:** a player who drops keeps the seat. By default the seat's standing orders play on, and the host can instead pause the match and decide. The same player rejoins from **Join multiplayer**, where Recent games lists the host with a Rejoin button.
+- **Options for several people:** the Match tab of Settings holds the turn timer (off, or 2, 3, 5, 10 or 15 minutes), what happens when a player drops, whether the match pauses when someone disconnects, whether battles between two people are offered, and what a knocked-out player sees. Only the host seat changes them, and everyone else sees them locked.
+- **Messages:** the chat panel has a Public tab that only people read, and the Players tab of the console lists the people of the match.
+- **A host with no player:** the host program can run with no window and no seat of its own, on a machine that stays on, such as a home server. It waits in a lobby for people to join. [dedicated-host.md](dedicated-host.md) says where the program is in each download, how to start it, and how to keep keys and the password out of its settings file. Every download holds a copy of that guide as `DEDICATED-HOST.md`.
+
+## Saving and Loading
+
+The game writes every match to a file as it plays, so there is nothing to save by hand and a closed game loses nothing. **Continue** on the title screen opens the newest unfinished match.
+
+Save game… and Load game… are in the game menu, under the button at the top left. Load game… is also on the title screen and on the new-game screen's top bar.
+
+- **Saving:** Save game… copies the running match to a file of your choosing, with the suggested name "Western Europe turn 5.agentwars" (the map and turn, and "battle turn T" added in a battle). You can save whenever you're giving orders, including in a battle, but not while a turn or beat resolves. A finished match can be saved too, to load and replay later. In a match between computers only the host can save.
+- **Loading:** Load game… lists the eight newest saved matches, with the map, the turn, when it was saved and who played. **Browse…** opens a file from anywhere. If a match is still going, the game asks before replacing it.
+- **Who plays:** a saved match with more than one human seat asks which seat you play, and the AI plays the other human seats. A load starts with planning off, and Start on the Command tab turns the commanders back on. The multiplayer lobby's Load saved match opens one for several people.
+- **Autosaves:** the game saves at the start of every turn, and every beat in a battle, and keeps the last five in an `autosaves` folder inside the matches folder. Open one with Load game….
+- **Where the files are:** the matches folder is `AgentWars/matches` under your local application data folder, which is `%LOCALAPPDATA%\AgentWars\matches` on Windows. The first file of a match is the match itself, and a file you save with Save game… is a copy.
+- **What the file leaves out:** API keys. A file written by another version of Agent Wars may not open.
+- **New game** from the menu leaves the current match running. Close the screen to go back to it.
+
+## Recordings of the Electron Game
+
+The game also opens recordings of the Electron game and replays them turn by turn on the same map. Choose **Watch a recording** on the title screen, or **Watch a recording…** on the new-game screen, and pick an `.agentwars` file that the Electron game wrote.
+
+- **What you see:** the map as the match played, with the sight lines that show which units saw which, the charts with the C key, and the result of a finished match.
+- **Controls:** the replay panel is the same as for your own matches. It has a Close recording button above it, and the recording opens on its last turn.
+- **What it can't do:** a recording can't be played on. The port's own match files are a different format, and neither game opens the other's.
+- **A file that can't be read** gives one sentence on the loading screen and a Back button. A recording is your own data, so the game never writes its path or its messages to its log.
+
+## Units at a Glance
+
+Each piece, on the global map and across the 23 regional maps. In a regional game the price, the city-cell minimum and the missile's range are the chosen map's own, which the Forces section shows.
+
+| Unit | Global game | Regional game |
+| --- | --- | --- |
+| **Infantry** Attack 3, defense 7, cap 12 | Field armies, ⚒︎20, 1+ city cells. Moves 1 hex. Melee only. | Divisions, ⚒︎8–60, 1+ city cells. Moves 1 hex. Melee only. |
+| **Armor** Attack 10, defense 7, cap 8 | Field armies, ⚒︎40, 2+ city cells. Moves 2 hexes. Fires 1 hex. | Divisions, ⚒︎16–120, 2–7 city cells. Moves 2 hexes. Fires 1 hex. |
+| **Naval** Attack 7, defense 7, cap 8 | Fleets, ⚒︎100, 10+ city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries 4 infantry, 2 armor, or 1 armor and 2 infantry. | Task forces, ⚒︎40–300, 5–31 city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries the same. |
+| **Air** Attack 10, defense 3, cap 6 | Air wings, ⚒︎60, 5+ city cells and an airport. Ferries through owned airports, 4 hexes per hop. Strikes 3 hexes from base. Carries 2 infantry. | Air groups, ⚒︎24–180, 3–17 city cells and an airport. Ferries and strikes the same. Carries 2 infantry. |
+| **Missile** Never rolls, hit last, cap 2 | ⚒︎200, 21+ city cells (Advanced). Doesn't move. Launches once, 12 hexes. | ⚒︎80–600, 6–59 city cells (Advanced). Doesn't move. Launches once, 5–14 hexes. |
+| **Mercenary** Any type but missile, no cap | Raise: ⚒︎ unit price plus one turn of upkeep. Rehire: two turns of upkeep. The fee is paid when ordered and returned if removed or unfilled. Upkeep: ¤5 infantry, ¤10 armor, ¤15 air, ¤25 naval. | The same credits, with ⚒︎ at that map's unit price. |
+| **Fortification** Soaks one hit on the holder's units, no cap | ⚒︎20 per city cell. Needs an intact city cell. | ⚒︎8–60 per city cell. |
+| **Credits** (¤) Pay mercenaries, no cap | ⚒︎20 buys ¤20. | ⚒︎8–60 buys ¤20. |
+
+- **Caps:** the caps above are per side in a Small game. Default doubles them, and Large triples them. Mercenaries, fortifications, and Credits don't count.
+- **Hit numbers:** attack and defense are d20 hit numbers. 3 hits 15% of the time, 7 hits 35%, and 10 hits 50%.
+- **Regional maps:** those ranges run from the cheapest map to the dearest. The new-game screen shows the chosen map's own prices and Advanced size, and [region-vs-region.md](region-vs-region.md) lists every map's.
+- **Advanced mercenaries:** with the tech bonus on, a mercenary born in an Advanced city costs about twice the upkeep: infantry ¤10, armor ¤20, air ¤30, naval ¤50.
+
+### Units in Battles
+
+Each unit splits into sub-units that keep its attack and defense, and reach and speed change.
+
+| | Infantry | Armor | Naval | Air |
+| --- | --- | --- | --- | --- |
+| Sub-units in a battle | 8 | 4 | 4 | 3 |
+| Fire reach, strategic map | None | 1 hex | 2 hexes | 3 hexes from base |
+| Fire reach, battle | 2 cells | 5 cells | 10 cells | Anywhere on the battlefield |
+| Movement, strategic map | 1 hex | 2 hexes | 2 hexes | Doesn't march |
+| Movement points per beat | 2 | 4 | 3 | Doesn't march |
+| Shoots back at air strikes | Battles only | Yes | Yes | Yes |
+
+A missile becomes one sub-unit that doesn't move or fire.
+
+## How a Turn Resolves
+
+Every side gives orders for the same turn, and the engine resolves them together, always in this order:
+
+1. Missile launches
+2. Air strikes, then air drops
+3. Ranged fire
+4. Movement
+5. Melee
+6. A [siege](#fortifications) of each fortified hex that had no melee and holds units of only one side, not its controller
+7. Production
+8. Mercenary pay and hiring
+9. Knockouts
+
+- **Melee** happens wherever enemy units share a hex after movement. An air unit on that hex fights there. Infantry it carries doesn't.
+- **Ferries** come after ground movement. A drop is earlier, with the air strikes.
+- **No slipping past:** enemy units ordered into each other's hexes don't swap. A roll picks one of the two hexes. The units there stay put, the units heading in arrive, and they fight.
+- **Rolls:** each unit rolls one d20 and hits on a roll at or under its hit number. A roll of 18 to 20 always misses.
+- **Hits** remove whole units. There's no partial damage. In a fortified hex, a fortification goes first.
+- **Who's hit first:** a side loses its lowest-defense units first, so air (defense 3) goes before the rest. Ties go infantry, then armor, then naval. A missile is hit last.
+- **Attack or defense** in melee is random each turn. Moving in doesn't make you the attacker.
+- **Still together:** enemies sharing a hex after melee fight again next turn.
+- **The dice are the host's:** one computer owns the match and rolls every die, so no player's computer decides an outcome.
+
+## Winning and Losing
+
+Agent Wars is a last-side-standing game, more or less. The full rules are in [combat-rules-v4.md](combat-rules-v4.md) §14 and [region-vs-region.md](region-vs-region.md).
+
+### Knockouts
+
+At the end of each turn, a side is knocked out when any of these is true:
+
+- Other sides and Neutral together hold at least 80% of its home's original city cells on the global map, or 90% on a regional map.
+- It holds no city hex anywhere.
+- Its own home has no cities left.
+
+A home hex counts as lost when another side or Neutral holds it. A hex nobody holds counts for no one, so two homes that share hexes don't knock each other out on turn 1. Bombing doesn't lower that target. A home that started with no city cells is lost when every hex of it is held by other sides or Neutral. The notice says "Other sides and Neutral hold 80% of its home's cities" (90% on a regional map), and names the side holding the most of it. The new-game screen's first homes never pick Antarctica, Micronesia or Polynesia, whose hexes hold no city cell, because a side that starts there is knocked out at the end of the first turn.
+
+A knocked-out side's land and units become neutral. Losing every unit isn't a knockout by itself, and a side with no units left can still build.
+
+### How a Match Ends
+
+| Rule | The match ends when | Winner |
+| --- | --- | --- |
+| Deathmatch (the default) | One side is left | That side |
+| Most city hexes at turn limit | One side is left, or the turn limit has passed | The last side, or the remaining side holding the most city hexes |
+
+- **Everyone out at once:** when every remaining side would be knocked out on the same turn, none of them is. The match ends there, and the side holding the most city hexes wins.
+- **Ties:** when several sides tie for the most city hexes, no side wins.
+- **Commanders see the standings:** whenever a commander talks or plans on the world map, it's shown every side still in the match ranked by city hexes held, and its own place, even with fog of war on. In a turn-limit match it also reads which turn it is, when the match ends, and who would win if it ended now.
+
+### The Result Screen
+
+When a match ends, the new-game screen opens over it with the result. Its header and the lines under it name the last turn played.
+
+| When | The header says |
+| --- | --- |
+| You played a seat | Your place, such as "You placed 2nd of 4." |
+| You only watched, and one side won | The winner, such as "Japan wins." |
+| Several sides share first place | "No side won." |
+
+Under the header, a line says how the match ended, and each side has a row with its place, its status (Winner, Out on turn N, or its city hexes), its commander, and what its model cost. The last line is the whole match's model cost. The panel's button reads **New game**. Playback… and P replay the finished match.
+
+### If You're Knocked Out
+
+The other commanders keep going. A dialog titled "You're out" says who knocked you out and where you placed, with two choices:
+
+- **Leave** ends the match and returns you to the new-game screen.
+- **Watch the rest** keeps the match going with no fog, and the next turn starts on its own once every commander is ready. The controls are under [Watching](#watching).
+
+## Bonuses and Weather
+
+Rest the pointer on a unit's flag to see the bonuses it was born with: its date of birth, whether it is a mercenary, and a row for each bonus that is on and that its birth has a fact for. Each bonus is Off, Default, or High in Game Options.
+
+| Bonus | Default | High | When it counts |
+| --- | --- | --- | --- |
+| Origin | +2 to rolls | +4 to rolls | Rolls in the unit's birth country, on the strategic map and in battles. On a regional map, its birth province or other origin area. |
+| Terrain | +2 to rolls | +4 to rolls | Battle rolls on the unit's birth terrain, and one step into terrain it's otherwise barred from (see [Battle Terrain and Roads](#battle-terrain-and-roads)). |
+| Tech | +2 to attack | +2 to attack and defense | Rolls by an Advanced unit, one born in a city at or above the map's tech cutoff (21 city cells on the global map). |
+
+- **No stacking:** a unit that qualifies for origin and terrain adds only the larger amount.
+- **Tech is fixed:** it comes from the birth city's original size, and doesn't change when the unit moves or the city is bombed. Big cities build better units, so where you build matters as much as how much.
+
+### Weather
+
+Each hex has a monthly climate of mild, rain, snow, or heat, and the map's weather icons show this month's. A unit gets up to two weather tags, for conditions its birth hex has at least 3 months a year. Mild is never a tag. While the weather bonus is on, a unit without the matching tag pays these penalties. Each attack cut shows Default, with High in parentheses.
+
+| Unit type | Rain | Snow | Heat |
+| --- | --- | --- | --- |
+| Infantry | In a battle, open ground costs 2 to enter. | In a battle, open ground costs 2 to enter. | None |
+| Armor | Slowed | Slowed, and -3 ranged attack (-5) | -3 ranged attack (-5), and slowed at High |
+| Naval | Slowed at High | Slowed | None |
+| Air | -3 to a strike (-5) | -3 to a strike (-5) | -3 to a strike (-5) |
+
+Open ground is plains, desert, wetlands, arctic, or coastal. A slowed unit moves 1 hex on the strategic map. In a battle its budget is 2 points at Default or 1 at High, and no higher than the budget for the cell it starts on. An air unit pays its penalty once, when its base or its target has weather it isn't tagged for. Air ferry hops into snow are 2 hexes for an untagged unit.
+
+The full bonus rules are in [combat-rules-v4.md](combat-rules-v4.md) §4.9.
+
+## Battle Terrain and Roads
+
+In a battle, cell terrain changes how a unit moves and how far it can fire.
+
+| Cell terrain | Cost to enter | Budget at the start of a beat | Reach and line of sight |
+| --- | --- | --- | --- |
+| Forest | Infantry and armor pay 2 points. | Armor's budget is 2. | Infantry or armor firing from it reaches 1 cell. |
+| Urban or rubble | Rubble costs 2 points off a road or rail. | Infantry and armor have a budget of 1. | Infantry or armor firing from it reaches 1 cell. |
+| Mountain | Infantry pays 2 points. Armor can't enter. | None | Armor and naval shots that cross it are blocked. Infantry shots and air strikes pass. |
+| Wetlands or arctic | Armor can't enter. | None | No change |
+
+- **Terrain-bonus step:** with the terrain bonus on, armor born on mountains, wetlands, or arctic terrain can enter one such cell it's otherwise barred from, and naval born on wetlands can do the same into wetlands. It stops there for that beat.
+- **Open water:** infantry and armor can't enter sea cells, even inside a coastal hex. Ships can. A battle that's already open keeps the terrain it started with.
+- **Fortified cells:** you can't march onto a cell the other side fortified, and hovering it says **Blocked: Fortified**. A cell whose fortification is removed during a beat stays blocked until the next beat. You can leave a cell you fortified.
+- **Hits on fortified cells:** a shot at a fortified city, airport, seaport, road, or rail cell removes the fortification instead, and the cell stays what it was. The first hit on the controller's units standing on a fortified cell also removes the fortification instead, and the unit survives.
+- **Outer rings:** the three rings of neighboring cells slow movement and give cover, and shots there don't damage anything. A fortified cell in the outer rings blocks movement and is never hit.
+
+| | Road | Rail |
+| --- | --- | --- |
+| Cost to enter a cell | Half a point | A third of a point |
+| Infantry cells per beat, at full budget | 4 | 6 |
+| Armor cells per beat, at full budget | 8 | 12 |
+
+- **Battles only:** strategic movement ignores roads and rail.
+- **Any terrain:** the price holds through forest and mountains, so armor can cross mountains along a road. A unit can leave a line only onto terrain it could enter anyway.
+- **Weather** raises infantry's cost on open ground, but not on road or rail.
+- **Rubble:** a rubbled road cell costs 1 point and no longer carries armor through terrain it can't enter.
+- **Deployment:** roads and rail can let units start on cells they couldn't otherwise enter.
+- **Naval units** ignore roads and rail.
+
+Movement planning picks the fastest route on its own and uses road and rail together.
+
+## Controls and Shortcuts
+
+| To | Do this |
+| --- | --- |
+| Pan | Drag, or use WASD or the arrow keys. |
+| Zoom | Mouse wheel (toward the pointer), or `=`, `+`, and `-`. |
+| Zoom to an area | Shift-drag a box. Escape cancels it. |
+| Turn the camera | Q and E. |
+| Reset the camera | Home. |
+| Select | Click a unit. Shift-click to add or remove units. |
+| Clear the selection | Right-click the map, or click the selection panel's **×**. |
+| Move, ferry, or attack | Double-click the destination or target. |
+| Aim an attack | Click the reticle in the selection panel. |
+| Cancel an order | Click its **×** on the Orders tab. |
+| Select the next idle unit | N |
+| Show hex codes and tech | Hold T. |
+| Open the charts | C |
+| Replay past turns | P |
+| Close a popup, the charts, or replay | Escape closes one thing for each press. |
+| Send a message | Enter in the chat field. Shift+Enter starts a new line. |
+| End your turn | Ready |
+
+Map keys do nothing while you're typing in a field. The full input map is in [ux/input-map.md](ux/input-map.md).
+
+## Things That May Surprise You
+
+- **You pay for the opponent:** every model call bills the OpenRouter account of that commander's key. A commander with a model and no key makes no calls, and the built-in commander makes none either.
+- **The opponent nearly always shoots:** each enemy unit that can fire picks a legal target on its own, unless its commander told it to hold fire, or listed your side as one its units don't fire at on their own. A commander can still order an attack on a listed side, and its units still fire back. On the world map, a hex that also holds a side it hasn't listed can still be picked.
+- **Your units wait for orders:** they fire only when you aim them, apart from return fire. There are no defend or hold-fire orders for you.
+- **Fog fades:** an enemy you lose sight of stays at its last known spot for 2 turns, then disappears.
+- **Homes show through fog:** home outlines are drawn through fog, and your own home hexes are always visible.
+- **Playback blocks orders:** while a turn plays back, you can pan, zoom, and read tooltips, but not give orders.
+- **A queue can pause:** a queue outside your home with no units or fortifications of yours keeps its rows, but its map label shows ∞t. A queue whose next unit is at your cap waits too, and says `Queue paused: unit cap reached.`
+- **A shared hex fights:** a deserter or a dismissed mercenary left beside your units, or a Neutral unit you rehire into a hex that holds another side, fights at the next resolution.
+- **Land-locked ports:** a seaport with no water or coast in or next to its hex can't build ships. Its tooltip reads Seaports (no sea access).
+- **Keys on Linux and macOS:** a key you type there is kept in memory only, so you type it again each time you start the game.
+- **The map is only a view:** turning or zooming the 3D map never changes a roll or a range.
+
+## About This Guide
+
+This guide follows the Electron game's How to play guide section by section, and describes this port: the Godot game that plays on a 3D map. It has no pictures yet. The Electron game's guide shows these pictures, and this one leaves them out:
+
+- **Setting up a match:** the new global game with its home lists, the new regional game, and the Sides section.
+- **Moving:** selecting units and the stack list (two pictures), planning a move (two pictures), and sealift.
+- **Attacking:** aiming a ranged attack (two pictures), an air strike with its target list, and a missile launch.
+- **Building and paying:** the build popup with a missile and a Credits item queued, the fortification ticks on the map, the Hire tab of the build popup, and Credits in the top bar.
+- **Battles:** the Tactical Battles dialog in southern Mexico, and beat 8 of a battle in Colombia and Venezuela, during a rainy June.
+- **How battles are different:** a ship moving through wetlands with its terrain bonus.
+- **Talking to commanders:** the whole screen with the chat panel and the strategy toast, writing a message, a draft waiting above the field, and the history by turn.
+- **Reading messages:** the strategy toast and the end-of-turn update.
+- **Managing commanders:** the Command tab.
+- **Charts:** the whole charts screen, a relationship card, the stance strip with its popup, the agreements strip with its popup, and the line charts.
+- **Replay:** the whole screen in replay, the expanded panel, and the panel on the last turn.
+- **Saving and loading:** the game menu's Save and Load entries, and the question when loading over a match.
+- **Units:** the unit tokens in the table of units, and the two bonus tips.
+- **Battle terrain and roads:** a unit moving by road, and a stack moving by rail.
+
+Some parts of the Electron game's guide are left out because the port doesn't have them: the video condenser, the `recordings` folder written at the end of a match, the legend's menu of map themes, and the note that a second copy of the game brings the first one's window forward. The port's own parts are the camera, up to six sides, a key for each commander on the new-game screen, the built-in commander, [Playing With Friends](#playing-with-friends), and [Recordings of the Electron Game](#recordings-of-the-electron-game).
+
+The rules are in [combat-rules-v4.md](combat-rules-v4.md), the dedicated host is in [dedicated-host.md](dedicated-host.md), and the input map is in [ux/input-map.md](ux/input-map.md).
