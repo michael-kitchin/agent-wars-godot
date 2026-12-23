@@ -7,11 +7,22 @@ namespace AgentWars.Presentation.Lobby;
 /// <para>Expected outcome: The columns sit left to right from the inset, never wider than their caps, and never wider together than the window.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Left">The width of the settings column.</param>
+/// <param name="Left">The width of the settings column, also when it is folded into a panel.</param>
 /// <param name="Middle">The width of the seat table.</param>
-/// <param name="Right">The width of the invitation and chat column.</param>
-public sealed record NetworkLobbyColumns(float Left, float Middle, float Right)
+/// <param name="Right">The width of the invitation and chat column, also when it is folded into a panel.</param>
+/// <param name="ShowsLeft">Whether the settings column stands in the row. When false, it opens as a panel from the lobby's bar.</param>
+/// <param name="ShowsRight">Whether the invitation and chat column stands in the row. When false, it opens as a panel from the lobby's bar.</param>
+public sealed record NetworkLobbyColumns(float Left, float Middle, float Right, bool ShowsLeft = true, bool ShowsRight = true)
 {
+    /// <summary>The narrowest the settings column gets, because its forces row cannot be narrower.</summary>
+    public const float LeftFloor = 440f;
+
+    /// <summary>The narrowest the invitation and chat column gets.</summary>
+    public const float RightFloor = 240f;
+
+    /// <summary>The narrowest the seat table may be while it stands beside another column: the folded seat panel with its buttons, and never under <see cref="MiddleFloor"/>.</summary>
+    public static float MiddleNeed => Math.Max(MiddleFloor, FoldedPanelMinimum);
+
     /// <summary>The space around the columns and between them.</summary>
     public const float Gap = 12f;
 
@@ -26,29 +37,39 @@ public sealed record NetworkLobbyColumns(float Left, float Middle, float Right)
 
     /// <summary>Works out the columns for a window.</summary>
     /// <remarks>
-    /// <para>Purpose: One rule for the widths, so that the screen holds no numbers of its own.</para>
+    /// <para>Purpose: One rule for the widths, so that the screen holds no numbers of its own, and so that no column runs past the window's right edge.</para>
     /// <para>When to use: By the screen.</para>
-    /// <para>Expected outcome: The side columns take 27 and 20 percent within 440 to 520 and 240 to 420 (the left column holds the forces row, which cannot be narrower), the middle takes the rest within 500 to 1,200 so that the columns fill a 1,920 wide window, and a window under about 1,250 wide narrows the middle first, down to 500.</para>
+    /// <para>Expected outcome: The side columns take 27 and 20 percent within 440 to 520 and 240 to 420 (the left column holds the forces row, which cannot be narrower), and the middle takes the rest within 500 to 1,200 so that the columns fill a 1,920 wide window. When the middle would be narrower than <see cref="MiddleNeed"/>, the invitation and chat column folds out of the row first, and in a window too narrow for the settings column and the seat table side by side, the settings column folds too. The seat table always stands, and the columns never pass the window's width down to the window's smallest size.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="windowWidth">The window's width in pixels.</param>
     public static NetworkLobbyColumns For(float windowWidth)
     {
-        float left = Math.Clamp(MathF.Round(windowWidth * 0.27f), 440f, 520f);
-        float right = Math.Clamp(MathF.Round(windowWidth * 0.2f), 240f, 420f);
+        float left = Math.Clamp(MathF.Round(windowWidth * 0.27f), LeftFloor, 520f);
+        float right = Math.Clamp(MathF.Round(windowWidth * 0.2f), RightFloor, 420f);
         float room = windowWidth - (4f * Gap) - left - right;
-        float middle = Math.Clamp(room, MiddleFloor, MiddleCap);
-        return new NetworkLobbyColumns(left, middle, right);
+        if (room >= MiddleNeed)
+        {
+            return new NetworkLobbyColumns(left, Math.Min(room, MiddleCap), right);
+        }
+
+        float besideLeft = windowWidth - (3f * Gap) - left;
+        if (besideLeft >= MiddleNeed)
+        {
+            return new NetworkLobbyColumns(left, besideLeft, right, ShowsRight: false);
+        }
+
+        return new NetworkLobbyColumns(left, Math.Max(MiddleFloor, windowWidth - (2f * Gap)), right, ShowsLeft: false, ShowsRight: false);
     }
 
     /// <summary>Gives the total width that the columns and their gaps take.</summary>
     /// <remarks>
     /// <para>Purpose: Shows how much of the window is left for the map.</para>
     /// <para>When to use: By the screen and the tests.</para>
-    /// <para>Expected outcome: The columns plus the gaps on both sides and between them.</para>
+    /// <para>Expected outcome: The columns that stand in the row plus the gaps on both sides and between them. A folded column adds nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public float Total => Left + Middle + Right + (4f * Gap);
+    public float Total => (ShowsLeft ? Left + Gap : 0f) + Middle + (ShowsRight ? Right + Gap : 0f) + (2f * Gap);
 
     /// <summary>Says whether the seat table is too narrow for a column of its own for the commander.</summary>
     /// <remarks>
