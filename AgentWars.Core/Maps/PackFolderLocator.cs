@@ -1,4 +1,4 @@
-namespace AgentWars.Presentation.Elevation;
+namespace AgentWars.Core.Maps;
 
 /// <summary>Finds the <c>data/generated</c> folder.</summary>
 /// <remarks>

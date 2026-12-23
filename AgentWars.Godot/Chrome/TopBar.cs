@@ -102,8 +102,8 @@ internal sealed partial class TopBar : PanelContainer
     /// </remarks>
     public Button SettingsButton { get; } = IconCell(ChromeIcons.Settings, "Settings");
 
-    /// <summary>The Help button, disabled until Help exists.</summary>
-    private readonly Button _help = IconCell(ChromeIcons.Help, "Help", disabled: true);
+    /// <summary>The Help button, which opens the How to play guide.</summary>
+    public Button HelpButton { get; } = IconCell(ChromeIcons.Help, "Help", tip: HowToPlayGuide.Tip);
 
     /// <summary>Builds the row.</summary>
     /// <remarks>
@@ -157,7 +157,7 @@ internal sealed partial class TopBar : PanelContainer
         row.AddChild(whenCell);
         _swapped.Add(whenCell);
         row.AddChild(SettingsButton);
-        row.AddChild(_help);
+        row.AddChild(HelpButton);
         AddChild(row);
         ItemRectChanged += () =>
         {

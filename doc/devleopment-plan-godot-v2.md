@@ -711,7 +711,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 **What G4.2 leaves over, and where it went:**
 
-- **How to play** in the game menu and **the Help** of the top bar, to G8.3, which writes the port's own play documents that they would open. Until then they are disabled, and the preview points to the Electron build's documents.
+- **How to play** in the game menu and **the Help** of the top bar, to G8.3, which writes the port's own play documents that they would open. Done: both open [how-to-play.md](how-to-play.md) on GitHub in the web browser, and the page shows "not found" until the repository is public.
 - **The legend's theme list,** left out. Since December 22, 2026 the port has several map palettes, and This computer's Map palette setting chooses one, so the legend shows the chips of the palette in force and lists no themes ([ux/terrain-legend.md](ux/terrain-legend.md)).
 - **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
 - **Sight cues and loading,** built in G3.8: the option and its lines, and `load=`. The screens for loading are built since ([ux/save-and-load.md](ux/save-and-load.md)).
@@ -879,7 +879,7 @@ The terrain hints and the coin tokens are new art inside the same limit. The hin
 |---|---|
 | G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send. The client's parts are built (December 16, 2026): a quiet first start, the key checks (tests and the release checklist's checks by hand), failure sentences that point to the log, the one-time notice, the About tab, and a log with times, a header and no home folder. The host's error paths for saving and loading are built: a refused file has its own sentence, a failed write is tried again, and a failed automatic save is logged and changes nothing. A fault in the host ends the match or the lobby step with a sentence that points to the log, and a guest reads that an error on the host ended the match (December 21, 2026). The console and dedicated host keep a log file with times and a header, and log model failures, so a person can send it. |
 | G8.2 Reference bug fixes | Built (December 20, 2026): the 16 bugs that the port copied from the reference are fixed, below |
-| G8.3 Export and release | The first full release. Export presets for Windows, Linux and macOS, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, and the port's own README and play documents |
+| G8.3 Export and release | **Built** on December 22, 2026: export presets for Windows, Linux and macOS, a scripted headless export of each, the dedicated host program inside each platform's download with instructions for running it (`DEDICATED-HOST.md`), a release package and workflow that build all three downloads, clean-machine checks of the Windows and Linux programs (`tools/clean_machine`, a plain Ubuntu 24.04 container for Linux), the notices bundle, the port's own README and the How to play guide that the game menu's How to play and the top bar's Help open. The host now finds its map packs beside itself. **What is left:** the repository made public and signing (G8.4 and G8.5), a test of the Linux download on a real desktop that draws the map, and a test of the macOS download on a Mac, which has been exported and never started. |
 | G8.4 Signed builds | Before the preview: the release package and workflow, built. Certificates and signing for the port and the Electron build wait for the owner's account, below |
 | G8.5 Public source and preview | Before the preview: the repository made public, and the preview's downloads, below |
 
@@ -932,8 +932,8 @@ Players should not have to work around a warning to start the game. Both games a
 **The downloads,** in order of priority. A later platform never holds up an earlier one:
 
 1. **Windows,** unsigned for the preview (G8.4). The preview needs it.
-2. **Linux,** if it passes a test on a real Linux machine. It waits for one.
-3. **macOS,** signed and notarized, if it passes a test on a real Mac.
+2. **Linux,** a `.tar.gz` that the release workflow builds and checks in a clean Ubuntu container. It is published once it also passes a test on a real Linux desktop.
+3. **macOS,** a universal app in a zip that the workflow builds. It is signed, notarized and published only after a test on a real Mac.
 
 Each holds all 24 maps, whose elevation packs alone are about 457 MiB. Each carries Godot's, .NET's and the data's notices ([licensing-and-data-v1.md](licensing-and-data-v1.md), What a Release Must Carry), stores a typed key safely, and has a log that a player can find.
 

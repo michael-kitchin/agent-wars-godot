@@ -72,6 +72,12 @@ public static class SavedMatchFiles
     /// <summary>Lists the files that may be saved matches, newest write first.</summary>
     private static IEnumerable<(string Path, DateTimeOffset Written)> Candidates(string folder)
     {
+        // A folder that was never made holds no match yet, which is the normal state of a first start and no fault.
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
         try
         {
             return

@@ -14,13 +14,24 @@ internal static class PackFolders
 {
     /// <summary>Finds the folder of the map packs for a command line.</summary>
     /// <remarks>
-    /// <para>Purpose: Uses the <c>--data</c> folder when one is given, and otherwise walks up from the program's folder to the one that holds <c>AgentWars.slnx</c> and takes its <c>data/generated</c> folder.</para>
+    /// <para>Purpose: Uses the <c>--data</c> folder when one is given, and otherwise takes the nearest <c>data/generated</c> folder that holds a <c>SHA256SUMS</c> file above the program's folder, which is the client's rule. In a download that is the packs beside the program, and in the repository it is the committed packs.</para>
     /// <para>When to use: Before a map is loaded.</para>
-    /// <para>Expected outcome: The folder path. It may not exist, which loading reports.</para>
+    /// <para>Expected outcome: The folder path. It may not exist when <c>--data</c> names a missing folder, which loading reports.</para>
     /// </remarks>
     /// <param name="options">The command line.</param>
-    /// <exception cref="DirectoryNotFoundException">No folder was given and none of the program's parent folders holds the solution file.</exception>
-    public static string Find(RunnerOptions options)
+    /// <exception cref="DirectoryNotFoundException">No folder was given and none of the program's parent folders holds the packs. The message names no folder.</exception>
+    public static string Find(RunnerOptions options) => Find(options, AppContext.BaseDirectory);
+
+    /// <summary>Finds the folder of the map packs for a command line and a program folder.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test place the program in a made-up download instead of the build folder.</para>
+    /// <para>When to use: By <see cref="Find(RunnerOptions)"/> and by tests.</para>
+    /// <para>Expected outcome: The <c>--data</c> folder when given, otherwise the nearest <c>data/generated</c> with a <c>SHA256SUMS</c> file above the program's folder.</para>
+    /// </remarks>
+    /// <param name="options">The command line.</param>
+    /// <param name="programFolder">The folder to walk up from.</param>
+    /// <exception cref="DirectoryNotFoundException">No folder was given and none above the program holds the packs. The message names no folder, because the locator's own message lists them and a folder can show a home folder.</exception>
+    internal static string Find(RunnerOptions options, string programFolder)
     {
         GameLog.Debug("Looking for the map packs");
         if (options.DataFolder is { } given)
@@ -28,15 +39,14 @@ internal static class PackFolders
             return given;
         }
 
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        try
         {
-            if (File.Exists(Path.Combine(folder.FullName, "AgentWars.slnx")))
-            {
-                return Path.Combine(folder.FullName, "data", "generated");
-            }
+            return PackFolderLocator.Find([programFolder]);
         }
-
-        throw new DirectoryNotFoundException("The map packs were not found. Give the folder with --data.");
+        catch (DirectoryNotFoundException)
+        {
+            throw new DirectoryNotFoundException("The map packs were not found. Give the folder with --data.");
+        }
     }
 
     /// <summary>Checks the map and the seat count against the pack folder, before any large pack is read.</summary>

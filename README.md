@@ -14,21 +14,48 @@ The Electron build (3.10.3) remains the live game.
 
 Start with [doc/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/README.md). The plan is [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
 
+## Install
+
+The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform, and `SHA256SUMS.txt`, which lists all of them. The game is not signed yet, so Windows and macOS warn about an unknown publisher.
+
+### Install on Windows
+
+1. Unzip the download anywhere and start `AgentWars.exe`.
+2. Windows shows "Unknown publisher", and SmartScreen may say it protected your PC. Choose More info, then Run anyway.
+3. To check the download, run `Get-FileHash -Algorithm SHA256 <the zip>` in PowerShell and compare the result with the line for the zip in `SHA256SUMS.txt`.
+
+### Install on Linux
+
+The Linux download is a `.tar.gz` for 64-bit x86 machines. It was built and started in a clean Ubuntu 24.04 container with no display. A person has not yet tested it on a desktop, so please [report](https://github.com/michael-kitchin/agent-wars-godot/issues) what you find.
+
+1. Install what the game needs. On Ubuntu 24.04 that is two libraries and a graphics driver with Vulkan support. Other distributions have packages of the same kind.
+
+   ```sh
+   sudo apt install libicu74 libfontconfig1 mesa-vulkan-drivers
+   ```
+
+2. Check the download: `sha256sum --check --ignore-missing SHA256SUMS.txt`, in the folder that holds both files.
+3. Unpack it with `tar -xzf <the archive>` and start `./AgentWars.x86_64` in the new folder. The program and the host program are already executable.
+
+A model key that you type is kept in memory only on Linux, so type it again each time you start the game.
+
+### Install on macOS
+
+The macOS download is a universal build, an app in a zip. It has been exported but never started, because no Mac was available to test it, and it is not notarized. It waits for a test on a real Mac and for signing, so there may be a problem that nothing has shown yet. If you want to try it, unzip it, remove the quarantine mark from the folder with `xattr -dr com.apple.quarantine <the unpacked folder>`, and open `Agent Wars.app`. [doc/dedicated-host.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/dedicated-host.md) has the steps for its host program.
+
+### Models and Keys
+
+Each AI commander is led by a language model that you pay for through [OpenRouter](https://openrouter.ai). Make an account there, create a key, and type it into the commander's settings on the new-game screen, with the model you want. A side with no model or no key is played by a built-in commander that makes no model calls, so you can play without a key. A key that you type is saved encrypted for your Windows account on Windows. The game never writes a key to its log or to a match file.
+
+### How to Play
+
+[doc/how-to-play.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/how-to-play.md) is the player's guide, from the new-game screen to the end of a match. The game's menu entry How to play and the Help button on the top bar open it in your browser.
+
 ## Preview
 
-The first download is the preview, `0.1.0-preview.1`, for Windows. It is playable but not polished. The rules passed their parity check against the Electron game on December 19, 2026 ([the evidence](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and the port, as built from this code, has fixed that game's own bugs. The preview download still has them, and the next download does not. The download is on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases).
+The first download is the preview, `0.1.0-preview.1`. It is playable but not polished. The rules passed their parity check against the Electron game on December 19, 2026 ([the evidence](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and the port, as built from this code, has fixed that game's own bugs. The preview download may still have them, and the next download does not. You can start a match on any of the 24 maps, play with friends over a network, fight tactical battles, watch an all-AI match, save and load a match, replay it, and open a recording of the Electron game. On the wide global view the Production layer is a little slower than the rest of the map. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
 
-**What works.** You can start a match on any of the 24 maps against scripted commanders or commanders led by a model that you give a key. You can play with friends over a network, give every kind of order, watch each turn's dice, fight a tactical battle on a contested hex or let the dice decide it, read what the commanders say and agree on, write to them from the chat panel, see the result when a match ends, observe an all-AI match, save a match, load it again, look back through the turns of your own match with the replay panel, and open a recording of the Electron game and replay it on the same map.
-
-**Coming soon.** A download with the fixes to the bugs copied from the Electron game (the code has them already, and the preview does not), and the Linux and macOS downloads. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
-
-**Known issues.**
-
-- On the wide global view, the Production layer is a little slower than the rest of the map, and the first time you show it one frame stalls while its labels are made.
-- Ferry routes are drawn as roads, also across the sea. The Electron game draws the same rows.
-- A match that you leave, or that is open when the client closes, is written to a file in `%LOCALAPPDATA%\AgentWars\matches`. Open it with Continue or Load game on the title screen, with Load game… in the game menu, with Host multiplayer and Load saved match, or from a command line with `AgentWars.exe -- "load=<match file>"`. A match file holds what every side did and said, so share one only with people who may read all of it.
-
-### Play With Friends
+## Play With Friends
 
 Two to six sides can play one match over a network, each led by a person or by an AI commander. One player hosts, and the match runs on that player's computer. Everyone needs the same version of the game. Only the host needs a model key, and only when a model leads a side.
 
@@ -41,7 +68,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 **To join:** choose Join multiplayer, type your name, the host's address and the password, take a seat, and pick a home.
 
-**The firewall.** The first time you open the game to players, Windows may ask whether it may use the network. Allow it on private networks for a game at home. Friends on the same network need nothing else.
+**The firewall.** The first time you open the game to players, Windows may ask whether it may use the network. Allow it on private networks for a game at home. On Linux, open the TCP port in your firewall tool. Friends on the same network need nothing else.
 
 **Over the internet.** Your router must pass the port on to your computer. Look for "port forwarding" in the router's settings, and forward TCP port 47800, or the one you chose. Then give your friends your public address, which the router's status page usually shows. The game doesn't set this up for you, and it has no relay and no matchmaking.
 
@@ -51,19 +78,13 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 **When the host leaves,** the match ends for everyone. The game saves every turn, so the host can open it again later: choose Host multiplayer, then Load saved match, and let everyone join again. During a match, the host can also choose Load game… in the game menu, which ends the match for everyone and opens the saved match's lobby. After a finished match, New match takes the same people back to the lobby.
 
-**A host with no player.** If you're used to a command line, you can also host with no window and no player. The download holds that program, `AgentWars.Host.exe`, in its `data_AgentWars.Godot_windows_x86_64` folder. [doc/multiplayer-v1.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/multiplayer-v1.md), under Dedicated Hosts, says how to set it up.
+**A host with no player.** If you're used to a command line, you can also host with no window and no player, on a machine that stays on. Every download holds the program and a guide to it: `DEDICATED-HOST.md` beside the game, with a sample settings file, `dedicated-host.json`. The same guide is [doc/dedicated-host.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/dedicated-host.md) on GitHub.
 
-### Installing, Reporting and Building
+## Reporting and Building
 
-**Installing.**
+**Reporting a problem.** Open Settings, choose About and press Open log folder. On Windows the folder is `%APPDATA%\Godot\app_userdata\Agent Wars\logs`, and on Linux `~/.local/share/godot/app_userdata/Agent Wars/logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` on Windows or `~/.local/share/AgentWars/logs` on Linux, or the file that `--logs` names; the program prints its path at the start. The log never holds a key or a message, and the game's own lines show your home folder as `~`. The game sends nothing anywhere.
 
-1. Unzip the download anywhere and start `AgentWars.exe`.
-2. The download is not signed yet. Windows shows "Unknown publisher", and SmartScreen may say it protected your PC. Choose More info, then Run anyway.
-3. To check the download, run `Get-FileHash -Algorithm SHA256 <the zip>` in PowerShell and compare the result with `SHA256SUMS.txt` on the release page.
-
-A model key that you type is saved encrypted for your Windows account.
-
-**Reporting a problem.** Open Settings, choose About and press Open log folder, or go to `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` instead, or the file that `--logs` names; the program prints its path at the start. The log never holds a key or a message, and the game's own lines show your home folder as `~`. The game sends nothing anywhere.
+**Saved matches.** The game writes every match to a file as it plays, in `%LOCALAPPDATA%\AgentWars\matches` on Windows and `~/.local/share/AgentWars/matches` on Linux. Open one with Continue or Load game on the title screen, with Load game… in the game menu, with Host multiplayer and Load saved match, or from a command line with `AgentWars.exe -- "load=<match file>"`. A match file holds what every side did and said, so share one only with people who may read all of it.
 
 **Building from source.** [AGENTS.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/AGENTS.md) lists the commands, from `dotnet build` to the checks, and the setup of Godot 4.7.2 (mono). The owner's steps for publishing are in [doc/release-checklist.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/release-checklist.md).
 

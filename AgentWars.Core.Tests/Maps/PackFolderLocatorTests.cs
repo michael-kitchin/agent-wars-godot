@@ -1,6 +1,6 @@
-using AgentWars.Presentation.Elevation;
+using AgentWars.Core.Maps;
 
-namespace AgentWars.Presentation.Tests.Elevation;
+namespace AgentWars.Core.Tests.Maps;
 
 /// <summary>Tests the search for the pack folder.</summary>
 /// <remarks>
