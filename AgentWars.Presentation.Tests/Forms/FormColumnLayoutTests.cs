@@ -165,6 +165,25 @@ public sealed class FormColumnLayoutTests
         Assert.Equal(26f + 100f + 6f + 30f + 10f, layout.Pairs[0].ControlX, Tolerance);
     }
 
+    /// <summary>A read-only value shares its column with lists that shrink.</summary>
+    /// <remarks>
+    /// <para>Purpose: Read-only text has no box to match, so it takes the whole control column and is not cut while there is room.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The lists shrink with the room, and the value is as wide as the list column, which is wider than its own shrunk kind width.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AValueTakesTheWholeControlColumn()
+    {
+        FormLayout layout = Solve(1, 70f + 10f + 160f,
+            Pair(FieldKind.Value, 60, 100, height: 20f), Pair(FieldKind.List, 70, 200));
+
+        Assert.Equal(160f, layout.Pairs[0].KindWidths[FieldKind.List], Tolerance);
+        Assert.Equal(80f, layout.Pairs[0].KindWidths[FieldKind.Value], Tolerance);
+        Assert.Equal(160f, layout.Rows[0].ControlWidth, Tolerance);
+        Assert.Equal(160f, layout.Rows[1].ControlWidth, Tolerance);
+    }
+
     /// <summary>Bad input.</summary>
     /// <remarks>
     /// <para>Purpose: The essential refusals, and the empty form.</para>

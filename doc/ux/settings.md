@@ -12,13 +12,15 @@ The Settings button of the top bar opens the dialog, in a match and in a replay.
 
 ## Information Displayed
 
-This computer has three groups, in the rows of board 13, each row with its label at the left, its control in one column and a rule under it. The labels start at one x and the controls at another. Every list is as wide as the widest list, and each is as wide as its longest item. A label's first line is level with the text of its control, and a label that is too long for its column wraps. The dialog grows from its 440 px minimum to the width its visible tab needs:
+This computer has three groups, in the rows of board 13, each row with its label at the left, its control in one column and a rule under it:
 
 - **CAMERA:** Rotation (Q / E), an On box; Rotation speed, Slow, Normal or Fast.
 - **SOUND:** Chime when Ready is available and Double chime when the match ends, each an On box; Volume, a slider from 0 to 100 with its number.
 - **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High; Map palette (next match), Fewer, Classic, Calm or Standard. The palette is saved at once under `[display] palette` and takes force when the next map loads, so a match on screen keeps its colors. A `palette=` launch option wins for that run.
 
 There is no row for tilt, which is fixed at 55 degrees, and none for hex codes, which the T key shows.
+
+**Columns.** The labels start at one x and the controls at another. The lists share one width, enough for the longest item of any of them. A label's first line is level with the text of its control, and a label that is too long for its column wraps. The dialog grows from its 440 px minimum to the width its visible tab needs, up to the window's width less 64 px, and fits itself again when the window is resized ([../ui-style-guide.md](../ui-style-guide.md), Label and Control Columns).
 
 The file also keeps the player's nickname under `[player]`, which the new-game screen's Game Options sets ([new-game-dialog.md](new-game-dialog.md)). This tab has no row for it, and nothing logs it. Under `[commanders]` it keeps the commanders of the last game (models, efforts, providers, doctrines and nicknames, never a key), which the new-game screen's copy button reads ([opponent-tab-commander.md](opponent-tab-commander.md)).
 

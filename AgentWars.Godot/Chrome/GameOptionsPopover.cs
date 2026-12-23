@@ -523,6 +523,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <param name="title">The section's title.</param>
     private void Part(string title)
     {
+        // An empty row, so that the form's row gap shows above the rule.
         _form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 0f) });
         _form.AddWide(Rule());
         var label = new Label { Text = title };

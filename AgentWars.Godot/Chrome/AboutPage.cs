@@ -26,7 +26,6 @@ internal sealed partial class AboutPage : VBoxContainer
     public AboutPage()
     {
         FormColumns form = SettingsRows.NewForm();
-        form.CustomMinimumSize = new Vector2(404f, 0f);
         AddChild(form);
         form.AddWide(SettingsRows.Heading(AboutTexts.Group));
         SettingsRows.AddRow(form, AboutTexts.VersionLabel, Value(AboutTexts.Version(ClientVersion.Informational)), FieldKind.Value);

@@ -8,13 +8,14 @@ namespace AgentWars.Godot.Chrome.Forms;
 /// <remarks>
 /// <para>Purpose: Applies <see cref="FormColumnLayout"/> to real controls: each control column is as wide as its widest item, controls of one kind share one width, labels are left-aligned and wrap, and a label's first line is level with its control's text.</para>
 /// <para>When to use: A dialog, popover or panel that has more than one row of labeled controls adds each row through <see cref="AddPair"/>, <see cref="AddSelfLabelled"/>, <see cref="AddNote"/> or <see cref="AddWide"/>, and puts the form under the chrome's theme.</para>
-/// <para>Expected outcome: The form's minimum size is its comfortable width, capped by the window, and its rows' height at that width. With <see cref="FillsParent"/> it is its fully shrunk width instead, and the parent's width decides the columns. Call <see cref="Refit"/> after a list's items or a note's text change.</para>
+/// <para>Expected outcome: The form's minimum size is its comfortable width, capped by the window, and its rows' height at the width it has. With <see cref="FillsParent"/> it is its fully shrunk width instead, and the parent's width decides the columns. Call <see cref="Refit"/> after a list's items or a note's text change.</para>
 /// <para>Exceptions: Outside the tree the form measures nothing, because the chrome's fonts come from the theme above it. It sizes itself again when it enters the tree.</para>
 /// </remarks>
 internal sealed partial class FormColumns : Container
 {
     private readonly List<FormPair> _entries = [];
     private float _reportedHeight;
+    private Viewport? _watched;
 
     /// <summary>How many label and control pairs one row holds: 1 or 2.</summary>
     public int PairsPerRow { get; init; } = 1;
@@ -46,9 +47,7 @@ internal sealed partial class FormColumns : Container
     /// <param name="kind">What the control is.</param>
     public FormPair AddPair(Label label, Control control, FieldKind kind)
     {
-        bool isValue = kind == FieldKind.Value;
-        label.AutowrapMode = isValue ? TextServer.AutowrapMode.Off : TextServer.AutowrapMode.WordSmart;
-        label.TextOverrunBehavior = isValue ? TextServer.OverrunBehavior.TrimEllipsis : label.TextOverrunBehavior;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.HorizontalAlignment = HorizontalAlignment.Left;
         label.VerticalAlignment = VerticalAlignment.Top;
         label.SizeFlagsHorizontal = SizeFlags.Fill;
@@ -58,6 +57,14 @@ internal sealed partial class FormColumns : Container
         {
             list.ClipText = true;
             list.FitToLongestItem = false;
+        }
+
+        // The value, not its row's label, keeps to one line: an autowrapped value would report almost no width and a height that depends on its column.
+        if (control is Label value && kind == FieldKind.Value)
+        {
+            value.AutowrapMode = TextServer.AutowrapMode.Off;
+            value.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            value.HorizontalAlignment = HorizontalAlignment.Left;
         }
 
         AddChild(label);
@@ -156,7 +163,8 @@ internal sealed partial class FormColumns : Container
             return new Vector2(shrunk.Width, Size.X >= shrunk.Width ? Solve(Size.X, Size.X).Height : shrunk.Height);
         }
 
-        FormPlan comfortable = Solve(Math.Max(0f, GetViewportRect().Size.X - ViewportMargin), CustomMinimumSize.X);
+        // A wide wrapping row, such as the About sentence, measures at the width the form really has, so it reserves no lines that it does not use.
+        FormPlan comfortable = Solve(Math.Max(0f, GetViewportRect().Size.X - ViewportMargin), Math.Max(CustomMinimumSize.X, Size.X));
         return new Vector2(comfortable.Width, comfortable.Height);
     }
 
@@ -167,7 +175,19 @@ internal sealed partial class FormColumns : Container
         {
             Sort();
         }
-        else if (what == NotificationPostEnterTree || what == NotificationThemeChanged)
+        else if (what == NotificationPostEnterTree)
+        {
+            // The comfortable width is capped by the window, so a resize needs a new measure.
+            _watched = GetViewport();
+            _watched.SizeChanged += Refit;
+            Refit();
+        }
+        else if (what == NotificationExitTree && _watched is not null)
+        {
+            _watched.SizeChanged -= Refit;
+            _watched = null;
+        }
+        else if (what == NotificationThemeChanged)
         {
             Refit();
         }
@@ -205,7 +225,8 @@ internal sealed partial class FormColumns : Container
             y += plan.Heights[i] + RowGap;
         }
 
-        if (FillsParent && Math.Abs(plan.Height - _reportedHeight) > 0.5f)
+        // The height depends on the width that the parent gave, as an autowrapped label's does, so a change of it is reported.
+        if (Math.Abs(plan.Height - _reportedHeight) > 0.5f)
         {
             _reportedHeight = plan.Height;
             UpdateMinimumSize();

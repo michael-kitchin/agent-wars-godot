@@ -17,10 +17,19 @@ namespace AgentWars.Godot;
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The dialog belongs to the scene tree, which frees it with the screen.")]
 internal sealed class LaunchPanelOpener
 {
+    /// <summary>The frames in a row that a button must keep its place before it is pressed.</summary>
+    private const int SettledFrames = 3;
+
     private static readonly Regex CommanderButton = new("^Commander[0-9]+$", RegexOptions.CultureInvariant);
     private readonly LaunchPanel _panel;
     private LoadSavedDialog? _seats;
     private bool _pressed;
+
+    /// <summary>The button's rectangle on the last frame.</summary>
+    private Rect2 _lastRect;
+
+    /// <summary>The frames in a row that the button has kept its place.</summary>
+    private int _stableFrames;
 
     /// <summary>Makes an opener for one panel.</summary>
     /// <remarks>
@@ -93,13 +102,22 @@ internal sealed class LaunchPanelOpener
             return true;
         }
 
-        if (button is not null && !_pressed)
+        if (button is not null && !_pressed && HasSettled(button))
         {
             _pressed = true;
             button.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
         return false;
+    }
+
+    // A popover places itself from its button's rectangle, which is not final on the first frames that the screen is shown.
+    private bool HasSettled(Button button)
+    {
+        Rect2 rect = button.GetGlobalRect();
+        _stableFrames = rect == _lastRect && rect.Size.X > 0f ? _stableFrames + 1 : 0;
+        _lastRect = rect;
+        return _stableFrames >= SettledFrames;
     }
 
     private bool OpenSeats(SceneTree tree)

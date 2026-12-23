@@ -17,7 +17,7 @@ public static class FormColumnLayout
     /// <remarks>
     /// <para>Purpose: The whole model, in the order: gather, start the labels, place, shrink to the room, balance, place the rows.</para>
     /// <para>When to use: On every layout pass.</para>
-    /// <para>Expected outcome: Controls never stretch past their kind width, and a form that cannot fit stays too wide for its container to clip.</para>
+    /// <para>Expected outcome: Controls never stretch past their kind width, except read-only values, which take the whole control column. A form that cannot fit stays too wide for its container to clip.</para>
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> when <c>PairsPerRow</c> is not 1 or 2, a row's pair is not below it, or a self-labelled row's pair is not 0. <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="input">The measured rows, the room and the rules.</param>
@@ -110,6 +110,7 @@ public static class FormColumnLayout
     private static ImmutableArray<FormRowPlace> PlaceRows(FormColumnWork work, FormInput input, ILabelMeasure measure)
     {
         ImmutableArray<FormRowPlace>.Builder places = ImmutableArray.CreateBuilder<FormRowPlace>(input.Rows.Length);
+        ImmutableArray<FormPairColumn> columns = work.Place().Pairs;
         for (int i = 0; i < input.Rows.Length; i++)
         {
             FormRowSize row = input.Rows[i];
@@ -117,7 +118,10 @@ public static class FormColumnLayout
             int lines = row.IsSelfLabelled ? 0 : measure.LinesAt(i, work.Label[row.Pair]);
             float top = row.IsSelfLabelled ? 0 : Math.Max(0, (row.ControlHeight - lineHeight) / 2);
             float height = Math.Max(row.ControlHeight, top + lines * lineHeight);
-            float controlWidth = row.IsSelfLabelled ? row.ControlWidth : work.Kinds[row.Pair][row.Kind];
+            // Read-only text has no box to match, so it may use the whole control column before it ends in an ellipsis.
+            float controlWidth = row.IsSelfLabelled ? row.ControlWidth
+                : row.Kind == FieldKind.Value ? columns[row.Pair].ControlColumnWidth
+                : work.Kinds[row.Pair][row.Kind];
             places.Add(new FormRowPlace(i, top, lines, controlWidth, height));
         }
 

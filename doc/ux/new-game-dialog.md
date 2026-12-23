@@ -94,6 +94,7 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 - **A new match starts with AI-only battles at None.** The reference starts at Default. Here a new match has no AI-only battle and a beat limit of 30, and the observer chooses a mode on purpose (the user's decision of December 15, 2026; [../multiplayer-v1.md](../multiplayer-v1.md), Tactical Battles). A match with a human side offers that human its battles against AI sides, as the reference does, and the game menu's Offer tactical battles switches the list off ([tactical-battles-list.md](tactical-battles-list.md)).
 - **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
 - **"Built-in commander".** The reference has no built-in commander, so a side without a model reads "No model · standing orders only" there. Here a side that the scripted commander played reads "Built-in commander", by the user's choice, with its consultations, thinking time and cost at 0.
+- **Game Options lines its columns up across its sections, and grows with its widest list.** The popover is one form with two label and control pairs on a row, from the Nickname down. The labels start at the same two x positions, and every list shares the width of its column's longest item, so "Most city hexes at turn limit" shows whole, and a label's first line is level with the text of its list. The popover is 400 px at least and grows past that, up to the window's width less 64 px and fitting itself again when the window is resized, where the reference's is fixed at 400 px and its column widths differ from section to section. The four Other checks stand one to a row in the first control column, where the reference puts four in a row (`.new-game-checks`). The multiplayer lobby reuses the popover. This is the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md).
 
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
@@ -104,7 +105,6 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 - **Homes with no city.** The first homes, a new row and Randomize never pick Antarctica, Micronesia or Polynesia. The reference draws its first homes at random and may hand one out.
 - **Remove shows only on the last opponent,** because the model removes the last side.
 - **The Game size and Starting month row is tighter.** Each list is as wide as its longest choice, so "September" shows in full, and the row's gaps are 3 px where the reference's are 6 px, because Godot's lists take more room beside their arrow than the reference's do.
-- **The Rule list is cut short.** In the popover's 400 px the list shows "Most city he…" for the second rule, as the reference's does at narrow widths. Its tip names the rule in full.
 
 ### Differences in the Result
 
@@ -121,7 +121,6 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 ### Not Built Yet
 
 - **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
-- **Game Options lines its columns up across its sections, and grows with its widest list.** The popover is one form with two label and control pairs on a row, from the Nickname down. The labels start at the same two x positions, and every list shares the width of its column's longest item, so "Most city hexes at turn limit" shows whole, and a label's first line is level with the text of its list. The popover is 400 px at least and grows past that, up to the window less its margin, where the reference's is fixed at 400 px and its column widths differ from section to section. The four Other checks stand one to a row in the first control column, where the reference puts four in a row (`.new-game-checks`). The multiplayer lobby reuses the popover. This is the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md).
 - **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
 - **The preview does not follow the starting month,** because it draws no weather yet.
 

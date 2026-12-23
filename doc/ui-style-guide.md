@@ -49,7 +49,9 @@ Wherever a dialog, popover or panel has more than one consecutive row of labeled
 - Labels are left-aligned and wrap as needed. A label's first line sits level with the text inside its control, so a one-line label reads as centered beside a taller field.
 - A check box that carries its own text keeps it and stands in the control column with no label. It takes a row of its own.
 - A text field gets a fixed width that its screen chooses from what the field typically holds, not from its maximum length.
+- A read-only value is left-aligned in the control column, keeps to one line, and may use the whole column before it ends in an ellipsis.
 - A form of two pairs per row, such as Game Options, lines its columns up across every section, with the section titles as full-width rows. A note under a field runs from the control column to the form's right edge.
+- A dialog or popover takes its form's comfortable width, at most the window's width less 64 px. When the window is resized, every form measures itself again: in a narrower window its controls shrink and its labels wrap, and in a wider one they take their room back. A form in a column whose width its screen sets, such as the multiplayer lobby's setup column, fits that width instead.
 - Not covered: tables whose rows already line up in columns, rows with no label column, single labeled rows, and forms that put the caption above each field, such as the Join screen.
 
 `FormColumns` in `AgentWars.Godot/Chrome/Forms` and `FormColumnLayout` in `AgentWars.Presentation/Forms` are the only way to build such rows: the container measures and places, and the model decides every width and offset. Do not add another row builder.
