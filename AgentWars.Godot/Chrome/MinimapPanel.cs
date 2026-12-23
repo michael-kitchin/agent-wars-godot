@@ -176,6 +176,18 @@ internal sealed partial class MinimapPanel : Control
         QueueRedraw();
     }
 
+    /// <summary>Whether the open legend stands beside the panel and not under it.</summary>
+    private bool _legendBeside;
+
+    /// <summary>Gives the right edge of the chrome that the message panels keep clear of.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference starts the free space for the chat panel and the message window past the legend while it is open beside the panel, and past the panel otherwise.</para>
+    /// <para>When to use: Each frame by the chat panel's placement.</para>
+    /// <para>Expected outcome: The legend's right edge while it is open and beside the panel, the panel's right edge otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public float ObstacleRight => _legend.Visible && _legendBeside ? _legend.Position.X + _legend.GetCombinedMinimumSize().X : Position.X + Size.X;
+
     /// <summary>Places the legend and shows it while it is open.</summary>
     /// <remarks>
     /// <para>Purpose: It opens 8 px to the right of the panel, level with the panel's top, or under the panel on a narrow map.</para>
@@ -193,7 +205,8 @@ internal sealed partial class MinimapPanel : Control
         }
 
         float mapRight = MapRight?.Invoke() ?? GetViewportRect().Size.X;
-        (double left, double top, _) = LegendPlacement.Of(mapRight, Position.X + Size.X, Position.Y + Size.Y - TopInset, _legend.GetCombinedMinimumSize().X);
+        (double left, double top, bool beside) = LegendPlacement.Of(mapRight, Position.X + Size.X, Position.Y + Size.Y - TopInset, _legend.GetCombinedMinimumSize().X);
+        _legendBeside = beside;
         _legend.Position = new Vector2((float)left, TopInset + (float)top);
     }
 

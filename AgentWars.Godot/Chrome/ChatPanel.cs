@@ -37,7 +37,7 @@ internal sealed partial class ChatPanel : PanelContainer
     private readonly ChatStagedList _staged = new();
 
     /// <summary>The expand control.</summary>
-    private readonly Button _expand = new() { Name = "Expand", Icon = ChromeIcons.ChevronUp, FocusMode = FocusModeEnum.None };
+    private readonly Button _expand = new() { Name = "Expand", Icon = ChromeIcons.ChevronUp };
 
     /// <summary>The title shown in place of the field when the seat cannot send.</summary>
     private readonly Label _title = new() { Name = "Title", Text = ChatTexts.Title, SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false };
@@ -46,10 +46,16 @@ internal sealed partial class ChatPanel : PanelContainer
     private readonly TextEdit _field = new() { Name = "Field", WrapMode = TextEdit.LineWrappingMode.Boundary, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(40f, 38f), ScrollFitContentHeight = false };
 
     /// <summary>The send control.</summary>
-    private readonly Button _send = new() { Name = "Send", Icon = ChromeIcons.Send, FocusMode = FocusModeEnum.None };
+    private readonly Button _send = new() { Name = "Send", Icon = ChromeIcons.Send };
 
     /// <summary>The slide of the history's height.</summary>
     private Tween? _slide;
+
+    /// <summary>The control that held the focus when the mouse was last pressed.</summary>
+    private Control? _focusBeforeClick;
+
+    /// <summary>Whether the last press came from the mouse and has not been answered.</summary>
+    private bool _clickPending;
 
     /// <summary>Whether the panel is unfolded.</summary>
     private bool _unfolded;
@@ -152,14 +158,17 @@ internal sealed partial class ChatPanel : PanelContainer
         stack.AddChild(_staged);
         stack.AddChild(BuildBar());
         AddChild(stack);
-        _tabs.Chosen += key => TabChosen?.Invoke(key);
-        _staged.EditPressed += key => EditRequested?.Invoke(key);
-        _staged.CancelPressed += key => CancelRequested?.Invoke(key);
-        _expand.Pressed += Toggle;
+        _tabs.Chosen += key => AfterClick(null, () => TabChosen?.Invoke(key));
+        _staged.EditPressed += key => AfterClick(null, () => EditRequested?.Invoke(key));
+        _staged.CancelPressed += key => AfterClick(null, () => CancelRequested?.Invoke(key));
+        ChatFocus.Enable(_expand);
+        ChatFocus.Enable(_send);
+        _field.TabInputMode = false;
+        _expand.Pressed += () => AfterClick(_expand, Toggle);
+        _send.Pressed += () => AfterClick(_send, Stage);
         _expand.SetTip(() => ControlTips.Text(_unfolded ? ControlTipKind.ChatCollapse : ControlTipKind.ChatExpand));
         _field.SetTip(() => ChatTexts.Tip(ControlTips.Text(ControlTipKind.ChatField), _content is { WithBeat: true }));
         _send.SetTip(() => _content is { IsReady: true } ? ChatTexts.ReadyBlock : ChatTexts.Tip(ControlTips.Text(ControlTipKind.ChatSend), _content is { WithBeat: true }));
-        _send.Pressed += Stage;
         _field.GuiInput += OnFieldInput;
         _field.TextChanged += OnFieldChanged;
         VisibilityChanged += () =>
@@ -179,6 +188,80 @@ internal sealed partial class ChatPanel : PanelContainer
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for null content.</para>
     /// </remarks>
     /// <param name="content">What to draw.</param>
+    /// <summary>Notes the press of a mouse button, and answers Escape, before the controls see them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press with the mouse must not leave a button holding the focus, so the arrow keys still pan the map. The control that held the focus before the click is noted here, because the click moves it. Escape gives the focus back to the map.</para>
+    /// <para>When to use: Called by the engine for each input event while the panel is visible.</para>
+    /// <para>Expected outcome: <see cref="AfterClick"/> knows whether a press came from the mouse. Escape with the focus in the panel releases it and is consumed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="event">The event.</param>
+    public override void _Input(InputEvent @event)
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        switch (@event)
+        {
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
+                _focusBeforeClick = GetViewport().GuiGetFocusOwner();
+                _clickPending = true;
+                break;
+            case InputEventKey { Pressed: true } key:
+                _clickPending = false;
+                if (key.Keycode == Key.Escape && GetViewport().GuiGetFocusOwner() is { } owner && IsAncestorOf(owner))
+                {
+                    owner.ReleaseFocus();
+                    GetViewport().SetInputAsHandled();
+                }
+
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Runs a control's action, then undoes the focus that a mouse click gave it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A click on a button or tab does not leave it focused. When the message field held the focus before the click, it gets it back, so the player can keep typing.</para>
+    /// <para>When to use: In the handler of every press in the panel.</para>
+    /// <para>Expected outcome: A keyboard press keeps its focus, and a mouse press leaves none on a button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pressed">The button that was pressed, or null when its row is rebuilt.</param>
+    /// <param name="act">The action.</param>
+    private void AfterClick(Control? pressed, Action act)
+    {
+        act();
+        if (!_clickPending)
+        {
+            return;
+        }
+
+        _clickPending = false;
+        if (GetViewport().GuiGetFocusOwner() is { } owner && owner != _field && IsAncestorOf(owner))
+        {
+            owner.ReleaseFocus();
+        }
+
+        pressed?.ReleaseFocus();
+        if (_focusBeforeClick == _field && _field.IsVisibleInTree())
+        {
+            _field.GrabFocus();
+        }
+    }
+
+    /// <summary>Sets the order that Tab visits the controls in.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's order: Expand, the recipient, the message field and Send, then each staged line's Edit and Cancel.</para>
+    /// <para>When to use: After the content changed.</para>
+    /// <para>Expected outcome: Tab and Shift+Tab walk those controls in a ring.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ChainFocus() => ChatFocus.Chain([_expand, .. _tabs.Buttons(), _field, _send, .. _staged.Buttons()]);
+
     public void Show(ChatPanelContent content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -402,7 +485,11 @@ internal sealed partial class ChatPanel : PanelContainer
     /// <para>Expected outcome: The control matches the rules.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void RefreshSend() => _send.Disabled = _content is not { CanSend: true, ChosenWritable: true, IsReady: false } || !ChatTexts.CanStage(_field.Text);
+    private void RefreshSend()
+    {
+        _send.Disabled = _content is not { CanSend: true, ChosenWritable: true, IsReady: false } || !ChatTexts.CanStage(_field.Text);
+        ChainFocus();
+    }
 
     /// <summary>Builds the bar.</summary>
     /// <remarks>

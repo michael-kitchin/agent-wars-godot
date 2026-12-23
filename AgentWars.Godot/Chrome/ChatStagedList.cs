@@ -103,6 +103,15 @@ internal sealed partial class ChatStagedList : VBoxContainer
         Visible = !rows.IsDefaultOrEmpty;
     }
 
+    /// <summary>Gives the Edit and Cancel buttons, line by line.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel chains them into its keyboard order, after Send.</para>
+    /// <para>When to use: After the list was filled.</para>
+    /// <para>Expected outcome: The buttons that can be pressed, none while Ready is on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IEnumerable<Control> Buttons() => _rows.GetChildren().SelectMany(row => row.GetChildren().OfType<Button>()).Where(button => !button.Disabled);
+
     /// <summary>Sets the rows' height.</summary>
     /// <remarks>
     /// <para>Purpose: The rows take their own height, up to a limit, and scroll beyond it.</para>
@@ -157,7 +166,8 @@ internal sealed partial class ChatStagedList : VBoxContainer
     /// <param name="pressed">What to do when pressed.</param>
     private static Button IconButton(Texture2D icon, ControlTipKind tip, bool isReady, Action pressed)
     {
-        var button = new Button { Icon = icon, CustomMinimumSize = new Vector2(24f, 22f), IconAlignment = HorizontalAlignment.Center, FocusMode = Control.FocusModeEnum.None, Disabled = isReady };
+        var button = new Button { Icon = icon, CustomMinimumSize = new Vector2(24f, 22f), IconAlignment = HorizontalAlignment.Center, Disabled = isReady };
+        ChatFocus.Enable(button);
         button.SetTip(() => isReady ? ChatTexts.ReadyBlock : ControlTips.Text(tip));
         button.Pressed += pressed;
         return button;

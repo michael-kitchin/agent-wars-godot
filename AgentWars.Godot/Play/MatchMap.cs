@@ -62,6 +62,18 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     private MapDetails _details = null!;
 
+    /// <summary>The merge of the boxes that place names keep clear of.</summary>
+    private AgentWars.Presentation.Names.ReservedBoxes? _reserved;
+
+    /// <summary>Takes the build markers' screen boxes, which place names keep clear of.</summary>
+    /// <remarks>
+    /// <para>Purpose: The names layer takes one list, so the markers' boxes are merged with the inspection layer's.</para>
+    /// <para>When to use: Wired to the build markers when the match screen is built.</para>
+    /// <para>Expected outcome: Names move off the markers at the next update.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Action<IReadOnlyList<AgentWars.Presentation.Names.PlaceNameBox>> ReserveMarkers => boxes => _reserved?.SetMarkers(boxes);
+
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
@@ -188,7 +200,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
-        var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
+        var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = (_reserved = new AgentWars.Presentation.Names.ReservedBoxes(_details.SetReserved)).SetInspection };
         AddChild(inspection);
         _scene.AddLayer(inspection);
         Inspection = new MapInspection(inspection, _details.SetCityNamesShown);

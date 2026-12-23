@@ -258,7 +258,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **The scale** measures the ground at the middle of the view, because the map is tilted.
 - **Names are labels of the engine, not canvas text.** Each name is a billboarded label of fixed screen size with the engine's outline as its halo, drawn at twice its size for sharpness, so its edges differ slightly from the browser's text. The font, spacing and placement rules are the reference's, with the differences below.
 - **Names have darker ink, and light names on the sea.** The reference's `3B3F46` and its sea blue `2A5676` with a 0.55 halo read at about 2.6 to 1 beside other names on this map, and its dark sea names vanish on the dark sea. Land names are `1B1E23` and sea names `C9E1F0` on a `0F1A26` halo, the halos are 0.85 and 0.9 opaque, a name beside other names keeps 0.95 of its opacity, and state, large sea and small water names are 12, 11 and 10 px (`PlaceNameColors`, `PlaceNameRules`).
-- **A place name moves off a city name and off the hex codes, production labels and status icons.** The reference lets them overlap. Here the place name moves by the reference's own steps, or is left out when no place is free.
+- **A place name moves off a city name, off the hex codes, production labels and status icons, and off the build markers.** The reference lets them overlap. Here the place name moves by the reference's own steps, or is left out when no place is free. The markers' boxes are sent when the set of markers or their positions, rounded to 4 px, change, at most once in six frames while the camera moves.
 - **Names lie over the city disks and the airport and seaport marks.** A mark over a name makes it unreadable. Only the hex codes, labels and icons, which names keep clear of, and unit coins cover names.
 - **Names are placed off the main thread and appear a few frames late.** A name shows when the worker is done, at most once in six frames while the camera moves.
 
@@ -273,10 +273,6 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - A view says how many cells of a hex were lost and not which, so rubble takes the first cells of its kind in cell order.
 - A live view does not say which units of another side are hired, so an observer of a live match sees no `¤` on them. The reference shows it for every side, and so does a replay.
-
-### Not Built Yet
-
-- Place names keep clear of the hex codes, production labels and status icons, but not yet of the build markers, which can cover part of a name.
 
 ## Open Questions
 

@@ -30,6 +30,21 @@ public sealed class ChatSupportTests
         Assert.Equal(140f, ChatPanelSize.Clamp(400f, 400f, 100f).Height);
     }
 
+    /// <summary>An open legend beside the panel narrows the band, and a legend that leaves too little room moves the band back to the inset.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference starts the free space past the legend while it is open, so the default width follows the legend's right edge.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: A wider obstacle gives a narrower band, down to the rule for a space under 280.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBandStartsPastTheLegend()
+    {
+        Assert.Equal(400f, ChatPanelSize.BandWidth(1200f, 300f));
+        Assert.Equal(376f, ChatPanelSize.BandWidth(1200f, 800f));
+        Assert.Equal(400f, ChatPanelSize.BandWidth(1200f, 1000f));
+    }
+
     /// <summary>The band width is a third of the map, or the space beside the minimap.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>toastBandSpan</c> and <c>messageToastBandWidth</c>.</para>

@@ -173,7 +173,7 @@ internal sealed class MatchChat : IDisposable
 
         if (show)
         {
-            _panel.Place(_chrome.ConsoleLeft(), _chrome.Size, _chrome.Minimap.Position.X + _chrome.Minimap.Size.X);
+            _panel.Place(_chrome.ConsoleLeft(), _chrome.Size, _chrome.Minimap.ObstacleRight);
         }
     }
 

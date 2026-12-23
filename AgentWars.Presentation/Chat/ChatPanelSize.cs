@@ -48,7 +48,7 @@ public static class ChatPanelSize
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="mapWidth">The map's width.</param>
-    /// <param name="minimapRight">The right edge of the minimap panel.</param>
+    /// <param name="minimapRight">The right edge of the chrome to keep clear of: the minimap panel's, or the legend's while it is open beside the panel.</param>
     public static float BandWidth(float mapWidth, float minimapRight)
     {
         float left = minimapRight + Inset;

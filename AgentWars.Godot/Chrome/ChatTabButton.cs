@@ -36,6 +36,8 @@ internal sealed partial class ChatTabButton : PanelContainer
     {
         MouseFilter = MouseFilterEnum.Stop;
         MouseDefaultCursorShape = CursorShape.PointingHand;
+        FocusMode = FocusModeEnum.All;
+        Key = tab.Key;
         var box = new StyleBoxFlat
         {
             BgColor = ChromeTheme.ToColor(chosen ? ChromeColors.Raised : ChromeColors.Bar),
@@ -81,8 +83,49 @@ internal sealed partial class ChatTabButton : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="event">The input event.</param>
+    /// <summary>Gives the tab that this button stands for.</summary>
+    /// <remarks>
+    /// <para>Purpose: A rebuilt row gives the focus back to the button of the same tab.</para>
+    /// <para>When to use: By <see cref="ChatTabRow"/>.</para>
+    /// <para>Expected outcome: The tab's key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ChatTabKey Key { get; }
+
+    /// <summary>Draws the focus ring and redraws when the focus comes or goes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel container draws no focus of its own.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A ring while the button holds the focus.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Draw() => ChatFocus.DrawRing(this);
+
+    /// <summary>Redraws when the focus comes or goes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows and hides the ring.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A redraw on a focus change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="what">The notification.</param>
+    public override void _Notification(int what)
+    {
+        if (what is (int)NotificationFocusEnter or (int)NotificationFocusExit)
+        {
+            QueueRedraw();
+        }
+    }
+
     public override void _GuiInput(InputEvent @event)
     {
+        if (@event.IsActionPressed("ui_accept"))
+        {
+            Pressed?.Invoke();
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
         {
             Pressed?.Invoke();
