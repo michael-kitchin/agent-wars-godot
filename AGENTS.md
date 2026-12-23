@@ -90,8 +90,11 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
 python -m tools.export_client --clean --maps global,western_europe
+python -m tools.export_client --platform linux --maps none --clean
+python -m tools.export_client --platform macos --maps none --clean
 python -m tools.release_package --untagged <commit sha> --output <folder>
 python -m unittest tools.tests.test_release_package
+python -m unittest tools.tests.test_export_client tools.tests.test_export_platforms
 python -m tools.history_scan
 python -m unittest tools.tests.test_history_scan tools.tests.test_history_scan_kinds
 python -m unittest tools.tests.test_godot_download
@@ -256,7 +259,7 @@ Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex.
 
 `python -m tools.measure_busy_map` measures the global map and Western Europe while a model server of its own, on a loopback port, answers calls and the client saves a match file. It fails when a view has a frame over 100 ms, or no finished call or save. It needs a window, and `--program` runs an exported client.
 
-To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program, with the border and place name packs and the road and railway pack of each map, with the license, the notices and the fonts' license, and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`, which fails the program's own start check because the program finds no map. `--maps all` copies all 24 maps. The packs of all 24 maps add about 560 MiB. `python -m tools.release_package` exports the client with all 24 maps, checks the folder for every required file, forbidden file and damaged pack, and writes the Windows download as one zip of about 618 MiB with a `SHA256SUMS.txt`. It needs `--tag v<project version>` or `--untagged <commit sha>`, so that no download is unnamed. `python -m tools.history_scan` reads the whole history, commit messages and annotated tag messages included, for keys, private files and personal data, and prints each finding by commit, path and kind only. It reads personal patterns from `.history-scan-personal.txt` at the repository root, or from the file that `AGENT_WARS_PERSONAL_PATTERNS_FILE` names, and that file's contents must never be committed. The tool refuses a tracked personal file. Reviewed exceptions go in `tools/history_scan/allowed.tsv`, one tab-separated line each: the kind, a path glob, the reason, and optionally the commits the entry is limited to.
+To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program, with the border and place name packs and the road and railway pack of each map, with the license, the notices and the fonts' license, and proves that it draws a picture. `--platform windows|linux|macos` (default `windows`) picks the preset and the default folder, `dist/<platform>`. Linux and macOS are exported and checked, and the program is not started on a Windows machine: the export check reads the names inside Godot's macOS zip, the app is `Agent Wars.app` with one data folder for each architecture, and a Godot that stays idle after it printed that the export is done is stopped after a minute. `--maps` takes a comma separated list of other map IDs, or `none`, which fails the program's own start check because the program finds no map. `--maps all` copies all 24 maps. The packs of all 24 maps add about 560 MiB. `python -m tools.release_package` exports the client with all 24 maps, checks the folder for every required file, forbidden file and damaged pack, and writes the Windows download as one zip of about 618 MiB with a `SHA256SUMS.txt`. It needs `--tag v<project version>` or `--untagged <commit sha>`, so that no download is unnamed. `python -m tools.history_scan` reads the whole history, commit messages and annotated tag messages included, for keys, private files and personal data, and prints each finding by commit, path and kind only. It reads personal patterns from `.history-scan-personal.txt` at the repository root, or from the file that `AGENT_WARS_PERSONAL_PATTERNS_FILE` names, and that file's contents must never be committed. The tool refuses a tracked personal file. Reviewed exceptions go in `tools/history_scan/allowed.tsv`, one tab-separated line each: the kind, a path glob, the reason, and optionally the commits the entry is limited to.
 
 ### Playing a Match
 
@@ -320,7 +323,7 @@ The Godot work uses the 4.7.2 .NET (mono) release, even when a newer one exists.
 - Unpack it outside the repository, then set the user environment variable `GODOT_PATH` to the **console** program (`..._console.exe`), because that is the one that returns its output.
 - Check the install: `& $env:GODOT_PATH --version` prints a value that starts with `4.7.2.stable.mono`.
 
-`python -m tools.export_client`, which exports the client to `dist/windows`, also needs the export templates. Install them once:
+`python -m tools.export_client`, which exports the client to `dist/<platform>`, also needs the export templates. Install them once:
 
 - Download `Godot_v4.7.2-stable_mono_export_templates.tpz` and `SHA512-SUMS.txt` from the same release, and compare the SHA-512 sum.
 - Unpack the zip and move the contents of its `templates` folder to `%APPDATA%\Godot\export_templates\4.7.2.stable.mono`.
