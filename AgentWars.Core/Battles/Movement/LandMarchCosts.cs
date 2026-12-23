@@ -67,23 +67,80 @@ public enum LandEnterReason
 /// <para>Expected outcome: The price with the facts that led to it.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="AppliedCost">The price in movement points, or infinity.</param>
-/// <param name="Reason">Why that price.</param>
-/// <param name="Category">The destination's movement category.</param>
-/// <param name="BaseCost">The price of the raw terrain.</param>
-/// <param name="TransportEdgeActive">Whether both cells are on a line and the step is allowed.</param>
-/// <param name="TransportContinuityAllowed">Whether a line leads onto the destination.</param>
-/// <param name="BlockingTerrain">Whether the ground blocks the unit without a line.</param>
-/// <param name="BudgetMultiplier">The line multiplier, or 1.</param>
-public sealed record LandEnterStep(
-    double AppliedCost,
-    LandEnterReason Reason,
-    TacticalMovementCategory Category,
-    double BaseCost,
-    bool TransportEdgeActive,
-    bool TransportContinuityAllowed,
-    bool BlockingTerrain,
-    double BudgetMultiplier);
+public sealed record LandEnterStep
+{
+    /// <summary>The price in movement points, or infinity.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the price in movement points, or infinity.</para>
+    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double AppliedCost { get; init; }
+
+    /// <summary>Why that price.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies why that price.</para>
+    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required LandEnterReason Reason { get; init; }
+
+    /// <summary>The destination's movement category.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the destination's movement category.</para>
+    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required TacticalMovementCategory Category { get; init; }
+
+    /// <summary>The price of the raw terrain.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the price of the raw terrain.</para>
+    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double BaseCost { get; init; }
+
+    /// <summary>Whether both cells are on a line and the step is allowed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether both cells are on a line and the step is allowed.</para>
+    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool TransportEdgeActive { get; init; }
+
+    /// <summary>Whether a line leads onto the destination.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a line leads onto the destination.</para>
+    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool TransportContinuityAllowed { get; init; }
+
+    /// <summary>Whether the ground blocks the unit without a line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the ground blocks the unit without a line.</para>
+    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool BlockingTerrain { get; init; }
+
+    /// <summary>The line multiplier, or 1.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the line multiplier, or 1.</para>
+    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double BudgetMultiplier { get; init; }
+}
 
 /// <summary>A cell with the cell the march came from, the state of the land search.</summary>
 /// <remarks>
@@ -192,12 +249,12 @@ public static class LandMarchCosts
         {
             bool rubbleBlocks = !double.IsFinite(baseCost);
             double cost = rubbleBlocks ? double.PositiveInfinity : terrain.HasLines && LineMultiplier(to, terrain) > 1 ? EnterCosts.Of(type, TacticalMovementCategory.Plains) : 2;
-            return new LandEnterStep(cost, LandEnterReason.Rubble, category, baseCost, edgeActive, false, rubbleBlocks, 1);
+            return new LandEnterStep { AppliedCost = cost, Reason = LandEnterReason.Rubble, Category = category, BaseCost = baseCost, TransportEdgeActive = edgeActive, TransportContinuityAllowed = false, BlockingTerrain = rubbleBlocks, BudgetMultiplier = 1 };
         }
 
         if (urban && !continuity)
         {
-            return new LandEnterStep(1, LandEnterReason.Urban, category, baseCost, edgeActive, continuity, false, 1);
+            return new LandEnterStep { AppliedCost = 1, Reason = LandEnterReason.Urban, Category = category, BaseCost = baseCost, TransportEdgeActive = edgeActive, TransportContinuityAllowed = continuity, BlockingTerrain = false, BudgetMultiplier = 1 };
         }
 
         double multiplier = terrain.HasLines ? LineMultiplier(to, terrain) : 1;
@@ -205,7 +262,7 @@ public static class LandMarchCosts
             ? LineStepPoints(type, to, blocking, terrain, (category, urban))
             : weather.OpenGroundCost(type, category, baseCost);
         LandEnterReason reason = !continuity ? LandEnterReason.Base : blocking ? LandEnterReason.TransportBlocking : LandEnterReason.TransportPlains;
-        return new LandEnterStep(applied, reason, category, baseCost, edgeActive, continuity, blocking, continuity && multiplier > 1 ? multiplier : 1);
+        return new LandEnterStep { AppliedCost = applied, Reason = reason, Category = category, BaseCost = baseCost, TransportEdgeActive = edgeActive, TransportContinuityAllowed = continuity, BlockingTerrain = blocking, BudgetMultiplier = continuity && multiplier > 1 ? multiplier : 1 };
     }
 
     /// <summary>Gives the price of a land step.</summary>

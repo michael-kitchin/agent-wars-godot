@@ -45,7 +45,7 @@ public sealed class ExportedTalkSituationTests
                 ToolFlags flags = ToolGroups.FlagsFor(ExportedPromptFacts.ListedTools(expectedSystem));
                 int messages = step.Json.GetProperty("prompt").GetArrayLength();
                 ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
-                var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), !expectedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), messages == 2, ExportedPromptFacts.ListedTools(expectedSystem).Length > 0, Messages: true);
+                var settings = new ConsultSettings { EnabledGroups = groups, UsePrecomputation = step.Json.GetProperty("usePrecomputation").GetBoolean(), StructuredOutputs = !expectedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = messages == 2, ToolCalling = ExportedPromptFacts.ListedTools(expectedSystem).Length > 0, Messages = true };
                 var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
                 ConsultMessages got = ConsultPrompt.Build(workspace, settings);
                 List<string> mine = [got.System, .. got.Users];

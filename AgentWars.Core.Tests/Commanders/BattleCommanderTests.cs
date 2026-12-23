@@ -89,7 +89,7 @@ public sealed class BattleCommanderTests
     {
         Recorded recorded = Read();
         ScriptedModelCalls calls = Serve(recorded);
-        var commander = new ModelCommander(calls, Model, new ConsultSettings(["planning", "assessment", "estimation"], false));
+        var commander = new ModelCommander(calls, Model, new ConsultSettings { EnabledGroups = ["planning", "assessment", "estimation"], UsePrecomputation = false });
         BattleModelPlan plan = await commander.PlanBeatAsync(recorded.Map, recorded.State, recorded.Seat, recorded.Input, TestContext.Current.CancellationToken);
         Assert.Equal(ConsultOutcomeKind.Finished, plan.Outcome);
         Assert.NotNull(plan.Orders);
@@ -114,7 +114,7 @@ public sealed class BattleCommanderTests
         ScriptedModelCalls calls = Serve(recorded);
         Battle battle = recorded.State.Battle!;
         MatchState empty = recorded.State with { Battle = battle with { SubUnits = [.. battle.SubUnits.Where(unit => unit.Owner != Owner.Of(recorded.Seat))] } };
-        var commander = new ModelCommander(calls, Model, new ConsultSettings(["planning"], false));
+        var commander = new ModelCommander(calls, Model, new ConsultSettings { EnabledGroups = ["planning"], UsePrecomputation = false });
         BattleModelPlan plan = await commander.PlanBeatAsync(recorded.Map, empty, recorded.Seat, recorded.Input, TestContext.Current.CancellationToken);
         Assert.NotNull(plan.Orders);
         Assert.True(plan.Orders.IsEmpty);
@@ -138,7 +138,7 @@ public sealed class BattleCommanderTests
         ScriptedModelCalls calls = Serve(recorded);
         Battle battle = recorded.State.Battle!;
         MatchState missiles = recorded.State with { Battle = battle with { SubUnits = [.. battle.SubUnits.Select(unit => unit.Owner == Owner.Of(recorded.Seat) ? unit with { Type = AgentWars.Core.Units.UnitType.Missile } : unit)] } };
-        var commander = new ModelCommander(calls, Model, new ConsultSettings(["planning"], false));
+        var commander = new ModelCommander(calls, Model, new ConsultSettings { EnabledGroups = ["planning"], UsePrecomputation = false });
         BattleModelPlan plan = await commander.PlanBeatAsync(recorded.Map, missiles, recorded.Seat, recorded.Input, TestContext.Current.CancellationToken);
         Assert.True(plan.OnlyMissilesRemain);
         Assert.Equal(BattleModelPlan.NoUnitsInBattle, plan.AbsenceReason);
@@ -157,7 +157,7 @@ public sealed class BattleCommanderTests
     {
         Recorded recorded = Read();
         ScriptedModelCalls calls = Serve(recorded);
-        var commander = new ModelCommander(calls, Model, new ConsultSettings(Messages: false));
+        var commander = new ModelCommander(calls, Model, new ConsultSettings { Messages = false });
         TalkResult result = await commander.TalkInBattleAsync(recorded.Map, recorded.State, recorded.Seat, recorded.Input, TestContext.Current.CancellationToken);
         Assert.Equal(TalkSilence.Abstained, result.Silence);
         Assert.Empty(calls.Requests);

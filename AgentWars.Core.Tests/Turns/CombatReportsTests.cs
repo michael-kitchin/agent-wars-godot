@@ -264,7 +264,7 @@ public sealed class CombatReportsTests
         ledger.Ferries.Add(new FerryMove(air, Owner.Of(A), _middle, _near, [_near]));
         ledger.Drops.Add(new AirDropRecord(air, Owner.Of(A), _middle, _near, true, []));
         UnitId held = _state.Units[0].Id;
-        ledger.HeadOnContacts = [new HeadOnRecord(_middle, _near, _middle, 1, 0.1, [held], [])];
+        ledger.HeadOnContacts = [new HeadOnRecord { Low = _middle, High = _near, Held = _middle, Seed = 1, Roll = 0.1, Holding = [held], Entering = [] }];
         CombatReport own = Report(ledger, A);
         Assert.Single(own.Ferries);
         Assert.Single(own.AirDrops);

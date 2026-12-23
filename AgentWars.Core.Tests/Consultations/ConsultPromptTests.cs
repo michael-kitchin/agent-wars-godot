@@ -47,7 +47,7 @@ public sealed class ConsultPromptTests
                 ToolFlags flags = ToolGroups.FlagsFor(ExportedPromptFacts.ListedTools(expectedSystem));
                 int messages = step.Json.GetProperty("prompt").GetArrayLength();
                 ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
-                var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), !expectedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), messages == 2, ExportedPromptFacts.ListedTools(expectedSystem).Length > 0, Messages: false);
+                var settings = new ConsultSettings { EnabledGroups = groups, UsePrecomputation = step.Json.GetProperty("usePrecomputation").GetBoolean(), StructuredOutputs = !expectedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = messages == 2, ToolCalling = ExportedPromptFacts.ListedTools(expectedSystem).Length > 0, Messages = false };
                 var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
                 ConsultMessages got = ConsultPrompt.Build(workspace, settings);
                 List<string> mine = [got.System, .. got.Users];
@@ -106,7 +106,7 @@ public sealed class ConsultPromptTests
                 ToolFlags flags = ToolGroups.FlagsFor(ExportedPromptFacts.ListedTools(system));
                 var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
                 ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
-                ConsultMessages got = ConsultPrompt.Build(workspace, new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), !system.Contains("Submit your final JSON only", StringComparison.Ordinal), false, flags.PlanningEnabled || flags.OrdersEnabled || flags.AssessmentEnabled, Messages: false));
+                ConsultMessages got = ConsultPrompt.Build(workspace, new ConsultSettings { EnabledGroups = groups, UsePrecomputation = step.Json.GetProperty("usePrecomputation").GetBoolean(), StructuredOutputs = !system.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = false, ToolCalling = flags.PlanningEnabled || flags.OrdersEnabled || flags.AssessmentEnabled, Messages = false });
                 HashSet<UnitId> visible = [.. workspace.View.Units.Select(unit => unit.Id)];
                 string text = string.Join("\n", got.Users);
                 foreach (MatchUnit hidden in workspace.State.Units.Where(unit => unit.Owner.Seat != seat && !visible.Contains(unit.Id)))

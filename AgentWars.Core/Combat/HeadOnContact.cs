@@ -28,14 +28,71 @@ internal readonly record struct HeadOnMover(UnitId Unit, Owner Owner, HexCell Fr
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Low">The hex that comes first in text order.</param>
-/// <param name="High">The other hex.</param>
-/// <param name="Held">The hex whose units stay.</param>
-/// <param name="Seed">The seed of the contact's stream.</param>
-/// <param name="Roll">The one number drawn.</param>
-/// <param name="Holding">The units in the held hex that lost their move, in text order.</param>
-/// <param name="Entering">The units that go on and enter the held hex, in text order.</param>
-internal sealed record HeadOnRecord(HexCell Low, HexCell High, HexCell Held, uint Seed, double Roll, ImmutableArray<UnitId> Holding, ImmutableArray<UnitId> Entering);
+internal sealed record HeadOnRecord
+{
+    /// <summary>The hex that comes first in text order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hex that comes first in text order.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell Low { get; init; }
+
+    /// <summary>The other hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the other hex.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell High { get; init; }
+
+    /// <summary>The hex whose units stay.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hex whose units stay.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell Held { get; init; }
+
+    /// <summary>The seed of the contact's stream.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seed of the contact's stream.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required uint Seed { get; init; }
+
+    /// <summary>The one number drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the one number drawn.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Roll { get; init; }
+
+    /// <summary>The units in the held hex that lost their move, in text order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the units in the held hex that lost their move, in text order.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<UnitId> Holding { get; init; }
+
+    /// <summary>The units that go on and enter the held hex, in text order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the units that go on and enter the held hex, in text order.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<UnitId> Entering { get; init; }
+}
 
 /// <summary>One head-on contact of any kind of mover.</summary>
 /// <remarks>
@@ -45,14 +102,71 @@ internal sealed record HeadOnRecord(HexCell Low, HexCell High, HexCell Held, uin
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <typeparam name="TId">The id of a mover.</typeparam>
-/// <param name="Low">The hex that comes first in text order.</param>
-/// <param name="High">The other hex.</param>
-/// <param name="Held">The hex whose units stay.</param>
-/// <param name="Seed">The seed of the contact's stream.</param>
-/// <param name="Roll">The one number drawn.</param>
-/// <param name="Holding">The movers in the held hex that lost their move, in text order.</param>
-/// <param name="Entering">The movers that go on and enter the held hex, in text order.</param>
-internal sealed record HeadOnPick<TId>(HexCell Low, HexCell High, HexCell Held, uint Seed, double Roll, ImmutableArray<TId> Holding, ImmutableArray<TId> Entering);
+internal sealed record HeadOnPick<TId>
+{
+    /// <summary>The hex that comes first in text order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hex that comes first in text order.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell Low { get; init; }
+
+    /// <summary>The other hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the other hex.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell High { get; init; }
+
+    /// <summary>The hex whose units stay.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hex whose units stay.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell Held { get; init; }
+
+    /// <summary>The seed of the contact's stream.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seed of the contact's stream.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required uint Seed { get; init; }
+
+    /// <summary>The one number drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the one number drawn.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Roll { get; init; }
+
+    /// <summary>The movers in the held hex that lost their move, in text order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the movers in the held hex that lost their move, in text order.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<TId> Holding { get; init; }
+
+    /// <summary>The movers that go on and enter the held hex, in text order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the movers that go on and enter the held hex, in text order.</para>
+    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<TId> Entering { get; init; }
+}
 
 /// <summary>Decides which side holds its hex when two groups cross in opposite directions.</summary>
 /// <remarks>
@@ -82,7 +196,7 @@ internal static class HeadOnContact
             [.. movers.Select(mover => (mover.Unit, mover.Owner, mover.From, mover.To))],
             scope,
             random);
-        return ([.. picks.Select(pick => new HeadOnRecord(pick.Low, pick.High, pick.Held, pick.Seed, pick.Roll, pick.Holding, pick.Entering))], cancelled);
+        return ([.. picks.Select(pick => new HeadOnRecord { Low = pick.Low, High = pick.High, Held = pick.Held, Seed = pick.Seed, Roll = pick.Roll, Holding = pick.Holding, Entering = pick.Entering })], cancelled);
     }
 
     /// <summary>Finds the contacts of any kind of mover, under a scope that names the streams.</summary>
@@ -132,14 +246,16 @@ internal static class HeadOnContact
             uint seed = StableHash.Of(text);
             double roll = random.Open(new RandomSequence(RandomPurpose.HeadOnContact, seed)).NextDouble();
             HexCell held = roll < 0.5 ? low : high;
-            contacts.Add(new HeadOnPick<TId>(
-                low,
-                high,
-                held,
-                seed,
-                roll,
-                [.. group.Where(mover => mover.From == held).Select(mover => mover.Unit).OrderBy(unit => unit.ToString(), StringComparer.Ordinal)],
-                [.. group.Where(mover => mover.From != held).Select(mover => mover.Unit).OrderBy(unit => unit.ToString(), StringComparer.Ordinal)]));
+            contacts.Add(new HeadOnPick<TId>
+            {
+                Low = low,
+                High = high,
+                Held = held,
+                Seed = seed,
+                Roll = roll,
+                Holding = [.. group.Where(mover => mover.From == held).Select(mover => mover.Unit).OrderBy(unit => unit.ToString(), StringComparer.Ordinal)],
+                Entering = [.. group.Where(mover => mover.From != held).Select(mover => mover.Unit).OrderBy(unit => unit.ToString(), StringComparer.Ordinal)],
+            });
         }
 
         ImmutableArray<HeadOnPick<TId>> sorted = [.. contacts.OrderBy(contact => contact.Low).ThenBy(contact => contact.High)];

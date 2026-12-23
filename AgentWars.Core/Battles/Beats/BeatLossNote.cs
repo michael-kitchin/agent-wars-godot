@@ -45,16 +45,18 @@ public sealed record BeatLossNote(BattleId Battle, int Beat, TurnLossSummary Los
             }
         }
 
-        var input = new TacticalLossInput(
-            playback.KillsByDirectFire,
-            playback.KillsByReturnFire,
-            playback.KillsByMelee,
-            playback.KillsByAirStrike,
-            [.. removed],
-            result.AfterMovement.SubUnits,
-            result.Battle.SubUnits,
-            playback.StrikeMoves,
-            playback.DropMoves);
+        var input = new TacticalLossInput
+        {
+            DirectFire = playback.KillsByDirectFire,
+            ReturnFire = playback.KillsByReturnFire,
+            Melee = playback.KillsByMelee,
+            AirStrike = playback.KillsByAirStrike,
+            Removed = [.. removed],
+            BeforeFerry = result.AfterMovement.SubUnits,
+            After = result.Battle.SubUnits,
+            StrikeMoves = playback.StrikeMoves,
+            DropMoves = playback.DropMoves,
+        };
         return new BeatLossNote(result.Battle.Id, Math.Max(1, result.Battle.Beat - 1), TacticalLosses.Summarize(input));
     }
 

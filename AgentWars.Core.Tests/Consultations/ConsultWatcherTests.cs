@@ -336,7 +336,7 @@ public sealed class ConsultWatcherTests
         SeatId seat = start.Seats[0].Id;
         var watcher = new RecordingConsultWatcher();
         var calls = new ScriptedModelCalls(new ModelFacts(RequestProfile.Baseline, false, false), (_, _) => Costing("""{"messages":[],"stances":[]}""", 0.07));
-        var commander = new ModelCommander(calls, Model, new ConsultSettings(Messages: true), null, watcher);
+        var commander = new ModelCommander(calls, Model, new ConsultSettings { Messages = true }, null, watcher);
 
         await commander.TalkAsync(map, start, seat, TestContext.Current.CancellationToken);
 
@@ -357,7 +357,7 @@ public sealed class ConsultWatcherTests
         SeatId seat = start.Seats[0].Id;
         var watcher = new RecordingConsultWatcher();
         var calls = new ScriptedModelCalls(new ModelFacts(RequestProfile.Baseline, false, false), (_, _) => ChatResult.Failure($"API error: the key {Key} was refused", 401));
-        var commander = new ModelCommander(calls, Model, new ConsultSettings(Messages: true), null, watcher);
+        var commander = new ModelCommander(calls, Model, new ConsultSettings { Messages = true }, null, watcher);
 
         await commander.TalkAsync(map, start, seat, TestContext.Current.CancellationToken);
 
@@ -379,7 +379,7 @@ public sealed class ConsultWatcherTests
         SeatId seat = start.Seats[0].Id;
         var watcher = new RecordingConsultWatcher();
         var calls = new ScriptedModelCalls(new ModelFacts(RequestProfile.Baseline, false, false), (_, _) => Costing("""{"messages":[],"stances":[]}""", 0.01));
-        var commander = new ModelCommander(calls, Model, new ConsultSettings(Messages: true), null, watcher);
+        var commander = new ModelCommander(calls, Model, new ConsultSettings { Messages = true }, null, watcher);
         using var cancel = new CancellationTokenSource();
         await cancel.CancelAsync();
 

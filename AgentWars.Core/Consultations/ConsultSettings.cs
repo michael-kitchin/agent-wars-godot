@@ -10,14 +10,71 @@ namespace AgentWars.Core.Consultations;
 /// <para>Expected outcome: A value with the reference's defaults: every group on, precomputation on, no schema and two separate user messages.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="EnabledGroups">The enabled tool group IDs, or null for every group.</param>
-/// <param name="UsePrecomputation">Whether the briefing carries the assessments.</param>
-/// <param name="StructuredOutputs">Whether the model is held to a JSON schema.</param>
-/// <param name="JoinSituation">Whether the lead-in and the situation are one message.</param>
-/// <param name="ToolCalling">Whether the model can call tools. When it cannot, no tool is listed and every tool group is off.</param>
-/// <param name="Messages">Whether talk between sides is in play at all. It stands for the reference's environment flag that turns every talk off, which golden data and tests use. When it is false the mode is off, agreements are not in play, and no text or section about messages appears, whatever the match options say. The runner never sets it.</param>
-public sealed record ConsultSettings(ImmutableArray<string>? EnabledGroups = null, bool UsePrecomputation = true, bool StructuredOutputs = false, bool JoinSituation = false, bool ToolCalling = true, bool Messages = true, BattleConsultInput? Battle = null)
+public sealed record ConsultSettings
 {
+    /// <summary>The enabled tool group IDs, or null for every group.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the enabled tool group IDs, or null for every group.</para>
+    /// <para>When to use: Set it when a <see cref="ConsultSettings"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<string>? EnabledGroups { get; init; }
+
+    /// <summary>Whether the briefing carries the assessments.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the briefing carries the assessments.</para>
+    /// <para>When to use: Set it when a <see cref="ConsultSettings"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool UsePrecomputation { get; init; } = true;
+
+    /// <summary>Whether the model is held to a JSON schema.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the model is held to a JSON schema.</para>
+    /// <para>When to use: Set it when a <see cref="ConsultSettings"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool StructuredOutputs { get; init; }
+
+    /// <summary>Whether the lead-in and the situation are one message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the lead-in and the situation are one message.</para>
+    /// <para>When to use: Set it when a <see cref="ConsultSettings"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool JoinSituation { get; init; }
+
+    /// <summary>Whether the model can call tools. When it cannot, no tool is listed and every tool group is off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the model can call tools. When it cannot, no tool is listed and every tool group is off.</para>
+    /// <para>When to use: Set it when a <see cref="ConsultSettings"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ToolCalling { get; init; } = true;
+
+    /// <summary>Whether talk between sides is in play at all. It stands for the reference's environment flag that turns every talk off, which golden data and tests use. When it is false the mode is off, agreements are not in play, and no text or section about messages appears, whatever the match options say. The runner never sets it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether talk between sides is in play at all. It stands for the reference's environment flag that turns every talk off, which golden data and tests use. When it is false the mode is off, agreements are not in play, and no text or section about messages appears, whatever the match options say. The runner never sets it.</para>
+    /// <para>When to use: Set it when a <see cref="ConsultSettings"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Messages { get; init; } = true;
+
+    /// <summary>The battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the battle.</para>
+    /// <para>When to use: Set it when a <see cref="ConsultSettings"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleConsultInput? Battle { get; init; }
+
     /// <summary>The tool rounds a consultation may use.</summary>
     public const int MaxToolRounds = 20;
 }

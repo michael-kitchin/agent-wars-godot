@@ -129,7 +129,7 @@ public static class BattleStart
 
         BattleArea area = BattleArea.For(map, hex);
         PlacementGround ground = PlacementGround.Of(map, state, area, enclosing.Terrain);
-        (List<SubUnit> subUnits, int skipped) = PlaceParents(new PlacementInput(map, state, hex, id, ground, parties, area), inHex, random);
+        (List<SubUnit> subUnits, int skipped) = PlaceParents(new PlacementInput { Map = map, State = state, Hex = hex, Id = id, Ground = ground, Parties = parties, Area = area }, inHex, random);
         bool bothSides = subUnits.Any(unit => unit.Owner == parties.Lead) && subUnits.Any(unit => unit.Owner == parties.Opposing);
         if (!bothSides)
         {

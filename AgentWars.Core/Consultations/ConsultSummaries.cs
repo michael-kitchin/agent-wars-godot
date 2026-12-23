@@ -53,7 +53,7 @@ internal static class ConsultSummaries
             kind,
             place,
             new ConsultModelFacts(model.Key.Redact(model.ModelId), model.Effort is { } effort ? model.Key.Redact(effort) : null, model.Sort),
-            new ConsultSpend(logged.Calls, attempts, usage.InputTokens, usage.OutputTokens, usage.CachedTokens, usage.Cost, result?.ToolCounts ?? ImmutableDictionary<string, int>.Empty, orders),
+            new ConsultSpend { Calls = logged.Calls, Attempts = attempts, TokensIn = usage.InputTokens, TokensOut = usage.OutputTokens, TokensCached = usage.CachedTokens, Cost = usage.Cost, ToolCounts = result?.ToolCounts ?? ImmutableDictionary<string, int>.Empty, OrdersByKind = orders },
             end with { HttpStatus = end.HttpStatus ?? logged.LastFailureStatus });
     }
 }

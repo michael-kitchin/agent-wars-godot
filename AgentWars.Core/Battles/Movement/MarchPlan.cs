@@ -56,24 +56,80 @@ public enum MarchFailure
 /// <para>Expected outcome: A value. A path is set whenever the goal can be reached.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Reachable">Whether the goal can be reached at all.</param>
-/// <param name="ReachableThisTurn">Whether it can be reached within this beat's budget.</param>
-/// <param name="TotalCost">The movement points of the whole path, or infinity.</param>
-/// <param name="Path">The cells from the start to the goal, or null.</param>
-/// <param name="StopCell">The cell where this beat's move ends.</param>
-/// <param name="ConsumedFullPath">Whether the stop is the goal.</param>
-/// <param name="Failure">Why there is no path, or null.</param>
-/// <param name="UsesTerrainBonus">Whether the path uses a terrain bonus stop.</param>
-public sealed record MarchPlan(
-    bool Reachable,
-    bool ReachableThisTurn,
-    double TotalCost,
-    ImmutableArray<HexCell>? Path,
-    HexCell StopCell,
-    bool ConsumedFullPath,
-    MarchFailure? Failure,
-    bool UsesTerrainBonus)
+public sealed record MarchPlan
 {
+    /// <summary>Whether the goal can be reached at all.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the goal can be reached at all.</para>
+    /// <para>When to use: Set it when a <see cref="MarchPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Reachable { get; init; }
+
+    /// <summary>Whether it can be reached within this beat's budget.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether it can be reached within this beat's budget.</para>
+    /// <para>When to use: Set it when a <see cref="MarchPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool ReachableThisTurn { get; init; }
+
+    /// <summary>The movement points of the whole path, or infinity.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the movement points of the whole path, or infinity.</para>
+    /// <para>When to use: Set it when a <see cref="MarchPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double TotalCost { get; init; }
+
+    /// <summary>The cells from the start to the goal, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the cells from the start to the goal, or null.</para>
+    /// <para>When to use: Set it when a <see cref="MarchPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<HexCell>? Path { get; init; }
+
+    /// <summary>The cell where this beat's move ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the cell where this beat's move ends.</para>
+    /// <para>When to use: Set it when a <see cref="MarchPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell StopCell { get; init; }
+
+    /// <summary>Whether the stop is the goal.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the stop is the goal.</para>
+    /// <para>When to use: Set it when a <see cref="MarchPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool ConsumedFullPath { get; init; }
+
+    /// <summary>Why there is no path, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies why there is no path, or null.</para>
+    /// <para>When to use: Set it when a <see cref="MarchPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MarchFailure? Failure { get; init; }
+
+    /// <summary>Whether the path uses a terrain bonus stop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the path uses a terrain bonus stop.</para>
+    /// <para>When to use: Set it when a <see cref="MarchPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool UsesTerrainBonus { get; init; }
+
     /// <summary>Gives the plan of a march that cannot be made.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's <c>unreachedTacticalMarch</c> and its shape for the other failures.</para>
@@ -84,5 +140,5 @@ public sealed record MarchPlan(
     /// <param name="from">The start of the march.</param>
     /// <param name="failure">The reason.</param>
     public static MarchPlan Unreached(HexCell from, MarchFailure failure) =>
-        new(false, false, double.PositiveInfinity, null, from, false, failure, false);
+        new() { Reachable = false, ReachableThisTurn = false, TotalCost = double.PositiveInfinity, Path = null, StopCell = from, ConsumedFullPath = false, Failure = failure, UsesTerrainBonus = false };
 }

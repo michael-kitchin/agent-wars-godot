@@ -12,15 +12,71 @@ namespace AgentWars.Core.Combat;
 /// <para>Expected outcome: An immutable value. It reads results and draws no random number.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Unit">The air unit.</param>
-/// <param name="Owner">Its owner.</param>
-/// <param name="From">The airport it left.</param>
-/// <param name="To">The target hex.</param>
-/// <param name="Returns">Whether the air unit is still alive and flew home.</param>
-/// <param name="Landed">The infantry that landed, which is empty for a strike.</param>
-/// <param name="AttackDie">The index in the air dice of the striker's attack die, or null for a drop. The die names the striker's owner but carries only the target's hex.</param>
-internal sealed record FlightRecord(UnitId Unit, Owner Owner, HexCell From, HexCell To, bool Returns, ImmutableArray<UnitId> Landed, int? AttackDie)
+internal sealed record FlightRecord
 {
+    /// <summary>The air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the air unit.</para>
+    /// <para>When to use: Set it when a <see cref="FlightRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required UnitId Unit { get; init; }
+
+    /// <summary>Its owner.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies its owner.</para>
+    /// <para>When to use: Set it when a <see cref="FlightRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Owner Owner { get; init; }
+
+    /// <summary>The airport it left.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the airport it left.</para>
+    /// <para>When to use: Set it when a <see cref="FlightRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell From { get; init; }
+
+    /// <summary>The target hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the target hex.</para>
+    /// <para>When to use: Set it when a <see cref="FlightRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell To { get; init; }
+
+    /// <summary>Whether the air unit is still alive and flew home.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the air unit is still alive and flew home.</para>
+    /// <para>When to use: Set it when a <see cref="FlightRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Returns { get; init; }
+
+    /// <summary>The infantry that landed, which is empty for a strike.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the infantry that landed, which is empty for a strike.</para>
+    /// <para>When to use: Set it when a <see cref="FlightRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<UnitId> Landed { get; init; }
+
+    /// <summary>The index in the air dice of the striker's attack die, or null for a drop. The die names the striker's owner but carries only the target's hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the index in the air dice of the striker's attack die, or null for a drop. The die names the striker's owner but carries only the target's hex.</para>
+    /// <para>When to use: Set it when a <see cref="FlightRecord"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int? AttackDie { get; init; }
+
     /// <summary>The units that were aboard when the air unit took off.</summary>
     /// <remarks>
     /// <para>Purpose: A unit that boarded this turn is aboard in no view from before the turn, so the playback needs to be told who rode along.</para>

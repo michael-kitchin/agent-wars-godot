@@ -74,13 +74,13 @@ internal static class AirDrops
             }
 
             ledger.Drops.Add(new AirDropRecord(carrier.Id, carrier.Owner, carrier.Cell, target, false, []));
-            ledger.Flights.Add(new FlightRecord(carrier.Id, carrier.Owner, carrier.Cell, target, false, [], null) { Aboard = [.. infantry.Select(unit => unit.Id)] });
+            ledger.Flights.Add(new FlightRecord { Unit = carrier.Id, Owner = carrier.Owner, From = carrier.Cell, To = target, Returns = false, Landed = [], AttackDie = null, Aboard = [.. infantry.Select(unit => unit.Id)] });
             return;
         }
 
         HashSet<UnitId> landing = [.. infantry.Select(unit => unit.Id)];
         ledger.State = state with { Units = [.. state.Units.Select(unit => landing.Contains(unit.Id) ? unit with { Carrier = null, Cell = target } : unit)] };
         ledger.Drops.Add(new AirDropRecord(carrier.Id, carrier.Owner, carrier.Cell, target, true, [.. infantry.Select(unit => unit.Id)]));
-        ledger.Flights.Add(new FlightRecord(carrier.Id, carrier.Owner, carrier.Cell, target, true, [.. infantry.Select(unit => unit.Id)], null) { Aboard = [.. infantry.Select(unit => unit.Id)] });
+        ledger.Flights.Add(new FlightRecord { Unit = carrier.Id, Owner = carrier.Owner, From = carrier.Cell, To = target, Returns = true, Landed = [.. infantry.Select(unit => unit.Id)], AttackDie = null, Aboard = [.. infantry.Select(unit => unit.Id)] });
     }
 }

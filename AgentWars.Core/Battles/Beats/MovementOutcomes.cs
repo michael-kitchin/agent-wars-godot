@@ -244,7 +244,7 @@ public static class MovementOutcomes
         MoverFacts facts = context.FactsOf(mover);
         int budget = MarchBudgets.Effective(context.Battle, context.Terrain, mover, context.Battle.SubUnits, moveType, facts.Tags);
         TacticalMovementCategory? bonus = MarchBudgets.TerrainBonusCategory(context.Battle, mover, moveType, facts.Birth);
-        return new MarchQuery(mover.Cell, to, moveType, Math.Max(0, budget), set, MarchWeather.Of(context.Battle, facts.Tags), bonus);
+        return new MarchQuery { From = mover.Cell, To = to, MoveType = moveType, Budget = Math.Max(0, budget), Set = set, Weather = MarchWeather.Of(context.Battle, facts.Tags), Bonus = bonus };
     }
 
     /// <summary>Checks one march order of the side opposing the battle's lead.</summary>

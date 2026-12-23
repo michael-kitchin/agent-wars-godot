@@ -40,19 +40,21 @@ public static class OperationFactsBuilder
         ImmutableArray<HexCell> landings = operation.PurposeOrRaid == OperationPurpose.Campaign
             ? CampaignLiftLaunch.Landings(view, terrain, operation.Objective)
             : terrain.LandingHexes(operation.Objective);
-        return new OperationFacts(
-            state.TurnNumber,
-            own.ToDictionary(unit => unit.Id, unit => unit.Cell),
-            own.Where(unit => unit.Carrier is not null).ToDictionary(unit => unit.Id, unit => unit.Carrier!.Value),
-            (live ?? state).StandingOrders.Values
+        return new OperationFacts
+        {
+            TurnNumber = state.TurnNumber,
+            UnitHex = own.ToDictionary(unit => unit.Id, unit => unit.Cell),
+            CarrierByCargo = own.Where(unit => unit.Carrier is not null).ToDictionary(unit => unit.Id, unit => unit.Carrier!.Value),
+            StoredOrders = (live ?? state).StandingOrders.Values
                 .Where(order => order.Owner == Owner.Of(seat))
                 .ToDictionary(order => order.Unit, order => new StoredOrderFact(order.Type, order.Type is StandingOrderType.March or StandingOrderType.Defend ? order.Target : null)),
-            enemyCities.Contains(operation.Objective),
-            state.Control.TryGetValue(operation.Objective, out Owner holder) && holder == Owner.Of(seat),
-            terrain.EnemyUnitsWithin(operation.Objective, 0) > 0,
-            (from, exclude) => ChooseLandingAmong(terrain, landings, from, exclude),
-            from => ChooseReturnPort(view, terrain, from),
-            terrain.DebarkLegal);
+            ObjectiveIsEnemyCity = enemyCities.Contains(operation.Objective),
+            ObjectiveIsOwn = state.Control.TryGetValue(operation.Objective, out Owner holder) && holder == Owner.Of(seat),
+            ObjectiveHasEnemyUnit = terrain.EnemyUnitsWithin(operation.Objective, 0) > 0,
+            ChooseLanding = (from, exclude) => ChooseLandingAmong(terrain, landings, from, exclude),
+            ChooseReturnPort = from => ChooseReturnPort(view, terrain, from),
+            UnloadLegalAt = terrain.DebarkLegal,
+        };
     }
 
     /// <summary>Picks the landing hex with the fewest sailing turns.</summary>

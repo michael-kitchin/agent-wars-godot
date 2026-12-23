@@ -348,7 +348,7 @@ public sealed class TurnPlaybacksTests
         CombatLedger ledger = Ledger();
         ledger.AirDice.Add(Die(DieRollKind.AirStrike, Owner.Of(A), _near));
         ledger.AirDice.Add(Die(DieRollKind.AntiAir, Owner.Of(C), _near));
-        ledger.Flights.Add(new FlightRecord(striker.Id, striker.Owner, _dark[0], _near, true, [], 0));
+        ledger.Flights.Add(new FlightRecord { Unit = striker.Id, Owner = striker.Owner, From = _dark[0], To = _near, Returns = true, Landed = [], AttackDie = 0 });
 
         TurnPlayback playback = ForC(ledger);
 
@@ -402,7 +402,7 @@ public sealed class TurnPlaybacksTests
         MatchState before = _state with { Units = [.. _state.Units, hidden with { Cell = _dark[0] }, mover with { Cell = _dark[1] }] };
         CombatLedger ledger = new(FogFixture.Map, before, new ScriptedRandomSource());
         ledger.Shots.Add(new ShotRecord(Owner.Of(A), _dark[0], _near, false, false));
-        ledger.Flights.Add(new FlightRecord(hidden.Id, hidden.Owner, _dark[0], _near, true, [], 0));
+        ledger.Flights.Add(new FlightRecord { Unit = hidden.Id, Owner = hidden.Owner, From = _dark[0], To = _near, Returns = true, Landed = [], AttackDie = 0 });
         ledger.AirDice.Add(Die(DieRollKind.AirStrike, Owner.Of(A), _near));
         ledger.RangedDice.Add(Die(DieRollKind.Ranged, Owner.Of(A), _dark[0]));
         ledger.UnitMoves.Add(new UnitMoveRecord(mover.Id, mover.Owner, _dark[1], _dark[2], []));
@@ -436,7 +436,7 @@ public sealed class TurnPlaybacksTests
         CombatLedger ledger = new(FogFixture.Map, before, new ScriptedRandomSource());
         ledger.UnitMoves.Add(new UnitMoveRecord(ship.Id, ship.Owner, _seen, _near, []));
         ledger.UnitMoves.Add(new UnitMoveRecord(cargo.Id, cargo.Owner, _seen, _near, []) { Carrier = ship.Id });
-        ledger.Flights.Add(new FlightRecord(plane.Id, plane.Owner, _seen, _near, true, [], null) { Aboard = [flyer.Id] });
+        ledger.Flights.Add(new FlightRecord { Unit = plane.Id, Owner = plane.Owner, From = _seen, To = _near, Returns = true, Landed = [], AttackDie = null, Aboard = [flyer.Id] });
 
         TurnPlayback seen = TurnPlaybacks.For(FogFixture.Map, ledger, before, after, C, new CombatReport());
 
@@ -492,7 +492,7 @@ public sealed class TurnPlaybacksTests
         MatchState before = _state with { Units = [.. _state.Units, plane, rider] };
         MatchState after = _state with { Units = [.. _state.Units, plane, rider with { Cell = _near }] };
         CombatLedger ledger = new(FogFixture.Map, before, new ScriptedRandomSource());
-        ledger.Flights.Add(new FlightRecord(plane.Id, plane.Owner, _seen, _dark[0], true, [rider.Id], null) { Aboard = [rider.Id] });
+        ledger.Flights.Add(new FlightRecord { Unit = plane.Id, Owner = plane.Owner, From = _seen, To = _dark[0], Returns = true, Landed = [rider.Id], AttackDie = null, Aboard = [rider.Id] });
         ledger.UnitMoves.Add(new UnitMoveRecord(rider.Id, rider.Owner, _dark[0], _near, []));
 
         TurnPlayback seen = TurnPlaybacks.For(FogFixture.Map, ledger, before, after, C, new CombatReport());

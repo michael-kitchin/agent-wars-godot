@@ -10,21 +10,71 @@ namespace AgentWars.Core.CommanderTools;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="AttackerHitsExpected">The hits the attackers land on average, capped by the defenders.</param>
-/// <param name="DefenderHitsExpected">The hits the defenders land on average, capped by the attackers.</param>
-/// <param name="AttackerLossesExpected">The attackers lost on average.</param>
-/// <param name="DefenderLossesExpected">The defenders lost on average.</param>
-/// <param name="ProbabilityDefenderEliminated">The chance that every defender and soaked hit is gone.</param>
-/// <param name="ProbabilityAttackerLosesUnit">The chance that the attackers lose a unit.</param>
-/// <param name="ProbabilityAtLeastOneHit">The chance of at least one hit on the defenders.</param>
-internal sealed record EngagementPrediction(
-    double AttackerHitsExpected,
-    double DefenderHitsExpected,
-    double AttackerLossesExpected,
-    double DefenderLossesExpected,
-    double ProbabilityDefenderEliminated,
-    double ProbabilityAttackerLosesUnit,
-    double ProbabilityAtLeastOneHit);
+internal sealed record EngagementPrediction
+{
+    /// <summary>The hits the attackers land on average, capped by the defenders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hits the attackers land on average, capped by the defenders.</para>
+    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double AttackerHitsExpected { get; init; }
+
+    /// <summary>The hits the defenders land on average, capped by the attackers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hits the defenders land on average, capped by the attackers.</para>
+    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double DefenderHitsExpected { get; init; }
+
+    /// <summary>The attackers lost on average.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the attackers lost on average.</para>
+    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double AttackerLossesExpected { get; init; }
+
+    /// <summary>The defenders lost on average.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the defenders lost on average.</para>
+    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double DefenderLossesExpected { get; init; }
+
+    /// <summary>The chance that every defender and soaked hit is gone.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the chance that every defender and soaked hit is gone.</para>
+    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double ProbabilityDefenderEliminated { get; init; }
+
+    /// <summary>The chance that the attackers lose a unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the chance that the attackers lose a unit.</para>
+    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double ProbabilityAttackerLosesUnit { get; init; }
+
+    /// <summary>The chance of at least one hit on the defenders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the chance of at least one hit on the defenders.</para>
+    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double ProbabilityAtLeastOneHit { get; init; }
+}
 
 /// <summary>The odds of an engagement.</summary>
 /// <remarks>
@@ -136,7 +186,7 @@ internal static class EngagementOdds
             }
         }
 
-        return new EngagementPrediction(attackerHits, attackerLosses, attackerLosses, defenderLosses, eliminated, losesUnit, atLeastOne);
+        return new EngagementPrediction { AttackerHitsExpected = attackerHits, DefenderHitsExpected = attackerLosses, AttackerLossesExpected = attackerLosses, DefenderLossesExpected = defenderLosses, ProbabilityDefenderEliminated = eliminated, ProbabilityAttackerLosesUnit = losesUnit, ProbabilityAtLeastOneHit = atLeastOne };
     }
 
     /// <summary>Averages two predictions.</summary>
@@ -152,14 +202,16 @@ internal static class EngagementOdds
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
-        return new EngagementPrediction(
-            (a.AttackerHitsExpected + b.AttackerHitsExpected) / 2,
-            (a.DefenderHitsExpected + b.DefenderHitsExpected) / 2,
-            (a.AttackerLossesExpected + b.AttackerLossesExpected) / 2,
-            (a.DefenderLossesExpected + b.DefenderLossesExpected) / 2,
-            (a.ProbabilityDefenderEliminated + b.ProbabilityDefenderEliminated) / 2,
-            (a.ProbabilityAttackerLosesUnit + b.ProbabilityAttackerLosesUnit) / 2,
-            (a.ProbabilityAtLeastOneHit + b.ProbabilityAtLeastOneHit) / 2);
+        return new EngagementPrediction
+        {
+            AttackerHitsExpected = (a.AttackerHitsExpected + b.AttackerHitsExpected) / 2,
+            DefenderHitsExpected = (a.DefenderHitsExpected + b.DefenderHitsExpected) / 2,
+            AttackerLossesExpected = (a.AttackerLossesExpected + b.AttackerLossesExpected) / 2,
+            DefenderLossesExpected = (a.DefenderLossesExpected + b.DefenderLossesExpected) / 2,
+            ProbabilityDefenderEliminated = (a.ProbabilityDefenderEliminated + b.ProbabilityDefenderEliminated) / 2,
+            ProbabilityAttackerLosesUnit = (a.ProbabilityAttackerLosesUnit + b.ProbabilityAttackerLosesUnit) / 2,
+            ProbabilityAtLeastOneHit = (a.ProbabilityAtLeastOneHit + b.ProbabilityAtLeastOneHit) / 2,
+        };
     }
 
     /// <summary>Gives the chance that a die meets a threshold.</summary>

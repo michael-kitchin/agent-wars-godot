@@ -15,14 +15,71 @@ namespace AgentWars.Core.Battles.Start;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Map">The loaded map.</param>
-/// <param name="State">The match state.</param>
-/// <param name="Hex">The battle's hex.</param>
-/// <param name="Id">The battle's id.</param>
-/// <param name="Ground">The ground the units are placed on.</param>
-/// <param name="Parties">The parties.</param>
-/// <param name="Area">The battle area.</param>
-internal sealed record PlacementInput(GameMap Map, MatchState State, HexCell Hex, BattleId Id, PlacementGround Ground, BattleParties Parties, BattleArea Area);
+internal sealed record PlacementInput
+{
+    /// <summary>The loaded map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the loaded map.</para>
+    /// <para>When to use: Set it when a <see cref="PlacementInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required GameMap Map { get; init; }
+
+    /// <summary>The match state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the match state.</para>
+    /// <para>When to use: Set it when a <see cref="PlacementInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MatchState State { get; init; }
+
+    /// <summary>The battle's hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the battle's hex.</para>
+    /// <para>When to use: Set it when a <see cref="PlacementInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell Hex { get; init; }
+
+    /// <summary>The battle's id.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the battle's id.</para>
+    /// <para>When to use: Set it when a <see cref="PlacementInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required BattleId Id { get; init; }
+
+    /// <summary>The ground the units are placed on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the ground the units are placed on.</para>
+    /// <para>When to use: Set it when a <see cref="PlacementInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlacementGround Ground { get; init; }
+
+    /// <summary>The parties.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the parties.</para>
+    /// <para>When to use: Set it when a <see cref="PlacementInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required BattleParties Parties { get; init; }
+
+    /// <summary>The battle area.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the battle area.</para>
+    /// <para>When to use: Set it when a <see cref="PlacementInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required BattleArea Area { get; init; }
+}
 
 /// <summary>A parent unit with the cells it may be placed on.</summary>
 /// <remarks>

@@ -227,6 +227,6 @@ public static class MarchBeatSearch
     private static MarchPlan PlanOf(MarchBeatRoute route, double budget)
     {
         int firstStop = route.BeatByIndex.LastIndexOf(1);
-        return new MarchPlan(true, route.ArrivalBeat == 1, ((route.ArrivalBeat - 1) * budget) + route.ArrivalSpent, route.Path, route.Path[firstStop], route.ArrivalBeat == 1, null, true);
+        return new MarchPlan { Reachable = true, ReachableThisTurn = route.ArrivalBeat == 1, TotalCost = ((route.ArrivalBeat - 1) * budget) + route.ArrivalSpent, Path = route.Path, StopCell = route.Path[firstStop], ConsumedFullPath = route.ArrivalBeat == 1, Failure = null, UsesTerrainBonus = true };
     }
 }

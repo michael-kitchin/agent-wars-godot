@@ -15,14 +15,71 @@ namespace AgentWars.Core.Battles.Movement;
 /// <para>Expected outcome: A value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="From">The cell the march starts in.</param>
-/// <param name="To">The goal.</param>
-/// <param name="MoveType">The type the unit marches as.</param>
-/// <param name="Budget">The movement points of the beat.</param>
-/// <param name="Set">The cells the mover may march over.</param>
-/// <param name="Weather">The weather that applies to the mover.</param>
-/// <param name="Bonus">The terrain bonus category of the mover, or null.</param>
-public sealed record MarchQuery(HexCell From, HexCell To, UnitType MoveType, double Budget, MarchSet Set, MarchWeather Weather, TacticalMovementCategory? Bonus);
+public sealed record MarchQuery
+{
+    /// <summary>The cell the march starts in.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the cell the march starts in.</para>
+    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell From { get; init; }
+
+    /// <summary>The goal.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the goal.</para>
+    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell To { get; init; }
+
+    /// <summary>The type the unit marches as.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the type the unit marches as.</para>
+    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required UnitType MoveType { get; init; }
+
+    /// <summary>The movement points of the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the movement points of the beat.</para>
+    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double Budget { get; init; }
+
+    /// <summary>The cells the mover may march over.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the cells the mover may march over.</para>
+    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MarchSet Set { get; init; }
+
+    /// <summary>The weather that applies to the mover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the weather that applies to the mover.</para>
+    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MarchWeather Weather { get; init; }
+
+    /// <summary>The terrain bonus category of the mover, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the terrain bonus category of the mover, or null.</para>
+    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required TacticalMovementCategory? Bonus { get; init; }
+}
 
 /// <summary>A memory of the last march plans of one battle.</summary>
 /// <remarks>

@@ -172,7 +172,7 @@ public sealed class BattleMatchPromptTests
         ToolFlags flags = ToolGroups.FlagsFor(ExportedPromptFacts.ListedTools(expectedSystem));
         int messages = step.Json.GetProperty("prompt").GetArrayLength();
         ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
-        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), !expectedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), messages == 2, ExportedPromptFacts.ListedTools(expectedSystem).Length > 0, Messages: true);
+        var settings = new ConsultSettings { EnabledGroups = groups, UsePrecomputation = step.Json.GetProperty("usePrecomputation").GetBoolean(), StructuredOutputs = !expectedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = messages == 2, ToolCalling = ExportedPromptFacts.ListedTools(expectedSystem).Length > 0, Messages = true };
         var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
         ConsultMessages got = ConsultPrompt.Build(workspace, settings);
         List<string> mine = [got.System, .. got.Users];
@@ -225,7 +225,7 @@ public sealed class BattleMatchPromptTests
         string wantedSystem = ExportedBattleMatch.Text(recorded[0][1]);
         ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
         bool tools = !step.Json.TryGetProperty("parameters", out JsonElement parameters) || parameters.ValueKind != JsonValueKind.Array || parameters.EnumerateArray().Any(item => item.GetString() == "tools");
-        var settings = new ConsultSettings(groups, false, !wantedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), recorded.GetArrayLength() == 2, tools, true, new BattleConsultInput([.. ExportedBattleBriefingTests.NotesOf(step, seatName, battle, state, names)]));
+        var settings = new ConsultSettings { EnabledGroups = groups, UsePrecomputation = false, StructuredOutputs = !wantedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = recorded.GetArrayLength() == 2, ToolCalling = tools, Messages = true, Battle = new BattleConsultInput([.. ExportedBattleBriefingTests.NotesOf(step, seatName, battle, state, names)]) };
         ConsultMessages mine = BattleConsultPrompt.Build(workspace, settings);
         string label = $"{name} {seatName} beat {battle.Beat}";
         List<string> found = [];

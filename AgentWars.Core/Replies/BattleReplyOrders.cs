@@ -532,8 +532,16 @@ internal static class BattleReplyOrders
         /// <param name="reasons">Every reason a part of the reply was left out.</param>
         /// <param name="stored">The subscriptions the reply stored.</param>
         public ReplyOutcome Outcome(List<string> reasons, int stored) =>
-            new(OrderSet.Empty, _reply.Strategy, _reply.Propaganda, [.. reasons], [.. _held], [], [], stored)
+            new()
             {
+                Orders = OrderSet.Empty,
+                Strategy = _reply.Strategy,
+                Propaganda = _reply.Propaganda,
+                DropReasons = [.. reasons],
+                HeldReasons = [.. _held],
+                ConvertedToMarch = [],
+                AttackPicks = [],
+                StoredSubscriptions = stored,
                 BattleOrders = new BeatOrders([.. _validMoves], [.. _validRanged], [.. _validStrikes], [.. _validDrops], [.. _validFerries], [.. _validEmbarks], _reply.ExitBattle && !BattleExitRule.MustStay(_view.Context.State, _view.Battle, _view.Own)),
             };
 
