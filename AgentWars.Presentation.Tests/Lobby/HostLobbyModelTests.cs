@@ -15,7 +15,7 @@ namespace AgentWars.Presentation.Tests.Lobby;
 public sealed class HostLobbyModelTests
 {
     /// <summary>The options the tests start from.</summary>
-    private static LobbySettingsInput Settings { get; } = new(3, PlayerDrops.AskHost, PauseOnDisconnect.AnyMatch, KnockedOutSee.OwnView, 50, HumanBattles.Every);
+    private static LobbySettingsInput Settings { get; } = new() { TurnTimerMinutes = 3, PlayerDrops = PlayerDrops.AskHost, PauseOnDisconnect = PauseOnDisconnect.AnyMatch, KnockedOutSee = KnockedOutSee.OwnView, HumanBeatLimit = 50, Battles = HumanBattles.Every };
 
     /// <summary>Builds the four seats of the mockup: the host, Corsair, Halyard who has not picked a home, and an AI.</summary>
     /// <remarks>
@@ -26,12 +26,12 @@ public sealed class HostLobbyModelTests
     /// </remarks>
     private static ImmutableArray<LobbySeatInput> Seats(bool openSeat = false, LobbyPresenceInput corsairPresence = LobbyPresenceInput.Connected) =>
     [
-        new(1, LobbySeatKindInput.Human, "Michael", LobbyPresenceInput.Connected, "na", string.Empty, null, false, false, false),
+        new() { Number = 1, Kind = LobbySeatKindInput.Human, PlayerName = "Michael", Presence = LobbyPresenceInput.Connected, HomeId = "na", CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
         openSeat
-            ? new(2, LobbySeatKindInput.Human, null, LobbyPresenceInput.Open, null, string.Empty, null, false, false, false)
-            : new(2, LobbySeatKindInput.Human, "Corsair", corsairPresence, "sa", string.Empty, null, false, false, false),
-        new(3, LobbySeatKindInput.Human, "Halyard", LobbyPresenceInput.Connected, null, string.Empty, null, false, false, false),
-        new(4, LobbySeatKindInput.Ai, null, LobbyPresenceInput.Open, "ea", "E. Asia", "google/gemini", false, false, false),
+            ? new() { Number = 2, Kind = LobbySeatKindInput.Human, PlayerName = null, Presence = LobbyPresenceInput.Open, HomeId = null, CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false }
+            : new() { Number = 2, Kind = LobbySeatKindInput.Human, PlayerName = "Corsair", Presence = corsairPresence, HomeId = "sa", CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
+        new() { Number = 3, Kind = LobbySeatKindInput.Human, PlayerName = "Halyard", Presence = LobbyPresenceInput.Connected, HomeId = null, CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
+        new() { Number = 4, Kind = LobbySeatKindInput.Ai, PlayerName = null, Presence = LobbyPresenceInput.Open, HomeId = "ea", CommanderName = "E. Asia", Model = "google/gemini", NameFixed = false, HomeFixed = false, KnockedOut = false },
     ];
 
     /// <summary>Builds a lobby for one role.</summary>
@@ -42,7 +42,7 @@ public sealed class HostLobbyModelTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static LobbyInput Lobby(bool youHost, bool youControl, int? yourSeat, bool dedicated = false) =>
-        new("Global", Seats(), Settings, true, [], true, false, youControl, youHost, dedicated, false, yourSeat, new Dictionary<string, string> { ["na"] = "N. America", ["sa"] = "S. America", ["ea"] = "Eastern Asia" }, []);
+        new() { MapName = "Global", Seats = Seats(), Settings = Settings, HostOpen = true, Waits = [], CanStart = true, StartNeedsConfirmation = false, YouControl = youControl, YouHost = youHost, Dedicated = dedicated, Loaded = false, YourSeat = yourSeat, HomeNames = new Dictionary<string, string> { ["na"] = "N. America", ["sa"] = "S. America", ["ea"] = "Eastern Asia" }, Chat = [] };
 
     /// <summary>The host player may change everything except its own seat's kind.</summary>
     /// <remarks>
@@ -225,7 +225,7 @@ public sealed class HostLobbyModelTests
         Assert.Equal("On", view.Options.Single(row => row.Key == "RevealDirect").Value);
         Assert.Equal("Off", view.Options.Single(row => row.Key == "KnockedOutMessage").Value);
         Assert.All(view.Options, row => Assert.False(row.Editable));
-        HostLobbyView ai = HostLobbyModel.Of(Lobby(youHost: false, youControl: false, yourSeat: 3) with { Seats = [new(1, LobbySeatKindInput.Ai, null, LobbyPresenceInput.Open, null, "Ada", null, false, false, false)] });
+        HostLobbyView ai = HostLobbyModel.Of(Lobby(youHost: false, youControl: false, yourSeat: 3) with { Seats = [new() { Number = 1, Kind = LobbySeatKindInput.Ai, PlayerName = null, Presence = LobbyPresenceInput.Open, HomeId = null, CommanderName = "Ada", Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false }] });
         Assert.Equal("Assigned at the start", ai.Rows[0].Home);
     }
 

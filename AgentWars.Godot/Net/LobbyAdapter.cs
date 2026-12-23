@@ -37,22 +37,24 @@ internal static class LobbyAdapter
         }
 
         LobbySettings set = state.Settings;
-        return new LobbyInput(
-            map?.DisplayName ?? state.MapId,
-            [.. state.Seats.Select(Seat)],
-            new LobbySettingsInput(set.TurnTimerMinutes, set.PlayerDrops, set.PauseOnDisconnect, set.KnockedOutSee, set.HumanBeatLimit, set.Battles, set.KnockedOutMayMessage, set.RevealDirectMessages, LobbySetupMap.ToOptions(set.Setup)),
-            state.HostOpen,
-            [.. state.StartWaits.Select(wait => new LobbyWaitInput(WaitOf(wait.Code), wait.Seat, wait.Name))],
-            state.CanStart,
-            state.StartNeedsConfirmation,
-            state.YouControl,
-            state.YouHost,
-            state.Dedicated,
-            state.Loaded,
-            state.YourSeat,
-            names,
-            [.. chat.Select(line => new LobbyChatLineInput(line.From, line.Text))],
-            map?.MaxSides ?? 0);
+        return new LobbyInput
+        {
+            MapName = map?.DisplayName ?? state.MapId,
+            Seats = [.. state.Seats.Select(Seat)],
+            Settings = new LobbySettingsInput { TurnTimerMinutes = set.TurnTimerMinutes, PlayerDrops = set.PlayerDrops, PauseOnDisconnect = set.PauseOnDisconnect, KnockedOutSee = set.KnockedOutSee, HumanBeatLimit = set.HumanBeatLimit, Battles = set.Battles, KnockedOutMayMessage = set.KnockedOutMayMessage, RevealDirectMessages = set.RevealDirectMessages, Setup = LobbySetupMap.ToOptions(set.Setup) },
+            HostOpen = state.HostOpen,
+            Waits = [.. state.StartWaits.Select(wait => new LobbyWaitInput(WaitOf(wait.Code), wait.Seat, wait.Name))],
+            CanStart = state.CanStart,
+            StartNeedsConfirmation = state.StartNeedsConfirmation,
+            YouControl = state.YouControl,
+            YouHost = state.YouHost,
+            Dedicated = state.Dedicated,
+            Loaded = state.Loaded,
+            YourSeat = state.YourSeat,
+            HomeNames = names,
+            Chat = [.. chat.Select(line => new LobbyChatLineInput(line.From, line.Text))],
+            MaxSides = map?.MaxSides ?? 0,
+        };
     }
 
     /// <summary>Copies the recent games of this computer.</summary>
@@ -77,28 +79,30 @@ internal static class LobbyAdapter
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The host's seat.</param>
-    private static LobbySeatInput Seat(LobbySeat seat) => new(
-        seat.Number,
-        seat.Kind switch
+    private static LobbySeatInput Seat(LobbySeat seat) => new()
+    {
+        Number = seat.Number,
+        Kind = seat.Kind switch
         {
             LobbySeatKind.Ai => LobbySeatKindInput.Ai,
             LobbySeatKind.Closed => LobbySeatKindInput.Closed,
             _ => LobbySeatKindInput.Human,
         },
-        seat.PlayerName,
-        seat.Presence switch
+        PlayerName = seat.PlayerName,
+        Presence = seat.Presence switch
         {
             PlayerPresence.Away => LobbyPresenceInput.Away,
             PlayerPresence.Open => LobbyPresenceInput.Open,
             _ => LobbyPresenceInput.Connected,
         },
-        seat.HomeId,
-        seat.CommanderName,
-        seat.Model,
-        seat.NameFixed,
-        seat.HomeFixed,
-        seat.KnockedOut,
-        seat.PlayedBy);
+        HomeId = seat.HomeId,
+        CommanderName = seat.CommanderName,
+        Model = seat.Model,
+        NameFixed = seat.NameFixed,
+        HomeFixed = seat.HomeFixed,
+        KnockedOut = seat.KnockedOut,
+        PlayedBy = seat.PlayedBy,
+    };
 
     /// <summary>Names the waiting reason that a code stands for.</summary>
     /// <remarks>

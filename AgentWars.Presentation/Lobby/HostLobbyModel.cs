@@ -52,35 +52,39 @@ public static class HostLobbyModel
         bool hostEdits = input.YouHost && !input.Dedicated;
         ImmutableArray<string> waits = LobbyWaiting.Describe(input.Waits, input.Dedicated);
         bool startEnabled = input.YouControl && input.CanStart;
-        LobbyRoleControls controls = new(
-            CanChangeMap: hostEdits && !input.Loaded,
-            CanChangeOptions: hostEdits && !input.Loaded,
-            CanEditSeats: hostEdits,
-            CanOpenDoor: hostEdits,
-            CanLoad: hostEdits && !input.Loaded,
-            CanStart: input.YouControl,
-            CanChat: true,
-            CanLeave: true);
-        return new HostLobbyView(
-            Title,
-            input.Dedicated ? "Dedicated host" : input.YouHost ? "You are hosting" : "Joined",
-            SeatsHeader(input, hostEdits),
-            LobbySeatRows.Of(input),
-            Options(input, controls.CanChangeOptions),
-            controls.CanChangeOptions ? HumanOptionTexts.DefaultsNote : null,
-            input.Seats.Any(seat => seat.Kind == LobbySeatKindInput.Ai) ? AiNote : null,
-            waits,
-            Footer(input, waits),
-            StartLabel,
-            startEnabled,
-            startEnabled && input.StartNeedsConfirmation ? LobbyWaiting.ConfirmQuestion(input.Waits, input.Loaded) : null,
-            StatusLine(input),
-            Hint,
-            [.. input.Chat.TakeLast(MaxChatLines)],
-            controls,
-            AddSeatOf(input, hostEdits),
-            HostLobbySetup.Forces(input.Settings.Setup),
-            HostLobbySetup.Game(input.Settings.Setup));
+        LobbyRoleControls controls = new LobbyRoleControls
+        {
+            CanChangeMap = hostEdits && !input.Loaded,
+            CanChangeOptions = hostEdits && !input.Loaded,
+            CanEditSeats = hostEdits,
+            CanOpenDoor = hostEdits,
+            CanLoad = hostEdits && !input.Loaded,
+            CanStart = input.YouControl,
+            CanChat = true,
+            CanLeave = true,
+        };
+        return new HostLobbyView
+        {
+            Title = Title,
+            Role = input.Dedicated ? "Dedicated host" : input.YouHost ? "You are hosting" : "Joined",
+            SeatsHeader = SeatsHeader(input, hostEdits),
+            Rows = LobbySeatRows.Of(input),
+            Options = Options(input, controls.CanChangeOptions),
+            DefaultsNote = controls.CanChangeOptions ? HumanOptionTexts.DefaultsNote : null,
+            AiNote = input.Seats.Any(seat => seat.Kind == LobbySeatKindInput.Ai) ? AiNote : null,
+            WaitSentences = waits,
+            Footer = Footer(input, waits),
+            StartLabel = StartLabel,
+            StartEnabled = startEnabled,
+            StartQuestion = startEnabled && input.StartNeedsConfirmation ? LobbyWaiting.ConfirmQuestion(input.Waits, input.Loaded) : null,
+            StatusLine = StatusLine(input),
+            Hint = Hint,
+            Chat = [.. input.Chat.TakeLast(MaxChatLines)],
+            Controls = controls,
+            AddSeat = AddSeatOf(input, hostEdits),
+            ForcesRows = HostLobbySetup.Forces(input.Settings.Setup),
+            GameRows = HostLobbySetup.Game(input.Settings.Setup),
+        };
     }
 
     private static string SeatsHeader(LobbyInput input, bool hostEdits)

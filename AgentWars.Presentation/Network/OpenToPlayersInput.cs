@@ -7,11 +7,68 @@ namespace AgentWars.Presentation.Network;
 /// <para>Expected outcome: An immutable record.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Port">The port, as typed.</param>
-/// <param name="Password">The password, as typed. It is only measured here.</param>
-/// <param name="Phase">The state of the door.</param>
-/// <param name="Addresses">The computer's own addresses, as <c>OwnAddresses</c> gives them, with no lookup of a public one.</param>
-/// <param name="ThisComputerOnly">Whether the launch option limits the door to this computer, so that no other address can reach it.</param>
-/// <param name="Warning">The connection warning, passed in as a string.</param>
-/// <param name="FailureText">The sentence of a failure that is not a busy port, or null.</param>
-public sealed record OpenToPlayersInput(string Port, string Password, OpenToPlayersPhase Phase, IReadOnlyList<string> Addresses, bool ThisComputerOnly, string Warning, string? FailureText);
+public sealed record OpenToPlayersInput
+{
+    /// <summary>The port, as typed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the port, as typed.</para>
+    /// <para>When to use: Set it when a <see cref="OpenToPlayersInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Port { get; init; }
+
+    /// <summary>The password, as typed. It is only measured here.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the password, as typed. It is only measured here.</para>
+    /// <para>When to use: Set it when a <see cref="OpenToPlayersInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Password { get; init; }
+
+    /// <summary>The state of the door.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the state of the door.</para>
+    /// <para>When to use: Set it when a <see cref="OpenToPlayersInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required OpenToPlayersPhase Phase { get; init; }
+
+    /// <summary>The computer's own addresses, as <c>OwnAddresses</c> gives them, with no lookup of a public one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the computer's own addresses, as <c>OwnAddresses</c> gives them, with no lookup of a public one.</para>
+    /// <para>When to use: Set it when a <see cref="OpenToPlayersInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyList<string> Addresses { get; init; }
+
+    /// <summary>Whether the launch option limits the door to this computer, so that no other address can reach it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the launch option limits the door to this computer, so that no other address can reach it.</para>
+    /// <para>When to use: Set it when a <see cref="OpenToPlayersInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool ThisComputerOnly { get; init; }
+
+    /// <summary>The connection warning, passed in as a string.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the connection warning, passed in as a string.</para>
+    /// <para>When to use: Set it when a <see cref="OpenToPlayersInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Warning { get; init; }
+
+    /// <summary>The sentence of a failure that is not a busy port, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the sentence of a failure that is not a busy port, or null.</para>
+    /// <para>When to use: Set it when a <see cref="OpenToPlayersInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? FailureText { get; init; }
+}

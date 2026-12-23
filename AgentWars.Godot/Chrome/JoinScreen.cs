@@ -375,7 +375,7 @@ internal sealed partial class JoinScreen : Control
     /// </remarks>
     private void Refresh()
     {
-        JoinView view = JoinModel.Of(new JoinInput(_name.Text, _address.Text, _password.Text, _phase, _refusal, _attempt, Warning));
+        JoinView view = JoinModel.Of(new JoinInput { Name = _name.Text, Address = _address.Text, Password = _password.Text, Phase = _phase, Refusal = _refusal, Attempt = _attempt, Warning = Warning });
         _nameHint.Text = view.NameHint;
         Put(_addressProblem, view.AddressProblem);
         Put(_passwordProblem, view.PasswordProblem);

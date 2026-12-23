@@ -16,11 +16,11 @@ namespace AgentWars.Presentation.Tests.Lobby;
 /// </remarks>
 public sealed class HostLobbyColumnsTests
 {
-    private static readonly LobbySettingsInput Settings = new(null, PlayerDrops.StandingOrders, PauseOnDisconnect.AnyMatch, KnockedOutSee.OwnView, 50, HumanBattles.Every);
+    private static readonly LobbySettingsInput Settings = new() { TurnTimerMinutes = null, PlayerDrops = PlayerDrops.StandingOrders, PauseOnDisconnect = PauseOnDisconnect.AnyMatch, KnockedOutSee = KnockedOutSee.OwnView, HumanBeatLimit = 50, Battles = HumanBattles.Every };
 
     /// <summary>Makes a lobby of the given seat kinds, held by the host player at seat 1.</summary>
     private static LobbyInput Lobby(int max, bool loaded, params LobbySeatKindInput[] kinds) =>
-        new("Global", [.. kinds.Select((kind, index) => new LobbySeatInput(index + 1, kind, kind == LobbySeatKindInput.Human ? "Host" : null, kind == LobbySeatKindInput.Human ? LobbyPresenceInput.Connected : LobbyPresenceInput.Open, null, string.Empty, null, false, false, false))], Settings, true, [], false, false, true, true, false, loaded, 1, new Dictionary<string, string>(), [], max);
+        new() { MapName = "Global", Seats = [.. kinds.Select((kind, index) => new LobbySeatInput { Number = index + 1, Kind = kind, PlayerName = kind == LobbySeatKindInput.Human ? "Host" : null, Presence = kind == LobbySeatKindInput.Human ? LobbyPresenceInput.Connected : LobbyPresenceInput.Open, HomeId = null, CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false })], Settings = Settings, HostOpen = true, Waits = [], CanStart = false, StartNeedsConfirmation = false, YouControl = true, YouHost = true, Dedicated = false, Loaded = loaded, YourSeat = 1, HomeNames = new Dictionary<string, string>(), Chat = [], MaxSides = max };
 
     /// <summary>The folded seat rows with their buttons fit the middle column of a 1,280 wide window.</summary>
     [Fact]

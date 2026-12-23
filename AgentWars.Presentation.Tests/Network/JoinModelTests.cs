@@ -19,7 +19,7 @@ public sealed class JoinModelTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static JoinInput Input(string address, string password = "", JoinPhase phase = JoinPhase.Editing, string? refusal = null, int attempt = 0) =>
-        new("Halyard", address, password, phase, refusal, attempt, "W");
+        new() { Name = "Halyard", Address = address, Password = password, Phase = phase, Refusal = refusal, Attempt = attempt, Warning = "W" };
 
     /// <summary>A good address enables Join, and an empty password is fine.</summary>
     /// <remarks>

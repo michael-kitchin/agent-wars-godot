@@ -39,18 +39,20 @@ internal static class LobbySeatRows
         bool human = seat.Kind == LobbySeatKindInput.Human;
         bool held = human && seat.Presence != LobbyPresenceInput.Open && seat.PlayerName is not null;
         bool ownerCanEdit = isYou && held;
-        var controls = new LobbySeatControls(
-            CanTake: human && !held && !hasSeat,
-            CanLeave: ownerCanEdit && !input.YouHost,
-            CanPickHome: ownerCanEdit && !seat.HomeFixed && !input.Loaded,
-            CanRename: ownerCanEdit && !seat.NameFixed,
-            CanChangeKind: hostEdits && !input.Loaded && !isYou,
-            CanHandToAi: hostEdits && input.Loaded && human && !isYou,
-            CanSetCommander: hostEdits && seat.Kind == LobbySeatKindInput.Ai,
-            CanRelease: input.YouControl && held && seat.Presence == LobbyPresenceInput.Away && !isYou,
-            CanRemove: input.YouControl && held && !isYou);
+        var controls = new LobbySeatControls
+        {
+            CanTake = human && !held && !hasSeat,
+            CanLeave = ownerCanEdit && !input.YouHost,
+            CanPickHome = ownerCanEdit && !seat.HomeFixed && !input.Loaded,
+            CanRename = ownerCanEdit && !seat.NameFixed,
+            CanChangeKind = hostEdits && !input.Loaded && !isYou,
+            CanHandToAi = hostEdits && input.Loaded && human && !isYou,
+            CanSetCommander = hostEdits && seat.Kind == LobbySeatKindInput.Ai,
+            CanRelease = input.YouControl && held && seat.Presence == LobbyPresenceInput.Away && !isYou,
+            CanRemove = input.YouControl && held && !isYou,
+        };
         (string status, SeatTone tone) = Status(seat, held);
-        return new LobbySeatRow(seat.Number, PlayerCell(seat, isYou, held), isYou, KindCell(seat, isYou && input.YouHost), HomeCell(input, seat, held), CommanderCell(seat, isYou), status, tone, controls, seat.Kind == LobbySeatKindInput.Closed);
+        return new LobbySeatRow { Number = seat.Number, Player = PlayerCell(seat, isYou, held), IsYou = isYou, Seat = KindCell(seat, isYou && input.YouHost), Home = HomeCell(input, seat, held), Commander = CommanderCell(seat, isYou), Status = status, Tone = tone, Controls = controls, Closed = seat.Kind == LobbySeatKindInput.Closed };
     }
 
     private static string PlayerCell(LobbySeatInput seat, bool isYou, bool held) => seat.Kind switch

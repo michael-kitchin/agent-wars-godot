@@ -7,11 +7,68 @@ namespace AgentWars.Presentation.Network;
 /// <para>Expected outcome: An immutable record.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Name">The player's name, as typed.</param>
-/// <param name="Address">The host's address, as typed.</param>
-/// <param name="Password">The password, as typed. It is only measured here, and never copied into a text.</param>
-/// <param name="Phase">The stage of the connection.</param>
-/// <param name="Refusal">The sentence of the last refusal or failure, or null. The connection's own sentences are passed in as they are.</param>
-/// <param name="Attempt">The attempt number while <see cref="JoinPhase.Reconnecting"/>.</param>
-/// <param name="Warning">The connection warning, passed in as a string because this project cannot see the host's.</param>
-public sealed record JoinInput(string Name, string Address, string Password, JoinPhase Phase, string? Refusal, int Attempt, string Warning);
+public sealed record JoinInput
+{
+    /// <summary>The player's name, as typed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the player's name, as typed.</para>
+    /// <para>When to use: Set it when a <see cref="JoinInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Name { get; init; }
+
+    /// <summary>The host's address, as typed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the host's address, as typed.</para>
+    /// <para>When to use: Set it when a <see cref="JoinInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Address { get; init; }
+
+    /// <summary>The password, as typed. It is only measured here, and never copied into a text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the password, as typed. It is only measured here, and never copied into a text.</para>
+    /// <para>When to use: Set it when a <see cref="JoinInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Password { get; init; }
+
+    /// <summary>The stage of the connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the stage of the connection.</para>
+    /// <para>When to use: Set it when a <see cref="JoinInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required JoinPhase Phase { get; init; }
+
+    /// <summary>The sentence of the last refusal or failure, or null. The connection's own sentences are passed in as they are.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the sentence of the last refusal or failure, or null. The connection's own sentences are passed in as they are.</para>
+    /// <para>When to use: Set it when a <see cref="JoinInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? Refusal { get; init; }
+
+    /// <summary>The attempt number while <see cref="JoinPhase.Reconnecting"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the attempt number while <see cref="JoinPhase.Reconnecting"/>.</para>
+    /// <para>When to use: Set it when a <see cref="JoinInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Attempt { get; init; }
+
+    /// <summary>The connection warning, passed in as a string because this project cannot see the host's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the connection warning, passed in as a string because this project cannot see the host's.</para>
+    /// <para>When to use: Set it when a <see cref="JoinInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Warning { get; init; }
+}

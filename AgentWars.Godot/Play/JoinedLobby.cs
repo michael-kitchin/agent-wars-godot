@@ -142,7 +142,7 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
         }
         else if (session.Link is { Stage: RemoteStage.Reconnecting } link)
         {
-            screen.ShowNotice(JoinModel.Of(new JoinInput(playerName, string.Empty, string.Empty, JoinPhase.Reconnecting, null, link.Attempt, string.Empty)).Status);
+            screen.ShowNotice(JoinModel.Of(new JoinInput { Name = playerName, Address = string.Empty, Password = string.Empty, Phase = JoinPhase.Reconnecting, Refusal = null, Attempt = link.Attempt, Warning = string.Empty }).Status);
         }
 
         return LobbyReading.Waiting;
