@@ -111,4 +111,24 @@ public sealed class MapPaletteChoiceTests
     /// </remarks>
     [Fact]
     public void NoPaletteIsRefused() => Assert.Throws<ArgumentNullException>(() => new MapPaletteChoice().Request(null!));
+
+    /// <summary>A pick while a load on another thread holds waits for the load, whichever thread asks first.</summary>
+    /// <remarks>
+    /// <para>Purpose: The check and the change share one lock, so no pick can land between a hold and the load that reads the palette.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: While the hold lives, the palette in force never changes. The last pick takes force when it ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task APickNeverLandsInsideAHeldLoad()
+    {
+        var choice = new MapPaletteChoice();
+        MapPalette other = MapPalettes.All.First(palette => !ReferenceEquals(palette, MapPalettes.Default));
+        IDisposable hold = await Task.Run(choice.HoldForLoad);
+        MapPalette during = choice.Palette;
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => choice.Request(other))));
+        Assert.Same(during, choice.Palette);
+        hold.Dispose();
+        Assert.Same(other, choice.Palette);
+    }
 }

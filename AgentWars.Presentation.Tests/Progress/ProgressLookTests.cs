@@ -59,4 +59,9 @@ public sealed class ProgressLookTests
         Assert.Equal(ProgressKind.Indeterminate, At(new WorkProgress(WorkLength.Lengthy, 0.3, "x", Start), 5.0).Kind);
         Assert.Equal(ProgressKind.Bar, At(new WorkProgress(WorkLength.Lengthy, 0.35, "x", Start.AddSeconds(5)), 5.5).Kind);
     }
+
+    /// <summary>A fraction that is not a number cannot be drawn, so the work flows.</summary>
+    [Fact]
+    public void ANotANumberFractionFlows() =>
+        Assert.Equal(ProgressKind.Indeterminate, At(new WorkProgress(WorkLength.Lengthy, double.NaN, "x", Start), 3).Kind);
 }

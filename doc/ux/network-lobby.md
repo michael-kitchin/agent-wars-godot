@@ -47,7 +47,7 @@ In the lobby of a saved match, a seat that a person holds reads "{side's saved n
 
 ### The Options
 
-A guest sees the options as text, so that they know the rules before taking a seat, and the tip of each row says what it does. The options for several humans are Turn timer, Battles offered, Beat limit between players, Player drops, Pause on disconnect, Knocked-out players see, Knocked-out players can message, and Reveal direct messages after the match.
+A guest sees the options as text, so that they know the rules before taking a seat, and the tip of each row says what it does. The options for several humans are Turn timer, Battles offered, Beat limit between players, Player drops, Pause on disconnect, Knocked-out players see, Knocked-out players can message, and Reveal direct messages after the match. The last two are check boxes that carry their own labels and the NEW tag, standing side by side in the form's paired columns after the drop-downs. A guest sees them disabled and not as text.
 
 Beat limit between players shows only while Battles offered is Every battle with a human, because with no battle between players there is no limit to read.
 
@@ -142,7 +142,7 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 - **A Load saved match button,** which the board does not have.
 - **What the AI seats cost shows for everyone,** and the note says so. Board 2's note says that only the host sees it.
 - **"Remove player," not "Kick,"** and no control that keeps a seat, because every dropped player's seat is kept by itself.
-- **The left column's values are left-aligned in the control column.** The mockup puts a read-only value at the right edge of its row. Here values and controls start at one x, so that consecutive rows line up (the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md)).
+- **The left column's values are left-aligned in the control column.** The mockup puts a read-only value at the right edge of its row. Here values and controls start at one x, so that consecutive rows line up (the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md)). The column scrolls when it is taller than the window, and its form gives up the scroll bar's width and a gap so that the bar never covers a control.
 
 ### Missing or Different
 

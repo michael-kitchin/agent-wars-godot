@@ -126,11 +126,9 @@ internal sealed class BuildHost
     /// </remarks>
     /// <param name="screenOf">Where a hex is on the screen.</param>
     /// <param name="camera">The camera's distance and the opening distance.</param>
-    /// <param name="reserve">Takes the markers' screen boxes, which place names keep clear of, or null.</param>
-    public void Attach(Func<HexCell, Vector2?> screenOf, Func<(double Distance, double Opening)> camera, Action<IReadOnlyList<AgentWars.Presentation.Names.PlaceNameBox>>? reserve = null)
+    public void Attach(Func<HexCell, Vector2?> screenOf, Func<(double Distance, double Opening)> camera)
     {
         _markers.ScreenOf = screenOf;
-        _markers.BoxesChanged += reserve;
         _camera = camera;
     }
 

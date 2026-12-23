@@ -143,7 +143,8 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
                 : notice;
             // A viewer that sees the hex is told of every unit, which includes any party. Another viewer is told only of its own.
             sent = sent with { Destroyed = [.. destroyed.Where(unit => sees || (viewer is { } seat && unit.Owner == Owner.Of(seat))).Select(unit => new DestroyedBattleUnit(unit.Id, unit.Owner, unit.Unit.Type, unit.DisplayName))] };
-            client.Send(new BattleUpdate(null, sent, BattleViews.PlaybackFor(match.Map, match.State, passed, viewer, last?.Playback)) { Final = last is null ? null : BattleViews.Final(match.Map, match.State, passed, viewer) is { } final ? final with { EndReason = last.EndReason } : null });
+            BattleView? final = last is null ? null : BattleViews.Final(match.Map, match.State, passed, viewer);
+            client.Send(new BattleUpdate(null, sent, BattleViews.PlaybackFor(match.Map, match.State, passed, viewer, last?.Playback)) { Final = final is null ? null : final with { EndReason = last!.EndReason } });
         }
     }
 

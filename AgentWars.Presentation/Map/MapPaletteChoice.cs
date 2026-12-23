@@ -71,15 +71,22 @@ public sealed class MapPaletteChoice
     public void Request(MapPalette palette)
     {
         ArgumentNullException.ThrowIfNull(palette);
+        MapPalette next;
+        bool changed;
         lock (_gate)
         {
             _requested = palette;
+
+            // The check and the change share the lock, so a load that takes its hold on another thread never sees the palette change under it.
+            if (_loads > 0)
+            {
+                return;
+            }
+
+            changed = SwapLocked(out next);
         }
 
-        if (!IsHolding)
-        {
-            Apply();
-        }
+        Raise(changed, next);
     }
 
     /// <summary>Puts the requested palette in force.</summary>
@@ -95,18 +102,33 @@ public sealed class MapPaletteChoice
         bool changed;
         lock (_gate)
         {
-            next = _requested ?? MapPalettes.Default;
-            MapPalette? before = _active;
-            _active = next;
-            changed = !ReferenceEquals(before ?? MapPalettes.Default, next);
+            changed = SwapLocked(out next);
         }
 
+        Raise(changed, next);
+        return changed;
+    }
+
+    /// <summary>Puts the requested palette in force, inside the lock.</summary>
+    /// <param name="next">The palette now in force.</param>
+    /// <returns>Whether that changed the palette in force.</returns>
+    private bool SwapLocked(out MapPalette next)
+    {
+        next = _requested ?? MapPalettes.Default;
+        MapPalette? before = _active;
+        _active = next;
+        return !ReferenceEquals(before ?? MapPalettes.Default, next);
+    }
+
+    /// <summary>Raises <see cref="Changed"/> outside the lock, when the palette changed.</summary>
+    /// <param name="changed">Whether the palette in force changed.</param>
+    /// <param name="next">The palette now in force.</param>
+    private void Raise(bool changed, MapPalette next)
+    {
         if (changed)
         {
             Changed?.Invoke(next);
         }
-
-        return changed;
     }
 
     /// <summary>Marks the start of a load that reads the palette on a worker.</summary>
@@ -129,17 +151,20 @@ public sealed class MapPaletteChoice
     /// <summary>Ends one load's hold, and applies the held pick when it was the last.</summary>
     private void Release()
     {
-        bool last;
+        MapPalette next;
+        bool changed;
         lock (_gate)
         {
             _loads--;
-            last = _loads == 0;
+            if (_loads > 0)
+            {
+                return;
+            }
+
+            changed = SwapLocked(out next);
         }
 
-        if (last)
-        {
-            Apply();
-        }
+        Raise(changed, next);
     }
 
     /// <summary>The scope of one load, which ends its hold once.</summary>

@@ -325,17 +325,15 @@ internal sealed class NetworkSetupColumn
     /// <param name="option">The row.</param>
     private void AddOption(HostLobbyOptionRow option)
     {
-        if (!option.Editable)
+        if (option.Choices.IsDefaultOrEmpty)
         {
-            AddRow(option.Label, ValueLabel(option.Value), FieldKind.Value, option.IsNew, option.Tip);
+            AddCheck(option);
             return;
         }
 
-        if (option.Choices.IsDefaultOrEmpty)
+        if (!option.Editable)
         {
-            var box = new CheckBox { Text = string.Empty, ButtonPressed = string.Equals(option.Value, "On", StringComparison.Ordinal), Name = "Toggle" + option.Key, TooltipText = option.Tip };
-            box.Toggled += _ => OptionToggled?.Invoke(option.Key);
-            AddRow(option.Label, box, FieldKind.Check, option.IsNew, option.Tip);
+            AddRow(option.Label, ValueLabel(option.Value), FieldKind.Value, option.IsNew, option.Tip);
             return;
         }
 
@@ -348,6 +346,38 @@ internal sealed class NetworkSetupColumn
         pick.Select(option.Selected);
         pick.ItemSelected += index => OptionPicked?.Invoke(option.Key, (int)index);
         AddRow(option.Label, pick, FieldKind.List, option.IsNew, option.Tip);
+    }
+
+    /// <summary>Adds an on and off option as a check box that carries its own label.</summary>
+    /// <remarks>
+    /// <para>Purpose: Check boxes stand two to a row in the form's paired columns, with no label in the label column and no On word. A guest sees the box disabled.</para>
+    /// <para>When to use: For an option row that has no choices.</para>
+    /// <para>Expected outcome: The box, followed by the NEW tag when the row has one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="option">The row.</param>
+    private void AddCheck(HostLobbyOptionRow option)
+    {
+        var box = new CheckBox
+        {
+            Text = option.Label,
+            ButtonPressed = string.Equals(option.Value, "On", StringComparison.Ordinal),
+            Disabled = !option.Editable,
+            Name = "Toggle" + option.Key,
+            TooltipText = option.Tip,
+        };
+        box.Toggled += _ => OptionToggled?.Invoke(option.Key);
+        if (!option.IsNew)
+        {
+            _form.AddSelfLabelled(box);
+            return;
+        }
+
+        var line = new HBoxContainer();
+        line.AddThemeConstantOverride("separation", 6);
+        line.AddChild(box);
+        line.AddChild(NetworkFields.NewTag());
+        _form.AddSelfLabelled(line);
     }
 
     /// <summary>Adds a label and value row.</summary>

@@ -291,6 +291,7 @@ internal sealed partial class LobbyPreview : Node3D
         string packs = Packs;
         EngineGate gate = Gate;
         _loadingId = mapId;
+        _loadingRelief = MapLoader.ParseRelief(options.Relief);
         GameLog.Info("Previewing map {0}", mapId);
         _load = Task.Run(() => MapLoader.Load(packs, options, gate, token, proof: false), token);
     }
@@ -353,7 +354,10 @@ internal sealed partial class LobbyPreview : Node3D
         _scene = new MapScene { Name = "Preview" };
         _root.AddChild(_scene);
         _scene.Build(loaded.Content);
-        _relief = MapLoader.ParseRelief(Options().Relief);
+        _relief = _loadingRelief;
+
+        // The relief may have changed in Settings while the map loaded, and the scene was built with the old one.
+        SetRelief(MapLoader.ParseRelief(Options().Relief));
         _scene.Repainted += () =>
         {
             _bands?.Repaint();
@@ -366,6 +370,26 @@ internal sealed partial class LobbyPreview : Node3D
 
     /// <summary>The relief setting that the drawn scene shows, or null before a scene exists.</summary>
     private ReliefExaggeration? _relief;
+
+    /// <summary>The relief setting that the running load builds the scene with.</summary>
+    private ReliefExaggeration _loadingRelief;
+
+    /// <summary>Follows the saved relief from now on, unless a launch option named one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A relief picked in Settings reaches the new-game preview and the title backdrop at once.</para>
+    /// <para>When to use: Once, when the client builds the preview.</para>
+    /// <para>Expected outcome: Each preference change passes its relief to <see cref="SetRelief"/>, which ignores the relief already shown. Nothing is followed when <paramref name="launchGiven"/> is true.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settings">The saved choices.</param>
+    /// <param name="launchGiven">Whether the <c>relief=</c> launch option named a relief for this run.</param>
+    public void FollowRelief(ClientSettings settings, bool launchGiven)
+    {
+        if (!launchGiven)
+        {
+            settings.Changed += preferences => SetRelief(preferences.Relief);
+        }
+    }
 
     /// <summary>Changes the relief of the drawn map, at once.</summary>
     /// <remarks>

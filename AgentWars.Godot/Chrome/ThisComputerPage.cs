@@ -93,8 +93,8 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     /// </remarks>
     public override void _EnterTree()
     {
-        GetViewport().SizeChanged += Fit;
-        Callable.From(Fit).CallDeferred();
+        GetViewport().SizeChanged += FitLater;
+        FitLater();
     }
 
     /// <summary>Stops listening to the window's size.</summary>
@@ -104,7 +104,10 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     /// <para>Expected outcome: No handler stays on the viewport.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _ExitTree() => GetViewport().SizeChanged -= Fit;
+    public override void _ExitTree() => GetViewport().SizeChanged -= FitLater;
+
+    /// <summary>Sizes the scroll area after the form has measured itself for the window's new size.</summary>
+    private void FitLater() => Callable.From(Fit).CallDeferred();
 
     /// <summary>Sizes the scroll area to its rows or to the window, whichever is smaller.</summary>
     private void Fit()

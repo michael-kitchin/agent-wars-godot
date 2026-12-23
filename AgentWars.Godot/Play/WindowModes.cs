@@ -13,26 +13,29 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal static class WindowModes
 {
+    /// <summary>The Window choice last applied or remembered, which a preference change compares with.</summary>
     private static WindowChoice? _applied;
 
-    /// <summary>Applies the saved choice at start.</summary>
+    /// <summary>Applies the saved choice at start, and follows the Window setting from then on.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the first mode, or only remembers the choice when a screenshot or measurement sets its own size.</para>
     /// <para>When to use: Once, from the client's start.</para>
-    /// <para>Expected outcome: Later preference changes compare with this choice.</para>
+    /// <para>Expected outcome: Each later preference change goes through <see cref="Follow"/>, which compares with this choice.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="window">The window.</param>
-    /// <param name="choice">The saved choice.</param>
+    /// <param name="settings">The saved choices.</param>
     /// <param name="apply">False to leave the window as it is.</param>
-    public static void Start(Window window, WindowChoice choice, bool apply)
+    public static void Start(Window window, ClientSettings settings, bool apply)
     {
+        WindowChoice choice = settings.Current.Window;
         if (apply)
         {
             Apply(window, choice);
         }
 
         _applied = choice;
+        settings.Changed += preferences => Follow(window, preferences.Window);
     }
 
     /// <summary>Applies the choice only when the Window value itself changed.</summary>

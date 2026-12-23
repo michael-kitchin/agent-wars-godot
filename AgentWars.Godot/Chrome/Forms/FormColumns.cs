@@ -80,8 +80,8 @@ internal sealed partial class FormColumns : Container
     /// <para>Expected outcome: Boxes stand two to a row in paired columns, each left-aligned in its column, with the second column at the form's own second column. An odd last box stands alone in the first column.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="check">The check box.</param>
-    public void AddSelfLabelled(BaseButton check) => AddWhole(FormRole.Check, check);
+    /// <param name="check">The check box, or a row that holds the check box and a small tag beside it.</param>
+    public void AddSelfLabelled(Control check) => AddWhole(FormRole.Check, check);
 
     /// <summary>Adds a muted wrapping line under a field.</summary>
     /// <remarks>

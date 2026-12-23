@@ -40,4 +40,9 @@ public sealed class LoadStepsTests
         Assert.Null(LoadSteps.Fraction(LoadKind.Match, "Something else"));
         Assert.Null(LoadSteps.Fraction(LoadKind.Match, "the match"));
     }
+
+    /// <summary>An amount within a step that is not a number counts as none of the step.</summary>
+    [Fact]
+    public void ANotANumberAmountCountsAsTheStepsStart() =>
+        Assert.Equal(LoadSteps.Fraction(LoadKind.Match, "Reading the map data"), LoadSteps.Fraction(LoadKind.Match, "Reading the map data", double.NaN));
 }

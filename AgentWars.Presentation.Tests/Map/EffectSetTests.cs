@@ -98,4 +98,8 @@ public sealed class EffectSetTests
         });
         Assert.All(EffectRows.All.Where(row => row.Effect is LookEffect.MarkMotion or LookEffect.RouteFlow), row => Assert.Contains("Reduce motion", row.Tip, StringComparison.Ordinal));
     }
+
+    /// <summary>Every effect fits the set's bit mask.</summary>
+    [Fact]
+    public void EveryEffectFitsTheMask() => Assert.True(Enum.GetValues<LookEffect>().Max(effect => (int)effect) < 31);
 }

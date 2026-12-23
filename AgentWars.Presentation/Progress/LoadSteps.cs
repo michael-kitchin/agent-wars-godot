@@ -84,7 +84,7 @@ public static class LoadSteps
         {
             if (string.Equals(name, step, StringComparison.Ordinal))
             {
-                return before + (weight * Math.Clamp(within, 0.0, 1.0));
+                return before + (weight * (double.IsNaN(within) ? 0.0 : Math.Clamp(within, 0.0, 1.0)));
             }
 
             before += weight;

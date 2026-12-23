@@ -863,7 +863,7 @@ People on different computers play one match. One hosts from the game, or from `
 
 G7.4 left the map's color palette as it was. Earlier changes to the palette touched only some colors, such as the darker seas. G7.1 then rebalanced it by the user's decision, with ground materials (see [ux/map-surface.md](ux/map-surface.md), Known Deviations).
 
-On December 22, 2026, after the user called the map noisy, side-by-side pictures of whole palettes were made, and the user chose Fewer, with fewer color families, as the default. The palette the map had before stays as Classic, beside Calm and Standard, in This computer's Map palette setting ([ux/settings.md](ux/settings.md)).
+On December 22, 2026, after the user called the map noisy, side-by-side pictures of whole palettes were made, and the user chose Fewer, with fewer color families, as the default. The palette the map had before stays as Classic, beside Calm and Standard, in This computer's Map palette setting ([ux/settings.md](ux/settings.md)). On December 23, 2026 the reference's Topographic, Nautical and Night themes joined them as palettes, and a pick now applies at once.
 
 The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 

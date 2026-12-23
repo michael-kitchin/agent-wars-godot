@@ -52,4 +52,23 @@ public sealed class BeatMessageDeliveryTests(MapFixture maps) : IClassFixture<Ma
         Assert.Contains(harness.Match.State.Diplomacy.Drafts, draft => draft.From == new SeatId(3));
         Assert.DoesNotContain(harness.Match.State.Diplomacy.Messages, message => message.Text == "From outside.");
     }
+
+    /// <summary>While the battle offers are open, a Ready seat that fights no battle still may not write.</summary>
+    [Fact]
+    public async Task AReadySeatOutsideAnyBattleMayNotWriteWhileOffersAreOpen()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HHH", turnLimit: 3, prepare: opening => BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.None, 20, HumanBattles.Every), 1, 2));
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+        TestClient outsider = await harness.ConnectSeatedClientAsync(3);
+        await outsider.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await first.WaitForAsync<BattleOfferUpdate>(_ => true);
+
+        await outsider.SendAsync(new StageMessageRequest(harness.Match.State.TurnNumber, new SeatId(1), "From outside."));
+
+        await outsider.WaitForAsync<RequestRejected>(rejection => rejection.Reason == RejectionReason.SeatReady);
+        Assert.DoesNotContain(harness.Match.State.Diplomacy.Drafts, draft => draft.From == new SeatId(3));
+    }
 }

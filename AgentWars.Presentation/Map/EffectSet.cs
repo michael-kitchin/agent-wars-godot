@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Globalization;
 
 namespace AgentWars.Presentation.Map;
 
@@ -75,7 +74,7 @@ public readonly record struct EffectSet(int Mask)
             }
             else
             {
-                ignored.Add(word.ToString(CultureInfo.InvariantCulture));
+                ignored.Add(word);
             }
         }
 

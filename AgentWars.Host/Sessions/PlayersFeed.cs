@@ -49,6 +49,9 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
         if (clients.Length == 0)
         {
             _sent.Clear();
+
+            // Nobody is here to be sent the rows, but a seat that went away still starts its clock, so the first player back reads the true time.
+            _ = Rows();
             return;
         }
 

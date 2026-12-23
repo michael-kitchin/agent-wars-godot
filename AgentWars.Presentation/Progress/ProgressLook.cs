@@ -63,7 +63,7 @@ public readonly record struct ProgressLook(ProgressKind Kind, double Fraction)
             return new ProgressLook(ProgressKind.Spinner, 0.0);
         }
 
-        if (progress.Fraction is { } fraction && now - progress.LastAdvance < StallAfter)
+        if (progress.Fraction is { } fraction && !double.IsNaN(fraction) && now - progress.LastAdvance < StallAfter)
         {
             return new ProgressLook(ProgressKind.Bar, Math.Clamp(fraction, 0.0, 1.0));
         }

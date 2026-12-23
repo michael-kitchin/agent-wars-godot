@@ -64,7 +64,7 @@ public enum MotionChoice
 /// <remarks>
 /// <para>Purpose: Holds the display, camera and sound settings that last between runs and never change a match.</para>
 /// <para>When to use: The client loads one at start and saves a changed copy.</para>
-/// <para>Expected outcome: Defaults are rotation on at Normal, both chimes on, volume 70, a window, and default relief.</para>
+/// <para>Expected outcome: Defaults are rotation on at Normal, both chimes on, volume 70, a window, default relief, the default palette, motion as the system asks, and every map effect on.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Relief">The height scale of the terrain.</param>
@@ -110,9 +110,9 @@ public sealed record ClientPreferences(
     /// </remarks>
     public bool OfferBattles { get; init; } = true;
 
-    /// <summary>The name of the map palette for the next match.</summary>
+    /// <summary>The name of the map palette.</summary>
     /// <remarks>
-    /// <para>Purpose: The Map palette setting of This computer, kept for the next run. It takes force when the next map loads, never while a match is on screen.</para>
+    /// <para>Purpose: The Map palette setting of This computer, kept for the next run. A change takes force at once on every map on screen, or when a running load ends.</para>
     /// <para>When to use: Read when the client starts and when the setting changes.</para>
     /// <para>Expected outcome: The default palette's name unless the player chose another. A <c>palette=</c> launch option wins for that run.</para>
     /// <para>Exceptions: None.</para>

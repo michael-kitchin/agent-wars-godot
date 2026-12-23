@@ -165,7 +165,7 @@ public static class MapPalettes
         GridOpacityUnexplored = 0.4,
     };
 
-    /// <summary>The land hues, ink and borders of the reference's Nautical theme, on a pale-blue sea.</summary>
+    /// <summary>The land hues, ink and borders of the reference's Nautical theme, on a darkened sea.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's chart look: parchment-yellow land, dark charcoal names and deep blue borders. Its default hex colors are softened toward its parchment highlight, and its very pale sea is darkened to Standard's sea because the water names and the fog of war need a dark sea. The water hex is lightened to keep land in a water hex apart from the sea. The reference's serif place names are not ported: the port ships one font.</para>
     /// <para>When to use: When the player picks Nautical in the Map palette setting, or with <c>palette=nautical</c>.</para>
@@ -175,7 +175,7 @@ public static class MapPalettes
     public static MapPalette Nautical { get; } = Classic with
     {
         Name = "nautical",
-        Purpose = "The land hues of the reference's Nautical theme (its default hex colors, warmed toward its parchment highlight), its deep blue borders and charcoal names, on a pale-blue sea. The serif names are not ported.",
+        Purpose = "The land hues of the reference's Nautical theme (its default hex colors, warmed toward its parchment highlight), its deep blue borders and charcoal names, on a sea darkened as Standard's is. The serif names are not ported.",
         Terrain = Terrains("D6E6F2", "65B0AC", "DFBA6F", "70B06A", "AA83B3", "B6C37E", "A4C4E8", "68A881"),
         MaterialStrength = Strengths(0.05, 0.08, 0.10, 0.18, 0.12, 0.11, 0.05, 0.16),
         ExploredSea = RgbColor.FromHex("3A6890"),

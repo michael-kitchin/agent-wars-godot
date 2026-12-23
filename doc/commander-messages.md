@@ -72,7 +72,7 @@ Both prompts show the commander's own lines with each side it may exchange messa
 
 ## Delivery
 
-A human's draft is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it. While the sender is Ready the host refuses both, so the sender takes Ready back first, as for an order.
+A human's draft is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it. While the sender is Ready the host refuses both, so the sender takes Ready back first, as for an order. The one exception is a party of an open battle, whose drafts go out with the next beat ([ux/chat-panel.md](ux/chat-panel.md)).
 
 `HostedMatch` sends the drafts of every seat that committed its orders at the very start of the resolution, in seat order and then in the order of writing:
 

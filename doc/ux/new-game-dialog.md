@@ -87,7 +87,6 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 
 ## Known Deviations
 
-- **The heading of a watched finished match has the winner's numbered flag.** The reference's heading is plain text. The port puts a numbered flag beside every seat name.
 ### The User's Decisions
 
 - **A finished match names the last turn played.** The reference names the turn after it, "Turn 21" for a match with a 20-turn limit. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
@@ -95,7 +94,7 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 - **A new match starts with AI-only battles at None.** The reference starts at Default. Here a new match has no AI-only battle and a beat limit of 30, and the observer chooses a mode on purpose (the user's decision of December 15, 2026; [../multiplayer-v1.md](../multiplayer-v1.md), Tactical Battles). A match with a human side offers that human its battles against AI sides, as the reference does, and the game menu's Offer tactical battles switches the list off ([tactical-battles-list.md](tactical-battles-list.md)).
 - **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
 - **"Built-in commander".** The reference has no built-in commander, so a side without a model reads "No model · standing orders only" there. Here a side that the scripted commander played reads "Built-in commander", by the user's choice, with its consultations, thinking time and cost at 0.
-- **Game Options lines its columns up across its sections, and grows with its widest list.** The popover is one form with two label and control pairs on a row, from the Nickname down. The labels start at the same two x positions, and every list shares the width of its column's longest item, so "Most city hexes at turn limit" shows whole, and a label's first line is level with the text of its list. The popover is 400 px at least and grows past that, up to the window's width less 64 px and fitting itself again when the window is resized, where the reference's is fixed at 400 px and its column widths differ from section to section. The four Other checks stand one to a row in the first control column, where the reference puts four in a row (`.new-game-checks`). The multiplayer lobby reuses the popover. This is the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md).
+- **Game Options lines its columns up across its sections, and grows with its widest list.** The popover is one form with two label and control pairs on a row, from the Nickname down. The labels start at the same two x positions, and every list shares the width of its column's longest item, so "Most city hexes at turn limit" shows whole, and a label's first line is level with the text of its list. The popover is 400 px at least and grows past that, up to the window's width less 64 px and fitting itself again when the window is resized, where the reference's is fixed at 400 px and its column widths differ from section to section. The four Other checks carry their own labels and stand two to a row in the form's two columns, where the reference puts four in a row (`.new-game-checks`). The multiplayer lobby reuses the popover. These are the user's rules for label and control columns and for paired check boxes, [../ui-style-guide.md](../ui-style-guide.md).
 
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
@@ -106,9 +105,11 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 - **Homes with no city.** The first homes, a new row and Randomize never pick Antarctica, Micronesia or Polynesia. The reference draws its first homes at random and may hand one out.
 - **Remove shows only on the last opponent,** because the model removes the last side.
 - **The Game size and Starting month row is tighter.** Each list is as wide as its longest choice, so "September" shows in full, and the row's gaps are 3 px where the reference's are 6 px, because Godot's lists take more room beside their arrow than the reference's do.
+- **A bar while the preview's map loads.** The reference has no map to load. Here the map's name on the dark ground has a 300 by 10 px bar under it after 2 seconds, because the global map can take 10 seconds ([notifications-and-feedback.md](notifications-and-feedback.md), Machine Work).
 
 ### Differences in the Result
 
+- **The heading of a watched finished match has the winner's numbered flag.** The reference's heading is plain text. The port puts a numbered flag beside every seat name.
 - **A flag in place of the dot.** The reference marks each standings row with an 8 px dot in the seat's color. Here the row has the seat's numbered flag, as the style guide puts one beside every seat name ([../ui-style-guide.md](../ui-style-guide.md)), and the knockout line names its side with a flag too.
 - **Failed consultations count once.** The commanders' status board counts a consultation when its seat turns Ready, so a failure that cost nothing still counts. The reference counts a failure only when it cost money ([../hybrid-ai.md](../hybrid-ai.md), Known Deviations).
 
@@ -123,7 +124,6 @@ The rows here are the one human, then AI commanders. The [multiplayer lobby](net
 
 - **Game Options is smaller than the reference's.** Offering battles to a human is the game menu's tick and the `battles=` launch option, not a Game Options entry.
 - **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them, because they concern several humans: the multiplayer lobby sets them, the console does with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.
-- **A bar while the preview's map loads.** The reference has no map to load. Here the map's name on the dark ground has a 300 by 10 px bar under it after 2 seconds, because the global map can take 10 seconds ([notifications-and-feedback.md](notifications-and-feedback.md), Machine Work).
 
 ## Open Questions
 
