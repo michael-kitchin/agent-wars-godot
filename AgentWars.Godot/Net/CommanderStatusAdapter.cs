@@ -62,5 +62,7 @@ internal static class CommanderStatusAdapter
         CostUsd = row.CostUsd,
         Consultations = row.Consultations,
         ThinkTime = TimeSpan.FromMilliseconds(row.ThinkMilliseconds),
+        NoModel = row.NoModel == true,
+        NoUnitsInBattle = row.NoUnitsInBattle == true,
     };
 }

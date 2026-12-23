@@ -303,6 +303,17 @@ internal sealed class CommanderStatusBoard(CommanderNews? news, TimeProvider tim
         Changed?.Invoke();
     }
 
+    /// <summary>Says whether a seat has no units left in the battle that it fights.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander's tab then says "No units left in this battle."</para>
+    /// <para>When to use: When a battle consultation starts or ends.</para>
+    /// <para>Expected outcome: The seat's status holds the flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="none">Whether it has no units left.</param>
+    public void NoUnits(SeatId seat, bool none) => Change(seat, old => old with { NoUnitsInBattle = none });
+
     /// <summary>Gives the status of every seat that the board has heard of.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the session tell joined clients what the Command tab shows, and what each commander has cost.</para>

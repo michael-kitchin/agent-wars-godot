@@ -17,11 +17,13 @@ namespace AgentWars.Host.Sessions;
 /// <param name="match">The match.</param>
 /// <param name="claims">Who holds each seat.</param>
 /// <param name="observers">Who watches.</param>
-/// <param name="board">The commanders' status board, or null when no model leads a seat and nobody reads costs.</param>
+/// <param name="roster">The commanders, whose status board is null when no model leads a seat and nobody reads costs.</param>
 /// <param name="time">The session's clock.</param>
 /// <param name="wake">Posts a <see cref="FeedWake"/> to the loop, and never blocks.</param>
-internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, Observers observers, CommanderStatusBoard? board, TimeProvider time, Action wake)
+internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, Observers observers, CommanderRoster roster, TimeProvider time, Action wake)
 {
+    private CommanderStatusBoard? Board => roster.Board;
+
     /// <summary>The shortest time between two messages to the same clients.</summary>
     private static readonly TimeSpan MinimumGap = TimeSpan.FromMilliseconds(500);
 
@@ -73,7 +75,7 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
     /// </remarks>
     public void Poll()
     {
-        if (board is null)
+        if (Board is null)
         {
             return;
         }
@@ -116,7 +118,7 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
     {
         _timer?.Dispose();
         _timer = null;
-        if (board is null || Rows() is not { IsEmpty: false } rows)
+        if (Board is null || Rows() is not { IsEmpty: false } rows)
         {
             return;
         }
@@ -157,7 +159,7 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
     /// <summary>Makes the rows from the match and the board.</summary>
     private ImmutableArray<CommanderStatusRow> Rows()
     {
-        ImmutableArray<CommanderStatus> statuses = board!.Snapshot();
+        ImmutableArray<CommanderStatus> statuses = Board!.Snapshot();
         DateTimeOffset now = time.GetUtcNow();
         return [.. match.State.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat =>
         {
@@ -168,6 +170,8 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
                 PlanningMilliseconds = status.PlanningSince is { } since ? (long)Math.Max(0, (now - since).TotalMilliseconds) : null,
                 TimedOutTurn = status.TimedOutTurn,
                 WaitedMilliseconds = status.Waited is { } waited ? (long)waited.TotalMilliseconds : null,
+                NoModel = roster.NamesModelWithoutLeading(seat.Id) ? true : null,
+                NoUnitsInBattle = status.NoUnitsInBattle ? true : null,
             };
         })];
     }

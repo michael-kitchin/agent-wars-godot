@@ -282,7 +282,7 @@ public sealed class HostSession : IClientSink
         _seatRequests = new SeatRequests(match, _keeper);
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests, _keeper);
         Commanders = new CommanderControls(_queue, roster);
-        var status = new CommanderStatusFeed(match, _claims, _observers, options.Commanders.Board, options.Time, () => _queue.TryPostNow(new FeedWake()));
+        var status = new CommanderStatusFeed(match, _claims, _observers, roster, options.Time, () => _queue.TryPostNow(new FeedWake()));
         if (options.Commanders.Board is { } statusBoard)
         {
             statusBoard.Changed = status.Wake;

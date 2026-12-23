@@ -317,7 +317,7 @@ internal sealed class MatchMessages : IDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <returns>The table.</returns>
-    private Dictionary<SeatId, SeatStanding> Standings() => _commanders.Cards.ToDictionary(card => card.Seat, card => new SeatStanding(card.Phase, card.OutTurn, card.TimedOutTurn) { NotInBattle = _battle()?.Excludes(card.Seat) == true });
+    private Dictionary<SeatId, SeatStanding> Standings() => _commanders.Cards.ToDictionary(card => card.Seat, card => new SeatStanding(card.Phase, card.OutTurn, card.TimedOutTurn) { NotInBattle = _battle()?.Excludes(card.Seat) == true, NoModel = card.NoModel, NoUnitsInBattle = card.NoUnitsInBattle });
 
     /// <summary>Frees the window.</summary>
     /// <remarks>

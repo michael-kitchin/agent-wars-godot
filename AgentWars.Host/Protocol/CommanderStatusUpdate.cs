@@ -64,4 +64,22 @@ public sealed record CommanderStatusRow(AgentWars.Core.Seats.SeatId Seat, Comman
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public long? WaitedMilliseconds { get; init; }
+
+    /// <summary>Whether the seat's setup names a model that is not running, or null for no.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander's tab says "No commander model is set." only for a seat that was meant to have a model. A built-in commander is not an error.</para>
+    /// <para>When to use: Set by the status feed when it makes the rows.</para>
+    /// <para>Expected outcome: True or null. A missing value reads as no.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? NoModel { get; init; }
+
+    /// <summary>Whether the seat has no units left in the battle that it fights, or null for no.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party with nothing left on the field is not asked for orders, and the tab says "No units left in this battle."</para>
+    /// <para>When to use: Set by the status feed while a battle consultation is open.</para>
+    /// <para>Expected outcome: True or null. A missing value reads as no.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? NoUnitsInBattle { get; init; }
 }

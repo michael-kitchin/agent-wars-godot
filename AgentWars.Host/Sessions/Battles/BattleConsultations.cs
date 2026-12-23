@@ -52,6 +52,8 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <summary>The seats whose battle consultation the board shows as planning, with the battle and beat of that consultation, so that only its own answer settles it.</summary>
     private readonly Dictionary<SeatId, (BattleId Battle, int Beat)> _onBoard = [];
 
+    private readonly NoUnitsMarks _noUnits = new(roster);
+
     /// <summary>Cancels the calls of the battle in <see cref="_callsBattle"/>, so that an early end of the battle ends them too.</summary>
     private CancellationTokenSource? _calls;
 
@@ -207,6 +209,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
             }
 
             var input = new BattleConsultInput(_notes.GetValueOrDefault(seat, []));
+            _noUnits.Note(battle, seat);
             GameLog.Debug("Consulting {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
             if (battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat) && unit.Type != UnitType.Missile))
             {
@@ -519,6 +522,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         _calls = null;
         _callsBattle = null;
         _gathering.Clear();
+        _noUnits.ClearAll();
         foreach (SeatId seat in _onBoard.Where(pair => pair.Value.Battle == running).Select(pair => pair.Key).ToList())
         {
             _onBoard.Remove(seat);

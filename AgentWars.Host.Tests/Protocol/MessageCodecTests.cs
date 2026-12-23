@@ -11,6 +11,7 @@ using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
 
@@ -96,6 +97,25 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
 
         Assert.Equal([new BoardingOrder(Unit, carrier)], decoded.Orders.Boardings);
         Assert.Empty(without.Orders.Normalized().Boardings);
+    }
+
+    /// <summary>The commander status row carries its optional absence flags and reads without them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client or host that lacks a field must behave as before, so a missing flag reads as no.</para>
+    /// <para>When to use: Run it after a change to the status row.</para>
+    /// <para>Expected outcome: The flags survive a round trip, and a row without them decodes with null flags.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ACommanderStatusRowCarriesItsAbsenceFlagsAndMayLeaveThemOut()
+    {
+        var row = new CommanderStatusRow(new SeatId(2), CommanderState.StandingOrders, false, false, 0, 0, 0) { NoModel = true, NoUnitsInBattle = true };
+
+        var decoded = Assert.IsType<CommanderStatusUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new CommanderStatusUpdate([row]))));
+        var plain = Assert.IsType<CommanderStatusUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new CommanderStatusUpdate([row with { NoModel = null, NoUnitsInBattle = null }]))));
+
+        Assert.Equal((true, true), (decoded.Rows[0].NoModel, decoded.Rows[0].NoUnitsInBattle));
+        Assert.Equal((null, null), (plain.Rows[0].NoModel, plain.Rows[0].NoUnitsInBattle));
     }
 
     /// <summary>Every edit kind survives a round trip.</summary>

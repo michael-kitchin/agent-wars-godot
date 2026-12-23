@@ -282,6 +282,17 @@ internal sealed class CommanderRoster
         return text;
     }
 
+    /// <summary>Tells whether a seat's setup names a model that is not running.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that the player meant to have a model, such as one with no key set, reads "No commander model is set." A seat left to the built-in commander does not.</para>
+    /// <para>When to use: By the status feed, for each AI seat.</para>
+    /// <para>Expected outcome: True when the setup names a model but cannot plan, and no model leads the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public bool NamesModelWithoutLeading(SeatId seat) =>
+        _entries.TryGetValue(seat, out Entry? entry) && entry.Seat is null && entry.Wanted is { ModelId: { Length: > 0 } } wanted && !wanted.CanPlan;
+
     /// <summary>Records a seat's new setup.</summary>
     /// <remarks>
     /// <para>Purpose: Says whether the change restarts the seat's consultation. A new key also ends the wait that the client keeps after an empty account.</para>
