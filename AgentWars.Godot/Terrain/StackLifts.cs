@@ -82,7 +82,7 @@ internal sealed class StackLifts
         for (int index = _moving.Count - 1; index >= 0; index--)
         {
             Move move = _moving[index];
-            double since = move.Since + delta;
+            double since = move.Since + (Chrome.MotionSetting.Reduced ? SelectionMotion.LiftSeconds : delta);
             move.Stack.Lift = (float)SelectionMotion.LiftHeight(move.From, move.Selected, since);
             place(move.Stack);
             if (since >= SelectionMotion.LiftSeconds)

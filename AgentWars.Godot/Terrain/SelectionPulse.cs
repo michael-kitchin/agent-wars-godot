@@ -51,7 +51,7 @@ internal sealed class SelectionPulse
             return;
         }
 
-        _seconds += delta;
+        _seconds += Chrome.MotionSetting.Reduced ? 0.0 : delta;
         _material.AlbedoColor = new Color(_gold, (float)SelectionMotion.RingAlpha(_seconds));
         float scale = (float)SelectionMotion.RingScale(_seconds);
         foreach (CoinStack stack in rings)

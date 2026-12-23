@@ -244,7 +244,7 @@ internal sealed partial class MinimapPanel : Control
         float target = _collapsed ? 1f : 0f;
         if (_slide != target)
         {
-            _slide = Mathf.MoveToward(_slide, target, (float)delta / SlideSeconds);
+            _slide = Mathf.MoveToward(_slide, target, MotionSetting.Reduced ? 1f : (float)delta / SlideSeconds);
             Layout();
             Sync();
         }

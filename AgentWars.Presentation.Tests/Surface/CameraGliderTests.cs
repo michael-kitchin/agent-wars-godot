@@ -35,6 +35,24 @@ public sealed class CameraGliderTests
         Assert.Equal(elsewhere, glider.Step(elsewhere, 0.1, 0.0, Limits));
     }
 
+    /// <summary>An instant glider reaches the end on its first step.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reduced motion makes the camera's glides jump.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The end pose after a step of no time at all.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnInstantGlideJumpsToItsEnd()
+    {
+        CameraGlider glider = new() { IsInstant = () => true };
+        CameraPose from = new(0, 0, 100, 0);
+        CameraPose to = new(20, 10, 60, 0);
+        glider.Start(CameraGlide.Between(from, to, 0.45, CameraEase.EaseInOut, Limits));
+
+        Assert.Equal(to, glider.Step(from, 0.0, 0.0, Limits));
+    }
+
     /// <summary>Quick wheel steps add up, and a dropped glide is gone.</summary>
     /// <remarks>
     /// <para>Purpose: <see cref="CameraGlider.ZoomEnd"/> is the end distance of a wheel glide only, and null after <see cref="CameraGlider.Cancel"/>.</para>

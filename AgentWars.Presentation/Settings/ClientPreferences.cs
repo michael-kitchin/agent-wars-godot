@@ -41,6 +41,25 @@ public enum WindowChoice
     FullScreen,
 }
 
+/// <summary>Whether the map and the panels keep still.</summary>
+/// <remarks>
+/// <para>Purpose: The three values of the Reduce motion setting.</para>
+/// <para>When to use: In <see cref="ClientPreferences"/>, through <see cref="ReducedMotion.IsOn"/>.</para>
+/// <para>Expected outcome: System follows what the operating system asks for.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public enum MotionChoice
+{
+    /// <summary>Follows the operating system's setting.</summary>
+    System,
+
+    /// <summary>Reduced, whatever the system asks.</summary>
+    Reduced,
+
+    /// <summary>Full motion, whatever the system asks.</summary>
+    Full,
+}
+
 /// <summary>The player's own choices for this computer.</summary>
 /// <remarks>
 /// <para>Purpose: Holds the display, camera and sound settings that last between runs and never change a match.</para>
@@ -99,6 +118,15 @@ public sealed record ClientPreferences(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string PaletteName { get; init; } = MapPalettes.Default.Name;
+
+    /// <summary>Whether motion is reduced.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Reduce motion setting of This computer. It applies at once.</para>
+    /// <para>When to use: Read through <see cref="ReducedMotion.IsOn"/> whenever a slide or a frame needs it.</para>
+    /// <para>Expected outcome: System unless the player chose otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MotionChoice Motion { get; init; } = MotionChoice.System;
 
     /// <summary>The folder of the last game that the player saved or opened outside the automatic saves.</summary>
     /// <remarks>

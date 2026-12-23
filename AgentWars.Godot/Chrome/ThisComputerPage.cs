@@ -64,6 +64,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
         _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
         SettingsRows.AddRow(_form, "Relief exaggeration", _relief, FieldKind.List);
         SettingsRows.AddRow(_form, "Map palette (next match)", PaletteChoice(now.PaletteName), FieldKind.List);
+        SettingsRows.AddRow(_form, "Reduce motion", Choice(["As the system asks", "On", "Off"], (int)now.Motion, index => Change(p => p with { Motion = (MotionChoice)index })), FieldKind.List);
     }
 
     /// <summary>Raised when the player picks a relief value.</summary>

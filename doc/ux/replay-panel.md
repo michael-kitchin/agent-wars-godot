@@ -174,7 +174,6 @@ Over a running match, every seat replays as it saw the match, with its own fog, 
 - **The digits-only field.** It drops any other character as it is typed, so the letter keys never reach the map or the recording. The reference accepts any text and marks it invalid.
 - **No drag cancel.** Godot has no pointer cancel, so a drag of the slider's thumb cannot be given up.
 - **No "Start the next turn" checkbox.** The reference keeps the checkbox of a watched match in view, waiting. No match waits behind a recording. Ready stays and is disabled, as in the reference.
-- **No reduced-motion form.** The reference skips the panel's slide and the drawing-in of the sight lines when the system asks for reduced motion. The port has no setting for it yet.
 
 ### Readability on the Tilted, Lit Map
 

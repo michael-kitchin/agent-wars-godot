@@ -178,7 +178,7 @@ internal sealed class OrderLayer : IGroundLayer
     /// <param name="line">The line.</param>
     private static LineMotion MotionOf(OrderLineSpec line)
     {
-        if (!line.Flows || !LookSwitches.IsOn(LookEffect.RouteFlow))
+        if (!line.Flows || !LookSwitches.IsOn(LookEffect.RouteFlow) || Chrome.MotionSetting.Reduced)
         {
             return default;
         }

@@ -151,7 +151,7 @@ The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zo
 
 **Opening view.** A match opens centered on this seat's infantry and armor, or on any of its units when it has neither, as the reference does: the whole map is fitted into the window and the view then zooms in one level. The fit ignores the tilt, with a fifth more room, so that a hex is about 60 px wide on a window of 1,280 by 720, and it stays inside the zoom limits, so the global map opens at its widest zoom. A match that observes every side opens on the middle of the map at the same distance. When an observer's next turn starts by itself, the camera fits the box around the visible units, padded by three hexes, within the same limits. `view=`, `look=` and `turn=` change this ([launch options](../../AGENTS.md#running-the-map)).
 
-**Home** glides back to the opening view.
+**Home** glides back to the opening view. With Reduce motion on ([settings.md](settings.md)) every glide jumps to its end at once.
 
 **The camera glides.** A wheel step, and the plus and minus keys, ease the zoom over 0.18 seconds, and the ground under the pointer, or under the middle of the view for the keys, stays where it is all the while. A step during a glide adds to where that glide was going, so quick steps add up. Home, the end of a Shift-drag, the fit to units, and a press on a Build or Forces row or Next idle unit glide for 0.45 seconds, easing in and out, by the shortest way across the date line and the shorter arc of a turn. A drag, the arrow keys and the start of a Shift-drag stop a glide where the camera is, and Q and E turn it. The opening view, the return from a battle and the console's move stay instant, and a drag stays locked to the pointer with no inertia.
 

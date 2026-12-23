@@ -153,12 +153,13 @@ internal sealed class CombatMarks
         {
             MarkNodes nodes = _nodes[mark];
             double seconds = (clock - nodes.ShownAtMs) / 1000.0;
-            float scale = (float)MarkMotion.Scale(seconds);
+            bool still = Chrome.MotionSetting.Reduced;
+            float scale = still ? 1f : (float)MarkMotion.Scale(seconds);
             nodes.Sprite.Scale = new Vector3(scale, scale, scale);
             if (nodes.Glow is not null && nodes.GlowMaterial is not null)
             {
                 nodes.Glow.Scale = new Vector3(scale, scale, scale);
-                nodes.GlowMaterial.AlbedoColor = new Color(1f, 1f, 1f, (float)MarkMotion.FlashAlpha(seconds));
+                nodes.GlowMaterial.AlbedoColor = new Color(1f, 1f, 1f, still ? 0f : (float)MarkMotion.FlashAlpha(seconds));
             }
         }
     }

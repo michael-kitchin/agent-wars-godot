@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
@@ -99,6 +100,8 @@ internal sealed class ClientSettings
         known &= one;
         MapPalette palette = PreferenceTexts.ParsePalette(file.GetValue("display", "palette", MapPalettes.Default.Name).AsString(), out one);
         known &= one;
+        MotionChoice motion = PreferenceTexts.ParseMotion(file.GetValue("display", "motion", "system").AsString(), out one);
+        known &= one;
         if (!known)
         {
             GameLog.Info("Settings file holds an unknown value; using the default for it");
@@ -116,9 +119,11 @@ internal sealed class ClientSettings
             Nickname = AgentWars.Core.Seats.Nicknames.Normalize(file.GetValue("player", "nickname", string.Empty).AsString()),
             LastGame = file.GetValue("commanders", "last_game", string.Empty).AsString(),
             PaletteName = palette.Name,
+            Motion = motion,
             OfferBattles = file.GetValue("battles", "offer", true).AsBool(),
             SaveFolder = file.GetValue("files", "save_folder", string.Empty).AsString(),
         };
+        MotionSetting.Choice = motion;
         return settings;
     }
 
@@ -225,6 +230,7 @@ internal sealed class ClientSettings
     public void Save(ClientPreferences preferences)
     {
         Current = preferences with { Volume = preferences.ClampedVolume };
+        MotionSetting.Choice = Current.Motion;
         var file = new ConfigFile();
         Error read = file.Load(Path);
         if (read != Error.Ok && read != Error.FileNotFound)
@@ -235,6 +241,7 @@ internal sealed class ClientSettings
         file.SetValue("display", "relief", PreferenceTexts.Text(Current.Relief));
         file.SetValue("display", "window", PreferenceTexts.Text(Current.Window));
         file.SetValue("display", "palette", Current.PaletteName);
+        file.SetValue("display", "motion", PreferenceTexts.Text(Current.Motion));
         file.SetValue("camera", "rotation", Current.RotationOn);
         file.SetValue("camera", "rotation_speed", PreferenceTexts.Text(Current.RotationSpeed));
         file.SetValue("sound", "ready_chime", Current.ReadyChime);

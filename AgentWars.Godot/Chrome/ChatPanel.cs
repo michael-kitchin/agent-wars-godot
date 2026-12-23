@@ -279,7 +279,7 @@ internal sealed partial class ChatPanel : PanelContainer
 
         _slide?.Kill();
         _slide = CreateTween();
-        _slide.TweenMethod(Callable.From<float>(SetHistoryHeight), _historyHeight, _unfolded ? TargetHistoryHeight() : 0f, SlideSeconds);
+        _slide.TweenMethod(Callable.From<float>(SetHistoryHeight), _historyHeight, _unfolded ? TargetHistoryHeight() : 0f, MotionSetting.Reduced ? 0.0 : SlideSeconds);
         _slide.TweenCallback(Callable.From(() => _history.Visible = _unfolded));
         UnfoldToggled?.Invoke(_unfolded);
     }

@@ -153,4 +153,41 @@ public sealed class ClientPreferencesTests
         Assert.False(unknown);
         Assert.Equal(MapPalettes.Default.Name, new ClientPreferences().PaletteName);
     }
+
+    /// <summary>Whether motion is reduced follows the choice, and the system only for System.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the table of the rule.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Reduced is always on, Full always off, System follows the system.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData(MotionChoice.System, false, false)]
+    [InlineData(MotionChoice.System, true, true)]
+    [InlineData(MotionChoice.Reduced, false, true)]
+    [InlineData(MotionChoice.Reduced, true, true)]
+    [InlineData(MotionChoice.Full, false, false)]
+    [InlineData(MotionChoice.Full, true, false)]
+    public void ReducedMotionFollowsTheChoice(MotionChoice choice, bool systemAsks, bool expected) => Assert.Equal(expected, ReducedMotion.IsOn(choice, systemAsks));
+
+    /// <summary>Each motion choice survives its word, and an unknown word reads as System.</summary>
+    /// <remarks>
+    /// <para>Purpose: The file keeps the Reduce motion setting as a word.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Each choice comes back known, and an unknown word gives System, unknown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryMotionChoiceSurvivesItsWord()
+    {
+        foreach (MotionChoice choice in Enum.GetValues<MotionChoice>())
+        {
+            Assert.Equal(choice, PreferenceTexts.ParseMotion(PreferenceTexts.Text(choice), out bool known));
+            Assert.True(known);
+        }
+
+        Assert.Equal(MotionChoice.System, PreferenceTexts.ParseMotion("sideways", out bool unknown));
+        Assert.False(unknown);
+        Assert.Equal(MotionChoice.System, new ClientPreferences().Motion);
+    }
 }

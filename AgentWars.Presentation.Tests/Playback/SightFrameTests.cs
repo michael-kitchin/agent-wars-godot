@@ -69,4 +69,22 @@ public sealed class SightFrameTests
     /// </remarks>
     [Fact]
     public void ANegativeTimeIsTheStart() => Assert.Equal(SightFrame.At(0), SightFrame.At(-50));
+
+    /// <summary>Reduced motion shows the finished lines during the hold and nothing outside it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's reduced branch of <c>sightCueFrameAt</c>.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Fully drawn with the ring in the hold, invisible before and after it, and the same hold bounds as full motion.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ReducedMotionDrawsTheFinishedLinesOnlyDuringTheHold()
+    {
+        Assert.Equal(new SightFrame(0, 0, null), SightFrame.At(0, true));
+        Assert.Equal(new SightFrame(0, 0, null), SightFrame.At(299, true));
+        Assert.Equal(new SightFrame(1, 1, 1), SightFrame.At(300, true));
+        Assert.Equal(new SightFrame(1, 1, 1), SightFrame.At(1199, true));
+        Assert.Equal(new SightFrame(0, 0, null), SightFrame.At(1200, true));
+        Assert.Equal(new SightFrame(0, 0, null), SightFrame.At(1500, true));
+    }
 }

@@ -337,7 +337,7 @@ internal sealed partial class ReplayPanel : Container
         _slide?.Kill();
         _slide = CreateTween();
         float target = _expanded ? _seek.GetCombinedMinimumSize().Y : 0f;
-        _slide.TweenMethod(Callable.From<float>(height => _seekClip.CustomMinimumSize = new Vector2(0f, height)), _seekClip.CustomMinimumSize.Y, target, SlideSeconds);
+        _slide.TweenMethod(Callable.From<float>(height => _seekClip.CustomMinimumSize = new Vector2(0f, height)), _seekClip.CustomMinimumSize.Y, target, Chrome.MotionSetting.Reduced ? 0.0 : SlideSeconds);
         _slide.TweenCallback(Callable.From(() => _seek.Visible = _expanded));
         Apply(_position, _turns, _thumb);
     }
