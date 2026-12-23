@@ -60,7 +60,12 @@ internal sealed class LookBands
     /// <para>Expected outcome: The background matches the palette.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Repaint() => MapLighting.Recolor(_lights);
+    public void Repaint()
+    {
+        MapLighting.Recolor(_lights);
+        MapLighting.ApplyShadows(_lights);
+        (_glint, _haze, _hazePose, _waves) = (-1.0, -1.0, -1.0, -1.0);
+    }
 
     /// <summary>Sets the terrain shader's glint, materials, haze and waves from the camera's distance.</summary>
     /// <remarks>
@@ -147,7 +152,7 @@ internal sealed class LookBands
             return;
         }
 
-        bool on = MapLookBands.AmbientOcclusionOn(pose.Distance, max);
+        bool on = LookSwitches.IsOn(LookEffect.Ssao) && MapLookBands.AmbientOcclusionOn(pose.Distance, max);
         if (on && (Math.Abs(aspect - _fadeAspect) > 1e-6 || Math.Abs(max - _fadeMax) > 1e-6))
         {
             _fadeAspect = aspect;

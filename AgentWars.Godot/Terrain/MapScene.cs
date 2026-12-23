@@ -55,6 +55,9 @@ internal sealed partial class MapScene : Node3D
     /// <summary>The layers that take their colors from the palette.</summary>
     private readonly List<IPaletteLayer> _palettes = [];
 
+    /// <summary>The layers that show a visual effect.</summary>
+    private readonly List<ILookSwitchLayer> _switches = [];
+
     /// <summary>The proof's coins and route, or null in a match.</summary>
     private ProofLayer? _proofLayer;
 
@@ -144,6 +147,11 @@ internal sealed partial class MapScene : Node3D
         {
             _palettes.Add(palette);
         }
+
+        if (layer is ILookSwitchLayer switched)
+        {
+            _switches.Add(switched);
+        }
     }
 
     /// <summary>Colors the scene again from the palette in force.</summary>
@@ -167,6 +175,35 @@ internal sealed partial class MapScene : Node3D
             layer.Repaint();
         }
 
+        NotifyOwner();
+    }
+
+    /// <summary>Follows the MAP EFFECTS rows again.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row changed, so the terrain, the hints and each layer show or hide their effect without loading the map's data again.</para>
+    /// <para>When to use: On the main thread, after <see cref="LookSwitches.Changed"/>.</para>
+    /// <para>Expected outcome: Every effect matches <see cref="LookSwitches"/>. Nothing happens before <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ApplySwitches()
+    {
+        if (_content is null)
+        {
+            return;
+        }
+
+        _terrain.ApplySwitches();
+        foreach (ILookSwitchLayer layer in _switches)
+        {
+            layer.ApplySwitches();
+        }
+
+        NotifyOwner();
+    }
+
+    /// <summary>Lets the owner apply its looks and bands again, or applies the content's own looks.</summary>
+    private void NotifyOwner()
+    {
         if (Repainted is { } owner)
         {
             owner();
@@ -196,7 +233,7 @@ internal sealed partial class MapScene : Node3D
     /// <para>Expected outcome: The scene repaints on each change of the palette.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _EnterTree() => _watch ??= new PaletteWatch(Name, Repaint);
+    public override void _EnterTree() => _watch ??= new PaletteWatch(Name, Repaint, ApplySwitches);
 
     /// <summary>Stops listening for palette changes.</summary>
     /// <remarks>

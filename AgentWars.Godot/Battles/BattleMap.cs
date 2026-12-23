@@ -290,7 +290,12 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene = new MapScene { Name = "Battle" };
         AddChild(_scene);
         _scene.Build(content);
-        _scene.Repainted += RepaintLooks;
+        _scene.Repainted += () =>
+        {
+            _bands.Repaint();
+            _wrecks.ApplySwitches();
+            RepaintLooks();
+        };
         _units = new UnitLayer(_scene.Terrain);
         _marks = new MarkLayer(_scene.Terrain);
         _scene.AddLayer(_units);

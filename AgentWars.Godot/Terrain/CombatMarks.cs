@@ -53,7 +53,7 @@ internal sealed class CombatMarks
     private readonly List<PlaybackMark> _shown = [];
 
     /// <summary>Whether the marks move.</summary>
-    private readonly bool _moves = LookSwitches.IsOn(LookEffect.MarkMotion);
+    private static bool Moves => LookSwitches.IsOn(LookEffect.MarkMotion);
 
     /// <summary>Joins the marks to a terrain.</summary>
     /// <remarks>
@@ -143,7 +143,7 @@ internal sealed class CombatMarks
             _shown.AddRange(marks);
         }
 
-        if (!_moves)
+        if (!Moves)
         {
             return;
         }
@@ -234,7 +234,7 @@ internal sealed class CombatMarks
         };
         Node3D column = _terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
         column.AddChild(sprite);
-        if (!_moves)
+        if (!Moves)
         {
             return new MarkNodes(sprite, null, null);
         }

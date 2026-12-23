@@ -17,7 +17,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: Coins stand over their hexes on the ground and scroll across the 180th meridian with their terrain column.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class UnitLayer : IGroundLayer
+internal sealed class UnitLayer : IGroundLayer, ILookSwitchLayer
 {
     /// <summary>The terrain that coins stand on.</summary>
     private readonly TerrainView _terrain;
@@ -474,6 +474,21 @@ internal sealed class UnitLayer : IGroundLayer
     /// </remarks>
     /// <param name="ground">The drawn ground.</param>
     public void Refresh(DrawnGround ground) => PutOnGround(ground, 0);
+
+    /// <summary>Gives the coins the rim that the Coin rims row asks for.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rounded, lit rim and the flat one are different meshes, so a row change swaps them on every coin that exists. Coins made later read the row themselves, and the raised symbols follow the Unit symbols row each frame.</para>
+    /// <para>When to use: By the scene, after a row changed.</para>
+    /// <para>Expected outcome: Every pooled coin shows the chosen rim.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ApplySwitches()
+    {
+        foreach (CoinStack stack in _pool)
+        {
+            stack.ApplyRims(_kit);
+        }
+    }
 
     /// <summary>Puts the coins from one node on at their height over the ground.</summary>
     /// <remarks>

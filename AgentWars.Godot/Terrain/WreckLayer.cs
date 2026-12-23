@@ -49,7 +49,26 @@ internal sealed class WreckLayer
     private int _nextBurst;
 
     /// <summary>Whether the lost coins are drawn.</summary>
-    private readonly bool _enabled = LookSwitches.IsOn(LookEffect.LostCoins);
+    private static bool Enabled => LookSwitches.IsOn(LookEffect.LostCoins);
+
+    /// <summary>Follows the MAP EFFECTS rows of the lost coins and the coin rims.</summary>
+    /// <remarks>
+    /// <para>Purpose: Switching the row off hides the coins that show now, and a rims change reaches the pooled coins.</para>
+    /// <para>When to use: By the owner, after a row changed.</para>
+    /// <para>Expected outcome: No lost coin shows with the row off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ApplySwitches()
+    {
+        foreach (CoinStack coin in _coins)
+        {
+            coin.ApplyRims(_kit);
+            if (!Enabled)
+            {
+                coin.Root.Visible = false;
+            }
+        }
+    }
 
     /// <summary>Joins the layer to a terrain and the coins' kit.</summary>
     /// <remarks>
@@ -80,7 +99,7 @@ internal sealed class WreckLayer
     /// <param name="yawDegrees">The camera's turn.</param>
     public void Show(IUnitBoard board, ImmutableArray<PlaybackWreck> wrecks, double yawDegrees)
     {
-        if (!_enabled || _terrain.Ground is not { } ground)
+        if (!Enabled || _terrain.Ground is not { } ground)
         {
             return;
         }
@@ -116,7 +135,7 @@ internal sealed class WreckLayer
     /// </remarks>
     public void WarmUp()
     {
-        if (!_enabled || !LookSwitches.IsOn(LookEffect.Warmup))
+        if (!Enabled || !LookSwitches.IsOn(LookEffect.Warmup))
         {
             return;
         }

@@ -137,6 +137,15 @@ public sealed record ClientPreferences(
     /// </remarks>
     public string SaveFolder { get; init; } = string.Empty;
 
+    /// <summary>The map's visual effects that the player switched off.</summary>
+    /// <remarks>
+    /// <para>Purpose: The MAP EFFECTS rows of Settings. Every effect is on by default.</para>
+    /// <para>When to use: When Settings builds its rows and when a layer asks whether an effect is on.</para>
+    /// <para>Expected outcome: An empty set until the player switches one off. The set compares by its members.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public EffectSet EffectsOff { get; init; }
+
     /// <summary>The volume of a new file.</summary>
     public const int DefaultVolume = 70;
 

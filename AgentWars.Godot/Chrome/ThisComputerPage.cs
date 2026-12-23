@@ -1,5 +1,6 @@
 using AgentWars.Godot.Chrome.Forms;
 using AgentWars.Godot.Play;
+using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Settings;
@@ -11,7 +12,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The This computer tab of Settings.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the player's own choices in the three groups of board 13: CAMERA (Rotation, Rotation speed), SOUND (the two chimes and Volume) and DISPLAY (Window, Relief exaggeration, Map palette). There is no tilt row, because the tilt is fixed. Each control saves when it changes, and the volume slider when it is let go.</para>
+/// <para>Purpose: Holds the player's own choices in the four groups, the first three of board 13: CAMERA (Rotation, Rotation speed), SOUND (the two chimes and Volume), DISPLAY (Window, Relief exaggeration, Map palette, Reduce motion) and MAP EFFECTS (one On box for each visual effect of the map). There is no tilt row, because the tilt is fixed. Each control saves when it changes, and the volume slider when it is let go.</para>
 /// <para>When to use: <see cref="SettingsDialog"/> adds one.</para>
 /// <para>Expected outcome: A change is saved through <see cref="ClientSettings"/>, and a relief pick also raises <see cref="ReliefChosen"/>.</para>
 /// <para>Exceptions: None.</para>
@@ -44,7 +45,10 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     public ThisComputerPage(ClientSettings settings)
     {
         _settings = settings;
-        AddChild(_form);
+        _scroll = new ScrollContainer { Name = "ThisComputerScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _scroll.AddChild(_form);
+        _form.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        AddChild(_scroll);
         ClientPreferences now = settings.Current;
         _form.AddWide(SettingsRows.Heading("CAMERA"));
         SettingsRows.AddRow(_form, "Rotation (Q / E)", Toggle(now.RotationOn, on => Change(p => p with { RotationOn = on })), FieldKind.Check);
@@ -67,6 +71,69 @@ internal sealed partial class ThisComputerPage : VBoxContainer
         palette.TooltipText = "The colors of the map. A change shows on every map at once.";
         SettingsRows.AddRow(_form, "Map palette", palette, FieldKind.List);
         SettingsRows.AddRow(_form, "Reduce motion", Choice(["As the system asks", "On", "Off"], (int)now.Motion, index => Change(p => p with { Motion = (MotionChoice)index })), FieldKind.List);
+        _form.AddWide(SettingsRows.Heading("MAP EFFECTS"));
+        foreach (EffectRow row in EffectRows.All)
+        {
+            SettingsRows.AddRow(_form, row.Label, EffectBox(row, now.EffectsOff), FieldKind.Check);
+        }
+    }
+
+    /// <summary>The window height kept for the dialog's title, tabs and padding, so the rows scroll inside the rest.</summary>
+    private const float ReservedHeight = 250f;
+
+    /// <summary>The scroll area that holds the rows.</summary>
+    private readonly ScrollContainer _scroll;
+
+    /// <summary>Starts keeping the scroll area to the window's height.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rows are taller than a small window, so they scroll when the dialog would be taller than the window.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The scroll area is as tall as its rows, or as tall as the window leaves, and follows a resized window.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _EnterTree()
+    {
+        GetViewport().SizeChanged += Fit;
+        Callable.From(Fit).CallDeferred();
+    }
+
+    /// <summary>Stops listening to the window's size.</summary>
+    /// <remarks>
+    /// <para>Purpose: A page that left the tree must not fit itself.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: No handler stays on the viewport.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _ExitTree() => GetViewport().SizeChanged -= Fit;
+
+    /// <summary>Sizes the scroll area to its rows or to the window, whichever is smaller.</summary>
+    private void Fit()
+    {
+        if (!IsInsideTree())
+        {
+            return;
+        }
+
+        _scroll.CustomMinimumSize = new Vector2(0f, Mathf.Min(_form.GetCombinedMinimumSize().Y, Mathf.Max(160f, GetViewportRect().Size.Y - ReservedHeight)));
+    }
+
+    /// <summary>Makes the On box of one map effect.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each effect applies at once. An effect that the launch option switched off shows Off and is locked, because the launch option wins for the run.</para>
+    /// <para>When to use: For each row of the MAP EFFECTS group.</para>
+    /// <para>Expected outcome: A box with the row's tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row.</param>
+    /// <param name="off">The effects that are saved as off.</param>
+    private CheckBox EffectBox(EffectRow row, EffectSet off)
+    {
+        bool locked = LookSwitches.LaunchedOff(row.Effect);
+        CheckBox box = Toggle(!locked && !off.Contains(row.Effect), on => Change(p => p with { EffectsOff = p.EffectsOff.With(row.Effect, !on) }));
+        box.Name = $"Effect{row.Effect}";
+        box.TooltipText = locked ? EffectRows.LockedTip : row.Tip;
+        box.Disabled = locked;
+        return box;
     }
 
     /// <summary>Raised when the player picks a relief value.</summary>
@@ -142,7 +209,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
 
     /// <summary>Makes the map palette list.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the player pick one of the map's palettes. The choice is saved at once and takes force when the next map loads, so the map on screen keeps its colors.</para>
+    /// <para>Purpose: Lets the player pick one of the map's palettes. The choice is saved at once and applies to every map on screen.</para>
     /// <para>When to use: Once.</para>
     /// <para>Expected outcome: A list of the palettes, with each one's purpose as its tip.</para>
     /// <para>Exceptions: None.</para>

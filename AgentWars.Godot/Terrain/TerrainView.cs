@@ -211,7 +211,33 @@ public sealed partial class TerrainView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="on">Whether the band allows the materials.</param>
-    public void SetMaterialsOn(bool on) => _material?.SetShaderParameter("materials_on", on && _materialsAllowed ? 1f : 0f);
+    public void SetMaterialsOn(bool on)
+    {
+        _materialsBand = on;
+        _material?.SetShaderParameter("materials_on", on && _materialsAllowed ? 1f : 0f);
+    }
+
+    /// <summary>Whether the camera's distance last allowed the materials.</summary>
+    private bool _materialsBand = true;
+
+    /// <summary>Follows the MAP EFFECTS rows of the terrain: the shallow water and the ground materials.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row changed, and the shader only needs a number set again.</para>
+    /// <para>When to use: On the main thread, after <see cref="LookSwitches.Changed"/>.</para>
+    /// <para>Expected outcome: The shallow band and the materials match the rows. Nothing happens before the build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal void ApplySwitches()
+    {
+        if (_material is null)
+        {
+            return;
+        }
+
+        ApplyShallow();
+        _materialsAllowed = LookSwitches.IsOn(LookEffect.Materials);
+        SetMaterialsOn(_materialsBand);
+    }
 
     /// <summary>Gives the shader the ground's noise and the materials' numbers.</summary>
     /// <remarks>
@@ -227,7 +253,7 @@ public sealed partial class TerrainView : Node3D
         image.GenerateMipmaps();
         _material!.SetShaderParameter("ground_detail", ImageTexture.CreateFromImage(image));
         _materialsAllowed = LookSwitches.IsOn(LookEffect.Materials);
-        SetMaterialsOn(_materialsAllowed);
+        SetMaterialsOn(_materialsBand);
         SetMaterialStrengths(frame);
     }
 

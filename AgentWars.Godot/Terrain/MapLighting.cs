@@ -23,7 +23,7 @@ internal static class MapLighting
     /// <param name="parent">The node that receives them.</param>
     public static MapLights AddTo(Node parent)
     {
-        bool occlusion = LookSwitches.IsOn(LookEffect.Ssao) && RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
+        bool occlusion = RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
         if (LookSwitches.IsOn(LookEffect.Ssao) && !occlusion)
         {
             GD.Print("Ambient occlusion is off: it needs the Forward+ renderer.");
@@ -55,14 +55,21 @@ internal static class MapLighting
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
             LightEnergy = (float)MapLight.SunEnergy,
         };
-        if (LookSwitches.IsOn(LookEffect.Shadows))
-        {
-            sun.ShadowBlur = (float)MapLight.ShadowBlur;
-        }
-
+        var lights = new MapLights(sun, environment, occlusion);
+        ApplyShadows(lights);
         parent.AddChild(sun);
-        return new MapLights(sun, environment, occlusion);
+        return lights;
     }
+
+    /// <summary>Softens the shadows' edges when the Shadows row is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The row switches only the blur, and the engine's own blur is the default of a light.</para>
+    /// <para>When to use: When the lights are made and when the row changes.</para>
+    /// <para>Expected outcome: The sun's shadow blur is the map's, or the engine's default of 1 with the row off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lights">The lights of the view.</param>
+    public static void ApplyShadows(MapLights lights) => lights.Sun.ShadowBlur = LookSwitches.IsOn(LookEffect.Shadows) ? (float)MapLight.ShadowBlur : 1f;
 
     /// <summary>Gives the background the unexplored sea of the palette in force.</summary>
     /// <remarks>

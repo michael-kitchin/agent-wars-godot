@@ -12,10 +12,11 @@ The Settings button of the top bar opens the dialog, in a match and in a replay.
 
 ## Information Displayed
 
-This computer has three groups, in the rows of board 13, each row with its label at the left, its control in one column and a rule under it:
+This computer has four groups, the first three in the rows of board 13, each row with its label at the left, its control in one column and a rule under it:
 
 - **CAMERA:** Rotation (Q / E), an On box; Rotation speed, Slow, Normal or Fast.
 - **SOUND:** Chime when Ready is available and Double chime when the match ends, each an On box; Volume, a slider from 0 to 100 with its number.
+- **MAP EFFECTS:** an On box for each visual effect of the map, every one on by default: Terrain hints, Urban blocks, Shallow water, Sea glint, Waves, Shadows, Ambient occlusion, Ground materials, Haze, Coin rims, Unit symbols, Mark motion, Lost coins and Route flow. Each row has a tip that says what the effect draws, and each applies at once to every map on screen, without a reload. The choice is saved at once under `[display] effects_off` as the words of the `effects-off=` launch option, comma-separated, in the order of the effects. An unknown word is ignored and logged once. The launch warm-up is a loading aid and not a look, so it has no row. An effect that the `effects-off=` launch option switched off shows Off and is locked, with the tip "Switched off for this run by the effects-off launch option.", because the launch option wins for the run. Mark motion and Route flow also stop under Reduce motion, and their tips say so. Reduce motion does not change, lock or grey any row, because the two settings are separate. The rows sit in a scroll area, so the page scrolls when the dialog would be taller than the window.
 - **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High; Map palette, Fewer, Classic, Calm, Standard, Topographic, Nautical or Night. The palette is saved at once under `[display] palette` and applies at once to every map on screen: a match, a battle, a replay and the new-game preview with the title backdrop, with the dialog left open. A pick that lands while a map, a battle or a preview loads waits until that load ends, so no load is drawn half in each palette. A `palette=` launch option wins for that run, and only a later change of the Map palette row itself replaces it, never a change of another preference. Reduce motion, As the system asks, On or Off, saved at once under `[display] motion` as `system`, `reduced` or `full`, and applied at once. It is a three-way list because one tick could not turn the reduction off where the system asks for it. See Known Deviations.
 
 There is no row for tilt, which is fixed at 55 degrees, and none for hex codes, which the T key shows.
@@ -69,7 +70,7 @@ The tab shows no path, because the folder's path holds the player's user name, a
 
 ## States
 
-Closed and open. The values last in `user://settings.cfg`: `[display] relief, window, palette`, `[camera] rotation, rotation_speed`, `[sound] ready_chime, end_chime, volume`. The same file holds the game menu's Offer tactical battles as `[battles] offer` ([game-menu.md](game-menu.md)).
+Closed and open. The values last in `user://settings.cfg`: `[display] relief, window, palette, effects_off`, `[camera] rotation, rotation_speed`, `[sound] ready_chime, end_chime, volume`. The same file holds the game menu's Offer tactical battles as `[battles] offer` ([game-menu.md](game-menu.md)).
 
 ## Invariants
 

@@ -188,6 +188,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.Repainted += () =>
         {
             _bands.Repaint();
+            _wrecks.ApplySwitches();
             ApplyLooks();
         };
         _units = new UnitLayer(_scene.Terrain);
