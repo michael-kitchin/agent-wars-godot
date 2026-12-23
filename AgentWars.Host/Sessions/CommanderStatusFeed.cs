@@ -168,6 +168,7 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
             {
                 Model = status.ModelLed ? status.Model : null,
                 PlanningMilliseconds = status.PlanningSince is { } since ? (long)Math.Max(0, (now - since).TotalMilliseconds) : null,
+                LastConsultAgoMilliseconds = status.LastConsultedAt is { } consulted ? (long)Math.Max(0, (now - consulted).TotalMilliseconds) : null,
                 TimedOutTurn = status.TimedOutTurn,
                 WaitedMilliseconds = status.Waited is { } waited ? (long)waited.TotalMilliseconds : null,
                 NoModel = roster.NamesModelWithoutLeading(seat.Id) ? true : null,
@@ -176,11 +177,11 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
         })];
     }
 
-    /// <summary>Tells whether two lists of rows say the same, without the clock of a planning seat.</summary>
+    /// <summary>Tells whether two lists of rows say the same, without the clock of a planning seat and the time since a consultation.</summary>
     /// <param name="first">One list.</param>
     /// <param name="second">The other.</param>
     private static bool Same(ImmutableArray<CommanderStatusRow> first, ImmutableArray<CommanderStatusRow> second) =>
-        !second.IsDefault && first.Select(row => row with { PlanningMilliseconds = null }).SequenceEqual(second.Select(row => row with { PlanningMilliseconds = null }));
+        !second.IsDefault && first.Select(row => row with { PlanningMilliseconds = null, LastConsultAgoMilliseconds = null }).SequenceEqual(second.Select(row => row with { PlanningMilliseconds = null, LastConsultAgoMilliseconds = null }));
 
     /// <summary>Lists the clients that may read it: those that hold a seat or watch.</summary>
     private ClientConnection[] Audience() => [.. claims.Holders.Select(holder => holder.Value).Concat(observers.Watching.Select(entry => entry.Client)).Distinct()];

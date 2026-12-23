@@ -77,6 +77,15 @@ public sealed record CommanderStatus(SeatId Seat, CommanderState State)
     /// </remarks>
     public int Consultations { get; init; }
 
+    /// <summary>When the seat's last counted consultation finished.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Players tab shows how long ago it was.</para>
+    /// <para>When to use: Read it with <see cref="Consultations"/>.</para>
+    /// <para>Expected outcome: Null before the first one counted. It is set where the consultation settles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DateTimeOffset? LastConsultedAt { get; init; }
+
     /// <summary>How long the seat's model has spent thinking in this match.</summary>
     /// <remarks>
     /// <para>Purpose: The end-of-match standings show it for each AI seat.</para>

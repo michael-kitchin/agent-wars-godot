@@ -339,6 +339,32 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.False(older.Rows[0].CanHandToAi);
     }
 
+    /// <summary>The elapsed times of a players row and a commander row round-trip, and an older host's rows read as none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the optional away time and last consultation time travel as elapsed milliseconds and may be missing.</para>
+    /// <para>When to use: Run it after a change to those messages or to the codec.</para>
+    /// <para>Expected outcome: The decoded rows carry the values, and rows with the fields cut out decode with null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ElapsedTimesRoundTripAndAnOlderRowReadsAsNone()
+    {
+        var players = new PlayersUpdate([new PlayerRow(new SeatId(3), "Halyard", PlayerPresence.Away, false, false, null) { AwayMilliseconds = 41_000 }], true, false);
+        var status = new CommanderStatusUpdate([new CommanderStatusRow(new SeatId(2), CommanderState.Ready, true, false, 0.1, 2, 5000) { LastConsultAgoMilliseconds = 12_000 }]);
+        string playersText = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(players));
+        string statusText = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(status));
+
+        var samePlayers = (PlayersUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(playersText));
+        var sameStatus = (CommanderStatusUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(statusText));
+        var olderPlayers = (PlayersUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(playersText.Replace(",\"awayMilliseconds\":41000", string.Empty, StringComparison.Ordinal)));
+        var olderStatus = (CommanderStatusUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(statusText.Replace(",\"lastConsultAgoMilliseconds\":12000", string.Empty, StringComparison.Ordinal)));
+
+        Assert.Equal(41_000, samePlayers.Rows[0].AwayMilliseconds);
+        Assert.Equal(12_000, sameStatus.Rows[0].LastConsultAgoMilliseconds);
+        Assert.Null(olderPlayers.Rows[0].AwayMilliseconds);
+        Assert.Null(olderStatus.Rows[0].LastConsultAgoMilliseconds);
+    }
+
     /// <summary>A line from a client that predates the battle options still decodes.</summary>
     /// <remarks>
     /// <para>Purpose: An older client sends the change of options with no battle fields. The host must read it as a change of the messages and agreements alone, and leave the battle options as they are.</para>

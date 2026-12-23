@@ -61,6 +61,9 @@ internal sealed partial class MatchPlayers : Node
     /// <summary>Whether each seat's person is here, away or never came, from the newest players message.</summary>
     private ImmutableDictionary<int, SeatPresence> _presence = ImmutableDictionary<int, SeatPresence>.Empty;
 
+    /// <summary>The whole second of the client's clock at the last draw, so a row that shows a time is drawn again each second.</summary>
+    private long _shownSecond = -1;
+
     /// <summary>Whether the feed changed since the last draw.</summary>
     private bool _dirty = true;
 
@@ -245,13 +248,20 @@ internal sealed partial class MatchPlayers : Node
             _dirty = true;
         }
 
+        long second = System.Environment.TickCount64 / 1000;
+        if (second != _shownSecond && (_feed.Humans.Any(human => human.AwayStartedAtMilliseconds is not null && human.Presence == AgentWars.Presentation.Lobby.LobbyPresenceInput.Away) || _feed.Commanders.Any(commander => commander.ConsultedAtMilliseconds is not null)))
+        {
+            _dirty = true;
+        }
+
         if (!_dirty)
         {
             return;
         }
 
         _dirty = false;
-        PlayersFeedView view = PlayersFeedModel.Of(_feed);
+        _shownSecond = second;
+        PlayersFeedView view = PlayersFeedModel.Of(_feed, System.Environment.TickCount64);
         _view = view;
         _chrome.Console.Players.Show(view.Tab, view.DropSeat);
         _chrome.Console.SetPlayersSubtitle(PlayersTab.Subtitle(view.Tab));

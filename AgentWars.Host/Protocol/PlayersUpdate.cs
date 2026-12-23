@@ -38,6 +38,15 @@ public sealed record PlayerRow(SeatId Seat, string? Name, PlayerPresence Presenc
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanHandToAi { get; init; }
+
+    /// <summary>How long ago the player dropped, when the row was made.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Players tab says "Away 0:41". It travels as elapsed time and not as a clock time, because the host's and the client's clocks differ, and the client adds its own elapsed time since the message arrived.</para>
+    /// <para>When to use: Read it while <see cref="Presence"/> is Away.</para>
+    /// <para>Expected outcome: Null for any other presence, and for an older host that does not send it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public long? AwayMilliseconds { get; init; }
 }
 
 /// <summary>Whether a seat's player is there.</summary>

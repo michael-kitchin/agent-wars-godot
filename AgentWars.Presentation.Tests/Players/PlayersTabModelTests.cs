@@ -233,4 +233,57 @@ public sealed class PlayersTabModelTests
         Assert.Equal("S. America", control.Rows[1].HomeName);
         Assert.DoesNotContain(guest.Rows, row => row.Actions.CanHandToAi);
     }
+
+    /// <summary>An away row and an AI row word the time since the client's own start marks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host sends elapsed times and the client adds its own, so "Away 0:41" and "last consult 0:12 ago" grow without another message.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: The words follow the clock that is passed in.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ElapsedTimesGrowWithTheClientsClock()
+    {
+        PlayerRowInput away = Row(3, "Halyard", LobbyPresenceInput.Away) with { AwayStartedAtMilliseconds = 1_000 };
+        PlayerRowInput ai = new(4, "E. Asia", PlayerKindInput.Ai, LobbyPresenceInput.Open, false, false, null, false, false, "Eastern Asia", "google/gemini", 0.12, 3, false) { ConsultedAtMilliseconds = 10_000 };
+        PlayersTabInput input = new([away, ai], false, false, false, true, null, false);
+
+        PlayersTabView first = PlayersTabModel.Of(input with { NowMilliseconds = 42_000 });
+        Assert.Equal("Away 0:41", first.Rows[0].Right);
+        Assert.EndsWith("3 consultations · last consult 0:32 ago", first.Rows[1].Detail, StringComparison.Ordinal);
+
+        PlayersTabView later = PlayersTabModel.Of(input with { NowMilliseconds = 62_000 });
+        Assert.Equal("Away 1:01", later.Rows[0].Right);
+        Assert.EndsWith("last consult 0:52 ago", later.Rows[1].Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>A row with no time keeps its old words.</summary>
+    /// <remarks>
+    /// <para>Purpose: An older host sends no elapsed time.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: "Away" alone, and no consultation time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARowWithNoTimeKeepsItsWords()
+    {
+        PlayersTabView view = PlayersTabModel.Of(new PlayersTabInput([Row(3, "Halyard", LobbyPresenceInput.Away)], false, false, false, true, null, false) { NowMilliseconds = 5_000 });
+        Assert.Equal("Away", view.Rows[0].Right);
+    }
+
+    /// <summary>The clock text at its edges.</summary>
+    /// <remarks>
+    /// <para>Purpose: m:ss under an hour and h:mm:ss from it, with the seconds floored.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: 0:00, 0:41, 59:59 and 1:00:00.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData(0, "0:00")]
+    [InlineData(-5, "0:00")]
+    [InlineData(999, "0:00")]
+    [InlineData(41_000, "0:41")]
+    [InlineData(3_599_999, "59:59")]
+    [InlineData(3_600_000, "1:00:00")]
+    public void ElapsedTextIsAClock(long milliseconds, string expected) => Assert.Equal(expected, ElapsedText.Clock(milliseconds));
 }

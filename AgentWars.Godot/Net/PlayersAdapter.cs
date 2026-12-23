@@ -26,8 +26,11 @@ internal static class PlayersAdapter
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="update">The message.</param>
-    public static ImmutableArray<PlayersFeedHuman> Humans(PlayersUpdate update) =>
-        [.. update.Rows.Select(row => new PlayersFeedHuman(row.Seat.Number, row.Name, PresenceOf(row.Presence), row.StandIn, row.KnockedOut, row.RoundTripMilliseconds) { CanHandToAi = row.CanHandToAi })];
+    public static ImmutableArray<PlayersFeedHuman> Humans(PlayersUpdate update)
+    {
+        long now = Environment.TickCount64;
+        return [.. update.Rows.Select(row => new PlayersFeedHuman(row.Seat.Number, row.Name, PresenceOf(row.Presence), row.StandIn, row.KnockedOut, row.RoundTripMilliseconds) { CanHandToAi = row.CanHandToAi, AwayStartedAtMilliseconds = now - row.AwayMilliseconds })];
+    }
 
     /// <summary>Copies a pause message.</summary>
     /// <remarks>
@@ -71,8 +74,11 @@ internal static class PlayersAdapter
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rows">The rows.</param>
-    public static ImmutableArray<PlayersFeedCommander> Commanders(ImmutableArray<CommanderStatusRow> rows) =>
-        rows.IsDefaultOrEmpty ? [] : [.. rows.Select(row => new PlayersFeedCommander(row.Seat.Number, row.Model, row.CostUsd, row.Consultations))];
+    public static ImmutableArray<PlayersFeedCommander> Commanders(ImmutableArray<CommanderStatusRow> rows)
+    {
+        long now = Environment.TickCount64;
+        return rows.IsDefaultOrEmpty ? [] : [.. rows.Select(row => new PlayersFeedCommander(row.Seat.Number, row.Model, row.CostUsd, row.Consultations) { ConsultedAtMilliseconds = now - row.LastConsultAgoMilliseconds })];
+    }
 
     /// <summary>Copies the seats of a view.</summary>
     /// <remarks>

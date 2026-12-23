@@ -66,6 +66,7 @@ internal sealed class CommanderStatusBoard(CommanderNews? news, TimeProvider tim
                 TimedOutTurn = timedOut?.Turn,
                 Waited = timedOut?.Waited,
                 Consultations = old.Consultations + counted,
+                LastConsultedAt = counted > 0 ? now : old.LastConsultedAt,
                 ThinkTime = old.ThinkTime + added,
             };
         });

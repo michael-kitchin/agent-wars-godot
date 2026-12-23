@@ -20,12 +20,12 @@ public static class PlayersFeedModel
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when the feed is null.</para>
     /// </remarks>
     /// <param name="feed">The feed.</param>
-    public static PlayersFeedView Of(PlayersFeed feed)
+    public static PlayersFeedView Of(PlayersFeed feed, long nowMilliseconds = 0)
     {
         ArgumentNullException.ThrowIfNull(feed);
         PlayersFeedContext context = feed.Context;
         ImmutableArray<PlayerRowInput> rows = Rows(feed);
-        var tab = new PlayersTabInput(rows, context.YouControl, context.Hosting && !context.Dedicated, context.Dedicated, context.DoorOpen, context.JoinAddress, feed.Pause.Paused);
+        var tab = new PlayersTabInput(rows, context.YouControl, context.Hosting && !context.Dedicated, context.Dedicated, context.DoorOpen, context.JoinAddress, feed.Pause.Paused) { NowMilliseconds = nowMilliseconds };
         DropDialogView? drop = null;
         int? dropSeat = null;
         if (feed.Pause.QuestionOpen && feed.Pause.CanAnswer && !feed.Pause.Seats.IsDefaultOrEmpty)
@@ -88,6 +88,8 @@ public static class PlayersFeedModel
                 isHuman ? SeatNaming.PlayedBy(feed, seat.Seat) : null)
             {
                 CanHandToAi = human?.CanHandToAi == true,
+                AwayStartedAtMilliseconds = human?.AwayStartedAtMilliseconds,
+                ConsultedAtMilliseconds = commander?.ConsultedAtMilliseconds,
             });
         }
 

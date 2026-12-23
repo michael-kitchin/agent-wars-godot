@@ -26,4 +26,13 @@ public sealed record PlayersFeedHuman(int Seat, string? Name, LobbyPresenceInput
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanHandToAi { get; init; }
+
+    /// <summary>When the player dropped, on this computer's own clock in milliseconds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host sends how long ago the drop was. The adapter turns that into a moment on this computer's clock, so the tab can add the time that has passed since.</para>
+    /// <para>When to use: Read it while <see cref="Presence"/> is Away.</para>
+    /// <para>Expected outcome: Null when the host sent none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public long? AwayStartedAtMilliseconds { get; init; }
 }
