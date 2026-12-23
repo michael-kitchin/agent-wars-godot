@@ -156,6 +156,17 @@ internal sealed class LaunchPanelOpener
             return false;
         }
 
+        // A narrow window folds the setup column into a panel, which its button in the lobby's bar opens.
+        if (!form.IsVisibleInTree())
+        {
+            if (tree.Root.FindChild(NetworkLobbyFold.SetupButtonName, true, false) is Button { ButtonPressed: false } open && open.IsVisibleInTree())
+            {
+                open.ButtonPressed = true;
+            }
+
+            return false;
+        }
+
         ScrollContainer? scroll = null;
         for (Node? node = form.GetParent(); node is not null && scroll is null; node = node.GetParent())
         {

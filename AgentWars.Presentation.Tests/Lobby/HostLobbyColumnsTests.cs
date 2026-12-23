@@ -60,14 +60,56 @@ public sealed class HostLobbyColumnsTests
         Assert.True(narrow.CompactSeats);
     }
 
-    /// <summary>A window that is too narrow narrows the middle first, and never below its floor.</summary>
-    [Fact]
-    public void ANarrowWindowNarrowsTheMiddleFirst()
+    /// <summary>A window that is too narrow for three columns folds the invitation and chat column first, then the settings column, and the seat table always keeps room for its folded rows.</summary>
+    [Theory]
+    [InlineData(1280, true, true)]
+    [InlineData(1235, true, false)]
+    [InlineData(1152, true, false)]
+    [InlineData(1004, true, false)]
+    [InlineData(1000, false, false)]
+    [InlineData(800, false, false)]
+    public void ANarrowWindowFoldsTheSideColumns(int width, bool showsLeft, bool showsRight)
     {
-        NetworkLobbyColumns columns = NetworkLobbyColumns.For(1000);
+        NetworkLobbyColumns columns = NetworkLobbyColumns.For(width);
 
-        Assert.Equal(NetworkLobbyColumns.MiddleFloor, columns.Middle);
-        Assert.Equal(440f, columns.Left);
+        Assert.Equal(showsLeft, columns.ShowsLeft);
+        Assert.Equal(showsRight, columns.ShowsRight);
+        Assert.True(columns.Middle >= NetworkLobbyColumns.MiddleNeed);
+    }
+
+    /// <summary>No window from the smallest the game allows to a very wide one puts a column past its right edge, and a folded column keeps the width of its panel.</summary>
+    [Fact]
+    public void NoWindowWidthOverflows()
+    {
+        for (int width = 800; width <= 2560; width++)
+        {
+            NetworkLobbyColumns columns = NetworkLobbyColumns.For(width);
+
+            Assert.True(columns.Total <= width, $"{width}: {columns}");
+            Assert.True(columns.Left >= NetworkLobbyColumns.LeftFloor);
+            Assert.True(columns.Right >= NetworkLobbyColumns.RightFloor);
+        }
+    }
+
+    /// <summary>A settings column whose content needs more than its share, such as paired check boxes beside a scroll bar, keeps that width, and the folds follow it so that nothing passes the window's edge.</summary>
+    [Fact]
+    public void AWideSettingsColumnKeepsItsWidthAndTheFoldsFollow()
+    {
+        NetworkLobbyColumns at1280 = NetworkLobbyColumns.For(1280, 619.5f);
+        NetworkLobbyColumns at1000 = NetworkLobbyColumns.For(1000, 619.5f);
+
+        Assert.Equal(620f, at1280.Left);
+        Assert.True(at1280.ShowsLeft);
+        Assert.False(at1280.ShowsRight);
+        Assert.False(at1000.ShowsLeft);
+        for (int width = 800; width <= 2560; width++)
+        {
+            NetworkLobbyColumns columns = NetworkLobbyColumns.For(width, 620f);
+
+            Assert.True(columns.Total <= width, $"{width}: {columns}");
+            Assert.True(columns.Left >= 620f);
+            Assert.True(columns.Middle >= NetworkLobbyColumns.MiddleNeed || !columns.ShowsLeft);
+        }
     }
 
     /// <summary>Add a seat opens the first closed seat while the map takes another side.</summary>
