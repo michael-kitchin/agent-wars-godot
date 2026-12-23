@@ -235,6 +235,7 @@ public static class GameMapLoader
             FeatureCells = FeatureCellIndex.Build(tactical, profile.Resolutions),
             RoadSides = sources.RoadRail.Road,
             RailSides = sources.RoadRail.Rail,
+            TacticalPlaces = new TacticalPlaces(sources.TacticalNaming),
             CityNames = sources.TacticalNaming is { } namedCells ? Maps.CityNames.Build(namedCells, profile.Scaleranks.CityLabel) : FrozenDictionary<HexCell, string>.Empty,
         };
     }

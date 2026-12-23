@@ -66,6 +66,89 @@ internal static class HexPlaces
         return caption.IsDefaultOrEmpty && continents.IsEmpty ? null : new HexPlace(caption.IsDefault ? [] : caption, continents);
     }
 
+    /// <summary>Works out the place of one tactical record.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's <c>namingCaptionForTacticalRecord</c>: up to five cities by scale rank when they name every state and country of the cell, else the strategic rule, else the water bodies.</para>
+    /// <para>When to use: By <see cref="TacticalPlaces"/>, once for each cell of an open battle.</para>
+    /// <para>Expected outcome: The place, or null when the record has neither a caption nor a continent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="record">The record.</param>
+    internal static HexPlace? OfTactical(NamingRecordJson record)
+    {
+        NamingCityJson[] cities = [.. ByScaleRank(record.Cities ?? [], city => city.Scalerank).Take(MaxListed)];
+        if (cities.Length > 0 && CitiesCoverStates(cities, record.States) && CitiesCoverCountries(cities, record.Countries))
+        {
+            HexPlace? strategic = Of(record);
+            ImmutableArray<CaptionPart> caption = Grouped(cities, city => city.Country ?? UnknownCountry,
+                rows => !string.IsNullOrEmpty(rows[0].Country), rows => rows.Select(row => row.CountryCode).FirstOrDefault(code => code is not null),
+                (parts, rows) => parts.Add(new CaptionPart(CityBody(rows), null)));
+            return new HexPlace(caption, strategic?.Continents ?? []);
+        }
+
+        return Of(record);
+    }
+
+    /// <summary>Writes a country group's cities, grouped by state.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>City1, City2 (State), City3</c>, with states in first-seen order.</para>
+    /// <para>When to use: By <see cref="OfTactical"/>.</para>
+    /// <para>Expected outcome: The text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rows">The group's cities.</param>
+    private static string CityBody(List<NamingCityJson> rows)
+    {
+        var byState = new List<(string State, List<string> Names)>();
+        foreach (NamingCityJson city in rows)
+        {
+            string state = city.State ?? string.Empty;
+            int at = byState.FindIndex(entry => string.Equals(entry.State, state, StringComparison.Ordinal));
+            if (at < 0)
+            {
+                byState.Add((state, [city.Name]));
+            }
+            else
+            {
+                byState[at].Names.Add(city.Name);
+            }
+        }
+
+        return string.Join(", ", byState
+            .Select(entry => entry.State.Length > 0 ? $"{string.Join(", ", entry.Names)} ({entry.State})" : string.Join(", ", entry.Names))
+            .Where(label => label.Length > 0));
+    }
+
+    /// <summary>Tells whether the listed cities name every state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's <c>citiesCoverAllStates</c>.</para>
+    /// <para>When to use: By <see cref="OfTactical"/>.</para>
+    /// <para>Expected outcome: True when there are no states or each has a city.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cities">The listed cities.</param>
+    /// <param name="states">The cell's states.</param>
+    private static bool CitiesCoverStates(NamingCityJson[] cities, ImmutableArray<NamingStateJson> states)
+    {
+        HashSet<string> covered = [.. cities.Select(city => city.State).OfType<string>().Where(state => state.Length > 0)];
+        return states.All(state => covered.Contains(state.Name));
+    }
+
+    /// <summary>Tells whether the listed cities name every country.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's <c>citiesCoverAllCountries</c>.</para>
+    /// <para>When to use: By <see cref="OfTactical"/>.</para>
+    /// <para>Expected outcome: True when there are no countries or each has a city.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cities">The listed cities.</param>
+    /// <param name="countries">The cell's countries.</param>
+    private static bool CitiesCoverCountries(NamingCityJson[] cities, ImmutableArray<NamingCountryJson> countries)
+    {
+        HashSet<string> covered = [.. cities.Select(city => city.Country).OfType<string>().Where(country => country.Length > 0)];
+        return countries.All(country => covered.Contains(country.Name));
+    }
+
     /// <summary>Gives the state or country caption.</summary>
     /// <remarks>
     /// <para>Purpose: States win when the first five cover every country and every continent.</para>

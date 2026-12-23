@@ -255,7 +255,7 @@ internal sealed record NamingStateJson(string Name, string? Country = null, doub
 /// <summary>A city row of a naming record.</summary>
 /// <remarks>
 /// <para>Purpose: Mirrors a row of <c>cities</c>. Every field but the name may be missing.</para>
-/// <para>When to use: Only by the birth country rules.</para>
+/// <para>When to use: By the birth country rules and the tactical place names.</para>
 /// <para>Expected outcome: A name and optional fields.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -264,7 +264,8 @@ internal sealed record NamingStateJson(string Name, string? Country = null, doub
 /// <param name="Population">The population, which may have decimals.</param>
 /// <param name="Scalerank">The scalerank, which may have decimals.</param>
 /// <param name="CountryCode">The country code.</param>
-internal sealed record NamingCityJson(string Name, string? Country = null, double? Population = null, double? Scalerank = null, string? CountryCode = null);
+/// <param name="State">The state or province name, which the tactical caption puts in brackets.</param>
+internal sealed record NamingCityJson(string Name, string? Country = null, double? Population = null, double? Scalerank = null, string? CountryCode = null, string? State = null);
 
 /// <summary>A water body row of a naming record.</summary>
 /// <remarks>

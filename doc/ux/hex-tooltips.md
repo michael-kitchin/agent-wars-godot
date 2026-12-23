@@ -4,7 +4,7 @@ The information tooltip that follows a hovered hex, and the short order-feedback
 
 ## Purpose
 
-Tell the player what a hex contains, and why a hovered order is blocked or changed by terrain, weather or target cover, without opening a panel. It follows Electron's [hex-tooltips.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/hex-tooltips.md). This version builds the hex tooltip, the blocked tip and the effects tip, with the opponents and the odds of a legal ranged aim, for the world map and for a battle that the player fights. What the battle's tips leave out is listed under Known Deviations.
+Tell the player what a hex contains, and why a hovered order is blocked or changed by terrain, weather or target cover, without opening a panel. It follows Electron's [hex-tooltips.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/hex-tooltips.md). This version builds the hex tooltip, the blocked tip and the effects tip, with the opponents and the odds of a legal ranged aim, for the world map, for a battle that the player fights and for one that an observer watches. What the battle's tips leave out is listed under Known Deviations.
 
 ## Availability
 
@@ -60,13 +60,13 @@ Hidden, waiting and showing. A control tip, a popup, a press or aiming an order 
 
 The tips serve the strategic map and the cells of a battle that the player fights ([tactical-battle-controls.md](tactical-battle-controls.md)). A battle cell's tip has these lines:
 
-- the code of the battle's hex and the cell's code in the battle, in bold, such as (E8.PG);
+- the code of the battle's hex and the cell's code in the battle, in bold, such as (E8.PG), then the cell's place name with its countries' flags. The name is the reference's tactical caption: up to five cities by scale rank, each with its state in brackets, when they name every state and country of the cell, else the states, the countries or the water, as for a world hex. It is worked out for the cells of an open battle only (`TacticalPlaces`);
 - **Features:** Airport, Seaport, Road and Rail;
 - **Terrain:** the cell's kind, then Urban, Rubble or Fortified urban;
 - **Weather,** while the weather bonus is on;
 - **Effects:** what the cell's ground does to movement and range, such as `All Movement` and `Infantry Range`, with an up arrow for a help and a down arrow for a hindrance, then the ground and naval cover and the air cover.
 
-It has no Control, Production or Tech line. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
+It has no Control, Production or Tech line. A battle that an observer watches shows the same tips on hover, with no order tips, because the observer holds no units to order. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
 
 ## Several Humans
 
@@ -84,8 +84,6 @@ Each client describes hexes from its own seat's view. An observer of every side 
 - A press hides an effects tip as well as a blocked one, where Electron keeps the effects tip up.
 - Electron's strategic tooltip has no production queue line, and this one has none.
 - Terrain chips use the map's ground colors, so a chip always matches the map. Electron's chips use its own legend colors.
-- The tip of a battle cell has no place name after its code. Electron looks the name up in its pack of battle cell names. The host loads that pack (`MapSources.TacticalNaming`), but this version does not turn it into captions for a battle's cells yet.
-- Hovering a cell of a battle that an observer watches shows no tip, because that battle takes no map input yet.
 - The coin of a hex with one unit shows the Bonuses tip in place of the hex tip ([stack-callout.md](stack-callout.md)).
 - The tooltip in a replay uses the same code with every side visible, and the automated driver could not open a recording to try it.
 - The Shift key could not be tried with the automated driver. Holding it while a unit is selected is covered by reading the code only.

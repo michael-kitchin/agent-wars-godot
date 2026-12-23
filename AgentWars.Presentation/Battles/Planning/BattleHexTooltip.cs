@@ -39,10 +39,7 @@ public static class BattleHexTooltip
 
         BattleCellView? row = planning.View.Cells.FirstOrDefault(candidate => candidate.Cell == cell);
         TerrainKind kind = planning.Context.Terrain.KindAt(cell);
-        List<ImmutableArray<TipRun>> lines =
-        [
-            [new TipRun($"({MapCodes.For(planning.Context.Map).TryCode(planning.Battle.Hex) ?? "?"}.{planning.Context.Area.TryCode(cell) ?? "?"})", TipRunStyle.Bold)],
-        ];
+        List<ImmutableArray<TipRun>> lines = [Heading(planning, cell)];
         List<string> features = [];
         if (row is not null)
         {
@@ -77,6 +74,27 @@ public static class BattleHexTooltip
         }
 
         return hex;
+    }
+
+    /// <summary>Gives the first line: the cell's code, then its place name with the countries' flags.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference puts the tactical naming caption after the cell's code. The caption is worked out for this cell only.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The bold code, and the caption's runs after a space when the cell has one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="planning">The battle's planning state.</param>
+    /// <param name="cell">The hovered cell.</param>
+    private static ImmutableArray<TipRun> Heading(BattlePlanning planning, HexCell cell)
+    {
+        List<TipRun> heading = [new TipRun($"({MapCodes.For(planning.Context.Map).TryCode(planning.Battle.Hex) ?? "?"}.{planning.Context.Area.TryCode(cell) ?? "?"})", TipRunStyle.Bold)];
+        if (planning.Context.Map.TacticalPlaces.Of(cell) is { CaptionText.Length: > 0 } place)
+        {
+            heading.Add(new TipRun(" "));
+            heading.AddRange(place.Caption.Select(part => new TipRun(part.Text, part.IsHeading ? TipRunStyle.Bold : TipRunStyle.Plain, part.FlagCode)));
+        }
+
+        return [.. heading];
     }
 
     /// <summary>Gives the items of the Terrain line: the kind, then one variant of the cell.</summary>

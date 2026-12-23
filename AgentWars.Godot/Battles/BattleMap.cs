@@ -244,6 +244,15 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         return _input;
     }
 
+    /// <summary>Makes a pointer tracker over the battle's ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that the client only watches has no input, and its hex tip still needs the hex under the pointer.</para>
+    /// <para>When to use: Once, by the watched battle's hex tips.</para>
+    /// <para>Expected outcome: A tracker that picks hexes of this scene, and takes no clicks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapHover MakeHover() => new(_rig, _scene);
+
     /// <summary>Switches the battle's input off.</summary>
     /// <remarks>
     /// <para>Purpose: A later view may no longer make the client a party, so its selection and aim go.</para>
