@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Presentation.Map;
 using Godot;
 
 namespace AgentWars.Godot;
@@ -30,6 +31,24 @@ public sealed partial class MapScreenshot : Node
     /// </remarks>
     private int _frames;
 
+    /// <summary>The frames since the screen that the panel opens from was first shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A limit that only catches a hang: a panel that cannot be opened in this many frames ends the run with an error.</para>
+    /// <para>When to use: By <see cref="_Process"/>, with <see cref="Panel"/>.</para>
+    /// <para>Expected outcome: 0 until the screen is shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _panelFrames;
+
+    /// <summary>Opens the named dialog, or null before the first frame that needs it.</summary>
+    private LaunchPanelOpener? _opener;
+
+    /// <summary>Whether the named dialog is open.</summary>
+    private bool _panelOpen;
+
+    /// <summary>The frames that a panel gets to open once its screen is shown. It only catches a hang.</summary>
+    private const int PanelFrames = 1800;
+
     /// <summary>The file to write.</summary>
     /// <remarks>
     /// <para>Purpose: The path from the launch option.</para>
@@ -47,6 +66,15 @@ public sealed partial class MapScreenshot : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public Func<bool> IsReady { get; set; } = () => true;
+
+    /// <summary>The dialog to open before the picture.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the picture show one named dialog, so that each can be checked by eye. With a panel the picture waits for the dialog to open, and not for <see cref="IsReady"/>, which waits for a match that a hosted lobby never starts. The Match tab also waits for the drawn match.</para>
+    /// <para>When to use: Set before adding the node.</para>
+    /// <para>Expected outcome: <see cref="LaunchPanel.None"/> leaves the picture as it was.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LaunchPanel Panel { get; set; }
 
     /// <summary>Tells whether the map will never be ready.</summary>
     /// <remarks>
@@ -75,7 +103,7 @@ public sealed partial class MapScreenshot : Node
             return;
         }
 
-        if (!IsReady())
+        if (Panel != LaunchPanel.None ? !PanelReady() : !IsReady())
         {
             return;
         }
@@ -104,5 +132,41 @@ public sealed partial class MapScreenshot : Node
         }
 
         ProgramExit.Quit(this);
+    }
+
+    /// <summary>Opens the named dialog and tells whether it is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The picture waits for it. The limit counts only from the first frame on which the screen is shown, so a slow map read does not count.</para>
+    /// <para>When to use: Each frame while <see cref="Panel"/> is set.</para>
+    /// <para>Expected outcome: True once the dialog is open. After <see cref="PanelFrames"/> frames without it the run logs an error and exits with 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool PanelReady()
+    {
+        if (_panelOpen)
+        {
+            return true;
+        }
+
+        _opener ??= new LaunchPanelOpener(Panel);
+        if (!_opener.CanTry(GetTree()) || (Panel == LaunchPanel.SettingsMatch && !IsReady()))
+        {
+            return false;
+        }
+
+        if (_opener.TryOpen(GetTree()))
+        {
+            _panelOpen = true;
+            return true;
+        }
+
+        if (++_panelFrames > PanelFrames)
+        {
+            SetProcess(false);
+            GameLog.Error(new InvalidOperationException("Panel not open"), "The panel {0} could not be opened, so no screenshot was saved", LaunchPanels.Name(Panel));
+            ProgramExit.Quit(this, 1);
+        }
+
+        return false;
     }
 }
