@@ -402,6 +402,20 @@ def run_godot(godot_path: str, arguments: list[str], time_limit: int) -> tuple[s
     return result.stdout + "\n" + result.stderr, result.returncode
 
 
+def exported_program(output: Path) -> Path:
+    """
+    Why this exists:
+        A debug export holds a console program that returns its output, and a release export holds only the
+        window program, so every check that starts the client picks the one that is there.
+    When to use:
+        Before starting an exported Windows program.
+    What to expect:
+        ``AgentWars.console.exe`` when the folder has it, otherwise ``AgentWars.exe``.
+    """
+    console = output / CONSOLE_PROGRAM_NAME
+    return console if console.is_file() else output / PROGRAM_NAME
+
+
 def start_exported_program(output: Path) -> list[str]:
     """
     Why this exists:
@@ -411,8 +425,7 @@ def start_exported_program(output: Path) -> list[str]:
     What to expect:
         A list of reasons the start failed, empty when it printed the ready line and no error.
     """
-    console = output / CONSOLE_PROGRAM_NAME
-    program = console if console.is_file() else output / PROGRAM_NAME
+    program = exported_program(output)
     text, code = run_godot(
         str(program), ["--headless", "--quit-after", str(QUIT_AFTER_FRAMES)], START_TIME_LIMIT_SECONDS
     )
@@ -432,8 +445,7 @@ def take_picture(output: Path, map_id: str) -> list[str]:
     What to expect:
         A list of reasons, empty when the picture was written and the output holds no error line.
     """
-    console = output / CONSOLE_PROGRAM_NAME
-    program = console if console.is_file() else output / PROGRAM_NAME
+    program = exported_program(output)
     with tempfile.TemporaryDirectory() as folder:
         picture = Path(folder) / "start_check.png"
         text, code = run_godot(
