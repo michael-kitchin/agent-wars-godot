@@ -258,20 +258,6 @@ public sealed class CommanderSecretsTests
         }
     }
 
-    /// <summary>Waits until the host has answered everything sent so far.</summary>
-    /// <remarks>
-    /// <para>Purpose: A rejected claim sends no view, so every message before it has arrived.</para>
-    /// <para>When to use: Before reading what a client received.</para>
-    /// <para>Expected outcome: The client has everything the host sent before the barrier.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">The client.</param>
-    private static async Task BarrierAsync(TestClient client)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(3)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
-    }
-
     /// <summary>Two humans and three AI sides, one of them with a secret note.</summary>
     /// <remarks>
     /// <para>Purpose: The user's rule: no AI side ever gets another side's strategy note.</para>
@@ -344,8 +330,8 @@ public sealed class CommanderSecretsTests
         await using var harness = new SessionTestHarness(Map, "HHAAA", turnLimit: 3, prepare: _ => state);
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
-        await BarrierAsync(first);
-        await BarrierAsync(second);
+        await first.BarrierAsync(3);
+        await second.BarrierAsync(3);
 
         foreach (TestClient client in new[] { first, second })
         {

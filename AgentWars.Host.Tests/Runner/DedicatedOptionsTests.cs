@@ -12,8 +12,6 @@ namespace AgentWars.Host.Tests.Runner;
 /// </remarks>
 public sealed class DedicatedOptionsTests
 {
-    /// <summary>Reads no environment variable.</summary>
-    private static string? NoEnvironment(string name) => null;
 
     /// <summary>The sample file of the repository.</summary>
     private static string Sample() => Path.GetFullPath(RepositoryPaths.Of("doc", "samples", "dedicated-host.json"));
@@ -22,7 +20,7 @@ public sealed class DedicatedOptionsTests
     [Fact]
     public void TheModeReadsItsFileAndItsFolders()
     {
-        RunnerOptions options = RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--data", "packs", "--matches", "saved", "--log-level", "debug"], NoEnvironment);
+        RunnerOptions options = RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--data", "packs", "--matches", "saved", "--log-level", "debug"], RunnerEnvironment.None);
 
         Assert.Equal(RunnerMode.Dedicated, options.Mode);
         Assert.Equal("western_europe", options.MapId);
@@ -38,9 +36,9 @@ public sealed class DedicatedOptionsTests
     [Fact]
     public void TheLogsFolderIsRead()
     {
-        Assert.Equal("logs", RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs", "logs"], NoEnvironment).LogsFolder);
-        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs", "a", "--logs", "b"], NoEnvironment));
-        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs"], NoEnvironment));
+        Assert.Equal("logs", RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs", "logs"], RunnerEnvironment.None).LogsFolder);
+        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs", "a", "--logs", "b"], RunnerEnvironment.None));
+        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--logs"], RunnerEnvironment.None));
     }
 
     /// <summary>The password comes only from the environment, and its absence is no error.</summary>
@@ -48,11 +46,11 @@ public sealed class DedicatedOptionsTests
     public void ThePasswordComesFromTheEnvironmentOnly()
     {
         RunnerOptions with = RunnerOptions.Parse(["dedicated", "--settings", Sample()], name => name == NetworkOptions.PasswordVariable ? "an invented long password" : null);
-        RunnerOptions without = RunnerOptions.Parse(["dedicated", "--settings", Sample()], NoEnvironment);
+        RunnerOptions without = RunnerOptions.Parse(["dedicated", "--settings", Sample()], RunnerEnvironment.None);
 
         Assert.Equal("an invented long password", with.Dedicated!.Password);
         Assert.Null(without.Dedicated!.Password);
-        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--password", "x"], NoEnvironment));
+        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--password", "x"], RunnerEnvironment.None));
     }
 
     /// <summary>A load is passed on, and the file then may not hold the seats.</summary>
@@ -63,10 +61,10 @@ public sealed class DedicatedOptionsTests
         string file = Path.Combine(folder.Path, "load.json");
         File.WriteAllText(file, """{ "port": 0 }""");
 
-        RunnerOptions options = RunnerOptions.Parse(["dedicated", "--settings", file, "--load", "match.sqlite"], NoEnvironment);
+        RunnerOptions options = RunnerOptions.Parse(["dedicated", "--settings", file, "--load", "match.sqlite"], RunnerEnvironment.None);
 
         Assert.Equal("match.sqlite", options.Load!.File);
-        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--load", "match.sqlite"], NoEnvironment));
+        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["dedicated", "--settings", Sample(), "--load", "match.sqlite"], RunnerEnvironment.None));
     }
 
     /// <summary>Each bad command line is a format error.</summary>
@@ -78,7 +76,7 @@ public sealed class DedicatedOptionsTests
     [InlineData("dedicated --settings missing-file.json")]
     public void ABadCommandLineIsAFormatError(string line)
     {
-        Assert.Throws<FormatException>(() => RunnerOptions.Parse(line.Split(' '), NoEnvironment));
+        Assert.Throws<FormatException>(() => RunnerOptions.Parse(line.Split(' '), RunnerEnvironment.None));
     }
 
     /// <summary>The usage text names the mode and the variables, and no other mode takes its options.</summary>
@@ -86,7 +84,7 @@ public sealed class DedicatedOptionsTests
     public void TheUsageTextNamesTheMode()
     {
         Assert.Contains("dedicated --settings <file.json>", RunnerOptions.UsageText, StringComparison.Ordinal);
-        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["local", "--settings", "a.json"], NoEnvironment));
+        Assert.Throws<FormatException>(() => RunnerOptions.Parse(["local", "--settings", "a.json"], RunnerEnvironment.None));
     }
 
     /// <summary>A home that the map lacks passes the file's own checks and is refused at startup, with the place, which ends the program with code 2.</summary>
@@ -96,7 +94,7 @@ public sealed class DedicatedOptionsTests
         using var folder = new TemporaryFolder();
         string file = Path.Combine(folder.Path, "homes.json");
         File.WriteAllText(file, """{ "map": "western_europe", "seats": [{ "kind": "human", "home": "atlantis" }, { "kind": "ai" }] }""");
-        RunnerOptions options = RunnerOptions.Parse(["dedicated", "--settings", file, "--data", PackFolder.Root()], NoEnvironment);
+        RunnerOptions options = RunnerOptions.Parse(["dedicated", "--settings", file, "--data", PackFolder.Root()], RunnerEnvironment.None);
 
         FormatException refused = Assert.Throws<FormatException>(() => PackFolders.Check(options));
 

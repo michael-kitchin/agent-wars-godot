@@ -106,33 +106,7 @@ public sealed class UnitBriefingTests
     {
         if (!string.Equals(wanted, mine, StringComparison.Ordinal))
         {
-            differences.Add($"{where} {part}:\n{FirstDifference(wanted, mine)}");
+            differences.Add($"{where} {part}:\n{(TextDifference.First(wanted, mine, int.MaxValue) ?? "none")}");
         }
-    }
-
-    /// <summary>Finds the first line where two texts differ.</summary>
-    /// <remarks>
-    /// <para>Purpose: A whole section is too long to read in a failure message, so only the first different line is reported.</para>
-    /// <para>When to use: By <see cref="Check"/> when a section does not match.</para>
-    /// <para>Expected outcome: The line number with the wanted and the actual line, "(none)" for a missing line, or "same lines" when no line differs.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="wanted">The exported text.</param>
-    /// <param name="mine">The text the port wrote.</param>
-    private static string FirstDifference(string wanted, string mine)
-    {
-        string[] left = wanted.Split('\n');
-        string[] right = mine.Split('\n');
-        for (int index = 0; index < Math.Max(left.Length, right.Length); index++)
-        {
-            string a = index < left.Length ? left[index] : "(none)";
-            string b = index < right.Length ? right[index] : "(none)";
-            if (a != b)
-            {
-                return $"line {index}\nwanted: {a}\ngot:    {b}";
-            }
-        }
-
-        return "same lines";
     }
 }

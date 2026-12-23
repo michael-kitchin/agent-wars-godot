@@ -4,6 +4,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
+using AgentWars.Host.Tests.Support;
 using AgentWars.Host.Transports;
 
 namespace AgentWars.Host.Tests.Sessions;
@@ -83,7 +84,7 @@ public sealed class ClientConnectionLimitTests
 
         connection.Start();
 
-        await WaitUntilAsync(() => posted.Count == 60);
+        await Waiting.UntilAsync(() => posted.Count == 60, "the condition", TimeSpan.FromMinutes(2));
         Assert.All(posted, received => Assert.Equal(0, received.Bytes));
     }
 
@@ -145,20 +146,8 @@ public sealed class ClientConnectionLimitTests
     private static async Task<RequestReceived> NextAsync(ConcurrentQueue<RequestReceived> posted, int alreadyTaken)
     {
         RequestReceived? next = null;
-        await WaitUntilAsync(() => posted.TryDequeue(out next));
+        await Waiting.UntilAsync(() => posted.TryDequeue(out next), "the condition", TimeSpan.FromMinutes(2));
         return next ?? throw new InvalidOperationException($"No request after {alreadyTaken}.");
-    }
-
-    /// <summary>Waits until a condition holds.</summary>
-    /// <param name="condition">The condition.</param>
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < limit, "The condition did not come true.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
     }
 
     /// <summary>A transport that gives lines that the test has fed, and measures how far ahead the reader is.</summary>

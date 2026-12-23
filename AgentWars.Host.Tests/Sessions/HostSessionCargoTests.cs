@@ -158,31 +158,7 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     /// <para>Expected outcome: Two names.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static TheoryData<string> Topologies => ["inProcess", "socket"];
-
-    /// <summary>Makes the topology that a name stands for.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets a case name its topology as data.</para>
-    /// <para>When to use: At the start of a case.</para>
-    /// <para>Expected outcome: A new topology.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="name">The name from <see cref="Topologies"/>.</param>
-    private static ITestTopology TopologyOf(string name) => name == "socket" ? new SocketTopology() : new InProcessTopology();
-
-    /// <summary>Sends a request that is always refused and waits for the answer.</summary>
-    /// <remarks>
-    /// <para>Purpose: A client's messages arrive in order, so the answer proves that every earlier message of its was sent.</para>
-    /// <para>When to use: Before a case counts what a client received.</para>
-    /// <para>Expected outcome: The client has received the refusal.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">The client.</param>
-    private static async Task BarrierAsync(TestClient client)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(1)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
-    }
+    public static TheoryData<string> Topologies => TestTopologies.Names;
 
     /// <summary>A human loads a unit with a slot edit and sees it aboard, and the other human gets no new view.</summary>
     /// <remarks>
@@ -197,20 +173,20 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     public async Task ASlotEditLoadsAUnitForItsOwnSeatOnly(string topology)
     {
         (HexCell harbor, _) = Harbor();
-        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TopologyOf(topology), prepare: state => WithLoadedShip(state, 0, harbor, aboard: false));
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TestTopologies.Of(topology), prepare: state => WithLoadedShip(state, 0, harbor, aboard: false));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         MatchView opening = (await first.WaitForViewAsync(_ => true)).View;
         // The AI seat's plan arrives as a change of status to every seat, so it is waited for before the count.
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Planning && SessionTestHarness.PhaseOf(update, 2) == SeatPhase.Planning && SessionTestHarness.PhaseOf(update, 3) == SeatPhase.Ready);
-        await BarrierAsync(second);
+        await second.BarrierAsync();
         int before = second.Received.Count;
         UnitId ship = opening.Own.Units.First(unit => unit.Id.Type == UnitType.Naval && unit.Id.Ordinal == 90).Id;
         UnitId passenger = opening.Own.Units.First(unit => unit.Id.Type == UnitType.Infantry && unit.Id.Ordinal == 80).Id;
 
         await first.SendAsync(new EditRequest(1, new SetCargoSlotEdit(ship, 1, passenger)));
         SeatViewUpdate loaded = await first.WaitForViewAsync(update => update.View.Own.Units.Any(unit => unit.Id == passenger && unit.Carrier == ship));
-        await BarrierAsync(second);
+        await second.BarrierAsync();
         HostMessage[] received = [.. second.Received.Skip(before)];
         await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await first.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
@@ -235,7 +211,7 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     public async Task ABoardingOrderIsAppliedWhenTheTurnOpens(string topology)
     {
         (HexCell harbor, _) = Harbor();
-        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TopologyOf(topology), prepare: state => WithLoadedShip(state, 0, harbor, aboard: false));
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TestTopologies.Of(topology), prepare: state => WithLoadedShip(state, 0, harbor, aboard: false));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         MatchView opening = (await first.WaitForViewAsync(_ => true)).View;
@@ -263,7 +239,7 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     public async Task AnotherSeatThatSeesTheHexNeverGetsACarrier(string topology)
     {
         (HexCell harbor, _) = Harbor();
-        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TopologyOf(topology), prepare: state =>
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TestTopologies.Of(topology), prepare: state =>
         {
             MatchState loaded = WithLoadedShip(state, 0, harbor);
             MatchUnit home = loaded.Units.First(unit => unit.Owner == Owner.Of(loaded.Seats[1].Id));

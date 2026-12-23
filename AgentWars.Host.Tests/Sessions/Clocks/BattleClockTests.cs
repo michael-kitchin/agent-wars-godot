@@ -123,12 +123,7 @@ public sealed class BattleClockTests(MapFixture maps) : IClassFixture<MapFixture
         ClockUpdate stopped = await ClockTestKit.ReceivedAsync<ClockUpdate>(client, update => update.Clock == ClockKind.Turn && !update.Running);
         await client.SendAsync(new ExitBattleRequest());
         await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (client.Received.OfType<ClockUpdate>().Count(update => update.Clock == ClockKind.Turn && update.Running) < 2)
-        {
-            Assert.True(DateTime.UtcNow < limit, "The clock did not go on.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
+        await Waiting.UntilAsync(() => client.Received.OfType<ClockUpdate>().Count(update => update.Clock == ClockKind.Turn && update.Running) >= 2, "The clock going on", TimeSpan.FromMinutes(2));
 
         ClockUpdate resumed = client.Received.OfType<ClockUpdate>().Last(update => update.Clock == ClockKind.Turn && update.Running);
         Assert.Equal(110_000, stopped.RemainingMilliseconds);

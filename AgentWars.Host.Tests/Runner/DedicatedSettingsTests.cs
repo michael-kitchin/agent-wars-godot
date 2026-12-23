@@ -17,9 +17,6 @@ public sealed class DedicatedSettingsTests
     /// <summary>A secret that a test puts in a file, which must never come back out.</summary>
     private const string Secret = "sk-invented-secret-value";
 
-    /// <summary>Reads no environment variable.</summary>
-    private static string? NoEnvironment(string name) => null;
-
     /// <summary>Wraps a list of seats in a file.</summary>
     private static string File(string seats, string extra = "") => $$"""{ "map": "western_europe", {{extra}} "seats": [{{seats}}] }""";
 
@@ -30,7 +27,7 @@ public sealed class DedicatedSettingsTests
     [Fact]
     public void TheCommittedSampleIsValid()
     {
-        DedicatedSettings settings = DedicatedSettings.Read(SamplePath(), false, NoEnvironment);
+        DedicatedSettings settings = DedicatedSettings.Read(SamplePath(), false, RunnerEnvironment.None);
 
         Assert.Equal("western_europe", settings.MapId);
         Assert.Equal(4, settings.Seats.Length);
@@ -44,7 +41,7 @@ public sealed class DedicatedSettingsTests
     [Fact]
     public void ADefaultFileHoldsTheConsolesDefaults()
     {
-        DedicatedSettings settings = DedicatedSettings.Parse(File("""{ "kind": "human" }, { "kind": "ai" }"""), false, NoEnvironment);
+        DedicatedSettings settings = DedicatedSettings.Parse(File("""{ "kind": "human" }, { "kind": "ai" }"""), false, RunnerEnvironment.None);
 
         Assert.Equal(47800, settings.Port);
         Assert.Equal(AgentWars.Host.Transports.ListenScope.ThisComputer, settings.Listen);
@@ -59,8 +56,8 @@ public sealed class DedicatedSettingsTests
     {
         const string seats = """{ "kind": "human" }, { "kind": "human" }""";
 
-        Assert.False(DedicatedSettings.Parse(File(seats), false, NoEnvironment).BattlesPicked);
-        DedicatedSettings named = DedicatedSettings.Parse(File(seats, """ "battles": "off", """), false, NoEnvironment);
+        Assert.False(DedicatedSettings.Parse(File(seats), false, RunnerEnvironment.None).BattlesPicked);
+        DedicatedSettings named = DedicatedSettings.Parse(File(seats, """ "battles": "off", """), false, RunnerEnvironment.None);
         Assert.True(named.BattlesPicked);
         Assert.Equal(AgentWars.Core.Battles.HumanBattles.Off, named.Battles.WithHumans);
     }
@@ -88,7 +85,7 @@ public sealed class DedicatedSettingsTests
     [InlineData("""{ "map": "western_europe", "standIn": { "effort": "low" }, "seats": [{ "kind": "human" }, { "kind": "ai" }] }""", "standIn")]
     public void AMistakeIsRefusedWithItsPlace(string text, string fragment)
     {
-        FormatException refused = Assert.Throws<FormatException>(() => DedicatedSettings.Parse(text, false, NoEnvironment));
+        FormatException refused = Assert.Throws<FormatException>(() => DedicatedSettings.Parse(text, false, RunnerEnvironment.None));
 
         Assert.Contains(fragment, refused.Message, StringComparison.Ordinal);
     }
@@ -107,7 +104,7 @@ public sealed class DedicatedSettingsTests
 
         foreach ((string text, string expected) in new[] { (top, fragment), (seat, fragment), (standIn, standInFragment) })
         {
-            FormatException refused = Assert.Throws<FormatException>(() => DedicatedSettings.Parse(text, false, NoEnvironment));
+            FormatException refused = Assert.Throws<FormatException>(() => DedicatedSettings.Parse(text, false, RunnerEnvironment.None));
 
             Assert.Contains(expected, refused.Message, StringComparison.Ordinal);
             Assert.DoesNotContain(Secret, refused.Message, StringComparison.Ordinal);
@@ -133,8 +130,8 @@ public sealed class DedicatedSettingsTests
     public void AHomeThatTheMapLacksOrTwoSeatsNameIsRefused()
     {
         MapSummary summary = GameMapLoader.ReadSummary(PackFolder.Root(), "western_europe");
-        DedicatedSettings missing = DedicatedSettings.Parse(File("""{ "kind": "human", "home": "atlantis" }, { "kind": "ai" }"""), false, NoEnvironment);
-        DedicatedSettings twice = DedicatedSettings.Parse(File("""{ "kind": "human", "home": "southern_france" }, { "kind": "ai", "home": "southern_france" }"""), false, NoEnvironment);
+        DedicatedSettings missing = DedicatedSettings.Parse(File("""{ "kind": "human", "home": "atlantis" }, { "kind": "ai" }"""), false, RunnerEnvironment.None);
+        DedicatedSettings twice = DedicatedSettings.Parse(File("""{ "kind": "human", "home": "southern_france" }, { "kind": "ai", "home": "southern_france" }"""), false, RunnerEnvironment.None);
 
         Assert.Contains("seats[0].home is not a home region", Assert.Throws<FormatException>(() => missing.CheckAgainst(summary)).Message, StringComparison.Ordinal);
         Assert.Contains("seats[1].home is taken", Assert.Throws<FormatException>(() => twice.CheckAgainst(summary)).Message, StringComparison.Ordinal);
@@ -147,7 +144,7 @@ public sealed class DedicatedSettingsTests
     [InlineData("""{ "turn-timer": 5 }""", "turn-timer cannot be set with --load")]
     public void ALoadRefusesWhatTheMatchFileHolds(string text, string fragment)
     {
-        FormatException refused = Assert.Throws<FormatException>(() => DedicatedSettings.Parse(text, true, NoEnvironment));
+        FormatException refused = Assert.Throws<FormatException>(() => DedicatedSettings.Parse(text, true, RunnerEnvironment.None));
 
         Assert.Contains(fragment, refused.Message, StringComparison.Ordinal);
     }
@@ -156,7 +153,7 @@ public sealed class DedicatedSettingsTests
     [Fact]
     public void ALoadTakesThePortTheTurnsAndTheScope()
     {
-        DedicatedSettings settings = DedicatedSettings.Parse("""{ "port": 0, "listen": "network", "turns": 3 }""", true, NoEnvironment);
+        DedicatedSettings settings = DedicatedSettings.Parse("""{ "port": 0, "listen": "network", "turns": 3 }""", true, RunnerEnvironment.None);
 
         Assert.Equal(0, settings.Port);
         Assert.Equal(AgentWars.Host.Transports.ListenScope.EveryNetwork, settings.Listen);
@@ -173,8 +170,8 @@ public sealed class DedicatedSettingsTests
         System.IO.File.WriteAllText(large, new string(' ', DedicatedSettings.MaxBytes + 1));
         string missing = Path.Combine(folder.Path, "missing.json");
 
-        FormatException tooLarge = Assert.Throws<FormatException>(() => DedicatedSettings.Read(large, false, NoEnvironment));
-        FormatException absent = Assert.Throws<FormatException>(() => DedicatedSettings.Read(missing, false, NoEnvironment));
+        FormatException tooLarge = Assert.Throws<FormatException>(() => DedicatedSettings.Read(large, false, RunnerEnvironment.None));
+        FormatException absent = Assert.Throws<FormatException>(() => DedicatedSettings.Read(missing, false, RunnerEnvironment.None));
 
         Assert.Contains("larger than 256 KiB", tooLarge.Message, StringComparison.Ordinal);
         Assert.Contains("does not exist", absent.Message, StringComparison.Ordinal);
@@ -187,7 +184,7 @@ public sealed class DedicatedSettingsTests
     {
         string text = string.Concat(Enumerable.Repeat("[", 40)) + string.Concat(Enumerable.Repeat("]", 40));
 
-        FormatException refused = Assert.Throws<FormatException>(() => DedicatedSettings.Parse(text, false, NoEnvironment));
+        FormatException refused = Assert.Throws<FormatException>(() => DedicatedSettings.Parse(text, false, RunnerEnvironment.None));
 
         Assert.Contains("not valid JSON", refused.Message, StringComparison.Ordinal);
     }

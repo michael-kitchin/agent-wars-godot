@@ -63,7 +63,7 @@ public sealed class ConsultPromptTests
                     wanted = ElectronPrompt.Message(where, position, wanted, mine[position]);
                     if (!string.Equals(wanted, mine[position], StringComparison.Ordinal))
                     {
-                        differences.Add($"{where} message {position}: {FirstDifference(wanted, mine[position])}");
+                        differences.Add($"{where} message {position}: {(TextDifference.First(wanted, mine[position], int.MaxValue) ?? "none")}");
                     }
                 }
             }
@@ -71,24 +71,6 @@ public sealed class ConsultPromptTests
 
         Assert.Equal(140, count);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First:\n" + string.Join("\n=====\n", differences.Take(3)));
-    }
-
-    /// <summary>Describes where two texts first differ.</summary>
-    /// <remarks>
-    /// <para>Purpose: A failure names the section and the first different line.</para>
-    /// <para>When to use: Only when a comparison fails.</para>
-    /// <para>Expected outcome: The section heading, the line number and both lines.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="wanted">The exported text.</param>
-    /// <param name="got">The written text.</param>
-    private static string FirstDifference(string wanted, string got)
-    {
-        string[] left = wanted.Split('\n');
-        string[] right = got.Split('\n');
-        int at = Enumerable.Range(0, Math.Max(left.Length, right.Length)).First(index => (index < left.Length ? left[index] : null) != (index < right.Length ? right[index] : null));
-        string section = left.Take(at + 1).Reverse().FirstOrDefault(line => line.StartsWith('#')) ?? "(start)";
-        return $"section {section}, line {at}:\nwanted: {(at < left.Length ? left[at] : "(none)")}\ngot:    {(at < right.Length ? right[at] : "(none)")}";
     }
 
     /// <summary>Checks that no message names a unit the seat cannot see.</summary>

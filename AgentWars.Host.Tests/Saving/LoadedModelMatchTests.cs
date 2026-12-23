@@ -75,23 +75,12 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
         return WithModel(started.State ?? throw new InvalidOperationException(started.Refusal));
     }
 
-    /// <summary>Waits for a condition. The limit only stops a test that would hang.</summary>
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        DateTime limit = DateTime.UtcNow.AddMinutes(5);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < limit, "The condition never held.");
-            await Task.Delay(10, TestContext.Current.CancellationToken);
-        }
-    }
-
     /// <summary>Reads updates until one fits.</summary>
     private static async Task<T> NextAsync<T>(SeatClient client, Func<T, bool> condition)
         where T : ClientUpdate
     {
         T? found = null;
-        await WaitUntilAsync(() =>
+        await Waiting.UntilAsync(() =>
         {
             while (client.TryRead(out ClientUpdate? update))
             {
@@ -103,7 +92,7 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
             }
 
             return false;
-        });
+        }, "the condition", pollMilliseconds: 10);
         return found!;
     }
 
@@ -134,7 +123,7 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
         Assert.True(match.Commanders.AnySideHasModel);
 
         match.Commanders.Start();
-        await WaitUntilAsync(() => server.Requests.Any(IsChat));
+        await Waiting.UntilAsync(() => server.Requests.Any(IsChat), "the condition", pollMilliseconds: 10);
         Assert.Contains(server.Requests, IsChat);
     }
 
@@ -183,7 +172,7 @@ public sealed class LoadedModelMatchTests(MapFixture maps) : IClassFixture<MapFi
         Assert.DoesNotContain(server.Requests, IsChat);
 
         match.Commanders.Start();
-        await WaitUntilAsync(() => server.Requests.Any(request => IsChat(request) && request.Body.Contains("tactical beat:", StringComparison.Ordinal)));
+        await Waiting.UntilAsync(() => server.Requests.Any(request => IsChat(request) && request.Body.Contains("tactical beat:", StringComparison.Ordinal)), "the condition", pollMilliseconds: 10);
 
         Assert.Contains(server.Requests, request => IsChat(request) && request.Body.Contains("tactical beat:", StringComparison.Ordinal));
     }

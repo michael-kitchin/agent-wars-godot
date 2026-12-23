@@ -24,7 +24,7 @@ public sealed class ClientConnectionFlushTests
         await using var connection = new ClientConnection(transport, _ => Task.CompletedTask, clock);
         connection.Start();
         connection.Send(new HostPing(1));
-        await WaitUntilAsync(() => transport.WaitingSends >= 1);
+        await Waiting.UntilAsync(() => transport.WaitingSends >= 1, "the condition", TimeSpan.FromMinutes(2));
         connection.Send(new Goodbye(GoodbyeReason.MatchOver));
 
         Task flushed = connection.FlushAsync(clock, TestContext.Current.CancellationToken);
@@ -35,17 +35,5 @@ public sealed class ClientConnectionFlushTests
 
         Assert.Equal(GoodbyeReason.MatchOver, Assert.Single(transport.Sent.OfType<Goodbye>()).Reason);
         Assert.Equal([1L], transport.Sent.OfType<HostPing>().Select(ping => ping.Sequence));
-    }
-
-    /// <summary>Waits until a condition holds, or fails after two minutes.</summary>
-    /// <param name="condition">The condition.</param>
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < limit, "The condition did not come true.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
     }
 }

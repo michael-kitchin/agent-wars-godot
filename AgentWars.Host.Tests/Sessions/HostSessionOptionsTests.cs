@@ -75,21 +75,6 @@ public sealed class HostSessionOptionsTests(MapFixture maps) : IClassFixture<Map
         return state with { Diplomacy = diplomacy };
     };
 
-    /// <summary>Waits until the host has handled everything that the client sent before.</summary>
-    /// <remarks>
-    /// <para>Purpose: A claim by a client that holds a seat is rejected, so the rejection shows that earlier work is done.</para>
-    /// <para>When to use: Before a test reads the state of the match.</para>
-    /// <para>Expected outcome: The rejection has arrived.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">A client that holds a seat.</param>
-    /// <param name="seat">The seat it holds.</param>
-    private static async Task BarrierAsync(TestClient client, int seat)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(seat)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
-    }
-
     /// <summary>The options of a change that turns AI messages off and one allowance down.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the cases one request that changes everything it can.</para>

@@ -65,11 +65,11 @@ public sealed class HostSessionPlaybackTests(MapFixture maps) : IClassFixture<Ma
 
         // The first client's opening view is held at the gate, so the view made by this claim stays unsent.
         TestClient second = await harness.ConnectSeatedClientAsync(2);
-        await BarrierAsync(second);
+        await second.BarrierAsync();
         await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await second.WaitForViewAsync(update => update.View.TurnNumber == 2);
-        await BarrierAsync(second);
+        await second.BarrierAsync();
         slow.Open();
         List<ViewArrived> delivered = [];
         await ReadToTurnAsync(first, new UpdatePairing(), delivered, 2);
@@ -131,7 +131,7 @@ public sealed class HostSessionPlaybackTests(MapFixture maps) : IClassFixture<Ma
         }
 
         await ReadToTurnAsync(client, pairing, delivered, 4);
-        await BarrierAsync(client);
+        await client.BarrierAsync();
         return delivered;
     }
 
@@ -155,20 +155,6 @@ public sealed class HostSessionPlaybackTests(MapFixture maps) : IClassFixture<Ma
                 delivered.Add(view);
             }
         }
-    }
-
-    /// <summary>Waits until the client has everything that the host queued for it before this call.</summary>
-    /// <remarks>
-    /// <para>Purpose: A refusal never takes the place of another message, so it arrives after all that were queued earlier.</para>
-    /// <para>When to use: Before a test counts messages, or relies on the host having handled a request.</para>
-    /// <para>Expected outcome: The refusal of a claim on a taken seat has arrived.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">A seated client.</param>
-    private static async Task BarrierAsync(TestClient client)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(1)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
     }
 
     /// <summary>Checks that the first view of each turn came with the playback of the turn before it.</summary>

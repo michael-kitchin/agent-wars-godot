@@ -28,7 +28,7 @@ public sealed class ClientConnectionHeartbeatTests
         await StepAsync(clock, transport, 1);
         clock.Advance(TimeSpan.FromMilliseconds(40));
         transport.Feed(new ClientPong(1));
-        await WaitUntilAsync(() => connection.RoundTrip is not null);
+        await Waiting.UntilAsync(() => connection.RoundTrip is not null, "the condition", TimeSpan.FromMinutes(2));
         await StepAsync(clock, transport, 2);
 
         Assert.Equal(TimeSpan.FromMilliseconds(40), connection.RoundTrip);
@@ -51,10 +51,10 @@ public sealed class ClientConnectionHeartbeatTests
         }
 
         Assert.DoesNotContain(events, sessionEvent => sessionEvent is ClientDropped);
-        await WaitUntilAsync(() => clock.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => clock.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         clock.Advance(Heartbeat.Interval);
 
-        await WaitUntilAsync(() => events.Any(sessionEvent => sessionEvent is ClientDropped));
+        await Waiting.UntilAsync(() => events.Any(sessionEvent => sessionEvent is ClientDropped), "the condition", TimeSpan.FromMinutes(2));
         Assert.Equal(3, transport.Sent.OfType<HostPing>().Count());
     }
 
@@ -76,10 +76,10 @@ public sealed class ClientConnectionHeartbeatTests
 
         Assert.DoesNotContain(events, sessionEvent => sessionEvent is ClientDropped);
         transport.Progress = new ReceiveProgress(25_000, Partial: true);
-        await WaitUntilAsync(() => clock.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => clock.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         clock.Advance(Heartbeat.Interval);
 
-        await WaitUntilAsync(() => events.Any(sessionEvent => sessionEvent is ClientDropped));
+        await Waiting.UntilAsync(() => events.Any(sessionEvent => sessionEvent is ClientDropped), "the condition", TimeSpan.FromMinutes(2));
     }
 
     /// <summary>Any whole message keeps the connection alive, a pong included.</summary>
@@ -112,7 +112,7 @@ public sealed class ClientConnectionHeartbeatTests
 
         transport.Feed(new ClientPing(7));
 
-        await WaitUntilAsync(() => transport.Sent.OfType<HostPong>().Any(pong => pong.Sequence == 7));
+        await Waiting.UntilAsync(() => transport.Sent.OfType<HostPong>().Any(pong => pong.Sequence == 7), "the condition", TimeSpan.FromMinutes(2));
         Assert.Empty(events.OfType<RequestReceived>());
     }
 
@@ -129,7 +129,7 @@ public sealed class ClientConnectionHeartbeatTests
             transport.Feed(new ClientPing(index));
         }
 
-        await WaitUntilAsync(() => transport.Sent.OfType<HostPong>().Count() == 100);
+        await Waiting.UntilAsync(() => transport.Sent.OfType<HostPong>().Count() == 100, "the condition", TimeSpan.FromMinutes(2));
     }
 
     /// <summary>A client that the host holds back for a minute is not blamed, and the silence counts from zero when the host reads on.</summary>
@@ -146,7 +146,7 @@ public sealed class ClientConnectionHeartbeatTests
         }
 
         connection.Start();
-        await WaitUntilAsync(() => events.OfType<RequestReceived>().Count() == RequestBudget.MaxRequests);
+        await Waiting.UntilAsync(() => events.OfType<RequestReceived>().Count() == RequestBudget.MaxRequests, "the condition", TimeSpan.FromMinutes(2));
         // The reader now waits for room, so a pong of the client would wait unread.
         for (int step = 1; step <= 12; step++)
         {
@@ -159,7 +159,7 @@ public sealed class ClientConnectionHeartbeatTests
             connection.Handled(received);
         }
 
-        await WaitUntilAsync(() => events.OfType<RequestReceived>().Count() == RequestBudget.MaxRequests + 8);
+        await Waiting.UntilAsync(() => events.OfType<RequestReceived>().Count() == RequestBudget.MaxRequests + 8, "the condition", TimeSpan.FromMinutes(2));
         foreach (RequestReceived received in events.OfType<RequestReceived>().Skip(RequestBudget.MaxRequests).ToList())
         {
             connection.Handled(received);
@@ -172,9 +172,9 @@ public sealed class ClientConnectionHeartbeatTests
         }
 
         Assert.DoesNotContain(events, sessionEvent => sessionEvent is ClientDropped);
-        await WaitUntilAsync(() => clock.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => clock.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         clock.Advance(Heartbeat.Interval);
-        await WaitUntilAsync(() => events.Any(sessionEvent => sessionEvent is ClientDropped));
+        await Waiting.UntilAsync(() => events.Any(sessionEvent => sessionEvent is ClientDropped), "the condition", TimeSpan.FromMinutes(2));
     }
 
     /// <summary>A connection inside the process has no heartbeat.</summary>
@@ -206,9 +206,9 @@ public sealed class ClientConnectionHeartbeatTests
     /// <param name="sequence">The number of the ping to wait for.</param>
     private static async Task StepAsync(ManualTimeProvider clock, ScriptedTransport<HostMessage, ClientMessage> transport, int sequence)
     {
-        await WaitUntilAsync(() => clock.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => clock.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         clock.Advance(Heartbeat.Interval);
-        await WaitUntilAsync(() => transport.Sent.OfType<HostPing>().Any(ping => ping.Sequence == sequence));
+        await Waiting.UntilAsync(() => transport.Sent.OfType<HostPing>().Any(ping => ping.Sequence == sequence), "the condition", TimeSpan.FromMinutes(2));
     }
 
     /// <summary>Takes events and forgets them.</summary>
@@ -234,22 +234,4 @@ public sealed class ClientConnectionHeartbeatTests
         events.Enqueue(sessionEvent);
         return Task.CompletedTask;
     };
-
-    /// <summary>Waits for a condition, up to a limit that only catches a hang.</summary>
-    /// <remarks>
-    /// <para>Purpose: Tests wait for what they need and never for a time.</para>
-    /// <para>When to use: Wherever a test needs another task to get somewhere.</para>
-    /// <para>Expected outcome: Returns when the condition is true.</para>
-    /// <para>Exceptions: An assertion failure after two minutes.</para>
-    /// </remarks>
-    /// <param name="condition">The condition.</param>
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < limit, "The condition did not come true.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
-    }
 }

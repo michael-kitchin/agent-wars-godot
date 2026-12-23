@@ -54,7 +54,7 @@ public sealed class ExportedBattlePromptTests
                 prompts++;
                 if (!string.Equals(mine.System, wantedSystem, StringComparison.Ordinal))
                 {
-                    differences.Add($"{label} system: {FirstDifference(wantedSystem, mine.System)}");
+                    differences.Add($"{label} system: {(TextDifference.First(wantedSystem, mine.System) ?? "none")}");
                 }
 
                 string[] wantedUsers = [.. recorded.EnumerateArray().Skip(1).Select(entry => ExportedBattleAi.Text(entry[1]))];
@@ -68,7 +68,7 @@ public sealed class ExportedBattlePromptTests
                 {
                     if (!string.Equals(mine.Users[index], wantedUsers[index], StringComparison.Ordinal))
                     {
-                        differences.Add($"{label} user {index}: {FirstDifference(wantedUsers[index], mine.Users[index])}");
+                        differences.Add($"{label} user {index}: {(TextDifference.First(wantedUsers[index], mine.Users[index]) ?? "none")}");
                     }
                 }
             }
@@ -77,40 +77,4 @@ public sealed class ExportedBattlePromptTests
         Assert.Equal(21, prompts);
         Assert.True(differences.Count == 0, $"{differences.Count} of {prompts} differ. First: " + string.Join(" || ", differences.Take(3)));
     }
-
-    /// <summary>Describes where two texts first differ.</summary>
-    /// <remarks>
-    /// <para>Purpose: Makes a failure readable.</para>
-    /// <para>When to use: By the test, on a difference.</para>
-    /// <para>Expected outcome: The line number and both lines.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="wanted">The recorded text.</param>
-    /// <param name="mine">The port's text.</param>
-    private static string FirstDifference(string wanted, string mine)
-    {
-        string[] left = wanted.Split('\n');
-        string[] right = mine.Split('\n');
-        for (int line = 0; line < Math.Max(left.Length, right.Length); line++)
-        {
-            string a = line < left.Length ? left[line] : "<end>";
-            string b = line < right.Length ? right[line] : "<end>";
-            if (!string.Equals(a, b, StringComparison.Ordinal))
-            {
-                return $"line {line + 1}: wanted [{Cut(a)}] got [{Cut(b)}]";
-            }
-        }
-
-        return "none";
-    }
-
-    /// <summary>Shortens a long line.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps a failure message short.</para>
-    /// <para>When to use: By <see cref="FirstDifference"/>.</para>
-    /// <para>Expected outcome: The line, cut at three hundred characters.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="line">The line.</param>
-    private static string Cut(string line) => line.Length <= 300 ? line : line[..300] + "...";
 }

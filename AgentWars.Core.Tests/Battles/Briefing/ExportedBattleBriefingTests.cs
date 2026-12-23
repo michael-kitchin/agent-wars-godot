@@ -51,7 +51,7 @@ public sealed class ExportedBattleBriefingTests
                 briefings++;
                 if (!string.Equals(mine, wanted, StringComparison.Ordinal))
                 {
-                    differences.Add($"{name} {seatName} beat {battle.Beat}: {FirstDifference(wanted, mine)}");
+                    differences.Add($"{name} {seatName} beat {battle.Beat}: {(TextDifference.First(wanted, mine, 700) ?? "none")}");
                 }
             }
         }
@@ -126,40 +126,4 @@ public sealed class ExportedBattleBriefingTests
         json is null
             ? null
             : Regex.Replace(json, "\"(" + string.Join('|', names.Select(Regex.Escape)) + ")\"", match => $"\"{StoredText.Of(Owner.Of(state.Seats[Array.IndexOf(names, match.Groups[1].Value)].Id))}\"");
-
-    /// <summary>Describes where two texts first differ.</summary>
-    /// <remarks>
-    /// <para>Purpose: Makes a failure readable.</para>
-    /// <para>When to use: By the test, on a difference.</para>
-    /// <para>Expected outcome: The line number and both lines.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="wanted">The recorded text.</param>
-    /// <param name="mine">The port's text.</param>
-    private static string FirstDifference(string wanted, string mine)
-    {
-        string[] left = wanted.Split('\n');
-        string[] right = mine.Split('\n');
-        for (int line = 0; line < Math.Max(left.Length, right.Length); line++)
-        {
-            string a = line < left.Length ? left[line] : "<end>";
-            string b = line < right.Length ? right[line] : "<end>";
-            if (!string.Equals(a, b, StringComparison.Ordinal))
-            {
-                return $"line {line + 1}: wanted [{Cut(a)}] got [{Cut(b)}]";
-            }
-        }
-
-        return "none";
-    }
-
-    /// <summary>Shortens a long line.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps a failure message short.</para>
-    /// <para>When to use: By <see cref="FirstDifference"/>.</para>
-    /// <para>Expected outcome: The line, cut at three hundred characters.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="line">The line.</param>
-    private static string Cut(string line) => line.Length <= 700 ? line : line[..700] + "...";
 }

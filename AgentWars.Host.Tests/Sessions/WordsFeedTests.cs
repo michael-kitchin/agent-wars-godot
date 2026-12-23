@@ -32,21 +32,6 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
     private static Func<MatchState, MatchState> Wrote(int seat, TurnNote[] notes, Broadcast[] broadcasts) =>
         state => state.WithSeat(new SeatId(seat), own => own with { Memory = own.Memory with { TurnNotes = [.. notes], Broadcasts = [.. broadcasts] } });
 
-    /// <summary>Waits until the host has answered everything sent so far.</summary>
-    /// <remarks>
-    /// <para>Purpose: A rejected claim sends no view, so every message before it has arrived.</para>
-    /// <para>When to use: Before reading what a client received.</para>
-    /// <para>Expected outcome: The client has everything the host sent before the barrier.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">The client.</param>
-    /// <param name="seat">A seat that the client cannot claim.</param>
-    private static async Task BarrierAsync(TestClient client, int seat)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(seat)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
-    }
-
     /// <summary>Lists the updates a client has had.</summary>
     /// <remarks>
     /// <para>Purpose: Reads what the words feed sent.</para>
@@ -72,9 +57,9 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         TestClient bystander = await harness.ConnectClientAsync();
-        await BarrierAsync(first, 3);
-        await BarrierAsync(second, 3);
-        await BarrierAsync(bystander, 3);
+        await first.BarrierAsync(3);
+        await second.BarrierAsync(3);
+        await bystander.BarrierAsync(3);
 
         CommanderWordsUpdate[] one = Updates(first);
         Assert.Equal([true], one.Select(update => update.IsRestart));
@@ -97,13 +82,13 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
     {
         await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: Wrote(3, [new TurnNote(1, "first plan")], [new Broadcast(1, "same words")]));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(first, 3);
+        await first.BarrierAsync(3);
         harness.Match.ChangeOptions(Wrote(3, [new TurnNote(1, "second plan")], [new Broadcast(1, "same words")]));
 
         TestClient joiner = await harness.ConnectSeatedClientAsync(2);
         await joiner.WaitForViewAsync(_ => true);
-        await BarrierAsync(joiner, 3);
-        await BarrierAsync(first, 3);
+        await joiner.BarrierAsync(3);
+        await first.BarrierAsync(3);
 
         CommanderWordsUpdate[] one = Updates(first);
         Assert.Equal([true, false], one.Select(update => update.IsRestart));
@@ -125,12 +110,12 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
     {
         await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: Wrote(3, [new TurnNote(1, "plan one"), new TurnNote(2, "plan two")], []));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(first, 3);
+        await first.BarrierAsync(3);
         await first.DisposeAsync();
 
         TestClient again = await harness.ConnectSeatedClientAsync(1);
         await again.WaitForViewAsync(_ => true);
-        await BarrierAsync(again, 3);
+        await again.BarrierAsync(3);
 
         CommanderWordsUpdate whole = Assert.Single(Updates(again));
         Assert.True(whole.IsRestart);
@@ -153,7 +138,7 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
             TestClient out1 = await humans.ConnectSeatedClientAsync(1);
             await out1.SendAsync(new ObserveRequest(null));
             await out1.WaitForAsync<ObserverViewUpdate>(_ => true);
-            await BarrierAsync(out1, 2);
+            await out1.BarrierAsync(2);
             Assert.Equal("plan of two", Assert.Single(Updates(out1).SelectMany(update => update.Lines)).Strategy);
         }
 
@@ -161,7 +146,7 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
         TestClient watcher = await allAi.ConnectClientAsync();
         await watcher.SendAsync(new ObserveRequest(null));
         await watcher.WaitForAsync<ObserverViewUpdate>(_ => true);
-        await BarrierAsync(watcher, 3);
+        await watcher.BarrierAsync(3);
         CommanderWords line = Assert.Single(Updates(watcher).SelectMany(update => update.Lines));
         Assert.Equal(("plan of three", "three speaks"), (line.Strategy, line.Broadcast));
     }
@@ -180,7 +165,7 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
         await using (var shortHistory = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: Wrote(3, many, [])))
         {
             TestClient client = await shortHistory.ConnectSeatedClientAsync(1);
-            await BarrierAsync(client, 3);
+            await client.BarrierAsync(3);
             CommanderWordsUpdate[] parts = Updates(client);
             Assert.Equal([100, 100, 50], parts.Select(part => part.Lines.Length));
             Assert.Equal([true, false, false], parts.Select(part => part.IsRestart));
@@ -190,7 +175,7 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
         TurnNote[] longNotes = [.. Enumerable.Range(1, 3).Select(turn => new TurnNote(turn, new string('x', 120_000)))];
         await using var big = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: Wrote(3, longNotes, []));
         TestClient reader = await big.ConnectSeatedClientAsync(1);
-        await BarrierAsync(reader, 3);
+        await reader.BarrierAsync(3);
         CommanderWordsUpdate[] sent = Updates(reader);
         Assert.Equal([2, 1], sent.Select(part => part.Lines.Length));
         Assert.All(sent, part => Assert.True(part.Lines.Sum(line => line.Strategy!.Length) <= WordsFeed.PartCharacters));
@@ -229,8 +214,8 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
         await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: Wrote(1, [new TurnNote(1, "stand-in plan")], [new Broadcast(1, "stand-in speaks")]));
         TestClient own = await harness.ConnectSeatedClientAsync(1);
         TestClient other = await harness.ConnectSeatedClientAsync(2);
-        await BarrierAsync(own, 3);
-        await BarrierAsync(other, 3);
+        await own.BarrierAsync(3);
+        await other.BarrierAsync(3);
 
         Assert.Equal(new CommanderWords(new SeatId(1), 1, "stand-in speaks", "stand-in plan"), Assert.Single(Updates(own).SelectMany(update => update.Lines)));
         Assert.Equal(new CommanderWords(new SeatId(1), 1, "stand-in speaks", null), Assert.Single(Updates(other).SelectMany(update => update.Lines)));

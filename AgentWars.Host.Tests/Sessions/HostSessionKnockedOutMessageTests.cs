@@ -48,21 +48,6 @@ public sealed class HostSessionKnockedOutMessageTests(MapFixture maps) : IClassF
         return state with { Diplomacy = diplomacy };
     };
 
-    /// <summary>Waits until the host has handled everything that the client sent before.</summary>
-    /// <remarks>
-    /// <para>Purpose: A claim by a client that holds a seat is rejected, so the rejection shows that earlier work is done.</para>
-    /// <para>When to use: Before a test counts what a client has received.</para>
-    /// <para>Expected outcome: The rejection has arrived.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">A client that holds a seat.</param>
-    /// <param name="seat">The seat it holds.</param>
-    private static async Task BarrierAsync(TestClient client, int seat)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(seat)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
-    }
-
     /// <summary>Joins everything that a client was sent, as JSON text.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test search for a unique word.</para>
@@ -92,7 +77,7 @@ public sealed class HostSessionKnockedOutMessageTests(MapFixture maps) : IClassF
         await fallen.SendAsync(new StageMessageRequest(1, new SeatId(3), "to the AI"));
         RequestRejected refused = await fallen.WaitForAsync<RequestRejected>(_ => true);
         await fallen.SendAsync(new StageMessageRequest(1, new SeatId(1), "from the fallen"));
-        await BarrierAsync(fallen, 2);
+        await fallen.BarrierAsync(2);
         await fallen.DisposeAsync();
         await player.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await third.SendAsync(new ReadyRequest(1, OrderSet.Empty));
@@ -140,7 +125,7 @@ public sealed class HostSessionKnockedOutMessageTests(MapFixture maps) : IClassF
         RequestRejected refused = await fallen.WaitForAsync<RequestRejected>(_ => true);
         await fallen.SendAsync(new ObserveRequest(null));
         await fallen.WaitForAsync<ObserverViewUpdate>(_ => true);
-        await BarrierAsync(fallen, 1);
+        await fallen.BarrierAsync(1);
 
         MessagesUpdate[] updates = [.. fallen.Received.OfType<MessagesUpdate>()];
         Assert.Equal(RejectionReason.MessageRefused, refused.Reason);

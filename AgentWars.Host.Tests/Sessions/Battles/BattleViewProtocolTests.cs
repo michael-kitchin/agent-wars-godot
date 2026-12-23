@@ -24,11 +24,9 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 /// <param name="maps">The map the cases play on.</param>
 public sealed class BattleViewProtocolTests(MapFixture maps) : IClassFixture<MapFixture>
 {
-    public static TheoryData<string> Topologies => ["inProcess", "socket"];
+    public static TheoryData<string> Topologies => TestTopologies.Names;
 
     private static readonly BattleSettings HumansVersusAi = new(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
-
-    private static ITestTopology TopologyOf(string name) => name == "socket" ? new SocketTopology() : new InProcessTopology();
 
     /// <summary>Starts a battle between seat 1 and seat 2 with seat 3 as a watcher, and returns the clients.</summary>
     /// <param name="topology">The topology.</param>
@@ -37,7 +35,7 @@ public sealed class BattleViewProtocolTests(MapFixture maps) : IClassFixture<Map
     {
         HexCell hex = BattleScenes.Hex(maps.Map);
         HexCell near = HexGrid.Disk(hex, 1).First(cell => cell != hex && maps.Map.Hexes.TryGetValue(cell, out StrategicHex? row) && row.Terrain != TerrainKind.Water);
-        var harness = new SessionTestHarness(maps.Map, "HAH", turnLimit: 3, topology: TopologyOf(topology), prepare: opening =>
+        var harness = new SessionTestHarness(maps.Map, "HAH", turnLimit: 3, topology: TestTopologies.Of(topology), prepare: opening =>
         {
             MatchState state = BattleScenes.Contested(maps.Map, opening, HumansVersusAi, 1, 2);
             return watcherNear ? BattleScenes.ContestedOn(state, near, 3) : state;

@@ -1,4 +1,5 @@
 using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 using AgentWars.Host.Protocol;
@@ -171,6 +172,21 @@ internal sealed class TestClient : IAsyncDisposable
     /// <exception cref="InvalidOperationException">The connection closed before a match.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<SeatViewUpdate> WaitForViewAsync(Func<SeatViewUpdate, bool> condition) => WaitForAsync(condition);
+
+    /// <summary>Waits until the host has handled everything this client sent before.</summary>
+    /// <remarks>
+    /// <para>Purpose: A second claim by a seated client is always rejected, and the host handles requests in order, so the rejection shows that earlier requests are done.</para>
+    /// <para>When to use: Before and after the step a test watches.</para>
+    /// <para>Expected outcome: The rejection has arrived.</para>
+    /// </remarks>
+    /// <param name="seat">A seat that the client cannot claim, because it holds a seat or this one is taken.</param>
+    /// <exception cref="InvalidOperationException">The connection closed before the rejection.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task BarrierAsync(int seat = 1)
+    {
+        await SendAsync(new ClaimSeatRequest(new SeatId(seat)));
+        await WaitForAsync<RequestRejected>(_ => true);
+    }
 
     /// <summary>Readies with no orders on every new turn until the match ends.</summary>
     /// <remarks>

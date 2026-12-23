@@ -206,7 +206,7 @@ public sealed class BattleMatchPromptTests
 
             if (lines.Count > 0)
             {
-                found.Add($"{where} message {position}: {FirstDifference(wanted, mine[position])} | lines {string.Join(",", lines)}");
+                found.Add($"{where} message {position}: {(TextDifference.First(wanted, mine[position]) ?? "none")} | lines {string.Join(",", lines)}");
             }
         }
 
@@ -231,7 +231,7 @@ public sealed class BattleMatchPromptTests
         List<string> found = [];
         if (!string.Equals(mine.System, wantedSystem, StringComparison.Ordinal))
         {
-            found.Add($"{label} system: {FirstDifference(wantedSystem, mine.System)}");
+            found.Add($"{label} system: {(TextDifference.First(wantedSystem, mine.System) ?? "none")}");
         }
 
         string[] wantedUsers = [.. recorded.EnumerateArray().Skip(1).Select(entry => ExportedBattleMatch.Text(entry[1]))];
@@ -245,7 +245,7 @@ public sealed class BattleMatchPromptTests
         {
             if (!string.Equals(mine.Users[index], wantedUsers[index], StringComparison.Ordinal))
             {
-                found.Add($"{label} user {index}: {FirstDifference(wantedUsers[index], mine.Users[index])}");
+                found.Add($"{label} user {index}: {(TextDifference.First(wantedUsers[index], mine.Users[index]) ?? "none")}");
             }
         }
 
@@ -321,24 +321,4 @@ public sealed class BattleMatchPromptTests
 
         return lines;
     }
-
-    private static string FirstDifference(string wanted, string got)
-    {
-        string[] left = wanted.Split('\n');
-        string[] right = got.Split('\n');
-        for (int line = 0; line < Math.Max(left.Length, right.Length); line++)
-        {
-            string a = line < left.Length ? left[line] : "<end>";
-            string b = line < right.Length ? right[line] : "<end>";
-            if (!string.Equals(a, b, StringComparison.Ordinal))
-            {
-                string section = left.Take(line + 1).Reverse().FirstOrDefault(text => text.StartsWith('#')) ?? "(start)";
-                return $"section {section}, line {line + 1}: wanted [{Cut(a)}] got [{Cut(b)}]";
-            }
-        }
-
-        return "none";
-    }
-
-    private static string Cut(string line) => line.Length <= 300 ? line : line[..300] + "...";
 }

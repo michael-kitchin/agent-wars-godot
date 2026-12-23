@@ -24,7 +24,7 @@ public sealed class SeatClientHeartbeatTests
 
         transport.Feed(new HostPing(9));
 
-        await WaitUntilAsync(() => transport.Sent.OfType<ClientPong>().Any(pong => pong.Sequence == 9));
+        await Waiting.UntilAsync(() => transport.Sent.OfType<ClientPong>().Any(pong => pong.Sequence == 9), "the condition", TimeSpan.FromMinutes(2));
         Assert.False(client.TryRead(out _));
     }
 
@@ -36,13 +36,13 @@ public sealed class SeatClientHeartbeatTests
         var transport = new ScriptedTransport<ClientMessage, HostMessage>();
         await using var client = new SeatClient(transport, clock);
 
-        await WaitUntilAsync(() => clock.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => clock.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         clock.Advance(Heartbeat.Interval);
-        await WaitUntilAsync(() => transport.Sent.OfType<ClientPing>().Any());
+        await Waiting.UntilAsync(() => transport.Sent.OfType<ClientPing>().Any(), "the condition", TimeSpan.FromMinutes(2));
         clock.Advance(TimeSpan.FromMilliseconds(25));
         transport.Feed(new HostPong(1));
 
-        await WaitUntilAsync(() => client.RoundTrip is not null);
+        await Waiting.UntilAsync(() => client.RoundTrip is not null, "the condition", TimeSpan.FromMinutes(2));
         Assert.Equal(TimeSpan.FromMilliseconds(25), client.RoundTrip);
     }
 
@@ -56,7 +56,7 @@ public sealed class SeatClientHeartbeatTests
 
         for (int step = 1; step <= 4; step++)
         {
-            await WaitUntilAsync(() => clock.WaitingTimers >= 1);
+            await Waiting.UntilAsync(() => clock.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
             clock.Advance(Heartbeat.Interval);
         }
 
@@ -117,25 +117,7 @@ public sealed class SeatClientHeartbeatTests
     private static async Task<ClientUpdate> NextAsync(SeatClient client)
     {
         ClientUpdate? update = null;
-        await WaitUntilAsync(() => client.TryRead(out update));
+        await Waiting.UntilAsync(() => client.TryRead(out update), "the condition", TimeSpan.FromMinutes(2));
         return update!;
-    }
-
-    /// <summary>Waits for a condition, up to a limit that only catches a hang.</summary>
-    /// <remarks>
-    /// <para>Purpose: Tests wait for what they need and never for a time.</para>
-    /// <para>When to use: Wherever a test needs another task to get somewhere.</para>
-    /// <para>Expected outcome: Returns when the condition is true.</para>
-    /// <para>Exceptions: An assertion failure after two minutes.</para>
-    /// </remarks>
-    /// <param name="condition">The condition.</param>
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < limit, "The condition did not come true.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
     }
 }

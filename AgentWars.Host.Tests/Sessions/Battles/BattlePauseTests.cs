@@ -19,13 +19,9 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture>
 {
     /// <summary>The names of the transports the cases run over.</summary>
-    public static TheoryData<string> Topologies => ["inProcess", "socket"];
+    public static TheoryData<string> Topologies => TestTopologies.Names;
 
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
-
-    /// <summary>Makes the topology that a case runs over: the socket one signs players in, so that a seat is kept for the player who took it.</summary>
-    /// <param name="name">The topology's name.</param>
-    private static ITestTopology TopologyOf(string name) => name == "socket" ? new GateTopology() : new InProcessTopology();
 
     /// <summary>Makes a session where seats 1 and 2 stand on the contested hex.</summary>
     /// <param name="topology">The topology.</param>
@@ -72,7 +68,7 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
     [MemberData(nameof(Topologies))]
     public async Task ADroppedHumansBattleWaitsUntilThePlayerReturns(string name)
     {
-        ITestTopology topology = TopologyOf(name);
+        ITestTopology topology = TestTopologies.Of(name, () => new GateTopology());
         await using SessionTestHarness harness = Harness(topology, "HAH");
         TestClient fighter = await harness.ConnectSeatedClientAsync(1);
         TestClient bystander = await harness.ConnectSeatedClientAsync(3);
@@ -115,7 +111,7 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
     [MemberData(nameof(Topologies))]
     public async Task OneOfTwoDroppedHumansCarriesOnTheBattle(string name)
     {
-        ITestTopology topology = TopologyOf(name);
+        ITestTopology topology = TestTopologies.Of(name, () => new GateTopology());
         await using SessionTestHarness harness = Harness(topology, "HHH");
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
@@ -148,7 +144,7 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
     [MemberData(nameof(Topologies))]
     public async Task CancellingStopsAWaitingBattle(string name)
     {
-        await using SessionTestHarness harness = Harness(TopologyOf(name), "HAH");
+        await using SessionTestHarness harness = Harness(TestTopologies.Of(name, () => new GateTopology()), "HAH");
         TestClient fighter = await harness.ConnectSeatedClientAsync(1);
         TestClient bystander = await harness.ConnectSeatedClientAsync(3);
         await StartAsync(fighter, 3);

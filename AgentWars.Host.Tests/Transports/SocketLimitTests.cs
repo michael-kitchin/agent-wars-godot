@@ -60,7 +60,7 @@ public sealed class SocketLimitTests
         await pair.Raw.Stream.WriteAsync(first, token);
         await pair.Raw.Stream.FlushAsync(token);
         Task<ClientMessage?> receiving = pair.Host.ReceiveAsync(token);
-        await WaitForAsync(() => pair.Host.Progress is { Partial: true } && pair.Host.Progress.Total == first.Length);
+        await Waiting.UntilAsync(() => pair.Host.Progress is { Partial: true } && pair.Host.Progress.Total == first.Length, "the condition", TimeSpan.FromMinutes(2));
 
         Assert.True(pair.Host.Progress.Partial);
         Assert.False(receiving.IsCompleted);
@@ -69,18 +69,6 @@ public sealed class SocketLimitTests
         Assert.IsType<UnreadyRequest>(await receiving);
 
         Assert.Equal(new ReceiveProgress(first.Length + second.Length, false), pair.Host.Progress);
-    }
-
-    /// <summary>Waits for a condition, up to a limit that only catches a hang.</summary>
-    /// <param name="condition">The condition.</param>
-    private static async Task WaitForAsync(Func<bool> condition)
-    {
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < limit, "The condition did not come true.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
     }
 
     /// <summary>A start limit outside the range is refused.</summary>

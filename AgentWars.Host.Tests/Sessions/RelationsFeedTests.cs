@@ -45,20 +45,6 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
     /// <param name="history">The history.</param>
     private static Func<MatchState, MatchState> Seeded(RelationsHistory history) => state => state with { Relations = history };
 
-    /// <summary>Waits until the host has answered everything sent so far.</summary>
-    /// <remarks>
-    /// <para>Purpose: A rejected claim sends no view, so every message before it has arrived.</para>
-    /// <para>When to use: Before reading what a client received.</para>
-    /// <para>Expected outcome: The client has everything the host sent before the barrier.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">The client.</param>
-    private static async Task BarrierAsync(TestClient client)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(3)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
-    }
-
     /// <summary>Lists the relation updates a client has had.</summary>
     /// <remarks>
     /// <para>Purpose: Reads what the relations feed sent.</para>
@@ -95,9 +81,9 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         TestClient bystander = await harness.ConnectClientAsync();
-        await BarrierAsync(first);
-        await BarrierAsync(second);
-        await BarrierAsync(bystander);
+        await first.BarrierAsync(3);
+        await second.BarrierAsync(3);
+        await bystander.BarrierAsync(3);
 
         RelationsUpdate one = Assert.Single(Updates(first));
         Assert.True(one.IsRestart);
@@ -119,14 +105,14 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
     {
         await using var harness = new SessionTestHarness(maps.Map, "HHAA", turnLimit: 3, prepare: Seeded(History(2)));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(first);
+        await first.BarrierAsync(3);
         harness.Match.ChangeOptions(state => state with { Relations = state.Relations.Put(new PostureEntry(new SeatId(3), 3, Posture.Maritime, true, true)) });
 
         TestClient joiner = await harness.ConnectSeatedClientAsync(2);
         await joiner.WaitForViewAsync(_ => true);
-        await BarrierAsync(joiner);
-        await BarrierAsync(first);
-        await BarrierAsync(first);
+        await joiner.BarrierAsync(3);
+        await first.BarrierAsync(3);
+        await first.BarrierAsync(3);
 
         RelationsUpdate[] one = Updates(first);
         Assert.Equal([true, false], one.Select(update => update.IsRestart));
@@ -147,7 +133,7 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
     {
         await using var harness = new SessionTestHarness(maps.Map, "HHAA", turnLimit: 3, prepare: Seeded(History(2)));
         TestClient early = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(early);
+        await early.BarrierAsync(3);
 
         // The test changes the state from its own thread, so it waits until the session has taken every commander's plan.
         // The views may have arrived before the barrier read them, so the wait looks at everything that was received and not only at what is still unread.
@@ -158,8 +144,8 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
         await early.DisposeAsync();
         TestClient again = await harness.ConnectSeatedClientAsync(1);
         await again.WaitForViewAsync(_ => true);
-        await BarrierAsync(late);
-        await BarrierAsync(again);
+        await late.BarrierAsync(3);
+        await again.BarrierAsync(3);
 
         Assert.Equal(Store(late).Postures, Store(again).Postures);
         Assert.Equal(Store(late).Attacks, Store(again).Attacks);
@@ -180,7 +166,7 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
         RelationsHistory history = History(450);
         await using var harness = new SessionTestHarness(maps.Map, "HHAA", turnLimit: 3, prepare: Seeded(history));
         TestClient client = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(client);
+        await client.BarrierAsync(3);
 
         RelationsUpdate[] parts = Updates(client);
         Assert.Equal([200, 200, 52], parts.Select(part => part.Records().Count));
@@ -205,7 +191,7 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
             TestClient out1 = await humans.ConnectSeatedClientAsync(1);
             await out1.SendAsync(new ObserveRequest(null));
             await out1.WaitForAsync<ObserverViewUpdate>(_ => true);
-            await BarrierAsync(out1);
+            await out1.BarrierAsync(3);
             Assert.Equal(history.Postures, Store(out1).Postures);
         }
 
@@ -213,7 +199,7 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
         TestClient watcher = await allAi.ConnectClientAsync();
         await watcher.SendAsync(new ObserveRequest(null));
         await watcher.WaitForAsync<ObserverViewUpdate>(_ => true);
-        await BarrierAsync(watcher);
+        await watcher.BarrierAsync(3);
         Assert.Equal(history.Postures, Store(watcher).Postures);
     }
 

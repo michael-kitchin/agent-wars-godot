@@ -14,17 +14,19 @@ internal static class Waiting
     /// <para>Purpose: Polls the condition every few milliseconds.</para>
     /// <para>When to use: After something that must come true by itself.</para>
     /// <para>Expected outcome: Returns when the condition is true.</para>
-    /// <para>Exceptions: An assertion failure after five minutes.</para>
+    /// <para>Exceptions: An assertion failure after the limit, five minutes unless one is given.</para>
     /// </remarks>
     /// <param name="condition">The condition.</param>
     /// <param name="what">What was waited for, for the failure text.</param>
-    public static async Task UntilAsync(Func<bool> condition, string what = "the condition")
+    /// <param name="limit">How long to wait before the test fails. Five minutes when left out. It only catches a hang.</param>
+    /// <param name="pollMilliseconds">How long to sleep between looks at the condition.</param>
+    public static async Task UntilAsync(Func<bool> condition, string what = "the condition", TimeSpan? limit = null, int pollMilliseconds = 5)
     {
-        DateTime limit = DateTime.UtcNow.AddMinutes(5);
+        DateTime deadline = DateTime.UtcNow + (limit ?? TimeSpan.FromMinutes(5));
         while (!condition())
         {
-            Assert.True(DateTime.UtcNow < limit, $"{what} did not come true.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
+            Assert.True(DateTime.UtcNow < deadline, $"{what} did not come true.");
+            await Task.Delay(pollMilliseconds, TestContext.Current.CancellationToken);
         }
     }
 }
