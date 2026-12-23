@@ -416,6 +416,12 @@ internal sealed partial class TooltipLayer : CanvasLayer
     /// </remarks>
     private void AddRun(TipRun run)
     {
+        if (run.Seat is { } seat)
+        {
+            _label.AddImage(SeatFlagPicture.Of(seat), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight, null, InlineAlignment.Center);
+            _label.AddText(" ");
+        }
+
         if (run.FlagCode is not null && Hex?.Flags is { } atlas)
         {
             _label.AddImage(TipPictures.Flag(atlas, run.FlagCode), TipPictures.ChipWidth, TipPictures.ChipHeight, null, InlineAlignment.Center);

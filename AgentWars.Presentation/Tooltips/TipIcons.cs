@@ -1,4 +1,5 @@
 using AgentWars.Core.Terrain;
+using AgentWars.Core.Units;
 using AgentWars.Presentation.Map;
 
 namespace AgentWars.Presentation.Tooltips;
@@ -45,6 +46,41 @@ public static class TipIcons
         TipIcon.SwatchArctic => TerrainPalette.ColorOf(TerrainKind.Arctic),
         TipIcon.SwatchUrban or TipIcon.SwatchRubble => UrbanChip,
         _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "Not a terrain chip."),
+    };
+
+    /// <summary>Gives the icon of a unit type.</summary>
+    /// <remarks>
+    /// <para>Purpose: A tip names a group of units by the same picture the map's coins and the Reports use.</para>
+    /// <para>When to use: When a tip run stands for a type.</para>
+    /// <para>Expected outcome: One value for each type, never <see cref="TipIcon.None"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="type">The unit type.</param>
+    public static TipIcon ForType(UnitType type) => type switch
+    {
+        UnitType.Armor => TipIcon.UnitArmor,
+        UnitType.Naval => TipIcon.UnitNaval,
+        UnitType.Air => TipIcon.UnitAir,
+        UnitType.Missile => TipIcon.UnitMissile,
+        _ => TipIcon.UnitInfantry,
+    };
+
+    /// <summary>Gives the name of a unit type picture, without its folder or extension.</summary>
+    /// <remarks>
+    /// <para>Purpose: The unit pictures live in the units folder of the client's assets, not the icons folder.</para>
+    /// <para>When to use: When drawing an icon for which this is not null.</para>
+    /// <para>Expected outcome: A name such as <c>armor</c>, or null for an icon that is not a unit type.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="icon">The icon.</param>
+    public static string? UnitPictureOf(TipIcon icon) => icon switch
+    {
+        TipIcon.UnitInfantry => "infantry",
+        TipIcon.UnitArmor => "armor",
+        TipIcon.UnitNaval => "naval",
+        TipIcon.UnitAir => "air",
+        TipIcon.UnitMissile => "missile",
+        _ => null,
     };
 
     /// <summary>Gives the name of the picture file of an icon.</summary>
