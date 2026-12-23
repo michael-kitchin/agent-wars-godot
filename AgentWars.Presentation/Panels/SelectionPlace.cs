@@ -32,7 +32,22 @@ public static class SelectionPlace
     public static ImmutableArray<TipRun> Caption(HexTooltipContext context, HexCell cell)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return context.Map.Places.TryGetValue(cell, out HexPlace? place) && place.CaptionText.Length > 0
+        return Runs(context.Map, cell);
+    }
+
+    /// <summary>Gives the caption of a hex from its map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same runs as <see cref="Caption"/>, for the build popup and the hire panel, which hold a map and no tooltip context.</para>
+    /// <para>When to use: When a model needs the place's flags and headings.</para>
+    /// <para>Expected outcome: The runs, or an empty array for a hex with no caption.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null map.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The hex.</param>
+    public static ImmutableArray<TipRun> Runs(GameMap map, HexCell cell)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return map.Places.TryGetValue(cell, out HexPlace? place) && place.CaptionText.Length > 0
             ? [.. place.Caption.Select(part => new TipRun(part.Text, part.IsHeading ? TipRunStyle.Bold : TipRunStyle.Plain, part.FlagCode))]
             : [];
     }

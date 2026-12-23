@@ -9,13 +9,27 @@ namespace AgentWars.Presentation.Battles;
 
 /// <summary>Works out how a battle stands after the beat that ended it.</summary>
 /// <remarks>
-/// <para>Purpose: The host sends no final view, so the client plays the last beat towards a board that it works out itself.</para>
+/// <para>Purpose: A host that sends no final view leaves the client to play the last beat towards a board that it works out itself.</para>
 /// <para>When to use: When the ending update carries a playback.</para>
 /// <para>Expected outcome: The view after the beat, one beat later. It does not apply the beat's rubble, destroyed airports or lowered fortifications.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class BattleOutcome
 {
+    /// <summary>Picks the view after the beat that ended a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host sends the ended battle as it stands, with its rubble, airports and fortifications, and a client that was sent none works the view out itself.</para>
+    /// <para>When to use: When the ending update carries a playback.</para>
+    /// <para>Expected outcome: The sent view with the end reason set, or <see cref="After"/> when none was sent.</para>
+    /// <para>Exceptions: <see cref="FormatException"/> when a sub-unit's ID cannot be read and no view was sent.</para>
+    /// </remarks>
+    /// <param name="sent">The view the host sent, or null.</param>
+    /// <param name="before">The last view the client has.</param>
+    /// <param name="playback">The playback of the beat that ended the battle.</param>
+    /// <param name="reason">Why the battle ended, or null when the notice gave none.</param>
+    public static BattleView Choose(BattleView? sent, BattleView before, BeatPlayback playback, BattleEndReason? reason = null) =>
+        sent is null ? After(before, playback, reason) : sent with { EndReason = sent.EndReason ?? reason };
+
     /// <summary>Gives the view as it stands after a beat.</summary>
     /// <remarks>
     /// <para>Purpose: Removes the lost sub-units and those they carried, and moves the others, their cargo included, to where their march or drop ended.</para>

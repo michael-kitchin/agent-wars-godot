@@ -744,7 +744,7 @@ The Electron build's replay computes nothing. Its file holds the state at the st
 **What it leaves out:**
 
 - Playing on from an Electron save. The commanders' memory, agreements and operations would have to come over too, and the two matches would still drift apart, because a model answers differently each time.
-- Recorded battles beat by beat. A live match shows its battles to an observer (G5.1) and to the player who fights one (G5.2), and recorded battles in the replay need a later milestone.
+- Recorded battles beat by beat. A live match shows its battles to an observer (G5.1) and to the player who fights one (G5.2), and replaying recorded battles is left for later work, by the user's decision of December 23, 2026.
 - Charts and the commanders' messages, which come with their own screens.
 
 Recordings hold the prompts and replies of the commanders. The reader does not load or log them, and no recording is committed.
@@ -796,7 +796,7 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 **What it leaves over:**
 
 - **The lobby's chat** comes with G6.1, and the panel cannot be tried with two humans before it.
-- **The ` (battle)` marker** on a message sent in a battle shows to its readers. A message that the player writes during a battle goes out when the turn resolves and has no mark ([ux/chat-panel.md](ux/chat-panel.md)).
+- **The ` (battle)` marker** on a message sent in a battle shows to its readers. A message that the player writes during a battle goes out with the next beat and carries the mark ([ux/chat-panel.md](ux/chat-panel.md)).
 - **Known differences** from the reference's panel are listed in [ux/chat-panel.md](ux/chat-panel.md).
 
 ---
@@ -863,7 +863,7 @@ People on different computers play one match. One hosts from the game, or from `
 
 G7.4 left the map's color palette as it was. Earlier changes to the palette touched only some colors, such as the darker seas. G7.1 then rebalanced it by the user's decision, with ground materials (see [ux/map-surface.md](ux/map-surface.md), Known Deviations).
 
-On December 22, 2026, after the user called the map noisy, side-by-side pictures of whole palettes were made, and the user chose Fewer, with fewer color families, as the default. The palette the map had before stays as Classic, beside Calm and Standard, in This computer's Map palette setting ([ux/settings.md](ux/settings.md)).
+On December 22, 2026, after the user called the map noisy, side-by-side pictures of whole palettes were made, and the user chose Fewer, with fewer color families, as the default. The palette the map had before stays as Classic, beside Calm and Standard, in This computer's Map palette setting ([ux/settings.md](ux/settings.md)). On December 23, 2026 the reference's Topographic, Nautical and Night themes joined them as palettes, and a pick now applies at once.
 
 The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 

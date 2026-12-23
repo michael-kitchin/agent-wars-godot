@@ -20,6 +20,9 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
     /// <summary>The shortest time between two messages that differ only in round trips.</summary>
     private static readonly TimeSpan RoundTripGap = TimeSpan.FromSeconds(5);
 
+    /// <summary>When each away seat was first seen away, on the session's clock.</summary>
+    private readonly Dictionary<SeatId, long> _awaySince = [];
+
     /// <summary>What each client has had.</summary>
     private readonly Dictionary<ClientConnection, Sent> _sent = [];
 
@@ -46,6 +49,9 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
         if (clients.Length == 0)
         {
             _sent.Clear();
+
+            // Nobody is here to be sent the rows, but a seat that went away still starts its clock, so the first player back reads the true time.
+            _ = Rows();
             return;
         }
 
@@ -58,7 +64,7 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
         foreach (ClientConnection client in clients)
         {
             bool control = parts.Control.Controls(client, parts.Claims.SeatOf(client), client.IsLocal && parts.Observers.Contains(client));
-            ImmutableArray<PlayerRow> bare = [.. rows.Select(row => row with { RoundTripMilliseconds = null })];
+            ImmutableArray<PlayerRow> bare = [.. rows.Select(row => row with { RoundTripMilliseconds = null, AwayMilliseconds = null })];
             ImmutableArray<long?> trips = [.. rows.Select(row => row.RoundTripMilliseconds)];
             if (_sent.TryGetValue(client, out Sent? had) && had.Rows.SequenceEqual(bare) && had.Control == control && (trips.SequenceEqual(had.Trips) || parts.Time.GetElapsedTime(had.At) < RoundTripGap))
             {
@@ -103,7 +109,7 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
     private ImmutableArray<PlayerRow> Rows()
     {
         IReadOnlyList<PlayerSnapshot> players = parts.Players.Players();
-        return [.. match.State.Seats.Where(seat => seat.CountsAsHuman).Select(seat =>
+        ImmutableArray<PlayerRow> rows = [.. match.State.Seats.Where(seat => seat.CountsAsHuman).Select(seat =>
         {
             ClientConnection? holder = parts.Claims.Holders.FirstOrDefault(pair => pair.Key == seat.Id).Value;
             PlayerSnapshot? kept = players.FirstOrDefault(player => player.Seat == seat.Id && player.HasToken);
@@ -112,8 +118,34 @@ internal sealed class PlayersFeed(HostedMatch match, PlayersFeedParts parts)
             return new PlayerRow(seat.Id, name, presence, seat.IsStandIn, !seat.IsActive, holder is not null && (parts.RoundTrips?.Invoke(holder) ?? holder.RoundTrip) is { } trip ? (long)trip.TotalMilliseconds : null)
             {
                 CanHandToAi = parts.Handovers?.Invoke() is { } handovers && handovers.Refusal(seat.Id) is null,
+                AwayMilliseconds = presence == PlayerPresence.Away ? AwayFor(seat.Id) : null,
             };
         })];
+        foreach (SeatId back in _awaySince.Keys.Where(seat => !rows.Any(row => row.Seat == seat && row.Presence == PlayerPresence.Away)).ToArray())
+        {
+            _awaySince.Remove(back);
+        }
+
+        return rows;
+    }
+
+    /// <summary>Gives how long a seat's player has been away, noting the time when the seat is first seen away.</summary>
+    /// <remarks>
+    /// <para>Purpose: A drop is an event that wakes the loop, so the first poll after it is the drop's time on the session's clock.</para>
+    /// <para>When to use: When a row is made for an away seat.</para>
+    /// <para>Expected outcome: Milliseconds, never negative.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    private long AwayFor(SeatId seat)
+    {
+        if (!_awaySince.TryGetValue(seat, out long since))
+        {
+            since = parts.Time.GetTimestamp();
+            _awaySince[seat] = since;
+        }
+
+        return (long)Math.Max(0, parts.Time.GetElapsedTime(since).TotalMilliseconds);
     }
 
     /// <summary>Sets the timer that wakes the loop for the next round-trip update.</summary>

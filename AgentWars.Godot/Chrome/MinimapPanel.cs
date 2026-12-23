@@ -99,6 +99,7 @@ internal sealed partial class MinimapPanel : Control
     /// </remarks>
     public override void _Ready()
     {
+        _paletteWatch = new Terrain.PaletteWatch("Minimap", Repaint);
         MouseFilter = MouseFilterEnum.Ignore;
         ClipContents = true;
         _toggle.CustomMinimumSize = new Vector2(ButtonSize, ButtonSize);
@@ -148,6 +149,8 @@ internal sealed partial class MinimapPanel : Control
     /// </remarks>
     public override void _ExitTree()
     {
+        _paletteWatch?.Dispose();
+        _paletteWatch = null;
         if (_modes is not null)
         {
             _modes.Changed -= Sync;
@@ -176,6 +179,18 @@ internal sealed partial class MinimapPanel : Control
         QueueRedraw();
     }
 
+    /// <summary>Whether the open legend stands beside the panel and not under it.</summary>
+    private bool _legendBeside;
+
+    /// <summary>Gives the right edge of the chrome that the message panels keep clear of.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference starts the free space for the chat panel and the message window past the legend while it is open beside the panel, and past the panel otherwise.</para>
+    /// <para>When to use: Each frame by the chat panel's placement.</para>
+    /// <para>Expected outcome: The legend's right edge while it is open and beside the panel, the panel's right edge otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public float ObstacleRight => _legend.Visible && _legendBeside ? _legend.Position.X + _legend.GetCombinedMinimumSize().X : Position.X + Size.X;
+
     /// <summary>Places the legend and shows it while it is open.</summary>
     /// <remarks>
     /// <para>Purpose: It opens 8 px to the right of the panel, level with the panel's top, or under the panel on a narrow map.</para>
@@ -193,8 +208,30 @@ internal sealed partial class MinimapPanel : Control
         }
 
         float mapRight = MapRight?.Invoke() ?? GetViewportRect().Size.X;
-        (double left, double top, _) = LegendPlacement.Of(mapRight, Position.X + Size.X, Position.Y + Size.Y - TopInset, _legend.GetCombinedMinimumSize().X);
+        (double left, double top, bool beside) = LegendPlacement.Of(mapRight, Position.X + Size.X, Position.Y + Size.Y - TopInset, _legend.GetCombinedMinimumSize().X);
+        _legendBeside = beside;
         _legend.Position = new Vector2((float)left, TopInset + (float)top);
+    }
+
+    /// <summary>Listens for palette changes.</summary>
+    private Terrain.PaletteWatch? _paletteWatch;
+
+    /// <summary>Paints the picture again after a palette change.</summary>
+    /// <remarks>
+    /// <para>Purpose: The picture holds the palette's ground and sea colors.</para>
+    /// <para>When to use: On the main thread, after the palette changed.</para>
+    /// <para>Expected outcome: The old picture stays until the new one is ready. Nothing happens before the first painting or while one runs, which already reads the new palette when it started after the change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Repaint()
+    {
+        if (_surface is null || _texture is null || _painting is not null)
+        {
+            return;
+        }
+
+        MapSurface surface = _surface;
+        _painting = Task.Run(() => MinimapPainter.Paint(surface));
     }
 
     /// <summary>Paints the neutral base-map picture once.</summary>
@@ -244,7 +281,7 @@ internal sealed partial class MinimapPanel : Control
         float target = _collapsed ? 1f : 0f;
         if (_slide != target)
         {
-            _slide = Mathf.MoveToward(_slide, target, (float)delta / SlideSeconds);
+            _slide = Mathf.MoveToward(_slide, target, MotionSetting.Reduced ? 1f : (float)delta / SlideSeconds);
             Layout();
             Sync();
         }

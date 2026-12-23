@@ -21,6 +21,9 @@ internal sealed partial class ChatStagedList : VBoxContainer
     /// <summary>The rows' container.</summary>
     private readonly VBoxContainer _rows = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
+    /// <summary>The caption that says when the staged lines go out.</summary>
+    private readonly Label _caption = new();
+
     /// <summary>The scrolling frame of the rows.</summary>
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
 
@@ -54,7 +57,8 @@ internal sealed partial class ChatStagedList : VBoxContainer
         Name = "Staged";
         Visible = false;
         AddThemeConstantOverride("separation", 2);
-        var caption = new Label { Text = ChatTexts.StagedCaption };
+        var caption = _caption;
+        caption.Text = ChatTexts.StagedCaption;
         caption.AddThemeFontSizeOverride("font_size", 11);
         caption.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         var padding = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -81,8 +85,10 @@ internal sealed partial class ChatStagedList : VBoxContainer
     /// </remarks>
     /// <param name="rows">The staged rows, in order.</param>
     /// <param name="isReady">Whether the seat is Ready.</param>
-    public void Fill(ImmutableArray<ChatStagedRow> rows, bool isReady)
+    /// <param name="withBeat">Whether the lines go out with the next beat of a battle.</param>
+    public void Fill(ImmutableArray<ChatStagedRow> rows, bool isReady, bool withBeat = false)
     {
+        _caption.Text = ChatTexts.Caption(withBeat);
         foreach (Node child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);
@@ -96,6 +102,15 @@ internal sealed partial class ChatStagedList : VBoxContainer
 
         Visible = !rows.IsDefaultOrEmpty;
     }
+
+    /// <summary>Gives the Edit and Cancel buttons, line by line.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel chains them into its keyboard order, after Send.</para>
+    /// <para>When to use: After the list was filled.</para>
+    /// <para>Expected outcome: The buttons that can be pressed, none while Ready is on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IEnumerable<Control> Buttons() => _rows.GetChildren().SelectMany(row => row.GetChildren().OfType<Button>()).Where(button => !button.Disabled);
 
     /// <summary>Sets the rows' height.</summary>
     /// <remarks>
@@ -151,7 +166,8 @@ internal sealed partial class ChatStagedList : VBoxContainer
     /// <param name="pressed">What to do when pressed.</param>
     private static Button IconButton(Texture2D icon, ControlTipKind tip, bool isReady, Action pressed)
     {
-        var button = new Button { Icon = icon, CustomMinimumSize = new Vector2(24f, 22f), IconAlignment = HorizontalAlignment.Center, FocusMode = Control.FocusModeEnum.None, Disabled = isReady };
+        var button = new Button { Icon = icon, CustomMinimumSize = new Vector2(24f, 22f), IconAlignment = HorizontalAlignment.Center, Disabled = isReady };
+        ChatFocus.Enable(button);
         button.SetTip(() => isReady ? ChatTexts.ReadyBlock : ControlTips.Text(tip));
         button.Pressed += pressed;
         return button;

@@ -76,6 +76,7 @@ public sealed class MatchResultsTests
         Assert.Equal(new SeatId(1), text.Line[0].Seat);
         Assert.Equal(new SeatId(3), text.Line[2].Seat);
         Assert.Equal("Side1 wins.", text.Heading);
+        Assert.Equal(new SeatId(1), text.WinnerSeat);
     }
 
     /// <summary>A last side standing with no victim leaves out the second sentence, and a tie in turns goes to the lower seat.</summary>

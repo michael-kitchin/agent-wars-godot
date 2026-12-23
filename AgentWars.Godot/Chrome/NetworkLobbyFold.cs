@@ -16,6 +16,9 @@ internal sealed class NetworkLobbyFold
     /// <summary>The words of the button that opens the settings column.</summary>
     public const string SetupLabel = "Game setup";
 
+    /// <summary>The node name of the button that opens the settings column, which the launch panel tool presses.</summary>
+    public const string SetupButtonName = "SetupButton";
+
     /// <summary>The words of the button that opens the invitation and chat column.</summary>
     public const string InviteLabel = "Invite & chat";
 
@@ -38,7 +41,7 @@ internal sealed class NetworkLobbyFold
     private readonly PanelContainer _rightPanel = Drawer("InviteDrawer");
 
     /// <summary>The bar's button that opens the settings column.</summary>
-    private readonly Button _leftButton = BarButton(SetupLabel, "SetupButton");
+    private readonly Button _leftButton = BarButton(SetupLabel, SetupButtonName);
 
     /// <summary>The bar's button that opens the invitation and chat column.</summary>
     private readonly Button _rightButton = BarButton(InviteLabel, "InviteButton");

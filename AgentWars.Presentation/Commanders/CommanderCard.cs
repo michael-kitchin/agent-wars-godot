@@ -179,4 +179,22 @@ public sealed record CommanderCard(SeatId Seat, string Name, CommanderPhase Phas
     /// <returns>The line.</returns>
     private string TimedOutDetail() =>
         string.Create(CultureInfo.InvariantCulture, $"No reply in {Clock(Waited is { } waited && waited > TimeSpan.Zero ? waited : Consultation.MaxWallClock)} of {Clock(Consultation.MaxWallClock)} on turn {TimedOutTurn ?? 0}. Its standing orders ran instead.");
+
+    /// <summary>Whether the seat names a model that is not running.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab says "No commander model is set."</para>
+    /// <para>When to use: While the host reports it.</para>
+    /// <para>Expected outcome: False when missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NoModel { get; init; }
+
+    /// <summary>Whether the seat has no units left in the battle it fights.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab says "No units left in this battle."</para>
+    /// <para>When to use: While the host reports it.</para>
+    /// <para>Expected outcome: False when missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NoUnitsInBattle { get; init; }
 }

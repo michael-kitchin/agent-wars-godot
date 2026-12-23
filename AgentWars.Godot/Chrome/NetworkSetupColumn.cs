@@ -136,9 +136,8 @@ internal sealed class NetworkSetupColumn
     /// </remarks>
     public NetworkSetupColumn()
     {
-        var scroll = new ScrollContainer { Name = "SetupScroll", SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _content.AddThemeConstantOverride("separation", 4);
-        scroll.AddChild(_content);
+        var scroll = new FormScroll(_content, fillsParent: true) { Name = "SetupScroll", SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         _card.Body.AddChild(scroll);
         Options = new LobbyOptionsHost(() => Model, UseOptions);
         Commanders = new LobbyCommanders(() => Model, UseCommanders);
@@ -326,17 +325,15 @@ internal sealed class NetworkSetupColumn
     /// <param name="option">The row.</param>
     private void AddOption(HostLobbyOptionRow option)
     {
-        if (!option.Editable)
+        if (option.Choices.IsDefaultOrEmpty)
         {
-            AddRow(option.Label, ValueLabel(option.Value), FieldKind.Value, option.IsNew, option.Tip);
+            AddCheck(option);
             return;
         }
 
-        if (option.Choices.IsDefaultOrEmpty)
+        if (!option.Editable)
         {
-            var box = new CheckBox { Text = string.Empty, ButtonPressed = string.Equals(option.Value, "On", StringComparison.Ordinal), Name = "Toggle" + option.Key, TooltipText = option.Tip };
-            box.Toggled += _ => OptionToggled?.Invoke(option.Key);
-            AddRow(option.Label, box, FieldKind.Check, option.IsNew, option.Tip);
+            AddRow(option.Label, ValueLabel(option.Value), FieldKind.Value, option.IsNew, option.Tip);
             return;
         }
 
@@ -349,6 +346,41 @@ internal sealed class NetworkSetupColumn
         pick.Select(option.Selected);
         pick.ItemSelected += index => OptionPicked?.Invoke(option.Key, (int)index);
         AddRow(option.Label, pick, FieldKind.List, option.IsNew, option.Tip);
+    }
+
+    /// <summary>Adds an on and off option as a check box that carries its own label.</summary>
+    /// <remarks>
+    /// <para>Purpose: A check box carries its own label, with no label in the label column and no On word. Unlike the paired columns of other forms, each box stands on its own row, because two side by side would widen this narrow column and fold the invitation and chat column at windows where it fits now. A guest sees the box disabled.</para>
+    /// <para>When to use: For an option row that has no choices.</para>
+    /// <para>Expected outcome: The box, followed by the NEW tag when the row has one, alone on its row in the first column.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="option">The row.</param>
+    private void AddCheck(HostLobbyOptionRow option)
+    {
+        var box = new CheckBox
+        {
+            Text = option.Label,
+            ButtonPressed = string.Equals(option.Value, "On", StringComparison.Ordinal),
+            Disabled = !option.Editable,
+            Name = "Toggle" + option.Key,
+            TooltipText = option.Tip,
+        };
+        box.Toggled += _ => OptionToggled?.Invoke(option.Key);
+        if (option.IsNew)
+        {
+            var line = new HBoxContainer();
+            line.AddThemeConstantOverride("separation", 6);
+            line.AddChild(box);
+            line.AddChild(NetworkFields.NewTag());
+            _form.AddSelfLabelled(line);
+        }
+        else
+        {
+            _form.AddSelfLabelled(box);
+        }
+
+        _form.EndRow();
     }
 
     /// <summary>Adds a label and value row.</summary>

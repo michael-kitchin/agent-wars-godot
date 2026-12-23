@@ -74,6 +74,15 @@ public sealed record ChatPanelContent
     /// </remarks>
     public required bool IsReady { get; init; }
 
+    /// <summary>Whether a message written now goes out with the next beat of a battle that the seat fights.</summary>
+    /// <remarks>
+    /// <para>Purpose: Words the caption and the tips with the delivery time.</para>
+    /// <para>When to use: By the control.</para>
+    /// <para>Expected outcome: False unless the seat is a party of the open battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool WithBeat { get; init; }
+
     /// <summary>The field's placeholder.</summary>
     /// <remarks>
     /// <para>Purpose: Names the chosen tab, or says that it is gone.</para>

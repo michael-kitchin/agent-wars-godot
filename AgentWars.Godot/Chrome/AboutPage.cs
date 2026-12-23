@@ -37,6 +37,13 @@ internal sealed partial class AboutPage : VBoxContainer
         sentence.AddThemeFontSizeOverride("font_size", 12);
         sentence.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         form.AddWide(sentence);
+        form.AddWide(SettingsRows.Heading(AboutTexts.MapDataGroup));
+        foreach (MapDataCredit credit in AboutTexts.MapDataCredits)
+        {
+            var line = new Label { Text = credit.Credit, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0f, 20f) };
+            line.AddThemeFontSizeOverride("font_size", 12);
+            SettingsRows.AddRow(form, credit.Dataset, line, FieldKind.Value);
+        }
     }
 
     /// <summary>Makes a left-aligned value.</summary>

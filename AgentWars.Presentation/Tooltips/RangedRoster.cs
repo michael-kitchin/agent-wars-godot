@@ -64,7 +64,7 @@ public static class RangedRoster
     {
         LossEntrySplit split = LossEntries.Split(units.Select(unit => unit.Unit));
         ImmutableArray<TipRun>.Builder runs = ImmutableArray.CreateBuilder<TipRun>();
-        runs.Add(new TipRun(seat.Name + ":", TipRunStyle.Bold));
+        runs.Add(new TipRun(seat.Name + ":", TipRunStyle.Bold, Seat: seat.Id));
         bool first = true;
         foreach (LossUnit named in split.Named)
         {
@@ -77,7 +77,7 @@ public static class RangedRoster
         foreach (LossGroup group in split.Groups)
         {
             runs.Add(new TipRun(first ? " " : ", "));
-            runs.Add(new TipRun(group.Text));
+            runs.Add(new TipRun(group.Text, Icon: TipIcons.ForType(group.Type)));
             first = false;
         }
 

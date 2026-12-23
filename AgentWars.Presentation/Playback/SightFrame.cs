@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Playback;
 
 /// <summary>How far the sight lines have drawn at one time of their stage.</summary>
 /// <remarks>
-/// <para>Purpose: Ports <c>sightCueFrameAt</c> without its reduced-motion form. The lines draw in, hold, and fade, and a ring grows during the hold.</para>
+/// <para>Purpose: Ports <c>sightCueFrameAt</c>, with its reduced-motion form. The lines draw in, hold, and fade, and a ring grows during the hold.</para>
 /// <para>When to use: Each frame of the sight line stage, with the time since the stage began.</para>
 /// <para>Expected outcome: An immutable value with every part in 0 to 1. <see cref="RingProgress"/> is null until the lines are drawn.</para>
 /// <para>Exceptions: None.</para>
@@ -47,10 +47,16 @@ public readonly record struct SightFrame(double Progress, double Alpha, double? 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="stageMs">The time since the stage began.</param>
-    public static SightFrame At(double stageMs)
+    /// <param name="reducedMotion">Whether motion is reduced: the finished lines and rings show during the hold and nothing shows outside it, and the stage keeps its length.</param>
+    public static SightFrame At(double stageMs, bool reducedMotion = false)
     {
         double elapsed = Math.Max(0, stageMs);
         double holdEnd = DrawInMs + HoldMs;
+        if (reducedMotion)
+        {
+            return elapsed >= DrawInMs && elapsed < holdEnd ? new SightFrame(1, 1, 1) : new SightFrame(0, 0, null);
+        }
+
         double progress = Math.Min(1, elapsed / DrawInMs);
         double alpha = elapsed < holdEnd ? 1 : Math.Max(0, 1 - ((elapsed - holdEnd) / FadeMs));
         double? ring = elapsed < DrawInMs ? null : Math.Min(1, (elapsed - DrawInMs) / HoldMs);

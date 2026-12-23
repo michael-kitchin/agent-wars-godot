@@ -270,6 +270,22 @@ internal sealed class PlayTheater : IDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>Shows the hex tips of a battle that the client only watches.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer has no battle input, so <see cref="EnterBattle"/> never runs, and the tips still follow the pointer.</para>
+    /// <para>When to use: When a shown view does not make the client a party.</para>
+    /// <para>Expected outcome: The tooltip layer reads the watched battle's tips until <see cref="LeaveBattle"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tips">The watched battle's hex tips.</param>
+    public void WatchBattle(IHexTipSource tips)
+    {
+        if (_tipLayer is not null)
+        {
+            _tipLayer.Hex = tips;
+        }
+    }
+
     /// <summary>Makes the world the active map again.</summary>
     /// <remarks>
     /// <para>Purpose: Releases every event of the battle's input.</para>
@@ -281,6 +297,11 @@ internal sealed class PlayTheater : IDisposable
     {
         if (_battleInput is null)
         {
+            if (_tipLayer is not null && GodotObject.IsInstanceValid(_tipLayer) && !ReferenceEquals(_tipLayer.Hex, _worldTips))
+            {
+                _tipLayer.Hex = _worldTips;
+            }
+
             return;
         }
 

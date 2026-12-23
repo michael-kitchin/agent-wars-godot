@@ -53,7 +53,7 @@ internal sealed class CombatMarks
     private readonly List<PlaybackMark> _shown = [];
 
     /// <summary>Whether the marks move.</summary>
-    private readonly bool _moves = LookSwitches.IsOn(LookEffect.MarkMotion);
+    private static bool Moves => LookSwitches.IsOn(LookEffect.MarkMotion);
 
     /// <summary>Joins the marks to a terrain.</summary>
     /// <remarks>
@@ -143,7 +143,7 @@ internal sealed class CombatMarks
             _shown.AddRange(marks);
         }
 
-        if (!_moves)
+        if (!Moves)
         {
             return;
         }
@@ -153,12 +153,13 @@ internal sealed class CombatMarks
         {
             MarkNodes nodes = _nodes[mark];
             double seconds = (clock - nodes.ShownAtMs) / 1000.0;
-            float scale = (float)MarkMotion.Scale(seconds);
+            bool still = Chrome.MotionSetting.Reduced;
+            float scale = still ? 1f : (float)MarkMotion.Scale(seconds);
             nodes.Sprite.Scale = new Vector3(scale, scale, scale);
             if (nodes.Glow is not null && nodes.GlowMaterial is not null)
             {
                 nodes.Glow.Scale = new Vector3(scale, scale, scale);
-                nodes.GlowMaterial.AlbedoColor = new Color(1f, 1f, 1f, (float)MarkMotion.FlashAlpha(seconds));
+                nodes.GlowMaterial.AlbedoColor = new Color(1f, 1f, 1f, still ? 0f : (float)MarkMotion.FlashAlpha(seconds));
             }
         }
     }
@@ -233,7 +234,7 @@ internal sealed class CombatMarks
         };
         Node3D column = _terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
         column.AddChild(sprite);
-        if (!_moves)
+        if (!Moves)
         {
             return new MarkNodes(sprite, null, null);
         }

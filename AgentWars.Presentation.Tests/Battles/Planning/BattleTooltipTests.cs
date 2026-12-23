@@ -56,6 +56,21 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.Null(BattleHexTooltip.Build(planning, HexGrid.Disk(planning.Battle.Hex, 12).First(cell => !planning.Context.Area.Contains(cell))));
     }
 
+    /// <summary>The first line holds the cell's code, then its place name with the country's flag.</summary>
+    [Fact]
+    public void TheFirstLineNamesThePlaceOfTheCell()
+    {
+        BattlePlanning planning = Open();
+        HexCell named = planning.Context.Cells.First(cell => planning.Context.Map.TacticalPlaces.Of(cell) is { CaptionText.Length: > 0 });
+        HexPlace place = planning.Context.Map.TacticalPlaces.Of(named)!;
+
+        ImmutableArray<TipRun> first = BattleHexTooltip.Build(planning, named)!.Lines[0];
+
+        Assert.True(first[0].Style == TipRunStyle.Bold);
+        Assert.Equal(place.CaptionText, string.Concat(first.Skip(2).Select(run => run.Text)));
+        Assert.Contains(first, run => run.FlagCode is not null);
+    }
+
     /// <summary>Urban, Rubble and a fortification belong to the Terrain line, and Features names Airport, Seaport, Road and Rail, as the reference does.</summary>
     [Fact]
     public void FeaturesNameRoadsAndTheTerrainLineHoldsTheUrbanVariants()

@@ -49,4 +49,22 @@ public sealed record PlayerRowInput(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanHandToAi { get; init; }
+
+    /// <summary>When the player dropped, on the client's clock in milliseconds, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: With <see cref="PlayersTabInput.NowMilliseconds"/> it gives the time away that the row words.</para>
+    /// <para>When to use: Read for an away human.</para>
+    /// <para>Expected outcome: Null when unknown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public long? AwayStartedAtMilliseconds { get; init; }
+
+    /// <summary>When the commander's last consultation finished, on the client's clock in milliseconds, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: With <see cref="PlayersTabInput.NowMilliseconds"/> it gives the time that the detail line words.</para>
+    /// <para>When to use: Read for an AI row, or a stand-in's.</para>
+    /// <para>Expected outcome: Null before the first consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public long? ConsultedAtMilliseconds { get; init; }
 }

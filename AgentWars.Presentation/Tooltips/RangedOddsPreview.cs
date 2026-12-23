@@ -54,7 +54,7 @@ public static class RangedOddsPreview
         HashSet<string> counted = [.. odds.CountedDefenderIds];
         IEnumerable<RosterUnit> defenders = here
             .Where(unit => counted.Contains(unit.Id.ToString()))
-            .Select(unit => new RosterUnit(new LossUnit(unit.Id.ToString(), unit.Id.Type, names.GetValueOrDefault(unit.Id) ?? unit.Id.ToString()), unit.Owner, null));
+            .Select(unit => new RosterUnit(new LossUnit(unit.Id.ToString(), unit.Id.Type, names.GetValueOrDefault(unit.Id) ?? unit.Id.ToString()), unit.Owner, unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode));
         IEnumerable<RosterSeat> seats = state.Seats.Select(candidate => new RosterSeat(candidate.Id, SideNames.Of(map, candidate)));
         return (odds, RangedRoster.Lines(defenders, seats, seat));
     }

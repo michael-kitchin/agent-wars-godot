@@ -168,12 +168,59 @@ internal sealed class MatchMessages : IDisposable
             _model = _model.Choose(seat);
             _dirty = true;
         };
-        _window.Dismissed += () =>
-        {
-            _model = MessageWindowModel.Shut;
-            _dirty = true;
-        };
+        _window.Dismissed += Dismiss;
     }
+
+    /// <summary>Closes the window and the map toast with it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference hides both when the player starts planning, and the window's own button does the same.</para>
+    /// <para>When to use: By the window's close button and by the closer that watches the planning actions.</para>
+    /// <para>Expected outcome: The window is shut and the toast hidden. The lines stay in the store.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Dismiss()
+    {
+        _model = MessageWindowModel.Shut;
+        _dirty = true;
+        _chrome.ReportToast.Dismiss();
+    }
+
+    /// <summary>Opens the window on words that a replay step names, or shuts it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A step of the replay of the running match shows what the commanders said then. The words come from the store, so nothing is read, filed or counted again.</para>
+    /// <para>When to use: When a replay step lands, and with no words when the replay is left.</para>
+    /// <para>Expected outcome: The window shows the dispatches, or is shut when there are none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="dispatches">The dispatches of the step.</param>
+    public void ShowPast(IReadOnlyList<CommanderDispatch> dispatches)
+    {
+        _model = MessageWindowModel.Shut;
+        if (!dispatches.Count.Equals(0) && !_opponents.IsEmpty)
+        {
+            _model = _model.Show(_opponents, dispatches, Standings());
+        }
+
+        _dirty = true;
+    }
+
+    /// <summary>Gives every dispatch of the store that has words.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay step picks its own from them.</para>
+    /// <para>When to use: When a replay step lands.</para>
+    /// <para>Expected outcome: The dispatches in the order of turn, side and part.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IEnumerable<CommanderDispatch> Dispatches() => Speech.All();
+
+    /// <summary>Watches the planning actions that close the window, when the match gives it one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the watching out of the model's own code.</para>
+    /// <para>When to use: Set once by the match.</para>
+    /// <para>Expected outcome: Asked each frame by <see cref="Process"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Action? Closer { get; set; }
 
     /// <summary>Learns the sides.</summary>
     /// <remarks>
@@ -245,6 +292,7 @@ internal sealed class MatchMessages : IDisposable
     /// <param name="busy">Whether a turn is being played back or waits to be.</param>
     public void Process(double seconds, bool busy)
     {
+        Closer?.Invoke();
         if (_unfiled.Count > 0 && _names.Count > 0)
         {
             // Reports file what the commanders said, as the reference does. A human's own lines, and lines between humans, come with the chat.
@@ -297,7 +345,7 @@ internal sealed class MatchMessages : IDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <returns>The table.</returns>
-    private Dictionary<SeatId, SeatStanding> Standings() => _commanders.Cards.ToDictionary(card => card.Seat, card => new SeatStanding(card.Phase, card.OutTurn, card.TimedOutTurn));
+    private Dictionary<SeatId, SeatStanding> Standings() => _commanders.Cards.ToDictionary(card => card.Seat, card => new SeatStanding(card.Phase, card.OutTurn, card.TimedOutTurn) { NotInBattle = _battle()?.Excludes(card.Seat) == true, NoModel = card.NoModel, NoUnitsInBattle = card.NoUnitsInBattle });
 
     /// <summary>Frees the window.</summary>
     /// <remarks>

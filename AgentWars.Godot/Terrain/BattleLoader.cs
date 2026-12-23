@@ -105,6 +105,7 @@ internal static class BattleLoader
     /// <param name="cancellation">The cancellation of the work.</param>
     private static SceneContent? Build(SurfaceInput input, EngineGate gate, Func<MapSurface, TerrainImages, DrawnGround, SceneContent> make, CancellationToken cancellation)
     {
+        using IDisposable hold = MapPaletteChoice.Process.HoldForLoad();
         var clock = Stopwatch.StartNew();
         MapSurface surface = BattleSurface.Build(input.Map, input.Pack, input.Hex, cancellation);
         int strategic = input.Map.Profile.Resolutions.Strategic;

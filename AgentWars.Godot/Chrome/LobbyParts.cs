@@ -58,7 +58,38 @@ internal static class LobbyParts
     /// <param name="toggle">What the chevron does.</param>
     /// <param name="start">The Start button that shows instead of the sentence while folded, or null.</param>
     /// <param name="close">What the close button does, or null for no close button.</param>
-    internal static VBoxContainer Header(string text, bool foldable, bool collapsed, Action toggle, Button? start, Action? close = null)
+    internal static VBoxContainer Header(string text, bool foldable, bool collapsed, Action toggle, Button? start, Action? close = null) => Header(TitleLabel(text), foldable, collapsed, toggle, start, close);
+
+    /// <summary>Makes the sentence label of a header.</summary>
+    /// <remarks>
+    /// <para>Purpose: The header's sentence, in its size and weight.</para>
+    /// <para>When to use: By <see cref="Header(string, bool, bool, Action, Button?, Action?)"/> and by callers that put a flag before the sentence.</para>
+    /// <para>Expected outcome: A label that fills the bar and trims with an ellipsis.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The sentence.</param>
+    internal static Label TitleLabel(string text)
+    {
+        var label = new Label { Text = text, VerticalAlignment = VerticalAlignment.Center, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        label.AddThemeFontSizeOverride("font_size", 15);
+        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        return label;
+    }
+
+    /// <summary>Makes the header bar around a title control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same bar as the sentence form, for a title that is more than a label.</para>
+    /// <para>When to use: By the sentence form and by callers that draw a flag in the title.</para>
+    /// <para>Expected outcome: A box 50 px high.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="title">The title control, which fills the bar.</param>
+    /// <param name="foldable">Whether the chevron shows.</param>
+    /// <param name="collapsed">Whether the panel is folded.</param>
+    /// <param name="toggle">What the chevron does.</param>
+    /// <param name="start">The Start button that shows instead of the title while folded, or null.</param>
+    /// <param name="close">What the close button does, or null for no close button.</param>
+    internal static VBoxContainer Header(Control title, bool foldable, bool collapsed, Action toggle, Button? start, Action? close = null)
     {
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 0);
@@ -95,13 +126,10 @@ internal static class LobbyParts
         }
         else
         {
-            var label = new Label { Text = text, VerticalAlignment = VerticalAlignment.Center, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
-            label.AddThemeFontSizeOverride("font_size", 15);
-            label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
             var margin = new MarginContainer();
             margin.AddThemeConstantOverride("margin_left", foldable ? 10 : 16);
             margin.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            margin.AddChild(label);
+            margin.AddChild(title);
             bar.AddChild(margin);
         }
 

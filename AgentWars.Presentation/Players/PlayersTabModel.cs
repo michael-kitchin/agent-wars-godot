@@ -98,7 +98,7 @@ public static class PlayersTabModel
             CanRemove: input.YouControl && human && !open && !row.IsHostSeat && !row.IsYou,
             CanHandToAi: input.YouControl && human && row.CanHandToAi && !row.IsYou);
         string name = NameOf(row, human, open);
-        return new PlayersRowView(row.Seat, name, DetailOf(row, human), RightOf(row, human, away, open), badges.ToImmutable(), actions, row.Waiting || away) { HomeName = human ? row.HomeName : null };
+        return new PlayersRowView(row.Seat, name, DetailOf(row, human, input.NowMilliseconds), RightOf(row, human, away, open, input.NowMilliseconds), badges.ToImmutable(), actions, row.Waiting || away) { HomeName = human ? row.HomeName : null };
     }
 
     private static string NameOf(PlayerRowInput row, bool human, bool open) =>
@@ -106,7 +106,7 @@ public static class PlayersTabModel
         : open || string.IsNullOrWhiteSpace(row.Name) ? "Open seat"
         : row.IsYou ? "You" : row.Name;
 
-    private static string DetailOf(PlayerRowInput row, bool human)
+    private static string DetailOf(PlayerRowInput row, bool human, long now)
     {
         string who = row.StandIn ? "Stand-in commander plays this seat" : human ? (string.IsNullOrWhiteSpace(row.PlayedBy) ? "Human" : "Played by " + row.PlayedBy) : row.Model ?? LobbySeatRows.ScriptedCommander;
         string home = string.IsNullOrWhiteSpace(row.HomeName) || string.Equals(row.HomeName, who, StringComparison.Ordinal) ? string.Empty : " · " + row.HomeName;
@@ -114,12 +114,16 @@ public static class PlayersTabModel
         if (row.CostUsd is { } cost && (!human || row.StandIn))
         {
             detail += string.Create(CultureInfo.InvariantCulture, $" · Cost so far {Cost(cost)} · {row.Consultations} {(row.Consultations == 1 ? "consultation" : "consultations")}");
+            if (row.ConsultedAtMilliseconds is { } consulted)
+            {
+                detail += string.Concat(" · last consult ", ElapsedText.Clock(now - consulted), " ago");
+            }
         }
 
         return detail;
     }
 
-    private static string? RightOf(PlayerRowInput row, bool human, bool away, bool open)
+    private static string? RightOf(PlayerRowInput row, bool human, bool away, bool open, long now)
     {
         if (row.KnockedOut)
         {
@@ -133,7 +137,7 @@ public static class PlayersTabModel
 
         if (away)
         {
-            return "Away";
+            return row.AwayStartedAtMilliseconds is { } started ? string.Concat("Away ", ElapsedText.Clock(now - started)) : "Away";
         }
 
         return human && row.RoundTripMilliseconds is { } ms ? string.Create(CultureInfo.InvariantCulture, $"{ms} ms") : null;

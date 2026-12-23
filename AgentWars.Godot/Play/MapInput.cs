@@ -278,6 +278,20 @@ internal sealed partial class MapInput : Node
         Changed?.Invoke();
     }
 
+    /// <summary>Puts back a selection from before a replay.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaving a replay of the running match brings back the ids that still name a selectable unit, as the reference does.</para>
+    /// <para>When to use: After the live view is drawn again.</para>
+    /// <para>Expected outcome: The selection holds the saved units that the board still lists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="saved">The selection saved when the replay began.</param>
+    public void Restore(UnitSelection saved)
+    {
+        HashSet<UnitId> present = _board is null ? [] : [.. _board.Piles.SelectMany(pile => pile.Units).Where(unit => IsSelectable(unit)).Select(unit => unit.Id)];
+        Select(saved.Keeping(present));
+    }
+
     /// <summary>Replaces the selection.</summary>
     /// <remarks>
     /// <para>Purpose: The callout and the selection panel change the selection through here.</para>

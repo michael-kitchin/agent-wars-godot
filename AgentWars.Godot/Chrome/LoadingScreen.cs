@@ -1,4 +1,6 @@
+using AgentWars.Godot.Chrome.Progress;
 using AgentWars.Presentation.Diagnostics;
+using AgentWars.Presentation.Progress;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -19,7 +21,15 @@ internal sealed partial class LoadingScreen : Control
     private readonly Label _step = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(420f, 0f) };
 
     /// <summary>The moving indicator.</summary>
-    private readonly ProgressBar _bar = new() { Indeterminate = true, ShowPercentage = false, CustomMinimumSize = new Vector2(420f, 12f) };
+    private readonly WorkBar _bar = new();
+
+    private LoadKind _kind;
+
+    private bool _failed;
+
+    private double? _fraction;
+
+    private DateTimeOffset _lastAdvance = DateTimeOffset.UtcNow;
 
     /// <summary>Cancel, or Back after an error.</summary>
     private readonly Button _button = new() { Text = "Cancel" };
@@ -76,31 +86,68 @@ internal sealed partial class LoadingScreen : Control
         margin.AddChild(box);
     }
 
-    /// <summary>Starts a load on screen.</summary>
+    /// <summary>Starts the screen for a load.</summary>
     /// <remarks>
-    /// <para>Purpose: Names the map and resets the indicator and the button.</para>
-    /// <para>When to use: When a match starts to load.</para>
-    /// <para>Expected outcome: The title, the first step and Cancel.</para>
+    /// <para>Purpose: Names what loads and which steps its bar follows.</para>
+    /// <para>When to use: When a load starts.</para>
+    /// <para>Expected outcome: The title, an empty bar at the start of the first step, and the Cancel button.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="mapName">The map's display name.</param>
-    public void Begin(string mapName)
+    /// <param name="mapName">What is loading, as the title shows it.</param>
+    /// <param name="kind">Which steps the bar follows.</param>
+    public void Begin(string mapName, LoadKind kind = LoadKind.Match)
     {
         _title.Text = $"Loading {mapName}";
-        _bar.Visible = true;
+        _kind = kind;
+        _failed = false;
+        _fraction = 0.0;
+        _lastAdvance = DateTimeOffset.UtcNow;
+        _bar.Show(new ProgressLook(ProgressKind.Bar, 0.0));
         _button.Text = "Cancel";
         _logButton.Visible = false;
     }
 
-    /// <summary>Shows the step that the load is on.</summary>
+    /// <summary>Shows the step that the load is in.</summary>
     /// <remarks>
-    /// <para>Purpose: The worker writes the step to a volatile field, and the game client copies it here.</para>
-    /// <para>When to use: When the step changes.</para>
-    /// <para>Expected outcome: The step's text.</para>
+    /// <para>Purpose: The text stays as it was, and the bar moves to the start of the step. A step that the weights do not know leaves the bar flowing.</para>
+    /// <para>When to use: Each frame while the load runs, or when the step changes.</para>
+    /// <para>Expected outcome: The bar never goes back, and a step that advances it resets the stall time.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="text">The step.</param>
-    public void SetStep(string text) => _step.Text = text;
+    /// <param name="text">The step's text.</param>
+    public void SetStep(string text)
+    {
+        _step.Text = text;
+        double? next = LoadSteps.Fraction(_kind, text);
+        if (next is { } value && value > (_fraction ?? -1.0))
+        {
+            _fraction = value;
+            _lastAdvance = DateTimeOffset.UtcNow;
+        }
+        else if (next is null && text.Length > 0)
+        {
+            _fraction = null;
+        }
+    }
+
+    /// <summary>Redraws the bar from the load's progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: The bar follows the shared rule, so a step that takes more than 5 seconds flows.</para>
+    /// <para>When to use: By Godot, each frame.</para>
+    /// <para>Expected outcome: A bar with no delay while the screen shows and has not failed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (!Visible || !_button.Visible || _failed)
+        {
+            return;
+        }
+
+        var progress = new WorkProgress(WorkLength.Lengthy, _fraction, _step.Text, _lastAdvance);
+        _bar.Show(ProgressLook.Of(progress, DateTimeOffset.UtcNow, TimeSpan.Zero, TimeSpan.Zero));
+    }
 
     /// <summary>Shows an error.</summary>
     /// <remarks>
@@ -112,6 +159,7 @@ internal sealed partial class LoadingScreen : Control
     /// <param name="sentence">The sentence.</param>
     public void Fail(string sentence)
     {
+        _failed = true;
         _step.Text = sentence;
         _bar.Visible = false;
         _button.Text = "Back";

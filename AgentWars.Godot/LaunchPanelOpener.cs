@@ -87,7 +87,7 @@ internal sealed class LaunchPanelOpener
             case LaunchPanel.Commander:
                 return PressOnce(tree, FirstCommanderButton(tree), "CommanderPopover");
             case LaunchPanel.LobbyOptions:
-                return SetupForm(tree) is not null;
+                return ScrollSetupToEnd(tree);
             case LaunchPanel.LoadSeats:
                 return OpenSeats(tree);
             default:
@@ -147,6 +147,46 @@ internal sealed class LaunchPanelOpener
         tree.Root.FindChild("Lobby", true, false) is Control { Visible: true } lobby
             ? lobby.FindChildren("Commander*", string.Empty, true, false).OfType<Button>().FirstOrDefault(button => CommanderButton.IsMatch(button.Name.ToString()) && button.IsVisibleInTree())
             : null;
+
+    // The options of several humans stand at the end of the column, so the picture scrolls down to them once the form has its size.
+    private static bool ScrollSetupToEnd(SceneTree tree)
+    {
+        if (SetupForm(tree) is not { } form)
+        {
+            return false;
+        }
+
+        // A narrow window folds the setup column into a panel, which its button in the lobby's bar opens.
+        if (!form.IsVisibleInTree())
+        {
+            if (tree.Root.FindChild(NetworkLobbyFold.SetupButtonName, true, false) is Button { ButtonPressed: false } open && open.IsVisibleInTree())
+            {
+                open.ButtonPressed = true;
+            }
+
+            return false;
+        }
+
+        ScrollContainer? scroll = null;
+        for (Node? node = form.GetParent(); node is not null && scroll is null; node = node.GetParent())
+        {
+            scroll = node as ScrollContainer;
+        }
+
+        if (scroll is null)
+        {
+            return true;
+        }
+
+        double most = scroll.GetVScrollBar().MaxValue - scroll.GetVScrollBar().Page;
+        if (most <= 0d)
+        {
+            return false;
+        }
+
+        scroll.ScrollVertical = (int)most;
+        return true;
+    }
 
     private static FormColumns? SetupForm(SceneTree tree) =>
         tree.Root.FindChild("SetupCard", true, false) is Control { Visible: true } card

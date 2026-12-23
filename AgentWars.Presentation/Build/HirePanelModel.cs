@@ -7,6 +7,8 @@ using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Production;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Presentation.Build;
@@ -39,6 +41,12 @@ public sealed class HirePanelModel
 
     /// <summary>The line that names the place, or null.</summary>
     public string? Naming { get; private init; }
+
+    /// <summary>The place's caption as runs, with the flag code of each country, as the hex tooltip names it.</summary>
+    public ImmutableArray<TipRun> NamingRuns { get; private init; } = [];
+
+    /// <summary>The atlas that picks the flag of each run of <see cref="NamingRuns"/>.</summary>
+    public FlagAtlas? Flags { get; private init; }
 
     /// <summary>The tech tier of the hex, or null when the match awards no tech.</summary>
     public string? TechText { get; private init; }
@@ -129,6 +137,8 @@ public sealed class HirePanelModel
             Cell = cell,
             Code = code,
             Naming = naming,
+            NamingRuns = SelectionPlace.Runs(map, cell),
+            Flags = FlagAtlas.For(map),
             TechText = techOn ? advanced ? "Advanced" : "Basic" : null,
             TechIcon = techOn ? advanced ? TipIcon.TechAdvanced : TipIcon.TechBasic : null,
             Credits = own.Credits,

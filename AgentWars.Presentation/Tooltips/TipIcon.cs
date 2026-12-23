@@ -80,4 +80,19 @@ public enum TipIcon
 
     /// <summary>The hatched rubble chip.</summary>
     SwatchRubble,
+
+    /// <summary>The infantry picture.</summary>
+    UnitInfantry,
+
+    /// <summary>The armor picture.</summary>
+    UnitArmor,
+
+    /// <summary>The naval picture.</summary>
+    UnitNaval,
+
+    /// <summary>The air picture.</summary>
+    UnitAir,
+
+    /// <summary>The missile picture.</summary>
+    UnitMissile,
 }

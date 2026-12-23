@@ -30,6 +30,31 @@ public static class ChatTexts
     /// <summary>The caption above the staged lines.</summary>
     public const string StagedCaption = "Sent when the turn resolves.";
 
+    /// <summary>The caption above the staged lines while the seat fights a battle.</summary>
+    public const string StagedCaptionBeat = "Sent with the next beat.";
+
+    /// <summary>Gives the caption above the staged lines.</summary>
+    /// <remarks>
+    /// <para>Purpose: A message written in a battle goes out with the next beat, and any other when the turn resolves.</para>
+    /// <para>When to use: When the staged list is drawn.</para>
+    /// <para>Expected outcome: One of the two captions.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="withBeat">Whether the seat is a party of the open battle.</param>
+    public static string Caption(bool withBeat) => withBeat ? StagedCaptionBeat : StagedCaption;
+
+    /// <summary>Gives a send tip with the delivery time that fits the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tips of the field and the send button say when the message goes out.</para>
+    /// <para>When to use: When one of those tips shows.</para>
+    /// <para>Expected outcome: The tip as it is, or with "with the next beat" in place of "when the turn resolves".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tip">The tip for a turn.</param>
+    /// <param name="withBeat">Whether the seat is a party of the open battle.</param>
+    public static string Tip(string tip, bool withBeat) =>
+        withBeat ? tip.Replace("when the turn resolves", "with the next beat", StringComparison.Ordinal) : tip;
+
     /// <summary>The mark that follows the recipient of a line written during a battle.</summary>
     public const string BattleMark = " (battle)";
 

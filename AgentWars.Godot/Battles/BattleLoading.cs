@@ -38,6 +38,9 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
     /// <summary>The seconds that the camera still glides.</summary>
     private double _glideLeft;
 
+    /// <summary>The spinner over the map area while the battle loads, made when the first battle opens.</summary>
+    private AgentWars.Godot.Chrome.Progress.MapAreaWork? _work;
+
     /// <summary>The world map's camera before the glide.</summary>
     private (CameraState Camera, float Shifted)? _saved;
 
@@ -93,6 +96,13 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
         _current = CancellationTokenSource.CreateLinkedTokenSource(_all.Token);
         CancellationToken token = _current.Token;
         _load = Task.Run(() => BattleLoader.Load(request, parts.Gate, token), token);
+        if (_work is null)
+        {
+            _work = new AgentWars.Godot.Chrome.Progress.MapAreaWork();
+            parts.Parent.AddChild(_work);
+        }
+
+        _work.TrackSpinner(true);
     }
 
     /// <summary>Tells whether the glide and the load are both done.</summary>
@@ -106,6 +116,7 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
     public bool Done(double delta)
     {
         _glideLeft -= delta;
+        _work?.TrackSpinner(_load is { IsCompleted: false });
         return _load is { IsCompleted: true } && _glideLeft <= 0.0;
     }
 
@@ -123,6 +134,7 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
         _current?.Dispose();
         _current = null;
         BattleId = null;
+        _work?.TrackSpinner(false);
         if (load.IsFaulted)
         {
             GameLog.Error(load.Exception!.GetBaseException(), "A battle could not be loaded");
@@ -152,6 +164,7 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
         _current = null;
         _load = null;
         BattleId = null;
+        _work?.TrackSpinner(false);
     }
 
     /// <summary>Brings back the world map's camera as it was before the glide.</summary>
@@ -182,5 +195,6 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
         _all.Cancel();
         _current?.Dispose();
         _all.Dispose();
+        _work?.QueueFree();
     }
 }

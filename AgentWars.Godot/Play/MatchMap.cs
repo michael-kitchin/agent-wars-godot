@@ -62,6 +62,18 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     private MapDetails _details = null!;
 
+    /// <summary>The merge of the boxes that place names keep clear of.</summary>
+    private AgentWars.Presentation.Names.ReservedBoxes? _reserved;
+
+    /// <summary>Takes the build markers' screen boxes, which place names keep clear of.</summary>
+    /// <remarks>
+    /// <para>Purpose: The names layer takes one list, so the markers' boxes are merged with the inspection layer's.</para>
+    /// <para>When to use: Wired to the build markers when the match screen is built.</para>
+    /// <para>Expected outcome: Names move off the markers at the next update.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Action<IReadOnlyList<AgentWars.Presentation.Names.PlaceNameBox>> ReserveMarkers => boxes => _reserved?.SetMarkers(boxes);
+
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
@@ -139,7 +151,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Expected outcome: The state that <see cref="RestoreView"/> takes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    internal (CameraState Camera, float Shifted) CaptureView() => (_rig.Capture(), _shiftedPixels);
+    internal (CameraState Camera, float Shifted) CaptureView() => (_rig.Capture(), _pan.Shifted);
 
     /// <summary>Brings back the camera that <see cref="CaptureView"/> saved.</summary>
     /// <remarks>
@@ -151,7 +163,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     internal void RestoreView((CameraState Camera, float Shifted) saved)
     {
         _rig.Restore(saved.Camera);
-        _shiftedPixels = saved.Shifted;
+        _pan.Shifted = saved.Shifted;
     }
 
     /// <summary>Builds the scene from loaded content.</summary>
@@ -170,9 +182,16 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _bands = new LookBands(MapLighting.AddTo(this));
         _rig = new CameraRig { Name = "CameraRig" };
         AddChild(_rig);
+        _pan = new ConsolePan(_rig);
         _scene = new MapScene { Name = "Strategic" };
         AddChild(_scene);
         _scene.Build(content);
+        _scene.Repainted += () =>
+        {
+            _bands.Repaint();
+            _wrecks.ApplySwitches();
+            ApplyLooks();
+        };
         _units = new UnitLayer(_scene.Terrain);
         _marks = new MarkLayer(_scene.Terrain);
         _scene.AddLayer(_units);
@@ -188,7 +207,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
-        var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
+        var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = (_reserved = new AgentWars.Presentation.Names.ReservedBoxes(_details.SetReserved)).SetInspection };
         AddChild(inspection);
         _scene.AddLayer(inspection);
         Inspection = new MapInspection(inspection, _details.SetCityNamesShown);
@@ -233,7 +252,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
             return;
         }
 
-        FollowConsole();
+        _pan.Follow(ViewShift?.Invoke() ?? 0f);
         if (Inspection.Follow(_rig.GetViewport(), _board, _rig.Pose, _rig.Aspect))
         {
             ApplyLooks();
@@ -243,7 +262,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
         _scene.ShowHintsFor(_rig.Pose.Distance);
-        _scene.Terrain.SetPixelWorld(UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
+        _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
         _units.Tick(delta);
         _units.SetScreenScale(_rig.Pose.Distance, Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
@@ -295,7 +314,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _details.SetExplored(board.IsExplored);
         if (first && MatchMapFraming.Open(_rig, _scene.Ground.Surface.Frame, board, look, (_view, _turn)))
         {
-            _shiftedPixels = 0f;
+            _pan.Shifted = 0f;
         }
     }
 
@@ -335,39 +354,8 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     public Func<float>? ViewShift { get; set; }
 
-    /// <summary>The shift of the picture that the camera's target has been moved for.</summary>
-    private float _shiftedPixels;
-
-    /// <summary>Moves the camera's target when the console opens or folds.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's map container shrinks when the console opens, so what was in the middle of the window is in the middle of the part that stays visible. The target moves sideways by half the change of the console's width, as the picture is a ground pan.</para>
-    /// <para>When to use: Each frame.</para>
-    /// <para>Expected outcome: The target follows <see cref="ViewShift"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void FollowConsole()
-    {
-        float shift = ViewShift?.Invoke() ?? 0f;
-        if (Math.Abs(shift - _shiftedPixels) < 0.5f || _rig.Pose.Distance <= 0.0)
-        {
-            return;
-        }
-
-        double unitsPerPixel = UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
-        (double x, double z) = CameraPose.Rotate((shift - _shiftedPixels) * unitsPerPixel, 0.0, _rig.Pose.RotationDegrees);
-        _rig.Nudge(x, z);
-        _shiftedPixels = shift;
-    }
-
-    /// <summary>Gives the world units that one pixel covers at the middle of the view.</summary>
-    /// <remarks>
-    /// <para>Purpose: The borders, the pan that follows the console and the scale bar all turn pixels into ground.</para>
-    /// <para>When to use: After the camera has a pose.</para>
-    /// <para>Expected outcome: World units per pixel.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="viewportHeight">The window's height in pixels, above zero.</param>
-    private double UnitsPerPixel(double viewportHeight) => 2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / viewportHeight;
+    /// <summary>Moves the camera's target as the console opens and folds.</summary>
+    private ConsolePan _pan = null!;
 
     /// <summary>Gives the ground distance that one pixel covers at the middle of the view.</summary>
     /// <remarks>
@@ -384,7 +372,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
             return 0.0;
         }
 
-        return UnitsPerPixel(viewportHeight) / _scene.Ground.Surface.Frame.UnitsPerMeter;
+        return _pan.UnitsPerPixel(viewportHeight) / _scene.Ground.Surface.Frame.UnitsPerMeter;
     }
 
     /// <summary>Gives the corners of what the camera shows, in world units.</summary>
@@ -553,7 +541,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     {
         if (MatchMapFraming.Fit(_rig, _scene.Ground.Surface.Frame, cells, keepZoom))
         {
-            _shiftedPixels = 0f;
+            _pan.Shifted = 0f;
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Seats;
 
 namespace AgentWars.Presentation.Panels;
 
@@ -14,6 +15,15 @@ namespace AgentWars.Presentation.Panels;
 /// <param name="Line">The result line as runs, empty when the match has none.</param>
 public sealed record MatchResultText(string Heading, string DateLine, ImmutableArray<ResultRun> Line)
 {
+    /// <summary>The seat whose numbered flag stands before the heading.</summary>
+    /// <remarks>
+    /// <para>Purpose: The heading "{side} wins." shows the winner's flag, because a flag goes beside every seat name.</para>
+    /// <para>When to use: When the heading is painted.</para>
+    /// <para>Expected outcome: Null when the heading names no side, as for "You placed 2nd of 3." and "No side won.".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatId? WinnerSeat { get; init; }
+
     /// <summary>One row for each seat, best place first.</summary>
     /// <remarks>
     /// <para>Purpose: The standings under the result line.</para>

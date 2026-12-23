@@ -41,10 +41,10 @@ public sealed class TitleModelTests
     [Fact]
     public void TheFooterDropsTheBuildSuffixAndNeverInventsAVersion()
     {
-        Assert.Equal("Version 0.3.1 · Godot .NET", TitleModel.Footer("0.3.1+abc123"));
-        Assert.Equal("Development build · Godot .NET", TitleModel.Footer(null));
-        Assert.Equal("Development build · Godot .NET", TitleModel.Footer("1.0.0+abc123"));
-        Assert.Equal("Development build · Godot .NET", TitleModel.Footer(" "));
+        Assert.Equal("Version 0.3.1 · Godot .NET · Map data credits in Settings › About", TitleModel.Footer("0.3.1+abc123"));
+        Assert.Equal("Development build · Godot .NET · Map data credits in Settings › About", TitleModel.Footer(null));
+        Assert.Equal("Development build · Godot .NET · Map data credits in Settings › About", TitleModel.Footer("1.0.0+abc123"));
+        Assert.Equal("Development build · Godot .NET · Map data credits in Settings › About", TitleModel.Footer(" "));
     }
 
     /// <summary>The new-game screen is asked for only by a screenshot with sides or observe and no map option.</summary>

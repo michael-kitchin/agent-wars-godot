@@ -25,6 +25,9 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <summary>The space left of the radios in pixels, so that the scrolled area does not cut the focus outline.</summary>
     private const int FocusRoom = 4;
 
+    /// <summary>The width of a row's hex tip, as wide as the map's own hex tip.</summary>
+    private const float HexTipWidth = 180f;
+
     private readonly Label _title = Heading();
 
     private readonly Label _intro = Copy();
@@ -43,6 +46,8 @@ internal sealed partial class BattleListDialog : ModalDialog
 
     /// <summary>The line that says how long the offer stays open, shown only with the turn timer on.</summary>
     private readonly Label _clock = new() { Name = "OfferClock", Visible = false };
+
+    private FlagAtlas? _flags;
 
     private HexCell? _picked;
 
@@ -100,8 +105,10 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The model.</param>
-    public void Offer(BattleListModel model)
+    /// <param name="flags">The flag atlas for the tips' flag chips, or null.</param>
+    public void Offer(BattleListModel model, FlagAtlas? flags = null)
     {
+        _flags = flags;
         _picked = null;
         _answered = false;
         _title.Text = model.Title;
@@ -142,7 +149,7 @@ internal sealed partial class BattleListDialog : ModalDialog
             };
             first ??= radio;
             _table.AddChild(radio);
-            _table.AddChild(new Label { Text = row.Code });
+            _table.AddChild(HexCell(row));
             _table.AddChild(new Label { Text = row.Yours });
             _table.AddChild(EnemyCell(row));
         }
@@ -181,6 +188,7 @@ internal sealed partial class BattleListDialog : ModalDialog
     {
         if (Visible)
         {
+            PlaceInArea();
             FitRows();
         }
     }
@@ -213,6 +221,27 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row.</param>
+    /// <summary>Builds a row's second column: the hex's tip as the map shows it, or the code when there is no tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's second column holds the hex tooltip of the strategic hex.</para>
+    /// <para>When to use: For each row of the list.</para>
+    /// <para>Expected outcome: A label at most 180 px wide that fits its text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row.</param>
+    private Control HexCell(BattleListRow row)
+    {
+        if (row.Tip is not { } tip)
+        {
+            return new Label { Text = row.Code };
+        }
+
+        var label = new RichTextLabel { BbcodeEnabled = false, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(HexTipWidth, 0f), SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        label.AddThemeFontOverride("bold_font", ChromeTheme.Bold);
+        TipTextWriter.Fill(label, tip, _flags);
+        return label;
+    }
+
     private static VBoxContainer EnemyCell(BattleListRow row)
     {
         var cell = new VBoxContainer();

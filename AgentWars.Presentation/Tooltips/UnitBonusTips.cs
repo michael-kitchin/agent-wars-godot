@@ -59,11 +59,21 @@ public sealed class UnitBonusTips
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="unit">The unit.</param>
-    public TipText? For(UnitId unit)
+    public TipText? For(UnitId unit) => FactsFor(unit) is { } facts ? BonusesTip.Describe(facts.Birth, _view.Settings.Bonuses, facts.Identity) : null;
+
+    /// <summary>Gives the facts that a unit's tip is made of.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's hex tip writes the Bonuses of a single sub-unit from its parent's identity and birth.</para>
+    /// <para>When to use: At show time, for a unit that may have a birth record or be the viewer's own.</para>
+    /// <para>Expected outcome: The identity and the birth facts, or null for a unit with no known birth.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    public (UnitIdentity Identity, BirthFacts Birth)? FactsFor(UnitId unit)
     {
         if (_births.TryGetValue(unit, out UnitBirth? record))
         {
-            return Describe(record);
+            return Facts(record);
         }
 
         if (!_own.TryGetValue(unit, out OwnUnit? own) || own.BirthCell is null)
@@ -78,7 +88,7 @@ public sealed class UnitBonusTips
             ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(unit.Type, bonuses.Tech != BonusLevel.Off && advanced)}/turn")
             : null;
         string formed = GameDateLabel.ForTurn(_map.Profile.Id, own.FormedTurn, bonuses.StartMonth);
-        return BonusesTip.Describe(birth, bonuses, new UnitIdentity(UnitLabels.Of(unit), formed, mercenary));
+        return (new UnitIdentity(UnitLabels.Of(unit), formed, mercenary), birth);
     }
 
     /// <summary>Describes a unit from the host's birth record.</summary>
@@ -89,14 +99,14 @@ public sealed class UnitBonusTips
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="record">The record.</param>
-    private TipText? Describe(UnitBirth record)
+    private (UnitIdentity Identity, BirthFacts Birth) Facts(UnitBirth record)
     {
         MatchBonuses bonuses = _view.Settings.Bonuses;
         bool tech = bonuses.Tech != BonusLevel.Off;
         var birth = new BirthFacts(record.Place, record.OriginCode, record.Terrain, WeatherRules.TagsFor(_map, record.Cell), tech ? record.Advanced : null);
         string? mercenary = MercenaryText(record, tech);
         string formed = GameDateLabel.ForTurn(_map.Profile.Id, record.FormedTurn, bonuses.StartMonth);
-        return BonusesTip.Describe(birth, bonuses, new UnitIdentity(UnitLabels.Of(record.Unit), formed, mercenary));
+        return (new UnitIdentity(UnitLabels.Of(record.Unit), formed, mercenary), birth);
     }
 
     /// <summary>Writes the mercenary line of a unit's tip.</summary>

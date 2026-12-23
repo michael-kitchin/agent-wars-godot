@@ -289,7 +289,7 @@ internal sealed class UnitCoinKit
     /// </remarks>
     private static Task StartSymbolDataAsync()
     {
-        if (!LookSwitches.IsOn(LookEffect.Symbols))
+        if (LookSwitches.LaunchedOff(LookEffect.Symbols))
         {
             return Task.FromException(new InvalidOperationException("The raised symbols are switched off."));
         }

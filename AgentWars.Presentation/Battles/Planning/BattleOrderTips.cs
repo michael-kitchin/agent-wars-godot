@@ -219,7 +219,7 @@ public static partial class BattleOrderTips
         }
 
         SubUnit[] enemies = [.. planning.Battle.SubUnits.Where(unit => unit.Cell == target && unit.Owner != planning.Player && unit.EmbarkedOn is null)];
-        IEnumerable<RosterUnit> defenders = enemies.Select(unit => new RosterUnit(new LossUnit(unit.Id.ToString(), unit.Type, BattleNames.Of(TacticalLossIds.Encode(unit.Id))), unit.Owner, null));
+        IEnumerable<RosterUnit> defenders = enemies.Select(unit => new RosterUnit(new LossUnit(unit.Id.ToString(), unit.Type, BattleNames.Of(TacticalLossIds.Encode(unit.Id))), unit.Owner, unit.Origin is { } origin ? origin.SubdivisionCode ?? origin.CountryCode : null));
         IEnumerable<RosterSeat> seats = enemies.Select(unit => unit.Owner).Distinct().Where(owner => owner.Seat is not null).Select(owner => new RosterSeat(owner.Seat!.Value, sideName(owner)));
         return RangedRoster.Lines(defenders, seats, viewer);
     }

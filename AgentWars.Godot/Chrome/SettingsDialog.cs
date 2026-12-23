@@ -153,6 +153,7 @@ internal sealed partial class SettingsDialog : Control
         _matchOptions.ApplyRequested += () => MatchApplied?.Invoke();
         _computerPage = new VBoxContainer();
         _matchTab = TabButton("Match");
+        _matchTab.Visible = false;
         _computerTab = TabButton("This computer");
         _aboutTab = TabButton(AboutTexts.Tab);
         _aboutPage = new VBoxContainer { Visible = false };
@@ -260,8 +261,13 @@ internal sealed partial class SettingsDialog : Control
     /// <param name="model">The model, or null.</param>
     public void ShowMatch(MatchTabModel? model)
     {
-        _hasMatch = model is not null;
+        _hasMatch = SettingsTabs.ShowsMatch(model is not null, model?.Sections.Sum(section => section.Rows.Length) ?? 0);
         _matchOptions.Show(model);
+        _matchTab.Visible = _hasMatch;
+        if (!_hasMatch && _matchPage.Visible)
+        {
+            Choose(SettingsPage.ThisComputer);
+        }
     }
 
     /// <summary>Chooses the tab that shows.</summary>
@@ -274,6 +280,11 @@ internal sealed partial class SettingsDialog : Control
     /// <param name="page">The tab to show.</param>
     private void Choose(SettingsPage page)
     {
+        if (page == SettingsPage.Match && !_hasMatch)
+        {
+            page = SettingsPage.ThisComputer;
+        }
+
         _matchPage.Visible = page == SettingsPage.Match;
         _computerPage.Visible = page == SettingsPage.ThisComputer;
         _aboutPage.Visible = page == SettingsPage.About;

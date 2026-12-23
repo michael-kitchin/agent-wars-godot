@@ -106,6 +106,34 @@ public sealed class BattleEndNoticeTests(MapFixture maps) : IClassFixture<MapFix
         Assert.Equal(beats, observer.Received.OfType<BattleUpdate>().Count(update => update.Playback is not null));
     }
 
+    /// <summary>A battle that ends by itself carries its view after the last beat, and a left battle carries none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client plays the last beat towards the host's view and no longer works the units out itself.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The ending update holds a view with the reason and without the units that the beat removed, and the update of a left battle holds none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheEndCarriesTheViewAfterTheLastBeatUnlessTheBattleWasLeft()
+    {
+        await using SessionTestHarness harness = Harness("AA");
+        TestClient observer = await OpenAsync(harness);
+        BattleUpdate end = await PlayOutAsync(observer);
+        BattleView before = observer.Received.OfType<BattleUpdate>().Last(update => update.View is not null).View!;
+
+        Assert.NotNull(end.Final);
+        Assert.Equal(end.Notice!.EndReason, end.Final.EndReason);
+        HashSet<string> removed = [.. end.Playback!.AirRemoved.Concat(end.Playback.RangedRemoved).Concat(end.Playback.MeleeRemoved).Select(unit => unit.Id.ToString())];
+        Assert.DoesNotContain(end.Final.Units, unit => removed.Contains(unit.Id));
+        Assert.True(end.Final.Units.Length <= before.Units.Length);
+
+        await using SessionTestHarness other = Harness("AA");
+        TestClient leaver = await OpenAsync(other);
+        await leaver.WaitForAsync<BattleUpdate>(update => update.View?.Beat == 1);
+        await leaver.SendAsync(new ExitBattleRequest());
+        Assert.Null((await leaver.WaitForAsync<BattleUpdate>(update => update.Notice?.Ended == true)).Final);
+    }
+
     /// <summary>The end tells a viewer that sees the hex of every destroyed unit, and tells a second battle only of its own.</summary>
     /// <remarks>
     /// <para>Purpose: The list of destroyed strategic units goes out with the end of the battle that destroyed them, to a viewer who may know them.</para>

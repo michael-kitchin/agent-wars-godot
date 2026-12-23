@@ -346,7 +346,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 
 ## What Is Not Built
 
-- **A screen for handing over a seat.** Only the options and the request exist.
+- **A screen that gives a seat back to a person.** `human-seats=` and `--human-seats` do it.
 
 ## Related Documents
 

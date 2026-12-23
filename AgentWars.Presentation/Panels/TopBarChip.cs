@@ -35,6 +35,15 @@ public sealed record TopBarChip(SeatId Seat, string Name, SeatStatusKind Status,
     /// </remarks>
     public bool IsStandIn { get; init; }
 
+    /// <summary>Whether an AI commander plays the seat now, a stand-in included.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chip shows a chip glyph for an AI seat and a person's outline for a human seat, as board 07 draws them.</para>
+    /// <para>When to use: Read when the chip is drawn.</para>
+    /// <para>Expected outcome: False for a person's seat, true for an AI seat or a seat that a stand-in plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsAi { get; init; }
+
     /// <summary>Whether the chip is drawn muted.</summary>
     /// <remarks>
     /// <para>Purpose: A knocked-out seat is muted.</para>

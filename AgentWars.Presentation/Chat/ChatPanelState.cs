@@ -264,7 +264,8 @@ public sealed record ChatPanelState
     /// </remarks>
     /// <param name="drafts">The viewer's drafts.</param>
     /// <param name="isReady">Whether the seat is Ready.</param>
-    public ChatPanelContent Content(ImmutableArray<MessageDraft> drafts, bool isReady)
+    /// <param name="withBeat">Whether the seat is a party of the open battle, so that a message goes out with the next beat.</param>
+    public ChatPanelContent Content(ImmutableArray<MessageDraft> drafts, bool isReady, bool withBeat = false)
     {
         ChatTabKey? chosen = ChosenKey();
         bool writable = ChosenWritable;
@@ -278,6 +279,7 @@ public sealed record ChatPanelState
             CanSend = CanSend,
             ChosenWritable = writable,
             IsReady = isReady,
+            WithBeat = withBeat,
             Placeholder = placeholder,
         };
     }

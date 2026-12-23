@@ -127,7 +127,7 @@ public sealed partial class CameraRig : Node3D
     /// <para>Expected outcome: Not running when the camera is still.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly CameraGlider _glider = new();
+    private readonly CameraGlider _glider = new() { IsInstant = static () => Chrome.MotionSetting.Reduced };
 
     /// <summary>The Shift-drag zoom box.</summary>
     private ZoomBoxDrag _boxDrag = null!;

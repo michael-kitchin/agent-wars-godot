@@ -42,6 +42,8 @@ internal sealed partial class LobbyPreview : Node3D
     /// <summary>The scene of the previewed map.</summary>
     private MapScene? _scene;
 
+    private PreviewWeatherLayer? _weather;
+
     /// <summary>The camera of the previewed map, which dragging and the wheel move.</summary>
     private CameraRig? _rig;
 
@@ -99,6 +101,40 @@ internal sealed partial class LobbyPreview : Node3D
     /// </remarks>
     public bool IsDrawn => _scene is not null && _active;
 
+    /// <summary>Raised when a map load failed, so the title screen stops waiting for its backdrop.</summary>
+    /// <remarks>
+    /// <para>Purpose: A failed load leaves the plain background, so whoever waits for a picture must be told.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised after the failure is logged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? Failed;
+
+    /// <summary>The map that the title screen asked for, while no lobby model is shown.</summary>
+    private string? _titleMap;
+
+    /// <summary>Shows a map behind the title screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The title screen's faint backdrop is this preview. When the new-game screen opens on the same map, <see cref="Use"/> keeps the loaded scene, so the map is not loaded twice.</para>
+    /// <para>When to use: When the title screen shows and the installed maps are known.</para>
+    /// <para>Expected outcome: The map loads in the background after the settle time and is announced through <see cref="StatusChanged"/> when drawn. Without a map nothing loads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map, or null for none.</param>
+    public void UseForTitle(string? mapId)
+    {
+        _active = true;
+        _model = null;
+        _titleMap = mapId;
+        PreviewStep step = _choice.Choose(mapId, _clock());
+        if (step.Cancel)
+        {
+            CancelLoad();
+        }
+
+        Announce();
+    }
+
     /// <summary>Shows the preview for some choices.</summary>
     /// <remarks>
     /// <para>Purpose: A new map restarts the settle wait. A new home or side changes the looks.</para>
@@ -110,6 +146,7 @@ internal sealed partial class LobbyPreview : Node3D
     public void Use(LobbyModel model)
     {
         _active = true;
+        _titleMap = null;
         _model = model;
         if (_root is not null)
         {
@@ -140,7 +177,7 @@ internal sealed partial class LobbyPreview : Node3D
         {
             Use(model);
         }
-        else
+        else if (_titleMap is null)
         {
             Close();
         }
@@ -156,6 +193,7 @@ internal sealed partial class LobbyPreview : Node3D
     public void Close()
     {
         _active = false;
+        _titleMap = null;
         CancelLoad();
         FreeScene();
         _choice.Released();
@@ -221,6 +259,10 @@ internal sealed partial class LobbyPreview : Node3D
         {
             _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
             _scene.ShowHintsFor(_rig.Pose.Distance);
+            if (GetViewport().GetCamera3D() is { } camera)
+            {
+                _weather?.Update(camera, _rig);
+            }
         }
     }
 
@@ -249,6 +291,7 @@ internal sealed partial class LobbyPreview : Node3D
         string packs = Packs;
         EngineGate gate = Gate;
         _loadingId = mapId;
+        _loadingRelief = MapLoader.ParseRelief(options.Relief);
         GameLog.Info("Previewing map {0}", mapId);
         _load = Task.Run(() => MapLoader.Load(packs, options, gate, token, proof: false), token);
     }
@@ -275,6 +318,7 @@ internal sealed partial class LobbyPreview : Node3D
             }
 
             _choice.Released();
+            Failed?.Invoke();
             return;
         }
 
@@ -310,8 +354,60 @@ internal sealed partial class LobbyPreview : Node3D
         _scene = new MapScene { Name = "Preview" };
         _root.AddChild(_scene);
         _scene.Build(loaded.Content);
+        _relief = _loadingRelief;
+
+        // The relief may have changed in Settings while the map loaded, and the scene was built with the old one.
+        SetRelief(MapLoader.ParseRelief(Options().Relief));
+        _scene.Repainted += () =>
+        {
+            _bands?.Repaint();
+            ApplyLooks();
+        };
+        _weather = new PreviewWeatherLayer(_root, _scene);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, "wide", (0.0, 0.0), 0.0);
+    }
+
+    /// <summary>The relief setting that the drawn scene shows, or null before a scene exists.</summary>
+    private ReliefExaggeration? _relief;
+
+    /// <summary>The relief setting that the running load builds the scene with.</summary>
+    private ReliefExaggeration _loadingRelief;
+
+    /// <summary>Follows the saved relief from now on, unless a launch option named one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A relief picked in Settings reaches the new-game preview and the title backdrop at once.</para>
+    /// <para>When to use: Once, when the client builds the preview.</para>
+    /// <para>Expected outcome: Each preference change passes its relief to <see cref="SetRelief"/>, which ignores the relief already shown. Nothing is followed when <paramref name="launchGiven"/> is true.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settings">The saved choices.</param>
+    /// <param name="launchGiven">Whether the <c>relief=</c> launch option named a relief for this run.</param>
+    public void FollowRelief(ClientSettings settings, bool launchGiven)
+    {
+        if (!launchGiven)
+        {
+            settings.Changed += preferences => SetRelief(preferences.Relief);
+        }
+    }
+
+    /// <summary>Changes the relief of the drawn map, at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A relief picked in Settings reaches the new-game preview and the title backdrop without a reload.</para>
+    /// <para>When to use: When the saved relief changes and no launch option names one.</para>
+    /// <para>Expected outcome: The ground is exaggerated as set. Nothing happens with no scene, or when the setting is the one already shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="relief">The setting.</param>
+    public void SetRelief(ReliefExaggeration relief)
+    {
+        if (_scene is null || _relief == relief)
+        {
+            return;
+        }
+
+        _relief = relief;
+        _scene.SetRelief(relief);
     }
 
     /// <summary>Gives the cells the looks of the chosen homes.</summary>
@@ -329,6 +425,7 @@ internal sealed partial class LobbyPreview : Node3D
         }
 
         _scene.ApplyLooks(PreviewBoard.Looks(_loaded.Map, _scene.Cells, _model.Rows));
+        _weather?.Set(_loaded.Map, _model.Options);
     }
 
     /// <summary>Tells the screen which map is still loading.</summary>
@@ -341,7 +438,8 @@ internal sealed partial class LobbyPreview : Node3D
     private void Announce()
     {
         string? chosen = _model?.Map?.DisplayName;
-        bool shown = _model?.Map is { } map && string.Equals(_choice.Loaded, map.Id, StringComparison.Ordinal);
+        string? wanted = _model is null ? _titleMap : _model.Map?.Id;
+        bool shown = wanted is not null && string.Equals(_choice.Loaded, wanted, StringComparison.Ordinal);
         StatusChanged?.Invoke(shown ? null : chosen, shown);
         if (_root is not null)
         {
@@ -390,6 +488,7 @@ internal sealed partial class LobbyPreview : Node3D
             _root.Free();
             _root = null;
             _scene = null;
+            _weather = null;
             _rig = null;
             _bands = null;
         }

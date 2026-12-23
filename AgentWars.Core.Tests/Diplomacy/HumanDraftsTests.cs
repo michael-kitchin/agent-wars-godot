@@ -95,6 +95,27 @@ public sealed class HumanDraftsTests
         Assert.Empty(HumanDrafts.Send(state, true, Human).Sent);
     }
 
+    /// <summary>Drafts that go out with a beat carry the battle and the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A message written in a battle goes out with the next beat, and the mark shows in the chat panel.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The message holds the battle and beat, and a delivery with none holds neither.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void ADraftSentWithABeatCarriesTheBattleAndTheBeat()
+    {
+        var battle = new AgentWars.Core.Battles.BattleId("tb-1");
+        MatchState state = DiplomacyMatches.Match(SeatKind.Human, SeatKind.Ai);
+        state = HumanDrafts.Stage(state, true, Human, First, "in the fight").State;
+
+        (MatchState sent, var messages) = HumanDrafts.Send(state, true, Human, (battle, 3));
+        (_, var plain) = HumanDrafts.Send(HumanDrafts.Stage(sent, true, Human, First, "after").State, true, Human);
+
+        Assert.Equal((battle, 3), (messages[0].Battle, messages[0].Beat));
+        Assert.Equal((null, 0), (plain[0].Battle, plain[0].Beat));
+    }
+
     /// <summary>With AI messages off, a player can still stage and send a message.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the fourth case.</para>

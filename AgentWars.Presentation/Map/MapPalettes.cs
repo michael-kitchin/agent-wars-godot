@@ -135,6 +135,102 @@ public static class MapPalettes
         GridOpacityUnexplored = 0.4,
     };
 
+    /// <summary>The land hues, ink and borders of the reference's Topographic theme, on a mid-blue sea.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's map with warm paper land, a brown border ink and a sky-blue sea. Its default hex colors are softened toward its cream land highlight, as Standard softens them toward white, and its sea is darkened because the water names and the fog of war need a dark sea. The water hex is lightened to keep land in a water hex apart from the sea. The reference's serif place names are not ported: the port ships one font.</para>
+    /// <para>When to use: When the player picks Topographic in the Map palette setting, or with <c>palette=topographic</c>.</para>
+    /// <para>Expected outcome: Cream-tinted greens, mauve mountains and tan deserts, brown borders and a blue coast.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MapPalette Topographic { get; } = Classic with
+    {
+        Name = "topographic",
+        Purpose = "The land hues of the reference's Topographic theme (its default hex colors, warmed toward its cream highlight), its brown ink and blue coast, on a mid-blue sea. The serif names are not ported.",
+        Terrain = Terrains("E2ECF1", "69B6BF", "E0BF83", "74B67E", "AC8AC5", "B8C891", "A6CBEA", "6CAE94"),
+        MaterialStrength = Strengths(0.05, 0.08, 0.10, 0.18, 0.12, 0.11, 0.05, 0.16),
+        ExploredSea = RgbColor.FromHex("3A6C96"),
+        UnexploredSea = RgbColor.FromHex("4E84AB"),
+        ShallowStrength = 0.30,
+        Coast = Line("B4DCF4", 1.0, 1.5, "0C2740", 0.95, 3.4),
+        National = Line("4A3626", 1.0, 2.2, "FBF6E4", 0.85, 4.8),
+        State = Line("4A3626", 1.0, 1.1, "FBF6E4", 0.85, 2.6, 4.0, 3.0),
+        LandName = new PlaceNameInk(RgbColor.FromHex("2E2316"), RgbColor.FromHex("FBF6E4"), 0.9),
+        CityName = new PlaceNameInk(RgbColor.FromHex("2E2316"), RgbColor.FromHex("FBF6E4"), 0.9),
+        Hints = Hints("3F7A4C", "B89B5E", "8A7A9A", "7C9E55", "B8D0E4", "5C8A5A", "9A948A"),
+        HazeNear = 0.03,
+        HazeFar = 0.10,
+        HexEdge = (0.19, 0.22, 0.25),
+        HexEdgeUnexplored = (0.45, 0.5, 0.55),
+        GridOpacity = 0.5,
+        GridOpacityUnexplored = 0.4,
+    };
+
+    /// <summary>The land hues, ink and borders of the reference's Nautical theme, on a darkened sea.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's chart look: parchment-yellow land, dark charcoal names and deep blue borders. Its default hex colors are softened toward its parchment highlight, and its very pale sea is darkened to Standard's sea because the water names and the fog of war need a dark sea. The water hex is lightened to keep land in a water hex apart from the sea. The reference's serif place names are not ported: the port ships one font.</para>
+    /// <para>When to use: When the player picks Nautical in the Map palette setting, or with <c>palette=nautical</c>.</para>
+    /// <para>Expected outcome: Parchment-tinted land, deep blue borders and charcoal names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MapPalette Nautical { get; } = Classic with
+    {
+        Name = "nautical",
+        Purpose = "The land hues of the reference's Nautical theme (its default hex colors, warmed toward its parchment highlight), its deep blue borders and charcoal names, on a sea darkened as Standard's is. The serif names are not ported.",
+        Terrain = Terrains("D6E6F2", "65B0AC", "DFBA6F", "70B06A", "AA83B3", "B6C37E", "A4C4E8", "68A881"),
+        MaterialStrength = Strengths(0.05, 0.08, 0.10, 0.18, 0.12, 0.11, 0.05, 0.16),
+        ExploredSea = RgbColor.FromHex("3A6890"),
+        UnexploredSea = RgbColor.FromHex("4F7FA6"),
+        ShallowStrength = 0.30,
+        Coast = Line("A8D4EA", 1.0, 1.5, "0C2740", 0.95, 3.4),
+        National = Line("16385A", 1.0, 2.2, "FBECB4", 0.85, 4.8),
+        State = Line("16385A", 1.0, 1.1, "FBECB4", 0.85, 2.6, 4.0, 3.0),
+        LandName = new PlaceNameInk(RgbColor.FromHex("2B2F33"), RgbColor.FromHex("FBECB4"), 0.9),
+        CityName = new PlaceNameInk(RgbColor.FromHex("2B2F33"), RgbColor.FromHex("FBECB4"), 0.9),
+        Hints = Hints("3F7A4C", "B89B5E", "8A7A9A", "7C9E55", "93B0CC", "5C8A5A", "9A948A"),
+        HazeNear = 0.03,
+        HazeFar = 0.10,
+        HexEdge = (0.19, 0.22, 0.25),
+        HexEdgeUnexplored = (0.45, 0.5, 0.55),
+        GridOpacity = 0.5,
+        GridOpacityUnexplored = 0.4,
+    };
+
+    /// <summary>The dark land, pale inks and borders of the reference's Night theme, on its dark sea.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's dark map: its wargame hex colors darkened toward its land shadow, pale roads, pale amber borders, pale names with dark halos and a faint light grid, on the reference's own near-black sea. The water hex and the unexplored land are lighter than the reference's dark values, because the relational palette tests ask for contrast against the near-black sea. The Arctic hex is darker than the wargame colors, to keep it apart from the unexplored land. The borders are pale amber and the roads near white, and not the reference's pale blue-gray and slate, so that they read on land of every kind.</para>
+    /// <para>When to use: When the player picks Night in the Map palette setting, or with <c>palette=night</c>.</para>
+    /// <para>Expected outcome: Muted dark land, a pink mountain and teal coast, pale names and lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MapPalette Night { get; } = Classic with
+    {
+        Name = "night",
+        Purpose = "The reference's Night theme: its wargame hex colors darkened toward its land shadow, pale borders, roads and names, and a faint light grid, on its near-black sea.",
+        Terrain = Terrains("56626F", "2F727F", "8D7447", "336C49", "8D476F", "647653", "6FA0DA", "306E60"),
+        UnexploredLand = RgbColor.FromHex("7A8594"),
+        MaterialStrength = Strengths(0.05, 0.08, 0.10, 0.18, 0.12, 0.11, 0.05, 0.16),
+        ExploredSea = RgbColor.FromHex("0F1A26"),
+        UnexploredSea = RgbColor.FromHex("223850"),
+        ShallowTint = RgbColor.FromHex("1F4A6E"),
+        ShallowStrength = 0.30,
+        Coast = Line("7FD0F5", 1.0, 1.5, "0A0E14", 0.95, 3.4),
+        National = Line("F0D890", 1.0, 2.2, "0A0E14", 0.85, 4.8),
+        State = Line("F0D890", 1.0, 1.1, "0A0E14", 0.85, 2.6, 4.0, 3.0),
+        Road = Line("E8EDF3", 1.0, 2.0, "0A0E14", 0.9, 3.6),
+        Railway = Line("DFE6EE", 1.0, 1.3, "0A0E14", 1.0, 3.0, 5.0, 6.0),
+        Hints = Hints("1F3D2A", "6B5A38", "5A6270", "485A3A", "7F95AA", "36553A", "6A7380"),
+        LandName = new PlaceNameInk(RgbColor.FromHex("EEF2F7"), RgbColor.FromHex("0A0E14"), 0.85),
+        CityName = new PlaceNameInk(RgbColor.FromHex("EEF2F7"), RgbColor.FromHex("0A0E14"), 0.85),
+        WaterName = new PlaceNameInk(RgbColor.FromHex("8FB0C9"), RgbColor.FromHex("0F1A26"), 0.9),
+        HazeColor = RgbColor.FromHex("1B2C3E"),
+        HazeNear = 0.03,
+        HazeFar = 0.10,
+        HexEdge = (0.82, 0.85, 0.89),
+        HexEdgeUnexplored = (0.55, 0.58, 0.62),
+        GridOpacity = 0.25,
+        GridOpacityUnexplored = 0.2,
+    };
+
     /// <summary>Every palette, the default first.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test or a comparison walk all of them.</para>
@@ -142,7 +238,7 @@ public static class MapPalettes
     /// <para>Expected outcome: Palettes with unique names.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<MapPalette> All { get; } = [Fewer, Classic, Calm, Standard];
+    public static ImmutableArray<MapPalette> All { get; } = [Fewer, Classic, Calm, Standard, Topographic, Nautical, Night];
 
     /// <summary>The palette that a player gets who chose none.</summary>
     /// <remarks>

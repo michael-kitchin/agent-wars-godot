@@ -219,7 +219,7 @@ internal sealed partial class RecordingHost : Node
     {
         Lobby.Visible = false;
         Loading.Visible = true;
-        Loading.Begin("recording");
+        Loading.Begin("recording", AgentWars.Presentation.Progress.LoadKind.Recording);
         Loading.SetStep(step);
     }
 

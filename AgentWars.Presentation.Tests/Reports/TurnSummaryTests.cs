@@ -104,6 +104,25 @@ public sealed class TurnSummaryTests
         Assert.Equal("You lost 1 hex to Side 2.", Assert.Single(lines[one]).Text);
     }
 
+    /// <summary>A hex sentence marks the other sides as Side runs with their seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference puts a numbered flag before an opponent's name in a hex sentence, and none before you.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The loser and the other taker are Side runs, and you is plain.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HexSentencesCarryTheSeatsOfOtherSides()
+    {
+        Owner one = Owner.Of(new SeatId(1));
+        Owner two = Owner.Of(new SeatId(2));
+        Owner three = Owner.Of(new SeatId(3));
+        ImmutableDictionary<Owner, ImmutableArray<ReportLine>> lines = HexChangeLines.Of([new(two, one), new(two, three)], new SeatId(1), [new SeatId(1), new SeatId(2), new SeatId(3)], owner => "Side " + owner.Seat!.Value.Number);
+        ReportRun[] sides = [.. Assert.Single(lines[two]).Runs.Where(run => run.Kind == ReportRunKind.Side)];
+        Assert.Equal([new SeatId(2), new SeatId(3)], sides.Select(run => run.Seat!.Value));
+        Assert.DoesNotContain(Assert.Single(lines[two]).Runs, run => run.Text == "you" && run.Kind == ReportRunKind.Side);
+    }
+
     /// <summary>The Updates lines list deployments, fortifications, credits, hires, deserters and unfilled hires in order.</summary>
     /// <remarks>
     /// <para>Purpose: The reference words each in the singular for one and the plural for more.</para>

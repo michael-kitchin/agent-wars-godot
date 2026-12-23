@@ -52,6 +52,12 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private readonly List<IGroundLayer> _layers = [];
 
+    /// <summary>The layers that take their colors from the palette.</summary>
+    private readonly List<IPaletteLayer> _palettes = [];
+
+    /// <summary>The layers that show a visual effect.</summary>
+    private readonly List<ILookSwitchLayer> _switches = [];
+
     /// <summary>The proof's coins and route, or null in a match.</summary>
     private ProofLayer? _proofLayer;
 
@@ -116,7 +122,7 @@ internal sealed partial class MapScene : Node3D
         var looks = content.Looks(null);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
         _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
-        _layers.Add(_hints);
+        AddLayer(_hints);
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -134,7 +140,113 @@ internal sealed partial class MapScene : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="layer">The layer.</param>
-    public void AddLayer(IGroundLayer layer) => _layers.Add(layer);
+    public void AddLayer(IGroundLayer layer)
+    {
+        _layers.Add(layer);
+        if (layer is IPaletteLayer palette)
+        {
+            _palettes.Add(palette);
+        }
+
+        if (layer is ILookSwitchLayer switched)
+        {
+            _switches.Add(switched);
+        }
+    }
+
+    /// <summary>Colors the scene again from the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: A palette change recolors the terrain, the sea, the lines, the hints and the names without loading the map's data again. The owner then applies its cell looks again, because the ground colors are in them.</para>
+    /// <para>When to use: On the main thread, after <see cref="MapPaletteChoice.Changed"/>.</para>
+    /// <para>Expected outcome: Every part that reads the palette holds the new colors. Nothing happens before <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Repaint()
+    {
+        if (_content is null)
+        {
+            return;
+        }
+
+        _terrain.Repaint();
+        _looks.Repaint();
+        foreach (IPaletteLayer layer in _palettes)
+        {
+            layer.Repaint();
+        }
+
+        NotifyOwner();
+    }
+
+    /// <summary>Follows the MAP EFFECTS rows again.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row changed, so the terrain, the hints and each layer show or hide their effect without loading the map's data again.</para>
+    /// <para>When to use: On the main thread, after <see cref="LookSwitches.Changed"/>.</para>
+    /// <para>Expected outcome: Every effect matches <see cref="LookSwitches"/>. Nothing happens before <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ApplySwitches()
+    {
+        if (_content is null)
+        {
+            return;
+        }
+
+        _terrain.ApplySwitches();
+        foreach (ILookSwitchLayer layer in _switches)
+        {
+            layer.ApplySwitches();
+        }
+
+        NotifyOwner();
+    }
+
+    /// <summary>Lets the owner apply its looks and bands again, or applies the content's own looks.</summary>
+    private void NotifyOwner()
+    {
+        if (Repainted is { } owner)
+        {
+            owner();
+        }
+        else
+        {
+            ApplyLooks(_content.Looks(Selected));
+        }
+    }
+
+    /// <summary>Raised after a palette change recolored the scene, so the owner can apply its own looks again.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ground colors are in the cell looks, which the owner builds from its board. Without a subscriber the scene applies the looks of its own content.</para>
+    /// <para>When to use: The owner of a match, a battle or a preview subscribes after <see cref="Build"/>.</para>
+    /// <para>Expected outcome: Raised on the main thread from <see cref="Repaint"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? Repainted;
+
+    /// <summary>Listens for palette changes while the scene is in the tree.</summary>
+    private PaletteWatch? _watch;
+
+    /// <summary>Starts listening for palette changes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every scene, in a match, a battle, a replay or a preview, recolors at once when the palette changes.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The scene repaints on each change of the palette.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _EnterTree() => _watch ??= new PaletteWatch(Name, Repaint, ApplySwitches);
+
+    /// <summary>Stops listening for palette changes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A scene that left the tree must not be repainted.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: No repaint afterward.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _ExitTree()
+    {
+        _watch?.Dispose();
+        _watch = null;
+    }
 
     /// <summary>Replaces the colors and flags of every cell.</summary>
     /// <remarks>

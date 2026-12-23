@@ -54,12 +54,39 @@ The knocked-out dialog ([modes-and-transitions.md](modes-and-transitions.md)) ha
 
 The first time something unexpected goes wrong in a run, a small panel shows at the top center, below the top bar. It says "Something went wrong. The log has the details." and has two buttons, "Open log folder" and "Close". What counts is an error that the engine or a script raised and that nothing handled, which includes an exception that a callback threw. A background task that failed with nothing looking at it is logged but does not count, because it can surface long after its cause. A failure that the code caught and handled has its own screen where one is needed, and does not count. The notice shows once per run, however many errors follow, and does not block the map or take focus, so keys still reach it. It is left out when a picture or a measurement is made, so those stay comparable. The error is logged either way.
 
+### Machine Work
+
+Machine work that can reasonably take 10 seconds or more shows a progress bar where the work happens. The bar turns into a flowing stripe when progress cannot be measured, or when it has not moved for 5 seconds. Machine work that takes more than 2 seconds and has no bar shows a spinner where the work happens. Quicker work shows nothing. Under reduced motion the stripe and the spinner pulse slowly in place. Waits on AI commanders and on people are not machine work and keep what they show, such as the ready counts. `ProgressLook` holds the rule, and `WorkBar` and `WorkSpinner` draw it.
+
+The loading screen's indicator is a bar with no delay, because the screen is given over to the wait. It moves through the steps of the load with weights taken from the times that the client's log records (`LoadSteps`), and flows when a step takes longer than 5 seconds, because the steps report no amounts inside themselves. A step that the weights do not know leaves the bar flowing.
+
+#### Inventory of Machine Work
+
+The times are estimates from the code, the sizes of what is read, and the times that the client's log records, on the development machine (a global map takes about 11 seconds from request to drawn, and Western Europe about 5). Work that touches the network, or whose size grows with the map or the match, counts as able to pass 2 seconds.
+
+| Work | Can pass | Shows |
+|---|---|---|
+| A new match's map load (`MatchStarter`, `MapLoader`) | 10 s (global) | A bar on the loading screen, built |
+| A saved game, Continue, a recording and a joined match's map (`SavedMatchStarter`, `RecordingLoader`, `JoinedMapLoad`) | 10 s | The same bar, built |
+| The model list (`ModelList`, over the network) | 2 s | A spinner beside the refresh button of the commander popover, built, with its "Loading models…" note kept |
+| The title screen's faint map (`TitleBackdrop`) | 10 s (global), decorative | A 16 px spinner at the end of the footer, built. It takes no mouse and shows nothing when the load fails |
+| The new-game preview's map (`LobbyPreview`) | 10 s (global) | The map's name on the dark ground, kept, with a 300 by 10 px flowing bar under it from 2 seconds on, built |
+| Signing in to a host (`JoinFlow`, over the network) | 10 s | The step text, kept, with a 300 by 10 px flowing bar under it from 2 seconds on while it connects, signs in or reconnects, built |
+| Opening a battle (`BattleLoading`, `BattleLoader`) | 2 s | A 32 px spinner in the middle of the map area, built |
+| The map's lines and names (`MapDetails`, a worker after the map shows) | 10 s (global) | A flowing bar, 240 by 10 px, at the top center of the map area below the top bar, built. It shows only while the first read of the packs runs, and not for the quick recomputation after a camera move |
+| Recoloring the map after a palette pick, and applying a MAP EFFECTS row (`MapScene.Repaint`, `ApplySwitches`) | Under 2 s | Nothing. Each change logs its milliseconds as `Palette change repainted` or `Map effect change applied`, so a slow machine shows in the log. Add a spinner if a timing passes 2 seconds |
+| The minimap's picture (`MinimapPainter`) | Under 2 s | Nothing, and it stays so |
+| Save game… (`SaveGameFlow`, a file copy) | Under 2 s | Nothing, and it stays so |
+| Load game…'s list of saved matches (`SavedMatchFiles`) | Under 2 s | Nothing, and it stays so |
+| Hosting a lobby (`HostedLobbyOpener`, `HostDoor`) | 2 s | The loading screen's bar when a saved match loads, and nothing otherwise |
+
 ## Inputs and Responses
 
 ### Mouse
 
 - A click on the dismiss control hides the toast and cancels its timer.
 - A click on the toast stays on the toast. The wheel still zooms the map, unless the toast can scroll in that direction.
+- The commanders' message window and the map toast close together, as the reference's `hidePlanningChromeToasts` does, when the selected units change, when aiming with a ranged, air or missile order begins, when the build popup or the hire panel opens, and when a battle opens. A new line still opens the window later.
 
 ### Keyboard
 
@@ -108,16 +135,16 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 ## Known Deviations
 
 - **The problem notice has no counterpart in the reference.** The reference shows no notice of its own for an error, and a player of the port is sent to a log file instead.
-- **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on. The log has the details." and two buttons. "Open log folder" shows the folder of the log in the system's file manager and leaves the dialog open, and "New game" returns to the new-game screen. A solo player, and the player who hosts a network match, read it also when the error came from the host's own session, because the match runs in the player's process and the log is theirs. A guest of a network match reads the sentence of the goodbye instead ("An error on the host ended the match.", [match-banners.md](match-banners.md), Connection Ends). The reference has no such dialog and no log button, and the game menu that would offer the way back is not built.
+- **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on. The log has the details." and two buttons. "Open log folder" shows the folder of the log in the system's file manager and leaves the dialog open, and "New game" returns to the new-game screen. A solo player, and the player who hosts a network match, read it also when the error came from the host's own session, because the match runs in the player's process and the log is theirs. A guest of a network match reads the sentence of the goodbye instead ("An error on the host ended the match.", [match-banners.md](match-banners.md), Connection Ends). The reference has no such dialog and no log button.
 - **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
 - **How these were checked.** The toast and the knocked-out dialog were compared with the reference's style sheets, and not side by side with the running Electron game.
 - **Chimes.** `ReadyChime` in `AgentWars.Presentation` decides, `ChimePlayer` plays at the saved volume. A player who takes Ready back hears nothing when Ready is usable again. An agent cannot hear them, so the sound itself was never judged by ear.
 - **Banners and the chimes are new.** Banners are for several humans, and the user chose the chimes.
 - **Informational toasts.** A turn's summary shows on the toast after its playback ends, with a steel border, and is filed once for each turn. It is built from the viewing seat's own report, so it has the lines that report holds ([reports-tab.md](reports-tab.md), Known Deviations). A turn that changed nothing shows nothing. A knockout notice and a summary share one toast.
 - **Other channels.** The others come later.
-- **The message window closes only by its button or its timer.** The reference also hides it when the player selects a unit, opens the build popup, arms a target or enters a battle. The port has no such hook yet, and the window sits in the band over the map where those actions seldom need the pointer.
-- **A built-in commander's tab stays off.** The reference's no-model line, "No commander model is set.", is ported but never produced, because the host does not say that a seat was meant to have a model. The line for a failed consult is the same: the host has no such state. The sentences for a knocked-out side, a time-out and standing orders are used.
-- **Not in this battle and no units left in this battle** are not built as their own toasts. The host's refusal text shows as a toast instead.
+- **A built-in commander's tab stays off.** The reference's no-model line, "No commander model is set.", shows only for a seat whose setup names a model that is not running, such as one with no key set, by the user's rule. A seat left to the built-in commander shows nothing new. The line for a failed consult is not produced, because the host has no such state. The sentences for a knocked-out side, a time-out, standing orders, "Not in this battle." and "No units left in this battle." are used.
+- **"Not in this battle." follows the open battle's parties.** While a battle is open, the tab of an AI seat that is not one of its two parties reads it. The reference decides it from the host's status rows, which look at the opposing party's latest consultation. The client's rule is the simpler form of it.
+- **"No units left in this battle."** shows for a party that has no unit that can act, which the host reports while a battle consultation starts. The reference reports it when the battle's roster has ended, and the port reports it for each party.
 - **The battle summary is new,** by the user's decision ([tactical-battle-controls.md](tactical-battle-controls.md)). The reference shows nothing after Exit Battle.
 - **The window opens only after a turn has been played back,** so words that arrive during a playback wait for it to end. Words that arrive again with a restart of the feed, as for a client that connects late, never open it.
 - **The tabs say what a player may read.** A player sees every commander's broadcast and strategy note, the lines to their own side, and the lines between two AI sides, and the window filters nothing of what the host sent. Hovering a text in which a side code was replaced by a name shows the original. With several humans, the lines between one human and an AI side stay private to that human during the match, every human reads them once it ends, and an observer sees them ([../multiplayer-v1.md](../multiplayer-v1.md)).

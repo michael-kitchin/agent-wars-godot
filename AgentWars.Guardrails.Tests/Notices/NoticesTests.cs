@@ -107,6 +107,24 @@ public sealed class NoticesTests
     /// <para>Expected outcome: No gaps.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>Every dataset of the notices file has a credit line in the About tab's source.</summary>
+    /// <remarks>
+    /// <para>Purpose: The title footer points to the map data credits in Settings, About, so a dataset added to the notices must be added there too.</para>
+    /// <para>When to use: Runs with the guardrail tests.</para>
+    /// <para>Expected outcome: <c>AboutTexts.cs</c> holds an entry named by each dataset heading.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryDatasetHasACreditInTheAboutTab()
+    {
+        string about = File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "AgentWars.Presentation", "Settings", "AboutTexts.cs"));
+        string[] datasets = [.. Credits.Take(7).Select(credit => credit.Heading)];
+
+        string[] missing = [.. datasets.Where(name => !about.Contains($"new(\"{name}\"", StringComparison.Ordinal))];
+
+        Assert.Empty(missing);
+    }
+
     [Fact]
     public void NoticesCoverWhatShips()
     {

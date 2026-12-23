@@ -37,6 +37,8 @@ internal sealed partial class CommanderPopover : PanelContainer
     /// <summary>The error-colored line under the model list about loading the models.</summary>
     private readonly Label _modelStatus = CommanderPopoverParts.Note(true);
 
+    private readonly AgentWars.Godot.Chrome.Progress.WorkSpinner _modelWork = new();
+
     /// <summary>The description of the chosen doctrine under its list.</summary>
     private readonly Label _doctrineText = CommanderPopoverParts.Note(false);
 
@@ -194,6 +196,7 @@ internal sealed partial class CommanderPopover : PanelContainer
         _modelStatus.Text = status;
         _modelStatus.Visible = status.Length > 0;
         _refresh.Disabled = loading;
+        _modelWork.Track(loading);
         _picker.SetModels(models);
         _form.Refit();
     }
@@ -329,6 +332,7 @@ internal sealed partial class CommanderPopover : PanelContainer
         modelLine.AddThemeConstantOverride("separation", 6);
         modelLine.AddChild(_picker.Model);
         modelLine.AddChild(_refresh);
+        modelLine.AddChild(_modelWork);
         _form.AddPair(new Label { Text = CommanderTexts.ModelLabel }, modelLine, FieldKind.Other).AlignTo = _picker.Model;
         _form.AddNote(_modelStatus);
         _form.AddPair(new Label { Text = CommanderTexts.ReasoningLabel }, _picker.Effort, FieldKind.List);

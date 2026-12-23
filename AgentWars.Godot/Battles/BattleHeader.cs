@@ -25,6 +25,9 @@ internal sealed partial class BattleHeader : HBoxContainer
     /// <summary>The tag that marks a watcher's header.</summary>
     private readonly Label _tag = new() { Name = "WatchingTag", Visible = false };
 
+    /// <summary>The flags of the place's countries, before its name.</summary>
+    private readonly HBoxContainer _flags = new() { MouseFilter = MouseFilterEnum.Ignore };
+
     /// <summary>The hex's place name.</summary>
     private readonly Label _caption = Muted(clip: true);
 
@@ -79,6 +82,8 @@ internal sealed partial class BattleHeader : HBoxContainer
         _tag.MouseFilter = MouseFilterEnum.Stop;
         titleLine.AddChild(_title);
         titleLine.AddChild(_tag);
+        _flags.AddThemeConstantOverride("separation", 3);
+        titleLine.AddChild(_flags);
         titleLine.AddChild(_caption);
         var status = new HBoxContainer();
         status.AddThemeConstantOverride("separation", 0);
@@ -129,11 +134,12 @@ internal sealed partial class BattleHeader : HBoxContainer
         _exit.Text = model.ExitLabel;
         _exit.SetTip(model.ExitTip);
         _caption.Text = model.Caption;
+        ShowFlags(model);
         _before.Text = model.BeforeBeatsLeft;
         _left.Text = model.BeatsLeft ?? string.Empty;
         _left.AddThemeColorOverride("font_color", ChromeTheme.ToColor(model.BeatsLeftUrgent ? ChromeColors.Attack : ChromeColors.MutedText));
         _after.Text = model.AfterBeatsLeft;
-        float natural = Math.Max(_title.GetMinimumSize().X + 6f + CaptionWidth(), _before.GetMinimumSize().X + _left.GetMinimumSize().X + AfterWidth());
+        float natural = Math.Max(_title.GetMinimumSize().X + 6f + CaptionWidth() + _flags.GetMinimumSize().X, _before.GetMinimumSize().X + _left.GetMinimumSize().X + AfterWidth());
         _place.CustomMinimumSize = new Vector2(Math.Min(PlaceWidth - 28f, natural), 0f);
         _force.Show(model);
     }
@@ -151,6 +157,33 @@ internal sealed partial class BattleHeader : HBoxContainer
     {
         _exitBlock.Visible = visible;
         _exit.Disabled = !enabled;
+    }
+
+    /// <summary>Draws the flags of the caption's countries.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's caption carries the country flags, and the header draws them before the name.</para>
+    /// <para>When to use: When the header shows a model.</para>
+    /// <para>Expected outcome: One flag for each country, or none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The header's model.</param>
+    private void ShowFlags(BattleHeaderModel model)
+    {
+        foreach (Node child in _flags.GetChildren())
+        {
+            _flags.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        if (model.Flags is null)
+        {
+            return;
+        }
+
+        foreach (string code in model.CaptionFlagCodes)
+        {
+            _flags.AddChild(new TextureRect { Texture = TipPictures.Flag(model.Flags, code), StretchMode = TextureRect.StretchModeEnum.Scale, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new Vector2(TipPictures.ChipWidth, TipPictures.ChipHeight), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore });
+        }
     }
 
     /// <summary>The width of the caption's text.</summary>

@@ -94,4 +94,22 @@ public sealed class BattleListModelTests(MapFixture maps)
         Assert.Equal(new OfferSide("Neutral", "1 Infantry", Owner.Neutral), BattleListModel.SideOf(map, named, "Neutral", "1 Infantry"));
         Assert.Null(BattleListModel.SideOf(map, named, "Nowhere", "x").Owner);
     }
+
+    /// <summary>A row carries the tip of its hex when the caller gives tips, and none otherwise.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list's second column holds the hex tooltip of each strategic hex.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: The tip of the hex, or null without a tip function.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARowCarriesTheTipOfItsHex()
+    {
+        OfferHex[] offered = [new OfferHex(First, "3 Infantry", [Seat("Borea", "2 Armored")])];
+        BattleListModel with = BattleListModel.Of([.. offered], [], Code, Own, hex => AgentWars.Presentation.Tooltips.TipText.Plain("Tip of " + hex));
+        BattleListModel without = BattleListModel.Of([.. offered], [], Code, Own);
+
+        Assert.Equal("Tip of " + First, with.Rows[0].Tip!.Lines[0][0].Text);
+        Assert.Null(without.Rows[0].Tip);
+    }
 }

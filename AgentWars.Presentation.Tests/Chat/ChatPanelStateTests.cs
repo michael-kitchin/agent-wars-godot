@@ -257,6 +257,26 @@ public sealed class ChatPanelStateTests
         Assert.Equal("Public", state.Take(false, [Line(One, null)]).Tabs()[0].Label);
     }
 
+    /// <summary>The caption and the tips say "with the next beat" for a seat in a battle, and "when the turn resolves" otherwise.</summary>
+    /// <remarks>
+    /// <para>Purpose: A message written in a battle goes out with the next beat.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The content carries the flag, and the texts follow it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ASeatInABattleIsToldTheMessageGoesOutWithTheNextBeat()
+    {
+        ChatPanelState state = ChatPanelState.Start.WithSides(Sides(One, true, Two));
+
+        Assert.False(state.Content([], false).WithBeat);
+        Assert.True(state.Content([], false, true).WithBeat);
+        Assert.Equal("Sent when the turn resolves.", ChatTexts.Caption(false));
+        Assert.Equal("Sent with the next beat.", ChatTexts.Caption(true));
+        Assert.Equal("It is sent with the next beat.", ChatTexts.Tip("It is sent when the turn resolves.", true));
+        Assert.Equal("It is sent when the turn resolves.", ChatTexts.Tip("It is sent when the turn resolves.", false));
+    }
+
     /// <summary>A knocked-out player can write only to the humans left.</summary>
     /// <remarks>
     /// <para>Purpose: AI tabs stay readable but cannot be written to.</para>

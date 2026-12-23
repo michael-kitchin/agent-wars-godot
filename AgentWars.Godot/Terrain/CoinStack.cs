@@ -95,8 +95,8 @@ internal sealed class CoinStack
     /// <summary>How much larger than the badge the credits sign is drawn.</summary>
     private const float MoneyShare = 0.0243f / 0.0226f;
 
-    /// <summary>Whether the coins use the rounded, lit rim. Decided once, when the stack is made.</summary>
-    private readonly bool _litRims = LookSwitches.IsOn(LookEffect.Rims);
+    /// <summary>Whether the coins use the rounded, lit rim. Read when the stack is made, and again by <see cref="ApplyRims"/>.</summary>
+    private bool _litRims = LookSwitches.IsOn(LookEffect.Rims);
 
     /// <summary>The Euler angles that turn the coins to the camera.</summary>
     private Vector3 _rotation;
@@ -324,6 +324,40 @@ internal sealed class CoinStack
     /// <param name="away">The step away from the camera, which is up the screen on the ground.</param>
     private Vector3 Screen(float right, float height, float away) =>
         (Basis.FromEuler(new Vector3(0f, _rotation.Y, 0f)) * new Vector3(right, 0f, away)) + new Vector3(0f, height, 0f);
+
+    /// <summary>Gives the coins the rim that the Coin rims row asks for.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lit rim and the flat rim are different meshes with their own materials and places, so a row change swaps all three on each coin.</para>
+    /// <para>When to use: By a layer that owns the stack, after the row changed.</para>
+    /// <para>Expected outcome: The rims match the row. A stack that already matches is left alone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared meshes and materials.</param>
+    public void ApplyRims(UnitCoinKit kit)
+    {
+        bool lit = LookSwitches.IsOn(LookEffect.Rims);
+        if (lit == _litRims)
+        {
+            return;
+        }
+
+        _litRims = lit;
+        foreach ((MeshInstance3D _, MeshInstance3D rim) in _coins)
+        {
+            rim.Mesh = lit ? kit.BeveledRim : kit.Rim;
+            rim.Scale = lit ? Vector3.One : new Vector3(1f, 0.45f, 1f);
+        }
+
+        if (_look is { } look)
+        {
+            for (int index = 0; index < _coins.Count; index++)
+            {
+                _coins[index].Rim.MaterialOverride = lit ? kit.RimLitOf(look.Rim, look.Alpha) : kit.RimOf(look.Rim, look.Alpha);
+            }
+        }
+
+        Layout();
+    }
 
     /// <summary>Puts the coins, the symbol and the count badge in place for the camera's turn.</summary>
     /// <remarks>

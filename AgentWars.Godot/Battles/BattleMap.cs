@@ -244,6 +244,15 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         return _input;
     }
 
+    /// <summary>Makes a pointer tracker over the battle's ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that the client only watches has no input, and its hex tip still needs the hex under the pointer.</para>
+    /// <para>When to use: Once, by the watched battle's hex tips.</para>
+    /// <para>Expected outcome: A tracker that picks hexes of this scene, and takes no clicks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapHover MakeHover() => new(_rig, _scene);
+
     /// <summary>Switches the battle's input off.</summary>
     /// <remarks>
     /// <para>Purpose: A later view may no longer make the client a party, so its selection and aim go.</para>
@@ -281,6 +290,12 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene = new MapScene { Name = "Battle" };
         AddChild(_scene);
         _scene.Build(content);
+        _scene.Repainted += () =>
+        {
+            _bands.Repaint();
+            _wrecks.ApplySwitches();
+            RepaintLooks();
+        };
         _units = new UnitLayer(_scene.Terrain);
         _marks = new MarkLayer(_scene.Terrain);
         _scene.AddLayer(_units);
@@ -385,9 +400,26 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         }
 
         _held = held;
-        ImmutableArray<CellLook> looks = BattleGround.Looks(view, _scene.Cells);
-        _scene.ApplyLooks(held ? [.. looks.Select(look => look with { Ground = TerrainPalette.Unexplored, Terrain = null })] : looks);
+        RepaintLooks();
         _marks.Show(held ? [] : BattleGround.Ticks(view));
+    }
+
+    /// <summary>Applies the ground looks of the open battle again.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by the fill key and by a palette change, because the ground colors are in the looks.</para>
+    /// <para>When to use: When the key changes and after the scene recolored.</para>
+    /// <para>Expected outcome: The ground shows the battle's terrain, or the unexplored color while T is held. Nothing happens before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void RepaintLooks()
+    {
+        if (_view is not { } view)
+        {
+            return;
+        }
+
+        ImmutableArray<CellLook> looks = BattleGround.Looks(view, _scene.Cells);
+        _scene.ApplyLooks(_held ? [.. looks.Select(look => look with { Ground = TerrainPalette.Unexplored, Terrain = null })] : looks);
     }
 
     /// <summary>Changes the relief setting of the ground.</summary>

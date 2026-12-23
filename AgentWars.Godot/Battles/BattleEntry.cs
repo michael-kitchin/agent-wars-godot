@@ -2,12 +2,15 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
+using AgentWars.Godot.Chrome;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Battles.Entry;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Build;
+using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Battles;
@@ -42,6 +45,8 @@ internal sealed class BattleEntry : IDisposable
 
     private int _offerTurn;
 
+    private FlagAtlas? _flags;
+
     /// <summary>Makes the entry and puts its marker layer on the chrome.</summary>
     /// <remarks>
     /// <para>Purpose: Wires the list's answer and the markers' click.</para>
@@ -64,6 +69,11 @@ internal sealed class BattleEntry : IDisposable
         parts.Chrome.MoveChild(_layer, parts.Chrome.Markers.GetIndex() + 1);
         _layer.Pressed += Press;
         parts.Chrome.Ends.BattleList.Answered += Answer;
+        parts.Chrome.Ends.BattleList.Area = () =>
+        {
+            VisibleMapArea area = VisibleMapArea.Of(parts.Chrome.Size.X, parts.Chrome.Size.Y, parts.Chrome.ConsoleLeft(), TopBar.BarHeight);
+            return new Rect2((float)area.Left, (float)area.Top, (float)area.Width, (float)area.Height);
+        };
     }
 
     /// <summary>Notes that a world view is on screen.</summary>
@@ -146,8 +156,10 @@ internal sealed class BattleEntry : IDisposable
         OfferHex Row(OfferedHex hex) => new(hex.Hex, hex.Yours, [.. hex.Others.Select(party => BattleListModel.SideOf(_parts.Map, view, party.Side, party.Units))]);
         string name = _world.Viewer is { } seat && view.Seats.FirstOrDefault(row => row.Id == seat) is { } summary ? SideNames.Of(_parts.Map, summary) : SideNames.HumanName;
         var own = new OfferSide(name, string.Empty, _world.Viewer is { } viewer ? AgentWars.Core.State.Owner.Of(viewer) : null);
-        BattleListModel model = BattleListModel.Of([.. offer.Offered.Select(Row)], [.. offer.WorldMapOnly.Select(Row)], hex => _codes.GetValueOrDefault(hex, "?"), own);
-        _parts.Chrome.Ends.BattleList.Offer(model);
+        var context = new AgentWars.Presentation.Tooltips.HexTooltipContext(_parts.Map, AgentWars.Presentation.Orders.PlanningState.From(_parts.Map, view), _world.Viewer, _codes);
+        BattleListModel model = BattleListModel.Of([.. offer.Offered.Select(Row)], [.. offer.WorldMapOnly.Select(Row)], hex => _codes.GetValueOrDefault(hex, "?"), own, hex => AgentWars.Presentation.Tooltips.HexTooltip.Describe(context, hex));
+        _flags ??= FlagAtlas.Load(_parts.Map);
+        _parts.Chrome.Ends.BattleList.Offer(model, _flags);
     }
 
     /// <summary>Clears the start request in flight.</summary>
@@ -169,6 +181,7 @@ internal sealed class BattleEntry : IDisposable
     public void Dispose()
     {
         _parts.Chrome.Ends.BattleList.Answered -= Answer;
+        _parts.Chrome.Ends.BattleList.Area = null;
         _layer.QueueFree();
     }
 

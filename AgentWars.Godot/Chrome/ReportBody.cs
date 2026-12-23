@@ -81,6 +81,12 @@ internal sealed partial class ReportBody : RichTextLabel
             bool lead = true;
             if (section.Title.Length > 0)
             {
+                if (section.FlagSeat is { } owner)
+                {
+                    AddImage(SeatFlagPicture.Of(owner), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
+                    AddText(" ");
+                }
+
                 PushBold();
                 AddText(section.Title);
                 Pop();
@@ -120,6 +126,11 @@ internal sealed partial class ReportBody : RichTextLabel
                 _flagSheet ??= GD.Load<Texture2D>("res://Assets/Flags/flags.png");
                 FlagBox box = atlas.BoxOf(run.OriginCode);
                 AddImage(new AtlasTexture { Atlas = _flagSheet, Region = new Rect2(box.X, box.Y, box.Width, box.Height) }, 15, 10);
+                AddText(" ");
+                AddText(run.Text);
+                break;
+            case ReportRunKind.Side when run.Seat is { } seat:
+                AddImage(SeatFlagPicture.Of(seat), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
                 AddText(" ");
                 AddText(run.Text);
                 break;

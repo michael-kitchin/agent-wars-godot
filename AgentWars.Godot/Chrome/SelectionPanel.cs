@@ -408,7 +408,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         _details.Visible = true;
         _slide?.Kill();
         _slide = CreateTween();
-        _slide.TweenMethod(Callable.From<float>(SetDetailsHeight), _detailsHeight, _expanded ? TargetDetailsHeight() : 0f, SlideSeconds);
+        _slide.TweenMethod(Callable.From<float>(SetDetailsHeight), _detailsHeight, _expanded ? TargetDetailsHeight() : 0f, MotionSetting.Reduced ? 0.0 : SlideSeconds);
         _slide.TweenCallback(Callable.From(() => _details.Visible = _expanded));
     }
 

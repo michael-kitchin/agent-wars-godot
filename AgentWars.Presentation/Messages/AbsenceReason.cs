@@ -45,6 +45,24 @@ public enum AbsenceReason
     /// </remarks>
     NoNewConsult,
 
+    /// <summary>The commander is not a party of the battle on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The other commanders were not asked for a battle plan.</para>
+    /// <para>When to use: While a battle is on screen and the seat is not one of its parties.</para>
+    /// <para>Expected outcome: Reads `Not in this battle.`</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NotInBattle,
+
+    /// <summary>The commander has no units left in the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party with nothing left on the field is not asked for orders.</para>
+    /// <para>When to use: When the host reports that.</para>
+    /// <para>Expected outcome: Reads `No units left in this battle.`</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NoUnitsInBattle,
+
     /// <summary>The consult failed.</summary>
     /// <remarks>
     /// <para>Purpose: A model call ended in an error.</para>

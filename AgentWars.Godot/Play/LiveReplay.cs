@@ -8,6 +8,7 @@ using AgentWars.Host.Clients;
 using AgentWars.Host.Replay;
 using AgentWars.Presentation.Replay;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Selection;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -54,6 +55,9 @@ internal sealed record LiveReplayParts
     /// <summary>Gets what hands a held update back to the screen's reader.</summary>
     public required Action<ClientUpdate> Release { get; init; }
 
+    /// <summary>Gets the update toast and the message window of the steps.</summary>
+    public required ReplayDialogs Dialogs { get; init; }
+
     /// <summary>Gets the access to the match file that this process holds, or null for a guest.</summary>
     public required Func<MatchFileAccess?> Files { get; init; }
 
@@ -97,6 +101,9 @@ internal sealed partial class LiveReplay : Node
 
     /// <summary>The parts of the match.</summary>
     private readonly LiveReplayParts _parts;
+
+    /// <summary>The selection from before the replay, which leaving puts back.</summary>
+    private UnitSelection _savedSelection = UnitSelection.Empty;
 
     /// <summary>The replay of the beats of the battle on screen.</summary>
     private readonly BeatReplay _beats;
@@ -146,7 +153,7 @@ internal sealed partial class LiveReplay : Node
     {
         _parts = parts;
         Name = "LiveReplay";
-        _beats = new BeatReplay(new BeatReplayParts { Links = parts.Battle, Session = parts.Session, Chrome = parts.Chrome, InterfaceRoot = parts.InterfaceRoot, Release = parts.Release, MatchOver = parts.MatchOver });
+        _beats = new BeatReplay(new BeatReplayParts { Links = parts.Battle, Session = parts.Session, Chrome = parts.Chrome, InterfaceRoot = parts.InterfaceRoot, Release = parts.Release, MatchOver = parts.MatchOver, Dialogs = parts.Dialogs, Strategic = () => parts.Live.Shown?.View, Viewer = parts.Viewer });
     }
 
     /// <summary>Adds the replay of the beats as a child, so that it runs each frame.</summary>
@@ -264,8 +271,12 @@ internal sealed partial class LiveReplay : Node
         _stage = Stage.Off;
         if (shown)
         {
+            _parts.Dialogs.Close();
+            _parts.Chrome.Console.SetReplay(false);
             _parts.Chrome.SetPlayback(false, _parts.Live.Shown?.View.TurnNumber ?? _turn);
             _parts.Live.Restore();
+            _parts.Map.Input.Restore(_savedSelection);
+            _savedSelection = UnitSelection.Empty;
             _parts.Charts.MarkChanged();
         }
 
@@ -415,8 +426,10 @@ internal sealed partial class LiveReplay : Node
         }
 
         ReplayFrame frame = first.Result;
+        _savedSelection = _parts.Map.Input.Selection;
         _parts.Map.Input.Clear();
         _parts.Map.Orders.Show(null, [], [], null);
+        _parts.Chrome.Console.SetReplay(true);
         _parts.Chrome.SetPlayback(true, frame.TurnNumber);
         _player = new ReplayPlayer(_source!, _source!.Turns.Length - 1, _parts.Map, _parts.Chrome, Show);
         _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -449,6 +462,10 @@ internal sealed partial class LiveReplay : Node
 
         _parts.Live.ShowPast(frame);
         _parts.Charts.MarkChanged();
+        if (_source is { Turns: { Length: > 0 } recorded } && frame.TurnNumber != recorded[0])
+        {
+            _parts.Dialogs.Turn(frame, _parts.Viewer());
+        }
     }
 
     /// <summary>Draws the panel from the player's position.</summary>

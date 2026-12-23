@@ -77,6 +77,15 @@ public sealed record CommanderStatus(SeatId Seat, CommanderState State)
     /// </remarks>
     public int Consultations { get; init; }
 
+    /// <summary>When the seat's last counted consultation finished.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Players tab shows how long ago it was.</para>
+    /// <para>When to use: Read it with <see cref="Consultations"/>.</para>
+    /// <para>Expected outcome: Null before the first one counted. It is set where the consultation settles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DateTimeOffset? LastConsultedAt { get; init; }
+
     /// <summary>How long the seat's model has spent thinking in this match.</summary>
     /// <remarks>
     /// <para>Purpose: The end-of-match standings show it for each AI seat.</para>
@@ -94,4 +103,13 @@ public sealed record CommanderStatus(SeatId Seat, CommanderState State)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableDictionary<string, int> ToolCounts { get; init; } = ImmutableDictionary<string, int>.Empty;
+
+    /// <summary>Whether the seat has no units left in the battle that it fights.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party with nothing left on the field is not asked for orders.</para>
+    /// <para>When to use: Set while a battle consultation is open.</para>
+    /// <para>Expected outcome: False when the seat has units or no battle is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NoUnitsInBattle { get; init; }
 }

@@ -1,4 +1,5 @@
 using AgentWars.Godot.Play;
+using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Battles.Planning;
@@ -6,6 +7,7 @@ using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Surface;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Battles;
@@ -35,6 +37,11 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
     /// <summary>The order input of the battle on screen, made when a shown view makes the client a party.</summary>
     private BattleOrderInput? _orders;
+
+    private BattleTips? _tips;
+
+    /// <summary>The hex tips of a battle that the client only watches, made with the first such view.</summary>
+    private BattleWatchTips? _watch;
 
     /// <summary>The past beat that the replay of the beats shows, and whether it plays back, or null for the live beat.</summary>
     private (BattleView View, bool Playing)? _past;
@@ -148,13 +155,40 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         if (_orders is null)
         {
-            var tips = new BattleTips(map, parts.Theater, parts.Map, owner => SideNames.Of(parts.Map, world.View ?? strategic, owner), () => parts.Chrome.StrikeTarget, () => parts.Chrome.PopupOpen);
-            _orders = new BattleOrderInput(map, parts.Theater, new BattleOrderHooks(parts.Chrome.Toast, () => parts.Chrome.StrikeTarget, tips), parts.Session.EditBattleCargo);
+            _tips = new BattleTips(map, parts.Theater, parts.Map, owner => SideNames.Of(parts.Map, world.View ?? strategic, owner), () => parts.Chrome.StrikeTarget, () => parts.Chrome.PopupOpen);
+            _orders = new BattleOrderInput(map, parts.Theater, new BattleOrderHooks(parts.Chrome.Toast, () => parts.Chrome.StrikeTarget, _tips), parts.Session.EditBattleCargo);
             parts.Theater.CargoChosen += _orders.ChooseSlot;
             parts.Theater.OrderCancelled += _orders.Cancel;
         }
 
+        UnitBonusTips bonuses = new(parts.Map, strategic, world.Births);
+        _tips!.IdentityOf = unit => bonuses.FactsFor(unit.Parent) is { } facts ? (facts.Identity, facts.Birth) : (null, null);
         _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
+        ShowWatchTips(map, view, (world, strategic));
+    }
+
+    /// <summary>Gives a battle that the client only watches its hover tips.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party's tips come with its order input, which an observer lacks, so the watched battle gets a tip source of its own.</para>
+    /// <para>When to use: Each time a battle view is shown, after the order input took the view.</para>
+    /// <para>Expected outcome: Nothing for a party. For an observer the tooltip layer describes the hovered hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The battle's scene.</param>
+    /// <param name="view">The view shown.</param>
+    /// <param name="match">What the match knows around the battle, and the world view.</param>
+    private void ShowWatchTips(BattleMap map, BattleView view, (BattleWorld World, MatchView Strategic) match)
+    {
+        if (BattleParty.Of(view, match.World.Viewer, match.World.Observing))
+        {
+            return;
+        }
+
+        _watch ??= new BattleWatchTips(map, parts.Map, () => parts.Chrome.PopupOpen);
+        UnitBonusTips bonuses = new(parts.Map, match.Strategic, match.World.Births);
+        _watch.IdentityOf = unit => bonuses.FactsFor(unit.Parent) is { } facts ? (facts.Identity, facts.Birth) : (null, null);
+        _watch.Show(BattlePlanning.From(parts.Map, match.Strategic, view, match.World.Births, match.World.Viewer ?? view.Lead.Seat ?? view.Opposing.Seat ?? new SeatId(1)));
+        parts.Theater.WatchBattle(_watch);
     }
 
     /// <summary>Shows a past beat in the header and hides the drafts of the live beat.</summary>

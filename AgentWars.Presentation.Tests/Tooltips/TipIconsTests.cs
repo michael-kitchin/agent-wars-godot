@@ -1,3 +1,5 @@
+using AgentWars.Core.Seats;
+using AgentWars.Core.Units;
 using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Presentation.Tests.Tooltips;
@@ -12,6 +14,40 @@ namespace AgentWars.Presentation.Tests.Tooltips;
 public sealed class TipIconsTests
 {
 
+    /// <summary>Checks that each unit type maps to its own picture.</summary>
+    /// <remarks>
+    /// <para>Purpose: A group in a tip must never lose its picture.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Every type gives a distinct icon with a picture name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryUnitTypeHasItsOwnPicture()
+    {
+        var seen = new HashSet<TipIcon>();
+        foreach (UnitType type in Enum.GetValues<UnitType>())
+        {
+            TipIcon icon = TipIcons.ForType(type);
+            Assert.NotEqual(TipIcon.None, icon);
+            Assert.NotNull(TipIcons.UnitPictureOf(icon));
+            Assert.True(seen.Add(icon));
+        }
+    }
+
+    /// <summary>Checks that runs with no seat stay equal and a seat tells them apart.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new field must not disturb existing comparisons.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Equal without a seat, unequal with different seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARunKeepsEqualityWithNoSeat()
+    {
+        Assert.Equal(new TipRun("x"), new TipRun("x"));
+        Assert.Null(new TipRun("x").Seat);
+        Assert.NotEqual(new TipRun("x", Seat: new SeatId(1)), new TipRun("x", Seat: new SeatId(2)));
+    }
 
     /// <summary>Each icon but None is a chip with a color or has a file.</summary>
     /// <remarks>
@@ -32,7 +68,7 @@ public sealed class TipIconsTests
             }
             else
             {
-                Assert.NotNull(TipIcons.AssetOf(icon));
+                Assert.True(TipIcons.AssetOf(icon) is not null || TipIcons.UnitPictureOf(icon) is not null);
             }
         }
     }

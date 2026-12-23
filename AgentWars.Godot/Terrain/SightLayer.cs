@@ -135,7 +135,7 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
             return;
         }
 
-        SightFrame frame = SightFrame.At(elapsed);
+        SightFrame frame = SightFrame.At(elapsed, Chrome.MotionSetting.Reduced);
         foreach (ShaderMaterial material in new[] { _casing, _color })
         {
             material.SetShaderParameter(Progress, (float)frame.Progress);

@@ -63,6 +63,8 @@ public sealed class HostLobbyColumnsTests
     /// <summary>A window that is too narrow for three columns folds the invitation and chat column first, then the settings column, and the seat table always keeps room for its folded rows.</summary>
     [Theory]
     [InlineData(1280, true, true)]
+    [InlineData(1270, true, true)]
+    [InlineData(1269, true, false)]
     [InlineData(1235, true, false)]
     [InlineData(1152, true, false)]
     [InlineData(1004, true, false)]
@@ -88,6 +90,27 @@ public sealed class HostLobbyColumnsTests
             Assert.True(columns.Total <= width, $"{width}: {columns}");
             Assert.True(columns.Left >= NetworkLobbyColumns.LeftFloor);
             Assert.True(columns.Right >= NetworkLobbyColumns.RightFloor);
+        }
+    }
+
+    /// <summary>A settings column whose content needs more than its share, with the room of its scroll bar, keeps that width, and the folds follow it so that nothing passes the window's edge.</summary>
+    [Fact]
+    public void AWideSettingsColumnKeepsItsWidthAndTheFoldsFollow()
+    {
+        NetworkLobbyColumns at1280 = NetworkLobbyColumns.For(1280, 619.5f);
+        NetworkLobbyColumns at1000 = NetworkLobbyColumns.For(1000, 619.5f);
+
+        Assert.Equal(620f, at1280.Left);
+        Assert.True(at1280.ShowsLeft);
+        Assert.False(at1280.ShowsRight);
+        Assert.False(at1000.ShowsLeft);
+        for (int width = 800; width <= 2560; width++)
+        {
+            NetworkLobbyColumns columns = NetworkLobbyColumns.For(width, 620f);
+
+            Assert.True(columns.Total <= width, $"{width}: {columns}");
+            Assert.True(columns.Left >= 620f);
+            Assert.True(columns.Middle >= NetworkLobbyColumns.MiddleNeed || !columns.ShowsLeft);
         }
     }
 

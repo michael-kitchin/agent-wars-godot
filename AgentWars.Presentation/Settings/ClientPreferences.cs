@@ -41,11 +41,30 @@ public enum WindowChoice
     FullScreen,
 }
 
+/// <summary>Whether the map and the panels keep still.</summary>
+/// <remarks>
+/// <para>Purpose: The three values of the Reduce motion setting.</para>
+/// <para>When to use: In <see cref="ClientPreferences"/>, through <see cref="ReducedMotion.IsOn"/>.</para>
+/// <para>Expected outcome: System follows what the operating system asks for.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public enum MotionChoice
+{
+    /// <summary>Follows the operating system's setting.</summary>
+    System,
+
+    /// <summary>Reduced, whatever the system asks.</summary>
+    Reduced,
+
+    /// <summary>Full motion, whatever the system asks.</summary>
+    Full,
+}
+
 /// <summary>The player's own choices for this computer.</summary>
 /// <remarks>
 /// <para>Purpose: Holds the display, camera and sound settings that last between runs and never change a match.</para>
 /// <para>When to use: The client loads one at start and saves a changed copy.</para>
-/// <para>Expected outcome: Defaults are rotation on at Normal, both chimes on, volume 70, a window, and default relief.</para>
+/// <para>Expected outcome: Defaults are rotation on at Normal, both chimes on, volume 70, a window, default relief, the default palette, motion as the system asks, and every map effect on.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Relief">The height scale of the terrain.</param>
@@ -91,14 +110,23 @@ public sealed record ClientPreferences(
     /// </remarks>
     public bool OfferBattles { get; init; } = true;
 
-    /// <summary>The name of the map palette for the next match.</summary>
+    /// <summary>The name of the map palette.</summary>
     /// <remarks>
-    /// <para>Purpose: The Map palette setting of This computer, kept for the next run. It takes force when the next map loads, never while a match is on screen.</para>
+    /// <para>Purpose: The Map palette setting of This computer, kept for the next run. A change takes force at once on every map on screen, or when a running load ends.</para>
     /// <para>When to use: Read when the client starts and when the setting changes.</para>
     /// <para>Expected outcome: The default palette's name unless the player chose another. A <c>palette=</c> launch option wins for that run.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string PaletteName { get; init; } = MapPalettes.Default.Name;
+
+    /// <summary>Whether motion is reduced.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Reduce motion setting of This computer. It applies at once.</para>
+    /// <para>When to use: Read through <see cref="ReducedMotion.IsOn"/> whenever a slide or a frame needs it.</para>
+    /// <para>Expected outcome: System unless the player chose otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MotionChoice Motion { get; init; } = MotionChoice.System;
 
     /// <summary>The folder of the last game that the player saved or opened outside the automatic saves.</summary>
     /// <remarks>
@@ -108,6 +136,15 @@ public sealed record ClientPreferences(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string SaveFolder { get; init; } = string.Empty;
+
+    /// <summary>The map's visual effects that the player switched off.</summary>
+    /// <remarks>
+    /// <para>Purpose: The MAP EFFECTS rows of Settings. Every effect is on by default.</para>
+    /// <para>When to use: When Settings builds its rows and when a layer asks whether an effect is on.</para>
+    /// <para>Expected outcome: An empty set until the player switches one off. The set compares by its members.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public EffectSet EffectsOff { get; init; }
 
     /// <summary>The volume of a new file.</summary>
     public const int DefaultVolume = 70;

@@ -366,6 +366,7 @@ internal sealed partial class PlayedMatch : Node
         _matchBattles = new MatchBattles(_map.Input);
         _matchBattles.UseOffer(Settings, _session);
         _messages = new MatchMessages(_chrome, _commanders, _reports, () => _matchBattles.Newest);
+        _messages.Closer = MessageWindowCloser.For(_messages, _chrome, _matchBattles);
         _chat = new MatchChat(_chrome, _session, () => _chrome.Ends.IsOpen || _resultShown);
         _chartData.ReplayTurn = () => _replay?.ShownTurn;
         _charts = new ChartsHost(InterfaceRoot, _chartData.Now, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartData.Viewer);
@@ -379,6 +380,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.AddChild(_forcesTab);
         _chrome.Attach(_map.Input, _matchBattles.Theater);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
+        _chrome.Markers.BoxesChanged += _map.ReserveMarkers;
         _buildTab = new BuildTabHost(_chrome, _map, (edit, turn) => _session?.Edit(turn, edit));
         _tips = new HexTips(() => _battles?.Active == true ? null : _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
         if (Tips is not null)
@@ -422,7 +424,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _live = new LiveView(_map, _chrome, Start.Loaded.Map, _orders, _tips!, Look);
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn)) { Hold = () => _replay?.On == true };
-        _replay = new LiveReplay(new LiveReplayParts { Map = _map, Chrome = _chrome, InterfaceRoot = InterfaceRoot, Session = _session, GameMap = Start.Loaded.Map, Live = _live, Charts = _charts, Facts = files.ReplayFacts, Viewer = () => _live.Shown?.Viewer, KeysBlocked = () => (NewGameIsOpen() && _reader?.MatchEnded != true) || _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, Release = update => _reader?.Release(update), Files = () => _session?.Files, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, ResultOpen = NewGameIsOpen, ResultAside = aside => ResultAside?.Invoke(aside), Battle = () => _battles?.Replay });
+        _replay = new LiveReplay(new LiveReplayParts { Map = _map, Chrome = _chrome, InterfaceRoot = InterfaceRoot, Session = _session, GameMap = Start.Loaded.Map, Live = _live, Charts = _charts, Facts = files.ReplayFacts, Viewer = () => _live.Shown?.Viewer, KeysBlocked = () => (NewGameIsOpen() && _reader?.MatchEnded != true) || _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, Release = update => _reader?.Release(update), Files = () => _session?.Files, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, ResultOpen = NewGameIsOpen, ResultAside = aside => ResultAside?.Invoke(aside), Battle = () => _battles?.Replay, Dialogs = new ReplayDialogs(Start.Loaded.Map, () => _reports, () => _messages) });
         _chrome.AddChild(_replay);
         _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true || _replay?.On == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, ReplayOn = () => _replay?.BeatsOn == true, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
         _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Replay = _replay, Players = _players, Waiting = _waiting });

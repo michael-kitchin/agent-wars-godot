@@ -385,6 +385,8 @@ internal sealed partial class TopBar : PanelContainer
             var badge = new SeatBadge();
             badge.Show(chip.Seat.Number);
             box.AddChild(badge);
+            var kind = new TextureRect { Texture = chip.IsAi ? ChromeIcons.SeatAi : ChromeIcons.SeatHuman, CustomMinimumSize = new Vector2(12f, 12f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, SizeFlagsVertical = SizeFlags.ShrinkCenter, Modulate = ChromeTheme.ToColor(ChromeColors.MutedText), MouseFilter = MouseFilterEnum.Ignore };
+            box.AddChild(kind);
             string name = chip.IsYou ? $"{chip.Name} (You)" : chip.Name;
             var label = new Label { Text = name };
             label.AddThemeFontSizeOverride("font_size", 14);

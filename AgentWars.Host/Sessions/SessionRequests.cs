@@ -161,8 +161,8 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (EditRequest edit, { } seat) => seats.Edit(seat, edit, commitments),
             (ReadyRequest ready, { } seat) => seats.Commit(seat, ready, commitments),
             (UnreadyRequest unready, { } seat) => seats.Withdraw(seat, unready, commitments),
-            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, seats.IsReady(seat, commitments)),
-            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, seats.IsReady(seat, commitments)),
+            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, DraftsLocked(seat)),
+            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, DraftsLocked(seat)),
             _ => throw new InvalidOperationException($"Unknown request {request.GetType().Name}."),
         };
         if (rejection is not null)
@@ -244,4 +244,15 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool IsLocalObserver(ClientConnection client) => client.IsLocal && observers.Contains(client);
+
+    /// <summary>Says whether Ready keeps a seat from staging or cancelling a message draft.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ready locks a seat's drafts, as in the reference. The one exception is a party of the open battle, whose drafts go out with the next beat.</para>
+    /// <para>When to use: Before a draft is staged or cancelled.</para>
+    /// <para>Expected outcome: True for a Ready seat that is not a party of the open battle. A seat that is not Ready is never locked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat that asks.</param>
+    private bool DraftsLocked(SeatId seat) =>
+        seats.IsReady(seat, cycle.Commitments) && !match.Battles.Parties.Contains(seat);
 }

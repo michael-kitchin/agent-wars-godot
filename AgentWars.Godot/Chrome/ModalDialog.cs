@@ -21,6 +21,38 @@ internal abstract partial class ModalDialog : Control
     /// </remarks>
     protected VBoxContainer Body { get; } = new();
 
+    /// <summary>The container that centers the panel.</summary>
+    private readonly CenterContainer _center = new() { MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>Gives the rectangle that the panel centers in, or null for the whole window.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dialog that belongs to the map stands in the middle of the visible map, as the reference's <c>attachFrameToVisibleMap</c> does, and not behind the console. The backdrop still covers the whole window.</para>
+    /// <para>When to use: Set once by the owner, and read each frame by <see cref="PlaceInArea"/>.</para>
+    /// <para>Expected outcome: Null by default, which centers in the whole window.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<Rect2>? Area { get; set; }
+
+    /// <summary>Moves the centered panel into <see cref="Area"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the panel centered in the visible map while the window or the console changes size.</para>
+    /// <para>When to use: Each frame that the dialog is visible, by a derived dialog.</para>
+    /// <para>Expected outcome: The center container fills the area, or the whole window when there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    protected void PlaceInArea()
+    {
+        if (Area is null)
+        {
+            return;
+        }
+
+        Rect2 area = Area();
+        _center.SetAnchorsPreset(LayoutPreset.TopLeft);
+        _center.Position = area.Position;
+        _center.Size = area.Size;
+    }
+
     /// <summary>Builds the backdrop and the centered panel.</summary>
     /// <remarks>
     /// <para>Purpose: The backdrop stops the mouse, so nothing below it is clicked.</para>
@@ -36,8 +68,7 @@ internal abstract partial class ModalDialog : Control
         var backdrop = new ColorRect { Color = new Color(0f, 0f, 0f, 0.5f), MouseFilter = MouseFilterEnum.Ignore };
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(backdrop);
-        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
-        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(300f, 0f) };
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
         box.SetBorderWidthAll(1);
@@ -51,8 +82,8 @@ internal abstract partial class ModalDialog : Control
         Body.AddThemeConstantOverride("separation", 16);
         margin.AddChild(Body);
         panel.AddChild(margin);
-        center.AddChild(panel);
-        AddChild(center);
+        _center.AddChild(panel);
+        AddChild(_center);
     }
 
     /// <summary>Makes the heading of a dialog.</summary>

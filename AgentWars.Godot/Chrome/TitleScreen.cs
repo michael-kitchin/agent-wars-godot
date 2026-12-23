@@ -15,6 +15,13 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class TitleScreen : Control
 {
     /// <summary>The first button, which takes focus whenever the screen shows.</summary>
+    /// <summary>The dark ground, which fades to a scrim when the map behind it is drawn.</summary>
+    private readonly ColorRect _scrim = new() { MouseFilter = MouseFilterEnum.Ignore };
+
+    private Tween? _fade;
+
+    private readonly AgentWars.Godot.Chrome.Progress.WorkSpinner _backdropWork = new();
+
     private Button? _first;
 
     /// <summary>The column that holds the name and the buttons.</summary>
@@ -45,9 +52,9 @@ internal sealed partial class TitleScreen : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar), MouseFilter = MouseFilterEnum.Ignore };
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(backdrop);
+        _scrim.Color = ChromeTheme.ToColor(ChromeColors.Bar);
+        _scrim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_scrim);
         var column = new VBoxContainer { Position = new Vector2(96f, 96f), CustomMinimumSize = new Vector2(420f, 0f) };
         column.AddThemeConstantOverride("separation", 10);
         var tagline = new Label { Text = TitleModel.Tagline };
@@ -63,15 +70,52 @@ internal sealed partial class TitleScreen : Control
         _column = column;
         AddEntries(Entries);
         AddChild(column);
-        var footer = new Label { Text = TitleModel.Footer(ClientVersion.Informational), Position = new Vector2(96f, 0f) };
+        var footer = new Label { Text = TitleModel.Footer(ClientVersion.Informational) };
         footer.AddThemeFontSizeOverride("font_size", 12);
         footer.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        footer.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
-        footer.OffsetLeft = 96f;
-        footer.OffsetTop = -44f;
-        AddChild(footer);
+        var footerLine = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        footerLine.AddThemeConstantOverride("separation", 8);
+        footerLine.AddChild(footer);
+        footerLine.AddChild(_backdropWork);
+        footerLine.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
+        footerLine.OffsetLeft = 96f;
+        footerLine.OffsetTop = -44f;
+        AddChild(footerLine);
         VisibilityChanged += FocusFirst;
         FocusFirst();
+    }
+
+    /// <summary>Says whether the map behind the screen is loading.</summary>
+    /// <remarks>
+    /// <para>Purpose: A 16 px spinner at the end of the footer shows when the load takes more than 2 seconds. It is decoration: it takes no mouse, blocks no button and shows nothing when the load fails.</para>
+    /// <para>When to use: When the backdrop starts, ends or fails to load.</para>
+    /// <para>Expected outcome: The spinner follows the rule of <see cref="AgentWars.Presentation.Progress.ProgressLook"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="loading">True while the map loads.</param>
+    public void SetBackdropLoading(bool loading) => _backdropWork.Track(loading);
+
+    /// <summary>Lets the map behind the screen show faintly, or hides it again.</summary>
+    /// <remarks>
+    /// <para>Purpose: Board 1 shows the map under a dark scrim. The ground is opaque until the map is drawn, then fades to the scrim, at once under reduced motion.</para>
+    /// <para>When to use: When the backdrop is drawn, fails or is closed.</para>
+    /// <para>Expected outcome: The ground's opacity is <see cref="AgentWars.Presentation.Lobby.TitleBackdropChoice.ScrimAlpha"/> with the map and 1 without.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="drawn">Whether the map is drawn behind the screen.</param>
+    public void SetBackdropDrawn(bool drawn)
+    {
+        float alpha = drawn ? AgentWars.Presentation.Lobby.TitleBackdropChoice.ScrimAlpha : 1f;
+        _fade?.Kill();
+        Color now = _scrim.Color;
+        if (MotionSetting.Reduced || !IsInsideTree())
+        {
+            _scrim.Color = new Color(now, alpha);
+            return;
+        }
+
+        _fade = CreateTween();
+        _fade.TweenProperty(_scrim, "color:a", alpha, 0.8);
     }
 
     /// <summary>Replaces the buttons, as when Continue appears.</summary>

@@ -197,8 +197,14 @@ public sealed partial class TerrainView : Node3D
     /// <param name="unitsPerPixel">World units per pixel at the camera's target.</param>
     public void SetPixelWorld(double unitsPerPixel) => SetShared("pixel_world", (float)unitsPerPixel);
 
-    /// <summary>Whether <c>effects-off=materials</c> leaves the materials on.</summary>
-    private bool _materialsAllowed = true;
+    /// <summary>Whether the coastline is drawn, kept for a repaint.</summary>
+    private bool _coastShown;
+
+    /// <summary>Whether the camera's distance last allowed the ground's materials, kept until the material exists.</summary>
+    private bool _materialsBand = true;
+
+    /// <summary>The numbers of the ground materials and the shallow water, or null before the build.</summary>
+    private GroundMaterialLook? _groundLook;
 
     /// <summary>Switches the ground's materials on or off for the camera's distance.</summary>
     /// <remarks>
@@ -208,34 +214,44 @@ public sealed partial class TerrainView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="on">Whether the band allows the materials.</param>
-    public void SetMaterialsOn(bool on) => _material?.SetShaderParameter("materials_on", on && _materialsAllowed ? 1f : 0f);
+    public void SetMaterialsOn(bool on)
+    {
+        _materialsBand = on;
+        _groundLook?.SetBand(on);
+    }
 
-    /// <summary>Gives the shader the ground's noise and the materials' numbers.</summary>
+    /// <summary>Follows the MAP EFFECTS rows of the terrain: the shallow water and the ground materials.</summary>
     /// <remarks>
-    /// <para>Purpose: The cell texture's alpha holds a material code, and the shader reads the pattern, strength and tile lengths for it from arrays. On a map that wraps each tile length is rounded so that the world's width holds a whole number of them. <c>effects-off=materials</c> sets <c>materials_on</c> to 0.</para>
-    /// <para>When to use: By <see cref="Build"/>.</para>
-    /// <para>Expected outcome: The material uniforms are set.</para>
+    /// <para>Purpose: A row changed, and the shader only needs a number set again.</para>
+    /// <para>When to use: On the main thread, after <see cref="LookSwitches.Changed"/>.</para>
+    /// <para>Expected outcome: The shallow band and the materials match the rows. Nothing happens before the build.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="frame">The surface's frame.</param>
-    private void SetMaterials(SurfaceFrame frame)
+    internal void ApplySwitches() => _groundLook?.ApplySwitches();
+
+    /// <summary>Colors the terrain again from the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: A palette change reaches the hex edges, the haze, the shallow water, the coastline and the ground materials without loading the map's data again.</para>
+    /// <para>When to use: On the main thread, after the palette changed.</para>
+    /// <para>Expected outcome: The terrain's material and every registered line and haze material hold the new numbers. Nothing happens before the build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal void Repaint()
     {
-        var image = Image.CreateFromData(GroundDetail.Size, GroundDetail.Size, false, Image.Format.L8, GroundDetail.NoiseTexture());
-        image.GenerateMipmaps();
-        _material!.SetShaderParameter("ground_detail", ImageTexture.CreateFromImage(image));
-        _materialsAllowed = LookSwitches.IsOn(LookEffect.Materials);
-        SetMaterialsOn(_materialsAllowed);
-        var parameters = new Vector4[9];
-        var strengths = new float[9];
-        for (int index = 0; index < TerrainMaterials.All.Length; index++)
+        if (_material is null || Ground is null || _groundLook is null)
         {
-            TerrainMaterial material = TerrainMaterials.All[index];
-            parameters[index + 1] = new Vector4((float)TerrainMaterials.PeriodOf(material, frame.WorldWidth, frame.Wraps), (float)material.Pattern, (float)TerrainMaterials.XPeriodOf(material, frame.WorldWidth, frame.Wraps), 0f);
-            strengths[index + 1] = (float)material.Strength;
+            return;
         }
 
-        _material.SetShaderParameter("material_params", parameters);
-        _material.SetShaderParameter("material_strength", strengths);
+        ApplyHexGrid(_material);
+        foreach (ShaderMaterial line in _lineMaterials)
+        {
+            ApplyHexGrid(line);
+        }
+
+        SetHaze(_haze.Strength, _haze.PoseDistance);
+        _groundLook.Repaint(Ground.Surface.Frame);
+        ShowCoastline(_coastShown);
     }
 
     /// <summary>Sets how strong the sun's glint on the sea is, and where the sun is.</summary>
@@ -293,7 +309,7 @@ public sealed partial class TerrainView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="color">The sRGB color.</param>
-    private static Color SourceColorOf(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
+    internal static Color SourceColorOf(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
 
     /// <summary>Sets how strong the ripples on the sea are.</summary>
     /// <remarks>
@@ -320,6 +336,7 @@ public sealed partial class TerrainView : Node3D
             return;
         }
 
+        _coastShown = shown;
         GroundLineStyle style = GroundLineStyles.Of(GroundLineKind.Coastline);
         _material.SetShaderParameter("coast_on", shown ? 1.0f : 0.0f);
         _material.SetShaderParameter("coast_core", ShaderColor(style.Core, style.CoreOpacity));
@@ -371,10 +388,8 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
         ApplyHexGrid(_material);
         _material.SetShaderParameter("shore", ImageTexture.CreateFromImage(images.Shore));
-        _material.SetShaderParameter("shore_width", LookSwitches.IsOn(LookEffect.Shallow) ? (float)SeaLook.ShallowWidth : 0f);
-        _material.SetShaderParameter("shallow_tint", SourceColorOf(SeaLook.ShallowTint));
-        _material.SetShaderParameter("shallow_strength", (float)SeaLook.ShallowStrength);
-        SetMaterials(frame);
+        _groundLook = new GroundMaterialLook(_material);
+        _groundLook.Build(frame, _materialsBand);
         IReadOnlyList<SeaLook.Wave> waves = SeaLook.Waves(frame.WorldWidth, frame.Wraps);
         string[] waveNames = ["wave_a", "wave_b", "wave_c"];
         for (int index = 0; index < waveNames.Length; index++)

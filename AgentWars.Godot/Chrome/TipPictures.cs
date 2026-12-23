@@ -52,7 +52,7 @@ internal static class TipPictures
             return cached;
         }
 
-        Texture2D? texture = TipIcons.IsSwatch(icon) ? Chip(icon) : Load(TipIcons.AssetOf(icon));
+        Texture2D? texture = TipIcons.IsSwatch(icon) ? Chip(icon) : TipIcons.UnitPictureOf(icon) is { } unit ? GD.Load<Texture2D>($"res://Assets/Units/{unit}.svg") : Load(TipIcons.AssetOf(icon));
         if (texture is not null)
         {
             Made[icon] = texture;

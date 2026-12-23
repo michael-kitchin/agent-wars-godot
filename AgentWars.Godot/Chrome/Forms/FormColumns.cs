@@ -75,13 +75,13 @@ internal sealed partial class FormColumns : Container
 
     /// <summary>Adds a check box that carries its own text.</summary>
     /// <remarks>
-    /// <para>Purpose: Such a check has no label in the label column, so it stands in the control column.</para>
+    /// <para>Purpose: Such a check has no label in the label column and needs no word such as On after the box, because its own text is its label.</para>
     /// <para>When to use: For a check box whose text is its label.</para>
-    /// <para>Expected outcome: It takes a row of its own at its natural width.</para>
+    /// <para>Expected outcome: Boxes stand two to a row in paired columns, each left-aligned in its column, with the second column at the form's own second column. An odd last box stands alone in the first column.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="check">The check box.</param>
-    public void AddSelfLabelled(BaseButton check) => AddWhole(FormRole.Check, check);
+    /// <param name="check">The check box, or a row that holds the check box and a small tag beside it.</param>
+    public void AddSelfLabelled(Control check) => AddWhole(FormRole.Check, check);
 
     /// <summary>Adds a muted wrapping line under a field.</summary>
     /// <remarks>
@@ -251,10 +251,11 @@ internal sealed partial class FormColumns : Container
                 PlaceBeside(item.Tag, column.TagX, y, alignedHeight);
                 break;
             case FormRole.Check:
-                FitChildInRect(control, new Rect2(first.ControlX, y, control.GetCombinedMinimumSize().X, height));
+                float boxX = item.Slot == 0 ? first.LabelX : plan.Checks!.SecondX;
+                FitChildInRect(control, new Rect2(boxX, y, control.GetCombinedMinimumSize().X, height));
                 break;
             case FormRole.Note:
-                FitChildInRect(control, new Rect2(first.ControlX, y, Math.Max(1f, plan.Layout.Width - first.ControlX), plan.NoteHeight(item)));
+                FitChildInRect(control, new Rect2(first.ControlX, y, Math.Max(1f, plan.Width - first.ControlX), plan.NoteHeight(item)));
                 break;
             default:
                 FitChildInRect(control, new Rect2(0f, y, plan.WideWidth, height));
@@ -278,7 +279,7 @@ internal sealed partial class FormColumns : Container
         List<Label?> labels = [];
         foreach (FormPair item in lines.SelectMany(line => line))
         {
-            if (item.Role is FormRole.Pair or FormRole.Check)
+            if (item.Role == FormRole.Pair)
             {
                 item.Row = sizes.Count;
                 sizes.Add(MeasureRow(item));
@@ -287,18 +288,26 @@ internal sealed partial class FormColumns : Container
         }
 
         FormLayout layout = FormColumnLayout.Solve(new FormInput(sizes.ToImmutableArray(), PairsPerRow, available, Rules), new LabelMeasure(labels));
-        return new FormPlan(lines, layout, RowGap, RowMinHeight, outerWidth);
+        return new FormPlan(lines, layout, RowGap, RowMinHeight, outerWidth, CheckColumnsOf(lines, layout));
+    }
+
+    // Self-labelled boxes stand two to a row. The second column lines up with the form's own second column, or with its control column when the form has one pair per row.
+    private FormCheckColumns? CheckColumnsOf(List<List<FormPair>> lines, FormLayout layout)
+    {
+        List<FormPair> boxes = lines.Where(line => line[0].Role == FormRole.Check).SelectMany(line => line).ToList();
+        if (boxes.Count == 0)
+        {
+            return null;
+        }
+
+        float Widest(int slot) => boxes.Where(box => box.Slot == slot).Select(box => box.Control!.GetCombinedMinimumSize().X).DefaultIfEmpty(0f).Max();
+        float boundary = PairsPerRow == 2 ? layout.Pairs[1].LabelX : layout.Pairs[0].ControlX;
+        return FormCheckColumns.Solve(boundary, Widest(0), Widest(1));
     }
 
     private static FormRowSize MeasureRow(FormPair item)
     {
         Control control = item.Control!;
-        if (item.Role == FormRole.Check)
-        {
-            Vector2 size = control.GetCombinedMinimumSize();
-            return new FormRowSize(0, FieldKind.Check, 0f, size.X, size.Y) { IsSelfLabelled = true };
-        }
-
         return new FormRowSize(item.Slot, item.Kind, LabelMeasure.NaturalWidth(item.Label!), FieldWidths.Natural(control, item.Kind),
             (item.AlignTo ?? control).GetCombinedMinimumSize().Y)
         {
@@ -311,11 +320,13 @@ internal sealed partial class FormColumns : Container
     {
         List<List<FormPair>> lines = [];
         List<FormPair>? open = null;
+        List<FormPair>? openChecks = null;
         foreach (FormPair entry in _entries)
         {
             if (entry.Role == FormRole.EndRow)
             {
                 open = null;
+                openChecks = null;
                 continue;
             }
 
@@ -326,6 +337,21 @@ internal sealed partial class FormColumns : Container
                 continue;
             }
 
+            if (entry.Role == FormRole.Check)
+            {
+                open = null;
+                if (openChecks is null || openChecks.Count >= 2)
+                {
+                    openChecks = [];
+                    lines.Add(openChecks);
+                }
+
+                entry.Slot = openChecks.Count;
+                openChecks.Add(entry);
+                continue;
+            }
+
+            openChecks = null;
             if (entry.Role != FormRole.Pair)
             {
                 open = null;

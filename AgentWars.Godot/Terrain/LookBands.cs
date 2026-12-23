@@ -53,6 +53,20 @@ internal sealed class LookBands
     /// <param name="lights">The sun and the environment.</param>
     public LookBands(MapLights lights) => _lights = lights;
 
+    /// <summary>Colors the view's lighting again from the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: A palette change moves the background sea color.</para>
+    /// <para>When to use: On the main thread, after the palette changed.</para>
+    /// <para>Expected outcome: The background matches the palette.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Repaint()
+    {
+        MapLighting.Recolor(_lights);
+        MapLighting.ApplyShadows(_lights);
+        (_glint, _haze, _hazePose, _waves) = (-1.0, -1.0, -1.0, -1.0);
+    }
+
     /// <summary>Sets the terrain shader's glint, materials, haze and waves from the camera's distance.</summary>
     /// <remarks>
     /// <para>Purpose: The first call for a terrain also gives its shader the sun's direction and forgets the values written to an earlier terrain, so a battle's terrain, and the map's again after it, get them all. A strength is written only when it changed by more than 0.01, and each <c>effects-off=</c> switch holds its effect at 0.</para>
@@ -138,7 +152,7 @@ internal sealed class LookBands
             return;
         }
 
-        bool on = MapLookBands.AmbientOcclusionOn(pose.Distance, max);
+        bool on = LookSwitches.IsOn(LookEffect.Ssao) && MapLookBands.AmbientOcclusionOn(pose.Distance, max);
         if (on && (Math.Abs(aspect - _fadeAspect) > 1e-6 || Math.Abs(max - _fadeMax) > 1e-6))
         {
             _fadeAspect = aspect;

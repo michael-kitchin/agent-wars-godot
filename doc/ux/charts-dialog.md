@@ -14,7 +14,7 @@ While it is open, the dialog stays in front, also when the new-game screen opens
 
 ## Information Displayed
 
-The dialog is a panel inset from the window's edges, with its title, a Close button, and a scrolling column of blocks, in this order: Relationships, Stance, Agreements, Posture, the legend and the nine line charts. Each block has a title row, with its own dropdown where it has one, and a plot. A block is a quarter of the panel's height at most, and its plot is what the title row leaves ([ChartsLayout](../../AgentWars.Presentation/Charts/ChartsLayout.cs)).
+The legend shows, for each side, the line's swatch, the side's numbered flag and its name. The dialog is a panel inset from the window's edges, with its title, a Close button, and a scrolling column of blocks, in this order: Relationships, Stance, Agreements, Posture, the legend and the nine line charts. Each block has a title row, with its own dropdown where it has one, and a plot. A block is a quarter of the panel's height at most, and its plot is what the title row leaves ([ChartsLayout](../../AgentWars.Presentation/Charts/ChartsLayout.cs)).
 
 - **Relationships** has a stack for each side that at least one AI commander reports on, headed "How they see you" for the viewer's own side and "How they see {name}" for any other. A stack has a spoke graph, with the side at the hub and each reporting commander on a ring, starting straight up and going clockwise. A line's color is the stance, its width grows with trust, and a dash marks a report that is old (more than three turns behind) or missing. Hovering a node says "{name}: {stance}, trust {n}, threat {n}, reported turn {n}", or "{name}: no report yet". Under the graph a card has a row for each commander with Side, Stance, Trust, Threat, Taken and As of: the stance in a colored pill, trust and threat as a bar and a number, the hexes the commander took from this side in the last five turns, and the turn of the report, with "(old)" for an old one. A dash stands for what is not known.
 - **Stance** is a strip of how each commander sees the side chosen in its "How they see" dropdown, one cell for each turn: solid for a report made that turn, 45% opacity for a stance carried over, an outline for no report, with the stance's first letter in a wide enough cell. The tooltip names each commander's stance for the turn.
@@ -74,7 +74,6 @@ Every human has the dialog, and each sees what its seat may see.
 
 ## Known Deviations
 
-- **The legend has swatches, not flags.** The reference draws each side's flag next to its name. The flag picture is a separate piece of the interface, and a swatch of the line color tells the lines apart.
 - **The panel is inset by a fixed margin,** not 90% of the window, so that the margin keeps the same size on small windows.
 - **The Taken column and the strips use one color per stance, posture and agreement level** from [ui-style-guide.md](../ui-style-guide.md), and a seat's flag does not appear in the rows. Rows show the side's color and name instead.
 - **No Tab trap.** The reference keeps Tab inside the dialog. Here Tab is left alone, and every other key is taken, so the dialog's buttons and dropdowns work with the mouse only. Taking every key is the one sure way in Godot to keep the map's keys and any focused control behind the dialog from acting.

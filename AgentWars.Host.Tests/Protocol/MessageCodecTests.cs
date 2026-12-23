@@ -11,6 +11,7 @@ using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
 
@@ -60,6 +61,25 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal("""{"kind":"ready","turnNumber":2,"orders":{"boardings":[],"moves":[{"unit":"h1-i1","to":"83391afffffffff"}],"rangedAttacks":[],"airStrikes":[],"ferries":[],"airDrops":[],"missileLaunches":[]}}""", json);
     }
 
+    /// <summary>A playback message keeps the hexes lost without a fight, and an older one without them decodes to none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The field is optional, so a host that does not send it still reads.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The hex round trips, and the message without the field has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APlaybackCarriesTheLostHexesAndMayLeaveThemOut()
+    {
+        var sent = new TurnPlayed(new AgentWars.Core.Turns.TurnPlayback(2)) { LostHexes = [Cell] };
+
+        var decoded = Assert.IsType<TurnPlayed>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(sent)));
+        var without = Assert.IsType<TurnPlayed>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(sent with { LostHexes = [] })));
+
+        Assert.Equal([Cell], decoded.LostHexes);
+        Assert.Empty(without.LostHexes);
+    }
+
     /// <summary>The request to hand a seat to an AI commander has its documented JSON.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the wire form of the handover request and that it decodes to the same seat.</para>
@@ -96,6 +116,25 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
 
         Assert.Equal([new BoardingOrder(Unit, carrier)], decoded.Orders.Boardings);
         Assert.Empty(without.Orders.Normalized().Boardings);
+    }
+
+    /// <summary>The commander status row carries its optional absence flags and reads without them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client or host that lacks a field must behave as before, so a missing flag reads as no.</para>
+    /// <para>When to use: Run it after a change to the status row.</para>
+    /// <para>Expected outcome: The flags survive a round trip, and a row without them decodes with null flags.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ACommanderStatusRowCarriesItsAbsenceFlagsAndMayLeaveThemOut()
+    {
+        var row = new CommanderStatusRow(new SeatId(2), CommanderState.StandingOrders, false, false, 0, 0, 0) { NoModel = true, NoUnitsInBattle = true };
+
+        var decoded = Assert.IsType<CommanderStatusUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new CommanderStatusUpdate([row]))));
+        var plain = Assert.IsType<CommanderStatusUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new CommanderStatusUpdate([row with { NoModel = null, NoUnitsInBattle = null }]))));
+
+        Assert.Equal((true, true), (decoded.Rows[0].NoModel, decoded.Rows[0].NoUnitsInBattle));
+        Assert.Equal((null, null), (plain.Rows[0].NoModel, plain.Rows[0].NoUnitsInBattle));
     }
 
     /// <summary>Every edit kind survives a round trip.</summary>
@@ -298,6 +337,32 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.DoesNotContain("canHandToAi", old, StringComparison.Ordinal);
         Assert.True(same.Rows[0].CanHandToAi);
         Assert.False(older.Rows[0].CanHandToAi);
+    }
+
+    /// <summary>The elapsed times of a players row and a commander row round-trip, and an older host's rows read as none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the optional away time and last consultation time travel as elapsed milliseconds and may be missing.</para>
+    /// <para>When to use: Run it after a change to those messages or to the codec.</para>
+    /// <para>Expected outcome: The decoded rows carry the values, and rows with the fields cut out decode with null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ElapsedTimesRoundTripAndAnOlderRowReadsAsNone()
+    {
+        var players = new PlayersUpdate([new PlayerRow(new SeatId(3), "Halyard", PlayerPresence.Away, false, false, null) { AwayMilliseconds = 41_000 }], true, false);
+        var status = new CommanderStatusUpdate([new CommanderStatusRow(new SeatId(2), CommanderState.Ready, true, false, 0.1, 2, 5000) { LastConsultAgoMilliseconds = 12_000 }]);
+        string playersText = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(players));
+        string statusText = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(status));
+
+        var samePlayers = (PlayersUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(playersText));
+        var sameStatus = (CommanderStatusUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(statusText));
+        var olderPlayers = (PlayersUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(playersText.Replace(",\"awayMilliseconds\":41000", string.Empty, StringComparison.Ordinal)));
+        var olderStatus = (CommanderStatusUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(statusText.Replace(",\"lastConsultAgoMilliseconds\":12000", string.Empty, StringComparison.Ordinal)));
+
+        Assert.Equal(41_000, samePlayers.Rows[0].AwayMilliseconds);
+        Assert.Equal(12_000, sameStatus.Rows[0].LastConsultAgoMilliseconds);
+        Assert.Null(olderPlayers.Rows[0].AwayMilliseconds);
+        Assert.Null(olderStatus.Rows[0].LastConsultAgoMilliseconds);
     }
 
     /// <summary>A line from a client that predates the battle options still decodes.</summary>

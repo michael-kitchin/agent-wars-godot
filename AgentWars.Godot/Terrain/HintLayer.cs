@@ -13,7 +13,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: The hints of <see cref="HintKinds"/> on every explored hex that has them.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class HintLayer : IGroundLayer
+internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
 {
     /// <summary>The terrain that the hints stand on, or null before <see cref="Build"/>.</summary>
     private TerrainView? _terrain;
@@ -99,7 +99,7 @@ internal sealed class HintLayer : IGroundLayer
         HashSet<(int, int, HintKind)> touched = [];
         foreach ((HexCell cell, AgentWars.Core.Terrain.TerrainKind terrain) in _ground.Cells.Where(entry => changed.Contains(entry.Cell)))
         {
-            foreach ((HintKind kind, int count) in HintKinds.For(terrain).Where(entry => LookSwitches.IsOn(LookEffect.Hints) || entry.Kind == HintKind.Tree))
+            foreach ((HintKind kind, int count) in HintKinds.For(terrain).Where(entry => !LookSwitches.LaunchedOff(LookEffect.Hints) || entry.Kind == HintKind.Tree))
             {
                 if (!_spots.TryGetValue((cell, kind), out ImmutableArray<HintSpot> spots))
                 {
@@ -176,7 +176,7 @@ internal sealed class HintLayer : IGroundLayer
     /// <param name="blocks">The new spots of each changed hex.</param>
     public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks)
     {
-        if (_terrain is null || blocks.Count == 0 || !LookSwitches.IsOn(LookEffect.Blocks))
+        if (_terrain is null || blocks.Count == 0 || LookSwitches.LaunchedOff(LookEffect.Blocks))
         {
             return;
         }
@@ -249,6 +249,21 @@ internal sealed class HintLayer : IGroundLayer
         _terrain!.ColumnAt(key.Column).AddChild(node);
         Place(node, key.Kind, visible, _terrain.Ground!);
         _groups[key] = (node, visible);
+    }
+
+    /// <summary>Colors every group of hints again from the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each instance's color is the hint kind's palette color with a shade, so a palette change makes the groups again from the spots they hold.</para>
+    /// <para>When to use: By the scene, after the palette changed.</para>
+    /// <para>Expected outcome: Every group shows the new colors. Nothing happens before the build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Repaint()
+    {
+        foreach ((int, int, HintKind) key in _groups.Keys.ToArray())
+        {
+            Rebuild(key);
+        }
     }
 
     /// <summary>Sets each hint's height from the ground and the custom box of each group.</summary>
@@ -328,15 +343,46 @@ internal sealed class HintLayer : IGroundLayer
             }
 
             _shown[kind] = shown;
-            foreach (((int _, int _, HintKind groupKind), (MultiMeshInstance3D node, _)) in _groups)
+            SetVisible(kind);
+        }
+    }
+
+    /// <summary>Shows or hides the groups of one kind by the distance and the switches.</summary>
+    /// <param name="kind">The kind.</param>
+    private void SetVisible(HintKind kind)
+    {
+        foreach (((int _, int _, HintKind groupKind), (MultiMeshInstance3D node, _)) in _groups)
+        {
+            if (groupKind == kind)
             {
-                if (groupKind == kind)
-                {
-                    node.Visible = shown;
-                }
+                node.Visible = ShownAt(kind);
             }
         }
     }
+
+    /// <summary>Shows or hides the hints and the blocks for the MAP EFFECTS rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Spots are made for every kind that the launch option allows, so a row only shows or hides the groups that already exist.</para>
+    /// <para>When to use: By the scene, after a row changed.</para>
+    /// <para>Expected outcome: Hints show only with the Terrain hints row on, blocks only with the Urban blocks row on, and trees always.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ApplySwitches()
+    {
+        foreach (HintKind kind in AllKinds)
+        {
+            SetVisible(kind);
+        }
+    }
+
+    /// <summary>Tells whether the MAP EFFECTS rows allow a kind of hint.</summary>
+    /// <param name="kind">The kind.</param>
+    private static bool Allowed(HintKind kind) => kind switch
+    {
+        HintKind.Tree => true,
+        HintKind.Block => LookSwitches.IsOn(LookEffect.Blocks),
+        _ => LookSwitches.IsOn(LookEffect.Hints),
+    };
 
     /// <summary>Tells whether a kind is shown at the last distance.</summary>
     /// <remarks>
@@ -346,7 +392,7 @@ internal sealed class HintLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kind">The kind.</param>
-    private bool ShownAt(HintKind kind) => !_shown.TryGetValue(kind, out bool shown) || shown;
+    private bool ShownAt(HintKind kind) => Allowed(kind) && (!_shown.TryGetValue(kind, out bool shown) || shown);
 
     /// <summary>Gives a color as the engine's linear color.</summary>
     /// <remarks>

@@ -228,6 +228,7 @@ public sealed class GameMenuAndReadoutTipsTests
         Assert.Equal(counts.Rows.Select(row => row.Count), SideUnitCounts.Of(map, view, new SeatId(1)).Rows.Select(row => row.Count));
         int[] costs = [.. counts.Rows.Select(row => AgentWars.Core.Production.BuildRules.UnitCost(map.Profile.Rules, row.Type))];
         Assert.Equal(costs.Order(), costs);
+        Assert.All(counts.Tip.Lines.Take(counts.Rows.Length), (line, index) => Assert.Equal(AgentWars.Presentation.Tooltips.TipIcons.ForType(counts.Rows[index].Type), line[0].Icon));
     }
 
     /// <summary>Equal counts compare equal, so the bar is not redrawn for nothing.</summary>

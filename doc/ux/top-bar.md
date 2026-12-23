@@ -15,8 +15,8 @@ Shown in a match, 44 px high, on the deeper bar color of [../ui-style-guide.md](
 From left to right:
 
 - **The game menu button,** which opens [the game menu](game-menu.md).
-- **This seat's chip,** with the numbered seat flag, its name as "{name} (You)", and then the word "vs". While observing, an eye and the word "Observing" take their place.
-- **One chip per other seat,** in seat order, each with its numbered seat flag, its name and a status:
+- **This seat's chip,** with the numbered seat flag, a person's outline for a human seat or a chip glyph for a seat that an AI commander or a stand-in plays (from board 07, because the reference has neither), its name as "{name} (You)", and then the word "vs". While observing, an eye and the word "Observing" take their place.
+- **One chip per other seat,** in seat order, each with its numbered seat flag, the same person or chip icon, its name and a status:
   - Planning is an arc in the seat's text color.
   - Ready is a check in `#86EFAC`.
   - A knocked-out seat has a dimmed flag, its name struck through, and "(T{N})" for the turn it went out. Knocked out comes from the view, not from the seat's phase.
@@ -76,11 +76,11 @@ Every human seat has a chip with its own status. The first chip is always this s
 - **A finished match names the last turn played.** The reference names the turn after it. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
 - **Numbered seat flags** take the place of the reference's colored dots, by the user's decision. This seat's chip says "You", because several seats can be human.
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
-- **The chip tip has no unit tokens.** The reference draws a small token before each count. Here the lines are plain, with the word Total in bold.
+- **The chip tip's token is the type's picture,** not a coin in the side's colors. The reference draws a small token before each count. Here each line has the type's picture, because a tip run carries no seat color and the picture reads on the tip's dark ground. The word Total is in bold.
 - **Back takes the place of the game menu button** on the new-game bar and returns to the [title screen](title-screen.md), which the reference does not have. "Watch a recording…" is new there too ([new-game-dialog.md](new-game-dialog.md)).
 - **Help opens the guide.** The reference keeps Help disabled, with the tip "Help is not available in this version." The port opens the How to play guide from it, as the game menu's entry does, by the user's decision. The Match tab of Settings already shows the options in force, and the host seat changes them there while it plans a turn ([settings.md](settings.md)).
 - **New for several humans:** the statuses of seats that people left and the clock pill, as [match-banners.md](match-banners.md) says. Solo play shows neither.
-- **The place name has no flags.** The reference draws the flags of the countries in the hex beside the caption. The port writes the name alone.
+- **The battle header's flags stand before the name.** The reference draws each country's flag inside the caption. The header draws one flag for each country, then the plain name, so the name can still be trimmed with an ellipsis.
 
 ## Open Questions
 

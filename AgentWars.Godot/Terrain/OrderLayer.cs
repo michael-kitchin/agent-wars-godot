@@ -16,7 +16,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: Meshes are made when the input changes and never per frame. A relief change builds the same lines again on the new ground.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class OrderLayer : IGroundLayer
+internal sealed class OrderLayer : IGroundLayer, ILookSwitchLayer
 {
     /// <summary>How solid attack lines and previews are, as the reference's 55%.</summary>
     private const float FaintAlpha = 0.55f;
@@ -84,6 +84,21 @@ internal sealed class OrderLayer : IGroundLayer
     /// </remarks>
     /// <param name="ground">The drawn ground.</param>
     public void Refresh(DrawnGround ground) => Rebuild(ground);
+
+    /// <summary>Draws the lines again with or without their flow.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Route flow row decides whether the lines move, which is part of how each line is built.</para>
+    /// <para>When to use: By the scene, after a row changed.</para>
+    /// <para>Expected outcome: The same lines with the motion that the row allows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ApplySwitches()
+    {
+        if (_terrain.Ground is { } ground)
+        {
+            Rebuild(ground);
+        }
+    }
 
     /// <summary>Frees the old nodes and builds the new ones.</summary>
     /// <remarks>
@@ -178,7 +193,7 @@ internal sealed class OrderLayer : IGroundLayer
     /// <param name="line">The line.</param>
     private static LineMotion MotionOf(OrderLineSpec line)
     {
-        if (!line.Flows || !LookSwitches.IsOn(LookEffect.RouteFlow))
+        if (!line.Flows || !LookSwitches.IsOn(LookEffect.RouteFlow) || Chrome.MotionSetting.Reduced)
         {
             return default;
         }

@@ -52,6 +52,9 @@ internal sealed partial class ChartLegend : HFlowContainer
             var label = new Label { Text = seat.Name };
             label.AddThemeFontSizeOverride("font_size", 13);
             label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Text));
+            var badge = new SeatBadge();
+            badge.Show(seat.Seat.Number);
+            entry.AddChild(badge);
             entry.AddChild(label);
             AddChild(entry);
         }

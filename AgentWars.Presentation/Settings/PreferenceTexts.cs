@@ -68,6 +68,47 @@ public static class PreferenceTexts
         return palette;
     }
 
+    /// <summary>Gives the file's word for a motion choice.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writing the file.</para>
+    /// <para>When to use: When writing.</para>
+    /// <para>Expected outcome: system, reduced or full.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="motion">The choice.</param>
+    public static string Text(MotionChoice motion) => motion switch
+    {
+        MotionChoice.Reduced => "reduced",
+        MotionChoice.Full => "full",
+        _ => "system",
+    };
+
+    /// <summary>Reads a motion word.</summary>
+    /// <remarks>
+    /// <para>Purpose: Brings back the saved Reduce motion choice.</para>
+    /// <para>When to use: When reading.</para>
+    /// <para>Expected outcome: The choice, or System for an unknown word.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The word.</param>
+    /// <param name="known">Whether the word was known.</param>
+    public static MotionChoice ParseMotion(string text, out bool known)
+    {
+        known = true;
+        switch (text)
+        {
+            case "reduced":
+                return MotionChoice.Reduced;
+            case "full":
+                return MotionChoice.Full;
+            case "system":
+                return MotionChoice.System;
+            default:
+                known = false;
+                return MotionChoice.System;
+        }
+    }
+
     /// <summary>Gives the file's word for a rotation speed.</summary>
     /// <remarks>
     /// <para>Purpose: Writing the file.</para>

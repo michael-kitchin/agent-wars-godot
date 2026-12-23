@@ -71,6 +71,15 @@ public sealed record GameMap(
     /// </remarks>
     public FrozenDictionary<HexCell, string> CityNames { get; init; } = FrozenDictionary<HexCell, string>.Empty;
 
+    /// <summary>The place names of tactical cells, worked out when asked for.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a battle's hex tip name the place of a cell without a caption for every cell of the map.</para>
+    /// <para>When to use: By the battle's hex tip.</para>
+    /// <para>Expected outcome: A lookup that is never null. It answers null for a cell with no naming rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TacticalPlaces TacticalPlaces { get; init; } = TacticalPlaces.Empty;
+
     /// <summary>The sides of each tactical cell that carry a road.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a battle march use roads and see which neighbor a road leads to.</para>

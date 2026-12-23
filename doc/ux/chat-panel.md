@@ -4,7 +4,7 @@ The panel at the map's bottom right where the player reads messages and writes o
 
 ## Purpose
 
-Show the messages the host has sent this seat, and let a player stage a message to one side or to Public. A staged message goes out when the turn resolves. It follows Electron's [chat-panel.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/chat-panel.md), with tabs in place of the recipient drop-down.
+Show the messages the host has sent this seat, and let a player stage a message to one side or to Public. A staged message goes out when the turn resolves, or with the next beat when it is written during a battle that the seat fights. It follows Electron's [chat-panel.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/chat-panel.md), with tabs in place of the recipient drop-down.
 
 ## Availability
 
@@ -40,6 +40,8 @@ An observer has the panel, read-only. When the panel hides while its field has t
 - **Edit** chooses that draft's tab, puts its text in the field with the caret at the end, and discards the draft. **Cancel** discards the draft. The other drafts stay.
 - **Mouse.** A click, a drag or a wheel turn on the panel never reaches the map, and the pointer over the panel hides the hex tooltip. The wheel scrolls the history.
 - **Keys.** Map keys do nothing while the field has the focus.
+- **Keyboard order.** Tab visits Expand, the recipient tabs, the message field, Send, then each staged line's Edit and Cancel, and wraps around. The reference's page order is the same, with its recipient drop-down where the tabs are. Each takes a thin ring while it holds the focus, Enter or Space presses a tab, and a disabled control is skipped. A press with the mouse never leaves a button holding the focus, so the arrow keys still pan the map: the focus goes back to the field when it had it before the click, and is released otherwise. Escape gives the focus back to the map.
+- **The default width starts past the terrain legend** while it is open beside the minimap, as the reference does, and past the minimap otherwise. It follows the legend as it opens and closes. A width that the player dragged is kept.
 
 ## States
 
@@ -56,7 +58,7 @@ Folded, unfolded and the slide between them. Hidden. Can send, or read only. A t
 
 A line that the host marks as written in a battle shows " (battle)" after the recipient. The mark carries no battle or beat. Only commanders in a battle between two AI sides write such lines, because an AI commander talks to nobody in a battle against a human ([commander-messages.md](../commander-messages.md)).
 
-A message that a player writes while a battle is on is delivered with the turn's other messages when the turn resolves, and has no mark.
+A message that a player writes while a battle is on goes out with the next beat, as the reference sends it, and shows the same " (battle)" mark as a commander's line. Only a human who is a party of the battle sends at a beat. Another human's draft waits for the turn. While the seat fights, the staged caption reads "Sent with the next beat." and the tips of the field and the send button say "with the next beat". The host accepts a party's draft while its battle is open even though the seat pressed Ready for the turn. A Ready seat outside the battle, or any Ready seat while the battle offers are open, is refused as at any other time.
 
 ## Several Humans
 
@@ -81,9 +83,6 @@ Each client shows the lines that the host sent its own seat: Public, its own lin
 - **Disabled controls while Ready.** The reference's host accepts edits then. This host refuses them, so the panel disables the controls and says why.
 - **The history shows the lines the host sends this seat,** not every line of the match, so a line between another human and an AI side is not in it.
 - **Names carry the numbered flag,** also in the staged lines and the history. The reference's chat names only the human with a flag.
-- **A message that the player writes during a battle has no mark and goes out when the turn resolves.** The reference sends it with the beat and marks it. The host does not deliver a player's messages at a beat until the match file can hold a battle's messages.
-- **The default width ignores the terrain legend** beside the minimap. The reference starts the free space past the legend while it is open. Here the panel keeps one width when the legend opens.
-- **Keyboard order** is not built. The controls take no focus ring.
 - **The staged lines scroll past 120 px** at any height. The reference lets them grow until the player drags a height. Six drafts would otherwise push the bar toward the top bar on a short window.
 
 ## Open Questions

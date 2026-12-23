@@ -16,6 +16,7 @@ The popup closes on its close control, on Escape, on a press outside it and outs
 
 ## Information Displayed
 
+- The popup's first line, and the hire panel's, is the hex's code in bold and its place name, with the flag of each country before its heading, as the hex tooltip names it.
 - A marker is a small teal button of 10 px bold text with the hex's production text, such as `⚒14 / 5t`. It sits at the hex's center, or lower on a hex with a unit or a port glyph or while T is held. The open popup's marker is brighter with a white edge. Its tip is "Build Units", or "Build/Hire Units" on a hex that can also hire.
 - A Hire marker has the same shape with its face and border swapped (light face, teal text), so it reads apart from a Build marker, and its text is the production points of the hex. Its tip is "Hire Units". It sits lower on a hex with a unit or a glyph, and T does not move it. A press selects no hex, so it has no brighter state.
 - The popup is 200 px wide: a close control, the hex's code and name, the tech tier with its icon when the match awards one, `Production (Build):` with the hex's points and "/ turn" (or "(none)"), and `Queue:` with the cost of the whole queue and the turns to finish it ("(none)" when empty, "?" when it can never finish).
@@ -63,7 +64,6 @@ Each seat sees the markers and popups of its own view only: Build on the hexes i
 ## Known Deviations
 
 - **The count is sent on Enter or on losing focus.** The reference sends a request for each key, which redraws the popup and drops the focus. The popup does not show a draft, because the host's answer comes back at once.
-- **The country flags** of the hex name show as text without flags.
 - **The marker is a Godot control** that follows its hex on the screen, so it reads at every camera angle. The reference's is a page button.
 
 ## Open Questions

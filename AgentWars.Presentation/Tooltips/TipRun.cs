@@ -1,3 +1,5 @@
+using AgentWars.Core.Seats;
+
 namespace AgentWars.Presentation.Tooltips;
 
 /// <summary>One run of text in a tip.</summary>
@@ -11,4 +13,5 @@ namespace AgentWars.Presentation.Tooltips;
 /// <param name="Style">How they are drawn.</param>
 /// <param name="FlagCode">The code of a flag to draw before the words, or null.</param>
 /// <param name="Icon">A small picture to draw before the words, or <see cref="TipIcon.None"/>.</param>
-public sealed record TipRun(string Text, TipRunStyle Style = TipRunStyle.Plain, string? FlagCode = null, TipIcon Icon = TipIcon.None);
+/// <param name="Seat">The seat whose numbered flag to draw before the words, or null.</param>
+public sealed record TipRun(string Text, TipRunStyle Style = TipRunStyle.Plain, string? FlagCode = null, TipIcon Icon = TipIcon.None, SeatId? Seat = null);

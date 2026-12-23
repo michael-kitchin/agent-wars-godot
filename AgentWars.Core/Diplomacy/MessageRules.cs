@@ -119,7 +119,8 @@ public static class MessageRules
     /// <param name="diplomacy">The state before the change.</param>
     /// <param name="seats">The seats whose drafts go out, in order.</param>
     /// <param name="turn">The turn of the delivery.</param>
-    public static (MatchDiplomacy Diplomacy, ImmutableArray<SideMessage> Sent) Send(MatchDiplomacy diplomacy, IEnumerable<SeatId> seats, int turn)
+    /// <param name="battle">The battle and beat that the messages go out with, or null for a turn's delivery.</param>
+    public static (MatchDiplomacy Diplomacy, ImmutableArray<SideMessage> Sent) Send(MatchDiplomacy diplomacy, IEnumerable<SeatId> seats, int turn, (Battles.BattleId Id, int Beat)? battle = null)
     {
         ArgumentNullException.ThrowIfNull(diplomacy);
         ArgumentNullException.ThrowIfNull(seats);
@@ -130,7 +131,7 @@ public static class MessageRules
         {
             foreach (MessageDraft draft in DraftsOf(state, seat))
             {
-                (state, SideMessage message) = AddSent(state, draft.From, draft.To, draft.Text, turn);
+                (state, SideMessage message) = AddSent(state, draft.From, draft.To, draft.Text, turn, battle);
                 sent.Add(message);
             }
 

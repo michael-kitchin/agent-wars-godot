@@ -25,7 +25,9 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
   - **Watch a recording** ("Electron recordings")
   - **Settings**
   - **Quit**
-- A footer, "Version {version} · Godot .NET". The version is the build's informational version without the part after a plus sign. A build with no version reads "Development build · Godot .NET".
+- A footer, "Version {version} · Godot .NET · Map data credits in Settings › About". The version is the build's informational version without the part after a plus sign. A build with no version reads "Development build · Godot .NET · Map data credits in Settings › About".
+
+**The map behind the screen.** The new-game screen's preview of the first installed map loads in the background after the title shows, so the buttons work at once, and fades in under a dark scrim until about 12 percent of it shows, as on board 1. While it loads past 2 seconds, a 16 px spinner shows at the end of the footer ([notifications-and-feedback.md](notifications-and-feedback.md), Machine Work). A failed or missing load leaves the plain background and logs one line. Pressing New game keeps the loaded preview when the new-game screen opens on the same map, and any other screen that replaces the title frees it. The loaded map takes the saved relief and map palette. A picture of the title screen waits for the map or its failure. The reference has no title screen. The port has no memory of the last game's map, so it is always the first installed one, as the new-game screen opens.
 
 ## Inputs and Responses
 
@@ -35,7 +37,7 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 - Host multiplayer opens the [multiplayer lobby](network-lobby.md) in its host role, with the door shut. It does nothing while the maps are still being read. The launch option `host=on` does the same without a press, after the title screen has shown briefly.
 - Join multiplayer opens the [join screen](join-screen.md). Its Back returns here.
 - Watch a recording opens the system's file dialog, as the new-game screen's button does ([replay-panel.md](replay-panel.md)).
-- Settings opens the [Settings dialog](settings.md). Its Match tab reads "No match is in play.", since no match runs here.
+- Settings opens the [Settings dialog](settings.md). It shows no Match tab, since no match runs here.
 - Quit closes the program, with no question, because no match runs.
 - Up, Down and Enter work on the buttons. The first button has focus whenever the screen shows, also after Back on the new-game screen.
 
@@ -64,12 +66,11 @@ Host multiplayer and Join multiplayer lead to the two screens for several humans
 
 ## Known Deviations
 
-- **Not built yet.** The faint map behind the screen. The list of recent games is on the [join screen](join-screen.md) and not here, and the Load panel lists saved matches.
+- **Not built yet.** The list of recent games is on the [join screen](join-screen.md) and not here, and the Load panel lists saved matches.
 - **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
 - **The caption of Host multiplayer and Join multiplayer is a tip,** not text on the button. Board 1 draws only the NEW tag at the right of each, and the tags are drawn.
 - **"Electron recordings"** is the caption of Watch a recording, because the port's own matches are replayed by loading them and pressing P ([replay-panel.md](replay-panel.md)), and that button still opens only Electron recordings.
-- **The footer does not point to the map data credits,** as board 1's does ("Map data credits in Settings › About").
 
 ## Open Questions
 

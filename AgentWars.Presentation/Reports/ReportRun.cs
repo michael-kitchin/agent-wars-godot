@@ -1,3 +1,4 @@
+using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Presentation.Reports;
@@ -14,7 +15,8 @@ namespace AgentWars.Presentation.Reports;
 /// <param name="Unit">The unit that a Unit run names, or null.</param>
 /// <param name="Type">The type that a Unit or Group run names, or null.</param>
 /// <param name="OriginCode">The origin of the unit that a Unit run names, which picks its flag, or null.</param>
-public sealed record ReportRun(ReportRunKind Kind, string Text, UnitId? Unit = null, UnitType? Type = null, string? OriginCode = null)
+/// <param name="Seat">The seat that a Side run names, which picks its numbered flag, or null.</param>
+public sealed record ReportRun(ReportRunKind Kind, string Text, UnitId? Unit = null, UnitType? Type = null, string? OriginCode = null, SeatId? Seat = null)
 {
     /// <summary>Makes a plain run.</summary>
     /// <remarks>

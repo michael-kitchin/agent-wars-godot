@@ -47,6 +47,15 @@ public sealed record CommanderStatusRow(AgentWars.Core.Seats.SeatId Seat, Comman
     /// </remarks>
     public long? PlanningMilliseconds { get; init; }
 
+    /// <summary>How long ago the commander's last consultation finished, when the row was made.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Players tab says "last consult 0:12 ago". It travels as elapsed time and not as a clock time, because the host's and the client's clocks differ, and the client adds its own elapsed time since the message arrived.</para>
+    /// <para>When to use: Read it when the row names a consultation.</para>
+    /// <para>Expected outcome: Null before the first consultation counted, and for an older host that does not send it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public long? LastConsultAgoMilliseconds { get; init; }
+
     /// <summary>The turn in which the commander timed out.</summary>
     /// <remarks>
     /// <para>Purpose: The card says in which turn it ran out of time.</para>
@@ -64,4 +73,22 @@ public sealed record CommanderStatusRow(AgentWars.Core.Seats.SeatId Seat, Comman
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public long? WaitedMilliseconds { get; init; }
+
+    /// <summary>Whether the seat's setup names a model that is not running, or null for no.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander's tab says "No commander model is set." only for a seat that was meant to have a model. A built-in commander is not an error.</para>
+    /// <para>When to use: Set by the status feed when it makes the rows.</para>
+    /// <para>Expected outcome: True or null. A missing value reads as no.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? NoModel { get; init; }
+
+    /// <summary>Whether the seat has no units left in the battle that it fights, or null for no.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party with nothing left on the field is not asked for orders, and the tab says "No units left in this battle."</para>
+    /// <para>When to use: Set by the status feed while a battle consultation is open.</para>
+    /// <para>Expected outcome: True or null. A missing value reads as no.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? NoUnitsInBattle { get; init; }
 }

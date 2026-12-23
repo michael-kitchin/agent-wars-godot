@@ -511,7 +511,7 @@ internal sealed class BattleHost : IDisposable
         {
             if (item.Playback is { } last && _shown is { } onScreen)
             {
-                BattleView over = BattleOutcome.After(onScreen, last, notice.EndReason);
+                BattleView over = BattleOutcome.Choose(item.Final, onScreen, last, notice.EndReason);
                 if (_human.IsParty(onScreen))
                 {
                     _human.BeatStarts(onScreen, over, last);

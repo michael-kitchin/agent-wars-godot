@@ -39,13 +39,14 @@ public sealed record NetworkLobbyColumns(float Left, float Middle, float Right, 
     /// <remarks>
     /// <para>Purpose: One rule for the widths, so that the screen holds no numbers of its own, and so that no column runs past the window's right edge.</para>
     /// <para>When to use: By the screen.</para>
-    /// <para>Expected outcome: The side columns take 27 and 20 percent within 440 to 520 and 240 to 420 (the left column holds the forces row, which cannot be narrower), and the middle takes the rest within 500 to 1,200 so that the columns fill a 1,920 wide window. When the middle would be narrower than <see cref="MiddleNeed"/>, the invitation and chat column folds out of the row first, and in a window too narrow for the settings column and the seat table side by side, the settings column folds too. The seat table always stands, and the columns never pass the window's width down to the window's smallest size.</para>
+    /// <para>Expected outcome: The side columns take 27 and 20 percent within 440 to 520 and 240 to 420 (the left column holds the forces row, which cannot be narrower), the settings column never narrower than its content needs, and the middle takes the rest within 500 to 1,200 so that the columns fill a 1,920 wide window. When the middle would be narrower than <see cref="MiddleNeed"/>, the invitation and chat column folds out of the row first, and in a window too narrow for the settings column and the seat table side by side, the settings column folds too. The seat table always stands, and the columns never pass the window's width down to the window's smallest size.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="windowWidth">The window's width in pixels.</param>
-    public static NetworkLobbyColumns For(float windowWidth)
+    /// <param name="leftNeed">The width that the settings column's content needs, with the room of its scroll bar. The column is never narrower, and the folds follow it.</param>
+    public static NetworkLobbyColumns For(float windowWidth, float leftNeed = LeftFloor)
     {
-        float left = Math.Clamp(MathF.Round(windowWidth * 0.27f), LeftFloor, 520f);
+        float left = Math.Max(Math.Clamp(MathF.Round(windowWidth * 0.27f), LeftFloor, 520f), MathF.Ceiling(leftNeed));
         float right = Math.Clamp(MathF.Round(windowWidth * 0.2f), RightFloor, 420f);
         float room = windowWidth - (4f * Gap) - left - right;
         if (room >= MiddleNeed)

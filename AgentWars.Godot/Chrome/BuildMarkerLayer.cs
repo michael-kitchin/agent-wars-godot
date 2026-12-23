@@ -48,6 +48,27 @@ internal sealed partial class BuildMarkerLayer : Control
     /// </remarks>
     public event Action<HexCell, bool>? Pressed;
 
+    /// <summary>Raised with the markers' screen boxes when their set or their rounded positions change.</summary>
+    /// <remarks>
+    /// <para>Purpose: Place names keep clear of the build markers. A moving camera changes the positions every frame, so the event waits at least six frames between two calls.</para>
+    /// <para>When to use: Subscribe once, when the map is attached.</para>
+    /// <para>Expected outcome: The boxes of the markers that show, centered, in screen pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<IReadOnlyList<AgentWars.Presentation.Names.PlaceNameBox>>? BoxesChanged;
+
+    /// <summary>The boxes that were last sent, rounded.</summary>
+    private AgentWars.Presentation.Names.PlaceNameBox[] _sentBoxes = [];
+
+    /// <summary>The frames since the boxes were last sent.</summary>
+    private int _framesSinceSent = BoxGapFrames;
+
+    /// <summary>The fewest frames between two sends of the boxes.</summary>
+    private const int BoxGapFrames = 6;
+
+    /// <summary>The grid that box positions are rounded to, in pixels, so a slow drift is not a change.</summary>
+    private const float BoxGrid = 4f;
+
     /// <summary>Lays the layer over the whole window and lets the mouse pass.</summary>
     /// <remarks>
     /// <para>Purpose: Only the buttons take clicks.</para>
@@ -158,6 +179,8 @@ internal sealed partial class BuildMarkerLayer : Control
             button.Position = at - (size / 2f);
             button.Visible = at.X > 0f && at.X < right && at.Y > TopBar.BarHeight && at.Y < window.Y;
         }
+
+        SendBoxes();
     }
 
     /// <summary>Estimates how wide a hex is on the screen.</summary>
@@ -169,6 +192,36 @@ internal sealed partial class BuildMarkerLayer : Control
     /// </remarks>
     /// <param name="cell">The hex.</param>
     /// <param name="at">The hex's center on the screen.</param>
+    /// <summary>Tells the listener where the visible markers are, when that changed and the gap has passed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets place names keep clear of the markers without a recount each frame.</para>
+    /// <para>When to use: After the markers were placed.</para>
+    /// <para>Expected outcome: One call when the rounded boxes differ from the last sent, at most once in six frames.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void SendBoxes()
+    {
+        if (BoxesChanged is null)
+        {
+            return;
+        }
+
+        _framesSinceSent++;
+        AgentWars.Presentation.Names.PlaceNameBox[] boxes = [.. _pool.Where(button => button.Visible).Select(button => new AgentWars.Presentation.Names.PlaceNameBox(
+            Math.Round((button.Position.X + (button.Size.X / 2f)) / BoxGrid) * BoxGrid,
+            Math.Round((button.Position.Y + (button.Size.Y / 2f)) / BoxGrid) * BoxGrid,
+            button.Size.X,
+            button.Size.Y))];
+        if (_framesSinceSent < BoxGapFrames || boxes.SequenceEqual(_sentBoxes))
+        {
+            return;
+        }
+
+        _sentBoxes = boxes;
+        _framesSinceSent = 0;
+        BoxesChanged(boxes);
+    }
+
     private float Span(HexCell cell, Vector2 at)
     {
         HexCell neighbour = HexGrid.Disk(cell, 1).First(candidate => candidate != cell);

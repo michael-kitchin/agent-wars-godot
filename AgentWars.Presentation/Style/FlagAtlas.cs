@@ -67,6 +67,19 @@ public sealed class FlagAtlas
         _placeholder = placeholder;
     }
 
+    /// <summary>The atlases made so far, one for each map that is still alive.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameMap, FlagAtlas> Made = [];
+
+    /// <summary>Gives the atlas of a map, making it on the first call.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build popup and the hire panel open often, and each needs the atlas for its flags.</para>
+    /// <para>When to use: Where a model needs flags and no longer-lived holder has an atlas.</para>
+    /// <para>Expected outcome: The same atlas for the same map.</para>
+    /// <para>Exceptions: As <see cref="Load"/>.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    public static FlagAtlas For(GameMap map) => Made.GetValue(map, Load);
+
     /// <summary>Reads the embedded index and the map's origin areas.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the atlas for one map.</para>

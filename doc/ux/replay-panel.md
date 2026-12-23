@@ -35,9 +35,9 @@ The panel sits where the selection panel does. The steps come from the host: a s
 While replay is on, the live match waits and nothing in it changes the picture:
 
 - A turn that resolves meanwhile, through the turn timer or an AI-only battle, is queued and plays after the leave. So does the end of the match.
-- The automatic "Start the next turn" waits, Ready is disabled, and the map gives no order and selects nothing. The selection is cleared when replay starts and is not restored. Order lines and drafts are hidden, and so are the build entries and the battle markers.
+- The automatic "Start the next turn" waits, Ready is disabled, and the map gives no order and selects nothing. The selection is cleared when replay starts and put back when it ends, without the units that no longer exist, as the reference does. The commander cards ignore presses and the Orders tab is off while replay is on, and a console that showed Orders moves to Command and goes back to Orders when replay ends, folded or unfolded as it is. Order lines and drafts are hidden, and so are the build entries and the battle markers.
 - A battle offer or a battle that begins is kept and handed on after the leave, in its order.
-- The chat panel and the commanders' message window stay closed. What the commanders say is filed in Reports as usual, and the window opens after the leave.
+- The chat panel stays closed. On each turn step and each beat after the first, the map toast shows the step's update and the commanders' message window opens on the lines of that turn, or of that battle and beat, which this seat already received. Neither files an entry or marks a line read, and the observer of every side gets no toast because the replay step holds no reports. The first step shows neither, and leaving the replay closes both. Anything the commanders say while the replay is on is filed in Reports as usual, and the window opens after the leave.
 - The top bar, the console and the minimap show the turn on screen. The top bar's readouts are the seat's own, as on the live bar, and only a viewer of every side sees Production and Forces summed over the sides still in. The charts are cut at that turn and follow the slider.
 
 Leaving draws the newest live view again, with the drafts of the live turn as they were, and everything that waited goes on.
@@ -158,27 +158,22 @@ Over a running match, every seat replays as it saw the match, with its own fog, 
 - **The last position of a finished recording names the last turn played in the result and the top bar, and the panel keeps counting positions.** Electron stores the turn number the same way as the host: moved on after the last resolution, and not when the player ended the match. So a recording of a 20-turn match reads "Turn 20 · {date}" in its result and top bar on its last step, and the replay panel reads "Replay · Turn 21 of 21", because it counts the positions in the file. The reference names the turn after in the result and the top bar. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
 - **A screen of its own.** The reference's replay lies over a loaded match, is turned on with P or in the game menu, and goes back to that match. The port does not load Electron matches, so a recording opens from the new-game screen, and P, Escape and the Close recording button leave to it at once, also while a turn loads.
 - **Every side, always.** The reference shows an unfinished match with a human seat only as that person saw it. The port shows every side, and View as is locked to "All sides, no fog".
-- **No battles beat by beat, no turn reports and no messages.** Recorded battles need a later milestone, and the others come with their own screens. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a turn. The map follows the thumb."
+- **No battles beat by beat, no turn reports and no messages in the replay of an Electron recording.** Replaying a recording's battles beat by beat is left for later work, by the user's decision of December 23, 2026, and the user chose to keep the update toast and the message window to the replay of a match played in this game (below). A recording holds facts only. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a turn. The map follows the thumb."
 
 ### Over a Running Match
 
-- **No update dialog and no message dialog on each beat.** The reference shows both for every beat. The port has neither as a screen of its own yet.
 - **Beats that have no frame of their own are skipped.** A beat played while AI sides still planned is written under the step of the planning base, so the replay lists only the beats that have a frame, and the slider may jump over a beat.
-- **No update dialog and no message dialog on each step.** The reference shows both for every step. The port has neither as a screen of its own yet, and the commanders' words stay in Reports.
-- **The commander cards and the Orders tab are not made inert.** The reference disables them while replay is on. The port leaves them as they are, and a click on them acts on the live match.
-- **The selection is not restored.** The reference puts the selected units back after the leave. The port clears the selection when replay starts and leaves it empty.
 - **A guest cannot replay after the end.** The reference's one computer holds the match. Here the match file stays on the computer that hosted the match, and the host serves no replay after the end, by the user's decision.
 - **No Close button.** The reference has none either. The panel stands over the map at the selection panel's place, 12 px from the left edge and the bottom, and the player can move it by its grip.
 
 ### Adapted for the Port
 
 - **Open log folder.** The loading screen's failure also offers it, because a refusal is logged too. The reference has no log button.
-- **A smaller result.** The reference shows its whole results screen. The port shows one panel over the map with the same standings, because the live match's result screen is the whole new-game panel. A tall result of six sides may reach below a small window, and the panel does not scroll.
+- **A smaller result.** The reference shows its whole results screen. The port shows one panel over the map with the same standings, because the live match's result screen is the whole new-game panel. A tall result of six sides scrolls in the height that the window leaves below the top bar.
 - **A shorter wait between turns.** The reference reads the next turn only after the 500 ms hold and then prepares its map, which adds 0.3 to 0.5 s to each turn on the development machine. The port reads the next turn during the hold.
 - **The digits-only field.** It drops any other character as it is typed, so the letter keys never reach the map or the recording. The reference accepts any text and marks it invalid.
 - **No drag cancel.** Godot has no pointer cancel, so a drag of the slider's thumb cannot be given up.
 - **No "Start the next turn" checkbox.** The reference keeps the checkbox of a watched match in view, waiting. No match waits behind a recording. Ready stays and is disabled, as in the reference.
-- **No reduced-motion form.** The reference skips the panel's slide and the drawing-in of the sight lines when the system asks for reduced motion. The port has no setting for it yet.
 
 ### Readability on the Tilted, Lit Map
 

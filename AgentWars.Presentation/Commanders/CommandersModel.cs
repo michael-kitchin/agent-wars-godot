@@ -301,6 +301,8 @@ public sealed record CommandersModel
         CostUsd = report.CostUsd,
         Consultations = report.Consultations,
         ThinkTime = report.ThinkTime,
+        NoModel = report.NoModel,
+        NoUnitsInBattle = report.NoUnitsInBattle,
     };
 
     /// <summary>Sets the words of a card's button.</summary>

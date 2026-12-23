@@ -277,6 +277,7 @@ internal sealed partial class ReplayScreen : Node
         _shift = new Vector2((float)PanelShift.Clamp(_shift.X, homeX, size.X, 0.0, _chrome.ConsoleLeft()), (float)PanelShift.Clamp(_shift.Y, homeY, size.Y, TopBar.BarHeight, window.Y));
         _corner.Size = size;
         _corner.Position = new Vector2(homeX, homeY) + _shift;
+        _result.Fit(window.Y);
         _result.Position = new Vector2(ReplayResultPanel.Margin, TopBar.BarHeight + ReplayResultPanel.Margin);
     }
 

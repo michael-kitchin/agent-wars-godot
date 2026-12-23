@@ -13,7 +13,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: Lines under the hex marks, since the line shader fades out where a mark covers its pixel.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class GroundLineLayer : IGroundLayer, IDisposable
+internal sealed class GroundLineLayer : IGroundLayer, IPaletteLayer, IDisposable
 {
     /// <summary>The most meshes that one frame may make.</summary>
     /// <remarks>
@@ -183,6 +183,21 @@ internal sealed class GroundLineLayer : IGroundLayer, IDisposable
         foreach ((MeshInstance3D node, LineTile tile) in _instances.Values)
         {
             node.CustomAabb = BoxOf(tile);
+        }
+    }
+
+    /// <summary>Styles every line material again from the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: A palette change recolors the lines that are already built.</para>
+    /// <para>When to use: By the scene, after the palette changed.</para>
+    /// <para>Expected outcome: Each material of this layer holds the style of its kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Repaint()
+    {
+        foreach ((GroundLineKind kind, ShaderMaterial material) in _materials)
+        {
+            GroundLineMaterials.Style(material, kind);
         }
     }
 

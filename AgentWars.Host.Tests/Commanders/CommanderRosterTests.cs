@@ -62,6 +62,29 @@ public sealed class CommanderRosterTests
         Assert.True(roster.Want(seat, new CommanderSetup(null, "test/alpha", null, ProviderSort.Throughput)));
     }
 
+    /// <summary>Only a seat whose setup names a model that is not running reads as having no model.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user's rule: a seat left to the built-in commander shows nothing, and a seat that names a model with no key shows "No commander model is set."</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: True for a model with no key, false for no setup, a setup with no model and a seat that a model leads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyAModelThatIsNamedButNotRunningIsReportedAsMissing()
+    {
+        var named = new SeatId(2);
+        var builtIn = new SeatId(3);
+        var roster = new CommanderRoster(null, null, null, ConsultMode.Events, true);
+        roster.Want(named, new CommanderSetup(null, "test/alpha", null, ProviderSort.Throughput));
+        roster.Want(builtIn, new CommanderSetup(null, null, null, ProviderSort.Throughput));
+        CommanderRoster led = Led(new SeatId(4));
+
+        Assert.True(roster.NamesModelWithoutLeading(named));
+        Assert.False(roster.NamesModelWithoutLeading(builtIn));
+        Assert.False(roster.NamesModelWithoutLeading(new SeatId(5)));
+        Assert.False(led.NamesModelWithoutLeading(new SeatId(4)));
+    }
+
     /// <summary>A side that is out no longer counts as having a model.</summary>
     /// <remarks>
     /// <para>Purpose: An observer's automatic turns would wait for good once every side with a model is out.</para>

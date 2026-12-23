@@ -66,6 +66,29 @@ internal sealed partial class CommandersTab : VBoxContainer
         }
     }
 
+    /// <summary>Whether the cards ignore presses while a replay is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference disables the card summaries and guards their popovers during a replay. Unlike <see cref="ReadOnly"/>, no control is hidden.</para>
+    /// <para>When to use: When a replay of the running match starts or ends.</para>
+    /// <para>Expected outcome: Each card's button is disabled and ignores the mouse.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Inert
+    {
+        get => _inert;
+        set
+        {
+            _inert = value;
+            foreach (CommanderCardRow row in _rows.Values)
+            {
+                row.Inert = value;
+            }
+        }
+    }
+
+    /// <summary>Whether the cards ignore presses.</summary>
+    private bool _inert;
+
     /// <summary>Adds a part that a read-only tab hides.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the list of hidden parts in step with what is built.</para>
@@ -203,6 +226,7 @@ internal sealed partial class CommandersTab : VBoxContainer
                 row = CommanderCardRow.Build(card.Seat);
                 row.SummaryPressed += (seat, anchor) => SummaryPressed?.Invoke(seat, anchor);
                 row.ReadOnly = _readOnly;
+                row.Inert = _inert;
                 _rows[card.Seat] = row;
                 _cards.AddChild(row);
             }

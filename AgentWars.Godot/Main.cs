@@ -56,7 +56,6 @@ public sealed partial class Main : Node3D
         }
 
         MapPaletteChoice.Process.Request(options.Palette);
-        MapPaletteChoice.Process.Apply();
         GameLog.Info("Map palette: {0}", options.Palette.Name);
     }
 

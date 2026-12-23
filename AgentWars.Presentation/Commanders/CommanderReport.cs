@@ -75,4 +75,22 @@ public sealed record CommanderReport(SeatId Seat, CommanderPhase Phase)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public TimeSpan ThinkTime { get; init; }
+
+    /// <summary>Whether the seat names a model that is not running.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab says "No commander model is set."</para>
+    /// <para>When to use: While the host reports it.</para>
+    /// <para>Expected outcome: False when missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NoModel { get; init; }
+
+    /// <summary>Whether the seat has no units left in the battle it fights.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab says "No units left in this battle."</para>
+    /// <para>When to use: While the host reports it.</para>
+    /// <para>Expected outcome: False when missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NoUnitsInBattle { get; init; }
 }

@@ -49,6 +49,7 @@ internal sealed partial class ChatTabRow : HFlowContainer
     /// <param name="chosen">The chosen tab.</param>
     public void Fill(ImmutableArray<ChatTab> tabs, ChatTabKey? chosen)
     {
+        ChatTabKey? focused = GetChildren().OfType<ChatTabButton>().FirstOrDefault(button => button.HasFocus())?.Key;
         foreach (Node child in GetChildren())
         {
             RemoveChild(child);
@@ -61,6 +62,19 @@ internal sealed partial class ChatTabRow : HFlowContainer
             var button = new ChatTabButton(tab, chosen == tab.Key);
             button.Pressed += () => Chosen?.Invoke(tab.Key);
             AddChild(button);
+            if (focused == tab.Key)
+            {
+                button.CallDeferred(Control.MethodName.GrabFocus);
+            }
         }
     }
+
+    /// <summary>Gives the tab buttons, left to right.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel chains them into its keyboard order.</para>
+    /// <para>When to use: After the row was filled.</para>
+    /// <para>Expected outcome: One control for each tab.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IEnumerable<Control> Buttons() => GetChildren().OfType<ChatTabButton>();
 }

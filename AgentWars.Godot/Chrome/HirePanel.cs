@@ -90,10 +90,9 @@ internal sealed partial class HirePanel : VBoxContainer
     /// </remarks>
     private void AddCaption()
     {
-        string head = (_model.Code is { } code ? $"[b]({code})[/b] " : string.Empty) + (_model.Naming ?? string.Empty);
-        if (head.Trim().Length > 0)
+        if (BuildPopupParts.Caption(_model.Code, _model.Naming, _model.NamingRuns, _model.Flags) is { } head)
         {
-            AddChild(Line(head));
+            AddChild(head);
             AddChild(Gap(6f));
         }
 

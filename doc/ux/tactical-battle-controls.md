@@ -8,7 +8,7 @@ Let an observer leave a battle between AI commanders, let a player give orders, 
 
 ## Availability
 
-Exit Battle sits in the battle header, the top bar's form during a battle, beside Settings. See [top-bar.md](top-bar.md). It is shown from the moment the battle's scene is on screen until the result window opens, and hidden when no battle is on screen. It is enabled during tactical planning and disabled while a beat plays back.
+Leaving a battle cancels the model calls that the battle still has running, as the reference does. Exit Battle sits in the battle header, the top bar's form during a battle, beside Settings. See [top-bar.md](top-bar.md). It is shown from the moment the battle's scene is on screen until the result window opens, and hidden when no battle is on screen. It is enabled during tactical planning and disabled while a beat plays back.
 
 The result window opens when a battle has ended and the rules below ask for it.
 
@@ -96,15 +96,13 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 - **The result waits until the last beat has played.** The reference shows it at once. The user decided this on December 17, 2026.
 - **A watcher has a tag and a tip, not the board's "Watching this battle" side panel.** The note that a watcher sees only its own sight and can give no order is the tag's tip only. A paused battle has no screen of its own: the strip at the top of the map, which stays visible inside a battle, says that the battle is paused and whom it waits for ([match-banners.md](match-banners.md)).
 - **Parts of board 04 that are left out:** the "Live battle, both sides human" notice, the "Battles this turn" list, the battle's own chat in the console, the battle states on the seat chips, and the sentence "{name} is ready. Waiting on you." The chat panel is the same inside a battle.
-- **A message that the player writes during a battle** goes out when the turn resolves and has no mark ([chat-panel.md](chat-panel.md)). The reference sends it with the beat.
 - **A boarding is sent only as a cargo edit,** never with a beat's orders, so that the host checks it at once and the player sees at the slot whether it holds. A boarding in a beat's orders that the beat's fire makes impossible is dropped by the host and the beat is played.
 - **The tip of a battle's cell leaves out** what [hex-tooltips.md](hex-tooltips.md) lists.
 - **Scripted commanders do not march in a battle** and only fire automatically, by the user's decision. The reference has no scripted commanders.
 - **The window is the end layer's.** The reference reuses the annihilation overlay. The port keeps a window of its own beside the other end dialogs of the match screen, with the same sentences, because those dialogs already block the map and the chrome.
 - **The automatic press does not wait for the commanders' cards.** The reference presses Ready for the next beat when its own checks pass. The host here waits for every commander's plan before a beat resolves, so the press needs no wait of its own.
 - **An observer's Exit Battle tip leaves out the world-map orders.** The reference's sentence says that the world-map orders come back. An observer has none; a player's tip says so.
-- **Leaving a battle does not stop the model calls still running.** The reference cancels them. The host drops their plans, so the result is the same, but the calls finish.
-- **Replay inside a battle shows the beats, without the reference's update and message dialogs.** P steps through the battle's beats ([replay-panel.md](replay-panel.md)).
+- **A spinner while a battle opens.** The reference opens its battle at once. Here a 32 px spinner shows in the middle of the map area when opening takes more than 2 seconds ([notifications-and-feedback.md](notifications-and-feedback.md), Machine Work).
 
 ## Open Questions
 

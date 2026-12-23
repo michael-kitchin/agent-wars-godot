@@ -47,11 +47,8 @@ internal static class MapLoader
     /// <param name="step">Told the step that the load has reached, or null.</param>
     public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation, bool proof = true, Action<string>? step = null)
     {
-        if (MapPaletteChoice.Process.Apply())
-        {
-            GameLog.Info("Map palette: {0}", MapPaletteChoice.Process.Palette.Name);
-        }
-
+        using IDisposable hold = MapPaletteChoice.Process.HoldForLoad();
+        GameLog.Info("Map palette: {0}", MapPaletteChoice.Process.Palette.Name);
         var clock = Stopwatch.StartNew();
         step?.Invoke("Reading the map data");
         GameMap map = GameMapLoader.Load(packFolder, options.MapId);
@@ -86,7 +83,7 @@ internal static class MapLoader
             }
             else
             {
-                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)]), cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map), Urban = LookSwitches.IsOn(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
+                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)]), cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map), Urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
             }
 
             return new LoadedMap(map, pack, content);

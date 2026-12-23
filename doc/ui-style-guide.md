@@ -47,14 +47,15 @@ Wherever a dialog, popover or panel has more than one consecutive row of labeled
 - Each control column is as wide as its widest item, so a list shows its longest entry whole.
 - Controls of the same kind in one column share one width, the largest of that kind. A label column may take width back from them when a label would wrap to more lines than its control is tall, and a control never shrinks below 70 percent of its width.
 - Labels are left-aligned and wrap as needed. A label's first line sits level with the text inside its control, so a one-line label reads as centered beside a taller field.
-- A check box that carries its own text keeps it and stands in the control column with no label. It takes a row of its own.
+- A check box or radio button that carries its own text is its own label: nothing follows it, such as the word On, and it has no label column. These boxes stand in paired columns, two to a row, each left-aligned in its column. The second column lines up with the form's own second column, or with its control column in a form of one pair per row, and moves right only when a first box is wider. A lone last box stands in the first column. Put the boxes of a section after its lists. The one exception is the multiplayer lobby's setup column, which the screen keeps narrow so that the invitation and chat column stays open: its two message options stand one per row, each in the first column ([ux/network-lobby.md](ux/network-lobby.md)).
+- A scroll bar never covers a control in a dialog or popover: the dialog grows wider or its layout becomes more compact. A form that may scroll sits in a `FormScroll`, which reserves the bar's width and a gap beside the form, so its dialog is wider by that much, or its form shrinks by it when the parent sets the width. Never put a form in a bare `ScrollContainer`.
 - A text field gets a fixed width that its screen chooses from what the field typically holds, not from its maximum length.
 - A read-only value is left-aligned in the control column, keeps to one line, and may use the whole column before it ends in an ellipsis.
 - A form of two pairs per row, such as Game Options, lines its columns up across every section, with the section titles as full-width rows. A note under a field runs from the control column to the form's right edge.
 - A dialog or popover takes its form's comfortable width, at most the window's width less 64 px. When the window is resized, every form measures itself again: in a narrower window its controls shrink and its labels wrap, and in a wider one they take their room back. A form in a column whose width its screen sets, such as the multiplayer lobby's setup column, fits that width instead.
-- Not covered: tables whose rows already line up in columns, rows with no label column, single labeled rows, and forms that put the caption above each field, such as the Join screen.
+- Not covered: tables whose rows already line up in columns, rows of other controls with no label column, single labeled rows, and forms that put the caption above each field, such as the Join screen.
 
-`FormColumns` in `AgentWars.Godot/Chrome/Forms` and `FormColumnLayout` in `AgentWars.Presentation/Forms` are the only way to build such rows: the container measures and places, and the model decides every width and offset. Do not add another row builder.
+`FormColumns` and `FormScroll` in `AgentWars.Godot/Chrome/Forms`, and `FormColumnLayout` and `FormCheckColumns` in `AgentWars.Presentation/Forms`, are the only way to build such rows: the container measures and places, and the model decides every width and offset. Do not add another row builder.
 
 ---
 
@@ -150,7 +151,7 @@ Origin flags come from one generated picture (built by `tools/flag_atlas`). A co
 
 ## Map Colors
 
-The terrain palette (the default is Fewer, with Classic, Calm and Standard as the Map palette setting), hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
+The terrain palette (the default is Fewer, with Classic, Calm, Standard, Topographic, Nautical and Night as the Map palette setting), hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
 
 A color that tells something about a seat or a selection is never lit by the sun, so it shows on the screen as it is in this guide.
 
@@ -163,7 +164,8 @@ A color that tells something about a seat or a selection is never lit by the sun
 - **Dropdowns** are light fields with a chevron.
 - **Dialogs** are centered over a 50% black backdrop, at least 300 px wide, with 32 px of margin above and below, 24 px at the sides and 16 px between blocks. The title is 18 px semibold, the text 14 px and centered, and the buttons have 8 px by 16 px of padding. Settings is at least 440 px wide, grows to the width of its visible page, and sits over a 55% backdrop, and a click on the backdrop closes it.
 - **Panels** can fold. A folded panel leaves a handle so that it can come back, and a fold never loses what was typed or chosen in it.
-- **Tips** appear one second after the pointer rests on a control. They arrive with the control tooltips of a later milestone.
+- **Tips** appear one second after the pointer rests on a control ([ux/control-tooltips.md](ux/control-tooltips.md)).
+- **Bars and spinners** show machine work. A bar is 12 px high on a dark track with an accent-colored fill (`ChromeColors.Accent` on `Divider`, with a `Border` outline), and shows when the work can take 10 seconds or more. It turns into a flowing stripe, 30 percent of its width, when progress cannot be measured or has not moved for 5 seconds. A spinner is a ring with a bright quarter that turns, 16 px in a button or a row and 32 px in a panel, and shows when work with no bar takes more than 2 seconds. Under reduced motion the stripe and the ring do not flow or turn: the bar or ring pulses its opacity slowly in place. The rule is `ProgressLook`, the drawing is `WorkBar` and `WorkSpinner`, and [ux/notifications-and-feedback.md](ux/notifications-and-feedback.md) says which work gets which.
 
 ---
 
@@ -193,10 +195,6 @@ Differences from the reference that stay, with their reasons:
 - **The numbered flag** stands beside every seat name, human or AI, where the reference uses a dot or numbers only the AI opponents. The user chose this, because names may repeat.
 - **Side names** in the top bar are 14 px, where the reference has 13.5 px, because Godot's font sizes are whole pixels.
 - **The map's** own differences, the darker water among them, are listed in [ux/map-surface.md](ux/map-surface.md).
-
-Not built yet:
-
-- The map themes other than Standard, the chat, charts and stance colors come with their screens, and take the reference's values.
 
 ---
 

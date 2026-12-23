@@ -12,6 +12,15 @@ public sealed class CameraGlider
     /// <summary>The glide that is running, or null.</summary>
     private CameraGlide? _glide;
 
+    /// <summary>Tells whether a glide jumps to its end at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reduced motion makes the camera's glides jump. The client sets the answer, and it is asked each frame so a change applies at once.</para>
+    /// <para>When to use: Set when the glider is made.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool> IsInstant { get; init; } = static () => false;
+
     /// <summary>The seconds that the glide has run.</summary>
     private double _elapsed;
 
@@ -77,7 +86,7 @@ public sealed class CameraGlider
         }
 
         _glide = turnDegrees == 0.0 ? _glide : _glide.Rotated(turnDegrees);
-        _elapsed += seconds;
+        _elapsed += IsInstant() ? _glide.Seconds : seconds;
         CameraPose next = _glide.At(_elapsed, limits);
         _glide = _glide.IsDone(_elapsed) ? null : _glide;
         return next;

@@ -12,6 +12,8 @@ Shown while the console's Reports tab is selected and the console is unfolded, i
 
 ## Information Displayed
 
+A seat's numbered flag stands before its name in the title of another side's loss section and in the hex sentences ("Red lost 2 hexes to you and Blue."). The flag is a small picture, drawn once for each seat. The viewer's own title and Neutral's have none.
+
 - **Header.** "Reports", with the subtitle "this match".
 - **Filter.** "Show reports from", a choice of "Everyone" and then every seat by its side name. Choosing a seat hides the messages of other seats. Turn reports and notices stay.
 - **One entry for each report,** newest first, at most 200. An entry has a head and a body. The head holds the tag, a box with the turn such as "T7", then the kind in 13 px semibold: "Turn report" or "Notice" ("Message" for what a commander said in a turn). A turn report has a disabled Replay button at the right of its head, with the tip "Replay is not available in this version.". A gold dot ends the head of every entry filed since the player last left the tab.
@@ -60,7 +62,6 @@ Each client has its own log, made from its own seat's view. The filter lists eve
 
 ## Known Deviations
 
-- **No side flags.** The reference puts a flag with the side's number before an opponent's name in a section title and in a hex sentence. Here the name is plain text, because a name in a line of text cannot hold a control, and the title already carries it.
 - **Hex sentences name only what the viewer lost.** A seat's report says who took the hexes that seat lost, but not who held the hexes it gained, and not what the other sides traded. The reference lists every change that the viewer could see. The report was not widened for this.
 - **A battle dropped before it opened adds no destroyed-in-battle line,** because the client never showed it.
 - **Messages are the commanders' words only.** A Message entry holds what one commander said in one turn, as the reference's `messageReportBody` draws it: the sender with its number flag and name, the broadcast in italics after the megaphone, one `To {name}: {text}` line for each message in side order (`You` for the viewer, with no flag), and the strategy note, muted, with the commander's model at the right of the head. Side codes in the texts are replaced by names, and a replaced text has its original as a tooltip. The entry keeps the names in use when it was filed. Later words of the same commander and turn update the entry, which moves to the top and counts once as unread; the same words again, as after a restart of the feed, change nothing. A reason for silence makes no entry. The filter finds the entries by their sender. Messages between humans show in the chat panel.

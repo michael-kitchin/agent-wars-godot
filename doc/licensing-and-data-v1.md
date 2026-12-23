@@ -2,7 +2,7 @@
 
 *Version 1.0, December 2026. The licensing plan for the Godot port. The reference build's notices are in its `THIRD-PARTY-NOTICES.md`.*
 
-This document lists what the port takes from the reference build, what it replaces, and what each piece obliges a release to carry. It is a plan, not a notices file. The port's own [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) started with the first shipped package, `GodotSharp`, and grows as dependencies are added. It is kept by hand until the notices check below is built.
+This document lists what the port takes from the reference build, what it replaces, and what each piece obliges a release to carry. It is a plan, not a notices file. The port's own [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) started with the first shipped package, `GodotSharp`, and grows as dependencies are added. It is kept by hand until the notices check below is built. The credit line of each dataset also shows in Settings, About, under MAP DATA, and the title screen's footer points there; a guardrail test keeps the two lists together.
 
 ---
 

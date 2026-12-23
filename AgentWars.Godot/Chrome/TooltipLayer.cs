@@ -21,8 +21,6 @@ internal sealed partial class TooltipLayer : CanvasLayer
     private const float HexWidth = 180f;
     /// <summary>The size of a tip's type.</summary>
     private const int FontSize = 12;
-    /// <summary>The size of the blank line that a section gap draws, so the gap is short.</summary>
-    private const int GapFontSize = 4;
     /// <summary>How long a transient hex tip, such as an order block, stays while the pointer rests.</summary>
     private const double OrderBlockTipLifetimeMilliseconds = 1500;
     /// <summary>The wait and placement of control tips.</summary>
@@ -333,7 +331,7 @@ internal sealed partial class TooltipLayer : CanvasLayer
             Font font = _label.GetThemeDefaultFont();
             float widest = tip.Lines.Max(line => LineWidth(font, line)) + 4f;
             _label.CustomMinimumSize = new Vector2(Math.Min(width - 16f, widest), 0f);
-            Fill(tip);
+            TipTextWriter.Fill(_label, tip, Hex?.Flags);
             _panel.ResetSize();
             _panel.Modulate = new Color(1f, 1f, 1f, 0f);
         }
@@ -369,81 +367,4 @@ internal sealed partial class TooltipLayer : CanvasLayer
     /// </remarks>
     private static float LineWidth(Font font, System.Collections.Immutable.ImmutableArray<TipRun> line) =>
         line.Sum(run => font.GetStringSize(run.Text, HorizontalAlignment.Left, -1, FontSize).X + (run.FlagCode is not null || run.Icon != TipIcon.None ? TipPictures.ChipWidth + 4f : 0f));
-
-    /// <summary>Writes a tip's lines into the label.</summary>
-    /// <remarks>
-    /// <para>Purpose: Draws a section gap as a short blank line, and breaks lines between the others.</para>
-    /// <para>When to use: By <see cref="Draw"/> when the tip changed.</para>
-    /// <para>Expected outcome: The label holds the tip's runs line by line.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void Fill(TipText tip)
-    {
-        _label.Clear();
-        bool afterGap = true;
-        foreach (System.Collections.Immutable.ImmutableArray<TipRun> line in tip.Lines)
-        {
-            bool gap = line.Length == 1 && line[0].Style == TipRunStyle.SectionGap;
-            if (gap)
-            {
-                _label.AddText("\n");
-                _label.PushFontSize(GapFontSize);
-                _label.AddText(" \n");
-                _label.Pop();
-                afterGap = true;
-                continue;
-            }
-
-            if (!afterGap)
-            {
-                _label.AddText("\n");
-            }
-
-            afterGap = false;
-            foreach (TipRun run in line)
-            {
-                AddRun(run);
-            }
-        }
-    }
-
-    /// <summary>Writes one run with its flag or icon and style.</summary>
-    /// <remarks>
-    /// <para>Purpose: Puts a flag or icon chip before the text, and draws bold and muted runs in their style.</para>
-    /// <para>When to use: By <see cref="Fill"/> for each run.</para>
-    /// <para>Expected outcome: The run's pictures and text are added to the label.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void AddRun(TipRun run)
-    {
-        if (run.FlagCode is not null && Hex?.Flags is { } atlas)
-        {
-            _label.AddImage(TipPictures.Flag(atlas, run.FlagCode), TipPictures.ChipWidth, TipPictures.ChipHeight, null, InlineAlignment.Center);
-            _label.AddText(" ");
-        }
-
-        if (TipPictures.Of(run.Icon) is { } icon)
-        {
-            bool chip = TipIcons.IsSwatch(run.Icon);
-            _label.AddImage(icon, chip ? TipPictures.ChipWidth : TipPictures.IconSize, chip ? TipPictures.ChipHeight : TipPictures.IconSize, null, InlineAlignment.Center);
-            _label.AddText(" ");
-        }
-
-        switch (run.Style)
-        {
-            case TipRunStyle.Bold:
-                _label.PushBold();
-                _label.AddText(run.Text);
-                _label.Pop();
-                break;
-            case TipRunStyle.Muted:
-                _label.PushColor(ChromeTheme.ToColor(ChromeColors.MutedText));
-                _label.AddText(run.Text);
-                _label.Pop();
-                break;
-            default:
-                _label.AddText(run.Text);
-                break;
-        }
-    }
 }
