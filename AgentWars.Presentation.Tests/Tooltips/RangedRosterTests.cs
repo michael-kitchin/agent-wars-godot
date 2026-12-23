@@ -86,4 +86,22 @@ public sealed class RangedRosterTests
         Assert.Equal(["France: f", "Spain: s"], lines);
         Assert.Empty(Lines());
     }
+
+    /// <summary>The side run carries its seat, a group its icon and a named unit its origin.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws the side's flag, the group's token and the unit's origin flag.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The bold run has the seat, the collapsed group has the type's icon and the named unit has its origin code.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RunsCarryTheSeatTheIconAndTheOrigin()
+    {
+        Owner france = Owner.Of(new SeatId(2));
+        RosterUnit[] units = [.. "abcd".Select(letter => Unit(france, UnitType.Infantry, letter.ToString())), new RosterUnit(new LossUnit("Lyon", UnitType.Armor, "Lyon"), france, "FR")];
+        var runs = RangedRoster.Lines(units, Seats, new SeatId(1)).Single();
+        Assert.Equal(new SeatId(2), runs[0].Seat);
+        Assert.Contains(runs, run => run.Text == "Lyon" && run.FlagCode == "FR");
+        Assert.Contains(runs, run => run.Text == "4x Infantry" && run.Icon == TipIcon.UnitInfantry);
+    }
 }

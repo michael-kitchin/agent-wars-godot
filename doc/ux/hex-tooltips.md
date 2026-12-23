@@ -81,7 +81,8 @@ Each client describes hexes from its own seat's view. An observer of every side 
 - **A finished match** names the last turn played in its result and top bar, while this tooltip, the weather icons and the selection panel still use the date of the turn after it. This is the user's decision.
 - The tip of a battle cell with one sub-unit leaves out the Bonuses of that unit, because the battle's screen does not hold the birth records they come from.
 - The opponents listed for a ranged aim in a battle leave out a Neutral garrison's units, because the list holds only sides with a seat. The odds still show.
-- An opponent line starts with the bold side name and a colon and has no number flag. A collapsed type reads `4x Infantry` with no type icon. A named unit shows no origin flag yet, although the host now sends the data for it. The list names every other seat, including another human, where Electron has one human only.
+- An opponent line starts with the side's numbered flag and the bold side name with a colon, and a named unit shows its origin flag. The list names every other seat, including another human, where Electron has one human only.
+- The group token of an opponent line, such as `4x Infantry`, shows the type's picture and not the reference's coin in the side's colors, because a tip run carries no seat color and the picture reads on the tip's dark ground.
 - A press hides an effects tip as well as a blocked one, where Electron keeps the effects tip up.
 - Electron's strategic tooltip has no production queue line, and this one has none.
 - Terrain chips use the map's ground colors, so a chip always matches the map. Electron's chips use its own legend colors.
