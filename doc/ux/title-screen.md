@@ -25,7 +25,7 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
   - **Watch a recording** ("Electron recordings")
   - **Settings**
   - **Quit**
-- A footer, "Version {version} · Godot .NET". The version is the build's informational version without the part after a plus sign. A build with no version reads "Development build · Godot .NET".
+- A footer, "Version {version} · Godot .NET · Map data credits in Settings › About". The version is the build's informational version without the part after a plus sign. A build with no version reads "Development build · Godot .NET · Map data credits in Settings › About".
 
 ## Inputs and Responses
 
@@ -69,7 +69,6 @@ Host multiplayer and Join multiplayer lead to the two screens for several humans
 - **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
 - **The caption of Host multiplayer and Join multiplayer is a tip,** not text on the button. Board 1 draws only the NEW tag at the right of each, and the tags are drawn.
 - **"Electron recordings"** is the caption of Watch a recording, because the port's own matches are replayed by loading them and pressing P ([replay-panel.md](replay-panel.md)), and that button still opens only Electron recordings.
-- **The footer does not point to the map data credits,** as board 1's does ("Map data credits in Settings › About").
 
 ## Open Questions
 

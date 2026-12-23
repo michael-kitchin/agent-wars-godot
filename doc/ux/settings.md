@@ -49,10 +49,11 @@ The values come from the match's settings in the latest view, so an observer see
 
 ## The About Tab
 
-The third tab holds one group, ABOUT, in the style of the groups of This computer, with the values left-aligned in the control column:
+The last tab holds two groups, ABOUT and MAP DATA, in the style of the groups of This computer, with the values left-aligned in the control column:
 
 - **Version** shows the build's version, such as "0.1.0-preview.1", or "Development build" for a build with none. It is the rule of the title screen's footer.
 - **Godot** shows the engine's version, such as "4.7.2-stable (official)".
+- **Map data** lists each dataset behind the shipped map packs, with its credit line from the notices file: GMTED2010, Natural Earth, EarthEnv Consensus Land Cover, EarthEnv Topography, CHELSA, and the country and subdivision flags. A guardrail test checks that every dataset section of the notices file has a line.
 - **Log files** has the button "Open log folder", which shows the folder of the engine's log in the system's file manager. The folder is made first if it is missing. When the folder cannot be made or shown, the log holds one line with the error code and nothing else happens.
 - A muted sentence under the rows says what to send: "When you report a problem, attach godot.log from the log folder to an issue or an email. Keys and messages are never written to it."
 
