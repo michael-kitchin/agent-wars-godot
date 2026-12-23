@@ -64,6 +64,16 @@ internal static class MapLighting
         return new MapLights(sun, environment, occlusion);
     }
 
+    /// <summary>Gives the background the unexplored sea of the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: The background goes on past the map's edge as sea, so it follows the palette.</para>
+    /// <para>When to use: On the main thread, after the palette changed.</para>
+    /// <para>Expected outcome: The environment's background color is the lit unexplored sea.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lights">The lights of the view.</param>
+    public static void Recolor(MapLights lights) => lights.Environment.BackgroundColor = ToColor(MapLight.LitOnFlatGround(TerrainPalette.UnexploredSea));
+
     /// <summary>Converts linear channels to sRGB channels.</summary>
     /// <remarks>
     /// <para>Purpose: The engine takes a light's color as sRGB, and <see cref="MapLight"/> holds linear values.</para>

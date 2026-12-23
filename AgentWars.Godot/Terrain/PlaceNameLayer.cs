@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: Names at their places. Labels are kept by the feature, so text is not shaped again when a name stays.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
+internal sealed class PlaceNameLayer : IGroundLayer, IPaletteLayer, IDisposable
 {
     /// <summary>The frames between two workings-out while the camera moves.</summary>
     /// <remarks>
@@ -297,6 +297,15 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
         _ground = ground;
         _version++;
     }
+
+    /// <summary>Colors the names again from the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: A palette change gives the names new inks. The labels restyle themselves when a working-out is applied, so this asks for a new one.</para>
+    /// <para>When to use: By the scene, after the palette changed.</para>
+    /// <para>Expected outcome: A new working-out at the next update.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Repaint() => _version++;
 
     /// <summary>Follows the camera and shows the names.</summary>
     /// <remarks>

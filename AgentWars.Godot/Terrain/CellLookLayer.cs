@@ -47,6 +47,9 @@ internal sealed class CellLookLayer
     /// </remarks>
     private readonly ImageTexture _flagsTexture;
 
+    /// <summary>The terrain material that holds the sea colors.</summary>
+    private readonly ShaderMaterial _material;
+
     /// <summary>Uploads the textures to a material.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the two textures from encoded bytes and sets them as uniforms.</para>
@@ -59,6 +62,7 @@ internal sealed class CellLookLayer
     /// <param name="flags">The flag bytes from <c>CellLookTable.EncodeFlags</c>.</param>
     public CellLookLayer(ShaderMaterial material, byte[] colors, byte[] flags)
     {
+        _material = material;
         int width = flags.Length / 4;
         _colorsImage = Image.CreateFromData(width, 3, false, Image.Format.Rgba8, colors);
         _colorsTexture = ImageTexture.CreateFromImage(_colorsImage);
@@ -66,9 +70,30 @@ internal sealed class CellLookLayer
         _flagsImage = Image.CreateFromData(width, 1, false, Image.Format.Rgba8, flags);
         _flagsTexture = ImageTexture.CreateFromImage(_flagsImage);
         material.SetShaderParameter("cell_flags", _flagsTexture);
-        material.SetShaderParameter("explored_sea", ToColor(AgentWars.Presentation.Map.TerrainPalette.ExploredSea));
-        material.SetShaderParameter("unexplored_sea", ToColor(AgentWars.Presentation.Map.TerrainPalette.UnexploredSea));
+        SetSeaColors();
     }
+
+    /// <summary>Gives the material the sea colors of the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by the constructor and by <see cref="Repaint"/>.</para>
+    /// <para>When to use: By those two.</para>
+    /// <para>Expected outcome: The explored and unexplored sea uniforms hold the palette's colors.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void SetSeaColors()
+    {
+        _material.SetShaderParameter("explored_sea", ToColor(AgentWars.Presentation.Map.TerrainPalette.ExploredSea));
+        _material.SetShaderParameter("unexplored_sea", ToColor(AgentWars.Presentation.Map.TerrainPalette.UnexploredSea));
+    }
+
+    /// <summary>Sets the sea colors again after a palette change.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cell colors come from the owner's looks, which it applies again. The sea colors are plain uniforms.</para>
+    /// <para>When to use: By the scene, after the palette changed.</para>
+    /// <para>Expected outcome: The sea colors are the palette's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Repaint() => SetSeaColors();
 
     private static Color ToColor(AgentWars.Presentation.Map.RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
 

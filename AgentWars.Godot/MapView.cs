@@ -307,6 +307,11 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
         var scene = new MapScene { Name = "Strategic" };
         AddChild(scene);
         scene.Build(loaded.Content);
+        scene.Repainted += () =>
+        {
+            _bands.Repaint();
+            scene.ApplyLooks(loaded.Content.Looks(scene.Selected));
+        };
         _strategic = scene;
         _scene = scene;
         SurfaceFrame frame = scene.Ground.Surface.Frame;

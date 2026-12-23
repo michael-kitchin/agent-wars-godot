@@ -16,7 +16,7 @@ This computer has three groups, in the rows of board 13, each row with its label
 
 - **CAMERA:** Rotation (Q / E), an On box; Rotation speed, Slow, Normal or Fast.
 - **SOUND:** Chime when Ready is available and Double chime when the match ends, each an On box; Volume, a slider from 0 to 100 with its number.
-- **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High; Map palette (next match), Fewer, Classic, Calm, Standard, Topographic, Nautical or Night. The palette is saved at once under `[display] palette` and takes force when the next map loads, so a match on screen keeps its colors. A `palette=` launch option wins for that run. Reduce motion, As the system asks, On or Off, saved at once under `[display] motion` as `system`, `reduced` or `full`, and applied at once. It is a three-way list because one tick could not turn the reduction off where the system asks for it. See Known Deviations.
+- **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High; Map palette, Fewer, Classic, Calm, Standard, Topographic, Nautical or Night. The palette is saved at once under `[display] palette` and applies at once to every map on screen: a match, a battle, a replay and the new-game preview with the title backdrop, with the dialog left open. A pick that lands while a map, a battle or a preview loads waits until that load ends, so no load is drawn half in each palette. A `palette=` launch option wins for that run, and only a later change of the Map palette row itself replaces it, never a change of another preference. Reduce motion, As the system asks, On or Off, saved at once under `[display] motion` as `system`, `reduced` or `full`, and applied at once. It is a three-way list because one tick could not turn the reduction off where the system asks for it. See Known Deviations.
 
 There is no row for tilt, which is fixed at 55 degrees, and none for hex codes, which the T key shows.
 
@@ -79,7 +79,7 @@ Closed and open. The values last in `user://settings.cfg`: `[display] relief, wi
 
 ## Strategic and Tactical Differences
 
-The same dialog serves both. Relief applies to battles as well.
+The same dialog serves both. Relief applies to battles, replays and the new-game preview with the title backdrop as well, at once, unless a `relief=` launch option names it for the run.
 
 ## Several Humans
 
@@ -101,7 +101,7 @@ Every player has their own file. Nothing is shared.
 - **A value in force that changed while the player edited is marked.** The reference has no second player who can change an option, so it does not mark one. The mark is the label's colour and a sentence in the tip, quiet on the lit map.
 - **The dialog is Settings and not Game Options.** The reference's Game Options popover serves the new-game screen and, with Apply and Cancel, the match. Here the new-game screen keeps the popover and a match has this tab, with the same rows.
 - **A Reduce motion row.** The reference follows the system's reduced-motion request only, with no setting of its own. The port adds a list of three, as the user chose (December 23, 2026). Reduced motion makes panel slides instant, shows the sight lines only during their hold, as the reference does ([resolution-playback.md](resolution-playback.md)), and also stops the port's own decorative motion: the marks' pop and pulse, the flow of the order lines, the gold ring's pulse, a selected stack's lift and the camera's glides. Coin flights, the lost coins, and the waves and ripples stay, because they carry the playback's information or are quiet ambient motion. The flow of order lines is read when the lines are drawn, so it changes with the next drawing.
-- **A Map palette row.** The reference keeps map themes, and the port keeps palettes as a setting with a list of its own: the user chose Fewer as the default and the others stay as choices (December 22, 2026). The reference applies a theme at once. Here a palette is applied when the next map loads, because the map's shaders and caches take their colors then.
+- **A Map palette row.** The reference keeps map themes, and the port keeps palettes as a setting with a list of its own: the user chose Fewer as the default and the others stay as choices (December 22, 2026). The reference applies a theme at once. Here a palette applies at once too: the terrain, sea, lines, hints, names, haze, lighting, minimap and cell colors are colored again from the data the map already holds.
 
 ## Open Questions
 

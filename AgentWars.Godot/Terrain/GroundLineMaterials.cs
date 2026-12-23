@@ -45,20 +45,34 @@ internal static class GroundLineMaterials
     /// <param name="kind">The kind of line, which is not the coastline.</param>
     public static ShaderMaterial Create(TerrainView terrain, GroundLineKind kind)
     {
-        GroundLineStyle style = GroundLineStyles.Of(kind);
         var material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath), RenderPriority = MapDrawOrder.Of(kind) };
         foreach (string name in SharedNames)
         {
             material.SetShaderParameter(name, terrain.Material!.GetShaderParameter(name));
         }
 
+        Style(material, kind);
+        material.SetShaderParameter("over_territory", MapDrawOrder.LiesOverTerritoryBorders(kind));
+        terrain.RegisterLineMaterial(material);
+        return material;
+    }
+
+    /// <summary>Gives a line material the colors, widths and dashes of the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by <see cref="Create"/> and by a palette change, which restyles the material that exists.</para>
+    /// <para>When to use: On the main thread.</para>
+    /// <para>Expected outcome: The material holds the hex grid and the style of its kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="material">The material.</param>
+    /// <param name="kind">Its kind of line.</param>
+    public static void Style(ShaderMaterial material, GroundLineKind kind)
+    {
+        GroundLineStyle style = GroundLineStyles.Of(kind);
         TerrainView.ApplyHexGrid(material);
         material.SetShaderParameter("core_color", TerrainView.ShaderColor(style.Core, style.CoreOpacity));
         material.SetShaderParameter("outline_color", TerrainView.ShaderColor(style.Outline, style.OutlineOpacity));
         material.SetShaderParameter("widths", new Vector2((float)style.CoreWidth, (float)style.FullWidth));
-        material.SetShaderParameter("over_territory", MapDrawOrder.LiesOverTerritoryBorders(kind));
         material.SetShaderParameter("dash_px", new Vector2((float)style.DashOn, (float)style.DashOff));
-        terrain.RegisterLineMaterial(material);
-        return material;
     }
 }

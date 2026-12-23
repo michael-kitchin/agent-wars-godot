@@ -13,7 +13,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: The hints of <see cref="HintKinds"/> on every explored hex that has them.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class HintLayer : IGroundLayer
+internal sealed class HintLayer : IGroundLayer, IPaletteLayer
 {
     /// <summary>The terrain that the hints stand on, or null before <see cref="Build"/>.</summary>
     private TerrainView? _terrain;
@@ -249,6 +249,21 @@ internal sealed class HintLayer : IGroundLayer
         _terrain!.ColumnAt(key.Column).AddChild(node);
         Place(node, key.Kind, visible, _terrain.Ground!);
         _groups[key] = (node, visible);
+    }
+
+    /// <summary>Colors every group of hints again from the palette in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each instance's color is the hint kind's palette color with a shade, so a palette change makes the groups again from the spots they hold.</para>
+    /// <para>When to use: By the scene, after the palette changed.</para>
+    /// <para>Expected outcome: Every group shows the new colors. Nothing happens before the build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Repaint()
+    {
+        foreach ((int, int, HintKind) key in _groups.Keys.ToArray())
+        {
+            Rebuild(key);
+        }
     }
 
     /// <summary>Sets each hint's height from the ground and the custom box of each group.</summary>

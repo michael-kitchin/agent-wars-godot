@@ -353,9 +353,37 @@ internal sealed partial class LobbyPreview : Node3D
         _scene = new MapScene { Name = "Preview" };
         _root.AddChild(_scene);
         _scene.Build(loaded.Content);
+        _relief = MapLoader.ParseRelief(Options().Relief);
+        _scene.Repainted += () =>
+        {
+            _bands?.Repaint();
+            ApplyLooks();
+        };
         _weather = new PreviewWeatherLayer(_root, _scene);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, "wide", (0.0, 0.0), 0.0);
+    }
+
+    /// <summary>The relief setting that the drawn scene shows, or null before a scene exists.</summary>
+    private ReliefExaggeration? _relief;
+
+    /// <summary>Changes the relief of the drawn map, at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A relief picked in Settings reaches the new-game preview and the title backdrop without a reload.</para>
+    /// <para>When to use: When the saved relief changes and no launch option names one.</para>
+    /// <para>Expected outcome: The ground is exaggerated as set. Nothing happens with no scene, or when the setting is the one already shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="relief">The setting.</param>
+    public void SetRelief(ReliefExaggeration relief)
+    {
+        if (_scene is null || _relief == relief)
+        {
+            return;
+        }
+
+        _relief = relief;
+        _scene.SetRelief(relief);
     }
 
     /// <summary>Gives the cells the looks of the chosen homes.</summary>

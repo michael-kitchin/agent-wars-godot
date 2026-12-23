@@ -129,35 +129,26 @@ internal sealed class ClientSettings
 
     /// <summary>Makes the map palette follow the Map palette setting.</summary>
     /// <remarks>
-    /// <para>Purpose: Asks for the saved palette now, before anything is drawn, and again whenever the setting changes. A change takes force when the next map loads, so the map on screen keeps its colors.</para>
-    /// <para>When to use: Once, when the client starts, unless a <c>palette=</c> launch option names the palette for this run.</para>
-    /// <para>Expected outcome: The holder is asked for the saved palette and the first map load puts it in force. With <paramref name="follow"/> false nothing changes.</para>
+    /// <para>Purpose: Asks for the saved palette now, before anything is drawn, and again whenever the setting changes. A change takes force at once and every map on screen recolors.</para>
+    /// <para>When to use: Once, when the client starts.</para>
+    /// <para>Expected outcome: Without a <c>palette=</c> launch option the holder is asked for the saved palette now and after every change. With one, the launch option's palette stays until the setting's own name changes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="follow">Whether the setting decides the palette.</param>
-    public ClientSettings FollowingPalette(bool follow)
+    /// <param name="launchNamed">Whether a <c>palette=</c> launch option named the palette for this run.</param>
+    public ClientSettings FollowingPalette(bool launchNamed)
     {
-        if (follow)
+        var follow = new PaletteFollow(launchNamed, Current.PaletteName);
+        void Ask(ClientPreferences preferences)
         {
-            Request(Current);
-            Changed += Request;
+            if (follow.Next(preferences) is { } palette)
+            {
+                MapPaletteChoice.Process.Request(palette);
+            }
         }
 
+        Ask(Current);
+        Changed += Ask;
         return this;
-    }
-
-    /// <summary>Asks the palette holder for the palette that the choices name.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the holder's request equal to the setting.</para>
-    /// <para>When to use: When the choices were read or changed.</para>
-    /// <para>Expected outcome: The holder's request is the named palette, or the default for an unknown name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="preferences">The choices.</param>
-    private static void Request(ClientPreferences preferences)
-    {
-        MapPalettes.TryFind(preferences.PaletteName, out MapPalette palette);
-        MapPaletteChoice.Process.Request(palette);
     }
 
     /// <summary>Saves the player's nickname.</summary>

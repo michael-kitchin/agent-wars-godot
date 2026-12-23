@@ -47,11 +47,8 @@ internal static class MapLoader
     /// <param name="step">Told the step that the load has reached, or null.</param>
     public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation, bool proof = true, Action<string>? step = null)
     {
-        if (MapPaletteChoice.Process.Apply())
-        {
-            GameLog.Info("Map palette: {0}", MapPaletteChoice.Process.Palette.Name);
-        }
-
+        using IDisposable hold = MapPaletteChoice.Process.HoldForLoad();
+        GameLog.Info("Map palette: {0}", MapPaletteChoice.Process.Palette.Name);
         var clock = Stopwatch.StartNew();
         step?.Invoke("Reading the map data");
         GameMap map = GameMapLoader.Load(packFolder, options.MapId);

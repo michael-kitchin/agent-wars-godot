@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Tests.Map;
 
 /// <summary>Checks the holder of the map palette.</summary>
 /// <remarks>
-/// <para>Purpose: The statics of the map read one palette that stays put while a match is on screen, so the holder must give the default before anything is applied, keep a request apart from the palette in force, and put the request in force only when told.</para>
+/// <para>Purpose: The statics of the map read one palette that stays put while a match is on screen, so the holder must give the default before anything is applied, put a pick in force at once, and hold a pick back while a load runs.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
 /// <para>Expected outcome: Every test passes. Each test makes its own holder and never touches the program's one.</para>
 /// <para>Exceptions: None.</para>
@@ -21,46 +21,85 @@ public sealed class MapPaletteChoiceTests
     [Fact]
     public void BeforeAnythingIsAppliedThePaletteIsTheDefault() => Assert.Same(MapPalettes.Default, new MapPaletteChoice().Palette);
 
-    /// <summary>A request changes nothing until it is applied.</summary>
+    /// <summary>A request takes force at once and raises the event once.</summary>
     /// <remarks>
-    /// <para>Purpose: A palette picked in Settings must not recolor the map of a match that is on screen.</para>
+    /// <para>Purpose: A palette picked in Settings recolors the map on screen at once.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The palette in force stays the same after a request, and is the requested one after an apply that reports the change.</para>
+    /// <para>Expected outcome: The requested palette is in force, one event per change, and none for the same palette.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ARequestTakesForceOnlyWhenApplied()
+    public void ARequestTakesForceAtOnceAndRaisesOnce()
     {
         var choice = new MapPaletteChoice();
+        var seen = new List<MapPalette>();
+        choice.Changed += seen.Add;
         choice.Request(MapPalettes.Classic);
-        Assert.Same(MapPalettes.Default, choice.Palette);
-
-        Assert.True(choice.Apply());
+        choice.Request(MapPalettes.Classic);
         Assert.Same(MapPalettes.Classic, choice.Palette);
-
         choice.Request(MapPalettes.Calm);
-        Assert.Same(MapPalettes.Classic, choice.Palette);
-        Assert.True(choice.Apply());
-        Assert.Same(MapPalettes.Calm, choice.Palette);
+        Assert.Equal([MapPalettes.Classic, MapPalettes.Calm], seen);
     }
 
-    /// <summary>Applying with nothing new changes nothing.</summary>
+    /// <summary>The default needs no event the first time.</summary>
     /// <remarks>
-    /// <para>Purpose: Each map load applies, and a load with the same palette must not look like a change.</para>
+    /// <para>Purpose: Asking for the palette that is already drawn is no change.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: False for a repeat and for an apply with no request, and the default stays in force.</para>
+    /// <para>Expected outcome: No event for the default, and false from an apply with no request.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ApplyingTheSamePaletteAgainIsNoChange()
+    public void AskingForThePaletteInForceIsNoChange()
     {
         var choice = new MapPaletteChoice();
+        int raised = 0;
+        choice.Changed += _ => raised++;
         Assert.False(choice.Apply());
+        choice.Request(MapPalettes.Default);
+        Assert.Equal(0, raised);
         Assert.Same(MapPalettes.Default, choice.Palette);
+    }
 
+    /// <summary>A pick during a load waits for the load to end.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load must not draw half in the old colors and half in the new.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The palette stays while any load runs, and the last load's end applies it with one event.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APickDuringALoadWaitsForTheEnd()
+    {
+        var choice = new MapPaletteChoice();
+        int raised = 0;
+        choice.Changed += _ => raised++;
+        IDisposable first = choice.HoldForLoad();
+        IDisposable second = choice.HoldForLoad();
         choice.Request(MapPalettes.Calm);
-        Assert.True(choice.Apply());
-        Assert.False(choice.Apply());
+        Assert.Same(MapPalettes.Default, choice.Palette);
+        first.Dispose();
+        first.Dispose();
+        Assert.Same(MapPalettes.Default, choice.Palette);
+        second.Dispose();
+        Assert.Same(MapPalettes.Calm, choice.Palette);
+        Assert.Equal(1, raised);
+    }
+
+    /// <summary>A load with no pick raises nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each map load holds, and a load alone must not look like a change.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No event.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALoadAloneRaisesNothing()
+    {
+        var choice = new MapPaletteChoice();
+        int raised = 0;
+        choice.Changed += _ => raised++;
+        choice.HoldForLoad().Dispose();
+        Assert.Equal(0, raised);
     }
 
     /// <summary>No palette cannot be requested.</summary>

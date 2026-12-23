@@ -290,6 +290,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene = new MapScene { Name = "Battle" };
         AddChild(_scene);
         _scene.Build(content);
+        _scene.Repainted += RepaintLooks;
         _units = new UnitLayer(_scene.Terrain);
         _marks = new MarkLayer(_scene.Terrain);
         _scene.AddLayer(_units);
@@ -394,9 +395,26 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         }
 
         _held = held;
-        ImmutableArray<CellLook> looks = BattleGround.Looks(view, _scene.Cells);
-        _scene.ApplyLooks(held ? [.. looks.Select(look => look with { Ground = TerrainPalette.Unexplored, Terrain = null })] : looks);
+        RepaintLooks();
         _marks.Show(held ? [] : BattleGround.Ticks(view));
+    }
+
+    /// <summary>Applies the ground looks of the open battle again.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by the fill key and by a palette change, because the ground colors are in the looks.</para>
+    /// <para>When to use: When the key changes and after the scene recolored.</para>
+    /// <para>Expected outcome: The ground shows the battle's terrain, or the unexplored color while T is held. Nothing happens before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void RepaintLooks()
+    {
+        if (_view is not { } view)
+        {
+            return;
+        }
+
+        ImmutableArray<CellLook> looks = BattleGround.Looks(view, _scene.Cells);
+        _scene.ApplyLooks(_held ? [.. looks.Select(look => look with { Ground = TerrainPalette.Unexplored, Terrain = null })] : looks);
     }
 
     /// <summary>Changes the relief setting of the ground.</summary>

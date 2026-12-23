@@ -146,7 +146,7 @@ public sealed partial class GameClient : Node
     public override void _Ready()
     {
         _options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
-        _settings = ClientSettings.Load().FollowingPalette(!_options.PaletteGiven);
+        _settings = ClientSettings.Load().FollowingPalette(_options.PaletteGiven);
         _commanders = new CommanderDesk(_settings, _options.Models);
         WindowModes.Start(GetWindow(), _settings.Current.Window, _options.Screenshot is null && _options.Measure is null);
         _settings.Changed += preferences => WindowModes.Follow(GetWindow(), preferences.Window);
@@ -183,6 +183,13 @@ public sealed partial class GameClient : Node
         _lobby.CloseRequested += () => _overMatch.Close();
         _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
         _preview.StatusChanged += _lobby.SetPreviewStatus;
+        _settings.Changed += preferences =>
+        {
+            if (!_options.ReliefGiven)
+            {
+                _preview.SetRelief(preferences.Relief);
+            }
+        };
         AddChild(_preview);
         _backdrop = new TitleBackdrop(_title, _preview, () => _lobby.Visible);
         _lobby.ModelChanged += _ => _preview.Sync(_lobby);

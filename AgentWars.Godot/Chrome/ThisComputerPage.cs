@@ -63,7 +63,9 @@ internal sealed partial class ThisComputerPage : VBoxContainer
         _relief.Select((int)now.Relief);
         _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
         SettingsRows.AddRow(_form, "Relief exaggeration", _relief, FieldKind.List);
-        SettingsRows.AddRow(_form, "Map palette (next match)", PaletteChoice(now.PaletteName), FieldKind.List);
+        OptionButton palette = PaletteChoice(now.PaletteName);
+        palette.TooltipText = "The colors of the map. A change shows on every map at once.";
+        SettingsRows.AddRow(_form, "Map palette", palette, FieldKind.List);
         SettingsRows.AddRow(_form, "Reduce motion", Choice(["As the system asks", "On", "Off"], (int)now.Motion, index => Change(p => p with { Motion = (MotionChoice)index })), FieldKind.List);
     }
 

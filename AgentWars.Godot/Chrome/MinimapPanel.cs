@@ -99,6 +99,7 @@ internal sealed partial class MinimapPanel : Control
     /// </remarks>
     public override void _Ready()
     {
+        _paletteWatch = new Terrain.PaletteWatch("Minimap", Repaint);
         MouseFilter = MouseFilterEnum.Ignore;
         ClipContents = true;
         _toggle.CustomMinimumSize = new Vector2(ButtonSize, ButtonSize);
@@ -148,6 +149,8 @@ internal sealed partial class MinimapPanel : Control
     /// </remarks>
     public override void _ExitTree()
     {
+        _paletteWatch?.Dispose();
+        _paletteWatch = null;
         if (_modes is not null)
         {
             _modes.Changed -= Sync;
@@ -208,6 +211,27 @@ internal sealed partial class MinimapPanel : Control
         (double left, double top, bool beside) = LegendPlacement.Of(mapRight, Position.X + Size.X, Position.Y + Size.Y - TopInset, _legend.GetCombinedMinimumSize().X);
         _legendBeside = beside;
         _legend.Position = new Vector2((float)left, TopInset + (float)top);
+    }
+
+    /// <summary>Listens for palette changes.</summary>
+    private Terrain.PaletteWatch? _paletteWatch;
+
+    /// <summary>Paints the picture again after a palette change.</summary>
+    /// <remarks>
+    /// <para>Purpose: The picture holds the palette's ground and sea colors.</para>
+    /// <para>When to use: On the main thread, after the palette changed.</para>
+    /// <para>Expected outcome: The old picture stays until the new one is ready. Nothing happens before the first painting or while one runs, which already reads the new palette when it started after the change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Repaint()
+    {
+        if (_surface is null || _texture is null || _painting is not null)
+        {
+            return;
+        }
+
+        MapSurface surface = _surface;
+        _painting = Task.Run(() => MinimapPainter.Paint(surface));
     }
 
     /// <summary>Paints the neutral base-map picture once.</summary>
