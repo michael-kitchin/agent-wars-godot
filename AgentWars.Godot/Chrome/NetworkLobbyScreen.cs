@@ -34,6 +34,9 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// <summary>The right column.</summary>
     private readonly NetworkInviteColumn _invite = new();
 
+    /// <summary>Folds the side columns into panels when the window is too narrow for them.</summary>
+    private NetworkLobbyFold? _fold;
+
     /// <summary>The state of the lobby at the bottom left.</summary>
     private readonly Label _statusLine = NetworkLobbyRows.Small(string.Empty, ChromeColors.MutedText);
 
@@ -278,6 +281,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         _columns.AddChild(_seats.Root);
         _columns.AddChild(_invite.Root);
         AddChild(_columns);
+        _fold = new NetworkLobbyFold(this, _columns, _setup.Root, _invite.Root, _role);
         AddFooter();
         AddChild(Door);
         AddChild(_confirm);
@@ -344,6 +348,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         _setup.Show(view, input, maps, map);
         _seats.Show(view, input, map?.Homes ?? []);
         _invite.Show(view, input);
+        _fold?.CountChat(view.Chat.Length);
     }
 
     /// <summary>Shows the addresses that the open door has.</summary>
@@ -480,7 +485,7 @@ internal sealed partial class NetworkLobbyScreen : Control
     /// <remarks>
     /// <para>Purpose: <see cref="NetworkLobbyColumns"/> works out the widths, and the map's name shows right of them.</para>
     /// <para>When to use: When the screen is built and each time its size changes.</para>
-    /// <para>Expected outcome: The columns have their widths, and the preview's name is centered on the ground that remains.</para>
+    /// <para>Expected outcome: The columns have their widths, a side column that does not fit is folded into a panel that a button in the bar opens, and the preview's name is centered on the ground that remains.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void Arrange()
@@ -490,6 +495,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         _seats.Root.CustomMinimumSize = new Vector2(widths.Middle, 0f);
         _seats.Compact = widths.CompactSeats;
         _invite.Root.CustomMinimumSize = new Vector2(widths.Right, 0f);
+        _fold?.Apply(widths, _columns.OffsetTop, _columns.OffsetBottom);
         _columns.OffsetRight = widths.Total - NetworkLobbyColumns.Gap;
         _previewName.OffsetLeft = widths.Total;
     }
