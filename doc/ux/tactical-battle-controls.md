@@ -102,7 +102,6 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 - **The window is the end layer's.** The reference reuses the annihilation overlay. The port keeps a window of its own beside the other end dialogs of the match screen, with the same sentences, because those dialogs already block the map and the chrome.
 - **The automatic press does not wait for the commanders' cards.** The reference presses Ready for the next beat when its own checks pass. The host here waits for every commander's plan before a beat resolves, so the press needs no wait of its own.
 - **An observer's Exit Battle tip leaves out the world-map orders.** The reference's sentence says that the world-map orders come back. An observer has none; a player's tip says so.
-- **Replay inside a battle shows the beats, without the reference's update and message dialogs.** P steps through the battle's beats ([replay-panel.md](replay-panel.md)).
 
 ## Open Questions
 

@@ -34,6 +34,15 @@ internal sealed record BeatReplayParts
 
     /// <summary>Gets whether the match has ended or the connection closed, so that the host serves no more requests.</summary>
     public required Func<bool> MatchOver { get; init; }
+
+    /// <summary>Gets the update toast and the message window of the steps, or null.</summary>
+    public ReplayDialogs? Dialogs { get; init; }
+
+    /// <summary>Gets the newest world view, which names the sides, or null.</summary>
+    public Func<AgentWars.Core.Views.MatchView?>? Strategic { get; init; }
+
+    /// <summary>Gets the seat that plays, or null for an observer.</summary>
+    public Func<AgentWars.Core.Seats.SeatId?>? Viewer { get; init; }
 }
 
 /// <summary>The replay of the beats of the battle on screen.</summary>
@@ -205,6 +214,7 @@ internal sealed partial class BeatReplay : Node
         _ready = null;
         _board = null;
         _stage = Stage.Off;
+        _parts.Dialogs?.Close();
         _links?.RedrawLive();
         _links?.EscapeUsed();
         ClientUpdate[] waiting = [.. _held];
@@ -431,6 +441,7 @@ internal sealed partial class BeatReplay : Node
         {
             _player?.Stop();
             Draw(ready.Frame.View);
+            Dialogs(ready.Frame);
         }
     }
 
@@ -452,8 +463,18 @@ internal sealed partial class BeatReplay : Node
         _player!.Start(scene, start, end, playback, frame.Beat - 1, () =>
         {
             Show(frame.View, end);
+            Dialogs(frame);
             _sequence!.AnimationEnded();
         });
+    }
+
+    /// <summary>Shows the toast and the words of a beat step, except for the first recorded beat.</summary>
+    private void Dialogs(BeatFrame frame)
+    {
+        if (_parts.Dialogs is { } dialogs && frame.Before is not null)
+        {
+            dialogs.Beat(frame, _parts.Strategic?.Invoke(), _parts.Viewer?.Invoke());
+        }
     }
 
     /// <summary>Draws a past view on the battle scene.</summary>
