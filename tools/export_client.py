@@ -23,8 +23,9 @@ from tools.check_scene import QUIT_AFTER_FRAMES, find_problems, scratch_environm
 from tools.export_platforms import PLATFORMS, WINDOWS, ExportPlatform, platform_for
 from tools.export_process import ANSI_PATTERN, run_export
 from tools.generated_packs import region_ids
+from tools.repo_paths import REPOSITORY_ROOT
 
-REPO_ROOT: Final[Path] = Path(__file__).resolve().parent.parent
+REPO_ROOT: Final[Path] = REPOSITORY_ROOT
 CLIENT_DIR: Final[Path] = REPO_ROOT / "AgentWars.Godot"
 DIST_DIR: Final[Path] = REPO_ROOT / "dist"
 DEFAULT_OUTPUT: Final[Path] = DIST_DIR / WINDOWS.key

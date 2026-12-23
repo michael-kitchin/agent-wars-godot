@@ -9,11 +9,12 @@ from types import MappingProxyType
 from typing import Final, Mapping
 
 from tools.terrain_pipeline.logging_utils import TRACE_LEVEL
+from tools.repo_paths import DEFAULT_DATA_ROOT
 
 LOGGER = logging.getLogger(__name__)
 
 # Web Mercator metres used by tile math. WGS84 sphere radius.
-DEFAULT_GMTED_DIR: Final = Path("F:/Data/gmted2010")
+DEFAULT_GMTED_DIR: Final = DEFAULT_DATA_ROOT / "gmted2010"
 # Substring that identifies a GMTED2010 7.5-arc-second breakline-emphasis tile.
 GMTED_FILE_MARKER: Final = "bln075"
 # Prototype renders are written under this folder, which is gitignored.

@@ -13,10 +13,11 @@ import struct
 import sys
 import wave
 from pathlib import Path
+from tools.repo_paths import REPOSITORY_ROOT
 
 RATE = 44100
 PEAK = 0.45
-OUTPUT = Path(__file__).resolve().parents[2] / "AgentWars.Godot" / "Assets" / "Sounds"
+OUTPUT = REPOSITORY_ROOT / "AgentWars.Godot" / "Assets" / "Sounds"
 SINGLE_SECONDS = 0.6
 GAP_SECONDS = 0.18
 FOURTH = 4.0 / 3.0

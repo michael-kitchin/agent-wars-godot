@@ -32,8 +32,9 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final, Iterable, Sequence
+from tools.repo_paths import REPOSITORY_ROOT
 
-REPOSITORY: Final[Path] = Path(__file__).resolve().parent.parent
+REPOSITORY: Final[Path] = REPOSITORY_ROOT
 KEY_VARIABLE: Final[str] = "AGENT_WARS_OPENROUTER_KEY"
 HOST_PROGRAM: Final[Path] = REPOSITORY / "AgentWars.Host" / "bin" / "Debug" / "net10.0" / "AgentWars.Host.dll"
 RUN_TIME_LIMIT_SECONDS: Final[int] = 900

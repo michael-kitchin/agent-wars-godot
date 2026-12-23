@@ -39,10 +39,11 @@ from .country_codes import build_country_code_by_adm0_a3, resolve_country_code
 from .naming_json_writers import write_strategic_naming_json, write_tactical_naming_json
 from .naming_tables import init_naming_tables as _init_tables
 from .water_names import normalize_water_name as _normalize_water_name
+from tools.repo_paths import DEFAULT_DATA_ROOT
+from tools.terrain_pipeline.h3_cells import cells_at_resolution
 
 LOGGER = logging.getLogger(__name__)
 
-DEFAULT_DATA_ROOT = Path("F:/Data")
 DEFAULT_OUTPUT_RES1 = Path("data/generated/terrain_res1_naming.json")
 DEFAULT_OUTPUT_RES4 = Path("data/generated/terrain_res4_naming.json")
 
@@ -103,13 +104,6 @@ def configure_logging(verbose: bool) -> None:
     logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s - %(message)s")
     # Keep third-party internals from drowning pipeline debug logs.
     logging.getLogger("fiona").setLevel(logging.INFO)
-
-
-def _generate_cells_for_resolution(resolution: int) -> list[str]:
-    cells: list[str] = []
-    for res0 in h3.get_res0_cells():
-        cells.extend(h3.cell_to_children(res0, resolution))
-    return sorted(set(cells))
 
 
 def _to_float(value: object) -> float | None:
@@ -552,8 +546,8 @@ def global_naming_scope(max_child_cells: int | None) -> NamingScope:
     """
 
     LOGGER.debug("Building global naming scope (max_child_cells=%s).", max_child_cells)
-    strategic_cells = tuple(_generate_cells_for_resolution(1))
-    tactical_cells = _generate_cells_for_resolution(4)
+    strategic_cells = tuple(cells_at_resolution(1))
+    tactical_cells = cells_at_resolution(4)
     if max_child_cells is not None:
         tactical_cells = tactical_cells[: max(0, max_child_cells)]
     LOGGER.info("Prepared %d res1 cells and %d res4 cells.", len(strategic_cells), len(tactical_cells))

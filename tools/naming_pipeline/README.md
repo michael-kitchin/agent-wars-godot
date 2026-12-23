@@ -46,7 +46,7 @@ A regional pack writes `terrain_res_s_naming.json` and `terrain_res_t_naming.jso
 
 ## Source directory
 
-`--data-root` defaults to `DEFAULT_DATA_ROOT` (`F:/Data`) in `generate_hex_naming.py`. Put the shapefiles directly in that directory. The shared layout, including lakes, is in [../terrain_pipeline/README.md](../terrain_pipeline/README.md#source-directory).
+`--data-root` defaults to `DEFAULT_DATA_ROOT` (`F:/Data`) in `tools/repo_paths.py`. Put the shapefiles directly in that directory. The shared layout, including lakes, is in [../terrain_pipeline/README.md](../terrain_pipeline/README.md#source-directory).
 
 | File | Constant | Role |
 | --- | --- | --- |

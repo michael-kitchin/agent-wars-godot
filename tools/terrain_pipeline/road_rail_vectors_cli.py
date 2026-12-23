@@ -26,6 +26,7 @@ from .road_rail_sides import (
     feature_has_scalerank_in_range,
     iter_route_linestrings,
 )
+from tools.repo_paths import DEFAULT_DATA_ROOT
 
 LOGGER = logging.getLogger(__name__)
 VECTORS_SCHEMA_VERSION = "0.1.0"
@@ -75,11 +76,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     validate_p = sub.add_parser("validate", help="Validate required road/rail shapefiles exist and open.")
     validate_p.add_argument("--verbose", action="store_true", help="Enable debug logs.")
-    validate_p.add_argument("--data-root", type=str, default="F:/Data", help="Directory containing NE shapefiles.")
+    validate_p.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix(), help="Directory containing NE shapefiles.")
 
     run_p = sub.add_parser("run", help="Write terrain_res4_road_rail_vectors.json")
     run_p.add_argument("--verbose", action="store_true", help="Enable debug logs.")
-    run_p.add_argument("--data-root", type=str, default="F:/Data", help="Directory containing NE shapefiles.")
+    run_p.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix(), help="Directory containing NE shapefiles.")
     run_p.add_argument("--output-dir", type=str, default="data/generated")
     run_p.add_argument(
         "--output-filename",

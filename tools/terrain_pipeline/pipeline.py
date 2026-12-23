@@ -5,7 +5,6 @@ Phase-oriented EarthEnv -> H3 terrain generation pipeline.
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
 import logging
 from dataclasses import dataclass
@@ -17,7 +16,10 @@ import h3
 import rasterio
 from shapely.ops import unary_union
 
+from tools.generated_packs import sha256_of
+
 from .classifier import CellFeatures, classify_cell
+from .h3_cells import cells_at_resolution
 from .config import InputRasterSet, PipelineConfig, TERRAIN_ENUM
 from .db import ensure_schema, open_connection, resolve_db_runtime_config, validate_required_extensions
 from .ocean_mask import (
@@ -170,8 +172,8 @@ class TerrainPipeline:
         conn = open_connection(runtime)
         try:
             ensure_schema(conn, self.config.schema_name)
-            res1_cells = self._generate_cells_for_resolution(self.config.res_parent)
-            res4_cells = self._generate_cells_for_resolution(self.config.res_child)
+            res1_cells = cells_at_resolution(self.config.res_parent)
+            res4_cells = cells_at_resolution(self.config.res_child)
             if max_child_cells is not None:
                 res4_cells = res4_cells[:max_child_cells]
 
@@ -341,11 +343,11 @@ class TerrainPipeline:
                 ),
             },
             "inputs": [
-                {"path": str(path), "sha256": self._sha256(path)} for path in self._all_input_paths()
+                {"path": str(path), "sha256": sha256_of(path)} for path in self._all_input_paths()
             ],
             "outputs": [
-                {"path": str(base_csv), "sha256": self._sha256(base_csv)},
-                {"path": str(exceptions_csv), "sha256": self._sha256(exceptions_csv)},
+                {"path": str(base_csv), "sha256": sha256_of(base_csv)},
+                {"path": str(exceptions_csv), "sha256": sha256_of(exceptions_csv)},
             ],
         }
         metadata_path = self.config.output_dir / self.config.metadata_filename
@@ -461,13 +463,6 @@ class TerrainPipeline:
             self._airport_input_path(),
             self._seaport_input_path(),
         ]
-
-    def _generate_cells_for_resolution(self, resolution: int) -> List[str]:
-        cells: List[str] = []
-        for res0 in h3.get_res0_cells():
-            cells.extend(h3.cell_to_children(res0, resolution))
-        # deterministic sort for stable CSV and staging order
-        return sorted(set(cells))
 
     def _open_required_rasters(self) -> dict[str, rasterio.DatasetReader]:
         _ensure_proj_data_env()
@@ -642,14 +637,4 @@ class TerrainPipeline:
             conn.commit()
         finally:
             conn.close()
-
-    def _sha256(self, path: Path) -> str:
-        h = hashlib.sha256()
-        with path.open("rb") as f:
-            while True:
-                chunk = f.read(1024 * 1024)
-                if not chunk:
-                    break
-                h.update(chunk)
-        return h.hexdigest()
 

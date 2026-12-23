@@ -33,6 +33,7 @@ from .region_catalog import REGION_DEFINITIONS, all_region_ids, region_by_id
 from .origin_assignment import assign_region_origins
 from .region_manifest import build_manifest_document, write_manifest
 from .scalerank_policy import policy_for_tactical_resolution
+from tools.repo_paths import DEFAULT_DATA_ROOT
 
 LOGGER = logging.getLogger(__name__)
 
@@ -69,16 +70,16 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("list", parents=[common], help="Print every region id, resolution pair, and targets.")
     validate = sub.add_parser("validate", parents=[common], help="Check catalog rules and source files.")
-    validate.add_argument("--data-root", type=str, default="F:/Data", help="Directory containing Natural Earth and rasters.")
+    validate.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix(), help="Directory containing Natural Earth and rasters.")
     footprint = sub.add_parser("footprint", parents=[common], help="Measure land, sea, and neutral counts.")
-    footprint.add_argument("--data-root", type=str, default="F:/Data")
+    footprint.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix())
     choice = footprint.add_mutually_exclusive_group(required=True)
     choice.add_argument("--region", type=str)
     choice.add_argument("--all", action="store_true")
     footprint.add_argument("--sweep", choices=("trim", "sea", "neutral"))
     footprint.add_argument("--write", action="store_true")
     run = sub.add_parser("run", parents=[common], help="Export selected steps for one region or every region.")
-    run.add_argument("--data-root", type=str, default="F:/Data")
+    run.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix())
     run_choice = run.add_mutually_exclusive_group(required=True)
     run_choice.add_argument("--region", type=str)
     run_choice.add_argument("--all", action="store_true")
@@ -86,7 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--skip-existing", action="store_true")
     run.add_argument("--max-tactical-cells", type=int, default=None)
     origins = sub.add_parser("origins", parents=[common], help="Write side groups and tactical origin units.")
-    origins.add_argument("--data-root", type=str, default="F:/Data")
+    origins.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix())
     origins_choice = origins.add_mutually_exclusive_group(required=True)
     origins_choice.add_argument("--region", type=str)
     origins_choice.add_argument("--all", action="store_true")
@@ -110,7 +111,7 @@ def build_parser() -> argparse.ArgumentParser:
     connectivity_choice.add_argument("--region", type=str)
     connectivity_choice.add_argument("--all", action="store_true")
     connectivity.add_argument("--repair", action="store_true", help="Join split maps and rebuild their packs.")
-    connectivity.add_argument("--data-root", type=str, default="F:/Data")
+    connectivity.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix())
     sea_bodies = sub.add_parser("sea-bodies", parents=[common], help="List each map's connected seas.")
     sea_choice = sea_bodies.add_mutually_exclusive_group(required=True)
     sea_choice.add_argument("--region", type=str)
@@ -124,7 +125,7 @@ def build_parser() -> argparse.ArgumentParser:
     refresh_choice.add_argument("--region", type=str)
     refresh_choice.add_argument("--all", action="store_true")
     refresh.add_argument("--dry-run", action="store_true", help="Print what would change and write nothing.")
-    refresh.add_argument("--data-root", type=str, default="F:/Data")
+    refresh.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix())
     return parser
 
 
