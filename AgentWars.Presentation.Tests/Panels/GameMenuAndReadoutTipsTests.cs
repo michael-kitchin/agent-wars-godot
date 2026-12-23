@@ -77,7 +77,7 @@ public sealed class GameMenuAndReadoutTipsTests
     public void WhatTheMenuDoesNotKnowStaysDisabled()
     {
         ImmutableArray<GameMenuItem> items = GameMenuModel.Create(new GameMenuState(false));
-        Assert.Equal([GameMenuAction.NewGame, GameMenuAction.LeaveMatch, GameMenuAction.Quit], items.Where(item => item.IsEnabled).Select(item => item.Action));
+        Assert.Equal([GameMenuAction.NewGame, GameMenuAction.HowToPlay, GameMenuAction.LeaveMatch, GameMenuAction.Quit], items.Where(item => item.IsEnabled).Select(item => item.Action));
         Assert.Equal("Save game is not available in this version.", items.First(item => item.Action == GameMenuAction.SaveGame).Tip);
         Assert.Equal("Playback is not available in this version.", items.First(item => item.Action == GameMenuAction.Playback).Tip);
         Assert.Equal("Offer tactical battles is not available in this version.", items.First(item => item.Action == GameMenuAction.OfferBattles).Tip);

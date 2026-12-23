@@ -711,7 +711,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 **What G4.2 leaves over, and where it went:**
 
-- **How to play** in the game menu and **the Help** of the top bar, to G8.3, which writes the port's own play documents that they would open. Until then they are disabled, and the preview points to the Electron build's documents.
+- **How to play** in the game menu and **the Help** of the top bar, to G8.3, which writes the port's own play documents that they would open. Done: both open [how-to-play.md](how-to-play.md) on GitHub in the web browser, and the page shows "not found" until the repository is public.
 - **The legend's theme list,** left out. Since December 22, 2026 the port has several map palettes, and This computer's Map palette setting chooses one, so the legend shows the chips of the palette in force and lists no themes ([ux/terrain-legend.md](ux/terrain-legend.md)).
 - **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
 - **Sight cues and loading,** built in G3.8: the option and its lines, and `load=`. The screens for loading are built since ([ux/save-and-load.md](ux/save-and-load.md)).

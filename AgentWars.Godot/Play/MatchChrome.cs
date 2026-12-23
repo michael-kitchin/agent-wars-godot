@@ -187,6 +187,7 @@ internal sealed partial class MatchChrome : Control
         AddChild(Ends);
         Bar.ViewAs.Chosen += seat => Events.RaiseViewAs(seat);
         Bar.SettingsButton.Pressed += _settings.Toggle;
+        Bar.HelpButton.Pressed += () => GuideOpener.Open(Toast);
         Options = new MatchOptionsEditor(_settings, !IsReplay);
         _panels.EditChosen += (edit, turn) => Events.RaiseEdit(edit, turn);
         _callouts.EditChosen += (edit, turn) => Events.RaiseEdit(edit, turn);

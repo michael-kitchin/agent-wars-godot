@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Panels;
 
 /// <summary>The entries of the game menu.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the reference's game menu: New game, Save game, Load game, a line, Playback and Charts with their keys, a line, Offer tactical battles, How to play, a line, and Quit. Leave match is new in the port. Playback, Offer tactical battles, Save, Load and How to play are disabled until what they do is built, and each says so in its tip.</para>
+/// <para>Purpose: Ports the reference's game menu: New game, Save game, Load game, a line, Playback and Charts with their keys, a line, Offer tactical battles, How to play, a line, and Quit. Leave match is new in the port. Playback, Offer tactical battles, Save and Load are disabled until what they do is built, and each says so in its tip. How to play always opens the guide in the web browser.</para>
 /// <para>When to use: When the menu opens.</para>
 /// <para>Expected outcome: The entries in order, with their states.</para>
 /// <para>Exceptions: None.</para>
@@ -75,7 +75,7 @@ public static class GameMenuModel
             state.OfferAvailable
                 ? new GameMenuItem(GameMenuAction.OfferBattles, "Offer tactical battles", null, true, state.OfferOn, true) { Tip = OfferTip }
                 : Waiting(GameMenuAction.OfferBattles, "Offer tactical battles", null, true),
-            Waiting(GameMenuAction.HowToPlay, "How to play", null, false),
+            new(GameMenuAction.HowToPlay, "How to play", null, false, false, true) { Tip = HowToPlayGuide.Tip },
             Line(),
             new(GameMenuAction.LeaveMatch, "Leave match", null, false, false, !state.NewGameScreenOpen) { Tip = LeaveTip },
             new(GameMenuAction.Quit, "Quit", null, false, false, true) { Tip = QuitTip },

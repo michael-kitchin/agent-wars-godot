@@ -8,13 +8,13 @@ Say why the player would use the control, and state a limit only when the player
 
 ## Availability
 
-A tip shows whenever the pointer rests on the control, or keyboard focus arrives on it. A **disabled** control shows its tip too, because the layer finds the hovered control by its rectangle. That covers Ready while the label reads "AI:", the disabled console tabs and Help, and Add another opponent and Start game while they give their reason. A control that another one covers, such as a button under a dialog, shows nothing.
+A tip shows whenever the pointer rests on the control, or keyboard focus arrives on it. A **disabled** control shows its tip too, because the layer finds the hovered control by its rectangle. That covers Ready while the label reads "AI:", the disabled console tabs, and Add another opponent and Start game while they give their reason. A control that another one covers, such as a button under a dialog, shows nothing.
 
 ## Information Displayed
 
 - One panel above everything, made once and reused, in Electron's style: the bar color, a one pixel border, a two pixel corner, 12 pixel type, padding of 6 by 8, and at most 320 pixels wide. It never takes the mouse.
 - The text is one sentence, letter for letter from Electron. A tip is lines of runs (plain, bold, muted, with an optional flag), which the hex tooltip uses too, with icons and a half-line gap ([hex-tooltips.md](hex-tooltips.md)).
-- Disabled placeholders say "{name} is not available in this version.": Help, the Players tab in solo play, the Replay button of a turn report, and the game menu's How to play ([game-menu.md](game-menu.md)). Charts says so while it cannot open, and Offer tactical battles says so for an observer and in a match without battles for humans.
+- Disabled placeholders say "{name} is not available in this version.": the Players tab in solo play and the Replay button of a turn report. Help and the game menu's How to play are enabled and say "Open the How to play guide on GitHub in your web browser." ([game-menu.md](game-menu.md), [top-bar.md](top-bar.md)). Charts says so while it cannot open, and Offer tactical battles says so for an observer and in a match without battles for humans.
 - The top bar's readouts and the player's own chip show tips too, though they are not controls ([top-bar.md](top-bar.md)). An observer's AI chips show them as well.
 - Add another opponent shows "Up to N sides" while it is disabled, where N is the map's own limit, and Start game shows "At least 2 sides", "Each side needs a home" or "Two sides share a home".
 - The aim buttons give Aim while off and Stop while on. A greyed reticle gives its reason, and none when it has no reason.
