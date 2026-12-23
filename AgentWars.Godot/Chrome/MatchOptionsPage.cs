@@ -150,9 +150,7 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
             Part(body, section);
         }
 
-        var scroll = new ScrollContainer { Name = "MatchOptionsScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        scroll.AddChild(body);
-        body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var scroll = new FormScroll(body) { Name = "MatchOptionsScroll" };
         AddChild(scroll);
         Callable.From(() => FitScroll(scroll, body, kept)).CallDeferred();
         AddChild(Footer(model));
@@ -209,14 +207,14 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
     /// <param name="scroll">The scroll area.</param>
     /// <param name="body">The form it holds.</param>
     /// <param name="kept">The position to restore.</param>
-    private void FitScroll(ScrollContainer scroll, FormColumns body, int kept)
+    private void FitScroll(FormScroll scroll, FormColumns body, int kept)
     {
         if (!IsInstanceValid(scroll) || !scroll.IsInsideTree())
         {
             return;
         }
 
-        scroll.CustomMinimumSize = new Vector2(0f, Mathf.Min(body.GetCombinedMinimumSize().Y, Mathf.Max(160f, GetViewportRect().Size.Y - ReservedHeight)));
+        scroll.FitHeight(Mathf.Max(160f, GetViewportRect().Size.Y - ReservedHeight));
         scroll.ScrollVertical = kept;
     }
 

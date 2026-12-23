@@ -47,14 +47,15 @@ Wherever a dialog, popover or panel has more than one consecutive row of labeled
 - Each control column is as wide as its widest item, so a list shows its longest entry whole.
 - Controls of the same kind in one column share one width, the largest of that kind. A label column may take width back from them when a label would wrap to more lines than its control is tall, and a control never shrinks below 70 percent of its width.
 - Labels are left-aligned and wrap as needed. A label's first line sits level with the text inside its control, so a one-line label reads as centered beside a taller field.
-- A check box that carries its own text keeps it and stands in the control column with no label. It takes a row of its own.
+- A check box or radio button that carries its own text is its own label: nothing follows it, such as the word On, and it has no label column. These boxes stand in paired columns, two to a row, each left-aligned in its column. The second column lines up with the form's own second column, or with its control column in a form of one pair per row, and moves right only when a first box is wider. A lone last box stands in the first column. Put the boxes of a section after its lists.
+- A scroll bar never covers a control. A form that may scroll sits in a `FormScroll`, which reserves the bar's width and a gap beside the form, so its dialog is wider by that much, or its form shrinks by it when the parent sets the width. Never put a form in a bare `ScrollContainer`.
 - A text field gets a fixed width that its screen chooses from what the field typically holds, not from its maximum length.
 - A read-only value is left-aligned in the control column, keeps to one line, and may use the whole column before it ends in an ellipsis.
 - A form of two pairs per row, such as Game Options, lines its columns up across every section, with the section titles as full-width rows. A note under a field runs from the control column to the form's right edge.
 - A dialog or popover takes its form's comfortable width, at most the window's width less 64 px. When the window is resized, every form measures itself again: in a narrower window its controls shrink and its labels wrap, and in a wider one they take their room back. A form in a column whose width its screen sets, such as the multiplayer lobby's setup column, fits that width instead.
 - Not covered: tables whose rows already line up in columns, rows with no label column, single labeled rows, and forms that put the caption above each field, such as the Join screen.
 
-`FormColumns` in `AgentWars.Godot/Chrome/Forms` and `FormColumnLayout` in `AgentWars.Presentation/Forms` are the only way to build such rows: the container measures and places, and the model decides every width and offset. Do not add another row builder.
+`FormColumns` and `FormScroll` in `AgentWars.Godot/Chrome/Forms`, and `FormColumnLayout` and `FormCheckColumns` in `AgentWars.Presentation/Forms`, are the only way to build such rows: the container measures and places, and the model decides every width and offset. Do not add another row builder.
 
 ---
 

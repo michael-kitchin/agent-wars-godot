@@ -24,11 +24,13 @@ internal sealed class FormPlan
     /// <param name="rowGap">The gap between lines.</param>
     /// <param name="rowMinHeight">The least height of a line of pairs.</param>
     /// <param name="outerWidth">The width that the form is given, or 0 when it is only being measured.</param>
-    public FormPlan(List<List<FormPair>> lines, FormLayout layout, float rowGap, float rowMinHeight, float outerWidth)
+    /// <param name="checks">The columns of self-labelled boxes, or null when the form has none.</param>
+    public FormPlan(List<List<FormPair>> lines, FormLayout layout, float rowGap, float rowMinHeight, float outerWidth, FormCheckColumns? checks = null)
     {
         Lines = lines;
         Layout = layout;
-        WideWidth = Math.Max(layout.Width, outerWidth);
+        Checks = checks;
+        WideWidth = Math.Max(Width, outerWidth);
         List<float> contents = lines.Select(LineHeight).ToList();
         Heights = lines.Select((line, i) => line[0].Role == FormRole.Pair ? Math.Max(contents[i], rowMinHeight) : contents[i]).ToList();
         Offsets = contents.Select((content, i) => (Heights[i] - content) / 2f).ToList();
@@ -53,8 +55,11 @@ internal sealed class FormPlan
     /// <summary>The width of a wide row: the form's width, or the width it is given if that is more.</summary>
     public float WideWidth { get; }
 
-    /// <summary>The form's width.</summary>
-    public float Width => Layout.Width;
+    /// <summary>The columns of self-labelled boxes, or null when the form has none.</summary>
+    public FormCheckColumns? Checks { get; }
+
+    /// <summary>The form's width: the pair columns, or the boxes if they need more.</summary>
+    public float Width => Math.Max(Layout.Width, Checks?.Width ?? 0f);
 
     /// <summary>The height of a note at the width it gets.</summary>
     /// <remarks>
@@ -67,7 +72,7 @@ internal sealed class FormPlan
     public float NoteHeight(FormPair note)
     {
         var label = (Label)note.Control!;
-        float width = Math.Max(1f, Layout.Width - Layout.Pairs[0].ControlX);
+        float width = Math.Max(1f, Width - Layout.Pairs[0].ControlX);
         return LabelMeasure.LinesOf(label, width) * LabelMeasure.LineHeightOf(label);
     }
 

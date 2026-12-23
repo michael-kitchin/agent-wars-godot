@@ -45,18 +45,18 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     public ThisComputerPage(ClientSettings settings)
     {
         _settings = settings;
-        _scroll = new ScrollContainer { Name = "ThisComputerScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _scroll.AddChild(_form);
-        _form.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _scroll = new FormScroll(_form) { Name = "ThisComputerScroll" };
         AddChild(_scroll);
         ClientPreferences now = settings.Current;
         _form.AddWide(SettingsRows.Heading("CAMERA"));
-        SettingsRows.AddRow(_form, "Rotation (Q / E)", Toggle(now.RotationOn, on => Change(p => p with { RotationOn = on })), FieldKind.Check);
         SettingsRows.AddRow(_form, "Rotation speed", Choice(["Slow", "Normal", "Fast"], (int)now.RotationSpeed, index => Change(p => p with { RotationSpeed = (RotationSpeed)index })), FieldKind.List);
+        _form.AddSelfLabelled(Toggle("Rotation (Q / E)", now.RotationOn, on => Change(p => p with { RotationOn = on })));
+        _form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 6f) });
         _form.AddWide(SettingsRows.Heading("SOUND"));
-        SettingsRows.AddRow(_form, "Chime when Ready is available", Toggle(now.ReadyChime, on => Change(p => p with { ReadyChime = on })), FieldKind.Check);
-        SettingsRows.AddRow(_form, "Double chime when the match ends", Toggle(now.EndChime, on => Change(p => p with { EndChime = on })), FieldKind.Check);
         SettingsRows.AddRow(_form, "Volume", VolumeControl(now.ClampedVolume), FieldKind.Other);
+        _form.AddSelfLabelled(Toggle("Chime when Ready is available", now.ReadyChime, on => Change(p => p with { ReadyChime = on })));
+        _form.AddSelfLabelled(Toggle("Double chime when the match ends", now.EndChime, on => Change(p => p with { EndChime = on })));
+        _form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 6f) });
         _form.AddWide(SettingsRows.Heading("DISPLAY"));
         SettingsRows.AddRow(_form, "Window", Choice(["Windowed", "Borderless", "Full screen"], (int)now.Window, index => Change(p => p with { Window = (WindowChoice)index })), FieldKind.List);
         foreach (string name in new[] { "Off", "Default", "High" })
@@ -74,7 +74,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
         _form.AddWide(SettingsRows.Heading("MAP EFFECTS"));
         foreach (EffectRow row in EffectRows.All)
         {
-            SettingsRows.AddRow(_form, row.Label, EffectBox(row, now.EffectsOff), FieldKind.Check);
+            _form.AddSelfLabelled(EffectBox(row, now.EffectsOff));
         }
     }
 
@@ -82,7 +82,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     private const float ReservedHeight = 250f;
 
     /// <summary>The scroll area that holds the rows.</summary>
-    private readonly ScrollContainer _scroll;
+    private readonly FormScroll _scroll;
 
     /// <summary>Starts keeping the scroll area to the window's height.</summary>
     /// <remarks>
@@ -114,10 +114,10 @@ internal sealed partial class ThisComputerPage : VBoxContainer
             return;
         }
 
-        _scroll.CustomMinimumSize = new Vector2(0f, Mathf.Min(_form.GetCombinedMinimumSize().Y, Mathf.Max(160f, GetViewportRect().Size.Y - ReservedHeight)));
+        _scroll.FitHeight(Mathf.Max(160f, GetViewportRect().Size.Y - ReservedHeight));
     }
 
-    /// <summary>Makes the On box of one map effect.</summary>
+    /// <summary>Makes the box of one map effect.</summary>
     /// <remarks>
     /// <para>Purpose: Each effect applies at once. An effect that the launch option switched off shows Off and is locked, because the launch option wins for the run.</para>
     /// <para>When to use: For each row of the MAP EFFECTS group.</para>
@@ -129,7 +129,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     private CheckBox EffectBox(EffectRow row, EffectSet off)
     {
         bool locked = LookSwitches.LaunchedOff(row.Effect);
-        CheckBox box = Toggle(!locked && !off.Contains(row.Effect), on => Change(p => p with { EffectsOff = p.EffectsOff.With(row.Effect, !on) }));
+        CheckBox box = Toggle(row.Label, !locked && !off.Contains(row.Effect), on => Change(p => p with { EffectsOff = p.EffectsOff.With(row.Effect, !on) }));
         box.Name = $"Effect{row.Effect}";
         box.TooltipText = locked ? EffectRows.LockedTip : row.Tip;
         box.Disabled = locked;
@@ -170,16 +170,17 @@ internal sealed partial class ThisComputerPage : VBoxContainer
 
     /// <summary>Makes an On or Off box.</summary>
     /// <remarks>
-    /// <para>Purpose: A check box with the word On beside it, as the board shows.</para>
+    /// <para>Purpose: A check box that carries its own label, with no word such as On after it.</para>
     /// <para>When to use: For each yes or no setting.</para>
     /// <para>Expected outcome: A button that calls back with its state.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="label">The box's own text.</param>
     /// <param name="on">The state.</param>
     /// <param name="changed">Called with the new state.</param>
-    private static CheckBox Toggle(bool on, Action<bool> changed)
+    private static CheckBox Toggle(string label, bool on, Action<bool> changed)
     {
-        var box = new CheckBox { Text = "On", ButtonPressed = on, FocusMode = FocusModeEnum.None };
+        var box = new CheckBox { Text = label, ButtonPressed = on, FocusMode = FocusModeEnum.None };
         box.Toggled += pressed => changed(pressed);
         return box;
     }

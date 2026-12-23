@@ -136,9 +136,8 @@ internal sealed class NetworkSetupColumn
     /// </remarks>
     public NetworkSetupColumn()
     {
-        var scroll = new ScrollContainer { Name = "SetupScroll", SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _content.AddThemeConstantOverride("separation", 4);
-        scroll.AddChild(_content);
+        var scroll = new FormScroll(_content, fillsParent: true) { Name = "SetupScroll", SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         _card.Body.AddChild(scroll);
         Options = new LobbyOptionsHost(() => Model, UseOptions);
         Commanders = new LobbyCommanders(() => Model, UseCommanders);
