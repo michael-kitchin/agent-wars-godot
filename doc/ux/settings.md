@@ -16,7 +16,7 @@ This computer has three groups, in the rows of board 13, each row with its label
 
 - **CAMERA:** Rotation (Q / E), an On box; Rotation speed, Slow, Normal or Fast.
 - **SOUND:** Chime when Ready is available and Double chime when the match ends, each an On box; Volume, a slider from 0 to 100 with its number.
-- **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High; Map palette (next match), Fewer, Classic, Calm or Standard. The palette is saved at once under `[display] palette` and takes force when the next map loads, so a match on screen keeps its colors. A `palette=` launch option wins for that run. Reduce motion, As the system asks, On or Off, saved at once under `[display] motion` as `system`, `reduced` or `full`, and applied at once. It is a three-way list because one tick could not turn the reduction off where the system asks for it. See Known Deviations.
+- **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High; Map palette (next match), Fewer, Classic, Calm, Standard, Topographic, Nautical or Night. The palette is saved at once under `[display] palette` and takes force when the next map loads, so a match on screen keeps its colors. A `palette=` launch option wins for that run. Reduce motion, As the system asks, On or Off, saved at once under `[display] motion` as `system`, `reduced` or `full`, and applied at once. It is a three-way list because one tick could not turn the reduction off where the system asks for it. See Known Deviations.
 
 There is no row for tilt, which is fixed at 55 degrees, and none for hex codes, which the T key shows.
 

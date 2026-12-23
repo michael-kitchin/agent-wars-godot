@@ -150,7 +150,7 @@ Origin flags come from one generated picture (built by `tools/flag_atlas`). A co
 
 ## Map Colors
 
-The terrain palette (the default is Fewer, with Classic, Calm and Standard as the Map palette setting), hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
+The terrain palette (the default is Fewer, with Classic, Calm, Standard, Topographic, Nautical and Night as the Map palette setting), hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
 
 A color that tells something about a seat or a selection is never lit by the sun, so it shows on the screen as it is in this guide.
 
@@ -193,10 +193,6 @@ Differences from the reference that stay, with their reasons:
 - **The numbered flag** stands beside every seat name, human or AI, where the reference uses a dot or numbers only the AI opponents. The user chose this, because names may repeat.
 - **Side names** in the top bar are 14 px, where the reference has 13.5 px, because Godot's font sizes are whole pixels.
 - **The map's** own differences, the darker water among them, are listed in [ux/map-surface.md](ux/map-surface.md).
-
-Not built yet:
-
-- The map themes: the port keeps map palettes as a setting, and the reference's Topographic, Nautical and Night themes are not ported yet.
 
 ---
 
