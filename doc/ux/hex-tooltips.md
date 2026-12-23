@@ -85,7 +85,7 @@ Each client describes hexes from its own seat's view. An observer of every side 
 - A press hides an effects tip as well as a blocked one, where Electron keeps the effects tip up.
 - Electron's strategic tooltip has no production queue line, and this one has none.
 - Terrain chips use the map's ground colors, so a chip always matches the map. Electron's chips use its own legend colors.
-- The tip of a battle cell has no place name after its code. Electron looks the name up in its pack of battle cell names, which this version does not load.
+- The tip of a battle cell has no place name after its code. Electron looks the name up in its pack of battle cell names. The host loads that pack (`MapSources.TacticalNaming`), but this version does not turn it into captions for a battle's cells yet.
 - Hovering a cell of a battle that an observer watches shows no tip, because that battle takes no map input yet.
 - The coin of a hex with one unit shows the Bonuses tip in place of the hex tip ([stack-callout.md](stack-callout.md)).
 - The tooltip in a replay uses the same code with every side visible, and the automated driver could not open a recording to try it.

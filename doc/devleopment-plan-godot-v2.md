@@ -744,7 +744,7 @@ The Electron build's replay computes nothing. Its file holds the state at the st
 **What it leaves out:**
 
 - Playing on from an Electron save. The commanders' memory, agreements and operations would have to come over too, and the two matches would still drift apart, because a model answers differently each time.
-- Recorded battles beat by beat. A live match shows its battles to an observer (G5.1) and to the player who fights one (G5.2), and recorded battles in the replay need a later milestone.
+- Recorded battles beat by beat. A live match shows its battles to an observer (G5.1) and to the player who fights one (G5.2), and replaying recorded battles is left for later work, by the user's decision of December 23, 2026.
 - Charts and the commanders' messages, which come with their own screens.
 
 Recordings hold the prompts and replies of the commanders. The reader does not load or log them, and no recording is committed.

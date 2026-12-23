@@ -196,7 +196,7 @@ Differences from the reference that stay, with their reasons:
 
 Not built yet:
 
-- The map themes other than Standard, the chat, charts and stance colors come with their screens, and take the reference's values.
+- The map themes: the port keeps map palettes as a setting, and the reference's Topographic, Nautical and Night themes are not ported yet.
 
 ---
 

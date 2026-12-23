@@ -36,6 +36,8 @@ The tab is shown while the console's Command tab is selected and the console is 
 
 ### The Commanders Tab
 
+- Choosing Random during a match keeps the doctrine the seat drew. The draw is made once, at the start, as in the reference, which keeps the draw already stored.
+
 - Start turns planning on for every model-led seat, so that each plans from its next consultation, and folds the console with the Command tab still selected. Stop turns planning off, cancels every running model call and leaves the console as it is. The turn still resolves, and a cancelled call stores no orders. Both ask the host, which owns the switch, and the tab reads the host's answer on the next frame, so a press never blocks a frame.
 - A match that starts with a model-led seat and planning on shows the button as Stop at once, with the console folded, because the console starts folded.
 - **A loaded match starts with planning off,** as in the reference, so a remembered key calls no model by itself. The cards show the stored models, and the button reads Start. Without a remembered key, the built-in commander plays the AI sides ([../save-files.md](../save-files.md), Who Leads the AI Seats After a Load).
@@ -92,7 +94,6 @@ The controls on this tab work in a solo match, for an observer of this computer'
 - **The question at Start is reworded.** The reference asks "Start the game with no models set?" only when no side has a model. Here a side with no model or no key is played by the built-in commander, so the question counts the sides. Its buttons read Start and Cancel, where the reference's read Yes and No under the note "This means no model calls will be made during the game.", which is not true here while one side has a model.
 - **A change waits for the next turn once the seat has posted its orders.** The reference starts planning after the player's playback ends, so a change made while a card shows "Planning" restarts it. The host here starts the consultation at once, because several humans share a match, so the cards show "Planning" only after the playback while their clock counts from the true start.
 - **Stop stays pressable while planning is on, even when no side could plan.** The reference disables the button then and turns planning off itself. Here the host owns the switch and turns it off when the last side with a model goes, so the button only follows it.
-- **Choosing Random during a match keeps the doctrine the seat drew.** The draw is made once, at the start, and the host has no request to draw again.
 - **The built-in commander is new.** The reference has no such commander: a side without a model lets its units follow their standing orders. Here the built-in scripted commander plays such a side, and the question at Start says so, by the user's decision of December 14, 2026. Its card reads "Built-in" and shows no cost, and Start does not count it.
 - **The seat's colour is the card's dot,** as the top bar's side badges are. The reference's cards have the same dot.
 - **A status before the first view waits.** The host reports each commander's state before any view arrives, so the tab keeps the latest report of a seat that no view has named, and a view makes its card.

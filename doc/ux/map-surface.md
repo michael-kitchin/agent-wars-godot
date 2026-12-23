@@ -276,7 +276,6 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 ### Not Built Yet
 
-- The map preview behind the new-game panel is built ([new-game-dialog.md](new-game-dialog.md)). The legend and the build markers are built ([terrain-legend.md](terrain-legend.md), [build-popup.md](build-popup.md)). The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - Place names keep clear of the hex codes, production labels and status icons, but not yet of the build markers, which can cover part of a name.
 
 ## Open Questions
