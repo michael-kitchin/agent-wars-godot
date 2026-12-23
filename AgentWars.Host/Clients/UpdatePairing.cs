@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Recordings;
 using AgentWars.Core.Turns;
@@ -36,6 +37,9 @@ internal sealed class UpdatePairing
     /// <summary>The sight lines that came with the playback that waits for its view.</summary>
     private ImmutableArray<SightBeam> _sights = [];
 
+    /// <summary>The hexes lost without a fight that came with the playback that waits for its view.</summary>
+    private ImmutableArray<HexCell> _lost = [];
+
     /// <summary>The view that waits for the playback before it.</summary>
     /// <remarks>
     /// <para>Purpose: A view can arrive before its playback, because the host sends a view of the newest state in the place where an older one was queued.</para>
@@ -61,13 +65,13 @@ internal sealed class UpdatePairing
         {
             SeatViewUpdate seat => OnView(new ViewArrived(seat.View, seat.View.Seat, false, seat.Seats, null) { CanChangeOptions = seat.CanChangeOptions, Births = seat.Births }),
             ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null) { CanChangeOptions = observer.CanChangeOptions, Reports = observer.Reports, Births = observer.Births }),
-            TurnPlayed played => OnPlayback(played.Playback, played.Sights),
+            TurnPlayed played => OnPlayback(played),
             MatchEnded ended => OnEnd(ended),
             MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
             CommanderWordsUpdate words => new CommanderWordsArrived(words.IsRestart, words.Lines),
             RelationsUpdate relations => new RelationsArrived(relations.IsRestart, relations.Records()),
             BattleOfferUpdate offer => new BattleOffered(offer.TurnNumber, offer.Offered) { WorldMapOnly = offer.WorldMapOnly },
-            BattleUpdate battle => new BattleArrived(battle.View, battle.Notice, battle.Playback),
+            BattleUpdate battle => new BattleArrived(battle.View, battle.Notice, battle.Playback) { Final = battle.Final },
             StatisticsUpdate statistics => new StatisticsArrived(statistics.IsRestart, statistics.Records()),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             SeatToken token => new SeatTokenArrived(token.Seat, token.Token),
@@ -109,10 +113,12 @@ internal sealed class UpdatePairing
         if (_playback is { } playback && playback.TurnNumber == turn - 1)
         {
             ImmutableArray<SightBeam> sights = _sights;
+            ImmutableArray<HexCell> lost = _lost;
             _playback = null;
             _sights = [];
+            _lost = [];
             _held = null;
-            return Deliver(view, playback, sights);
+            return Deliver(view, playback, sights, lost);
         }
 
         _held = view;
@@ -126,17 +132,19 @@ internal sealed class UpdatePairing
     /// <para>Expected outcome: The update to deliver, or null when the playback is kept.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="playback">The playback.</param>
-    private ViewArrived? OnPlayback(TurnPlayback playback, ImmutableArray<SightBeam> sights)
+    /// <param name="played">The message.</param>
+    private ViewArrived? OnPlayback(TurnPlayed played)
     {
+        TurnPlayback playback = played.Playback;
         if (_held is { } held && held.View.TurnNumber == playback.TurnNumber + 1)
         {
             _held = null;
-            return Deliver(held, playback, sights);
+            return Deliver(held, playback, played.Sights, played.LostHexes);
         }
 
         _playback = playback;
-        _sights = sights;
+        _sights = played.Sights;
+        _lost = played.LostHexes;
         return null;
     }
 
@@ -152,10 +160,12 @@ internal sealed class UpdatePairing
     {
         TurnPlayback? playback = _playback;
         ImmutableArray<SightBeam> sights = _sights.IsDefault ? [] : _sights;
+        ImmutableArray<HexCell> lost = _lost.IsDefault ? [] : _lost;
         _playback = null;
         _sights = [];
+        _lost = [];
         _held = null;
-        return new MatchFinished(ended.FinalView, ended.IsObserver ? ended.ViewAs : ended.FinalView.Seat, ended.IsObserver, playback) { Reports = ended.Reports, Births = ended.Births, Sights = sights };
+        return new MatchFinished(ended.FinalView, ended.IsObserver ? ended.ViewAs : ended.FinalView.Seat, ended.IsObserver, playback) { Reports = ended.Reports, Births = ended.Births, Sights = sights, LostHexes = lost };
     }
 
     /// <summary>Delivers a view with a playback.</summary>
@@ -167,9 +177,11 @@ internal sealed class UpdatePairing
     /// </remarks>
     /// <param name="view">The view.</param>
     /// <param name="playback">The playback, or null.</param>
-    private ViewArrived Deliver(ViewArrived view, TurnPlayback? playback, ImmutableArray<SightBeam> sights = default)
+    /// <param name="sights">The sight lines, or default for none.</param>
+    /// <param name="lost">The hexes lost without a fight, or default for none.</param>
+    private ViewArrived Deliver(ViewArrived view, TurnPlayback? playback, ImmutableArray<SightBeam> sights = default, ImmutableArray<HexCell> lost = default)
     {
         _delivered = Math.Max(_delivered, view.View.TurnNumber);
-        return view with { Playback = playback, Sights = sights.IsDefault ? [] : sights };
+        return view with { Playback = playback, Sights = sights.IsDefault ? [] : sights, LostHexes = lost.IsDefault ? [] : lost };
     }
 }

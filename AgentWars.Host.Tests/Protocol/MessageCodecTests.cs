@@ -61,6 +61,25 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal("""{"kind":"ready","turnNumber":2,"orders":{"boardings":[],"moves":[{"unit":"h1-i1","to":"83391afffffffff"}],"rangedAttacks":[],"airStrikes":[],"ferries":[],"airDrops":[],"missileLaunches":[]}}""", json);
     }
 
+    /// <summary>A playback message keeps the hexes lost without a fight, and an older one without them decodes to none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The field is optional, so a host that does not send it still reads.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The hex round trips, and the message without the field has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APlaybackCarriesTheLostHexesAndMayLeaveThemOut()
+    {
+        var sent = new TurnPlayed(new AgentWars.Core.Turns.TurnPlayback(2)) { LostHexes = [Cell] };
+
+        var decoded = Assert.IsType<TurnPlayed>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(sent)));
+        var without = Assert.IsType<TurnPlayed>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(sent with { LostHexes = [] })));
+
+        Assert.Equal([Cell], decoded.LostHexes);
+        Assert.Empty(without.LostHexes);
+    }
+
     /// <summary>The request to hand a seat to an AI commander has its documented JSON.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the wire form of the handover request and that it decodes to the same seat.</para>

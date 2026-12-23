@@ -134,6 +134,38 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Equal(beams, Assert.IsType<MatchFinished>(ending.Accept(new MatchEnded(ViewOf(2).View))).Sights);
     }
 
+    /// <summary>The hexes lost without a fight reach the screen with the playback, in either order and at the end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hexes that the pairing dropped would never be marked, and a hex of one turn must not carry into the next.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The hexes come with the view in both orders and with the finish, and the next turn has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheLostHexesComeWithThePlayback()
+    {
+        ImmutableArray<AgentWars.Core.Geometry.HexCell> lost = [AgentWars.Core.Geometry.HexCell.Parse("831f25fffffffff")];
+        var viewFirst = new UpdatePairing();
+        var playbackFirst = new UpdatePairing();
+        viewFirst.Accept(ViewOf(1));
+        playbackFirst.Accept(ViewOf(1));
+
+        viewFirst.Accept(ViewOf(2));
+        ViewArrived late = Assert.IsType<ViewArrived>(viewFirst.Accept(new TurnPlayed(new TurnPlayback(1)) { LostHexes = lost }));
+        playbackFirst.Accept(new TurnPlayed(new TurnPlayback(1)) { LostHexes = lost });
+        ViewArrived early = Assert.IsType<ViewArrived>(playbackFirst.Accept(ViewOf(2)));
+        viewFirst.Accept(new TurnPlayed(new TurnPlayback(2)));
+        MatchFinished finished = Assert.IsType<MatchFinished>(viewFirst.Accept(new MatchEnded(ViewOf(3).View)));
+
+        Assert.Equal(lost, late.LostHexes);
+        Assert.Equal(lost, early.LostHexes);
+        Assert.Empty(finished.LostHexes);
+        var ending = new UpdatePairing();
+        ending.Accept(ViewOf(1));
+        ending.Accept(new TurnPlayed(new TurnPlayback(1)) { LostHexes = lost });
+        Assert.Equal(lost, Assert.IsType<MatchFinished>(ending.Accept(new MatchEnded(ViewOf(2).View))).LostHexes);
+    }
+
     /// <summary>A refusal is not held back, and the end of the match takes the playback that waits.</summary>
     /// <remarks>
     /// <para>Purpose: A refusal must reach the screen at once, and the last turn must be watchable.</para>

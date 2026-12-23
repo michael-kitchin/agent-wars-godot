@@ -37,6 +37,21 @@ public sealed class BattleOutcomeTests
         Assert.Equal(BattleEndReason.Elimination, after.EndReason);
     }
 
+    /// <summary>The host's view wins and takes the notice's reason, and a missing one gives the worked-out view.</summary>
+    [Fact]
+    public void TheSentViewIsUsedWhenThereIsOne()
+    {
+        BattleView before = BattleSamples.View(5, BattleSamples.Row(Foot, BattleSamples.Cells[0]), BattleSamples.Row(Foe, BattleSamples.Cells[1]));
+        BattleView sent = BattleSamples.View(6, BattleSamples.Row(Foot, BattleSamples.Cells[2]));
+        var playback = new BeatPlayback();
+
+        BattleView chosen = BattleOutcome.Choose(sent, before, playback, BattleEndReason.Elimination);
+
+        Assert.Equal([Foot.ToString()], chosen.Units.Select(unit => unit.Id));
+        Assert.Equal(BattleEndReason.Elimination, chosen.EndReason);
+        Assert.Equal(6, BattleOutcome.Choose(null, before, playback).Beat);
+    }
+
     /// <summary>Marchers and their cargo move to where the march ended, and a strike that returns stays home.</summary>
     [Fact]
     public void MarchersAndCargoMove()

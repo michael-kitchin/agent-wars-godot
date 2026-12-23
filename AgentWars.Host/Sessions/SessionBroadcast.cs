@@ -143,7 +143,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
                 : notice;
             // A viewer that sees the hex is told of every unit, which includes any party. Another viewer is told only of its own.
             sent = sent with { Destroyed = [.. destroyed.Where(unit => sees || (viewer is { } seat && unit.Owner == Owner.Of(seat))).Select(unit => new DestroyedBattleUnit(unit.Id, unit.Owner, unit.Unit.Type, unit.DisplayName))] };
-            client.Send(new BattleUpdate(null, sent, BattleViews.PlaybackFor(match.Map, match.State, passed, viewer, last?.Playback)));
+            client.Send(new BattleUpdate(null, sent, BattleViews.PlaybackFor(match.Map, match.State, passed, viewer, last?.Playback)) { Final = last is null ? null : BattleViews.Final(match.Map, match.State, passed, viewer) is { } final ? final with { EndReason = last.EndReason } : null });
         }
     }
 
@@ -171,7 +171,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         {
             if (!observers.Contains(client) && result.Playbacks.FirstOrDefault(row => row.Seat == seat) is { } own)
             {
-                client.Send(new TurnPlayed(own.Playback));
+                client.Send(new TurnPlayed(own.Playback) { LostHexes = LostHexMarks.Of(result.Reports.Where(report => report.Seat == seat), match.State) });
             }
         }
 
@@ -180,7 +180,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
             TurnPlayback? playback = viewAs is { } seat ? result.Playbacks.FirstOrDefault(row => row.Seat == seat)?.Playback : result.FullPlayback;
             if (playback is not null)
             {
-                client.Send(new TurnPlayed(playback) { Sights = SightsFor(viewAs) });
+                client.Send(new TurnPlayed(playback) { Sights = SightsFor(viewAs), LostHexes = LostHexMarks.Of(result.Reports.Where(report => viewAs is null || report.Seat == viewAs), match.State) });
             }
         }
     }

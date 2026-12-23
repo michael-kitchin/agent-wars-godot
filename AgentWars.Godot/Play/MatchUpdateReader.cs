@@ -158,13 +158,13 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                 sinks.Messages.EndHistory();
                 sinks.MatchBattles.NoteArrived(arrived.View.TurnNumber);
                 sinks.Battles.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving, arrived.Births);
-                sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights });
+                sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights, LostHexes = arrived.LostHexes });
                 break;
             case MatchFinished finished:
                 _newestTurn = finished.View.TurnNumber;
                 MatchEnded = true;
                 sinks.Battles.Note(finished.View, default, finished.Viewer, finished.IsObserving, finished.Births);
-                sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights });
+                sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births, Sights = finished.Sights, LostHexes = finished.LostHexes });
                 break;
             case LobbyChanged lobby:
                 // A player who was away when the match ended and comes back after New match gets the lobby and never the end.

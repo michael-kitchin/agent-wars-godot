@@ -20,4 +20,13 @@ public sealed record TurnPlayed(TurnPlayback Playback) : HostMessage
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public System.Collections.Immutable.ImmutableArray<AgentWars.Core.Recordings.SightBeam> Sights { get; init; } = [];
+
+    /// <summary>The hexes that the seat lost to another controller without a unit left on them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The melee combat stage of the playback marks them with the control loss lightning, as the reference does for its one human.</para>
+    /// <para>When to use: Read by the client with the playback.</para>
+    /// <para>Expected outcome: Empty by default. A seat gets its own, and an observer of every side gets the union over sides.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public System.Collections.Immutable.ImmutableArray<AgentWars.Core.Geometry.HexCell> LostHexes { get; init; } = [];
 }

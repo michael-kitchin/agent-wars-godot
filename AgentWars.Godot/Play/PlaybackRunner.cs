@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Recordings;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Turns;
@@ -41,6 +42,9 @@ internal sealed class PlaybackRunner
 
         /// <summary>The sight lines that start the playback, empty for none.</summary>
         public ImmutableArray<SightBeam> Sights { get; init; } = [];
+
+        /// <summary>The hexes lost without a fight, which the melee stage marks.</summary>
+        public ImmutableArray<HexCell> LostHexes { get; init; } = [];
 
         /// <summary>Whether this client may change the match's options in this view.</summary>
         public bool CanChangeOptions { get; init; }
@@ -157,7 +161,7 @@ internal sealed class PlaybackRunner
     {
         if (pending.Playback is { } playback && _onScreen is { } before && before.Viewer == pending.Viewer)
         {
-            PlaybackScript script = PlaybackScript.Create(before, pending.Board, playback, pending.Sights.IsDefaultOrEmpty ? null : new PlaybackExtras(pending.Sights, []));
+            PlaybackScript script = PlaybackScript.Create(before, pending.Board, playback, pending.Sights.IsDefaultOrEmpty && pending.LostHexes.IsDefaultOrEmpty ? null : new PlaybackExtras(pending.Sights, pending.LostHexes));
             if (script.HasContent)
             {
                 _animation = new TurnAnimation(_map, _chips, script, before, pending.Sights.IsDefaultOrEmpty ? null : SightLines.Of(pending.Sights));

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Relations;
 using AgentWars.Core.Statistics;
 using AgentWars.Core.Seats;
@@ -60,6 +61,15 @@ public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObservin
     /// </remarks>
     public ImmutableArray<SightBeam> Sights { get; init; } = [];
 
+    /// <summary>The hexes that the seat lost without a fight, which the playback marks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The melee combat stage marks them, as in the reference.</para>
+    /// <para>When to use: Read with <see cref="Playback"/>.</para>
+    /// <para>Expected outcome: Empty unless the host named hexes for this turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexCell> LostHexes { get; init; } = [];
+
     /// <summary>Every seat's last report, when the view is of every side.</summary>
     /// <remarks>
     /// <para>Purpose: A client that watches every side has no seat of its own, so no last report. The host sends each seat's last report instead, so the turn summary can name what every side did.</para>
@@ -109,6 +119,15 @@ public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserv
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<SightBeam> Sights { get; init; } = [];
+
+    /// <summary>The hexes that the seat lost without a fight, which the playback marks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The melee combat stage marks them, as in the reference.</para>
+    /// <para>When to use: Read with <see cref="Playback"/>.</para>
+    /// <para>Expected outcome: Empty unless the host named hexes for this turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexCell> LostHexes { get; init; } = [];
 }
 
 /// <summary>Messages that the client may read.</summary>
@@ -197,7 +216,11 @@ public sealed record BattleOffered(int TurnNumber, ImmutableArray<OfferedHex> Of
 /// <param name="View">The whole battle, or null.</param>
 /// <param name="Notice">That a battle is fought or has ended, or null when the client has the view.</param>
 /// <param name="Playback">The beat that was just played, or null.</param>
-public sealed record BattleArrived(BattleView? View, BattleNotice? Notice, BeatPlayback? Playback) : ClientUpdate;
+public sealed record BattleArrived(BattleView? View, BattleNotice? Notice, BeatPlayback? Playback) : ClientUpdate
+{
+    /// <summary>The battle as it stands after the beat that ended it, or null.</summary>
+    public BattleView? Final { get; init; }
+}
 
 /// <summary>The host kept a seat for this player and sent the token that takes it back.</summary>
 /// <remarks>

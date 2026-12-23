@@ -39,14 +39,38 @@ public static class BattleViews
             return null;
         }
 
-        if (Sees(map, state, battle, viewer))
+        if (Final(map, state, battle, viewer) is { } seen)
         {
-            BattleView whole = Build(map, state, battle);
-            return new BattleSight(Watches(battle, viewer) is { } seat ? BattleWatch.View(map, SeatPerspective.For(map, state, seat), whole) : whole, null);
+            return new BattleSight(seen, null);
         }
 
         GameLog.Debug("{0} sees only the notice of battle {1}", viewer, battle.Id);
         return new BattleSight(null, Notice(map, battle, false));
+    }
+
+    /// <summary>Gives a viewer's view of a given battle, such as one that has just ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that cuts a battle's view to a viewer, for the battle in progress and for the battle as it stands after the beat that ended it.</para>
+    /// <para>When to use: By <see cref="For"/>, and by the host when a battle ends and each viewer gets the units after the last beat.</para>
+    /// <para>Expected outcome: The whole view for a party and an observer of every side, a view cut to the seat's fog for a watcher who sees the hex, and null for anyone else.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="battle">The battle, as it stands.</param>
+    /// <param name="viewer">The seat, or null for an observer of every side.</param>
+    public static BattleView? Final(GameMap map, MatchState state, Battle battle, SeatId? viewer)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(battle);
+        if (!Sees(map, state, battle, viewer))
+        {
+            return null;
+        }
+
+        BattleView whole = Build(map, state, battle);
+        return Watches(battle, viewer) is { } seat ? BattleWatch.View(map, SeatPerspective.For(map, state, seat), whole) : whole;
     }
 
     /// <summary>Tells whether a viewer sees the battle itself.</summary>
