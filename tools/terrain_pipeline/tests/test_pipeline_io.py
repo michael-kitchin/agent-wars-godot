@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 
 from tools.terrain_pipeline.config import build_default_config
-from tools.terrain_pipeline.pipeline import TerrainPipeline, TerrainRecord
+from tools.terrain_pipeline.pipeline import TerrainPipeline
+from tools.terrain_pipeline.pipeline_outputs import TerrainRecord, write_exceptions_csv
 
 
 class PipelineIoTests(unittest.TestCase):
@@ -29,7 +30,7 @@ class PipelineIoTests(unittest.TestCase):
                     parent_terrain="plains",
                 )
             ]
-            pipeline._write_exceptions_csv(rows)
+            write_exceptions_csv(pipeline.config, rows)
             out = cfg.output_dir / cfg.exceptions_csv_filename
             self.assertTrue(out.exists())
             with out.open("r", encoding="utf-8", newline="") as f:
