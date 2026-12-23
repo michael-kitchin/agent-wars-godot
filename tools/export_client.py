@@ -73,6 +73,12 @@ NOTICE_FILES: Final[tuple[str, ...]] = (
     "THIRD-PARTY-NOTICES.md",
     "AgentWars.Godot/Assets/Fonts/OFL.txt",
 )
+# Instructions for the host with no player, relative to the repository root, and the names they get next to the program.
+# The guide's links are absolute, because the copy is read outside the repository.
+GUIDE_FILES: Final[tuple[tuple[str, str], ...]] = (
+    ("doc/dedicated-host.md", "DEDICATED-HOST.md"),
+    ("doc/samples/dedicated-host.json", "dedicated-host.json"),
+)
 # The folder of vendored engine and runtime notices, relative to the repository root, copied whole into every export.
 LICENSES_DIR_NAME: Final[str] = "licenses"
 RUNTIME_NOTICES_PREFIX: Final[str] = "dotnet-runtime-"
@@ -232,6 +238,20 @@ def read_runtime_configs(output: Path, platform: ExportPlatform = WINDOWS) -> li
             ]
     except (OSError, zipfile.BadZipFile):
         return None
+
+
+def copy_guides(output: Path, root: Path = REPO_ROOT) -> None:
+    """
+    Why this exists:
+        A person who runs the host with no window needs its instructions and a sample settings file beside the program.
+    When to use:
+        After a good export, next to ``copy_notices``.
+    What to expect:
+        ``DEDICATED-HOST.md`` and ``dedicated-host.json`` next to the program. ``FileNotFoundError`` when a source is missing.
+    """
+    output.mkdir(parents=True, exist_ok=True)
+    for source, name in GUIDE_FILES:
+        shutil.copy2(root / source, output / name)
 
 
 def find_notice_problems(output: Path, root: Path = REPO_ROOT, platform: ExportPlatform = WINDOWS) -> list[str]:
@@ -461,6 +481,7 @@ def export_client(
     if not problems:
         copy_map_data(maps, output)
         copy_notices(output)
+        copy_guides(output)
         problems = find_notice_problems(output, platform=platform)
     if problems:
         return problems

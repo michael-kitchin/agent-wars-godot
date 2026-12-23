@@ -309,7 +309,7 @@ A dedicated host offers no New match and exits instead.
 dotnet run --project AgentWars.Host -- dedicated --settings <file.json> --matches <folder>
 ```
 
-`--load <match file>`, `--data <pack folder>`, `--logs <folder>` and `--log-level info` are optional. The program prints the path of its log file after its header line. The file is `host-<UTC time>-<process id>.log` in `AgentWars/logs` under the local application data folder, or in the folder of `--logs`, and the newest five stay. Without `--data` the program uses the nearest `data/generated` folder that holds a `SHA256SUMS` file above its own folder, the rule that the client uses. In a download that is the packs beside the game program, so a host there needs no `--data`, and in the repository it is the committed packs.
+`--load <match file>`, `--data <pack folder>`, `--logs <folder>` and `--log-level info` are optional. The program prints the path of its log file after its header line. The file is `host-<UTC time>-<process id>.log` in `AgentWars/logs` under the local application data folder, or in the folder of `--logs`, and the newest five stay. Without `--data` the program uses the nearest `data/generated` folder that holds a `SHA256SUMS` file above its own folder, the rule that the client uses. In a download that is the packs beside the game program, so a host there needs no `--data`, and in the repository it is the committed packs. [dedicated-host.md](dedicated-host.md) is the player-facing guide to running it, and every download holds a copy as `DEDICATED-HOST.md`.
 
 ### Who Controls It
 
