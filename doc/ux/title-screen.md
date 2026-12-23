@@ -35,7 +35,7 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 - Host multiplayer opens the [multiplayer lobby](network-lobby.md) in its host role, with the door shut. It does nothing while the maps are still being read. The launch option `host=on` does the same without a press, after the title screen has shown briefly.
 - Join multiplayer opens the [join screen](join-screen.md). Its Back returns here.
 - Watch a recording opens the system's file dialog, as the new-game screen's button does ([replay-panel.md](replay-panel.md)).
-- Settings opens the [Settings dialog](settings.md). Its Match tab reads "No match is in play.", since no match runs here.
+- Settings opens the [Settings dialog](settings.md). It shows no Match tab, since no match runs here.
 - Quit closes the program, with no question, because no match runs.
 - Up, Down and Enter work on the buttons. The first button has focus whenever the screen shows, also after Back on the new-game screen.
 

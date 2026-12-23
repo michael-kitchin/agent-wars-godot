@@ -132,7 +132,6 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
         _drawn = true;
         if (model is null)
         {
-            AddChild(new Label { Text = MatchTabModel.NoMatch });
             return;
         }
 

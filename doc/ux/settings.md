@@ -8,7 +8,7 @@ Let each player set how the client looks, turns the camera and sounds. Nothing o
 
 ## Availability
 
-The Settings button of the top bar opens the dialog, in a match and in a replay. This computer is the second of the three tabs, and About the third. The dialog opens on the Match tab in a match and on this tab without one ([The Match Tab](#the-match-tab)).
+The Settings button of the top bar opens the dialog, in a match and in a replay. The Match tab shows only while a match or a replay supplies values and the tab has at least one row. Without one the dialog has two tabs, This computer and About, and opens on This computer. Otherwise it opens on the Match tab. A match that ends with the Match tab on screen switches the dialog to This computer ([The Match Tab](#the-match-tab)).
 
 ## Information Displayed
 
@@ -45,7 +45,7 @@ The first tab shows the options of the match in play, in the words and with the 
 
 **A view that arrives while the player edits** leaves what the player picked and takes the new value for every field they have not touched. A field they picked whose value in force changed meanwhile gets its label in amber and says in its tip that the value in force changed to the new one. Picking the field again, or the value coming to equal the pick, takes the mark away.
 
-The values come from the match's settings in the latest view, so an observer sees the same as a player. In a replay they are the recording's own: the recording holds the size, the rule, the turn limit, the fog, the bonuses and the starting month. The page is made again only when something shown changes, so an open list is not closed by a view. Its rows scroll when the dialog would be taller than the window. With no match it says that no match is in play. While the dialog is open the hex tips stay hidden.
+The values come from the match's settings in the latest view, so an observer sees the same as a player. In a replay they are the recording's own: the recording holds the size, the rule, the turn limit, the fog, the bonuses and the starting month. The page is made again only when something shown changes, so an open list is not closed by a view. Its rows scroll when the dialog would be taller than the window. With no match, the tab is hidden. While the dialog is open the hex tips stay hidden.
 
 ## The About Tab
 

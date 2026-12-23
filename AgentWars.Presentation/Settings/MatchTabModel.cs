@@ -57,15 +57,6 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
     /// </remarks>
     public const string DedicatedNote = "These are the settings in force. A dedicated host keeps them as they are while it runs.";
 
-    /// <summary>The words of the tab when no match is in play.</summary>
-    /// <remarks>
-    /// <para>Purpose: Fills the tab before a match starts.</para>
-    /// <para>When to use: When there is no view.</para>
-    /// <para>Expected outcome: A sentence.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public const string NoMatch = "No match is in play.";
-
     /// <summary>Reads an edit.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the rows of Forces, Victory, Rules, Agreements and Other from the draft, the settings in force and what the client may do.</para>
