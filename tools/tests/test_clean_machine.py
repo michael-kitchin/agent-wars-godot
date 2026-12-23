@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -144,6 +145,29 @@ class WindowsProgramTests(unittest.TestCase):
         (folder / "data_AgentWars.Godot_windows_x86_64").mkdir()
         (folder / "data_AgentWars.Godot_windows_x86_64" / "AgentWars.Host.exe").write_bytes(b"x")
         self.assertIsNotNone(windows.find_host_program(folder))
+
+
+class ReadmeTests(unittest.TestCase):
+    """The README tells a Linux player to install exactly what the clean check installs."""
+
+    def test_the_readme_installs_every_package_the_clean_check_does(self) -> None:
+        """Every package of ``LINUX_PACKAGES`` is on the README's ``apt install`` line."""
+        readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+        lines = [line for line in readme.splitlines() if "apt install" in line]
+        self.assertEqual(1, len(lines), "The README should have one apt install line.")
+        words = lines[0].split()
+        for package in common.LINUX_PACKAGES:
+            self.assertIn(package, words)
+
+    def test_the_readme_links_its_two_shipped_files_relatively_and_the_rest_absolutely(self) -> None:
+        """Only ``LICENSE`` and ``THIRD-PARTY-NOTICES.md`` sit beside the README in a download."""
+        readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+        relative = {
+            target
+            for target in re.findall(r"\]\(([^)\s]+)\)", readme)
+            if not target.startswith(("http://", "https://", "#"))
+        }
+        self.assertEqual({"LICENSE", "THIRD-PARTY-NOTICES.md"}, relative)
 
 
 if __name__ == "__main__":
