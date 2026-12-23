@@ -1,3 +1,4 @@
+using AgentWars.Core.Maps;
 using AgentWars.Presentation.Elevation;
 
 namespace AgentWars.Presentation.Tests.Elevation;

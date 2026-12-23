@@ -658,7 +658,7 @@ A worker builds the map data, the surface and the images, and the main thread bu
 
 The core and presentation projects build optimized even in Debug, because the surface build runs about three and a half times faster that way. To step through the code, build with `-p:Optimize=false`.
 
-When a map or battle cannot be loaded, the client logs the error and shows one sentence. It looks for `data/generated` in the project folder and then next to the program, and each time also in every folder above.
+When a map or battle cannot be loaded, the client logs the error and shows one sentence. It looks for `data/generated` in the project folder and then next to the program, and each time also in every folder above. The search is `PackFolderLocator` in `AgentWars.Core`, and the host program runs the same one from its own folder when `--data` is not given.
 
 ### Measured Frame Times
 

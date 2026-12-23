@@ -1,5 +1,6 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Map;
