@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.State;
+using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Presentation.Battles.Entry;
 
@@ -51,7 +52,17 @@ public sealed record OfferHex(HexCell Hex, string? Yours, ImmutableArray<OfferSi
 /// <param name="Enemy">The enemy's name, or a dash.</param>
 /// <param name="EnemySummary">The enemy's summary, or a dash, with ", defends in place" for Neutral.</param>
 /// <param name="EnemyOwner">The enemy's owner for the dot, or null.</param>
-public sealed record BattleListRow(HexCell Hex, string Code, string Yours, string Enemy, string EnemySummary, Owner? EnemyOwner);
+public sealed record BattleListRow(HexCell Hex, string Code, string Yours, string Enemy, string EnemySummary, Owner? EnemyOwner)
+{
+    /// <summary>The hex's tip, as the map shows it when the pointer rests on the hex, or null when none was given.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's second column holds the hex tooltip of the strategic hex. The dialog writes it in place of the code.</para>
+    /// <para>When to use: Read by the list dialog.</para>
+    /// <para>Expected outcome: The tip of the hex, or null, which leaves the code.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TipText? Tip { get; init; }
+}
 
 /// <summary>One line of the world-map part of the list.</summary>
 /// <remarks>
@@ -120,7 +131,8 @@ public sealed record BattleListModel(string Title, string Intro, ImmutableArray<
     /// <param name="worldMapOnly">The hexes that resolve on the world map.</param>
     /// <param name="code">Gives the code of a hex, without parentheses.</param>
     /// <param name="own">The player's own side. Its units are not read, because each hex holds its own summary.</param>
-    public static BattleListModel Of(ImmutableArray<OfferHex> offered, ImmutableArray<OfferHex> worldMapOnly, Func<HexCell, string> code, OfferSide own)
+    /// <param name="tip">Gives the tip of a hex, or null for no tips.</param>
+    public static BattleListModel Of(ImmutableArray<OfferHex> offered, ImmutableArray<OfferHex> worldMapOnly, Func<HexCell, string> code, OfferSide own, Func<HexCell, TipText?>? tip = null)
     {
         ArgumentNullException.ThrowIfNull(code);
         ArgumentNullException.ThrowIfNull(own);
@@ -132,7 +144,7 @@ public sealed record BattleListModel(string Title, string Intro, ImmutableArray<
             {
                 OfferSide? enemy = hex.Others.IsDefaultOrEmpty ? null : hex.Others[0];
                 string summary = enemy is null || enemy.Units.Length == 0 ? Dash : enemy.IsNeutral ? enemy.Units + ", defends in place" : enemy.Units;
-                return new BattleListRow(hex.Hex, "(" + code(hex.Hex) + ")", string.IsNullOrEmpty(hex.Yours) ? Dash : hex.Yours, enemy?.Name ?? Dash, summary, enemy?.Owner);
+                return new BattleListRow(hex.Hex, "(" + code(hex.Hex) + ")", string.IsNullOrEmpty(hex.Yours) ? Dash : hex.Yours, enemy?.Name ?? Dash, summary, enemy?.Owner) { Tip = tip?.Invoke(hex.Hex) };
             }),
         ];
         ImmutableArray<WorldMapLine> world = [.. worldMapOnly.Select(hex => new WorldMapLine("(" + code(hex.Hex) + ")", Parties(hex, own)))];
