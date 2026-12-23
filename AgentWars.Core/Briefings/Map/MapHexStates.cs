@@ -43,15 +43,17 @@ public static class MapHexStates
         {
             bool discovered = !fog || IsDiscovered(view, cell);
             HexInfrastructure infrastructure = view.KnownInfrastructure(cell);
-            states[cell] = new MapCellState(
-                view.Map.Hexes[cell].Terrain == TerrainKind.Water,
-                discovered,
-                infrastructure.Airports > 0,
-                infrastructure.Seaports > 0,
-                infrastructure.UrbanCells,
-                view.KnownController(cell) == Owner.Of(view.Seat),
-                own.GetValueOrDefault(cell),
-                discovered ? other.GetValueOrDefault(cell) : 0);
+            states[cell] = new MapCellState
+            {
+                IsWater = view.Map.Hexes[cell].Terrain == TerrainKind.Water,
+                IsDiscovered = discovered,
+                HasAirport = infrastructure.Airports > 0,
+                HasSeaport = infrastructure.Seaports > 0,
+                UrbanCount = infrastructure.UrbanCells,
+                ControlledByOwn = view.KnownController(cell) == Owner.Of(view.Seat),
+                OwnUnits = own.GetValueOrDefault(cell),
+                EnemyUnits = discovered ? other.GetValueOrDefault(cell) : 0,
+            };
         }
 
         return states;

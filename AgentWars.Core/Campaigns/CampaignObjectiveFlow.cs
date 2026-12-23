@@ -18,21 +18,71 @@ namespace AgentWars.Core.Campaigns;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Seat">The commander's seat.</param>
-/// <param name="GroundUnits">Its infantry and armor that are not carried and not in an operation, in the order of the match.</param>
-/// <param name="OwnHomeHexes">The hexes of its home.</param>
-/// <param name="EnemyUnitCells">Where it sees an enemy unit.</param>
-/// <param name="EnemyGroundCells">Where it sees an enemy ground unit.</param>
-/// <param name="Cities">The enemy cities it knows of.</param>
-/// <param name="OwnControlledLandHexes">The land hexes it controls.</param>
-public sealed record CampaignStateInputs(
-    SeatId Seat,
-    ImmutableArray<CampaignUnit> GroundUnits,
-    IReadOnlySet<HexCell> OwnHomeHexes,
-    IReadOnlyList<HexCell> EnemyUnitCells,
-    IReadOnlyList<HexCell> EnemyGroundCells,
-    ImmutableArray<CampaignCity> Cities,
-    IReadOnlyList<HexCell> OwnControlledLandHexes);
+public sealed record CampaignStateInputs
+{
+    /// <summary>The commander's seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the commander's seat.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required SeatId Seat { get; init; }
+
+    /// <summary>Its infantry and armor that are not carried and not in an operation, in the order of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies its infantry and armor that are not carried and not in an operation, in the order of the match.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<CampaignUnit> GroundUnits { get; init; }
+
+    /// <summary>The hexes of its home.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hexes of its home.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlySet<HexCell> OwnHomeHexes { get; init; }
+
+    /// <summary>Where it sees an enemy unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies where it sees an enemy unit.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyList<HexCell> EnemyUnitCells { get; init; }
+
+    /// <summary>Where it sees an enemy ground unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies where it sees an enemy ground unit.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyList<HexCell> EnemyGroundCells { get; init; }
+
+    /// <summary>The enemy cities it knows of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the enemy cities it knows of.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<CampaignCity> Cities { get; init; }
+
+    /// <summary>The land hexes it controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the land hexes it controls.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyList<HexCell> OwnControlledLandHexes { get; init; }
+}
 
 /// <summary>Resolves a seat's campaign for a consultation.</summary>
 /// <remarks>
@@ -63,7 +113,7 @@ public static class CampaignObjectiveFlow
         MatchUnit[] seen = [.. view.Units.Where(unit => unit.Owner.Seat is { } holder && enemies.Contains(holder))];
         ImmutableArray<CampaignCity> cities = KnownCitiesFor(view, CampaignPactPartners.PartnersOf(state, seat));
         HexCell[] held = [.. state.Control.Where(pair => pair.Value.Seat == seat && CanOccupy(view.Map, pair.Key)).Select(pair => pair.Key)];
-        return new CampaignStateInputs(seat, ground, own.Home.Hexes.ToHashSet(), [.. seen.Select(unit => unit.Cell)], [.. seen.Where(unit => IsLand(unit.Type)).Select(unit => unit.Cell)], cities, held);
+        return new CampaignStateInputs { Seat = seat, GroundUnits = ground, OwnHomeHexes = own.Home.Hexes.ToHashSet(), EnemyUnitCells = [.. seen.Select(unit => unit.Cell)], EnemyGroundCells = [.. seen.Where(unit => IsLand(unit.Type)).Select(unit => unit.Cell)], Cities = cities, OwnControlledLandHexes = held };
     }
 
     /// <summary>Lists the enemy cities a seat knows.</summary>
@@ -180,21 +230,23 @@ public static class CampaignObjectiveFlow
             MustTest = stored?.Target,
             Skip = skip?.Target,
         }).ToDictionary(route => route.Key, route => route.Value.SeaSteps);
-        Campaign? next = CampaignObjectiveResolution.Resolve(new ObjectiveResolutionInput(
-            stored,
-            state.TurnNumber,
-            inputs.Cities,
-            fromForce,
-            forceByCity,
-            inputs.OwnControlledLandHexes,
-            target => CampaignLand.Steps(map, [target], CampaignRules.ReachLimitSteps),
-            groundCells,
-            HexRange.Distance,
-            AssaultMinUnitsOf(own),
-            seaSteps,
-            liftRunning,
-            skip,
-            CampaignLastEnemyTarget.HomeHexes(state, seat)));
+        Campaign? next = CampaignObjectiveResolution.Resolve(new ObjectiveResolutionInput
+        {
+            Stored = stored,
+            TurnNumber = state.TurnNumber,
+            Cities = inputs.Cities,
+            LandStepsFromForce = fromForce,
+            ForceLandStepsByCity = forceByCity,
+            OwnControlledLandHexes = inputs.OwnControlledLandHexes,
+            LandStepsFromTarget = target => CampaignLand.Steps(map, [target], CampaignRules.ReachLimitSteps),
+            GroundUnitCells = groundCells,
+            HopDistance = HexRange.Distance,
+            AssaultMinUnits = AssaultMinUnitsOf(own),
+            SeaSteps = seaSteps,
+            LiftRunning = liftRunning,
+            Skip = skip,
+            LastEnemyHome = CampaignLastEnemyTarget.HomeHexes(state, seat),
+        });
         return state.WithSeat(seat, seatState => seatState with { Memory = seatState.Memory with { Campaign = next } });
     }
 
@@ -236,15 +288,17 @@ public static class CampaignObjectiveFlow
         }
 
         CampaignStateInputs inputs = InputsFrom(view);
-        return CampaignRules.BuildPlan(new CampaignPlanInput(
-            objective,
-            inputs.GroundUnits,
-            inputs.OwnHomeHexes,
-            inputs.EnemyUnitCells,
-            inputs.EnemyGroundCells,
-            CampaignLand.Steps(map, [CampaignRules.Waypoint(objective)], CampaignRules.ReachLimitSteps),
-            HexRange.Distance,
-            AssaultMinUnitsOf(own)));
+        return CampaignRules.BuildPlan(new CampaignPlanInput
+        {
+            Objective = objective,
+            GroundUnits = inputs.GroundUnits,
+            OwnHomeHexes = inputs.OwnHomeHexes,
+            EnemyUnitCells = inputs.EnemyUnitCells,
+            EnemyGroundCells = inputs.EnemyGroundCells,
+            LandStepsFromWaypoint = CampaignLand.Steps(map, [CampaignRules.Waypoint(objective)], CampaignRules.ReachLimitSteps),
+            HopDistance = HexRange.Distance,
+            AssaultMinUnits = AssaultMinUnitsOf(own),
+        });
     }
 
     /// <summary>Gives the assault minimum of a seat's posture.</summary>

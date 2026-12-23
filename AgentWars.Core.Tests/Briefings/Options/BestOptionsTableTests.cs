@@ -99,7 +99,7 @@ public sealed class BestOptionsTableTests
     {
         OrderFixture fixture = OrderFixture.Start(false);
         HexCell[] cells = [.. fixture.Map.Hexes.Keys.Take(8)];
-        ImmutableArray<OptionTableRow> rows = [.. cells.Select((cell, index) => new OptionTableRow(OptionBucket.Other, "h1-i1", OptionRows.MoveMelee, cell, index + 1, ActionIndex.Dash, ActionIndex.Dash, index == 7 ? 2 : 0, 0))];
+        ImmutableArray<OptionTableRow> rows = [.. cells.Select((cell, index) => new OptionTableRow { Bucket = OptionBucket.Other, UnitId = "h1-i1", Actions = OptionRows.MoveMelee, Target = cell, Distance = index + 1, EnemySummary = ActionIndex.Dash, Features = ActionIndex.Dash, EnemyUnitCount = index == 7 ? 2 : 0, UrbanCells = 0 })];
         OptionTableRow[] kept = [.. BestOptionsTable.TopRows(rows)];
         Assert.Equal(BestOptionsTable.RowsPerUnit, kept.Length);
         Assert.Equal(cells[7], kept[0].Target);

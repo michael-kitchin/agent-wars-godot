@@ -186,8 +186,23 @@ public sealed class PactPartnerTests
         CampaignCity Plain(string name) => grid.City(name, 10);
         CampaignCity Pact(string name) => grid.City(name, 20) with { HeldByPactPartner = true };
         Dictionary<HexCell, int> both = grid.Steps(("9:9", 3), ("8:8", 3));
-        Campaign? Resolve(Campaign? stored, int turn, params CampaignCity[] cities) => CampaignObjectiveResolution.Resolve(new ObjectiveResolutionInput(
-            stored, turn, [.. cities], both, both, [], _ => new Dictionary<HexCell, int>(), ground, grid.Hops, CampaignRules.AssaultMinUnits, new Dictionary<HexCell, int>(), false, null, null));
+        Campaign? Resolve(Campaign? stored, int turn, params CampaignCity[] cities) => CampaignObjectiveResolution.Resolve(new ObjectiveResolutionInput
+        {
+            Stored = stored,
+            TurnNumber = turn,
+            Cities = [.. cities],
+            LandStepsFromForce = both,
+            ForceLandStepsByCity = both,
+            OwnControlledLandHexes = [],
+            LandStepsFromTarget = _ => new Dictionary<HexCell, int>(),
+            GroundUnitCells = ground,
+            HopDistance = grid.Hops,
+            AssaultMinUnits = CampaignRules.AssaultMinUnits,
+            SeaSteps = new Dictionary<HexCell, int>(),
+            LiftRunning = false,
+            Skip = null,
+            LastEnemyHome = null,
+        });
 
         Assert.Equal(grid.Cell("8:8"), Resolve(null, 4, Pact("9:9"), Plain("8:8"))?.Target);
         var engine = new Campaign { Target = grid.Cell("9:9"), Phase = CampaignPhase.Assault, Source = CampaignSource.Engine, ChosenTurn = 3 };

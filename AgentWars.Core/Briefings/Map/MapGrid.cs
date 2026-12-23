@@ -38,13 +38,86 @@ public sealed record MapGrid(ImmutableArray<MapGridCell> Cells, int Rows, int Co
 /// <para>Expected outcome: Fog shows as a question mark and hides enemy counts.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="IsWater">True for a water hex, false for land.</param>
-/// <param name="IsDiscovered">False for a hex under fog that the seat has not seen.</param>
-/// <param name="HasAirport">True when the hex holds an airport.</param>
-/// <param name="HasSeaport">True when the hex holds a seaport.</param>
-/// <param name="UrbanCount">The number of urban cells.</param>
-/// <param name="ControlledByOwn">True when the seat controls the hex.</param>
-/// <param name="OwnUnits">The number of the seat's own units on the hex.</param>
-/// <param name="EnemyUnits">The number of other units the seat sees on the hex.</param>
-/// <param name="FortifiedByOwn">Null when the cell holds no fortification, otherwise whether it belongs to the seat. Only battle maps set it.</param>
-public sealed record MapCellState(bool IsWater, bool IsDiscovered, bool HasAirport, bool HasSeaport, int UrbanCount, bool ControlledByOwn, int OwnUnits, int EnemyUnits, bool? FortifiedByOwn = null);
+public sealed record MapCellState
+{
+    /// <summary>True for a water hex, false for land.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies true for a water hex, false for land.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IsWater { get; init; }
+
+    /// <summary>False for a hex under fog that the seat has not seen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies false for a hex under fog that the seat has not seen.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IsDiscovered { get; init; }
+
+    /// <summary>True when the hex holds an airport.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies true when the hex holds an airport.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasAirport { get; init; }
+
+    /// <summary>True when the hex holds a seaport.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies true when the hex holds a seaport.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasSeaport { get; init; }
+
+    /// <summary>The number of urban cells.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the number of urban cells.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int UrbanCount { get; init; }
+
+    /// <summary>True when the seat controls the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies true when the seat controls the hex.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool ControlledByOwn { get; init; }
+
+    /// <summary>The number of the seat's own units on the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the number of the seat's own units on the hex.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int OwnUnits { get; init; }
+
+    /// <summary>The number of other units the seat sees on the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the number of other units the seat sees on the hex.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int EnemyUnits { get; init; }
+
+    /// <summary>Null when the cell holds no fortification, otherwise whether it belongs to the seat. Only battle maps set it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies null when the cell holds no fortification, otherwise whether it belongs to the seat. Only battle maps set it.</para>
+    /// <para>When to use: Set it when a <see cref="MapCellState"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? FortifiedByOwn { get; init; }
+}

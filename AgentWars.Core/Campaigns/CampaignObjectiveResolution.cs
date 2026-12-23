@@ -11,35 +11,134 @@ namespace AgentWars.Core.Campaigns;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Stored">The stored campaign, or null.</param>
-/// <param name="TurnNumber">The turn now.</param>
-/// <param name="Cities">The enemy cities the commander knows of.</param>
-/// <param name="LandStepsFromForce">The land steps from the nearest ground unit to each hex.</param>
-/// <param name="ForceLandStepsByCity">The land steps that a force of half the ground units needs to each city.</param>
-/// <param name="OwnControlledLandHexes">The land hexes the commander controls.</param>
-/// <param name="LandStepsFromTarget">Measures the land steps from a target.</param>
-/// <param name="GroundUnitCells">Where the free ground units stand.</param>
-/// <param name="HopDistance">Measures hops.</param>
-/// <param name="AssaultMinUnits">The assault minimum of the commander's posture.</param>
-/// <param name="SeaSteps">The sea steps to each city a lift could reach.</param>
-/// <param name="LiftRunning">Whether a campaign lift is under way for the stored target.</param>
-/// <param name="Skip">The target to leave out.</param>
-/// <param name="LastEnemyHome">The home of the last enemy, or null.</param>
-public sealed record ObjectiveResolutionInput(
-    Campaign? Stored,
-    int TurnNumber,
-    ImmutableArray<CampaignCity> Cities,
-    IReadOnlyDictionary<HexCell, int> LandStepsFromForce,
-    IReadOnlyDictionary<HexCell, int> ForceLandStepsByCity,
-    IReadOnlyList<HexCell> OwnControlledLandHexes,
-    Func<HexCell, IReadOnlyDictionary<HexCell, int>> LandStepsFromTarget,
-    IReadOnlyList<HexCell> GroundUnitCells,
-    HopDistance HopDistance,
-    int AssaultMinUnits,
-    IReadOnlyDictionary<HexCell, int> SeaSteps,
-    bool LiftRunning,
-    CampaignSkip? Skip,
-    ImmutableArray<HexCell>? LastEnemyHome);
+public sealed record ObjectiveResolutionInput
+{
+    /// <summary>The stored campaign, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the stored campaign, or null.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Campaign? Stored { get; init; }
+
+    /// <summary>The turn now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the turn now.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int TurnNumber { get; init; }
+
+    /// <summary>The enemy cities the commander knows of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the enemy cities the commander knows of.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<CampaignCity> Cities { get; init; }
+
+    /// <summary>The land steps from the nearest ground unit to each hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the land steps from the nearest ground unit to each hex.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyDictionary<HexCell, int> LandStepsFromForce { get; init; }
+
+    /// <summary>The land steps that a force of half the ground units needs to each city.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the land steps that a force of half the ground units needs to each city.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyDictionary<HexCell, int> ForceLandStepsByCity { get; init; }
+
+    /// <summary>The land hexes the commander controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the land hexes the commander controls.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyList<HexCell> OwnControlledLandHexes { get; init; }
+
+    /// <summary>Measures the land steps from a target.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies measures the land steps from a target.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Func<HexCell, IReadOnlyDictionary<HexCell, int>> LandStepsFromTarget { get; init; }
+
+    /// <summary>Where the free ground units stand.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies where the free ground units stand.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyList<HexCell> GroundUnitCells { get; init; }
+
+    /// <summary>Measures hops.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies measures hops.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HopDistance HopDistance { get; init; }
+
+    /// <summary>The assault minimum of the commander's posture.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the assault minimum of the commander's posture.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int AssaultMinUnits { get; init; }
+
+    /// <summary>The sea steps to each city a lift could reach.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the sea steps to each city a lift could reach.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyDictionary<HexCell, int> SeaSteps { get; init; }
+
+    /// <summary>Whether a campaign lift is under way for the stored target.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a campaign lift is under way for the stored target.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool LiftRunning { get; init; }
+
+    /// <summary>The target to leave out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the target to leave out.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required CampaignSkip? Skip { get; init; }
+
+    /// <summary>The home of the last enemy, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the home of the last enemy, or null.</para>
+    /// <para>When to use: Set it when a <see cref="ObjectiveResolutionInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<HexCell>? LastEnemyHome { get; init; }
+}
 
 /// <summary>Decides the campaign objective of a commander for one consultation.</summary>
 /// <remarks>

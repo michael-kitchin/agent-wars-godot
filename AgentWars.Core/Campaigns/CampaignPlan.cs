@@ -22,25 +22,89 @@ public readonly record struct CampaignUnit(UnitId Id, HexCell Cell);
 /// <para>Expected outcome: An immutable value. The two sets never list a home defender.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Objective">The stored campaign.</param>
-/// <param name="Waypoint">The hex the campaign units march to.</param>
-/// <param name="CampaignUnits">The units that follow the campaign.</param>
-/// <param name="HoldUnits">The campaign units that stand at the waypoint while the force assembles.</param>
-/// <param name="Defenders">The units kept at home, in the order of the seat's ground units.</param>
-/// <param name="HomeThreatCount">How many enemy ground hexes threaten the units at home.</param>
-/// <param name="HomeDefenseCapped">Whether the share of units allowed to stay home cut the defenders short.</param>
-/// <param name="MassedCount">How many ground units stand within the mass radius of the mass centers.</param>
-/// <param name="Threshold">How many must mass before the assault starts.</param>
-public sealed record CampaignPlan(
-    Campaign Objective,
-    HexCell Waypoint,
-    ImmutableHashSet<UnitId> CampaignUnits,
-    ImmutableHashSet<UnitId> HoldUnits,
-    ImmutableArray<UnitId> Defenders,
-    int HomeThreatCount,
-    bool HomeDefenseCapped,
-    int MassedCount,
-    int Threshold);
+public sealed record CampaignPlan
+{
+    /// <summary>The stored campaign.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the stored campaign.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Campaign Objective { get; init; }
+
+    /// <summary>The hex the campaign units march to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hex the campaign units march to.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell Waypoint { get; init; }
+
+    /// <summary>The units that follow the campaign.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the units that follow the campaign.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableHashSet<UnitId> CampaignUnits { get; init; }
+
+    /// <summary>The campaign units that stand at the waypoint while the force assembles.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the campaign units that stand at the waypoint while the force assembles.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableHashSet<UnitId> HoldUnits { get; init; }
+
+    /// <summary>The units kept at home, in the order of the seat's ground units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the units kept at home, in the order of the seat's ground units.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<UnitId> Defenders { get; init; }
+
+    /// <summary>How many enemy ground hexes threaten the units at home.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how many enemy ground hexes threaten the units at home.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int HomeThreatCount { get; init; }
+
+    /// <summary>Whether the share of units allowed to stay home cut the defenders short.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the share of units allowed to stay home cut the defenders short.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HomeDefenseCapped { get; init; }
+
+    /// <summary>How many ground units stand within the mass radius of the mass centers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how many ground units stand within the mass radius of the mass centers.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int MassedCount { get; init; }
+
+    /// <summary>How many must mass before the assault starts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how many must mass before the assault starts.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlan"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Threshold { get; init; }
+}
 
 /// <summary>The units kept at home against nearby enemies.</summary>
 /// <remarks>
@@ -72,23 +136,80 @@ public readonly record struct CampaignOrder(bool March, HexCell Destination);
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Cell">The city hex.</param>
-/// <param name="UrbanCells">How many city cells it has.</param>
-/// <param name="Owner">The seat that holds it as far as the commander knows.</param>
-/// <param name="InEnemyHome">Whether it lies in an active enemy's home.</param>
-/// <param name="HeldByHomeSide">Whether its holder is the side whose home it is.</param>
-/// <param name="OwnerNearKnockout">Whether its holder has few cities left and no pact with the commander.</param>
-/// <param name="KnownFortifiedCount">How many fortified cells the commander knows of.</param>
-/// <param name="HeldByPactPartner">Whether its holder has an active pact with the commander.</param>
-public sealed record CampaignCity(
-    HexCell Cell,
-    int UrbanCells,
-    Seats.SeatId Owner,
-    bool InEnemyHome,
-    bool HeldByHomeSide,
-    bool OwnerNearKnockout,
-    int KnownFortifiedCount,
-    bool HeldByPactPartner);
+public sealed record CampaignCity
+{
+    /// <summary>The city hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the city hex.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignCity"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell Cell { get; init; }
+
+    /// <summary>How many city cells it has.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how many city cells it has.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignCity"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int UrbanCells { get; init; }
+
+    /// <summary>The seat that holds it as far as the commander knows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seat that holds it as far as the commander knows.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignCity"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Seats.SeatId Owner { get; init; }
+
+    /// <summary>Whether it lies in an active enemy's home.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether it lies in an active enemy's home.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignCity"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool InEnemyHome { get; init; }
+
+    /// <summary>Whether its holder is the side whose home it is.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether its holder is the side whose home it is.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignCity"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HeldByHomeSide { get; init; }
+
+    /// <summary>Whether its holder has few cities left and no pact with the commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether its holder has few cities left and no pact with the commander.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignCity"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool OwnerNearKnockout { get; init; }
+
+    /// <summary>How many fortified cells the commander knows of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies how many fortified cells the commander knows of.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignCity"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int KnownFortifiedCount { get; init; }
+
+    /// <summary>Whether its holder has an active pact with the commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether its holder has an active pact with the commander.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignCity"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HeldByPactPartner { get; init; }
+}
 
 /// <summary>The facts a campaign plan is built from.</summary>
 /// <remarks>
@@ -97,20 +218,77 @@ public sealed record CampaignCity(
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Objective">The stored campaign.</param>
-/// <param name="GroundUnits">The seat's ground units that are free for the campaign, in order.</param>
-/// <param name="OwnHomeHexes">The hexes of the seat's home.</param>
-/// <param name="EnemyUnitCells">Where every enemy unit the seat sees stands.</param>
-/// <param name="EnemyGroundCells">Where every enemy ground unit the seat sees stands.</param>
-/// <param name="LandStepsFromWaypoint">The land steps from the waypoint to each hex a land unit can walk to.</param>
-/// <param name="HopDistance">Measures hops.</param>
-/// <param name="AssaultMinUnits">The assault threshold, or the default.</param>
-public sealed record CampaignPlanInput(
-    Campaign Objective,
-    ImmutableArray<CampaignUnit> GroundUnits,
-    IReadOnlySet<HexCell> OwnHomeHexes,
-    IReadOnlyList<HexCell> EnemyUnitCells,
-    IReadOnlyList<HexCell> EnemyGroundCells,
-    IReadOnlyDictionary<HexCell, int> LandStepsFromWaypoint,
-    HopDistance HopDistance,
-    int AssaultMinUnits = CampaignRules.AssaultMinUnits);
+public sealed record CampaignPlanInput
+{
+    /// <summary>The stored campaign.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the stored campaign.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlanInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Campaign Objective { get; init; }
+
+    /// <summary>The seat's ground units that are free for the campaign, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the seat's ground units that are free for the campaign, in order.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlanInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<CampaignUnit> GroundUnits { get; init; }
+
+    /// <summary>The hexes of the seat's home.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the hexes of the seat's home.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlanInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlySet<HexCell> OwnHomeHexes { get; init; }
+
+    /// <summary>Where every enemy unit the seat sees stands.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies where every enemy unit the seat sees stands.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlanInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyList<HexCell> EnemyUnitCells { get; init; }
+
+    /// <summary>Where every enemy ground unit the seat sees stands.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies where every enemy ground unit the seat sees stands.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlanInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyList<HexCell> EnemyGroundCells { get; init; }
+
+    /// <summary>The land steps from the waypoint to each hex a land unit can walk to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the land steps from the waypoint to each hex a land unit can walk to.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlanInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyDictionary<HexCell, int> LandStepsFromWaypoint { get; init; }
+
+    /// <summary>Measures hops.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies measures hops.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlanInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HopDistance HopDistance { get; init; }
+
+    /// <summary>The assault threshold, or the default.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the assault threshold, or the default.</para>
+    /// <para>When to use: Set it when a <see cref="CampaignPlanInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int AssaultMinUnits { get; init; } = CampaignRules.AssaultMinUnits;
+}

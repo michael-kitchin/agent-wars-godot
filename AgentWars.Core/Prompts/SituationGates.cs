@@ -24,31 +24,116 @@ public readonly record struct GateUnit(UnitType Type, bool Own);
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Rules">The rules of the loaded map.</param>
-/// <param name="Bonuses">The bonus levels of the match.</param>
-/// <param name="Units">The units the seat knows, its own and others.</param>
-/// <param name="HasFortifiedHexes">Whether a known hex holds a fortification.</param>
-/// <param name="HasAirUnits">Whether the seat has an air unit.</param>
-/// <param name="HasNavalUnits">Whether the seat has a ship.</param>
-/// <param name="HasMissileUnits">Whether the seat has a missile.</param>
-/// <param name="CanBuildNaval">Whether a ship can still be queued.</param>
-/// <param name="CanBuildMissile">Whether a missile can still be queued.</param>
-/// <param name="StandingOrdersIssuable">Whether standing orders are offered.</param>
-/// <param name="ProductionEnabled">Whether production is offered.</param>
-/// <param name="RangedTargetHint">The advice added after the ranged target choice.</param>
-public sealed record CombatRuleGateInput(
-    MapRules Rules,
-    MatchBonuses Bonuses,
-    ImmutableArray<GateUnit> Units,
-    bool HasFortifiedHexes,
-    bool HasAirUnits,
-    bool HasNavalUnits,
-    bool HasMissileUnits,
-    bool CanBuildNaval,
-    bool CanBuildMissile,
-    bool StandingOrdersIssuable,
-    bool ProductionEnabled,
-    string RangedTargetHint);
+public sealed record CombatRuleGateInput
+{
+    /// <summary>The rules of the loaded map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the rules of the loaded map.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MapRules Rules { get; init; }
+
+    /// <summary>The bonus levels of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the bonus levels of the match.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MatchBonuses Bonuses { get; init; }
+
+    /// <summary>The units the seat knows, its own and others.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the units the seat knows, its own and others.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<GateUnit> Units { get; init; }
+
+    /// <summary>Whether a known hex holds a fortification.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a known hex holds a fortification.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasFortifiedHexes { get; init; }
+
+    /// <summary>Whether the seat has an air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat has an air unit.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasAirUnits { get; init; }
+
+    /// <summary>Whether the seat has a ship.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat has a ship.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasNavalUnits { get; init; }
+
+    /// <summary>Whether the seat has a missile.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat has a missile.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasMissileUnits { get; init; }
+
+    /// <summary>Whether a ship can still be queued.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a ship can still be queued.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool CanBuildNaval { get; init; }
+
+    /// <summary>Whether a missile can still be queued.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether a missile can still be queued.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool CanBuildMissile { get; init; }
+
+    /// <summary>Whether standing orders are offered.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether standing orders are offered.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool StandingOrdersIssuable { get; init; }
+
+    /// <summary>Whether production is offered.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether production is offered.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool ProductionEnabled { get; init; }
+
+    /// <summary>The advice added after the ranged target choice.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the advice added after the ranged target choice.</para>
+    /// <para>When to use: Set it when a <see cref="CombatRuleGateInput"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string RangedTargetHint { get; init; }
+}
 
 /// <summary>Chooses the rule clauses of a strategic prompt.</summary>
 /// <remarks>

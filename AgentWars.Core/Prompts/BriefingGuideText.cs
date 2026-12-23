@@ -12,22 +12,71 @@ namespace AgentWars.Core.Prompts;
 /// <para>Expected outcome: A positional record.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="HasPrecomputedBriefing">Whether the host wrote a briefing</param>
-/// <param name="DistanceCaveatLines">The lines of the Distances and Intel Age part</param>
-/// <param name="IncludeOddsKey">Whether the Best Options Odds key is written</param>
-/// <param name="MemoryEnabled">Whether the memory tools are listed</param>
-/// <param name="HasAirUnits">Whether the seat owns an air unit</param>
-/// <param name="HasNavalUnits">Whether the seat owns a naval unit</param>
-/// <param name="HasMissileUnits">Whether the seat owns a missile</param>
-public sealed record BriefingGuideGates(
-    bool HasPrecomputedBriefing,
-    ImmutableArray<string> DistanceCaveatLines,
-    bool IncludeOddsKey,
-    bool MemoryEnabled,
-    bool HasAirUnits,
-    bool HasNavalUnits,
-    bool HasMissileUnits)
+public sealed record BriefingGuideGates
 {
+    /// <summary>Whether the host wrote a briefing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the host wrote a briefing.</para>
+    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasPrecomputedBriefing { get; init; }
+
+    /// <summary>The lines of the Distances and Intel Age part.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the lines of the Distances and Intel Age part.</para>
+    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<string> DistanceCaveatLines { get; init; }
+
+    /// <summary>Whether the Best Options Odds key is written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the Best Options Odds key is written.</para>
+    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IncludeOddsKey { get; init; }
+
+    /// <summary>Whether the memory tools are listed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the memory tools are listed.</para>
+    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool MemoryEnabled { get; init; }
+
+    /// <summary>Whether the seat owns an air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat owns an air unit.</para>
+    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasAirUnits { get; init; }
+
+    /// <summary>Whether the seat owns a naval unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat owns a naval unit.</para>
+    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasNavalUnits { get; init; }
+
+    /// <summary>Whether the seat owns a missile.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether the seat owns a missile.</para>
+    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasMissileUnits { get; init; }
+
     /// <summary>Whether the guide is a battle's.</summary>
     /// <remarks>
     /// <para>Purpose: A battle has its own legend, air rule and sealift rule, and no distance caveat, memory or missile part.</para>

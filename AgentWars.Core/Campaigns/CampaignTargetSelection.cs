@@ -130,7 +130,7 @@ public static partial class CampaignTargetSelection
                 continue;
             }
 
-            cities.Add(new CampaignCity(row.Cell, row.UrbanCells, holder, homeSeat is { } homeOwner && input.ActiveEnemies.Contains(homeOwner), homeSeat == holder, false, explored ? Math.Max(0, row.FortifiedCount) : 0, false));
+            cities.Add(new CampaignCity { Cell = row.Cell, UrbanCells = row.UrbanCells, Owner = holder, InEnemyHome = homeSeat is { } homeOwner && input.ActiveEnemies.Contains(homeOwner), HeldByHomeSide = homeSeat == holder, OwnerNearKnockout = false, KnownFortifiedCount = explored ? Math.Max(0, row.FortifiedCount) : 0, HeldByPactPartner = false });
         }
 
         Dictionary<SeatId, int> counts = cities.GroupBy(city => city.Owner).ToDictionary(group => group.Key, group => group.Count());

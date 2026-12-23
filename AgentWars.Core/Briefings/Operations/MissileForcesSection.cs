@@ -42,15 +42,80 @@ public static class MissileForcesSection
     /// <para>Expected outcome: One hex with its holder, infrastructure, fortification count, enemy aircraft and the missiles that reach it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="Cell">The hex.</param>
-    /// <param name="Owner">The name of the home of the side that controls it, or empty when none is found.</param>
-    /// <param name="Urban">Its city cells.</param>
-    /// <param name="Airports">Its airports.</param>
-    /// <param name="Seaports">Its seaports.</param>
-    /// <param name="Fortified">The fortified cells over all fortifiable cells, as text.</param>
-    /// <param name="EnemyAir">The aircraft of other sides that the viewer sees there.</param>
-    /// <param name="InRange">The IDs of the missiles that reach it, comma separated.</param>
-    private sealed record Target(HexCell Cell, string Owner, int Urban, int Airports, int Seaports, string Fortified, int EnemyAir, string InRange);
+    private sealed record Target
+    {
+        /// <summary>The hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Supplies the hex.</para>
+        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
+        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required HexCell Cell { get; init; }
+
+        /// <summary>The name of the home of the side that controls it, or empty when none is found.</summary>
+        /// <remarks>
+        /// <para>Purpose: Supplies the name of the home of the side that controls it, or empty when none is found.</para>
+        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
+        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string Owner { get; init; }
+
+        /// <summary>Its city cells.</summary>
+        /// <remarks>
+        /// <para>Purpose: Supplies its city cells.</para>
+        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
+        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int Urban { get; init; }
+
+        /// <summary>Its airports.</summary>
+        /// <remarks>
+        /// <para>Purpose: Supplies its airports.</para>
+        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
+        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int Airports { get; init; }
+
+        /// <summary>Its seaports.</summary>
+        /// <remarks>
+        /// <para>Purpose: Supplies its seaports.</para>
+        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
+        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int Seaports { get; init; }
+
+        /// <summary>The fortified cells over all fortifiable cells, as text.</summary>
+        /// <remarks>
+        /// <para>Purpose: Supplies the fortified cells over all fortifiable cells, as text.</para>
+        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
+        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string Fortified { get; init; }
+
+        /// <summary>The aircraft of other sides that the viewer sees there.</summary>
+        /// <remarks>
+        /// <para>Purpose: Supplies the aircraft of other sides that the viewer sees there.</para>
+        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
+        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int EnemyAir { get; init; }
+
+        /// <summary>The IDs of the missiles that reach it, comma separated.</summary>
+        /// <remarks>
+        /// <para>Purpose: Supplies the IDs of the missiles that reach it, comma separated.</para>
+        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
+        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string InRange { get; init; }
+    }
 
     /// <summary>Writes the rules line.</summary>
     /// <remarks>
@@ -162,15 +227,17 @@ public static class MissileForcesSection
                 int fortifiable = Fortifications.FortifiableCells(view.Map, state, item.Cell).Length;
                 Owner holder = state.Control[item.Cell];
                 string owner = state.Seats.FirstOrDefault(seat => Owner.Of(seat.Id) == holder)?.Home.DisplayName ?? string.Empty;
-                return new Target(
-                    item.Cell,
-                    owner,
-                    item.Infra.UrbanCells,
-                    item.Infra.Airports,
-                    item.Infra.Seaports,
-                    string.Create(CultureInfo.InvariantCulture, $"{fortified}/{fortified + fortifiable}"),
-                    view.Units.Count(unit => unit.Cell == item.Cell && unit.Type == UnitType.Air && unit.Owner != own),
-                    string.Join(", ", item.InRange.Select(missile => Storage.StoredText.Of(missile.Id))));
+                return new Target
+                {
+                    Cell = item.Cell,
+                    Owner = owner,
+                    Urban = item.Infra.UrbanCells,
+                    Airports = item.Infra.Airports,
+                    Seaports = item.Infra.Seaports,
+                    Fortified = string.Create(CultureInfo.InvariantCulture, $"{fortified}/{fortified + fortifiable}"),
+                    EnemyAir = view.Units.Count(unit => unit.Cell == item.Cell && unit.Type == UnitType.Air && unit.Owner != own),
+                    InRange = string.Join(", ", item.InRange.Select(missile => Storage.StoredText.Of(missile.Id))),
+                };
             })];
     }
 }

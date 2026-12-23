@@ -376,16 +376,18 @@ public sealed class BattleOptionRows
         (_, _, List<HexCell> other) = HexPartition.Split(cells, []);
         foreach (HexCell cell in HexPartition.SortByLocation(other))
         {
-            rows.Add(new RawOptionRow(
-                OptionBucket.Other,
-                origin.Id,
-                action,
-                cell,
-                HexRange.Distance(origin.Cell, cell) ?? Unmeasurable,
-                enemyOverride ?? EnemyText(cell),
-                strike ? "strike: enemy units" : Infrastructure(cell),
-                _enemies.TryGetValue(cell, out List<SubUnit>? atCell) ? atCell.Count : 0,
-                !strike && Infrastructure(cell).Contains("urban", StringComparison.Ordinal) ? 1 : 0));
+            rows.Add(new RawOptionRow
+            {
+                Bucket = OptionBucket.Other,
+                UnitId = origin.Id,
+                Action = action,
+                Target = cell,
+                Distance = HexRange.Distance(origin.Cell, cell) ?? Unmeasurable,
+                EnemySummary = enemyOverride ?? EnemyText(cell),
+                Features = strike ? "strike: enemy units" : Infrastructure(cell),
+                EnemyUnitCount = _enemies.TryGetValue(cell, out List<SubUnit>? atCell) ? atCell.Count : 0,
+                UrbanCells = !strike && Infrastructure(cell).Contains("urban", StringComparison.Ordinal) ? 1 : 0,
+            });
         }
     }
 }

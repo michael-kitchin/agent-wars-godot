@@ -71,8 +71,8 @@ public sealed class CampaignRulesTests
             new HashSet<SeatId>()));
         Assert.Equal(
             [
-                new CampaignCity(grid.Cell("e1"), 10, Two, false, false, true, 8, false),
-                new CampaignCity(grid.Cell("h1"), 20, Three, true, true, true, 0, false),
+                new CampaignCity { Cell = grid.Cell("e1"), UrbanCells = 10, Owner = Two, InEnemyHome = false, HeldByHomeSide = false, OwnerNearKnockout = true, KnownFortifiedCount = 8, HeldByPactPartner = false },
+                new CampaignCity { Cell = grid.Cell("h1"), UrbanCells = 20, Owner = Three, InEnemyHome = true, HeldByHomeSide = true, OwnerNearKnockout = true, KnownFortifiedCount = 0, HeldByPactPartner = false },
             ],
             cities);
     }
@@ -147,8 +147,23 @@ public sealed class CampaignRulesTests
         var grid = new CampaignFixture();
         HexCell[] ground = grid.Cells("3:0", "4:0", "5:0", "6:0", "7:0", "5:1");
         var stored = new Campaign { Target = grid.Cell("9:9"), Staging = grid.Cell("5:0"), Phase = CampaignPhase.Assemble, Source = CampaignSource.Commander, ChosenTurn = 3 };
-        Campaign? Resolve(Campaign? from, CampaignCity[] cities, Dictionary<HexCell, int> land, HexCell[]? units = null) => CampaignObjectiveResolution.Resolve(new ObjectiveResolutionInput(
-            from, 12, [.. cities], land, land, grid.Cells("5:0"), _ => grid.Steps(("5:0", 3)), units ?? ground, grid.Hops, CampaignRules.AssaultMinUnits, new Dictionary<HexCell, int>(), false, null, null));
+        Campaign? Resolve(Campaign? from, CampaignCity[] cities, Dictionary<HexCell, int> land, HexCell[]? units = null) => CampaignObjectiveResolution.Resolve(new ObjectiveResolutionInput
+        {
+            Stored = from,
+            TurnNumber = 12,
+            Cities = [.. cities],
+            LandStepsFromForce = land,
+            ForceLandStepsByCity = land,
+            OwnControlledLandHexes = grid.Cells("5:0"),
+            LandStepsFromTarget = _ => grid.Steps(("5:0", 3)),
+            GroundUnitCells = units ?? ground,
+            HopDistance = grid.Hops,
+            AssaultMinUnits = CampaignRules.AssaultMinUnits,
+            SeaSteps = new Dictionary<HexCell, int>(),
+            LiftRunning = false,
+            Skip = null,
+            LastEnemyHome = null,
+        });
         Dictionary<HexCell, int> Reach() => grid.Steps(("9:9", 6), ("5:0", 0), ("8:8", 3));
 
         Assert.Equal(stored with { Phase = CampaignPhase.Assault }, Resolve(stored, [grid.City("9:9", 10)], Reach()));
@@ -176,14 +191,16 @@ public sealed class CampaignRulesTests
     {
         var grid = new CampaignFixture();
         var objective = new Campaign { Target = grid.Cell("9:0"), Staging = grid.Cell("5:0"), Phase = CampaignPhase.Assemble, Source = CampaignSource.Engine, ChosenTurn = 1 };
-        CampaignPlan plan = CampaignRules.BuildPlan(new CampaignPlanInput(
-            objective,
-            [grid.At("d1", "0:0"), grid.At("c1", "3:5"), grid.At("h1", "4:0"), grid.At("m1", "8:8"), grid.At("g1", "2:2")],
-            new HashSet<HexCell>(grid.Cells("0:0", "1:0")),
-            grid.Cells("0:2", "3:6"),
-            grid.Cells("0:2", "3:6"),
-            grid.Steps(("0:0", 1), ("3:5", 1), ("4:0", 1), ("2:2", 1)),
-            grid.Hops));
+        CampaignPlan plan = CampaignRules.BuildPlan(new CampaignPlanInput
+        {
+            Objective = objective,
+            GroundUnits = [grid.At("d1", "0:0"), grid.At("c1", "3:5"), grid.At("h1", "4:0"), grid.At("m1", "8:8"), grid.At("g1", "2:2")],
+            OwnHomeHexes = new HashSet<HexCell>(grid.Cells("0:0", "1:0")),
+            EnemyUnitCells = grid.Cells("0:2", "3:6"),
+            EnemyGroundCells = grid.Cells("0:2", "3:6"),
+            LandStepsFromWaypoint = grid.Steps(("0:0", 1), ("3:5", 1), ("4:0", 1), ("2:2", 1)),
+            HopDistance = grid.Hops,
+        });
         Assert.Equal("d1", string.Join(",", plan.Defenders.Select(grid.UnitName)));
         Assert.Equal((1, false, 1, 5), (plan.HomeThreatCount, plan.HomeDefenseCapped, plan.MassedCount, plan.Threshold));
         Assert.Equal("g1,h1", string.Join(",", plan.CampaignUnits.Select(grid.UnitName).Order()));
@@ -237,11 +254,11 @@ public sealed class CampaignRulesTests
         HashSet<HexCell> homeRow = [.. six.Select(unit => unit.Cell)];
         Dictionary<HexCell, int> land = homeRow.ToDictionary(cell => cell, _ => 1);
         var objective = new Campaign { Target = grid.Cell("9:0"), Staging = null, Phase = CampaignPhase.Assault, Source = CampaignSource.Engine, ChosenTurn = 1 };
-        CampaignPlan far = CampaignRules.BuildPlan(new CampaignPlanInput(objective, [.. six], homeRow, grid.Cells("5:1", "5:1", "4:2", "5:3", "3:3", "0:3"), grid.Cells("5:1", "5:1", "4:2", "5:3", "3:3"), land, grid.Hops));
+        CampaignPlan far = CampaignRules.BuildPlan(new CampaignPlanInput { Objective = objective, GroundUnits = [.. six], OwnHomeHexes = homeRow, EnemyUnitCells = grid.Cells("5:1", "5:1", "4:2", "5:3", "3:3", "0:3"), EnemyGroundCells = grid.Cells("5:1", "5:1", "4:2", "5:3", "3:3"), LandStepsFromWaypoint = land, HopDistance = grid.Hops });
         Assert.Equal("a3,a5,a6", string.Join(",", far.Defenders.Select(grid.UnitName)));
         Assert.Equal((5, true), (far.HomeThreatCount, far.HomeDefenseCapped));
         Assert.Equal("a1,a2,a4", string.Join(",", far.CampaignUnits.Select(grid.UnitName).Order()));
-        CampaignPlan contact = CampaignRules.BuildPlan(new CampaignPlanInput(objective, [.. six], homeRow, grid.Cells("0:1"), grid.Cells("0:1"), land, grid.Hops));
+        CampaignPlan contact = CampaignRules.BuildPlan(new CampaignPlanInput { Objective = objective, GroundUnits = [.. six], OwnHomeHexes = homeRow, EnemyUnitCells = grid.Cells("0:1"), EnemyGroundCells = grid.Cells("0:1"), LandStepsFromWaypoint = land, HopDistance = grid.Hops });
         Assert.Equal("a1", string.Join(",", contact.Defenders.Select(grid.UnitName)));
         Assert.DoesNotContain(grid.Unit("a2"), contact.CampaignUnits);
         Assert.Contains(grid.Unit("a3"), contact.CampaignUnits);

@@ -17,26 +17,89 @@ namespace AgentWars.Core.Briefings.Units;
 /// <para>Expected outcome: An immutable value with the finished texts and the facts that later sections reuse.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Assessments">The unit assessments.</param>
-/// <param name="Held">The IDs of the units that an operation holds, which is none when standing orders are off.</param>
-/// <param name="Orderless">The orderless action sets, or null when standing orders are off.</param>
-/// <param name="Suggestions">The suggested standing orders by unit ID.</param>
-/// <param name="AirStrikeUnitIds">The units with an air-strike row.</param>
-/// <param name="Narrative">The opening paragraph.</param>
-/// <param name="StatusTable">The unit status table.</param>
-/// <param name="AttentionBullets">The unit attention bullets, or the text <c>None.</c>.</param>
-/// <param name="ActiveCallbacks">The active callbacks table.</param>
-public sealed record UnitBriefing(
-    ImmutableArray<UnitAssessment> Assessments,
-    IReadOnlySet<string> Held,
-    OrderlessAction? Orderless,
-    IReadOnlyDictionary<string, OrderlessSuggestion> Suggestions,
-    IReadOnlySet<string> AirStrikeUnitIds,
-    string Narrative,
-    string StatusTable,
-    string AttentionBullets,
-    string ActiveCallbacks)
+public sealed record UnitBriefing
 {
+    /// <summary>The unit assessments.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the unit assessments.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<UnitAssessment> Assessments { get; init; }
+
+    /// <summary>The IDs of the units that an operation holds, which is none when standing orders are off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the IDs of the units that an operation holds, which is none when standing orders are off.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlySet<string> Held { get; init; }
+
+    /// <summary>The orderless action sets, or null when standing orders are off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the orderless action sets, or null when standing orders are off.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required OrderlessAction? Orderless { get; init; }
+
+    /// <summary>The suggested standing orders by unit ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the suggested standing orders by unit ID.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlyDictionary<string, OrderlessSuggestion> Suggestions { get; init; }
+
+    /// <summary>The units with an air-strike row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the units with an air-strike row.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required IReadOnlySet<string> AirStrikeUnitIds { get; init; }
+
+    /// <summary>The opening paragraph.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the opening paragraph.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Narrative { get; init; }
+
+    /// <summary>The unit status table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the unit status table.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string StatusTable { get; init; }
+
+    /// <summary>The unit attention bullets, or the text <c>None.</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the unit attention bullets, or the text <c>None.</c>.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string AttentionBullets { get; init; }
+
+    /// <summary>The active callbacks table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the active callbacks table.</para>
+    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string ActiveCallbacks { get; init; }
+
     /// <summary>Builds the unit parts of the briefing.</summary>
     /// <remarks>
     /// <para>Purpose: Follows <c>formatBriefing</c>: assess the units, find the orderless ones, ask the options for the strike rows, then write each text.</para>
@@ -67,15 +130,17 @@ public sealed record UnitBriefing(
             airStrikes = action.AirStrikeUnitIds;
         }
 
-        return new UnitBriefing(
-            assessments,
-            held,
-            orderless,
-            suggestions,
-            airStrikes,
-            StrategicNarrative.Build(view, assessments, standingOrdersActive, held),
-            UnitStatusTable.Build(assessments, standingOrdersActive, view.State.Settings.Bonuses, orderless, airStrikes),
-            AttentionFlags.Build(assessments, standingOrdersActive, orderless, airStrikes, held),
-            ActiveCallbacksSection.Build(own.Memory.Callbacks, view.Codes));
+        return new UnitBriefing
+        {
+            Assessments = assessments,
+            Held = held,
+            Orderless = orderless,
+            Suggestions = suggestions,
+            AirStrikeUnitIds = airStrikes,
+            Narrative = StrategicNarrative.Build(view, assessments, standingOrdersActive, held),
+            StatusTable = UnitStatusTable.Build(assessments, standingOrdersActive, view.State.Settings.Bonuses, orderless, airStrikes),
+            AttentionBullets = AttentionFlags.Build(assessments, standingOrdersActive, orderless, airStrikes, held),
+            ActiveCallbacks = ActiveCallbacksSection.Build(own.Memory.Callbacks, view.Codes),
+        };
     }
 }

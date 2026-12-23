@@ -59,8 +59,16 @@ public static class BattleSystemPrompt
         bool hasMissile = ownUnits.Any(unit => unit.Type == UnitType.Missile);
         TalkGates talk = TalkGates.For(state, view.Seat, input.Messages);
         BattleTalkWording? wording = input.Messages ? input.BattleTalk : null;
-        CoachingGates coaching = new(input.Workspace.View.Map.Profile.Rules, flags.PlanningEnabled, false, false, false, hasAir, hasNaval, false)
+        CoachingGates coaching = new CoachingGates
         {
+            Rules = input.Workspace.View.Map.Profile.Rules,
+            PlanningEnabled = flags.PlanningEnabled,
+            OrdersEnabled = false,
+            MemoryEnabled = false,
+            ProductionEnabled = false,
+            HasAirUnits = hasAir,
+            HasNavalUnits = hasNaval,
+            HomeRegionsOverlap = false,
             Battle = true,
             IncludeExitBattle = input.IncludeExitBattle,
             Doctrine = own.Doctrine?.Doctrine ?? Doctrine.Balanced,
@@ -72,7 +80,7 @@ public static class BattleSystemPrompt
         string sides = SidesBlock.Build(own.Code, sidesSeats, units.Any(unit => unit.Owner.Seat is null), false);
         EnvelopeGates envelope = new(hasAir, false, false) { Battle = true, IncludeExitBattle = input.IncludeExitBattle, IncludeStandingOrderActions = false, IncludeNavalActions = hasNaval };
         string contract = AnswerFormatText.Contract(envelope, new AnswerFormatClauses(ToolsText.MovementInstruction(flags, true, true), string.Empty, string.Empty, talk.HoldFire), input.StructuredOutputs);
-        string guide = BriefingGuideText.Build(new BriefingGuideGates(true, [], true, false, hasAir, hasNaval, false) { Battle = true });
+        string guide = BriefingGuideText.Build(new BriefingGuideGates { HasPrecomputedBriefing = true, DistanceCaveatLines = [], IncludeOddsKey = true, MemoryEnabled = false, HasAirUnits = hasAir, HasNavalUnits = hasNaval, HasMissileUnits = false, Battle = true });
         string orders = CoachingText.OrdersGuidance(coaching);
         string text =
             $"{HeadingText.TopLevel(SectionHeadings.YourCommand)}\n\n"

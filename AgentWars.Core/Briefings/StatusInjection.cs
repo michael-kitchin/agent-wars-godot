@@ -21,24 +21,80 @@ namespace AgentWars.Core.Briefings;
 /// <para>Expected outcome: Empty texts for the parts whose tool group is off.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="MemoryText">The strategic memory section, or an empty text.</param>
-/// <param name="StandingOrderText">The standing order status section, or an empty text.</param>
-/// <param name="Production">The production section and the hexes behind its attention bullets.</param>
-/// <param name="CampaignText">The campaign objective section, or an empty text.</param>
-/// <param name="OperationsText">The posture and operations sections joined, or an empty text.</param>
-/// <param name="HasOperationOptions">Whether any operation is offered.</param>
-/// <param name="CampaignAttention">The campaign attention bullet, or null.</param>
-/// <param name="AdditionalAttention">The bullets that sit outside the cap of five flags.</param>
-public sealed record StatusInjection(
-    string MemoryText,
-    string StandingOrderText,
-    ProductionBriefing Production,
-    string CampaignText,
-    string OperationsText,
-    bool HasOperationOptions,
-    string? CampaignAttention,
-    ImmutableArray<string> AdditionalAttention)
+public sealed record StatusInjection
 {
+    /// <summary>The strategic memory section, or an empty text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the strategic memory section, or an empty text.</para>
+    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string MemoryText { get; init; }
+
+    /// <summary>The standing order status section, or an empty text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the standing order status section, or an empty text.</para>
+    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string StandingOrderText { get; init; }
+
+    /// <summary>The production section and the hexes behind its attention bullets.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the production section and the hexes behind its attention bullets.</para>
+    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ProductionBriefing Production { get; init; }
+
+    /// <summary>The campaign objective section, or an empty text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the campaign objective section, or an empty text.</para>
+    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string CampaignText { get; init; }
+
+    /// <summary>The posture and operations sections joined, or an empty text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the posture and operations sections joined, or an empty text.</para>
+    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string OperationsText { get; init; }
+
+    /// <summary>Whether any operation is offered.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies whether any operation is offered.</para>
+    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasOperationOptions { get; init; }
+
+    /// <summary>The campaign attention bullet, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the campaign attention bullet, or null.</para>
+    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? CampaignAttention { get; init; }
+
+    /// <summary>The bullets that sit outside the cap of five flags.</summary>
+    /// <remarks>
+    /// <para>Purpose: Supplies the bullets that sit outside the cap of five flags.</para>
+    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
+    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<string> AdditionalAttention { get; init; }
+
     /// <summary>Builds the texts.</summary>
     /// <remarks>
     /// <para>Purpose: Follows <c>buildStatusInjectionTexts</c> step by step, so each text appears only when its tool group is on.</para>
@@ -82,15 +138,17 @@ public sealed record StatusInjection(
         string? runOut = flags.ProductionEnabled ? forecast.RunOutAttention() : null;
         string? hoard = flags.ProductionEnabled ? forecast.HoardAttention(view.State, view.Seat) : null;
         string? raise = flags.ProductionEnabled && runOut is null ? MercenaryRaiseAttention.Build(workspace, plan?.Objective.Target).Text : null;
-        return new StatusInjection(
-            memoryText,
-            standingOrderText,
-            production,
-            campaignText,
-            operationsText,
-            !offered.IsEmpty,
-            CampaignBullet(campaignRows),
-            [.. new[] { postureAttention, MissileForcesSection.LaunchAttention(view), raise, runOut, hoard }.OfType<string>()]);
+        return new StatusInjection
+        {
+            MemoryText = memoryText,
+            StandingOrderText = standingOrderText,
+            Production = production,
+            CampaignText = campaignText,
+            OperationsText = operationsText,
+            HasOperationOptions = !offered.IsEmpty,
+            CampaignAttention = CampaignBullet(campaignRows),
+            AdditionalAttention = [.. new[] { postureAttention, MissileForcesSection.LaunchAttention(view), raise, runOut, hoard }.OfType<string>()],
+        };
     }
 
     /// <summary>Writes the campaign attention bullet.</summary>
