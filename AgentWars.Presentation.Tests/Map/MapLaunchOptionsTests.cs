@@ -475,4 +475,78 @@ public sealed class MapLaunchOptionsTests
         Assert.Empty(bad.HumanSeats);
         Assert.Contains("Bad option 'load'. The file name is empty. It is ignored.", bad.Problems);
     }
+
+    /// <summary>A good panel name, in any case, with <c>screenshot=</c> alone.</summary>
+    /// <remarks>
+    /// <para>Purpose: The five panels over the new-game screen show that screen with <c>screenshot=</c> alone, and not the map proof.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The panel is kept, the new-game screen is asked for, the proof is not, and there is no problem.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APanelNameOpensTheNewGameScreen()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["panel=Game-Options", "screenshot=a.png"]);
+
+        Assert.Equal(LaunchPanel.GameOptions, options.Panel);
+        Assert.True(options.NewGameScreenRequested);
+        Assert.False(options.OpensMapProof);
+        Assert.Empty(options.Problems);
+    }
+
+    /// <summary>An unknown panel name is a problem.</summary>
+    /// <remarks>
+    /// <para>Purpose: A typo never stops the program, and leaves no panel.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The panel is none and one sentence names the bad option.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnUnknownPanelIsAProblem()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["panel=dungeon", "screenshot=a.png"]);
+
+        Assert.Equal(LaunchPanel.None, options.Panel);
+        Assert.Equal(["Bad option 'panel=dungeon'. It is not a panel. It is ignored."], options.Problems);
+    }
+
+    /// <summary>A panel without <c>screenshot=</c> is a problem.</summary>
+    /// <remarks>
+    /// <para>Purpose: The option is only a picture tool.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The panel is none and one sentence says what it needs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APanelNeedsAScreenshot()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["panel=settings-about"]);
+
+        Assert.Equal(LaunchPanel.None, options.Panel);
+        Assert.Equal(["Bad option 'panel=settings-about'. It needs screenshot=<file>. It is ignored."], options.Problems);
+    }
+
+    /// <summary>A panel that clashes with another option is a problem.</summary>
+    /// <remarks>
+    /// <para>Purpose: A panel over the new-game screen cannot go with a match, and the lobby panel needs <c>host=on</c>.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The panel is none and one sentence names the clash or the need.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APanelThatClashesIsRefused()
+    {
+        MapLaunchOptions clash = MapLaunchOptions.Parse(["panel=game-options", "screenshot=a.png", "match=western_europe"]);
+        Assert.Equal(LaunchPanel.None, clash.Panel);
+        Assert.Equal(["Bad option 'panel=game-options'. It cannot be used with match=. It is ignored."], clash.Problems);
+
+        MapLaunchOptions needsHost = MapLaunchOptions.Parse(["panel=lobby-options", "screenshot=a.png"]);
+        Assert.Equal(LaunchPanel.None, needsHost.Panel);
+        Assert.Equal(["Bad option 'panel=lobby-options'. It needs host=on. It is ignored."], needsHost.Problems);
+
+        MapLaunchOptions good = MapLaunchOptions.Parse(["panel=settings-match", "screenshot=a.png", "match=western_europe"]);
+        Assert.Equal(LaunchPanel.SettingsMatch, good.Panel);
+        Assert.False(good.NewGameScreenRequested);
+        Assert.Empty(good.Problems);
+    }
 }

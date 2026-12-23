@@ -40,7 +40,7 @@ internal sealed partial class SettingsDialog : Control
     private Button _aboutTab = null!;
 
     /// <summary>The tabs of the dialog.</summary>
-    private enum Page
+    internal enum SettingsPage
     {
         /// <summary>The match's options.</summary>
         Match,
@@ -157,9 +157,9 @@ internal sealed partial class SettingsDialog : Control
         _aboutTab = TabButton(AboutTexts.Tab);
         _aboutPage = new VBoxContainer { Visible = false };
         _aboutPage.AddChild(new AboutPage());
-        _matchTab.Pressed += () => Choose(Page.Match);
-        _computerTab.Pressed += () => Choose(Page.ThisComputer);
-        _aboutTab.Pressed += () => Choose(Page.About);
+        _matchTab.Pressed += () => Choose(SettingsPage.Match);
+        _computerTab.Pressed += () => Choose(SettingsPage.ThisComputer);
+        _aboutTab.Pressed += () => Choose(SettingsPage.About);
         tabs.AddChild(_matchTab);
         tabs.AddChild(_computerTab);
         tabs.AddChild(_aboutTab);
@@ -167,7 +167,7 @@ internal sealed partial class SettingsDialog : Control
         content.AddChild(_matchPage);
         content.AddChild(_computerPage);
         content.AddChild(_aboutPage);
-        Choose(Page.ThisComputer);
+        Choose(SettingsPage.ThisComputer);
         _page = new ThisComputerPage(Preferences);
         _page.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
         _computerPage.AddChild(_page);
@@ -208,12 +208,37 @@ internal sealed partial class SettingsDialog : Control
     {
         if (!Visible)
         {
-            Opened?.Invoke();
-            _matchOptions.ScrollToTop();
-            Choose(_hasMatch ? Page.Match : Page.ThisComputer);
+            BeginOpening();
+            Choose(_hasMatch ? SettingsPage.Match : SettingsPage.ThisComputer);
         }
 
         Visible = !Visible;
+    }
+
+    /// <summary>Opens the dialog on a chosen tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: A picture of one tab needs the dialog open on it, whatever a match would have chosen.</para>
+    /// <para>When to use: By the opener of the <c>panel=</c> launch option.</para>
+    /// <para>Expected outcome: The dialog shows the tab, and the match options editor hears that it opened.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="page">The tab to show.</param>
+    internal void OpenAt(SettingsPage page)
+    {
+        if (!Visible)
+        {
+            BeginOpening();
+        }
+
+        Choose(page);
+        Visible = true;
+    }
+
+    /// <summary>Does what an opening starts with: tells the editor and scrolls the Match tab to the top.</summary>
+    private void BeginOpening()
+    {
+        Opened?.Invoke();
+        _matchOptions.ScrollToTop();
     }
 
     /// <summary>Closes the dialog.</summary>
@@ -247,14 +272,14 @@ internal sealed partial class SettingsDialog : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="page">The tab to show.</param>
-    private void Choose(Page page)
+    private void Choose(SettingsPage page)
     {
-        _matchPage.Visible = page == Page.Match;
-        _computerPage.Visible = page == Page.ThisComputer;
-        _aboutPage.Visible = page == Page.About;
-        StyleTab(_matchTab, page == Page.Match);
-        StyleTab(_computerTab, page == Page.ThisComputer);
-        StyleTab(_aboutTab, page == Page.About);
+        _matchPage.Visible = page == SettingsPage.Match;
+        _computerPage.Visible = page == SettingsPage.ThisComputer;
+        _aboutPage.Visible = page == SettingsPage.About;
+        StyleTab(_matchTab, page == SettingsPage.Match);
+        StyleTab(_computerTab, page == SettingsPage.ThisComputer);
+        StyleTab(_aboutTab, page == SettingsPage.About);
     }
 
     /// <summary>Closes the dialog on Escape.</summary>

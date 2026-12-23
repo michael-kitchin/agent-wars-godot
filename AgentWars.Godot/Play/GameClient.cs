@@ -245,7 +245,7 @@ public sealed partial class GameClient : Node
 
         if (_options.Screenshot is string picture)
         {
-            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _options.Load is null && (_lobby.Visible || _title.Visible) && _maps.Length > 0), HasFailed = () => HasFailed });
+            AddChild(new MapScreenshot { Path = picture, Panel = _options.Panel, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _options.Load is null && (_lobby.Visible || _title.Visible) && _maps.Length > 0), HasFailed = () => HasFailed });
         }
     }
 

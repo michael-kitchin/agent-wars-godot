@@ -63,6 +63,8 @@ A panel headed "Load game" that lists the eight newest saved matches directly in
 
 A file with several active human seats shows the dialog of the lobby's load, headed "Load game", with the map and the turn under the heading and one row for each seat that a human holds or once held. Each row offers Me or Play as AI, and the first human seat starts as Me. The note reads "Choose the seat you play. The AI plays the other human seats." The Load game button is enabled only while exactly one seat is Me.
 
+The rows are one form: the seat's badge, then its label, then its drop-down, with the badges, labels and drop-downs each lining up in a column, every drop-down as wide as the longest choice, and a long label wrapping in its column. The dialog grows past its usual width when the labels and choices need it, up to the window's width less 64 px ([../ui-style-guide.md](../ui-style-guide.md), Label and Control Columns).
+
 ## Inputs and Responses
 
 ### Mouse

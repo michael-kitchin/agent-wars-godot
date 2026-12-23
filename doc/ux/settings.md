@@ -12,13 +12,15 @@ The Settings button of the top bar opens the dialog, in a match and in a replay.
 
 ## Information Displayed
 
-This computer has three groups, in the rows of board 13, each row with its label at the left, its control at the right and a rule under it:
+This computer has three groups, in the rows of board 13, each row with its label at the left, its control in one column and a rule under it:
 
 - **CAMERA:** Rotation (Q / E), an On box; Rotation speed, Slow, Normal or Fast.
 - **SOUND:** Chime when Ready is available and Double chime when the match ends, each an On box; Volume, a slider from 0 to 100 with its number.
 - **DISPLAY:** Window, Windowed, Borderless or Full screen; Relief exaggeration, Off, Default or High; Map palette (next match), Fewer, Classic, Calm or Standard. The palette is saved at once under `[display] palette` and takes force when the next map loads, so a match on screen keeps its colors. A `palette=` launch option wins for that run.
 
 There is no row for tilt, which is fixed at 55 degrees, and none for hex codes, which the T key shows.
+
+**Columns.** The labels start at one x and the controls at another. The lists share one width, enough for the longest item of any of them. A label's first line is level with the text of its control, and a label that is too long for its column wraps. The dialog grows from its 440 px minimum to the width its visible tab needs, up to the window's width less 64 px, and fits itself again when the window is resized ([../ui-style-guide.md](../ui-style-guide.md), Label and Control Columns).
 
 The file also keeps the player's nickname under `[player]`, which the new-game screen's Game Options sets ([new-game-dialog.md](new-game-dialog.md)). This tab has no row for it, and nothing logs it. Under `[commanders]` it keeps the commanders of the last game (models, efforts, providers, doctrines and nicknames, never a key), which the new-game screen's copy button reads ([opponent-tab-commander.md](opponent-tab-commander.md)).
 
@@ -33,6 +35,8 @@ The first tab shows the options of the match in play, in the words and with the 
 - **PLAYERS:** only in a match that this computer hosts or has joined. Turn timer (Off, 2, 3, 5, 10 or 15 minutes), Battles offered (Off, Human against AI or Every battle with a human), Beat limit between players (shown only under Every battle with a human), Player drops (Standing orders or Pause and ask the host) and Pause on disconnect (Any match or All-human matches only), in the lobby's order and with its words, which the host seat can change during a match and everyone else sees locked with the new value. Knocked-out players see (Own view or Every side) is always locked, because the match's start sets it. On a dedicated host every row is locked, because no seat is the host's. A change takes effect at the next planning phase, as the host's own options do.
 - **OTHER:** Fog of war, always locked, and Sight cues, which is on by default, can change during a match and needs Fog of war: with fog off it shows Off, locked, with the tip "Sight cues need Fog of war. Check Fog of war to use them." AI-to-AI messages, which can change. Knocked-out players can message and Reveal direct messages after the match, which the match's start sets and which are read-only for everyone, with the sentences of [../multiplayer-v1.md](../multiplayer-v1.md). Auto-start AI, locked, showing whether planning is on, with the tip "Use the Commanders Start/Stop button to turn planning on or off during a match."
 
+**Columns.** The tab is one form with two label and control pairs on a row, so that the labels start at the same two x positions and the lists share the same two widths in every group. Each list is as wide as the widest list of its column, which holds its longest item whole, and the dialog grows from its 440 px minimum to fit. The check rows of a group follow its lists, one to a row, in the first column of controls, with no label beside them. A label's first line is level with the text of its list, and a long label wraps.
+
 **Who can change what.** The rows that can change are open for the host seat, and for the observer of a match with no human seat, while a turn is planned. There is no note, and the buttons are Cancel and Apply. During a playback, while a turn resolves and after the match, everything is locked, with the reference's note "These are the settings in force. They can be changed while you plan a turn on the world map." Every other player sees everything locked, with the note "These are the settings in force. Only the host seat can change them." and Close. The size, the month, the fog, the nickname and Auto-start AI are locked for everyone, and a replay is locked and shows no row of AI-to-AI messages, the agreements or the options of knocked-out and revealed messages, because a recording does not carry them.
 
 **Choices.** The turn limits that are before the current turn are listed and cannot be chosen, as the reference offers only 20, 30, 40, 50 and 100 that are not earlier than the turn. Choosing the second rule when the chosen limit has passed picks the first one that has not. With no limit left, that rule cannot be chosen. While AI-to-AI messages are unticked the five lists are disabled, and their tip is "Agreements need AI-to-AI messages. Check AI-to-AI messages to use them."
@@ -45,7 +49,7 @@ The values come from the match's settings in the latest view, so an observer see
 
 ## The About Tab
 
-The third tab holds one group, ABOUT, in the style of the groups of This computer:
+The third tab holds one group, ABOUT, in the style of the groups of This computer, with the values left-aligned in the control column:
 
 - **Version** shows the build's version, such as "0.1.0-preview.1", or "Development build" for a build with none. It is the rule of the title screen's footer.
 - **Godot** shows the engine's version, such as "4.7.2-stable (official)".
@@ -86,6 +90,8 @@ Every player has their own file. Nothing is shared.
 
 ## Known Deviations
 
+- **The Match tab's columns line up across its groups, and its checks stand one to a row.** The reference's Game Options grid has columns that differ by section, and puts four checks in a row (`.new-game-checks`). Here one form holds every group, and each check takes its own row in the control column (the user's rule for label and control columns).
+- **The controls start in one column.** The reference puts a control at the right edge of its row. Here the controls of This computer and About start at one x, and controls of one kind share one width, so that consecutive rows line up (the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md)).
 - **The Electron game has no About tab.** Board 13 shows one, and its rows are the user's choice.
 - **The Electron game has no This computer tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
 - **Only the host seat changes options.** The reference has one human, who does. With several humans the options hold for everyone, so every other player sees them locked, with a note that names the host seat ([../multiplayer-v1.md](../multiplayer-v1.md)). The observer of a match with no human counts as the host.

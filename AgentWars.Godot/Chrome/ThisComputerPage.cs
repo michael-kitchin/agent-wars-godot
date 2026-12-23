@@ -1,4 +1,6 @@
+using AgentWars.Godot.Chrome.Forms;
 using AgentWars.Godot.Play;
+using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Style;
@@ -22,6 +24,9 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     /// <summary>The relief list.</summary>
     private readonly OptionButton _relief = new() { Name = "Relief" };
 
+    /// <summary>The rows.</summary>
+    private readonly FormColumns _form = SettingsRows.NewForm();
+
     /// <summary>The volume slider.</summary>
     private HSlider _volume = null!;
 
@@ -39,17 +44,17 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     public ThisComputerPage(ClientSettings settings)
     {
         _settings = settings;
-        AddThemeConstantOverride("separation", 2);
+        AddChild(_form);
         ClientPreferences now = settings.Current;
-        AddChild(SettingsRows.Heading("CAMERA"));
-        SettingsRows.AddRow(this, "Rotation (Q / E)", Toggle(now.RotationOn, on => Change(p => p with { RotationOn = on })));
-        SettingsRows.AddRow(this, "Rotation speed", Choice(["Slow", "Normal", "Fast"], (int)now.RotationSpeed, index => Change(p => p with { RotationSpeed = (RotationSpeed)index })));
-        AddChild(SettingsRows.Heading("SOUND"));
-        SettingsRows.AddRow(this, "Chime when Ready is available", Toggle(now.ReadyChime, on => Change(p => p with { ReadyChime = on })));
-        SettingsRows.AddRow(this, "Double chime when the match ends", Toggle(now.EndChime, on => Change(p => p with { EndChime = on })));
-        SettingsRows.AddRow(this, "Volume", VolumeControl(now.ClampedVolume));
-        AddChild(SettingsRows.Heading("DISPLAY"));
-        SettingsRows.AddRow(this, "Window", Choice(["Windowed", "Borderless", "Full screen"], (int)now.Window, index => Change(p => p with { Window = (WindowChoice)index })));
+        _form.AddWide(SettingsRows.Heading("CAMERA"));
+        SettingsRows.AddRow(_form, "Rotation (Q / E)", Toggle(now.RotationOn, on => Change(p => p with { RotationOn = on })), FieldKind.Check);
+        SettingsRows.AddRow(_form, "Rotation speed", Choice(["Slow", "Normal", "Fast"], (int)now.RotationSpeed, index => Change(p => p with { RotationSpeed = (RotationSpeed)index })), FieldKind.List);
+        _form.AddWide(SettingsRows.Heading("SOUND"));
+        SettingsRows.AddRow(_form, "Chime when Ready is available", Toggle(now.ReadyChime, on => Change(p => p with { ReadyChime = on })), FieldKind.Check);
+        SettingsRows.AddRow(_form, "Double chime when the match ends", Toggle(now.EndChime, on => Change(p => p with { EndChime = on })), FieldKind.Check);
+        SettingsRows.AddRow(_form, "Volume", VolumeControl(now.ClampedVolume), FieldKind.Other);
+        _form.AddWide(SettingsRows.Heading("DISPLAY"));
+        SettingsRows.AddRow(_form, "Window", Choice(["Windowed", "Borderless", "Full screen"], (int)now.Window, index => Change(p => p with { Window = (WindowChoice)index })), FieldKind.List);
         foreach (string name in new[] { "Off", "Default", "High" })
         {
             _relief.AddItem(name);
@@ -57,8 +62,8 @@ internal sealed partial class ThisComputerPage : VBoxContainer
 
         _relief.Select((int)now.Relief);
         _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
-        SettingsRows.AddRow(this, "Relief exaggeration", _relief);
-        SettingsRows.AddRow(this, "Map palette (next match)", PaletteChoice(now.PaletteName));
+        SettingsRows.AddRow(_form, "Relief exaggeration", _relief, FieldKind.List);
+        SettingsRows.AddRow(_form, "Map palette (next match)", PaletteChoice(now.PaletteName), FieldKind.List);
     }
 
     /// <summary>Raised when the player picks a relief value.</summary>
@@ -121,7 +126,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     /// <param name="changed">Called with the picked index.</param>
     private static OptionButton Choice(string[] items, int selected, Action<int> changed)
     {
-        var list = new OptionButton { CustomMinimumSize = new Vector2(120f, 0f) };
+        var list = new OptionButton();
         foreach (string item in items)
         {
             list.AddItem(item);
@@ -142,7 +147,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     /// <param name="name">The name of the palette in use.</param>
     private OptionButton PaletteChoice(string name)
     {
-        var list = new OptionButton { Name = "MapPalette", CustomMinimumSize = new Vector2(120f, 0f) };
+        var list = new OptionButton { Name = "MapPalette" };
         int selected = 0;
         for (int index = 0; index < MapPalettes.All.Length; index++)
         {

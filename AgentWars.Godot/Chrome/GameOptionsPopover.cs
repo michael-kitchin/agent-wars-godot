@@ -3,6 +3,8 @@ using AgentWars.Core.Bonuses;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
+using AgentWars.Godot.Chrome.Forms;
+using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
@@ -20,7 +22,7 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class GameOptionsPopover : PanelContainer
 {
-    /// <summary>The popover's width, as in the reference.</summary>
+    /// <summary>The popover's least width, as in the reference. It grows when the widest list needs more room.</summary>
     private const float PopoverWidth = 400f;
 
     /// <summary>Holds the header and the sections.</summary>
@@ -31,6 +33,9 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly VBoxContainer _body = new();
+
+    /// <summary>The rows: the nickname and every section, in columns that line up.</summary>
+    private readonly FormColumns _form = new() { PairsPerRow = 2 };
 
     /// <summary>The options the controls show.</summary>
     private LobbyOptions _options = LobbyOptions.Default;
@@ -75,8 +80,6 @@ internal sealed partial class GameOptionsPopover : PanelContainer
 
     private readonly List<Control> _soloOnly = [];
 
-    private Control _nicknameRow = null!;
-
     /// <summary>Raised when the nickname is kept, on submit, on losing focus and on closing.</summary>
     /// <remarks>
     /// <para>Purpose: The client saves it in the settings file.</para>
@@ -108,7 +111,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// </remarks>
     public void ForLobby()
     {
-        _nicknameRow.Visible = false;
+        _nickname.Visible = false;
         foreach (Control control in _soloOnly)
         {
             control.Visible = false;
@@ -135,7 +138,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         Visible = true;
         ResetSize();
         Vector2 room = GetViewportRect().Size;
-        float left = Mathf.Clamp(_anchorRect.Position.X + (_anchorRect.Size.X - PopoverWidth) / 2f, 12f, Mathf.Max(12f, room.X - PopoverWidth - 12f));
+        float left = Mathf.Clamp(_anchorRect.Position.X + (_anchorRect.Size.X - Size.X) / 2f, 12f, Mathf.Max(12f, room.X - Size.X - 12f));
         float below = _anchorRect.End.Y + 6f;
         float top = below + Size.Y <= room.Y - 12f ? below : Mathf.Max(12f, _anchorRect.Position.Y - 6f - Size.Y);
         GlobalPosition = new Vector2(left, top);
@@ -243,6 +246,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         }
 
         _beatLimit.Disabled = !on;
+        _form.Refit();
     }
 
     /// <summary>Builds the popover.</summary>
@@ -278,12 +282,17 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _body.AddThemeConstantOverride("separation", 0);
         AddChild(_body);
         _body.AddChild(Title());
-        _nicknameRow = NicknameRow();
-        _body.AddChild(_nicknameRow);
-        _body.AddChild(Part("VICTORY", Victory()));
-        _body.AddChild(Part("RULES", Rules()));
-        _body.AddChild(Part("AGREEMENTS", Agreements()));
-        _body.AddChild(Part("OTHER", Other(), last: true));
+        _body.AddChild(_form);
+        AddNickname();
+        Part("VICTORY");
+        Victory();
+        Part("RULES");
+        Rules();
+        Part("AGREEMENTS");
+        Agreements();
+        Part("OTHER");
+        Other();
+        FieldWidths.Fit(_nickname, "Commander Wolfe");
         Sync(_options);
     }
 
@@ -334,19 +343,16 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         return bar;
     }
 
-    /// <summary>Builds the nickname row.</summary>
+    /// <summary>Adds the nickname pair.</summary>
     /// <remarks>
-    /// <para>Purpose: Builds the nickname row.</para>
+    /// <para>Purpose: The nickname stands alone on the first row, in the first label and control columns.</para>
     /// <para>When to use: Inside this popover only.</para>
-    /// <para>Expected outcome: As the summary says.</para>
+    /// <para>Expected outcome: The field is fitted to a typical name once the popover is in the tree.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private HBoxContainer NicknameRow()
+    private void AddNickname()
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
-        row.AddChild(new Label { Text = "Nickname" });
-        _nickname = new LineEdit { MaxLength = Nicknames.MaxLength, PlaceholderText = "Human", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0f, 30f), Name = "Nickname" };
+        _nickname = new LineEdit { MaxLength = Nicknames.MaxLength, PlaceholderText = "Human", CustomMinimumSize = new Vector2(0f, 30f), Name = "Nickname" };
         var field = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Field), BorderColor = ChromeTheme.ToColor(ChromeColors.FieldBorder), ContentMarginLeft = 8f, ContentMarginRight = 8f };
         field.SetBorderWidthAll(1);
         _nickname.AddThemeStyleboxOverride("normal", field);
@@ -356,14 +362,8 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _nickname.AddThemeColorOverride("caret_color", ChromeTheme.ToColor(ChromeColors.FieldText));
         _nickname.TextSubmitted += text => Keep(text);
         _nickname.FocusExited += () => Keep(_nickname.Text);
-        row.AddChild(_nickname);
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_bottom", 10);
-        margin.AddChild(row);
-        var box = new HBoxContainer();
-        box.AddChild(margin);
-        margin.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        return box;
+        _form.AddPair(new Label { Text = "Nickname" }, _nickname, FieldKind.Text);
+        _form.EndRow();
     }
 
     /// <summary>Keeps the nickname as options and tells the client.</summary>
@@ -394,39 +394,27 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <para>Expected outcome: As the summary says.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private GridContainer Victory()
+    private void Victory()
     {
-        var grid = new GridContainer { Columns = 4 };
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 8);
-        grid.AddChild(new Label { Text = "Rule" });
         _rulePick = new OptionPick<VictoryRule>([VictoryRule.LastSideStanding, VictoryRule.MostCityHexesAtTurnLimit], _options.Rule, LobbyOptionTexts.RuleLabel, rule => _change(_options with { Rule = rule }));
         _rule = _rulePick.Button;
         _rule.Name = "Rule";
         _rule.SetTip(LobbyOptionTexts.RuleTip);
-        grid.AddChild(_rule);
-        grid.AddChild(new Label { Text = "Turn limit" });
-        _limit = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, Name = "TurnLimit" };
+        _form.AddPair(new Label { Text = "Rule" }, _rule, FieldKind.List);
+        _limit = new OptionButton { FocusMode = FocusModeEnum.None, ClipText = true, Name = "TurnLimit" };
         _limit.ItemSelected += index => _change(_options with { TurnLimit = (int)_limit.GetItemId((int)index) });
         _limit.SetTip(LobbyOptionTexts.TurnLimitTip);
-        grid.AddChild(_limit);
-        var modeLabel = new Label { Text = "AI-only battles" };
-        _soloOnly.Add(modeLabel);
-        grid.AddChild(modeLabel);
+        _form.AddPair(new Label { Text = "Turn limit" }, _limit, FieldKind.List);
         _modePick = new OptionPick<AiOnlyBattles>(LobbyOptionTexts.AiOnlyModes, _options.AiOnlyBattles, AiOnlyBattleModes.Label, mode => _change(_options with { AiOnlyBattles = mode }));
         _modePick.Button.Name = "AiOnlyBattles";
         _modePick.Button.SetTip(LobbyOptionTexts.AiOnlyBattlesTip);
-        grid.AddChild(_modePick.Button);
+        _form.AddPair(new Label { Text = "AI-only battles" }, _modePick.Button, FieldKind.List);
         _soloOnly.Add(_modePick.Button);
-        var beatLabel = new Label { Text = "Beat limit" };
-        _soloOnly.Add(beatLabel);
-        grid.AddChild(beatLabel);
-        _beatLimit = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, Name = "BeatLimit" };
+        _beatLimit = new OptionButton { FocusMode = FocusModeEnum.None, ClipText = true, Name = "BeatLimit" };
         _beatLimit.ItemSelected += index => _change(_options with { BeatLimit = LobbyOptionTexts.BeatLimits[(int)index] });
         _beatLimit.SetTip(LobbyOptionTexts.BeatLimitTip);
-        grid.AddChild(_beatLimit);
+        _form.AddPair(new Label { Text = "Beat limit" }, _beatLimit, FieldKind.List);
         _soloOnly.Add(_beatLimit);
-        return grid;
     }
 
     /// <summary>Builds the four bonus lists.</summary>
@@ -436,16 +424,12 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <para>Expected outcome: As the summary says.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private GridContainer Rules()
+    private void Rules()
     {
-        var grid = new GridContainer { Columns = 4 };
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 8);
-        Level(grid, "Origin", _options.Origin, (options, level) => options with { Origin = level });
-        Level(grid, "Tech", _options.Tech, (options, level) => options with { Tech = level });
-        Level(grid, "Terrain", _options.Terrain, (options, level) => options with { Terrain = level });
-        Level(grid, "Weather", _options.Weather, (options, level) => options with { Weather = level });
-        return grid;
+        Level("Origin", _options.Origin, (options, level) => options with { Origin = level });
+        Level("Tech", _options.Tech, (options, level) => options with { Tech = level });
+        Level("Terrain", _options.Terrain, (options, level) => options with { Terrain = level });
+        Level("Weather", _options.Weather, (options, level) => options with { Weather = level });
     }
 
     /// <summary>Adds one bonus list to the grid.</summary>
@@ -455,42 +439,34 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <para>Expected outcome: As the summary says.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void Level(GridContainer grid, string name, BonusLevel current, Func<LobbyOptions, BonusLevel, LobbyOptions> apply)
+    private void Level(string name, BonusLevel current, Func<LobbyOptions, BonusLevel, LobbyOptions> apply)
     {
-        grid.AddChild(new Label { Text = name + " bonus" });
         var pick = new OptionPick<BonusLevel>(LobbyOptionTexts.Levels, current, LobbyOptionTexts.LevelLabel, level => _change(apply(_options, level)));
         pick.Button.SetTip(LobbyOptionTexts.BonusTip(name));
         pick.Button.Name = name + "Bonus";
         _levels[name] = pick;
-        grid.AddChild(pick.Button);
+        _form.AddPair(new Label { Text = name + " bonus" }, pick.Button, FieldKind.List);
     }
 
     /// <summary>Builds the five agreement lists.</summary>
     /// <remarks>
     /// <para>Purpose: Off, Exclusive, Default and Unlimited for each kind, as the reference's new-game screen has them. They are disabled while AI-to-AI messages are off, with the reference's sentence as the tip.</para>
     /// <para>When to use: When the popover is built.</para>
-    /// <para>Expected outcome: A grid of the five lists.</para>
+    /// <para>Expected outcome: The five lists are in the form.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <returns>The grid.</returns>
-    private GridContainer Agreements()
+    private void Agreements()
     {
-        var grid = new GridContainer { Columns = 4 };
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 8);
         foreach (AgreementKind kind in AgreementTexts.Kinds)
         {
             AgreementKind own = kind;
-            grid.AddChild(new Label { Text = AgreementNames.Label(own) });
             var pick = new OptionPick<AgreementAllowance>(AgreementTexts.Allowances, _options.Agreements.For(own), AgreementTexts.AllowanceLabel, allowance => _change(_options with { Agreements = _options.Agreements.With(own, allowance) }));
             pick.Button.Name = "Agreement" + own;
             pick.Button.Disabled = !_options.AiMessages;
             pick.Button.SetTip(() => _options.AiMessages ? AgreementTexts.Tip(own) : AgreementTexts.NeedMessagesTip);
             _allowances[own] = pick;
-            grid.AddChild(pick.Button);
+            _form.AddPair(new Label { Text = AgreementNames.Label(own) }, pick.Button, FieldKind.List);
         }
-
-        return grid;
     }
 
     /// <summary>Shows the Sight cues box as fog of war allows.</summary>
@@ -515,50 +491,45 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <para>Expected outcome: As the summary says.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private VBoxContainer Other()
+    private void Other()
     {
-        var box = new VBoxContainer();
         _fog = new CheckBox { Text = "Fog of war", ButtonPressed = _options.FogOfWar, Name = "Fog" };
         _fog.Toggled += on => _change(_options with { FogOfWar = on });
         _fog.SetTip(LobbyOptionTexts.FogTip);
-        box.AddChild(_fog);
+        _form.AddSelfLabelled(_fog);
         SightCuesFogRule rule = SightCuesFogRule.Of(_options.FogOfWar, _options.SightCues);
         _cues = new CheckBox { Text = "Sight cues", Disabled = rule.Disabled, ButtonPressed = rule.Checked, Name = "SightCues" };
         _cues.Toggled += on => _change(_options with { SightCues = on });
         _cues.SetTip(() => SightCuesFogRule.Of(_options.FogOfWar, _options.SightCues).Tip);
-        box.AddChild(_cues);
+        _form.AddSelfLabelled(_cues);
         _aiMessages = new CheckBox { Text = AgreementTexts.AiMessagesLabel, ButtonPressed = _options.AiMessages, Name = "AiMessages" };
         _aiMessages.Toggled += on => _change(_options with { AiMessages = on });
         _aiMessages.SetTip(AgreementTexts.AiMessagesTip);
-        box.AddChild(_aiMessages);
+        _form.AddSelfLabelled(_aiMessages);
         var autoStart = new CheckBox { Text = "Auto-start AI", ButtonPressed = _options.AutoStartAi, Name = "AutoStartAi" };
         autoStart.Toggled += on => _change(_options with { AutoStartAi = on });
         autoStart.SetTip(LobbyOptionTexts.AutoStartTip);
-        box.AddChild(autoStart);
+        _form.AddSelfLabelled(autoStart);
         _soloOnly.Add(autoStart);
-        return box;
     }
 
-    /// <summary>Wraps a section with its rule and title.</summary>
+    /// <summary>Adds a section's rule and title as wide rows.</summary>
     /// <remarks>
-    /// <para>Purpose: Wraps a section with its rule and title.</para>
-    /// <para>When to use: Inside this popover only.</para>
-    /// <para>Expected outcome: As the summary says.</para>
+    /// <para>Purpose: Every section starts with a rule and a muted title that span the whole form, so the columns below line up across sections.</para>
+    /// <para>When to use: Inside this popover only, before a section's rows.</para>
+    /// <para>Expected outcome: The rule and the title are in the form.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static VBoxContainer Part(string title, Control inner, bool last = false)
+    /// <param name="title">The section's title.</param>
+    private void Part(string title)
     {
-        var box = new VBoxContainer();
-        box.AddChild(Rule());
-        box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
+        // An empty row, so that the form's row gap shows above the rule.
+        _form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 0f) });
+        _form.AddWide(Rule());
         var label = new Label { Text = title };
         label.AddThemeFontSizeOverride("font_size", 11);
         label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        box.AddChild(label);
-        box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
-        box.AddChild(inner);
-        box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, last ? 0f : 12f) });
-        return box;
+        _form.AddWide(label);
     }
 }
