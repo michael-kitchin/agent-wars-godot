@@ -116,6 +116,10 @@ python -m unittest tools.tests.test_play_matrix
 # Counts the time and tokens of the port by milestone from saved gh pull request data and Claude Code transcripts, and writes doc/data/effort-*.csv (tools/effort_stats/README.md):
 python -m tools.effort_stats --prs <prs.json> --transcripts <folder> [--transcripts <folder>] --reference-transcripts <folder> --categories doc/data/effort-categories.csv --first-commit <UTC time> [--leave-out <branch>] --output doc/data
 python -m unittest tools.tests.test_effort_stats
+# Draws the README's time and token charts into doc/media. Needs matplotlib, which the PR checks never install:
+python -m pip install -r tools/doc_charts/requirements.txt -c tools/pipeline-constraints.txt
+python -m tools.doc_charts --data doc/data --output doc/media
+python -m unittest tools.tests.test_doc_charts
 python -m unittest tools.tests.test_check_scene
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
