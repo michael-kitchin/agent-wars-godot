@@ -113,6 +113,9 @@ The reference decides what to draw by its zoom level. The 3D map has no such lev
 | Below zoom 4 | The coastline | Continents and oceans | An airplane or anchor on each hex |
 | Zoom 4 and nearer | The coastline and national borders | Continents, countries, oceans and large seas | An airplane or anchor on each hex |
 | Close view | The coastline, national and state borders, roads and railways | Countries, states, large seas, small waters and the cities of explored hexes | Marks on their own cells, yellow disks and rubble |
+| A battle | Every line, always | Every name, always | Every mark, always |
+
+The reference has one switch for roads, railways, state borders, city disks and names, the cell marks of airports and seaports, and the urban and rubble fill: its detail view, on when the middle hex fills 80% of the view and off below 70% (`shouldRenderTacticalHexes`). The port copies that switch (`CloseViewGate`, `MapDetailLevel`), so each of those features shows where the reference shows it, mapped onto the camera's distance, and a battle is always at the detail view. The list of exceptions is under Known Deviations, The Map's Own Look.
 
 Zoom 4 is distance 141 or nearer on the global map. Most regions are at zoom 4 at every distance, and the widest, such as South America and Eastern Europe, reach it a wheel step or two in. The close view takes the last two wheel steps. Disputed borders show with their own kind.
 
@@ -205,6 +208,12 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - **The camera glides on the world map while the battle loads,** and then the scene changes. The reference opens its battle map at once. The glide gives the load a short, readable lead-in on the 3D map.
 - **A side with fog sees only its own share of the sub-units,** in the battle, in the force bar and in the playback. The reference's battles have no fog.
+
+### The Map's Own Look
+
+- **Urban cells are 3D blocks at every distance,** where the reference fills the cell with a hatch at its detail view only. The blocks are the 3D map's own look, and a city's standing and lost cells read together at any zoom.
+- **Rubble is a mark of its own,** a brown disk on the cell, where the reference fills the cell with cross-hatching. A rubble disk shows at the close view, with the other marks.
+- **Fortification ticks stay on the hex edges at the close view,** where the reference moves them to the fortified cells, because the world view does not say which cells are fortified.
 
 ### The User's Decisions
 
