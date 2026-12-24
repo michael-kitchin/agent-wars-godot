@@ -89,6 +89,9 @@ internal sealed partial class OpenToPlayersDialog : ModalDialog
         _press.Pressed += OnPress;
         _done.Pressed += Close;
         _status.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+
+        // The first view comes from the model too, so a dialog opened before the host flow reports shows its notes, and its width, from the start.
+        Redraw();
     }
 
     /// <summary>Shows the door's state.</summary>
