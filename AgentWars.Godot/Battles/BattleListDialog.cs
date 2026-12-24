@@ -28,6 +28,9 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <summary>The padding inside a table cell, in pixels.</summary>
     private const float CellPad = 6f;
 
+    /// <summary>The padding above and below a header cell, in pixels, as the reference's 4 px.</summary>
+    private const float HeadPad = 4f;
+
     private readonly Label _title = PlainHeading();
 
     private readonly Label _intro = ChromeLabels.Muted(string.Empty, 12);
@@ -152,7 +155,7 @@ internal sealed partial class BattleListDialog : ModalDialog
         CheckBox? first = null;
         foreach (BattleListRow row in model.Rows)
         {
-            var radio = new CheckBox { ButtonGroup = group, FocusMode = FocusModeEnum.All, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            var radio = new CheckBox { ButtonGroup = group, FocusMode = FocusModeEnum.All, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             radio.AddThemeStyleboxOverride("focus", focus);
             radio.Toggled += on =>
             {
@@ -162,11 +165,13 @@ internal sealed partial class BattleListDialog : ModalDialog
                     _fight.Disabled = false;
                 }
             };
+            // As the reference's table, a line parts each row from the one above it.
+            bool lineAbove = first is not null;
             first ??= radio;
-            AddCell(0, radio, false);
-            AddCell(1, HexCell(row), false);
-            AddCell(2, Wrapped(row.Yours), false);
-            AddCell(3, EnemyCell(row), false);
+            AddCell(0, radio, false, lineAbove);
+            AddCell(1, HexCell(row), false, lineAbove);
+            AddCell(2, Wrapped(row.Yours), false, lineAbove);
+            AddCell(3, EnemyCell(row), false, lineAbove);
         }
 
         if (model.WorldMapHeading is { } heading)
@@ -260,7 +265,7 @@ internal sealed partial class BattleListDialog : ModalDialog
 
     /// <summary>Adds a padded cell to a column of the table.</summary>
     /// <remarks>
-    /// <para>Purpose: Each cell has 6 px of padding, and a header cell has a 1 px line under it.</para>
+    /// <para>Purpose: Each cell has 6 px of padding, a header cell has 4 px above and below and a 1 px line under it, and a row after the first has a 1 px line above it. A row's content sits at the top of its cell and a header's at the bottom.</para>
     /// <para>When to use: For every cell of <see cref="Offer"/>.</para>
     /// <para>Expected outcome: The cell is in the grid and in its column's list, which sets its width.</para>
     /// <para>Exceptions: None.</para>
@@ -268,7 +273,8 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <param name="column">The column, from 0.</param>
     /// <param name="content">The cell's content.</param>
     /// <param name="head">Whether it is a header cell.</param>
-    private void AddCell(int column, Control content, bool head)
+    /// <param name="lineAbove">Whether a 1 px line parts the cell from the row above it.</param>
+    private void AddCell(int column, Control content, bool head, bool lineAbove = false)
     {
         var cell = new PanelContainer();
         var box = new StyleBoxFlat { BgColor = Colors.Transparent };
@@ -277,8 +283,17 @@ internal sealed partial class BattleListDialog : ModalDialog
         {
             box.BorderColor = ChromeTheme.ToColor(ChromeColors.Border);
             box.BorderWidthBottom = 1;
+            box.ContentMarginTop = HeadPad;
+            box.ContentMarginBottom = HeadPad;
+        }
+        else if (lineAbove)
+        {
+            box.BorderColor = ChromeTheme.ToColor(ChromeColors.Border);
+            box.BorderWidthTop = 1;
         }
 
+        // As the reference's table, a header sits at the bottom of its cell and a row's cells at the top, so a tall hex tip leaves the other columns on its first line.
+        content.SizeFlagsVertical = head ? SizeFlags.ShrinkEnd : SizeFlags.ShrinkBegin;
         cell.AddThemeStyleboxOverride("panel", box);
         cell.AddChild(content);
         _columns[column].Add(cell);
