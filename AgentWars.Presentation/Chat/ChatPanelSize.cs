@@ -62,6 +62,23 @@ public static class ChatPanelSize
         return Math.Min(cap, Math.Max(0f, Math.Min(Math.Max(0f, available), mapWidth / 3f)));
     }
 
+    /// <summary>Finds the width of the message window's band.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>messageToastBandWidth</c> with its tab row: the band of <see cref="BandWidth"/>, at most a third of the map, unless the window's tabs need more on one line, and never wider than the map less its two insets.</para>
+    /// <para>When to use: Each time the message window is placed.</para>
+    /// <para>Expected outcome: The width. A tab row that is not a finite number counts as none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapWidth">The map's width.</param>
+    /// <param name="minimapRight">The right edge of the chrome to keep clear of.</param>
+    /// <param name="tabRowWidth">The width that the window's tab row needs on one line, with its close control and margins.</param>
+    public static float MessageBandWidth(float mapWidth, float minimapRight, float tabRowWidth)
+    {
+        float cap = Math.Max(0f, mapWidth - (2f * Inset));
+        float row = float.IsFinite(tabRowWidth) ? Math.Max(0f, tabRowWidth) : 0f;
+        return Math.Min(cap, Math.Max(BandWidth(mapWidth, minimapRight), row));
+    }
+
     /// <summary>The most the history may take of the map's height.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>chatPanelPlacement</c>: half the map, rounded down.</para>

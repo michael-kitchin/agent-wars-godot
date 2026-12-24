@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Seats;
+using AgentWars.Presentation.Chat;
 using AgentWars.Presentation.Messages;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -15,15 +16,6 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class MessageWindow : PanelContainer
 {
-    /// <summary>The least width of the window.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference keeps its band at 280 pixels or more.</para>
-    /// <para>When to use: By <see cref="Place"/>.</para>
-    /// <para>Expected outcome: 280.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const float MinWidth = 280f;
-
     /// <summary>The space around the window.</summary>
     /// <remarks>
     /// <para>Purpose: The reference sets the band 12 pixels from the map's edge.</para>
@@ -76,7 +68,7 @@ internal sealed partial class MessageWindow : PanelContainer
     /// <para>Expected outcome: Set by <see cref="Show"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private float _wanted = MinWidth;
+    private float _wanted;
 
     /// <summary>Told when the player clicks an enabled tab.</summary>
     /// <remarks>
@@ -154,7 +146,7 @@ internal sealed partial class MessageWindow : PanelContainer
             width += button.CustomMinimumSize.X + 4f;
         }
 
-        _wanted = Math.Max(MinWidth, width + _close.GetCombinedMinimumSize().X + 40f);
+        _wanted = width + _close.GetCombinedMinimumSize().X + 40f;
         MessageTab? chosen = model.Tabs.Tabs.FirstOrDefault(tab => tab.Seat == model.Tabs.Selected);
         if (chosen is not { Enabled: true })
         {
@@ -174,7 +166,7 @@ internal sealed partial class MessageWindow : PanelContainer
 
     /// <summary>Sets the window's place and size.</summary>
     /// <remarks>
-    /// <para>Purpose: The band is at the top of the map, 12 pixels in from the console, as wide as its tabs need but never wider than the map.</para>
+    /// <para>Purpose: The band is at the top of the map, 12 pixels in from the console, as wide as the reference's band: the room beside the minimap up to a third of the map, wider only when its tabs need it, and never wider than the map.</para>
     /// <para>When to use: Every frame while the window is shown.</para>
     /// <para>Expected outcome: A window that fits in the map, with its words in a scroll of at most 40 percent of the map's height.</para>
     /// <para>Exceptions: None.</para>
@@ -182,9 +174,10 @@ internal sealed partial class MessageWindow : PanelContainer
     /// <param name="rightEdge">The left edge of the console.</param>
     /// <param name="area">The size of the match screen.</param>
     /// <param name="top">The y of the window's top edge, under the bar.</param>
-    public void Place(float rightEdge, Vector2 area, float top)
+    /// <param name="minimapRight">The right edge of the minimap panel, which the band keeps clear of.</param>
+    public void Place(float rightEdge, Vector2 area, float top, float minimapRight)
     {
-        float width = Math.Min(_wanted, Math.Max(MinWidth, rightEdge - (2f * Inset)));
+        float width = ChatPanelSize.MessageBandWidth(rightEdge, minimapRight, _wanted);
         float beside = GetThemeStylebox("panel").GetMinimumSize().X;
         _body.CustomMinimumSize = new Vector2(Math.Max(width - beside - _scroll.GetVScrollBar().GetCombinedMinimumSize().X, 0f), 0f);
         float room = (area.Y * 0.4f) - 60f;

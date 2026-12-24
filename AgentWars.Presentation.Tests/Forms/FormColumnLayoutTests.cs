@@ -139,23 +139,57 @@ public sealed class FormColumnLayoutTests
 
     /// <summary>Two pairs per row.</summary>
     /// <remarks>
-    /// <para>Purpose: Each pair column has its own widths, and the second starts after the first with the pair gap.</para>
+    /// <para>Purpose: Each pair column has its own labels, the second starts after the first with the pair gap, and the lists of both columns share the widest list's width, because like controls are one width in a form.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The second column begins at the first's right edge plus 18.</para>
+    /// <para>Expected outcome: Every list is 150 wide, and the second column begins at the first's right edge plus 18.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void PairColumnsHaveTheirOwnWidths()
+    public void PairColumnsShareTheWidthsOfTheirKinds()
     {
         FormLayout layout = Solve(2, null,
             Pair(FieldKind.List, 100, 150, 0), Pair(FieldKind.List, 60, 80, 1), Pair(FieldKind.List, 90, 120, 0), Pair(FieldKind.List, 70, 100, 1));
 
         Assert.Equal(100f, layout.Pairs[0].LabelWidth, Tolerance);
-        Assert.Equal(150f, layout.Pairs[0].ControlColumnWidth, Tolerance);
         Assert.Equal(70f, layout.Pairs[1].LabelWidth, Tolerance);
-        Assert.Equal(100f, layout.Pairs[1].ControlColumnWidth, Tolerance);
+        Assert.All(layout.Rows, r => Assert.Equal(150f, r.ControlWidth, Tolerance));
+        Assert.Equal(150f, layout.Pairs[1].ControlColumnWidth, Tolerance);
         Assert.Equal(layout.Pairs[0].Right + 18f, layout.Pairs[1].LeadX, Tolerance);
         Assert.Equal(layout.Pairs[1].Right, layout.Width, Tolerance);
+    }
+
+    /// <summary>Two pairs per row, where a wide text field stands in the first column.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Game Options case. A wide text field must not stretch the lists of its own column past the lists of the other column.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The text field fills its column at 200, and every list in both columns is 120 wide, the widest list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AWideFieldLeavesTheListsOfBothColumnsAlike()
+    {
+        FormLayout layout = Solve(2, null,
+            Pair(FieldKind.Text, 70, 200, 0), Pair(FieldKind.List, 70, 120, 0), Pair(FieldKind.List, 90, 90, 1), Pair(FieldKind.List, 80, 110, 0), Pair(FieldKind.List, 90, 95, 1));
+
+        Assert.Equal(200f, layout.Rows[0].ControlWidth, Tolerance);
+        Assert.All(layout.Rows.Skip(1), r => Assert.Equal(120f, r.ControlWidth, Tolerance));
+    }
+
+    /// <summary>Two pairs per row in too little room, where one label takes room from its own controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: Balancing a long label may narrow one column's lists. The lists of both columns then keep the narrower width, so they stay alike and the form still fits.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Every list has the same width, and the form is no wider than the room.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ListsStayAlikeWhenALabelTakesRoom()
+    {
+        FormLayout layout = Solve(2, 520f,
+            Pair(FieldKind.List, 200, 120, 0), Pair(FieldKind.List, 80, 120, 1));
+
+        Assert.Equal(layout.Rows[0].ControlWidth, layout.Rows[1].ControlWidth, Tolerance);
+        Assert.True(layout.Width <= 520f + Tolerance);
     }
 
     /// <summary>A check with its own text.</summary>

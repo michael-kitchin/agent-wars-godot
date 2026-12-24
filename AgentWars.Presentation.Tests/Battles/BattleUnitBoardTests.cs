@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Seats;
@@ -106,5 +107,26 @@ public sealed class BattleUnitBoardTests
         Assert.Single(board.Piles);
         Assert.True(board.IsMirrored(AgentWars.Core.State.Owner.Neutral));
         Assert.Equal(10, BattleOutcome.After(view, new AgentWars.Core.Battles.Beats.BeatPlayback()).Beat);
+    }
+
+    /// <summary>A sub-unit flies the flag of the world unit it came from.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's callout and panel draw a flag from the board's code, and without one they show the gray placeholder.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The sub-unit of a unit with a code carries it, and a sub-unit of an unknown unit carries none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void SubUnitsCarryTheirParentsFlag()
+    {
+        SubUnitId known = BattleSamples.Sub(1, UnitType.Infantry, 2, 1);
+        SubUnitId unknown = BattleSamples.Sub(1, UnitType.Armor, 3, 1);
+        BattleView view = BattleSamples.View(1, BattleSamples.Row(known, BattleSamples.Cells[0]), BattleSamples.Row(unknown, BattleSamples.Cells[1]));
+        var births = ImmutableArray.Create(new UnitBirth(known.Parent, BattleSamples.Cells[0], AgentWars.Core.Terrain.TerrainKind.Plains, null, 1) { OriginCode = "FR" });
+
+        BattleUnitBoard board = BattleUnitBoard.Create(view, null, NoAi, origins: BattleUnitOrigins.Of(null, births));
+
+        Assert.Equal("FR", board.PileAt(BattleSamples.Cells[0])!.Units[0].OriginCode);
+        Assert.Null(board.PileAt(BattleSamples.Cells[1])!.Units[0].OriginCode);
     }
 }

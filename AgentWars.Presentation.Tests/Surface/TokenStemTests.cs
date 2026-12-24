@@ -83,7 +83,7 @@ public sealed class TokenStemTests
     /// <remarks>
     /// <para>Purpose: Checks the geometry on flat ground at a camera looking north (rotation 0), where toward the camera is south (+Z).</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: A foot 2.4 units south of the coin, and a top 1.68 below the coin's middle.</para>
+    /// <para>Expected outcome: A foot 1.6 units south of the coin, and a top 1.12 below the coin's middle.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -92,11 +92,11 @@ public sealed class TokenStemTests
         var ground = new DrawnGround(_maps.MillerSurface("western_europe"), 0.0);
         TokenStemPlace north = TokenStem.Of(ground, 0.0, 0.0, 0.0);
         Assert.Equal(0.0, north.X, 6);
-        Assert.Equal(2.4, north.Z, 6);
-        double middle = TokenPlacement.UndersideHeight(ground, 0.0, 0.0) + (0.35 / 2.0 * (3.0 / 1.6));
-        Assert.Equal(Math.Max(middle - (0.56 * 3.0), north.FootHeight + 0.1), north.TopHeight, 6);
+        Assert.Equal(1.6, north.Z, 6);
+        double middle = TokenPlacement.UndersideHeight(ground, 0.0, 0.0) + (0.35 / 2.0 * (2.0 / 1.6));
+        Assert.Equal(Math.Max(middle - (0.56 * 2.0), north.FootHeight + 0.1), north.TopHeight, 6);
         TokenStemPlace east = TokenStem.Of(ground, 0.0, 0.0, 90.0);
-        Assert.Equal(2.4, east.X, 6);
+        Assert.Equal(1.6, east.X, 6);
         Assert.Equal(0.0, east.Z, 6);
     }
 
@@ -131,7 +131,7 @@ public sealed class TokenStemTests
     public void TheMiddleOfACoinIsItsUndersideAndHalfItsDrawnThickness()
     {
         var ground = new DrawnGround(_maps.MillerSurface("western_europe"), 0.0);
-        double expected = TokenPlacement.UndersideHeight(ground, 0.0, 0.0) + (0.35 / 2.0 * (3.0 / 1.6));
+        double expected = TokenPlacement.UndersideHeight(ground, 0.0, 0.0) + (0.35 / 2.0 * (2.0 / 1.6));
         Assert.Equal(expected, TokenStem.MiddleHeight(ground, 0.0, 0.0), 9);
     }
 }

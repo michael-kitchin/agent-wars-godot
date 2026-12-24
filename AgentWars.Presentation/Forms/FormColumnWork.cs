@@ -59,6 +59,8 @@ internal sealed class FormColumnWork
             _base[p][row.Kind] = Math.Max(_base[p].GetValueOrDefault(row.Kind), row.ControlWidth);
         }
 
+        // Like controls are one width in every pair column, so a list on the right is as wide as a list on the left.
+        ShareKinds(_base, Math.Max);
         Label = _natural.Select(n => n == 0 ? 0 : Math.Clamp(n, Math.Min(_rules.LabelFloor, n), _rules.LabelCap)).ToArray();
         Kinds = _base.Select(d => new Dictionary<FieldKind, float>(d)).ToArray();
     }
@@ -118,6 +120,15 @@ internal sealed class FormColumnWork
     /// </remarks>
     /// <param name="pair">The pair column.</param>
     /// <param name="extra">The room that is left over.</param>
+    /// <summary>Gives each kind one width in every pair column again.</summary>
+    /// <remarks>
+    /// <para>Purpose: A label that took room from its own pair's controls leaves that pair's controls narrower than the other's. The narrowest width then holds for every pair, so the form still fits.</para>
+    /// <para>When to use: After the labels were balanced.</para>
+    /// <para>Expected outcome: Every kind that stands in several pairs has the same width in each of them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ShareKinds() => ShareKinds(Kinds, Math.Min);
+
     public void GrowLists(int pair, float extra)
     {
         if (extra > 0 && Kinds[pair].ContainsKey(FieldKind.List))
@@ -212,6 +223,23 @@ internal sealed class FormColumnWork
         Label[pair] = oldLabel;
         Kinds[pair] = oldKinds;
         return false;
+    }
+
+    private static void ShareKinds(Dictionary<FieldKind, float>[] widths, Func<float, float, float> pick)
+    {
+        if (widths.Length < 2)
+        {
+            return;
+        }
+
+        foreach (FieldKind kind in widths.SelectMany(d => d.Keys).Distinct().ToList())
+        {
+            float shared = widths.Where(d => d.ContainsKey(kind)).Select(d => d[kind]).Aggregate(pick);
+            foreach (Dictionary<FieldKind, float> d in widths.Where(d => d.ContainsKey(kind)))
+            {
+                d[kind] = shared;
+            }
+        }
     }
 
     private bool TakeFromControls(int pair, float needed)

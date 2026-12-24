@@ -53,10 +53,6 @@ internal sealed partial class StackCallout : PanelContainer
         listPart.AddThemeConstantOverride("separation", 4);
         var header = new HBoxContainer();
         header.AddThemeConstantOverride("separation", 6);
-        var close = SquareButton("\u00d7", "Close");
-        close.SetTip(ControlTipKind.StackClose);
-        close.Pressed += () => CloseRequested?.Invoke();
-        header.AddChild(close);
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         if (model.HasAll)
         {
@@ -80,12 +76,18 @@ internal sealed partial class StackCallout : PanelContainer
             listPart.AddChild(BuildRow(row, atlas));
         }
 
+        // The close control stands at the upper-right corner: level with the tabs, or at the end of the header without them.
+        string closeTip = ControlTips.Text(ControlTipKind.StackClose);
         if (transport is not null)
         {
-            AddTabs(content, listPart, transport, tab);
+            AddTabs(content, listPart, transport, tab, closeTip);
         }
         else
         {
+            Button close = SquareButton("\u00d7", "Close");
+            close.SetTip(closeTip);
+            close.Pressed += () => CloseRequested?.Invoke();
+            header.AddChild(close);
             content.AddChild(listPart);
         }
 
@@ -157,8 +159,9 @@ internal sealed partial class StackCallout : PanelContainer
     /// <param name="content">The column that holds the callout's parts.</param>
     /// <param name="listPart">The Select tab's content.</param>
     /// <param name="transport">The Transport tab's model.</param>
+    /// <param name="closeTip">The close control's tip.</param>
     /// <param name="tab">The tab to open on.</param>
-    private void AddTabs(VBoxContainer content, VBoxContainer listPart, TransportTabModel transport, StackCalloutTab tab)
+    private void AddTabs(VBoxContainer content, VBoxContainer listPart, TransportTabModel transport, StackCalloutTab tab, string closeTip)
     {
         CustomMinimumSize = new Vector2(240f, 0f);
         var bar = new PopupTabBar();
@@ -170,7 +173,7 @@ internal sealed partial class StackCallout : PanelContainer
         cargo.SlotChosen += (row, slot, unit) => SlotChosen?.Invoke(row, slot, unit);
         listPart.Visible = tab == StackCalloutTab.Select;
         cargo.Visible = tab == StackCalloutTab.Transport;
-        content.AddChild(bar);
+        content.AddChild(BuildPopupParts.CloseRow(() => CloseRequested?.Invoke(), closeTip, bar));
         content.AddChild(listPart);
         content.AddChild(cargo);
     }

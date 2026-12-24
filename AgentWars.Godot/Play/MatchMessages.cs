@@ -322,7 +322,7 @@ internal sealed class MatchMessages : IDisposable
 
         if (_model.Open)
         {
-            _window.Place(_chrome.ConsoleLeft(), _chrome.Size, TopBar.BarHeight + 12f);
+            _window.Place(_chrome.ConsoleLeft(), _chrome.Size, TopBar.BarHeight + 12f, _chrome.Minimap.ObstacleRight);
         }
     }
 

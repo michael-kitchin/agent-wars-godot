@@ -168,11 +168,11 @@ public sealed class BattleGroundTests
             },
             (_, _) => 0.0);
 
-        ImmutableDictionary<HexCell, HintSpot> pieces = BattleGround.RubbleSpots(view, surface, named);
-        ImmutableDictionary<HexCell, HintSpot> blocks = BattleGround.UrbanSpots(view, surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> pieces = BattleGround.RubbleSpots(view, surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, surface, named);
 
         Assert.Equal([BattleSamples.Cells[0]], pieces.Keys);
         Assert.Equal([BattleSamples.Cells[3]], blocks.Keys);
-        Assert.True(pieces[BattleSamples.Cells[0]].Scale < blocks[BattleSamples.Cells[3]].Scale);
+        Assert.True(pieces[BattleSamples.Cells[0]].Max(spot => spot.Scale) < blocks[BattleSamples.Cells[3]].Max(spot => spot.Scale));
     }
 }

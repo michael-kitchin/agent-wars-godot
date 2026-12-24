@@ -62,7 +62,8 @@ public sealed class BattleUnitBoard : IUnitBoard
     /// <param name="viewer">The seat the view is for, or null for every side.</param>
     /// <param name="aiSeats">The seats whose coins face mirrored.</param>
     /// <param name="observing">Whether the viewer only watches. A null viewer always does.</param>
-    public static BattleUnitBoard Create(BattleView view, SeatId? viewer, IReadOnlySet<SeatId> aiSeats, bool observing = false)
+    /// <param name="origins">The flag code of each world unit, which its sub-units show, or null when none is known.</param>
+    public static BattleUnitBoard Create(BattleView view, SeatId? viewer, IReadOnlySet<SeatId> aiSeats, bool observing = false, IReadOnlyDictionary<UnitId, string?>? origins = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(aiSeats);
@@ -74,6 +75,8 @@ public sealed class BattleUnitBoard : IUnitBoard
             units.Add(new BoardUnit(standIn, row.Owner, row.Cell, index)
             {
                 Label = Planning.BattleNames.Of(standIn),
+                // A sub-unit flies the flag of the world unit it was split from, as that unit does on the world map.
+                OriginCode = SubUnitId.TryParse(row.Id) is { } sub ? origins?.GetValueOrDefault(sub.Parent) : null,
                 IsMercenary = row.IsMercenary,
                 Carrier = row.EmbarkedOn is null ? null : StandIn(row.EmbarkedOn),
             });

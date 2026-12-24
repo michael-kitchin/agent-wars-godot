@@ -38,6 +38,7 @@ public static class FormColumnLayout
         {
             ShrinkToFit(work, available);
             Balance(work, input, measure, available);
+            work.ShareKinds();
             if (input.Rules.ListsFillRoom && input.PairsPerRow == 1)
             {
                 work.GrowLists(0, available - work.Place().Width);
@@ -124,8 +125,10 @@ public static class FormColumnLayout
             float height = Math.Max(row.ControlHeight, top + lines * lineHeight);
             // Read-only text has no box to match, so it may use the whole control column before it ends in an ellipsis.
             // A text field and a list fill the column too, so that every field ends where the widest row ends, as in the reference.
+            // With two pairs a list keeps the width that lists share across both, so the lists of either side stay alike.
+            bool fills = row.Kind is FieldKind.Value or FieldKind.Text || (row.Kind is FieldKind.List && input.PairsPerRow == 1);
             float controlWidth = row.IsSelfLabelled ? row.ControlWidth
-                : row.Kind is FieldKind.Value or FieldKind.Text or FieldKind.List ? columns[row.Pair].ControlColumnWidth
+                : fills ? columns[row.Pair].ControlColumnWidth
                 : work.Kinds[row.Pair][row.Kind];
             places.Add(new FormRowPlace(i, top, lines, controlWidth, height));
         }

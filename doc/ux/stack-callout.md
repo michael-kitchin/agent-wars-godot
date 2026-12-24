@@ -18,7 +18,7 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 - In a match of three or more seats, another seat's unit reads "{side} · {unit}" with the numbered seat flag before the side name. A two-seat match keeps the plain name. A Neutral unit uses its plain name.
 - Rows of this seat's units end with a toggle at the right edge: "+" when the unit is not selected, "-" when it is. Enemy rows have none.
 - A "+ All" control selects this seat's selectable units in the hex. While Shift is held, "- All" and "+ All" show side by side. "+ All" adds the units and "- All" removes them.
-- A close control (×) at the left of the same line.
+- A close control (×) in the upper-right corner: at the right end of the "+ All" line, or level with the Select and Transport tabs when the callout has them.
 - The callout is 200 px wide. With the Transport tab it may grow to 280 px. It opens 12 px below and to the right of the click and shifts to stay inside the window.
 
 The origin flag of an enemy unit comes from the code that the host sent with the sighting. The host also sends the birth records of the units a human sees ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views), so the Bonuses tip below is the same for every unit, as in Electron.
@@ -63,6 +63,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 
 ## Known Deviations
 
+- **The close control is at the upper right.** The reference's × starts the "+ All" line at the left. The owner asked for every popup's close control in its upper-right corner, level with its tabs (December 24, 2026), and the build and hire popups do the same.
 - **Tabs only where there is something to load.** A callout shows the Select and Transport tabs when the seat has a ship or an air unit there with something to load, or cargo aboard, as in the reference. Elsewhere it shows the list alone. The callout is 240 px wide with tabs, and a hex remembers its chosen tab until another hex is chosen.
 - **Why a list is off.** A ship's lists that the host would refuse (at sea, or in a hex with no port) are off, and a tip on them gives the host's own sentence. The reference only greys them.
 - **Landing button.** A slot's landing button is a small "-" that shows only while the slot holds a unit. The reference's "x" glyph reads as close on the lit map. An accepted change reaches the host at once, outside the drafts, and the callout is drawn again when the new view arrives.

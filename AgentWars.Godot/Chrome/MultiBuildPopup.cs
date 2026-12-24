@@ -31,7 +31,7 @@ internal sealed partial class MultiBuildPopup : PanelContainer
         Frame(this);
         var content = new VBoxContainer { Name = "Content" };
         content.AddThemeConstantOverride("separation", 0);
-        content.AddChild(CloseRow(() => CloseRequested?.Invoke()));
+        content.AddChild(CloseRow(() => CloseRequested?.Invoke(), BuildPopupTexts.Close));
         content.AddChild(Gap(4f));
         content.AddChild(Line(Bolded(model.CodesText)));
         content.AddChild(Gap(6f));

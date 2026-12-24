@@ -73,7 +73,7 @@ public static class OrderLines
 
     /// <summary>Gives the line or lines of one march.</summary>
     /// <remarks>
-    /// <para>Purpose: A march runs from the unit through the rest of its waypoints. The part up to the first turn's end is solid and the rest dashed, and the arrowhead sits at the end.</para>
+    /// <para>Purpose: A march runs from the unit along the route it will take, hex by hex, as in the reference, and then through any waypoints the route has not reached. Without a stored route it runs straight through the waypoints. The part up to the first turn's end is solid and the rest dashed, and the arrowhead sits at the end.</para>
     /// <para>When to use: By <see cref="Of"/> for standing orders, and for the hover preview of an order that has not been given.</para>
     /// <para>Expected outcome: One or two lines. None when the order has no path.</para>
     /// <para>Exceptions: None.</para>
@@ -84,9 +84,17 @@ public static class OrderLines
     public static ImmutableArray<OrderLineSpec> March(HexCell from, StandingOrder order, bool preview)
     {
         ArgumentNullException.ThrowIfNull(order);
-        List<HexCell> path = [from];
+        List<HexCell> path = RouteFrom(from, order);
         int start = Math.Clamp(order.WaypointIndex, 0, order.Waypoints.Length);
-        foreach (HexCell cell in order.Waypoints.Skip(start))
+        IEnumerable<HexCell> waypoints = order.Waypoints.Skip(start);
+        if (path.Count > 1)
+        {
+            // A patrol's route reaches the next waypoint, and the later ones follow it straight.
+            int reached = order.Waypoints.IndexOf(path[^1], start);
+            waypoints = reached < 0 ? [] : order.Waypoints.Skip(reached + 1);
+        }
+
+        foreach (HexCell cell in waypoints)
         {
             if (cell != path[^1])
             {
@@ -104,7 +112,9 @@ public static class OrderLines
             return [];
         }
 
-        int solid = order.TurnEnds.IsDefaultOrEmpty ? path.Count - 1 : Math.Max(path.IndexOf(order.TurnEnds[0]), 1);
+        // The first turn ends at the first stored turn end that lies ahead on the line.
+        int firstEnd = order.TurnEnds.IsDefaultOrEmpty ? -1 : order.TurnEnds.Select(end => path.IndexOf(end, 1)).Where(index => index > 0).DefaultIfEmpty(-1).First();
+        int solid = order.TurnEnds.IsDefaultOrEmpty ? path.Count - 1 : Math.Max(firstEnd, 1);
         if (solid >= path.Count - 1)
         {
             return [new OrderLineSpec(OrderLineStyle.MovementSolid, [.. path], true, preview, Flows: !preview)];
@@ -115,5 +125,29 @@ public static class OrderLines
             new OrderLineSpec(OrderLineStyle.MovementSolid, [.. path.Take(solid + 1)], false, preview, Flows: !preview),
             new OrderLineSpec(OrderLineStyle.MovementDashed, [.. path.Skip(solid)], true, preview, Flows: !preview),
         ];
+    }
+
+    /// <summary>Gives the hexes of the stored route from the unit's hex on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The route's turns hold every hex that the march crosses, starting where the route began, so the line follows the path the unit will take and not a straight line between its ends.</para>
+    /// <para>When to use: By <see cref="March"/>.</para>
+    /// <para>Expected outcome: The unit's hex and the route's hexes after it, without repeats in a row. Only the unit's hex when no stored route passes through it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="from">The hex that the unit stands in.</param>
+    /// <param name="order">The standing order.</param>
+    private static List<HexCell> RouteFrom(HexCell from, StandingOrder order)
+    {
+        List<HexCell> route = [];
+        foreach (HexCell cell in order.RouteSegments.IsDefault ? [] : order.RouteSegments.SelectMany(cells => cells))
+        {
+            if (route.Count == 0 || cell != route[^1])
+            {
+                route.Add(cell);
+            }
+        }
+
+        int here = route.LastIndexOf(from);
+        return here < 0 ? [from] : route.GetRange(here, route.Count - here);
     }
 }
