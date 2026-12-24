@@ -291,6 +291,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public LaunchPanel Panel { get; init; }
 
+    /// <summary>The documentation shot that <c>docshot=</c> asked the client to stage for a picture.</summary>
+    /// <remarks>
+    /// <para>Purpose: A picture tool for the README and the how-to-play guide, like <see cref="Panel"/>.</para>
+    /// <para>When to use: By the client when it takes a screenshot.</para>
+    /// <para>Expected outcome: <see cref="Map.DocShot.None"/> after an unknown name or an option that does not go with it. See <see cref="DocShots"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DocShot DocShot { get; init; }
+
     /// <summary>Whether <c>palette=</c> named the palette.</summary>
     /// <remarks>
     /// <para>Purpose: A palette that the launch gave wins over the Map palette setting for this run, as a given relief does.</para>
@@ -391,10 +400,8 @@ public sealed record MapLaunchOptions
         }
 
         (options, string? panelProblem) = LaunchPanels.Check(options, given);
-        if (panelProblem is not null)
-        {
-            problems.Add(panelProblem);
-        }
+        (options, string? shotProblem) = DocShots.Check(options, given);
+        problems.AddRange(new[] { panelProblem, shotProblem }.OfType<string>());
 
         return options with { Problems = problems.ToImmutable() };
     }
@@ -546,6 +553,11 @@ public sealed record MapLaunchOptions
                 return options with { Panel = panel };
             case "panel":
                 problems.Add($"Bad option 'panel={value}'. It is not a panel. It is ignored.");
+                return options;
+            case "docshot" when DocShots.TryFind(value, out DocShot shot):
+                return options with { DocShot = shot };
+            case "docshot":
+                problems.Add($"Bad option 'docshot={value}'. It is not a documentation shot. It is ignored.");
                 return options;
             case "models" when Uri.TryCreate(value, UriKind.Absolute, out Uri? service) && service.Scheme == Uri.UriSchemeHttp && service.IsLoopback && service.UserInfo.Length == 0:
                 return options with { Models = service };

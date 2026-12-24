@@ -1,0 +1,30 @@
+[
+  {
+    "file": "title-screen.png",
+    "size": [1426, 773],
+    "kind": "full",
+    "docshot": "title-screen",
+    "inputs": [],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "global-preview.png",
+    "size": [1912, 1036],
+    "kind": "full",
+    "docshot": "new-game-global",
+    "inputs": [],
+    "options": ["sides=2"],
+    "padding": 0
+  },
+  {
+    "file": "start-game-button.png",
+    "size": [412, 83],
+    "kind": "crop",
+    "window": [1426, 773],
+    "docshot": "start-button",
+    "inputs": [],
+    "options": ["sides=2"],
+    "padding": 0
+  }
+]

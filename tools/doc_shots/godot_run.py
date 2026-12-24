@@ -1,0 +1,59 @@
+"""Runs the Godot client once for one shot, with scratch profile folders."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import time
+from pathlib import Path
+from typing import Final
+
+from tools.check_scene import ERROR_PREFIXES, scratch_environment
+from tools.doc_shots.manifest import Shot, ShotError
+from tools.repo_paths import REPOSITORY_ROOT
+
+CLIENT: Final[Path] = REPOSITORY_ROOT / "AgentWars.Godot"
+TIME_LIMIT_SECONDS: Final[int] = 600
+"""Only catches a hang. A shot takes under a minute."""
+
+
+def find_errors(output: str) -> list[str]:
+    """Returns the lines of Godot's output that report an error. Warnings from the engine do not fail a shot."""
+    prefixes = tuple(prefix for prefix in ERROR_PREFIXES if "WARNING" not in prefix)
+    return [line.strip() for line in output.splitlines() if line.strip().startswith(prefixes)]
+
+
+def redact(text: str, roots: list[Path]) -> str:
+    """Replaces every given folder in the text with a placeholder, so no path leaves the tool."""
+    for root in roots:
+        for form in {str(root), root.as_posix()}:
+            text = text.replace(form, "<folder>")
+    return text.replace(str(Path.home()), "~").replace(Path.home().as_posix(), "~")
+
+
+def run_client(shot: Shot, scratch: Path, picture: Path, extra_options: list[str]) -> None:
+    """Starts the client for the shot and checks its output. Raises ``ShotError`` with the shot's file name."""
+    godot = os.environ.get("GODOT_PATH")
+    if not godot:
+        raise ShotError("GODOT_PATH is not set. Point it at the Godot console program.")
+    profile = scratch / "profiles" / shot.file
+    command = [
+        godot, "--path", str(CLIENT), "--resolution", f"{shot.window[0]}x{shot.window[1]}", "--",
+        f"docshot={shot.docshot}", f"screenshot={picture}", *shot.options, *extra_options,
+    ]
+    start = time.monotonic()
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIME_LIMIT_SECONDS, check=False, env=scratch_environment(profile))
+    except subprocess.TimeoutExpired as error:
+        raise ShotError(f"{shot.file}: the client did not finish in {TIME_LIMIT_SECONDS} seconds.") from error
+    except OSError as error:
+        raise ShotError(f"{shot.file}: the client could not be started.") from error
+    errors = find_errors(result.stdout + "\n" + result.stderr)
+    if errors:
+        text = redact(errors[0], [scratch, REPOSITORY_ROOT])
+        raise ShotError(f"{shot.file}: the client reported an error: {text}")
+    if result.returncode != 0:
+        raise ShotError(f"{shot.file}: the client exited with {result.returncode}.")
+    if not picture.is_file() or not picture.with_name(picture.name + ".json").is_file():
+        raise ShotError(f"{shot.file}: the client saved no picture or no crop rectangle.")
+    print(f"  {shot.file}: client done in {time.monotonic() - start:.0f} s")

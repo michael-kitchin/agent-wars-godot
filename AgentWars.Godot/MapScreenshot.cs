@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Godot.DocShots;
 using AgentWars.Presentation.Map;
 using Godot;
 
@@ -76,6 +77,34 @@ public sealed partial class MapScreenshot : Node
     /// </remarks>
     public LaunchPanel Panel { get; set; }
 
+    /// <summary>The documentation shot to stage before the picture.</summary>
+    /// <remarks>
+    /// <para>Purpose: With a shot the picture waits until the client's state stands, then the crop rectangle is written beside it. See <see cref="DocShotDirector"/>.</para>
+    /// <para>When to use: Set before adding the node.</para>
+    /// <para>Expected outcome: <see cref="DocShot.None"/> leaves the picture as it was.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DocShot DocShot { get; set; }
+
+    /// <summary>Stages the documentation shot, or null without one.</summary>
+    private DocShotDirector? _director;
+
+    /// <summary>Prepares the window for a documentation shot.</summary>
+    /// <remarks>
+    /// <para>Purpose: A shot needs a borderless window of the size that <c>--resolution</c> gave.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: Nothing changes without a shot.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        if (DocShot != DocShot.None)
+        {
+            _director = new DocShotDirector(DocShot);
+            _director.PrepareWindow();
+        }
+    }
+
     /// <summary>Tells whether the map will never be ready.</summary>
     /// <remarks>
     /// <para>Purpose: Ends a run whose map or battle could not be loaded, so a script does not wait for a picture that never comes.</para>
@@ -103,7 +132,20 @@ public sealed partial class MapScreenshot : Node
             return;
         }
 
-        if (Panel != LaunchPanel.None ? !PanelReady() : !IsReady())
+        if (_director is not null)
+        {
+            if (!IsReady() || !_director.Step(GetTree()))
+            {
+                if (_director.Failed)
+                {
+                    SetProcess(false);
+                    ProgramExit.Quit(this, 1);
+                }
+
+                return;
+            }
+        }
+        else if (Panel != LaunchPanel.None ? !PanelReady() : !IsReady())
         {
             return;
         }
@@ -124,6 +166,7 @@ public sealed partial class MapScreenshot : Node
             if (error == Error.Ok)
             {
                 GameLog.Info("Screenshot saved to {0}", Path);
+                _director?.WriteSidecar(GetTree(), Path);
             }
             else
             {
