@@ -101,6 +101,22 @@ internal abstract partial class ModalDialog : Control
         return label;
     }
 
+    /// <summary>Makes a left-aligned title in the body's own size.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's Tactical Battles list has a plain title, 13 px and semibold, at the left, where other dialogs center an 18 px heading.</para>
+    /// <para>When to use: For the first line of a dialog that follows that list's layout.</para>
+    /// <para>Expected outcome: A label of 13 px in weight 600.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text, or null for a label that is filled later.</param>
+    protected static Label PlainHeading(string? text = null)
+    {
+        var label = new Label { Text = text ?? string.Empty, HorizontalAlignment = HorizontalAlignment.Left, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.AddThemeFontSizeOverride("font_size", 13);
+        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        return label;
+    }
+
     /// <summary>Makes a line of body text of a dialog.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's 14 px regular copy under a heading, centered.</para>

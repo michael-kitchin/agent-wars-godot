@@ -25,14 +25,20 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <summary>The space left of the radios in pixels, so that the scrolled area does not cut the focus outline.</summary>
     private const int FocusRoom = 4;
 
-    /// <summary>The width of a row's hex tip, as wide as the map's own hex tip.</summary>
-    private const float HexTipWidth = 180f;
+    /// <summary>The padding inside a table cell, in pixels.</summary>
+    private const float CellPad = 6f;
 
-    private readonly Label _title = Heading();
+    private readonly Label _title = PlainHeading();
 
-    private readonly Label _intro = Copy();
+    private readonly Label _intro = ChromeLabels.Muted(string.Empty, 12);
 
     private readonly GridContainer _table = new() { Columns = 4 };
+
+    /// <summary>The cells of each column, to give them the width of the layout.</summary>
+    private readonly List<Control>[] _columns = { new(), new(), new(), new() };
+
+    /// <summary>The width of the visible map that the columns were last set for.</summary>
+    private float _laidOutFor = -1f;
 
     private readonly VBoxContainer _world = new();
 
@@ -63,13 +69,14 @@ internal sealed partial class BattleListDialog : ModalDialog
     public BattleListDialog()
     {
         Name = "BattleList";
-        _table.AddThemeConstantOverride("h_separation", 16);
-        _table.AddThemeConstantOverride("v_separation", 6);
+        _table.AddThemeConstantOverride("h_separation", 0);
+        _table.AddThemeConstantOverride("v_separation", 0);
+        _intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Body.AddChild(_title);
         Body.AddChild(_clock);
         Body.AddChild(_intro);
-        _rows.AddThemeConstantOverride("separation", 16);
-        _rows.AddChild(_table);
+        _rows.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);
+        _rows.AddChild(TableBox());
         _rows.AddChild(_world);
         var room = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         room.AddThemeConstantOverride("margin_left", FocusRoom);
@@ -123,9 +130,17 @@ internal sealed partial class BattleListDialog : ModalDialog
             child.QueueFree();
         }
 
-        foreach (string head in new[] { string.Empty, "Hex", "Yours", "Enemy" })
+        foreach (List<Control> column in _columns)
         {
-            _table.AddChild(new Label { Text = head });
+            column.Clear();
+        }
+
+        string[] heads = { string.Empty, "Hex", "Yours", "Enemy" };
+        for (int column = 0; column < heads.Length; column++)
+        {
+            Label head = ChromeLabels.Muted(heads[column], 12);
+            head.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+            AddCell(column, head, true);
         }
 
         // The theme draws no focus on check boxes, and the keyboard needs to see which row it is on.
@@ -148,10 +163,10 @@ internal sealed partial class BattleListDialog : ModalDialog
                 }
             };
             first ??= radio;
-            _table.AddChild(radio);
-            _table.AddChild(HexCell(row));
-            _table.AddChild(new Label { Text = row.Yours });
-            _table.AddChild(EnemyCell(row));
+            AddCell(0, radio, false);
+            AddCell(1, HexCell(row), false);
+            AddCell(2, Wrapped(row.Yours), false);
+            AddCell(3, EnemyCell(row), false);
         }
 
         if (model.WorldMapHeading is { } heading)
@@ -165,7 +180,9 @@ internal sealed partial class BattleListDialog : ModalDialog
 
         _fight.Disabled = true;
         _world.Visible = model.WorldMapHeading is not null;
+        _laidOutFor = -1f;
         Open();
+        ApplyLayout();
         FitRows();
         _scroll.ScrollVertical = 0;
 
@@ -189,9 +206,88 @@ internal sealed partial class BattleListDialog : ModalDialog
         if (Visible)
         {
             PlaceInArea();
+            ApplyLayout();
             FitRows();
         }
     }
+
+    /// <summary>Gives the panel and its columns the widths of the reference's list.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel is up to 655 px wide in the visible map, and the table's columns are 44 px, the rest, 20% and 20%.</para>
+    /// <para>When to use: When the list opens and while it is open, which sets the widths only when the visible map's width changed.</para>
+    /// <para>Expected outcome: Every cell of a column has the column's width.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ApplyLayout()
+    {
+        float area = AreaWidth();
+        if (Mathf.IsEqualApprox(area, _laidOutFor))
+        {
+            return;
+        }
+
+        _laidOutFor = area;
+        BattleListLayout layout = BattleListLayout.Of(area);
+        Body.CustomMinimumSize = new Vector2((float)(layout.Panel - (2 * ChromeMetrics.FrameInset)), 0f);
+        double[] widths = { layout.Radio, layout.Hex, layout.Yours, layout.Enemy };
+        for (int column = 0; column < widths.Length; column++)
+        {
+            foreach (Control cell in _columns[column])
+            {
+                cell.CustomMinimumSize = new Vector2((float)widths[column], 0f);
+            }
+        }
+    }
+
+    /// <summary>Makes the raised, bordered box that holds the table.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's rows stand in a table with a 1 px border and a raised background.</para>
+    /// <para>When to use: Once, by the constructor.</para>
+    /// <para>Expected outcome: A box that holds the table with no padding of its own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private PanelContainer TableBox()
+    {
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(2);
+        box.SetContentMarginAll(0f);
+        var frame = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        frame.AddThemeStyleboxOverride("panel", box);
+        frame.AddChild(_table);
+        return frame;
+    }
+
+    /// <summary>Adds a padded cell to a column of the table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each cell has 6 px of padding, and a header cell has a 1 px line under it.</para>
+    /// <para>When to use: For every cell of <see cref="Offer"/>.</para>
+    /// <para>Expected outcome: The cell is in the grid and in its column's list, which sets its width.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="column">The column, from 0.</param>
+    /// <param name="content">The cell's content.</param>
+    /// <param name="head">Whether it is a header cell.</param>
+    private void AddCell(int column, Control content, bool head)
+    {
+        var cell = new PanelContainer();
+        var box = new StyleBoxFlat { BgColor = Colors.Transparent };
+        box.SetContentMarginAll(CellPad);
+        if (head)
+        {
+            box.BorderColor = ChromeTheme.ToColor(ChromeColors.Border);
+            box.BorderWidthBottom = 1;
+        }
+
+        cell.AddThemeStyleboxOverride("panel", box);
+        cell.AddChild(content);
+        _columns[column].Add(cell);
+        _table.AddChild(cell);
+    }
+
+    /// <summary>Makes a label that wraps inside its column.</summary>
+    /// <param name="text">The text.</param>
+    private static Label Wrapped(string text) => new() { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
     /// <summary>Gives the rows the height that the window leaves them.</summary>
     /// <remarks>
@@ -225,7 +321,7 @@ internal sealed partial class BattleListDialog : ModalDialog
     /// <remarks>
     /// <para>Purpose: The reference's second column holds the hex tooltip of the strategic hex.</para>
     /// <para>When to use: For each row of the list.</para>
-    /// <para>Expected outcome: A label at most 180 px wide that fits its text.</para>
+    /// <para>Expected outcome: A label that wraps inside the hex column.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row.</param>
@@ -233,10 +329,10 @@ internal sealed partial class BattleListDialog : ModalDialog
     {
         if (row.Tip is not { } tip)
         {
-            return new Label { Text = row.Code };
+            return Wrapped(row.Code);
         }
 
-        var label = new RichTextLabel { BbcodeEnabled = false, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(HexTipWidth, 0f), SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        var label = new RichTextLabel { BbcodeEnabled = false, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkBegin };
         label.AddThemeFontOverride("bold_font", ChromeTheme.Bold);
         TipTextWriter.Fill(label, tip, _flags);
         return label;
@@ -246,7 +342,7 @@ internal sealed partial class BattleListDialog : ModalDialog
     {
         var cell = new VBoxContainer();
         cell.AddChild(NamedSide(row.Enemy, row.EnemyOwner));
-        cell.AddChild(new Label { Text = row.EnemySummary });
+        cell.AddChild(Wrapped(row.EnemySummary));
         return cell;
     }
 
@@ -282,7 +378,7 @@ internal sealed partial class BattleListDialog : ModalDialog
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 6);
         line.AddChild(dot);
-        line.AddChild(new Label { Text = name });
+        line.AddChild(new Label { Text = name, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill });
         return line;
     }
 

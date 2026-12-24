@@ -13,6 +13,7 @@ It opens when the host offers the player's seat battles after the turn's movemen
 ## Information Displayed
 
 - The title "Tactical Battles (N)", where N counts the offered hexes, and the sentence "Choose one battle to fight. The others resolve on the world map."
+- The panel is as the reference draws it: up to 655 px wide (`BattleListLayout`), which leaves 12 px on each side of a narrower map. The title is left-aligned, 13 px and semibold, the intro under it is muted and 12 px, and the rows stand in a raised table with a 1 px border and 6 px of padding in each cell. The columns are the radio (44 px), the hex (the rest), Yours (20%) and Enemy (20%), under muted semibold headers with a line below them. Fight and Ignore stand at the right.
 - The panel stands in the middle of the visible map, between the window's left edge and the console and under the top bar, and follows it when the window or the console changes size.
 - One row for each offered hex: a radio button, the hex's tooltip as the map shows it for that strategic hex (a plain code in parentheses when there is no tip), the player's units there under "Yours" (a dash when there are none), and the enemy under "Enemy": a color dot, the enemy's name, and a summary of its units. A Neutral garrison reads "{summary}, defends in place". An empty summary shows a dash. The sides stand in the order of the offer, seats first and Neutral last.
 - When the offer has hexes that cannot be fought, a second part under the rows: the heading "Resolve on the world map this turn" and one line for each hex: "Three sides: you, {A}, {B}" for the player and two or more others, "{own name} vs {B}" for the player and one other side whose battle could not be placed, and "{A} vs {B}" for only other sides, joined with " vs " for more than two. Each named side has its color dot before its name, and "you" has none.
@@ -69,7 +70,8 @@ The host offers one human at a time in seat order. A seat that has no offer open
 ## Known Deviations
 
 - **No sentence about who waits.** Board 07's dialog says that the other players wait while this one fights and can watch. Here they read it in their own banner.
-- **The list is drawn with the client's own dialog parts.** In a long list the world-map lines scroll together with the rows, where the reference scrolls only the table.
+- **The world-map lines scroll with the rows.** In a long list they scroll together with the rows, where the reference scrolls only the table.
+- **The panel's padding is 12 px on all sides.** The reference pads 10 px above and below and 12 px at the sides. One frame padding is used everywhere here, at the user's request for consistent, minimal borders ([../ui-style-guide.md](../ui-style-guide.md)).
 - **An observer never sees the list.** The reference opens it for an observer whose checkbox is off, with the one chosen hex picked. Here the observer's client answers with that hex at once, because the host offers only that one and the choice of a mode already asked for it.
 - **The turn plays on the world map before the battle opens,** where the reference opens it at once ([modes-and-transitions.md](modes-and-transitions.md)).
 
