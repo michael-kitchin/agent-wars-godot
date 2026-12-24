@@ -33,6 +33,8 @@ internal static class DocShotScenes
         DocShot.TokenInfantry or DocShot.TokenArmor or DocShot.TokenNaval or DocShot.TokenAir or DocShot.TokenMissile or DocShot.TokenMercenary or DocShot.TokenFortification => new TokenDocShots(shot),
         DocShot.UnitBonusesArmored or DocShot.UnitOrigin => new TipDocShots(shot),
         DocShot.TerrainBonusMovement or DocShot.TacticalRoadMovement or DocShot.TacticalRailMovement => new BattleMoveDocShots(shot),
+        DocShot.GlobalFleetCrossing => new FleetDocShots(),
+        DocShot.Sealift or DocShot.RangedAttackTarget or DocShot.MissileLaunch => new LoadedOrderDocShots(shot),
         _ => throw new ArgumentOutOfRangeException(nameof(shot), shot, "There is no shot to stage."),
     };
 }

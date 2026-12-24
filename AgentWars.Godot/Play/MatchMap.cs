@@ -530,6 +530,16 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <param name="cell">The hex.</param>
     public void GlideToward(HexCell cell) => Fit([cell], false);
 
+    /// <summary>Glides the camera to a box that holds some hexes and zooms to fit it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A documentation picture of a long route or a shot across a hex frames both ends of it.</para>
+    /// <para>When to use: By the documentation shots.</para>
+    /// <para>Expected outcome: The camera targets the box around the hexes and stands as near as that box allows. Nothing happens when no hex is on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes.</param>
+    public void FrameCells(ImmutableArray<HexCell> cells) => Fit(cells, false);
+
     /// <summary>Fits the camera to some hexes.</summary>
     /// <remarks>
     /// <para>Purpose: The one place that frames hexes for the three methods above.</para>

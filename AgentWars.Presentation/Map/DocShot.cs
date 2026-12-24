@@ -158,4 +158,16 @@ public enum DocShot
 
     /// <summary>A battle unit's move preview along a railway.</summary>
     TacticalRailMovement,
+
+    /// <summary>A fleet selected with a march queued across an ocean of the global map.</summary>
+    GlobalFleetCrossing,
+
+    /// <summary>The stack callout of a hex that holds a ship and ground units, on its Transport tab.</summary>
+    Sealift,
+
+    /// <summary>An armor unit aiming at an enemy unit on the next hex.</summary>
+    RangedAttackTarget,
+
+    /// <summary>A missile aiming a launch at an explored hex.</summary>
+    MissileLaunch,
 }

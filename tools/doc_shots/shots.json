@@ -843,5 +843,75 @@
     ],
     "options": [],
     "padding": 0
+  },
+  {
+    "file": "global-fleet-crossing.png",
+    "size": [
+      1341,
+      773
+    ],
+    "kind": "full",
+    "docshot": "global-fleet-crossing",
+    "inputs": [],
+    "options": [
+      "match=global",
+      "sides=3",
+      "seed=7"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "sealift.png",
+    "size": [
+      305,
+      314
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "sealift",
+    "inputs": [
+      "sample-orders"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "ranged-attack-2.png",
+    "size": [
+      512,
+      298
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "ranged-attack-target",
+    "inputs": [
+      "sample-orders"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "missile-launch.png",
+    "size": [
+      492,
+      301
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "missile-launch",
+    "inputs": [
+      "sample-orders"
+    ],
+    "options": [],
+    "padding": 0
   }
 ]

@@ -4,7 +4,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 
 ## How a Shot Is Made
 
-1. The tool makes the inputs that the shot needs (a scripted match file, sample battles, sample recordings) once per run in the scratch folder.
+1. The tool makes the inputs that the shot needs (a scripted match file, sample battles, a sample match with a fleet, an armor unit and a missile placed, sample recordings) once per run in the scratch folder.
 2. It starts the client with `--resolution WxH`, fresh `APPDATA` and `LOCALAPPDATA` folders for each shot, the shot's launch options, `screenshot=<scratch png>` and `docshot=<name>`.
 3. The client's `docshot=` option puts the presentation into the named state through the same methods that a player's input calls, waits until it has settled, saves the whole window and writes `<picture>.json` beside it with the crop rectangle in window pixels.
 4. The tool crops at 100% scale and writes the PNG into `doc/media`. The rectangle comes from the client's own controls, so a layout change never silently cuts a picture.
@@ -20,7 +20,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 | `kind` | `full` (the whole window), `crop` (a control) or `transparent` (a node on a transparent background) |
 | `window` | The window size of a crop or a transparent shot. It defaults to `size`, and a full picture may not have another one |
 | `docshot` | The name that `docshot=` takes |
-| `inputs` | The inputs to make first: `western-europe-match`, `global-match`, `observed-match`, `sample-battles` or `sample-recordings` |
+| `inputs` | The inputs to make first: `western-europe-match`, `global-match`, `observed-match`, `sample-battles`, `sample-orders` or `sample-recordings` |
 | `options` | More launch options for the client |
 | `padding` | Pixels to grow a crop by, stopping at the window |
 

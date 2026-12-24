@@ -35,6 +35,8 @@ def make_inputs(scratch: Path, names: set[str]) -> dict[str, list[str]]:
             options[name] = [f"load={_local_match(scratch, name)}"]
         elif name in BATTLE_FILES:
             options[name] = [f"load={_sample_battles(scratch) / BATTLE_FILES[name][0]}", *BATTLE_FILES[name][1]]
+        elif name == "sample-orders":
+            options[name] = [f"load={_sample_orders(scratch)}"]
         elif name == "sample-recordings":
             options[name] = [f"recording={_sample_recording(scratch)}"]
         else:
@@ -87,3 +89,19 @@ def _sample_battles(scratch: Path) -> Path:
     if result.returncode != 0 or not (folder / "ai-only.sqlite").is_file():
         raise ShotError(f"The sample battle files could not be written: the test run exited with {result.returncode}.")
     return folder
+
+
+def _sample_orders(scratch: Path) -> Path:
+    """Writes the sample order match with the Host test writer, once, and returns its file."""
+    folder = scratch / "inputs" / "sample-orders"
+    wanted = folder / "world-orders.sqlite"
+    if wanted.is_file():
+        return wanted
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    command = ["dotnet", "test", "AgentWars.Host.Tests", "--filter", "FullyQualifiedName~SampleOrderMatchTests", "-p:BaseOutputPath=bin/alt/"]
+    environment = {**os.environ, "AGENT_WARS_SAMPLE_ORDERS": str(folder)}
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200, check=False, cwd=REPOSITORY_ROOT, env=environment)
+    if result.returncode != 0 or not wanted.is_file():
+        raise ShotError(f"The sample order match could not be written: the test run exited with {result.returncode}.")
+    return wanted

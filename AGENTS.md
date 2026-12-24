@@ -248,6 +248,8 @@ dotnet test AgentWars.Host.Tests --filter "FullyQualifiedName~SampleBattleMatchT
 & $env:GODOT_PATH --path AgentWars.Godot -- host=on load=$SCRATCH/battles/two-humans-seen.sqlite network=this-computer matches=$SCRATCH/matches
 ```
 
+`AgentWars.Host.Tests` also writes `world-orders.sqlite` for the documentation pictures when `AGENT_WARS_SAMPLE_ORDERS` names a folder, and skips that test otherwise (`SampleOrderMatchTests`). It is a Western Europe match with fog of war off, where seat 1 is a person and stands beside a ship with two infantry, an armor unit next to an enemy infantry unit, and a missile with an enemy four hexes away. `python -m tools.doc_shots` makes it and opens it with `load=`.
+
 Without a match option, the client opens the map proof, which draws the global map or a region as raised terrain. It reads the elevation packs in `data/generated/elevation`, which a fresh clone already has. Run it from the repository root after `dotnet build`, in PowerShell with `GODOT_PATH` set:
 
 ```powershell

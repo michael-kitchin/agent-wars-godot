@@ -17,7 +17,7 @@ Agent Wars is a WEGO game ("we go"), where nobody can see what the others are pl
 
 <!-- Draft in the owner's voice: review before publishing. -->
 
-The Electron game was my crash course in agentic development, and I said at the time that I planned to regenerate it in C#/[Godot](https://godotengine.org/) once I'd learned what I came for. This is that regeneration. I wanted to find out whether agents could carry a finished, rule-heavy game across to a different language and engine, and what it would cost in hours and tokens (the numbers are further down).
+The Electron game was my crash course in agentic development, and I said at the time that I planned to regenerate it in C#/[Godot](https://godotengine.org/) once I'd learned what I came for. This is that regeneration. I wanted to find out whether agents could carry a finished, rule-heavy game across to a different language and engine, and what it'd cost in hours and tokens (the numbers are further down).
 
 I chose this approach because:
 
@@ -105,6 +105,8 @@ Formatted examples of one consultation are in the repo: [doc/ai-commander-prompt
 
 ## What's Inside
 
+![A fleet selected on the global map, with a march queued across the Indian Ocean.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/global-fleet-crossing.png)
+
 - **A hybrid AI opponent.** The engine pre-computes a briefing (an ASCII hex map, Markdown tables of units and threats, and attention flags) before it consults the model. Standing orders carry the plan forward on turns the model isn't consulted, and events decide when it is. Any OpenRouter model can play; one without tool calls plays without the [planning tools](#the-opponents-tools). See [doc/hybrid-ai.md](doc/hybrid-ai.md).
 - **A real-Earth hex grid at two scales.** Strategic play uses H3 resolution 1 on the global map, or 2 or 3 on a regional map. Tactical battles sit three resolutions finer. Terrain, roads, place names and climate come from public datasets through offline Python pipelines in `tools/`, and ship as zipped packs with checksums.
 - **A 3D map.** The map is drawn as raised terrain from the seat's view, with coastlines, borders, roads, railways, place names, unit coins, a minimap and a camera that glides.
@@ -188,9 +190,11 @@ I wasn't sure at the start how well agents would do Godot .NET work, so the firs
 
 The numbers below come from the Claude Code transcripts of this repository (the main working folder and the map worktree), plus the transcripts of the work in the reference clone that the port needed (the golden-data exports). A small tool counts them: `python -m tools.effort_stats`. It reads the transcripts and the pull requests and writes only per-milestone totals, never a prompt, a reply or a path. The CSVs are in [doc/data/](doc/data/) and the pictures are made by `python -m tools.doc_charts`.
 
-- **Tokens:** 53,707 model calls and 10.27 billion tokens in total. About 97% were cache reads (a long session re-reads its whole context on every call), 243 million were cache writes, and 47 million were output. Calls are counted once even when a transcript records them twice. Calls made on `main` itself, with no branch, are in an Unattributed row.
-- **Models:** Sonnet 5.5 made 7.16 billion of those tokens, Opus 5.5 3.11 billion, and Haiku 5.5 almost none.
-- **Hours:** 353 hours, counted per milestone as the time from its first commit to its merge, plus a planning allowance from its first transcript message to its first commit. A gap of more than two hours between neighboring events counts as idle and is left out, so sessions that sat overnight don't count as work. Sessions on different milestones overlapped, so the milestones' hours add up to more than the 290 hours of the calendar from the first commit to the last merge. Read the hours as effort that the agents were running, and not as hours of my own.
+The transcripts hold 53,707 model calls and 10.27 billion tokens in total. About 97% were cache reads (a long session re-reads its whole context on every call), 243 million were cache writes, and 47 million were output. Calls are counted once even when a transcript records them twice. Calls made on `main` itself, with no branch, are in an Unattributed row.
+
+Sonnet 5.5 made 7.16 billion of those tokens, Opus 5.5 3.11 billion, and Haiku 5.5 almost none.
+
+The port took 353 hours, counted per milestone as the time from its first commit to its merge, plus a planning allowance from its first transcript message to its first commit. A gap of more than two hours between neighboring events counts as idle and is left out, so sessions that sat overnight don't count as work. Sessions on different milestones overlapped, so the milestones' hours add up to more than the 290 hours of the calendar from the first commit to the last merge. Read the hours as effort that the agents were running, and not as hours of my own.
 
 ![Hours and tokens by stage.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/hours-and-tokens-by-stage.png)
 
@@ -259,7 +263,7 @@ flowchart LR
 
 ## Install
 
-The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform, and `SHA256SUMS.txt`, which lists all of them. The game is not signed yet, so Windows and macOS warn about an unknown publisher.
+The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform, and `SHA256SUMS.txt`, which lists all of them. The game isn't signed yet, so Windows and macOS warn about an unknown publisher.
 
 ### Install on Windows
 
@@ -269,9 +273,9 @@ The downloads are on the [releases page](https://github.com/michael-kitchin/agen
 
 ### Install on Linux
 
-The Linux download is a `.tar.gz` for 64-bit x86 machines. It was built and started in a clean Ubuntu 24.04 container with no display. A person has not yet tested it on a desktop, so please [report](https://github.com/michael-kitchin/agent-wars-godot/issues) what you find.
+The Linux download is a `.tar.gz` for 64-bit x86 machines. It was built and started in a clean Ubuntu 24.04 container with no display. A person hasn't yet tested it on a desktop, so please [report](https://github.com/michael-kitchin/agent-wars-godot/issues) what you find.
 
-1. Install what the game needs. On Ubuntu 24.04 that is two libraries and a graphics driver with Vulkan support. Other distributions have packages of the same kind.
+1. Install what the game needs. On Ubuntu 24.04 that's two libraries and a graphics driver with Vulkan support. Other distributions have packages of the same kind.
 
    ```sh
    sudo apt install libicu74 libfontconfig1 mesa-vulkan-drivers
@@ -284,7 +288,7 @@ A model key that you type is kept in memory only on Linux, so type it again each
 
 ### Install on macOS
 
-The macOS download is a universal build, an app in a zip. It has been exported but never started, because no Mac was available to test it, and it is not notarized. It waits for a test on a real Mac and for signing, so there may be a problem that nothing has shown yet. If you want to try it, unzip it, remove the quarantine mark from the folder with `xattr -dr com.apple.quarantine <the unpacked folder>`, and open `Agent Wars.app`. [doc/dedicated-host.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/dedicated-host.md) has the steps for its host program.
+The macOS download is a universal build, an app in a zip. It's been exported but never started, because no Mac was available to test it, and it isn't notarized. It waits for a test on a real Mac and for signing, so there may be a problem that nothing has shown yet. If you want to try it, unzip it, remove the quarantine mark from the folder with `xattr -dr com.apple.quarantine <the unpacked folder>`, and open `Agent Wars.app`. [doc/dedicated-host.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/dedicated-host.md) has the steps for its host program.
 
 ### Models and Keys
 
@@ -296,7 +300,7 @@ Each AI commander is led by a language model that you pay for through [OpenRoute
 
 ## Preview
 
-The first download is the preview, `0.1.0-preview.1`. It is playable but not polished. The rules passed their parity check against the Electron game on December 19, 2026 ([the evidence](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and the port, as built from this code, has fixed that game's own bugs. The preview download may still have them, and the next download does not. You can start a match on any of the 24 maps, play with friends over a network, fight tactical battles, watch an all-AI match, save and load a match, replay it, and open a recording of the Electron game. On the wide global view the Production layer is a little slower than the rest of the map. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
+The first download is the preview, `0.1.0-preview.1`. It's playable but not polished. The rules passed their parity check against the Electron game on December 19, 2026 ([the evidence](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and the port, as built from this code, has fixed that game's own bugs. The preview download may still have them, and the next download doesn't. You can start a match on any of the 24 maps, play with friends over a network, fight tactical battles, watch an all-AI match, save and load a match, replay it, and open a recording of the Electron game. On the wide global view the Production layer is a little slower than the rest of the map. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
 
 ## Play With Friends
 
@@ -341,7 +345,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 The Godot client opens on a title screen, leads from it to a new-game screen, and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap, and the coastline, national and state borders, roads, railways and place and city names. A human can give every kind of order, and loads and lands units from the stack callout, sets build queues on the map and hires mercenaries there. Each resolved turn is summed up in a toast and in the Reports tab. The console's Orders, Reports and Command tabs are built, with the commanders' cards and activity log on Command, and its Build and Forces tabs list every build queue and unit of the seat, and its Players tab, built for a match between computers, is shown disabled in solo play. People play one match together over a network: one hosts and opens the lobby, the others join by address, and every seat is a peer whether a person or an AI commander plays it. The host's New match brings the same people back to a lobby after a match. The minimap has its tabs, a legend and the weather, tech and production layers. Hovering a hex shows its facts, and the Settings dialog holds the match's options and the options of this computer. What the AI commanders say shows in a window and is kept in Reports, and the host records every side's statistics each turn. The charts dialog, on the C key, shows them as line charts with the AI commanders' stances, agreements and postures turn by turn. Each resolved turn plays back with its dice, and an all-AI match can be observed. A finished match shows its result on the new-game screen, with every side's place, status, commander and cost. Scripted commanders play the AI seats that have no model or key, and a side that has both is led by its model. The interface follows the reference's, and each element document in `doc/ux/` lists what still differs and why. The map has terrain hints and urban blocks, ground materials, shallow water with a glint and waves, softer shadows with ambient occlusion and a faint haze, and a camera that glides. Coins have a lit rim and raised unit symbols, marks and lost coins move, and flights, strikes and missiles arc.
 
-The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines, the charts and the result of a finished match. It cannot continue an Electron match.
+The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines, the charts and the result of a finished match. It can't continue an Electron match.
 
 The client also keeps a proof of the 3D map, which draws any of the 24 maps with sample units and can open a battle on one hex.
 
