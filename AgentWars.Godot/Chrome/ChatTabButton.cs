@@ -143,9 +143,9 @@ internal sealed partial class ChatTabButton : PanelContainer
     /// <param name="count">The unread count.</param>
     private static Label Chip(int count)
     {
-        var chip = new Label { Text = count.ToString(System.Globalization.CultureInfo.InvariantCulture), MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center };
-        chip.AddThemeFontSizeOverride("font_size", 10);
-        chip.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.FieldText));
+        var chip = ChromeLabels.Make(count.ToString(System.Globalization.CultureInfo.InvariantCulture), 10, ChromeColors.FieldText);
+        chip.MouseFilter = MouseFilterEnum.Ignore;
+        chip.HorizontalAlignment = HorizontalAlignment.Center;
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Accent) };
         box.SetCornerRadiusAll(8);
         box.ContentMarginLeft = 5f;

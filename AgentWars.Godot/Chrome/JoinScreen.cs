@@ -321,9 +321,8 @@ internal sealed partial class JoinScreen : Control
     /// <param name="color">The text color.</param>
     private static Label Small(RgbColor color)
     {
-        var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(color));
+        Label label = ChromeLabels.Make(string.Empty, 12, color);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return label;
     }
 

@@ -192,15 +192,13 @@ internal sealed partial class BattleHeader : HBoxContainer
     /// <param name="clip">Whether the label gives way with an ellipsis.</param>
     private static Label Muted(bool clip = false)
     {
-        var label = new Label();
+        Label label = ChromeLabels.Muted(string.Empty);
         if (clip)
         {
             label.ClipText = true;
             label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         }
 
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         return label;
     }
 

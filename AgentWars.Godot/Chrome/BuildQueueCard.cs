@@ -86,14 +86,8 @@ internal sealed partial class BuildQueueCard : PanelContainer
     /// <param name="semibold">Whether the font is semibold.</param>
     private static Label Text(string text, int size, RgbColor color, bool semibold = false)
     {
-        var label = new Label { Text = text, MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(color));
-        if (semibold)
-        {
-            label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        }
-
+        Label label = ChromeLabels.Make(text, size, color, semibold);
+        label.MouseFilter = MouseFilterEnum.Ignore;
         return label;
     }
 

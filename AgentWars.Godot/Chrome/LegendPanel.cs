@@ -40,9 +40,8 @@ internal sealed partial class LegendPanel : PanelContainer
             var chip = new LegendChip(row, tick) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
             _chips.Add(chip);
             line.AddChild(chip);
-            var label = new Label { Text = row.Label, MouseFilter = MouseFilterEnum.Ignore };
-            label.AddThemeFontSizeOverride("font_size", 11);
-            label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Text));
+            var label = ChromeLabels.Make(row.Label, 11, ChromeColors.Text);
+            label.MouseFilter = MouseFilterEnum.Ignore;
             line.AddChild(label);
             column.AddChild(line);
         }

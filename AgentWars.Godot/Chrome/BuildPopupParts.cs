@@ -296,9 +296,9 @@ internal static class BuildPopupParts
     /// <param name="text">The text.</param>
     public static Label Note(string text)
     {
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(InnerWidth, 0f) };
-        label.AddThemeFontSizeOverride("font_size", 11);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var label = ChromeLabels.Make(text, 11, ChromeColors.MutedText);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new Vector2(InnerWidth, 0f);
         return label;
     }
 

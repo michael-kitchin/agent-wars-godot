@@ -161,9 +161,9 @@ internal sealed partial class ForcesTab : VBoxContainer
     {
         SizeFlagsVertical = SizeFlags.ExpandFill;
         AddThemeConstantOverride("separation", 10);
-        var intro = new Label { Text = Intro, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(100f, 0f) };
-        intro.AddThemeFontSizeOverride("font_size", 12);
-        intro.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var intro = ChromeLabels.Muted(Intro);
+        intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        intro.CustomMinimumSize = new Vector2(100f, 0f);
         AddChild(intro);
         _filters.AddThemeConstantOverride("h_separation", 6);
         _filters.AddThemeConstantOverride("v_separation", 6);
@@ -268,9 +268,8 @@ internal sealed partial class ForcesTab : VBoxContainer
         var title = new Label { Text = group.Title.ToUpperInvariant(), SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         title.AddThemeFontSizeOverride("font_size", 11);
-        var count = new Label { Text = group.CountText, MouseFilter = MouseFilterEnum.Ignore };
-        count.AddThemeFontSizeOverride("font_size", 11);
-        count.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var count = ChromeLabels.Make(group.CountText, 11, ChromeColors.MutedText);
+        count.MouseFilter = MouseFilterEnum.Ignore;
         line.AddChild(title);
         line.AddChild(count);
         header.AddChild(line);

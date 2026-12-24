@@ -93,9 +93,7 @@ internal sealed partial class PlayersTab : ScrollContainer
             return;
         }
 
-        var heading = new Label { Text = "HOST CONTROLS" };
-        heading.AddThemeFontSizeOverride("font_size", 12);
-        heading.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var heading = ChromeLabels.Muted("HOST CONTROLS");
         _controls.AddChild(heading);
         if (view.DoorNote is not null)
         {
@@ -192,9 +190,7 @@ internal sealed partial class PlayersTab : ScrollContainer
 
     private static Label Pill(string text)
     {
-        var pill = new Label { Text = text };
-        pill.AddThemeFontSizeOverride("font_size", 11);
-        pill.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var pill = ChromeLabels.Make(text, 11, ChromeColors.MutedText);
         var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f };
         box.SetBorderWidthAll(1);
         box.SetCornerRadiusAll(10);

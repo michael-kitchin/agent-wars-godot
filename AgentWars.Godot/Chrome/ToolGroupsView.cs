@@ -43,9 +43,9 @@ internal sealed partial class ToolGroupsView : VBoxContainer
         var heading = new Label { Text = "Tool groups" };
         heading.AddThemeFontSizeOverride("font_size", 13);
         heading.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        var note = new Label { Text = "uses this consult, all", HorizontalAlignment = HorizontalAlignment.Right, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        note.AddThemeFontSizeOverride("font_size", 11);
-        note.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var note = ChromeLabels.Make("uses this consult, all", 11, ChromeColors.MutedText);
+        note.HorizontalAlignment = HorizontalAlignment.Right;
+        note.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         head.AddChild(heading);
         head.AddChild(note);
         AddChild(head);

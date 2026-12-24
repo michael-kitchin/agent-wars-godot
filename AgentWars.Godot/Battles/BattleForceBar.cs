@@ -156,9 +156,7 @@ internal sealed partial class BattleForceBar : VBoxContainer
     /// <summary>Makes a name label.</summary>
     private static Label Word()
     {
-        var label = new Label();
-        label.AddThemeFontSizeOverride("font_size", 11);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var label = ChromeLabels.Make(string.Empty, 11, ChromeColors.MutedText);
         return label;
     }
 }

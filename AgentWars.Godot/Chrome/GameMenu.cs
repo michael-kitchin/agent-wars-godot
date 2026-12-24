@@ -263,9 +263,8 @@ internal sealed partial class GameMenu : PanelContainer
 
         if (item.Key is { } key)
         {
-            var hint = new Label { Text = key, MouseFilter = MouseFilterEnum.Ignore };
-            hint.AddThemeFontSizeOverride("font_size", 11);
-            hint.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var hint = ChromeLabels.Make(key, 11, ChromeColors.MutedText);
+            hint.MouseFilter = MouseFilterEnum.Ignore;
             hint.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);
             hint.OffsetRight = -12f;
             hint.OffsetLeft = -32f;

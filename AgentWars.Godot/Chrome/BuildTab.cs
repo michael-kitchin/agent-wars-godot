@@ -123,9 +123,9 @@ internal sealed partial class BuildTab : VBoxContainer
     {
         SizeFlagsVertical = SizeFlags.ExpandFill;
         AddThemeConstantOverride("separation", 10);
-        var intro = new Label { Text = Intro, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(100f, 0f) };
-        intro.AddThemeFontSizeOverride("font_size", 12);
-        intro.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var intro = ChromeLabels.Muted(Intro);
+        intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        intro.CustomMinimumSize = new Vector2(100f, 0f);
         AddChild(intro);
         _summary.AddThemeConstantOverride("separation", 8);
         AddChild(_summary);
@@ -206,9 +206,7 @@ internal sealed partial class BuildTab : VBoxContainer
             var number = new Label { Text = value };
             number.AddThemeFontOverride("font", ChromeTheme.SemiBold);
             number.AddThemeFontSizeOverride("font_size", 14);
-            var name = new Label { Text = caption };
-            name.AddThemeFontSizeOverride("font_size", 9);
-            name.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var name = ChromeLabels.Make(caption, 9, ChromeColors.MutedText);
             column.AddChild(number);
             column.AddChild(name);
             readouts.AddChild(column);
@@ -230,9 +228,7 @@ internal sealed partial class BuildTab : VBoxContainer
             var number = new Label { Text = $"{meter.Fielded}/{meter.Cap}" };
             number.AddThemeFontSizeOverride("font_size", 11);
             number.AddThemeColorOverride("font_color", color);
-            var name = new Label { Text = meter.Label };
-            name.AddThemeFontSizeOverride("font_size", 10);
-            name.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var name = ChromeLabels.Make(meter.Label, 10, ChromeColors.MutedText);
             column.AddChild(name);
             column.AddChild(number);
             column.AddChild(ThinBar.Make(meter.Cap > 0 ? (double)meter.Fielded / meter.Cap : 0, color));
