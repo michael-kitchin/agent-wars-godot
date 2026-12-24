@@ -39,20 +39,26 @@ internal static class BuildPopupParts
         popup.AddThemeStyleboxOverride("panel", frame);
     }
 
-    /// <summary>Makes the row with the close control.</summary>
+    /// <summary>Makes the top row with the close control at its right end.</summary>
     /// <remarks>
-    /// <para>Purpose: Every popup starts with the same close control.</para>
+    /// <para>Purpose: Every popup closes from its upper-right corner, level with its tabs when it has them, as the owner asked over the reference's close at the left.</para>
     /// <para>When to use: First in a popup's column.</para>
-    /// <para>Expected outcome: A row with the close button.</para>
+    /// <para>Expected outcome: A row with the tabs, or a spacer, filling the left and the close button at the right.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="closed">What the control does.</param>
-    public static HBoxContainer CloseRow(Action closed)
+    /// <param name="tip">The close control's tip.</param>
+    /// <param name="tabs">The popup's tab bar, or null when it has none.</param>
+    public static HBoxContainer CloseRow(Action closed, string tip, Control? tabs = null)
     {
         Button close = StackCallout.SquareButton("\u00d7", "Close");
-        close.SetTip(BuildPopupTexts.Close);
+        close.SetTip(tip);
         close.Pressed += closed;
-        var row = new HBoxContainer();
+        close.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        var row = new HBoxContainer { Name = "TopRow" };
+        Control left = tabs ?? new Control();
+        left.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(left);
         row.AddChild(close);
         return row;
     }

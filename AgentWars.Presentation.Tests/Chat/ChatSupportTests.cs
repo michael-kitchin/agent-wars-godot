@@ -62,6 +62,22 @@ public sealed class ChatSupportTests
         Assert.Equal(300f, ChatPanelSize.MaxHistoryHeight(601f));
     }
 
+    /// <summary>The message window's band is the chat panel's band, wider only for its tabs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>messageToastBandWidth</c> with a tab row, so the window over the map is as wide as the chat panel under it unless its tabs need more.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: A short tab row gives the band, a long one gives its own width, never more than the map less its insets, and a row that is not a number counts as none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheMessageBandGrowsOnlyForItsTabs()
+    {
+        Assert.Equal(500f, ChatPanelSize.MessageBandWidth(1500f, 100f, 200f));
+        Assert.Equal(640f, ChatPanelSize.MessageBandWidth(1500f, 100f, 640f));
+        Assert.Equal(876f, ChatPanelSize.MessageBandWidth(900f, 200f, 2000f));
+        Assert.Equal(500f, ChatPanelSize.MessageBandWidth(1500f, 100f, float.NaN));
+    }
+
     /// <summary>The panel shows only when nothing hides it.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>chatPanelShouldShow</c> and <c>chatMessagingAvailable</c>.</para>

@@ -411,7 +411,7 @@ internal sealed partial class LobbyScreen : Control
 
         if (_previewName.Visible)
         {
-            LobbyPreviewPlace.Place(_previewName, _previewWork, _panel, Size);
+            LobbyPreviewPlace.Place(_previewName, _previewWork, Size);
         }
 
         float others = _content.GetChildren().OfType<Control>().Where(child => child != _scroll).Sum(child => child.GetCombinedMinimumSize().Y);

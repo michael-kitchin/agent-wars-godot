@@ -51,7 +51,7 @@ public sealed class CoinBadgeSizeTests
     [Fact]
     public void CoinPixelsMatchesAHandWorkedDistance()
     {
-        double expected = 6.0 * 1080.0 / (2.0 * 100.0 * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0));
+        double expected = 4.0 * 1080.0 / (2.0 * 100.0 * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0));
         Assert.Equal(expected, CoinBadgeSize.CoinPixels(100.0, 1080.0), 9);
         Assert.True(CoinBadgeSize.CoinPixels(50.0, 1080.0) > CoinBadgeSize.CoinPixels(100.0, 1080.0));
     }

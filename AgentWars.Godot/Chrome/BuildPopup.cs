@@ -37,13 +37,8 @@ internal sealed partial class BuildPopup : PanelContainer
         Frame(this, hire is null ? Width : WideWidth);
         var content = new VBoxContainer { Name = "Content" };
         content.AddThemeConstantOverride("separation", 0);
-        content.AddChild(CloseRow(() => CloseRequested?.Invoke()));
-        content.AddChild(Gap(4f));
-        if (hire is not null)
-        {
-            content.AddChild(TabBar(tab));
-            content.AddChild(Gap(8f));
-        }
+        content.AddChild(CloseRow(() => CloseRequested?.Invoke(), BuildPopupTexts.Close, hire is null ? null : TabBar(tab)));
+        content.AddChild(Gap(hire is null ? 4f : 8f));
 
         if (hire is not null && tab == BuildPopupTab.Hire)
         {

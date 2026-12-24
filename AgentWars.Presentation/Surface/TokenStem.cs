@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>Where the stem of a unit's coin stands.</summary>
 /// <remarks>
-/// <para>Purpose: A coin faces the camera exactly, so it floats and its place on the ground is unclear. A stem from the coin's lower rim down to the ground fixes that. The coin is drawn with a radius of 3 units. Its lower rim, as the camera sees it, lies 0.8 of that radius toward the camera on the ground and 0.56 of it below the coin's middle, because the camera looks down at 55 degrees. The stem goes straight down from there to the ground at that point, not at the middle of the hex.</para>
+/// <para>Purpose: A coin faces the camera exactly, so it floats and its place on the ground is unclear. A stem from the coin's lower rim down to the ground fixes that. The coin is drawn with a radius of 2 units. Its lower rim, as the camera sees it, lies 0.8 of that radius toward the camera on the ground and 0.56 of it below the coin's middle, because the camera looks down at 55 degrees. The stem goes straight down from there to the ground at that point, not at the middle of the hex.</para>
 /// <para>When to use: When a coin is placed, when the camera turns and when the relief changes.</para>
 /// <para>Expected outcome: The stem's ground point, its top and its foot.</para>
 /// <para>Exceptions: None.</para>
@@ -16,7 +16,7 @@ public static class TokenStem
     /// <para>Expected outcome: 3.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const double DrawnRadius = 3.0;
+    public const double DrawnRadius = 2.0;
 
     /// <summary>How far toward the camera the stem stands, in drawn radii.</summary>
     /// <remarks>

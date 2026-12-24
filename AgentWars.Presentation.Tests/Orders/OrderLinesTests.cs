@@ -100,6 +100,45 @@ public sealed class OrderLinesTests
         Assert.Equal(2, line.Hexes.Length);
     }
 
+    /// <summary>A march with a stored route follows the route, hex by hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The line shows the path the unit will take, as in the reference, and not a straight line from the unit to its target.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: A unit two hexes into a six-hex route of two turns gets a solid line to the first turn's end and a dashed line on to the target, through every hex of the route after it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStoredRouteIsFollowedHexByHex()
+    {
+        ImmutableArray<HexCell> route = Path(6);
+        StandingOrder order = March([route[0], route[^1]], route[3]) with { Waypoints = [], RouteSegments = [[.. route.Take(4)], [route[3], route[4], route[5]]] };
+
+        ImmutableArray<OrderLineSpec> lines = OrderLines.March(route[1], order, preview: false);
+
+        Assert.Equal(2, lines.Length);
+        Assert.Equal(route.Skip(1).Take(3), lines[0].Hexes);
+        Assert.Equal(route.Skip(3), lines[1].Hexes);
+        Assert.Equal(OrderLineStyle.MovementDashed, lines[1].Style);
+    }
+
+    /// <summary>A unit that is not on its stored route draws as before.</summary>
+    /// <remarks>
+    /// <para>Purpose: A route that does not pass through the unit's hex cannot be cut at the unit, so the line falls back to the unit and its target.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: One line of two hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARouteThatMissesTheUnitIsNotUsed()
+    {
+        ImmutableArray<HexCell> route = Path(5);
+        StandingOrder order = March([route[1], route[^1]], null) with { Waypoints = [], RouteSegments = [[.. route.Skip(1)]] };
+
+        OrderLineSpec line = Assert.Single(OrderLines.March(route[0], order, preview: false));
+
+        Assert.Equal([route[0], route[^1]], line.Hexes);
+    }
+
     /// <summary>Gives a row of distinct hexes.</summary>
     /// <remarks>
     /// <para>Purpose: Neighboring hexes of one cell, so the path is made of real cells.</para>

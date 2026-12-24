@@ -33,12 +33,12 @@ internal sealed class BattleBlocks
     /// <param name="named">The cells that have a city name.</param>
     public void Show(MapScene scene, InfraLayer infra, BattleView view, IReadOnlySet<HexCell> named)
     {
-        ImmutableDictionary<HexCell, HintSpot> standing = BattleGround.UrbanSpots(view, scene.Ground.Surface, named);
-        ImmutableDictionary<HexCell, HintSpot> fallen = BattleGround.RubbleSpots(view, scene.Ground.Surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> standing = BattleGround.UrbanSpots(view, scene.Ground.Surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> fallen = BattleGround.RubbleSpots(view, scene.Ground.Surface, named);
         Dictionary<HexCell, UrbanBlocks> wanted = [];
         foreach (HexCell cell in standing.Keys.Concat(fallen.Keys))
         {
-            wanted[cell] = new UrbanBlocks(standing.TryGetValue(cell, out HintSpot? block) ? [block] : [], fallen.TryGetValue(cell, out HintSpot? piece) ? [piece] : []);
+            wanted[cell] = new UrbanBlocks(standing.GetValueOrDefault(cell, []), fallen.GetValueOrDefault(cell, []));
         }
 
         Dictionary<HexCell, UrbanBlocks> changed = [];

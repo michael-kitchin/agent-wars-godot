@@ -22,6 +22,9 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     /// <summary>The radius of a city disk as a part of the cell's span.</summary>
     private const double CityRadiusFraction = 0.25;
 
+    /// <summary>The share of <see cref="CityRadiusFraction"/> that a battle's city disk gets.</summary>
+    private const double BattleDiskShare = 0.5;
+
     /// <summary>The airplane picture.</summary>
     private static readonly Texture2D AirplaneTexture = GD.Load<Texture2D>("res://Assets/Infra/airplane.svg");
 
@@ -314,7 +317,9 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
             }
             else
             {
-                double radius = span * (mark.Kind == InfraKind.City ? CityRadiusFraction : CityRadiusFraction * 1.2);
+                // A battle's cell is as wide as a strategic hex, so its disk is half the world map's share of a cell and leaves room for the city's blocks.
+                double share = _closeMarks is null ? CityRadiusFraction : CityRadiusFraction * BattleDiskShare;
+                double radius = span * (mark.Kind == InfraKind.City ? share : share * 1.2);
                 _close.Add(Disk(ground, frame, center, radius * 1.3, mark.Kind, rim: true, 0.0));
                 _close.Add(Disk(ground, frame, center, radius, mark.Kind, rim: false, 0.05));
             }

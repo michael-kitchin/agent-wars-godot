@@ -110,25 +110,25 @@ public static class BattleGround
 
     /// <summary>Places the urban blocks of a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: Urban cells that are not rubble, not ports and not named stand as blocks, placed as on the world map.</para>
+    /// <para>Purpose: Urban cells that are not rubble, not ports and not named stand as a cluster of small blocks around where the world map places its block (<see cref="BattleCityCluster"/>).</para>
     /// <para>When to use: When the battle opens and when a view changes a cell.</para>
-    /// <para>Expected outcome: The spot of each urban cell that has one, by cell.</para>
+    /// <para>Expected outcome: The blocks of each urban cell that has a spot, by cell.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
     /// </remarks>
     /// <param name="view">The battle.</param>
     /// <param name="surface">The surface that the blocks stand on.</param>
     /// <param name="named">The cells that have a place name.</param>
-    public static ImmutableDictionary<HexCell, HintSpot> UrbanSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
+    public static ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> UrbanSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(named);
-        ImmutableDictionary<HexCell, HintSpot>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, HintSpot>();
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
         foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = spot with { Scale = spot.Scale * HintKinds.BattleBlockScale };
+                spots[cell.Cell] = BattleCityCluster.Of(spot, HintKinds.BattleBlockScale);
             }
         }
 
@@ -139,23 +139,23 @@ public static class BattleGround
     /// <remarks>
     /// <para>Purpose: A cell that lost its city shows broken pieces where it showed a block, as the world map does. A named cell keeps its disk and gets no piece, and so do an airport and a seaport, as for blocks.</para>
     /// <para>When to use: When a view arrives, beside <see cref="UrbanSpots"/>.</para>
-    /// <para>Expected outcome: One spot for each rubble cell that gets one, as wide as a battle's block and as high as <see cref="HintKinds.RubbleHeightShare"/> of it.</para>
+    /// <para>Expected outcome: A cluster of pieces for each rubble cell that gets one, placed as the blocks are and as high as <see cref="HintKinds.RubbleHeightShare"/> of them.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="view">The view.</param>
     /// <param name="surface">The surface that the pieces stand on.</param>
     /// <param name="named">The cells that have a city name.</param>
-    public static ImmutableDictionary<HexCell, HintSpot> RubbleSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
+    public static ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> RubbleSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(named);
-        ImmutableDictionary<HexCell, HintSpot>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, HintSpot>();
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
         foreach (BattleCellView cell in view.Cells.Where(item => item.Rubble && !item.Airport && !item.Seaport))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = spot with { Scale = spot.Scale * HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare };
+                spots[cell.Cell] = BattleCityCluster.Of(spot, HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare);
             }
         }
 

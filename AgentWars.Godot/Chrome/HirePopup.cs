@@ -28,7 +28,7 @@ internal sealed partial class HirePopup : PanelContainer
         Frame(this, WideWidth);
         var content = new VBoxContainer { Name = "Content" };
         content.AddThemeConstantOverride("separation", 0);
-        content.AddChild(CloseRow(() => CloseRequested?.Invoke()));
+        content.AddChild(CloseRow(() => CloseRequested?.Invoke(), BuildPopupTexts.Close));
         content.AddChild(Gap(4f));
         if (model is null)
         {

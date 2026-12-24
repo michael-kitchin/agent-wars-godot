@@ -33,12 +33,12 @@ public static class HintKinds
 
     /// <summary>How much larger a block and its height are in a battle than on the world map.</summary>
     /// <remarks>
-    /// <para>Purpose: A block is sized for an urban cell of the world map, where a cell is a small part of a strategic hex. A battle's cell is as wide as that hex, 10 units, so a block of 0.28 units is invisible there. In a battle a block is two fifths of a cell wide.</para>
+    /// <para>Purpose: A block is sized for an urban cell of the world map, where a cell is a small part of a strategic hex. A battle's cell is as wide as that hex, 10 units, so a block of 0.28 units is invisible there. In a battle a block is 0.12 of a cell wide, and a cell shows a cluster of them (<see cref="Battles.BattleCityCluster"/>), so the tallest stays under a unit coin.</para>
     /// <para>When to use: By the battle's blocks, for their width and their height.</para>
-    /// <para>Expected outcome: About 17.9.</para>
+    /// <para>Expected outcome: About 4.3.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const double BattleBlockScale = 0.4 * MapScale.CellSpanUnits / BlockWidth;
+    public const double BattleBlockScale = 0.12 * MapScale.CellSpanUnits / BlockWidth;
 
     /// <summary>Gives the hints of a terrain class and how many of each stand in a hex.</summary>
     /// <remarks>

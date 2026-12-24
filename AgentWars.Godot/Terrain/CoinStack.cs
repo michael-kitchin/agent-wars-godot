@@ -23,8 +23,8 @@ internal sealed class CoinStack
     private const float PileStep = 0.4f;
 
     /// <summary>How much larger than the placement radius a coin is drawn.</summary>
-    /// <remarks>The reference's marker is 36 px across on a hex about 60 px wide, which is 0.6 of the hex. A hex is 10 world units wide on every map, so the coin's radius is 3.</remarks>
-    private const float CoinScale = 3f / (float)TokenPlacement.Radius;
+    /// <remarks>The reference's marker is 0.6 of a hex, and the owner asked for a third less, so the coin's drawn radius is <see cref="TokenStem.DrawnRadius"/>, 2 units on a hex 10 units wide.</remarks>
+    private const float CoinScale = (float)(TokenStem.DrawnRadius / TokenPlacement.Radius);
 
     /// <summary>The second coin of a pile lies a third of a radius to the right, as the reference's 6 px of 18.</summary>
     private const float PileDx = (float)TokenPlacement.Radius / 3f;

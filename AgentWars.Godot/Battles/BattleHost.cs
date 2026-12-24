@@ -564,7 +564,7 @@ internal sealed class BattleHost : IDisposable
     /// <summary>Makes the units of a battle view, as the newest world view's seats see them.</summary>
     /// <param name="view">The view.</param>
     private BattleUnitBoard BoardOf(BattleView view) =>
-        BattleUnitBoard.Create(view, _world.Viewer, _world.AiSeats(), _world.Observing);
+        BattleUnitBoard.Create(view, _world.Viewer, _world.AiSeats(), _world.Observing, BattleUnitOrigins.Of(_world.View, _world.Births));
 
     /// <summary>Closes the battle, gives the world map back and releases what was held.</summary>
     private void Close()

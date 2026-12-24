@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>Where a coin sits above the ground.</summary>
 /// <remarks>
-/// <para>Purpose: A coin has a radius of 1.6 units and a thickness of 0.35. The coin of a unit hovers 3.3 units above the highest ground within its radius, so that relief cannot hide its center and its stem has room to show. The sample coins of the map proof and of battles have no stem and hover 1.7 units. The height changes with the exaggeration, because the ground does.</para>
+/// <para>Purpose: A coin has a radius of 1.6 units and a thickness of 0.35. The coin of a unit hovers 6.6 units above the highest ground within its radius, so that relief cannot hide its center and its stem has room to show. The sample coins of the map proof and of battles have no stem and hover 1.7 units. The height changes with the exaggeration, because the ground does.</para>
 /// <para>When to use: When placing or redrawing a coin.</para>
 /// <para>Expected outcome: A height in world units.</para>
 /// <para>Exceptions: None.</para>
@@ -34,7 +34,7 @@ public static class TokenPlacement
     /// <para>Expected outcome: 3.3.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const double Hover = 3.3;
+    public const double Hover = 6.6;
 
     /// <summary>How far the sample coins' undersides hover above the highest ground under them.</summary>
     /// <remarks>

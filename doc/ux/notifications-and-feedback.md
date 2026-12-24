@@ -32,6 +32,7 @@ An AI commander's words show in a window at the top of the map, left of the cons
 
 - The window opens when words arrive, stays 24 seconds from the newest words, and each new words restart that time and choose their tab. A click on an enabled tab does the same. The close button, or the time, shuts it, and the next words build the tabs again.
 - It never opens while a turn is played back, and waits for the end. A replay has none.
+- It is as wide as the reference's message band: a third of the map, or the room beside the minimap when that is wider, and never narrower than its tab row, inside 12 px of each map edge (`ChatPanelSize.MessageBandWidth`). The chat panel takes the same band.
 - It has no field to write in. Writing is the chat panel ([chat-panel.md](chat-panel.md)).
 - Every text is plain text: BBCode, HTML and placeholders show as typed. A side code such as `h1` or `a2` that stands alone becomes the side's name, and a unit ID or a hex code is left alone (`SideCodeText`).
 - A long note scrolls inside the window, which is never more than 40 percent of the map high, and nothing is cut.
@@ -70,7 +71,7 @@ The times are estimates from the code, the sizes of what is read, and the times 
 | A saved game, Continue, a recording and a joined match's map (`SavedMatchStarter`, `RecordingLoader`, `JoinedMapLoad`) | 10 s | The same bar, built |
 | The model list (`ModelList`, over the network) | 2 s | A spinner beside the refresh button of the commander popover, built, with its "Loading models…" note kept |
 | The title screen's faint map (`TitleBackdrop`) | 10 s (global), decorative | A 16 px spinner at the end of the footer, built. It takes no mouse and shows nothing when the load fails |
-| The new-game preview's map (`LobbyPreview`) | 10 s (global) | The map's name on the dark ground, kept, with a 300 by 10 px flowing bar under it from 2 seconds on, built. The name and the bar stand together in the middle of the preview area, to the right of the setup panel and under the top bar (`LobbyPreviewPlace`) |
+| The new-game preview's map (`LobbyPreview`) | 10 s (global) | The map's name on the dark ground, kept, with a 300 by 10 px flowing bar under it from 2 seconds on, built. The name and the bar stand together in the middle of the map's whole area under the top bar, which the setup panel floats over (`LobbyPreviewPlace`) |
 | Signing in to a host (`JoinFlow`, over the network) | 10 s | The step text, kept, with a 300 by 10 px flowing bar under it from 2 seconds on while it connects, signs in or reconnects, built. The bar is centered under the step text across the form |
 | Opening a battle (`BattleLoading`, `BattleLoader`) | 2 s | A 32 px spinner in the middle of the visible map, between the window's left edge and the console and under the top bar, built |
 | The map's lines and names (`MapDetails`, a worker after the map shows) | 10 s (global) | A flowing bar, 240 by 10 px, in the middle of the visible map, across and up and down (`WorkPlacement`), built. It shows only while the first read of the packs runs, and not for the quick recomputation after a camera move |
