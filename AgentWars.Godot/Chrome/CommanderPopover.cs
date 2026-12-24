@@ -4,6 +4,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Godot.Chrome.Forms;
 using AgentWars.Presentation.Forms;
 using AgentWars.Presentation.Commanders;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
 using Godot;

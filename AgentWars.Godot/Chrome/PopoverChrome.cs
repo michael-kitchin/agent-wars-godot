@@ -1,25 +1,7 @@
+using AgentWars.Presentation.Panels;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
-
-/// <summary>Says why an anchored popover should close.</summary>
-/// <remarks>
-/// <para>Purpose: Lets each popover run its own closing side effects while the test of the input is shared.</para>
-/// <para>When to use: As the result of <see cref="PopoverChrome.CloseBy"/>.</para>
-/// <para>Expected outcome: One of the three values.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-internal enum PopoverClose
-{
-    /// <summary>The input does not close the popover.</summary>
-    None,
-
-    /// <summary>Escape was pressed. The caller marks the input handled.</summary>
-    Escape,
-
-    /// <summary>The mouse was pressed outside the popover and its anchor.</summary>
-    PressOutside,
-}
 
 /// <summary>Builds the frame, the title bar, the placement and the closing test that the anchored popovers share.</summary>
 /// <remarks>
@@ -30,12 +12,6 @@ internal enum PopoverClose
 /// </remarks>
 internal static class PopoverChrome
 {
-    /// <summary>The margin that keeps a popover inside the window.</summary>
-    private const float WindowMargin = 12f;
-
-    /// <summary>The gap between a popover and its anchor.</summary>
-    private const float AnchorGap = 6f;
-
     /// <summary>Makes the popover's frame box.</summary>
     /// <remarks>
     /// <para>Purpose: A 6 px rounded panel with a 10 px margin and the soft shadow.</para>
@@ -70,7 +46,7 @@ internal static class PopoverChrome
 
     /// <summary>Finds where a popover goes: centered under its anchor, or above it when there is no room.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the popover inside the window with a 12 px margin.</para>
+    /// <para>Purpose: Hands the Godot rectangles to <see cref="PopoverPlacement.Place"/>, which keeps the popover inside the window with a 12 px margin.</para>
     /// <para>When to use: After the popover's size settled.</para>
     /// <para>Expected outcome: The global position for the popover.</para>
     /// <para>Exceptions: None.</para>
@@ -80,15 +56,13 @@ internal static class PopoverChrome
     /// <param name="room">The window's size.</param>
     public static Vector2 Place(Rect2 anchor, Vector2 size, Vector2 room)
     {
-        float left = Mathf.Clamp(anchor.Position.X + (anchor.Size.X - size.X) / 2f, WindowMargin, Mathf.Max(WindowMargin, room.X - size.X - WindowMargin));
-        float below = anchor.End.Y + AnchorGap;
-        float top = below + size.Y <= room.Y - WindowMargin ? below : Mathf.Max(WindowMargin, anchor.Position.Y - AnchorGap - size.Y);
-        return new Vector2(left, top);
+        System.Numerics.Vector2 corner = PopoverPlacement.Place(RectOf(anchor), new System.Numerics.Vector2(size.X, size.Y), new System.Numerics.Vector2(room.X, room.Y));
+        return new Vector2(corner.X, corner.Y);
     }
 
     /// <summary>Tells whether an input closes the popover.</summary>
     /// <remarks>
-    /// <para>Purpose: Escape and a press outside both the popover and its anchor close it, as in the reference. A press on the anchor is left to the anchor's button.</para>
+    /// <para>Purpose: Reads the Godot input and hands it to <see cref="PopoverClosing.Of"/>: Escape and a press outside both the popover and its anchor close it, as in the reference. A press on the anchor is left to the anchor's button.</para>
     /// <para>When to use: In <c>_Input</c> of a visible popover.</para>
     /// <para>Expected outcome: Escape, PressOutside or None. Only Escape is to be marked as handled.</para>
     /// <para>Exceptions: None.</para>
@@ -98,16 +72,18 @@ internal static class PopoverChrome
     /// <param name="anchor">The anchor's rectangle in the window.</param>
     public static PopoverClose CloseBy(InputEvent input, Rect2 popover, Rect2 anchor)
     {
-        if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
-        {
-            return PopoverClose.Escape;
-        }
-
-        if (input is InputEventMouseButton { Pressed: true } press && !popover.HasPoint(press.GlobalPosition) && !anchor.HasPoint(press.GlobalPosition))
-        {
-            return PopoverClose.PressOutside;
-        }
-
-        return PopoverClose.None;
+        bool escape = input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape };
+        System.Numerics.Vector2? press = input is InputEventMouseButton { Pressed: true } button ? new System.Numerics.Vector2(button.GlobalPosition.X, button.GlobalPosition.Y) : null;
+        return PopoverClosing.Of(escape, press, RectOf(popover), RectOf(anchor));
     }
+
+    /// <summary>Turns a Godot rectangle into the rectangle that the popover rules read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps Godot types out of <see cref="PopoverPlacement"/> and <see cref="PopoverClosing"/>.</para>
+    /// <para>When to use: In <see cref="Place"/> and <see cref="CloseBy"/>.</para>
+    /// <para>Expected outcome: The same position and size, in single precision.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rect">The Godot rectangle.</param>
+    private static PopoverRect RectOf(Rect2 rect) => new(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y);
 }
