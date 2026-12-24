@@ -85,4 +85,17 @@ public sealed class HintKindsTests
         Assert.Equal(1.2, HintKinds.BlockWidth * HintKinds.BattleBlockScale, 9);
         Assert.True(HintKinds.SizeOf(HintKind.Block).High * HintKinds.BattleBlockScale < TokenPlacement.Hover - 1.0);
     }
+
+    /// <summary>Trees, grass and reeds keep their full color, and the other kinds darken their sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: Blades and steep tree cones are nearly all side, so darkening them dimmed the whole model.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Only blocks, rubble, rocks, dunes and floes shade their sides.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyModelsWithTopsShadeTheirSides()
+    {
+        Assert.Equal([HintKind.Dune, HintKind.Rock, HintKind.IceFloe, HintKind.Block, HintKind.Rubble], Enum.GetValues<HintKind>().Where(HintKinds.ShadesSides));
+    }
 }

@@ -13,7 +13,7 @@ public static class TokenStem
     /// <remarks>
     /// <para>Purpose: The reference's marker is 0.6 of a hex, and a hex is 10 units across.</para>
     /// <para>When to use: By <see cref="Of"/> and the coin stack, which scales the coin to it.</para>
-    /// <para>Expected outcome: 3.</para>
+    /// <para>Expected outcome: 2.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const double DrawnRadius = 2.0;

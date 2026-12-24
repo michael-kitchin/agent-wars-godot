@@ -35,6 +35,7 @@ internal static class BuildPopupParts
     public static void Frame(PanelContainer popup, float width = Width)
     {
         popup.CustomMinimumSize = new Vector2(width, 0f);
+        popup.AddToGroup(ButtonFloor.PopupGroup);
         var frame = ChromeTheme.PanelBox(2, margins: PanelMargins.All(ChromeMetrics.CompactInset), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
         popup.AddThemeStyleboxOverride("panel", frame);
     }
@@ -124,6 +125,7 @@ internal static class BuildPopupParts
         }
 
         field.TextSubmitted += Send;
+        // Focus is also lost while the popup is drawn again, and the host applies that count to the newest queue (StaleCount).
         field.FocusExited += () => Send(field.Text);
         return field;
     }
@@ -140,6 +142,8 @@ internal static class BuildPopupParts
     public static Button RemoveButton(string tip, Action removed)
     {
         Button remove = StackCallout.SquareButton("x", "Remove");
+        // The button keeps its own square size in the middle of the row and does not stretch to the row's height, so it matches the add and close buttons.
+        remove.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         remove.SetTip(tip);
         remove.Pressed += removed;
         return remove;

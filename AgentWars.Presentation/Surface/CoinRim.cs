@@ -11,8 +11,8 @@ namespace AgentWars.Presentation.Surface;
 /// </remarks>
 public static class CoinRim
 {
-    /// <summary>The share of the radius where the rim starts on the face.</summary>
-    public const double InnerShare = 0.86;
+    /// <summary>The share of the radius where the rim starts on the face: a white border of 0.105 of the radius, a quarter thinner than the 0.14 before, at the owner's request.</summary>
+    public const double InnerShare = 0.895;
 
     /// <summary>How far the crown rises above the face, in the coin's local units.</summary>
     public const double Crown = 0.06;

@@ -48,7 +48,7 @@ Shown under an "Activity log" heading below the [tool groups](opponent-tab-tool-
 
 ## Strategic and Tactical Differences
 
-Strategic only: the log shows the world match's commanders, although the core and the host play tactical battles. The reference's log also records tactical consultations, and a line when a battle's end cancels planning.
+The log records a battle's consultations as the reference's does, with the turn's tag and no beat. A battle's planning line counts the beat's orders in the reference's battle wording: "AI planning complete in {ms} ms: {n} movement, {n} ranged, {n} air strike(s), {n} ferry, {n} embark", where a turn's line ends with missile launches. The reference also writes a line when a battle's end cancels planning, and this port has not been checked against it.
 
 ## Several Humans
 

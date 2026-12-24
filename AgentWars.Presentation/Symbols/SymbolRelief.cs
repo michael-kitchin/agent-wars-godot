@@ -23,14 +23,17 @@ public static class SymbolRelief
     /// <summary>How far the bottom edge is moved along +Z.</summary>
     public const double Sweep = 0.08;
 
-    /// <summary>The size of the square that the view box maps to: the flat picture's size.</summary>
-    public const double Size = TokenPlacement.Radius * 1.8;
+    /// <summary>The size of the square that the view box maps to: the flat picture's size, a quarter smaller than the 1.8 radii before, at the owner's request.</summary>
+    public const double Size = TokenPlacement.Radius * 1.35;
+
+    /// <summary>How much darker the sides are drawn than before: the same share as the edges of the map's 3D models, at the owner's request.</summary>
+    public const double SideDarkening = 0.5;
 
     /// <summary>The darkest shade of a side.</summary>
-    public const double SideBase = 0.55;
+    public const double SideBase = 0.55 * SideDarkening;
 
     /// <summary>How much a side facing the light adds to its shade.</summary>
-    public const double SideLight = 0.30;
+    public const double SideLight = 0.30 * SideDarkening;
 
     /// <summary>The direction toward the light in the coin's plane, toward the upper left of the picture.</summary>
     public static readonly (double X, double Z) Light = (-0.6, -0.8);

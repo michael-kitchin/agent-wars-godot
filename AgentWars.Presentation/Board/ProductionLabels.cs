@@ -21,6 +21,39 @@ public static class ProductionLabels
     /// <summary>The production sign that the reference writes before a capacity.</summary>
     public const string Sign = "\u2692\uFE0E";
 
+    /// <summary>The width of the drawn sign as a share of the label's size.</summary>
+    public const double SignShare = 1.1;
+
+    /// <summary>Gives the text after the production sign.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map draws the sign as its own glyph in its own colors beside the black number, as on a build marker, because a sign drawn black with an edge fills in.</para>
+    /// <para>When to use: When a hex's label is drawn.</para>
+    /// <para>Expected outcome: The number, such as "14 / 5t", or null for a label that does not start with the sign.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The label's text.</param>
+    public static string? AfterSign(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return text.StartsWith(Sign, StringComparison.Ordinal) ? text[Sign.Length..] : null;
+    }
+
+    /// <summary>Gives where the sign and the number stand, so the two are centered together on the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The sign and the number are drawn as two texts side by side.</para>
+    /// <para>When to use: With <see cref="AfterSign"/>.</para>
+    /// <para>Expected outcome: Each part's middle as an offset from the label's middle, in the same units as the widths: the sign left of the number with no gap.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="labelPx">The label's size.</param>
+    /// <param name="numberWidth">The number's drawn width.</param>
+    public static (double Sign, double Number) Centers(double labelPx, double numberWidth)
+    {
+        double sign = labelPx * SignShare;
+        double left = -(sign + numberWidth) / 2.0;
+        return (left + (sign / 2.0), left + sign + (numberWidth / 2.0));
+    }
+
     /// <summary>Writes the label of one hex.</summary>
     /// <remarks>
     /// <para>Purpose: Other sides' queues are not in the seat's view, so their turns show as a question mark even with fog off. The reference shows them there.</para>

@@ -38,6 +38,7 @@ internal sealed partial class ReportBody : RichTextLabel
         AddThemeColorOverride("default_color", ChromeTheme.ToColor(ChromeColors.Text));
         AddThemeFontSizeOverride("normal_font_size", 12);
         AddThemeFontSizeOverride("bold_font_size", 12);
+        AddThemeFontOverride("bold_font", ChromeTheme.Bold);
         AddThemeConstantOverride("line_separation", 3);
     }
 
@@ -57,14 +58,15 @@ internal sealed partial class ReportBody : RichTextLabel
 
     /// <summary>Shows a report.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws the sections, their lines, and the flags and icons of the runs.</para>
+    /// <para>Purpose: Draws the sections, their lines, and the flags and icons of the runs. A toast draws them as the reference's <c>appendMapToastMessageBody</c> does: a bold title that ends with a colon, a blank line before every section but the first, and each line as a bullet, indented under a title.</para>
     /// <para>When to use: When a toast or an entry is made.</para>
-    /// <para>Expected outcome: A bold title for each titled section, then its lines.</para>
+    /// <para>Expected outcome: A bold title for each titled section, then its lines, in the toast's layout when <paramref name="bulleted"/> is true.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="report">The report.</param>
     /// <param name="atlas">The flag atlas of the map.</param>
-    public void ShowReport(ReportText report, FlagAtlas atlas)
+    /// <param name="bulleted">Whether to draw the toast's layout of colons, gaps and bullets.</param>
+    public void ShowReport(ReportText report, FlagAtlas atlas, bool bulleted = false)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(atlas);
@@ -75,11 +77,16 @@ internal sealed partial class ReportBody : RichTextLabel
             if (!first)
             {
                 Newline();
+                if (bulleted)
+                {
+                    Newline();
+                }
             }
 
             first = false;
             bool lead = true;
-            if (section.Title.Length > 0)
+            bool titled = section.Title.Length > 0;
+            if (titled)
             {
                 if (section.FlagSeat is { } owner)
                 {
@@ -88,7 +95,7 @@ internal sealed partial class ReportBody : RichTextLabel
                 }
 
                 PushBold();
-                AddText(section.Title);
+                AddText(bulleted ? section.ToastTitle : section.Title);
                 Pop();
                 lead = false;
             }
@@ -101,9 +108,24 @@ internal sealed partial class ReportBody : RichTextLabel
                 }
 
                 lead = false;
+                if (bulleted && titled)
+                {
+                    PushIndent(1);
+                }
+
+                if (bulleted)
+                {
+                    AddText("\u2022 ");
+                }
+
                 foreach (ReportRun run in line.Runs)
                 {
                     AddRun(run, atlas);
+                }
+
+                if (bulleted && titled)
+                {
+                    Pop();
                 }
             }
         }

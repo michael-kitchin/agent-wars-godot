@@ -92,7 +92,7 @@ Wherever a dialog, popover or panel has more than one consecutive row of labeled
 | Loss mark | `#E53935` with outline `#8E1C1A` | An X on a hex where a unit was lost, during playback |
 | Dice chip | `#1b2838` at 92% | A hit is `#86efac` and a miss is `#8aa0b8` |
 | Airplane glyph | `#E8EEF6` with outline `#1A1F28` | A hex with an airport |
-| Anchor glyph | `#6EB6F0` with a thin pale outline `#E3EEFA` outside the fill and a thin dark rim `#0D1F35` | A hex with a seaport |
+| Anchor glyph | `#6EB6F0` with the airplane's dark outline `#1A1F28`, at the user's request | A hex with a seaport |
 | City disk | `#F5CC00` with a translucent black rim | A city cell of the close view |
 
 Every button looks the same, whatever it does. A disabled control keeps its place and says why in its tip once tips exist.
@@ -161,7 +161,7 @@ A color that tells something about a seat or a selection is never lit by the sun
 
 ## Controls
 
-- **Buttons** have 13 px text with 6.4 px of padding above and below and 12 px at the sides, and are one size per row. Every button, an icon button or a close cross included, is at least 30 by 30 px, the size of the new-game screen's randomize button. `ChromeMetrics.ButtonSide` holds the value and `ButtonFloor` keeps it for every `Button` and `OptionButton` that enters the scene tree. The chat panel's tabs, which are not `Button` nodes, take the same 30 px height. Check boxes, check buttons, radio buttons and the markers drawn on the map (the build and hire badges and the battle magnifiers, in `ButtonFloor.FreeGroup`) are not buttons here and keep their own size. Element documents give this floor as a reference to this rule and do not repeat it. Focus shows as a 1 px outline in the accent edge color. A button that opens a popup shows no arrow unless a menu follows.
+- **Buttons** have 13 px text with 6.4 px of padding above and below and 12 px at the sides, and are one size per row. Every button, an icon button or a close cross included, is at least 30 by 30 px, the size of the new-game screen's randomize button. `ChromeMetrics.ButtonSide` holds the value and `ButtonFloor` keeps it for every `Button` and `OptionButton` that enters the scene tree. The buttons of the unit and build pop-ups (the stack callout and the build, hire and multi-build pop-ups, in `ButtonFloor.PopupGroup`) have two thirds of that floor, 20 by 20 px (`ChromeMetrics.PopupButtonSide`), at the user's request (December 24, 2026). The chat panel's tabs, which are not `Button` nodes, take the same 30 px height. Check boxes, check buttons, radio buttons and the markers drawn on the map (the build and hire badges and the battle magnifiers, in `ButtonFloor.FreeGroup`) are not buttons here and keep their own size. Element documents give this floor as a reference to this rule and do not repeat it. Focus shows as a 1 px outline in the accent edge color. A button that opens a popup shows no arrow unless a menu follows.
 - **Checkboxes** are small light teal boxes, 0.85 times the base size, with a dark check. A toggle button shows its state by its face and by a mark or a sign, never by color alone.
 - **Dropdowns** are light fields with a chevron.
 - **Dialogs** are centered over a 50% black backdrop, at least 300 px wide, with 12 px of padding on all four sides and 12 px between blocks (`ChromeMetrics.FrameInset` and `FrameGap`). The title is 18 px semibold, the text 14 px and centered, and it takes its own width, at least 300 px and at most 640 px or what the visible map leaves (`DialogTextWidth`), so a sentence wraps only when it must, and the buttons have 8 px by 16 px of padding. Settings is at least 440 px wide, grows to the width of its visible page, and sits over a 55% backdrop, and a click on the backdrop closes it.
@@ -197,7 +197,7 @@ Differences from the reference that stay, with their reasons:
 - **Six seats.** The reference has four. The user chose the colors of seats 5 and 6.
 - **The numbered flag** stands beside every seat name, human or AI, where the reference uses a dot or numbers only the AI opponents. The user chose this, because names may repeat.
 - **Padding.** The reference pads its frames from 8 to 32 px. One value of 12 px for frames and 8 px for compact popups replaces them, at the user's request for consistent and minimal borders.
-- **Button size.** The reference draws some buttons at 18 px (its compact square and close buttons). Every button is at least 30 by 30 px here, at the user's request, so the remove button beside Randomize is as large as Randomize.
+- **Button size.** The reference draws some buttons at 18 px (its compact square and close buttons). Every button is at least 30 by 30 px here, at the user's request, so the remove button beside Randomize is as large as Randomize. The unit and build pop-ups' buttons are at least 20 by 20 px, also at the user's request.
 - **Side names** in the top bar are 14 px, where the reference has 13.5 px, because Godot's font sizes are whole pixels.
 - **The map's** own differences, the darker water among them, are listed in [ux/map-surface.md](ux/map-surface.md).
 

@@ -24,4 +24,13 @@ public sealed record ReportSection(string Title, Owner? Owner, ImmutableArray<Re
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SeatId? FlagSeat { get; init; }
+
+    /// <summary>The title as a toast writes it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>appendMapToastMessageBody</c> ends every toast title with a colon, as in "Your Losses:".</para>
+    /// <para>When to use: When a toast draws the section.</para>
+    /// <para>Expected outcome: The title with one colon at its end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string ToastTitle => Title.EndsWith(':') ? Title : Title + ":";
 }

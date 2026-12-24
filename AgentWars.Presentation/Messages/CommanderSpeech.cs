@@ -23,12 +23,12 @@ public sealed record CommanderSpeech
 
     /// <summary>The broadcasts and strategy notes.</summary>
     /// <remarks>
-    /// <para>Purpose: One entry for each commander and turn.</para>
+    /// <para>Purpose: One entry for each commander and turn, and for each beat of a battle it spoke in.</para>
     /// <para>When to use: By <see cref="Dispatch"/>.</para>
     /// <para>Expected outcome: Empty at the start.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableDictionary<(SeatId Seat, int Turn), SpokenWords> Words { get; init; } = ImmutableDictionary<(SeatId Seat, int Turn), SpokenWords>.Empty;
+    public ImmutableDictionary<(SeatId Seat, int Turn, string Part), SpokenWords> Words { get; init; } = ImmutableDictionary<(SeatId Seat, int Turn, string Part), SpokenWords>.Empty;
 
     /// <summary>The lines to other sides.</summary>
     /// <remarks>
@@ -52,12 +52,13 @@ public sealed record CommanderSpeech
     public SpeechTaken TakeWords(bool isRestart, IEnumerable<SpokenWords> words)
     {
         ArgumentNullException.ThrowIfNull(words);
-        ImmutableDictionary<(SeatId Seat, int Turn), SpokenWords> kept = isRestart ? Words.Clear() : Words;
+        ImmutableDictionary<(SeatId Seat, int Turn, string Part), SpokenWords> kept = isRestart ? Words.Clear() : Words;
         SortedSet<(int Turn, int Seat, string Part)> touched = new(PartOrder);
         foreach (SpokenWords part in words)
         {
-            kept = kept.SetItem((part.From, part.Turn), part);
-            touched.Add((part.Turn, part.From.Number, string.Empty));
+            string place = PartOf(part);
+            kept = kept.SetItem((part.From, part.Turn, place), part);
+            touched.Add((part.Turn, part.From.Number, place));
         }
 
         return Taken(this with { Words = kept }, isRestart, touched);
@@ -103,7 +104,7 @@ public sealed record CommanderSpeech
 
     /// <summary>Gives what one commander said in one turn or in one part of it.</summary>
     /// <remarks>
-    /// <para>Purpose: The turn's dispatch holds the broadcast, the strategy and the turn's messages. A battle part holds only the messages written in that battle at that beat.</para>
+    /// <para>Purpose: The turn's dispatch holds the broadcast, the strategy and the turn's messages. A battle part holds the broadcast, the strategy and the messages of that battle at that beat.</para>
     /// <para>When to use: When filing a commander's words in Reports.</para>
     /// <para>Expected outcome: The dispatch. It has no prose when nothing was said.</para>
     /// <para>Exceptions: None.</para>
@@ -113,11 +114,7 @@ public sealed record CommanderSpeech
     /// <param name="part">The part's key, or empty for the turn.</param>
     public CommanderDispatch Dispatch(SeatId seat, int turn, string part)
     {
-        SpokenWords? words = null;
-        if (part.Length == 0)
-        {
-            Words.TryGetValue((seat, turn), out words);
-        }
+        Words.TryGetValue((seat, turn, part), out SpokenWords? words);
 
         ImmutableArray<SpokenMessage> written = Lines.TryGetValue((seat, turn, part), out ImmutableArray<SpokenMessage> found) ? found : [];
         ImmutableArray<SpokenLine> lines = [.. written
@@ -128,8 +125,8 @@ public sealed record CommanderSpeech
         return new CommanderDispatch(seat, turn, CommanderDispatch.Prose(words?.Broadcast), CommanderDispatch.Prose(words?.Strategy), lines)
         {
             InBattle = part.Length > 0,
-            BattleId = first?.BattleId,
-            Beat = first?.Beat,
+            BattleId = first?.BattleId ?? words?.Battle,
+            Beat = first?.Beat ?? words?.Beat,
         };
     }
 
@@ -143,18 +140,43 @@ public sealed record CommanderSpeech
     public ImmutableArray<CommanderDispatch> All()
     {
         SortedSet<(int Turn, int Seat, string Part)> keys = new(PartOrder);
-        keys.UnionWith(Words.Keys.Select(key => (key.Turn, key.Seat.Number, string.Empty)));
+        keys.UnionWith(Words.Keys.Select(key => (key.Turn, key.Seat.Number, key.Part)));
         keys.UnionWith(Lines.Keys.Select(key => (key.Turn, key.Seat.Number, key.Part)));
         return [.. keys.Select(key => Dispatch(new SeatId(key.Seat), key.Turn, key.Part)).Where(dispatch => dispatch.HasProse)];
     }
 
-    /// <summary>Orders turns, then seats, then parts by ordinal comparison, so that the order never depends on the culture.</summary>
+    /// <summary>Orders turns, then seats, then parts: the turn's own part first, then each battle by ordinal comparison of its id and its beats by number, so that beat 10 follows beat 9 and the order never depends on the culture.</summary>
     private static readonly Comparer<(int Turn, int Seat, string Part)> PartOrder = Comparer<(int Turn, int Seat, string Part)>.Create((left, right) =>
     {
         int byTurn = left.Turn.CompareTo(right.Turn);
         int bySeat = byTurn != 0 ? byTurn : left.Seat.CompareTo(right.Seat);
-        return bySeat != 0 ? bySeat : string.CompareOrdinal(left.Part, right.Part);
+        if (bySeat != 0)
+        {
+            return bySeat;
+        }
+
+        (string leftBattle, int leftBeat) = BattleAndBeat(left.Part);
+        (string rightBattle, int rightBeat) = BattleAndBeat(right.Part);
+        int byBattle = string.CompareOrdinal(leftBattle, rightBattle);
+        return byBattle != 0 ? byBattle : leftBeat != rightBeat ? leftBeat.CompareTo(rightBeat) : string.CompareOrdinal(left.Part, right.Part);
     });
+
+    /// <summary>Splits a part's key into its battle and its beat.</summary>
+    /// <param name="part">The key: empty, "?", or the battle and the beat joined by "#".</param>
+    /// <returns>The battle and the beat, or the whole key and -1 when it names no beat.</returns>
+    private static (string Battle, int Beat) BattleAndBeat(string part)
+    {
+        int mark = part.LastIndexOf('#');
+        return mark > 0 && int.TryParse(part.AsSpan(mark + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int beat)
+            ? (part[..mark], beat)
+            : (part, -1);
+    }
+
+    /// <summary>The part of a turn that a beat's words belong to, which is the same as its messages' part.</summary>
+    /// <param name="words">The words.</param>
+    /// <returns>An empty string for a turn's words, or the battle and beat.</returns>
+    private static string PartOf(SpokenWords words) =>
+        words.Battle is null || words.Beat is null ? string.Empty : string.Concat(words.Battle, "#", words.Beat.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
     /// <summary>Gives the key of the part that a message belongs to: empty for a turn, else the battle and beat.</summary>
     /// <param name="message">The message.</param>

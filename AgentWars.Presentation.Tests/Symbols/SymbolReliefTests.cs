@@ -146,7 +146,7 @@ public sealed class SymbolReliefTests(ITestOutputHelper output)
 
         double Lightest(SymbolMeshData mesh) => mesh.Shades.Max(shade => shade < 1.0 ? shade : 0.0);
         Assert.Equal(Lightest(plain), Lightest(mirrored), 3);
-        Assert.True(Lightest(mirrored) > SymbolRelief.SideBase + 0.2);
+        Assert.True(Lightest(mirrored) > SymbolRelief.SideBase + (SymbolRelief.SideLight * 0.66));
     }
 
     /// <summary>The same input gives the same output.</summary>

@@ -141,19 +141,19 @@ public static class PlaceNameRules
 
     /// <summary>The style of each kind in the plain view.</summary>
     /// <remarks>
-    /// <para>Purpose: <c>MAP_LABEL_KIND_STYLES</c>. Changed from Electron: states are 12 px at weight 600 with a halo of 1.5, large seas 11 px, small waters 10 px with a halo of 1.5, so that each reads on the lit 3D ground.</para>
+    /// <para>Purpose: <c>MAP_LABEL_KIND_STYLES</c>. Changed from Electron: states are 12 px at weight 600, large seas 11 px and small waters 10 px, so that each reads on the lit 3D ground. At the owner's request every halo is thinner (1.5 px for continents and 1 px for the rest) and every face is drawn heavier, so the names read over relief.</para>
     /// <para>When to use: By <see cref="StyleForView"/>.</para>
     /// <para>Expected outcome: One style for each kind.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly Dictionary<PlaceNameKind, PlaceNameStyle> KindStyles = new()
     {
-        [PlaceNameKind.Continent] = new(18, 600, false, 0.35, 3, true),
-        [PlaceNameKind.Country] = new(13, 600, false, 0.12, 2, true),
-        [PlaceNameKind.State] = new(12, 600, false, 0.04, 1.5, false),
-        [PlaceNameKind.Ocean] = new(12, 400, true, 0.3, 2, true),
-        [PlaceNameKind.MajorWater] = new(11, 400, true, 0.06, 1.5, false),
-        [PlaceNameKind.MinorWater] = new(10, 400, true, 0.04, 1.5, false),
+        [PlaceNameKind.Continent] = new(18, 600, false, 0.35, 1.5, true),
+        [PlaceNameKind.Country] = new(13, 600, false, 0.12, 1, true),
+        [PlaceNameKind.State] = new(12, 600, false, 0.04, 1, false),
+        [PlaceNameKind.Ocean] = new(12, 400, true, 0.3, 1, true),
+        [PlaceNameKind.MajorWater] = new(11, 400, true, 0.06, 1, false),
+        [PlaceNameKind.MinorWater] = new(10, 400, true, 0.04, 1, false),
     };
 
     /// <summary>Whether a kind is a water kind.</summary>

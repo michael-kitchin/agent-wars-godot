@@ -69,7 +69,7 @@ public static class CityNamePlacement
         var names = new List<DrawnPlaceName>(jobs.Count);
         foreach ((string key, string text, double x, double jobY, double size, double cellY) in jobs)
         {
-            var style = new PlaceNameStyle(size, 600, false, 0, 2, false);
+            var style = new PlaceNameStyle(size, 600, false, 0, 1, false);
             double width = measure(text, style);
             double y = jobY;
             for (int step = 0; step < MaxSteps; step++)

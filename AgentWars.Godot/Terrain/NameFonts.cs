@@ -22,6 +22,15 @@ internal sealed class NameFonts
     /// </remarks>
     private const string Folder = "res://Assets/Fonts/noto-sans-";
 
+    /// <summary>How much heavier than its file each face is drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the 400 and 600 faces ship, so the names gain weight from the font's own embolden setting, about one weight step.</para>
+    /// <para>When to use: By <see cref="Of"/>, for drawing and for measuring alike.</para>
+    /// <para>Expected outcome: 0.5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const float Embolden = 0.5f;
+
     /// <summary>The faces, by weight and italic.</summary>
     /// <remarks>
     /// <para>Purpose: The base of each variation.</para>
@@ -78,7 +87,8 @@ internal sealed class NameFonts
     public Font Of(PlaceNameStyle style)
     {
         int spacing = NameTextSize.LetterSpacing(style);
-        return _variations.GetOrAdd((style.Weight, style.Italic, spacing), key => new FontVariation { BaseFont = _faces[(key.Weight, key.Italic)], SpacingGlyph = key.Spacing });
+        // Every face is drawn heavier than its file, so a name reads over relief with a thin halo, at the owner's request.
+        return _variations.GetOrAdd((style.Weight, style.Italic, spacing), key => new FontVariation { BaseFont = _faces[(key.Weight, key.Italic)], SpacingGlyph = key.Spacing, VariationEmbolden = Embolden });
     }
 
     /// <summary>Measures a text in screen pixels.</summary>

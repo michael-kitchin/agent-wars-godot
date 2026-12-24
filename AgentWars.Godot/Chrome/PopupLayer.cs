@@ -89,9 +89,34 @@ internal sealed partial class PopupLayer : Control
         _openedAt = at;
         _openedByShift = byShift;
         AddChild(popup);
+        Place(popup);
+
+        // Wrapped text measures taller before its first layout, and a control never shrinks by itself, so the popup
+        // takes its fitted size again when its least size changes, with its border below as wide as at its sides,
+        // and is placed again, so a popup that grew stays inside the window.
+        popup.MinimumSizeChanged += () =>
+        {
+            if (GodotObject.IsInstanceValid(popup) && _popup == popup)
+            {
+                popup.ResetSize();
+                Place(popup);
+            }
+        };
+    }
+
+    /// <summary>Places the open popup beside the spot where it was opened.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="AgentWars.Presentation.Panels.PopupPlacement"/> keeps it inside the window at its present size.</para>
+    /// <para>When to use: When the popup opens and when its size changes.</para>
+    /// <para>Expected outcome: The popup's position is set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="popup">The popup.</param>
+    private void Place(Control popup)
+    {
         Vector2 size = popup.GetCombinedMinimumSize();
         Vector2 window = GetViewportRect().Size;
-        var place = AgentWars.Presentation.Panels.PopupPlacement.Place(new AgentWars.Presentation.Panels.PopupRequest { AnchorX = at.X, AnchorY = at.Y, Width = size.X, Height = size.Y, ViewportWidth = window.X, ViewportHeight = window.Y, Offset = 12.0 });
+        var place = AgentWars.Presentation.Panels.PopupPlacement.Place(new AgentWars.Presentation.Panels.PopupRequest { AnchorX = _openedAt.X, AnchorY = _openedAt.Y, Width = size.X, Height = size.Y, ViewportWidth = window.X, ViewportHeight = window.Y, Offset = 12.0 });
         popup.Position = new Vector2((float)place.X, (float)place.Y);
     }
 

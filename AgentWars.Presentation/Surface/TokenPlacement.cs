@@ -31,7 +31,7 @@ public static class TokenPlacement
     /// <remarks>
     /// <para>Purpose: Keeps the coin of a unit readable over relief, with room under it for its stem. It rose from 1.7 when coins got a stem.</para>
     /// <para>When to use: By <see cref="UndersideHeight(DrawnGround, double, double)"/>.</para>
-    /// <para>Expected outcome: 3.3.</para>
+    /// <para>Expected outcome: 6.6.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const double Hover = 6.6;

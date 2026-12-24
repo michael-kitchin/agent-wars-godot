@@ -17,7 +17,7 @@ internal static class ConsultSummaryLine
     /// <remarks>
     /// <para>Purpose: "AI planning complete in {ms} ms: …" with the counts of the orders.</para>
     /// <para>When to use: When a consultation finished.</para>
-    /// <para>Expected outcome: Movement and ranged counts, then air strikes, ferry and missile launches, and the held, converted and validation notes when there are any, and the tokens used.</para>
+    /// <para>Expected outcome: Movement and ranged counts, then air strikes, ferry and missile launches, or for a battle's beat air strikes, ferry and embarks as the reference writes them, and the held, converted and validation notes when there are any, and the tokens used.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="outcome">What the reply applied.</param>
@@ -32,6 +32,10 @@ internal static class ConsultSummaryLine
         string march = outcome.ConvertedToMarch.Length > 0 ? $"; converted to march {outcome.ConvertedToMarch.Length}" : string.Empty;
         string dropped = outcome.DropReasons.Length > 0 ? $"; {outcome.DropReasons.Length} validation note(s)" : string.Empty;
         string tokens = usage.InputTokens > 0 || usage.OutputTokens > 0 ? $"; session tokens in/out {usage.InputTokens}/{usage.OutputTokens}" : string.Empty;
-        return string.Create(CultureInfo.InvariantCulture, $"AI planning complete in {(long)elapsed.TotalMilliseconds} ms: {orders.Moves.Length} movement, {orders.RangedAttacks.Length} ranged, {orders.AirStrikes.Length} air strike(s), {orders.Ferries.Length} ferry, {orders.MissileLaunches.Length} missile launch(es){held}{march}{dropped}{tokens}.");
+        // A battle reply keeps its rows in BattleOrders, and the reference counts its embarks where a turn counts missiles.
+        string counts = outcome.BattleOrders is { } beat
+            ? string.Create(CultureInfo.InvariantCulture, $"{beat.Moves.Length} movement, {beat.Ranged.Length} ranged, {beat.Strikes.Length} air strike(s), {beat.Ferries.Length} ferry, {beat.Embarks.Length} embark")
+            : string.Create(CultureInfo.InvariantCulture, $"{orders.Moves.Length} movement, {orders.RangedAttacks.Length} ranged, {orders.AirStrikes.Length} air strike(s), {orders.Ferries.Length} ferry, {orders.MissileLaunches.Length} missile launch(es)");
+        return string.Create(CultureInfo.InvariantCulture, $"AI planning complete in {(long)elapsed.TotalMilliseconds} ms: {counts}{held}{march}{dropped}{tokens}.");
     }
 }

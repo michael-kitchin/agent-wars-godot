@@ -48,7 +48,7 @@ internal sealed class UnitCoinKit
     public CylinderMesh Foot { get; } = new() { TopRadius = 0.4f / DrawnScale, BottomRadius = 0.4f / DrawnScale, Height = 0.02f, RadialSegments = 16, Rings = 1 };
 
     /// <summary>The raised rim.</summary>
-    public TorusMesh Rim { get; } = new() { InnerRadius = Radius * 0.86f, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
+    public TorusMesh Rim { get; } = new() { InnerRadius = Radius * (float)CoinRim.InnerShare, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
 
     /// <summary>The rounded rim of a coin: a lathe with a half-round profile and smooth normals.</summary>
     /// <remarks>
@@ -67,6 +67,23 @@ internal sealed class UnitCoinKit
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public TorusMesh SelectionRing { get; } = new() { InnerRadius = Radius * 1.3f, OuterRadius = Radius * 1.6f, Rings = 48, RingSegments = 8 };
+
+    /// <summary>The material of a coin's shadow-only copy.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hashed alpha drops about half of the shadow's texels, which the shadow's blur turns into a lighter shadow.</para>
+    /// <para>When to use: For the shadow caster under each coin body.</para>
+    /// <para>Expected outcome: A shadow about half as dark as a solid one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public StandardMaterial3D ShadowMaterial { get; } = new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.AlphaHash,
+        AlbedoColor = new Color(0f, 0f, 0f, ShadowDensity),
+    };
+
+    /// <summary>How dense a coin's shadow is, from 0 to 1.</summary>
+    private const float ShadowDensity = 0.45f;
 
     /// <summary>The gold of the selection ring.</summary>
     /// <remarks>
@@ -110,7 +127,7 @@ internal sealed class UnitCoinKit
     };
 
     /// <summary>The flat quad that carries a symbol.</summary>
-    public QuadMesh Symbol { get; } = new() { Size = new Vector2(Radius * 1.8f, Radius * 1.8f), Orientation = PlaneMesh.OrientationEnum.Y };
+    public QuadMesh Symbol { get; } = new() { Size = new Vector2((float)SymbolRelief.Size, (float)SymbolRelief.Size), Orientation = PlaneMesh.OrientationEnum.Y };
 
     /// <summary>The worker that builds the symbols' mesh data.</summary>
     /// <remarks>

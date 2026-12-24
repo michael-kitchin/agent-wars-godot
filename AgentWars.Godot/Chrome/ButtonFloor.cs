@@ -7,13 +7,16 @@ namespace AgentWars.Godot.Chrome;
 /// <remarks>
 /// <para>Purpose: A theme cannot hold a least size for a button and about seventy places make buttons, so one hook on the scene tree raises each button's least size to <see cref="ChromeMetrics.ButtonSide"/> and keeps it there when code sets a smaller size later.</para>
 /// <para>When to use: Install it once, in <c>Main</c>, before the first screen is added.</para>
-/// <para>Expected outcome: Every <see cref="Button"/> and <see cref="OptionButton"/> that enters the tree is at least 30 by 30 pixels, and only its least size changes: no size flag or stretch is set, so a container shares its room as before.</para>
+/// <para>Expected outcome: Every <see cref="Button"/> and <see cref="OptionButton"/> that enters the tree is at least <see cref="ChromeMetrics.ButtonSide"/> square, or <see cref="ChromeMetrics.PopupButtonSide"/> in a pop-up, and only its least size changes: no size flag or stretch is set, so a container shares its room as before.</para>
 /// <para>Exceptions: Check boxes, check buttons and the buttons in <see cref="FreeGroup"/> keep their own size.</para>
 /// </remarks>
 internal static class ButtonFloor
 {
     /// <summary>The group of a button that keeps its own size, such as a marker drawn on the map.</summary>
     public const string FreeGroup = "ButtonFloorFree";
+
+    /// <summary>The group of the unit and build pop-ups, whose buttons have the smaller floor of <see cref="ChromeMetrics.PopupButtonSide"/>.</summary>
+    public const string PopupGroup = "ButtonFloorPopup";
 
     /// <summary>The meta key that marks a button the hook already watches.</summary>
     private const string WatchedKey = "button_floor";
@@ -69,7 +72,7 @@ internal static class ButtonFloor
     /// <remarks>
     /// <para>Purpose: Writes the size only when it changes, so the signal that the write raises ends at once.</para>
     /// <para>When to use: When a button enters the tree and when its least size changes.</para>
-    /// <para>Expected outcome: The button's custom least size is at least 30 by 30.</para>
+    /// <para>Expected outcome: The button's custom least size is at least the floor of its place.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="button">The button.</param>
@@ -81,10 +84,31 @@ internal static class ButtonFloor
         }
 
         Vector2 own = button.CustomMinimumSize;
-        (double width, double height) = ChromeMetrics.ButtonFloor(own.X, own.Y);
+        (double width, double height) = ChromeMetrics.ButtonFloor(own.X, own.Y, InPopup(button) ? ChromeMetrics.PopupButtonSide : ChromeMetrics.ButtonSide);
         if (own.X < (float)width || own.Y < (float)height || float.IsNaN(own.X) || float.IsNaN(own.Y))
         {
             button.CustomMinimumSize = new Vector2((float)width, (float)height);
         }
+    }
+
+    /// <summary>Tells whether a button stands in a unit or build pop-up, or is one of the pop-ups' small buttons itself.</summary>
+    /// <remarks>
+    /// <para>Purpose: The walk starts at the button, so a close button that joins <see cref="PopupGroup"/> itself, as on a toast, takes the smaller floor too.</para>
+    /// <para>When to use: By <see cref="Raise"/>.</para>
+    /// <para>Expected outcome: True when the button or an ancestor is in <see cref="PopupGroup"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button.</param>
+    private static bool InPopup(Button button)
+    {
+        for (Node? node = button; node is not null; node = node.GetParent())
+        {
+            if (node.IsInGroup(PopupGroup))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

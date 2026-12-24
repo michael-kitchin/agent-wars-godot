@@ -66,7 +66,7 @@ The tips serve the strategic map and the cells of a battle that the player fight
 - **Weather,** while the weather bonus is on;
 - **Effects:** what the cell's ground does to movement and range, such as `All Movement` and `Infantry Range`, with an up arrow for a help and a down arrow for a hindrance, then the ground and naval cover and the air cover.
 
-It has no Control, Production or Tech line. A battle that an observer watches shows the same tips on hover, with no order tips, because the observer holds no units to order. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
+It has no Control, Production or Tech line. With no units selected, the pointer on the coin of a cell that holds one unit shows that unit's own tip, its Unit, DOB and Mercenary lines and its Bonuses, as on the world map (`BattleHexTooltip.UnitTip`), in a battle that the player fights. A battle that an observer watches shows the same tips on hover, with no order tips, because the observer holds no units to order. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
 
 ## Several Humans
 

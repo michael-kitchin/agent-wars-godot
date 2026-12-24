@@ -24,6 +24,20 @@ public sealed class ChromeMetricsTests
         Assert.Equal((30d, 30d), ChromeMetrics.ButtonFloor(18, 18));
     }
 
+    /// <summary>A button of a unit or build pop-up has a floor of two thirds of the others'.</summary>
+    /// <remarks>
+    /// <para>Purpose: The owner asked for the pop-ups' buttons at 20 by 20 px at least.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: An 18 px button grows to 20 px, and a 24 px one is kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APopupsButtonHasTwoThirdsOfTheFloor()
+    {
+        Assert.Equal(20d, ChromeMetrics.PopupButtonSide, 9);
+        Assert.Equal((20d, 24d), ChromeMetrics.ButtonFloor(18, 24, ChromeMetrics.PopupButtonSide));
+    }
+
     /// <summary>A larger size is kept, and only the small side grows.</summary>
     /// <remarks>
     /// <para>Purpose: The floor never lowers a size.</para>

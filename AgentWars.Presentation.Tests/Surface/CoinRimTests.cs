@@ -21,7 +21,7 @@ public sealed class CoinRimTests
     /// <remarks>
     /// <para>Purpose: The rim must not stray onto the face or past the coin's side.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Each distance from the axis is within 0.86 to 1.0 of the radius.</para>
+    /// <para>Expected outcome: Each distance from the axis is within 0.895 to 1.0 of the radius.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]

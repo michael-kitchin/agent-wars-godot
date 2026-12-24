@@ -58,6 +58,16 @@ public static class HintKinds
         _ => [],
     };
 
+    /// <summary>Tells whether a hint draws its sides darker than its top.</summary>
+    /// <remarks>
+    /// <para>Purpose: Blocks, rubble, rocks, dunes and floes read as shapes with dark sides. Grass and reed blades have no top, and a tree's cones are steep enough to count as sides, so those keep their full color, by the owner's decision of December 24, 2026.</para>
+    /// <para>When to use: When the models' materials are chosen.</para>
+    /// <para>Expected outcome: False for trees, grass and reeds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The hint.</param>
+    public static bool ShadesSides(HintKind kind) => kind is not (HintKind.Tree or HintKind.GrassTuft or HintKind.Reed);
+
     /// <summary>Gives a hint's color.</summary>
     /// <remarks>
     /// <para>Purpose: A muted color that reads on its ground, checked by eye. The model varies its value by up to 8 percent.</para>

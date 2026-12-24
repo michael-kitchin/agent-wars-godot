@@ -37,11 +37,20 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     /// </remarks>
     public const int PartCharacters = 250_000;
 
-    /// <summary>The lines each client has had, by speaker and turn, so only new or changed lines are sent again.</summary>
-    private readonly Dictionary<ClientConnection, Dictionary<(SeatId From, int Turn), CommanderWords>> _sent = [];
+    /// <summary>The lines each client has had, by speaker, turn, battle and beat, so only new or changed lines are sent again.</summary>
+    private readonly Dictionary<ClientConnection, Dictionary<(SeatId From, int Turn, string? Battle, int? Beat), CommanderWords>> _sent = [];
 
     /// <summary>The lines last read from each commander's memory, kept with that memory so they are read again only when it changes.</summary>
     private readonly Dictionary<SeatId, (CommanderMemory Memory, bool Hidden, ImmutableArray<CommanderWords> Lines)> _read = [];
+
+    /// <summary>The beat entries each commander has had while this host ran, in the order they first came.</summary>
+    /// <remarks>
+    /// <para>Purpose: The start of a battle clears the strategies of earlier battles from the commander's memory, and drops the beats that had no broadcast, so that the commander's next prompt forgets them. The players were already shown those words, and reading the cleared memory would send every earlier beat again as changed.</para>
+    /// <para>When to use: By <see cref="Beats"/>.</para>
+    /// <para>Expected outcome: Each beat keeps the last strategy and broadcast that it had.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<SeatId, List<BattleBeatEntry>> _beats = [];
 
     /// <summary>Sends each client what it has not had.</summary>
     /// <remarks>
@@ -74,7 +83,7 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     /// <remarks>
     /// <para>Purpose: Turns the memories into lines, once for each memory that changed since the last read.</para>
     /// <para>When to use: By <see cref="Flush"/>.</para>
-    /// <para>Expected outcome: The lines of every AI seat, by seat and turn.</para>
+    /// <para>Expected outcome: The lines of every AI seat, by seat, turn and beat.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The match state.</param>
@@ -87,7 +96,7 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
             bool hidden = StandIns.StandInPrivacy.Hides(state, seat);
             if (!_read.TryGetValue(seat.Id, out (CommanderMemory Memory, bool Hidden, ImmutableArray<CommanderWords> Lines) known) || !ReferenceEquals(known.Memory, seat.Memory) || known.Hidden != hidden)
             {
-                known = (seat.Memory, hidden, Lines(seat, hidden));
+                known = (seat.Memory, hidden, Lines(seat, Beats(seat), hidden));
                 _read[seat.Id] = known;
             }
 
@@ -101,13 +110,14 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     /// <remarks>
     /// <para>Purpose: Pairs the strategy text and the broadcast of each turn. Only the strategy text of a turn note is used.</para>
     /// <para>When to use: When a commander's memory changed.</para>
-    /// <para>Expected outcome: One line for each turn that has a text, oldest first.</para>
+    /// <para>Expected outcome: One line for each turn that has a text, oldest first, then one for each beat of a battle that has a text, in the order the beats came.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The commander's seat.</param>
+    /// <param name="beats">The commander's beat entries, from <see cref="Beats"/>.</param>
     /// <param name="hidden">Whether the seat belongs to a person, so that its strategy notes stay unread until the match ends.</param>
     /// <returns>The lines.</returns>
-    private static ImmutableArray<CommanderWords> Lines(MatchSeat seat, bool hidden)
+    private static ImmutableArray<CommanderWords> Lines(MatchSeat seat, IReadOnlyList<BattleBeatEntry> beats, bool hidden)
     {
         Dictionary<int, string> strategies = [];
         foreach (TurnNote note in seat.Memory.TurnNotes.Where(candidate => !hidden && !string.IsNullOrWhiteSpace(candidate.StrategyText)))
@@ -121,7 +131,59 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
             broadcasts[broadcast.TurnNumber] = broadcast.Body;
         }
 
-        return [.. strategies.Keys.Union(broadcasts.Keys).Order().Select(turn => new CommanderWords(seat.Id, turn, broadcasts.GetValueOrDefault(turn), strategies.GetValueOrDefault(turn)))];
+        IEnumerable<CommanderWords> turns = strategies.Keys.Union(broadcasts.Keys).Order().Select(turn => new CommanderWords(seat.Id, turn, broadcasts.GetValueOrDefault(turn), strategies.GetValueOrDefault(turn)));
+        // A battle's beats keep their broadcast and strategy apart from the turn's, and the reference's pool shows them as they settle.
+        IEnumerable<CommanderWords> beatLines = beats
+            .Select(entry => (Entry: entry, Broadcast: string.IsNullOrWhiteSpace(entry.Propaganda) ? null : entry.Propaganda, Strategy: hidden || string.IsNullOrWhiteSpace(entry.Strategy) ? null : entry.Strategy))
+            .Where(row => row.Broadcast is not null || row.Strategy is not null)
+            .Select(row => new CommanderWords(seat.Id, row.Entry.StrategicTurn, row.Broadcast, row.Strategy) { Battle = row.Entry.Battle.Value, Beat = row.Entry.Beat });
+        return [.. turns, .. beatLines];
+    }
+
+    /// <summary>Merges a commander's beat entries into those it had, and gives them all.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the words of a beat that the memory cleared (see <see cref="_beats"/>).</para>
+    /// <para>When to use: Before a commander's lines are made.</para>
+    /// <para>Expected outcome: A beat that the memory still holds takes its newer texts, and a cleared strategy or a blank broadcast keeps the earlier one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The commander's seat.</param>
+    /// <returns>The entries, in the order they first came.</returns>
+    private List<BattleBeatEntry> Beats(MatchSeat seat)
+    {
+        if (!_beats.TryGetValue(seat.Id, out List<BattleBeatEntry>? kept))
+        {
+            kept = [];
+            _beats[seat.Id] = kept;
+        }
+
+        MergeBeats(kept, seat.Memory.BattleBeats);
+        return kept;
+    }
+
+    /// <summary>Merges beat entries into those kept.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rule of <see cref="Beats"/>, apart from the feed so that it can be tested alone.</para>
+    /// <para>When to use: By <see cref="Beats"/>.</para>
+    /// <para>Expected outcome: A new beat is added at the end. A known beat takes the newer texts, and keeps its strategy when the newer is null and its broadcast when the newer is blank.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kept">The entries kept, which are changed.</param>
+    /// <param name="entries">The entries of the memory.</param>
+    internal static void MergeBeats(List<BattleBeatEntry> kept, ImmutableArray<BattleBeatEntry> entries)
+    {
+        foreach (BattleBeatEntry entry in entries)
+        {
+            int index = kept.FindIndex(old => old.Battle == entry.Battle && old.Beat == entry.Beat);
+            if (index < 0)
+            {
+                kept.Add(entry);
+                continue;
+            }
+
+            BattleBeatEntry old = kept[index];
+            kept[index] = entry with { Strategy = entry.Strategy ?? old.Strategy, Propaganda = string.IsNullOrWhiteSpace(entry.Propaganda) ? old.Propaganda : entry.Propaganda };
+        }
     }
 
     /// <summary>Adds the notes that the stand-in wrote for a player's own seat.</summary>
@@ -140,7 +202,7 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
             return all;
         }
 
-        ImmutableArray<CommanderWords> notes = Lines(row, false);
+        ImmutableArray<CommanderWords> notes = Lines(row, Beats(row), false);
         return notes.IsEmpty ? all : [.. all.Where(line => line.From != own), .. notes];
     }
 
@@ -155,14 +217,14 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     /// <param name="all">Every line.</param>
     private void Feed(ClientConnection client, ImmutableArray<CommanderWords> all)
     {
-        bool first = !_sent.TryGetValue(client, out Dictionary<(SeatId From, int Turn), CommanderWords>? known);
+        bool first = !_sent.TryGetValue(client, out Dictionary<(SeatId From, int Turn, string? Battle, int? Beat), CommanderWords>? known);
         if (first)
         {
             known = [];
             _sent[client] = known;
         }
 
-        ImmutableArray<CommanderWords> fresh = [.. all.Where(line => !known!.TryGetValue((line.From, line.TurnNumber), out CommanderWords? had) || had != line)];
+        ImmutableArray<CommanderWords> fresh = [.. all.Where(line => !known!.TryGetValue(Key(line), out CommanderWords? had) || had != line)];
         if (fresh.IsEmpty && !first)
         {
             return;
@@ -170,7 +232,7 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
 
         foreach (CommanderWords line in fresh)
         {
-            known![(line.From, line.TurnNumber)] = line;
+            known![Key(line)] = line;
         }
 
         GameLog.Debug("Sending {0} commander lines, {1}", fresh.Length, first ? "a whole history" : "the new ones");
@@ -210,6 +272,10 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
             start = end;
         }
     }
+
+    /// <summary>The key that a line replaces an earlier one by.</summary>
+    /// <param name="line">The line.</param>
+    private static (SeatId From, int Turn, string? Battle, int? Beat) Key(CommanderWords line) => (line.From, line.TurnNumber, line.Battle, line.Beat);
 
     /// <summary>Counts the characters of a line.</summary>
     /// <remarks>

@@ -153,11 +153,11 @@ public sealed class InfraMarksTests
         Assert.True(hidden.Count(mark => mark.Kind == InfraKind.City) < InfraMarks.Close(BoardOf(map, false)).Count(mark => mark.Kind == InfraKind.City));
     }
 
-    /// <summary>The glyph layout has the reference's sizes and offsets.</summary>
+    /// <summary>The glyph layout has the reference's offsets, with glyphs a quarter smaller than the reference's.</summary>
     /// <remarks>
-    /// <para>Purpose: A lone airplane is 22 percent of the span times 1.2, lifted 14 percent of the span. A pair sits a tenth of the span apart.</para>
+    /// <para>Purpose: A lone airplane is 16.5 percent of the span (the reference's 22, a quarter smaller at the owner's request) times the square root of 1.2, lifted 14 percent of the span. A pair sits a tenth of the span apart.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: The numbers of <c>terrainInfrastructureOverlay.ts</c>.</para>
+    /// <para>Expected outcome: The offsets of <c>terrainInfrastructureOverlay.ts</c>, and its sizes times 0.75.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -167,14 +167,14 @@ public sealed class InfraMarksTests
         ImmutableArray<GlyphPlace> pair = InfraGlyphs.Layout(100.0, true, true, false);
         GlyphPlace close = InfraGlyphs.Layout(100.0, false, true, true)[0];
 
-        Assert.Equal(22.0 * Math.Sqrt(1.2), solo.Size, 6);
+        Assert.Equal(16.5 * Math.Sqrt(1.2), solo.Size, 6);
         Assert.Equal(14.0, solo.Up, 6);
         Assert.Equal(-10.0, pair[0].Right, 6);
         Assert.Equal(24.0, pair[0].Up, 6);
-        Assert.Equal(22.0, pair[0].Size, 6);
+        Assert.Equal(16.5, pair[0].Size, 6);
         Assert.Equal(10.0, pair[1].Right, 6);
         Assert.Equal(4.0, pair[1].Up, 6);
-        Assert.Equal(22.0 * 1.03 * 1.2, close.Size, 6);
+        Assert.Equal(16.5 * 1.03 * 1.2, close.Size, 6);
         Assert.Equal(0.0, close.Up);
     }
 
