@@ -191,7 +191,7 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
     [Fact]
     public void TheUpdateRoundTripsThroughTheCodec()
     {
-        var update = new CommanderWordsUpdate(true, [new CommanderWords(new SeatId(3), 2, "speaks", null), new CommanderWords(new SeatId(4), 1, null, "plans")]);
+        var update = new CommanderWordsUpdate(true, [new CommanderWords(new SeatId(3), 2, "speaks", null), new CommanderWords(new SeatId(4), 1, null, "plans"), new CommanderWords(new SeatId(4), 1, "in battle", null) { Battle = "tb-x-1-1", Beat = 2 }]);
 
         string text = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update));
         var back = (CommanderWordsUpdate)MessageCodec.Decode<HostMessage>(Encoding.UTF8.GetBytes(text));
@@ -199,6 +199,33 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Contains("\"kind\":\"commanderWords\"", text, StringComparison.Ordinal);
         Assert.True(back.IsRestart);
         Assert.Equal(update.Lines, back.Lines);
+    }
+
+    /// <summary>A battle beat's broadcast and strategy reach every human, tagged with the battle and the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's pool shows a commander's words after each beat it planned, so the message window opens during a battle.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: One line for each beat that said something, beside the turn's line, and none for a beat with no words.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ABattleBeatsWordsReachEveryHumanWithTheirBeat()
+    {
+        var battle = new AgentWars.Core.Battles.BattleId("tb-test-1-1");
+        BattleBeatEntry[] beats =
+        [
+            new BattleBeatEntry(battle, 1, "beat plan", "beat broadcast") { StrategicTurn = 1 },
+            new BattleBeatEntry(battle, 2, null, "  ") { StrategicTurn = 1 },
+        ];
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 3, prepare: state => state.WithSeat(new SeatId(2), own => own with { Memory = own.Memory with { Broadcasts = [new Broadcast(1, "turn broadcast")], BattleBeats = [.. beats] } }));
+        TestClient human = await harness.ConnectSeatedClientAsync(1);
+        await human.BarrierAsync(3);
+
+        CommanderWords[] lines = [.. Updates(human).SelectMany(update => update.Lines)];
+
+        Assert.Equal(
+            [new CommanderWords(new SeatId(2), 1, "turn broadcast", null), new CommanderWords(new SeatId(2), 1, "beat broadcast", "beat plan") { Battle = battle.Value, Beat = 1 }],
+            lines);
     }
 
     /// <summary>A player who has the seat back reads what the stand-in planned for it, and nobody else does.</summary>

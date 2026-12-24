@@ -85,7 +85,8 @@ The times are estimates from the code, the sizes of what is read, and the times 
 
 ### Mouse
 
-- A click on the dismiss control hides the toast and cancels its timer.
+- A click on the dismiss control hides the toast and cancels its timer. The dismiss control of the map toast and of the commanders' message window is the 20 px square, filled and outlined close button of the unit and build pop-ups (`MapToast.PopupClose`), at the owner's request (December 24, 2026).
+- A report toast lays out its sections as the reference's `appendMapToastMessageBody` does: each title in bold and ending with a colon, a blank line before every section but the first, and each line as a `•` bullet, indented under its title. The Reports tab keeps its plain layout, as the reference's does.
 - A click on the toast stays on the toast. The wheel still zooms the map, unless the toast can scroll in that direction.
 - The commanders' message window and the map toast close together, as the reference's `hidePlanningChromeToasts` does, when the selected units change, when aiming with a ranged, air or missile order begins, when the build popup or the hire panel opens, and when a battle opens. A new line still opens the window later.
 

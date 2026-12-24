@@ -172,6 +172,24 @@ public sealed class CommanderSpeechTests
         Assert.Single(all, dispatch => dispatch.BattlePart == "?" && dispatch.Beat is null);
     }
 
+    /// <summary>A beat's broadcast and strategy file with that beat, and the turn's dispatch keeps its own.</summary>
+    [Fact]
+    public void ABeatsWordsFileWithThatBeat()
+    {
+        SpeechTaken taken = CommanderSpeech.Empty.TakeWords(false,
+        [
+            new SpokenWords(Seat(2), 4, "turn words", null),
+            new SpokenWords(Seat(2), 4, "beat words", "beat plan") { Battle = "a", Beat = 3 },
+        ]);
+
+        CommanderDispatch beat = Assert.Single(taken.Changed, dispatch => dispatch.InBattle);
+        Assert.Equal("a#3", beat.BattlePart);
+        Assert.Equal(("a", 3), (beat.BattleId, beat.Beat));
+        Assert.Equal(("beat words", "beat plan"), (beat.Broadcast, beat.Strategy));
+        Assert.Equal("turn words", taken.Speech.Dispatch(Seat(2), 4).Broadcast);
+        Assert.Null(taken.Speech.Dispatch(Seat(2), 4).Strategy);
+    }
+
     /// <summary>A match without battles files exactly what it filed before.</summary>
     [Fact]
     public void AMatchWithoutBattlesFilesWhatItFiledBefore()

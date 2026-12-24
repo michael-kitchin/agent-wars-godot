@@ -100,7 +100,15 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
             return null;
         }
 
-        return new HexTipTarget(hex, !face.Playing && !theater.Selection.IsEmpty && !Input.IsKeyPressed(Key.Shift));
+        bool ordering = !face.Playing && !theater.Selection.IsEmpty && !Input.IsKeyPressed(Key.Shift);
+
+        // The pointer on a lone unit's coin shows that unit's own tip, as on the world map, when no order is being aimed.
+        if (!ordering && input.LoneCoin is { } lone && BattleHexTooltip.UnitTip(face.Planning, lone.Cell, IdentityOf) is not null)
+        {
+            return new HexTipTarget(lone.Cell, false, lone.Unit);
+        }
+
+        return new HexTipTarget(hex, ordering);
     }
 
     /// <summary>Writes the tip of a hex.</summary>
@@ -117,6 +125,11 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
         if (theater.Battle is not { } face)
         {
             return null;
+        }
+
+        if (target.Unit is not null)
+        {
+            return BattleHexTooltip.UnitTip(face.Planning, target.Cell, IdentityOf);
         }
 
         if (!target.Ordering)

@@ -44,6 +44,9 @@ internal sealed class CoinStack
     /// <summary>The thin outlines of the coins, shown while the pointer is over the player's own pile.</summary>
     private readonly List<MeshInstance3D> _outlines = [];
 
+    /// <summary>How far above a coin's middle its hover outline lies, along the coin's normal: on the face, over the rounded rim.</summary>
+    private const float HoverLift = (Thickness / 2f) + 0.1f;
+
     /// <summary>Whether the hover outline shows.</summary>
     private bool _hover;
 
@@ -124,7 +127,7 @@ internal sealed class CoinStack
             Root.AddChild(body);
             Root.AddChild(rim);
             Root.AddChild(edge);
-            var outline = new MeshInstance3D { Mesh = kit.HoverRing, MaterialOverride = kit.HoverMaterial, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+            var outline = new MeshInstance3D { Mesh = kit.HoverRing, MaterialOverride = kit.HoverMaterial, Position = body.Position + new Vector3(0f, HoverLift, 0f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
             Root.AddChild(outline);
             _coins.Add((body, rim));
             _edges.Add(edge);
@@ -362,7 +365,7 @@ internal sealed class CoinStack
             _coins[index].Body.Position = Screen(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz);
             _coins[index].Rim.Position = _litRims ? _coins[index].Body.Position : Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
             _edges[index].Position = _coins[index].Body.Position;
-            _outlines[index].Position = _coins[index].Body.Position;
+            _outlines[index].Position = _coins[index].Body.Position + (Basis.FromEuler(_rotation) * new Vector3(0f, HoverLift, 0f));
         }
 
         PlaceSymbol();

@@ -125,7 +125,13 @@ internal static class BuildPopupParts
         }
 
         field.TextSubmitted += Send;
-        field.FocusExited += () => Send(field.Text);
+        // Focus is also lost while the popup layer takes the popup away, when the layer cannot take a new child, and a sent count
+        // draws the popup again, so the count goes out after the current frame's work.
+        field.FocusExited += () =>
+        {
+            string text = field.Text;
+            Callable.From(() => Send(text)).CallDeferred();
+        };
         return field;
     }
 
@@ -141,6 +147,8 @@ internal static class BuildPopupParts
     public static Button RemoveButton(string tip, Action removed)
     {
         Button remove = StackCallout.SquareButton("x", "Remove");
+        // The button keeps its own square size in the middle of the row and does not stretch to the row's height, so it matches the add and close buttons.
+        remove.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         remove.SetTip(tip);
         remove.Pressed += removed;
         return remove;

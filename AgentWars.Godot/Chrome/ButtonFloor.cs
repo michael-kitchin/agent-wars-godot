@@ -91,12 +91,12 @@ internal static class ButtonFloor
         }
     }
 
-    /// <summary>Tells whether a button stands in a unit or build pop-up.</summary>
+    /// <summary>Tells whether a button stands in a unit or build pop-up, or is one of the pop-ups' small buttons itself.</summary>
     /// <param name="button">The button.</param>
-    /// <returns>True when an ancestor is in <see cref="PopupGroup"/>.</returns>
+    /// <returns>True when the button or an ancestor is in <see cref="PopupGroup"/>.</returns>
     private static bool InPopup(Button button)
     {
-        for (Node? node = button.GetParent(); node is not null; node = node.GetParent())
+        for (Node? node = button; node is not null; node = node.GetParent())
         {
             if (node.IsInGroup(PopupGroup))
             {

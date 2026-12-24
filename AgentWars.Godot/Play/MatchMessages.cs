@@ -255,7 +255,7 @@ internal sealed class MatchMessages : IDisposable
         switch (update)
         {
             case CommanderWordsArrived words:
-                taken = Speech.TakeWords(words.IsRestart, words.Lines.Select(line => new SpokenWords(line.From, line.TurnNumber, line.Broadcast, line.Strategy)));
+                taken = Speech.TakeWords(words.IsRestart, words.Lines.Select(line => new SpokenWords(line.From, line.TurnNumber, line.Broadcast, line.Strategy) { Battle = line.Battle, Beat = line.Beat }));
                 break;
             case MessagesArrived messages:
                 _history |= messages.IsRestart;

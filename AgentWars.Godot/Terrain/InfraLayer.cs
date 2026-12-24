@@ -319,7 +319,8 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
             {
                 // A battle's cell is as wide as a strategic hex, so its disk is half the world map's share of a cell and leaves room for the city's blocks.
                 double share = _closeMarks is null ? CityRadiusFraction : CityRadiusFraction * BattleDiskShare;
-                double radius = span * (mark.Kind == InfraKind.City ? share : share * 1.2);
+                // Rubble's disk is the same size as a city's, at the owner's request, where the reference draws it 1.2 times as large.
+                double radius = span * share;
                 _close.Add(Disk(ground, frame, center, radius * 1.3, mark.Kind, rim: true, 0.0));
                 _close.Add(Disk(ground, frame, center, radius, mark.Kind, rim: false, 0.05));
             }

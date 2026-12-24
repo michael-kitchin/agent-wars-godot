@@ -30,7 +30,7 @@ public sealed class BattleTooltipTests(MapFixture maps)
 
     private BattlePlanning Open(bool port = false) => PlanningBattles.Rebuild(maps.Map("western_europe"), PlanningBattles.Start(maps.Map("western_europe"), false, port));
 
-    /// <summary>A hex tip has the code, Terrain and no Control, Production or Tech, and a lone token adds its bonuses.</summary>
+    /// <summary>A hex tip has the code, Terrain and no Control, Production or Tech, a lone token adds its bonuses, and the token's own tip holds only its lines.</summary>
     [Fact]
     public void AHexTipHasItsCodeAndTerrainAndALoneTokenAddsBonuses()
     {
@@ -54,6 +54,11 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.Contains("Unit: Test Unit", token, StringComparison.Ordinal);
         Assert.Contains("Bonuses:", token, StringComparison.Ordinal);
         Assert.Null(BattleHexTooltip.Build(planning, HexGrid.Disk(planning.Battle.Hex, 12).First(cell => !planning.Context.Area.Contains(cell))));
+
+        string own = TextOf(BattleHexTooltip.UnitTip(planning, empty, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null)))!);
+        Assert.StartsWith("Unit: Test Unit", own, StringComparison.Ordinal);
+        Assert.DoesNotContain("Terrain:", own, StringComparison.Ordinal);
+        Assert.Null(BattleHexTooltip.UnitTip(planning, bare, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
     }
 
     /// <summary>The first line holds the cell's code, then its place name with the country's flag.</summary>

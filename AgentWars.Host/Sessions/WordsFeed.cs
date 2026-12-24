@@ -38,7 +38,7 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     public const int PartCharacters = 250_000;
 
     /// <summary>The lines each client has had, by speaker and turn, so only new or changed lines are sent again.</summary>
-    private readonly Dictionary<ClientConnection, Dictionary<(SeatId From, int Turn), CommanderWords>> _sent = [];
+    private readonly Dictionary<ClientConnection, Dictionary<(SeatId From, int Turn, string? Battle, int? Beat), CommanderWords>> _sent = [];
 
     /// <summary>The lines last read from each commander's memory, kept with that memory so they are read again only when it changes.</summary>
     private readonly Dictionary<SeatId, (CommanderMemory Memory, bool Hidden, ImmutableArray<CommanderWords> Lines)> _read = [];
@@ -121,7 +121,13 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
             broadcasts[broadcast.TurnNumber] = broadcast.Body;
         }
 
-        return [.. strategies.Keys.Union(broadcasts.Keys).Order().Select(turn => new CommanderWords(seat.Id, turn, broadcasts.GetValueOrDefault(turn), strategies.GetValueOrDefault(turn)))];
+        IEnumerable<CommanderWords> turns = strategies.Keys.Union(broadcasts.Keys).Order().Select(turn => new CommanderWords(seat.Id, turn, broadcasts.GetValueOrDefault(turn), strategies.GetValueOrDefault(turn)));
+        // A battle's beats keep their broadcast and strategy apart from the turn's, and the reference's pool shows them as they settle.
+        IEnumerable<CommanderWords> beats = seat.Memory.BattleBeats
+            .Select(entry => (Entry: entry, Broadcast: string.IsNullOrWhiteSpace(entry.Propaganda) ? null : entry.Propaganda, Strategy: hidden || string.IsNullOrWhiteSpace(entry.Strategy) ? null : entry.Strategy))
+            .Where(row => row.Broadcast is not null || row.Strategy is not null)
+            .Select(row => new CommanderWords(seat.Id, row.Entry.StrategicTurn, row.Broadcast, row.Strategy) { Battle = row.Entry.Battle.Value, Beat = row.Entry.Beat });
+        return [.. turns, .. beats];
     }
 
     /// <summary>Adds the notes that the stand-in wrote for a player's own seat.</summary>
@@ -155,14 +161,14 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     /// <param name="all">Every line.</param>
     private void Feed(ClientConnection client, ImmutableArray<CommanderWords> all)
     {
-        bool first = !_sent.TryGetValue(client, out Dictionary<(SeatId From, int Turn), CommanderWords>? known);
+        bool first = !_sent.TryGetValue(client, out Dictionary<(SeatId From, int Turn, string? Battle, int? Beat), CommanderWords>? known);
         if (first)
         {
             known = [];
             _sent[client] = known;
         }
 
-        ImmutableArray<CommanderWords> fresh = [.. all.Where(line => !known!.TryGetValue((line.From, line.TurnNumber), out CommanderWords? had) || had != line)];
+        ImmutableArray<CommanderWords> fresh = [.. all.Where(line => !known!.TryGetValue(Key(line), out CommanderWords? had) || had != line)];
         if (fresh.IsEmpty && !first)
         {
             return;
@@ -170,7 +176,7 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
 
         foreach (CommanderWords line in fresh)
         {
-            known![(line.From, line.TurnNumber)] = line;
+            known![Key(line)] = line;
         }
 
         GameLog.Debug("Sending {0} commander lines, {1}", fresh.Length, first ? "a whole history" : "the new ones");
@@ -210,6 +216,10 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
             start = end;
         }
     }
+
+    /// <summary>The key that a line replaces an earlier one by.</summary>
+    /// <param name="line">The line.</param>
+    private static (SeatId From, int Turn, string? Battle, int? Beat) Key(CommanderWords line) => (line.From, line.TurnNumber, line.Battle, line.Beat);
 
     /// <summary>Counts the characters of a line.</summary>
     /// <remarks>

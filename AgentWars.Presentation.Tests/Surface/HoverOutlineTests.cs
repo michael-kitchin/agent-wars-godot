@@ -65,9 +65,10 @@ public sealed class HoverOutlineTests
     [Fact]
     public void TheRadiiAndColorsAreFixed()
     {
-        Assert.True(HoverOutline.DarkInner >= 1.0 && HoverOutline.DarkInner < HoverOutline.DarkOuter && HoverOutline.DarkOuter < HoverOutline.LightOuter);
+        Assert.True(HoverOutline.DarkInner < HoverOutline.DarkOuter && HoverOutline.DarkOuter < HoverOutline.LightOuter && HoverOutline.LightOuter <= 1.0);
+        Assert.Equal(CoinRim.InnerShare, HoverOutline.DarkOuter);
         Assert.Equal("1A1F28", $"{HoverOutline.Dark.R:X2}{HoverOutline.Dark.G:X2}{HoverOutline.Dark.B:X2}");
-        Assert.Equal("FFF6D6", $"{HoverOutline.Light.R:X2}{HoverOutline.Light.G:X2}{HoverOutline.Light.B:X2}");
+        Assert.Equal("FFC83D", $"{HoverOutline.Light.R:X2}{HoverOutline.Light.G:X2}{HoverOutline.Light.B:X2}");
         Assert.Equal(0.70, HoverOutline.DarkAlpha);
     }
 }

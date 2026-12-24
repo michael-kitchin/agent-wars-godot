@@ -41,7 +41,7 @@ internal sealed partial class MessageWindow : PanelContainer
     /// <para>Expected outcome: A flat button.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Button _close = new() { Text = "\u00d7", Name = "MessageClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+    private readonly Button _close = MapToast.PopupClose("MessageClose");
 
     /// <summary>The scroll that holds the words.</summary>
     /// <remarks>

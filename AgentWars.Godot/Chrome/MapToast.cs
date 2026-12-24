@@ -20,7 +20,7 @@ internal sealed partial class MapToast : PanelContainer
     private readonly ReportBody _text = new() { CustomMinimumSize = new Vector2(220f, 0f) };
 
     /// <summary>The control that dismisses the toast.</summary>
-    private readonly Button _close = new() { Text = "\u00d7", Name = "ToastClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+    private readonly Button _close = PopupClose("ToastClose");
 
     /// <summary>Scrolls the text when it is taller than the toast may be.</summary>
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill, Name = "ToastScroll" };
@@ -84,9 +84,25 @@ internal sealed partial class MapToast : PanelContainer
     public void ShowReport(ReportText report, FlagAtlas atlas)
     {
         _frame.BorderColor = ChromeTheme.ToColor(ChromeColors.Border);
-        _text.ShowReport(report, atlas);
+        _text.ShowReport(report, atlas, bulleted: true);
         _left = LifetimeSeconds;
         Visible = true;
+    }
+
+    /// <summary>Makes the small, filled close button of the unit and build pop-ups, for a toast or the message window.</summary>
+    /// <remarks>
+    /// <para>Purpose: The owner asked for every pop-up's close to look alike: the 20 px square, outlined and filled.</para>
+    /// <para>When to use: For the close control of a toast or the message window.</para>
+    /// <para>Expected outcome: A button at the top of its row, with the pop-ups' 20 px floor.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The node's name.</param>
+    public static Button PopupClose(string name)
+    {
+        Button close = StackCallout.SquareButton("\u00d7", name);
+        close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        close.AddToGroup(ButtonFloor.PopupGroup);
+        return close;
     }
 
     /// <summary>Hides the toast at once.</summary>
