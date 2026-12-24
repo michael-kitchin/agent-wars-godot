@@ -12,3 +12,6 @@ AgentWars.Core.Tests/Storage/Samples/*.sql text eol=lf
 
 # Shell scripts run inside containers and must keep LF line endings on every system.
 *.sh text eol=lf
+
+# Documentation pictures are PNG files that git should not diff or convert.
+doc/media/*.png binary

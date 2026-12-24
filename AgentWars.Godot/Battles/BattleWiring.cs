@@ -227,7 +227,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
     /// <summary>Releases the order input of the battle that closes.</summary>
     /// <remarks>
-    /// <para>Purpose: The theater goes back to the world and every event of the battle is released.</para>
+    /// <para>Purpose: The theater goes back to the world and every event of the battle is released, and the tip sources that point at the closing scene are dropped so that no later frame asks a freed scene.</para>
     /// <para>When to use: When the battle's scene is left.</para>
     /// <para>Expected outcome: No event of the battle is subscribed any more.</para>
     /// <para>Exceptions: None.</para>
@@ -241,6 +241,10 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
             parts.Theater.OrderCancelled -= _orders.Cancel;
             _orders = null;
         }
+
+        // The tip sources hold the battle's scene, which is freed when the battle closes. The next battle makes its own.
+        _tips = null;
+        _watch = null;
     }
 
     /// <summary>Shows the facts of the battle in the header, and locks the orders when the battle takes none.</summary>

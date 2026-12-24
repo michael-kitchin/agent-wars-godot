@@ -107,6 +107,15 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     public MapInspection Inspection { get; private set; } = null!;
 
+    /// <summary>The board last shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A documentation shot picks the units and hexes that it stages from it.</para>
+    /// <para>When to use: After <see cref="IsDrawn"/>.</para>
+    /// <para>Expected outcome: Null before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapBoard? Board => _board;
+
     /// <summary>The input that holds the selection.</summary>
     /// <remarks>
     /// <para>Purpose: The chrome listens to it and changes the selection through it.</para>
@@ -445,14 +454,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public Vector2? ScreenOf(HexCell cell)
-    {
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
-        Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
-        var local = new Vector3((float)at.X, (float)_scene.Ground.HeightAt(at.X, at.Z), (float)at.Z);
-        return _rig.ScreenOf(column.ToGlobal(local));
-    }
+    public Vector2? ScreenOf(HexCell cell) => MapScreenPoints.GroundOf(_scene, _rig, cell);
 
     /// <summary>Gives where the lower rim of a hex's coin is on the screen.</summary>
     /// <remarks>
@@ -520,6 +522,16 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     /// <param name="cell">The hex.</param>
     public void GlideToward(HexCell cell) => Fit([cell], false);
+
+    /// <summary>Glides the camera to a box that holds some hexes and zooms to fit it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A documentation picture of a long route or a shot across a hex frames both ends of it.</para>
+    /// <para>When to use: By the documentation shots.</para>
+    /// <para>Expected outcome: The camera targets the box around the hexes and stands as near as that box allows. Nothing happens when no hex is on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes.</param>
+    public void FrameCells(ImmutableArray<HexCell> cells) => Fit(cells, false);
 
     /// <summary>Fits the camera to some hexes.</summary>
     /// <remarks>

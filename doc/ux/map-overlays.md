@@ -16,6 +16,7 @@ Drawn in Strategic planning, Waiting and Playback whenever their condition is tr
 |---|---|---|
 | Reach outline | A ranged, strike or air-drop aim is on and the selection has a reach | The outline of the hexes in reach, in attack crimson `#B91C1C`, with moving dashes. Launch aiming draws none |
 | Hover route | Units are selected, no aim is on, and the pointer is over a hex | The route that a double-click would order, for every selected unit. It has one line for each hex that units start from, drawn for the unit with the shortest solid part, or one for each unit when land and naval units are mixed. Solid for the part covered this turn, dashed beyond. An air route is solid all the way. When any selected unit cannot be ordered there, no line shows and a plain X of 8 px arms stands on the hovered hex. A unit that already stands on the hovered hex draws nothing and refuses nothing. A missile shows no preview |
+| Aim line | A ranged, strike, air-drop or launch aim is on, units are selected, and the pointer is over a hex | The line that a double-click would order, as the reference draws it while aiming. When every selected unit can take the order, one arrow runs from each hex that selected units stand on to the hovered hex, in the stroke of the queued order of that kind: solid for a ranged attack, dashed and arcing for a strike or a drop, dotted and arcing for a launch. Shooters on one hex share an arrow, and a shooter on the hovered hex has none. When any cannot, no arrow shows and the same X as the hover route stands on the hovered hex. In a battle the same rules apply to the cells of the battle, and a cell outside its footprint shows nothing |
 | March | A standing order of this seat | This seat's map color. Solid to where this turn ends, dashed beyond (`StandingOrder.TurnEnds`). The dashes flow toward the target, and a pale band flows along the solid part. The hover preview does not flow |
 | Ferry | A ferry draft | This seat's map color, one line from the unit's hex to the target airport that rises in an arc, with an arrowhead. A pale band flows along it. The hover preview arcs and does not flow |
 | Ranged attack | A draft | Crimson, solid, with an arrowhead |
@@ -27,7 +28,7 @@ Drawn in Strategic planning, Waiting and Playback whenever their condition is tr
 | Loss mark | Playback | An X, `#E53935` with an `#8E1C1A` outline and a little larger than the bolt, on each hex where a unit was lost |
 | Dice chips | Playback | See [resolution-playback.md](resolution-playback.md) |
 
-Every movement, ranged, strike and launch line has a white casing on both sides, 80% opaque, so it reads on any terrain. Attack drafts and the hover route are 55% opaque, the reach outline 75%, and every other line is solid color. Movement uses the moving seat's map color. A line never relies on color alone: attack lines differ by dash pattern and arrowhead, so seat 3's orange stays distinct from crimson.
+Every movement, ranged, strike and launch line has a white casing on both sides, 80% opaque, so it reads on any terrain. Attack drafts, the aim line and the hover route are 55% opaque, the reach outline 75%, and every other line is solid color. Movement uses the moving seat's map color. A line never relies on color alone: attack lines differ by dash pattern and arrowhead, so seat 3's orange stays distinct from crimson.
 
 Ground routes (marches, ranged attacks, shots and the reach outline) lie on the ground and follow the relief. Flights, strikes, air drops, missile launches and ferries rise in an arc over the straight line between their ends: a parabola whose peak is 0.22 of that distance, between 4 and 24 world units (`FlightArc`), never under the ground. Their sizes are parts of a hex's width and not pixels, so they scale with the zoom (`OrderLineLook`):
 
@@ -46,7 +47,7 @@ Empty means not drawn. There are no placeholders.
 None. The map surface receives the pointer. See [input-map.md](input-map.md).
 
 - When an aim turns off, or the selection can no longer support a reach, the reach outline stops.
-- When the hover preview clears, its line stops.
+- When the hover preview clears, its line stops. The same holds for the aim line.
 - When playback ends, combat marks, dice chips and playback lines stop.
 
 ## States
@@ -63,7 +64,7 @@ None. The map surface receives the pointer. See [input-map.md](input-map.md).
 
 ## Strategic and Tactical Differences
 
-A battle that the player fights draws the same overlays on its own map: the lines of the orders, the hover preview, the reach outline while aiming, and the mark on a cell that a march cannot reach.
+A battle that the player fights draws the same overlays on its own map: the lines of the orders, the hover preview, the reach outline and the aim line while aiming, and the mark on a cell that a march cannot reach.
 
 A march shows a solid line for this beat and a dashed one, along the planned way, for the beats after it. Units of one stack that march to different cells each show their own line.
 
@@ -93,4 +94,4 @@ None.
 
 ## Code Entry Points
 
-`OrderLayer`, `OrderLineLook` and `PlaybackLayer` in `AgentWars.Godot/Terrain`, `RangePerimeter` in `AgentWars.Presentation/Orders`.
+`OrderLayer`, `OrderLineLook` and `PlaybackLayer` in `AgentWars.Godot/Terrain`, `RangePerimeter` and `AimRoutes` in `AgentWars.Presentation/Orders`, `BattleAimRoutes` in `AgentWars.Presentation/Battles/Planning`.

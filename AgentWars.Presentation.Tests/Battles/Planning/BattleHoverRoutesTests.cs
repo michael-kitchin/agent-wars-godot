@@ -41,4 +41,28 @@ public sealed class BattleHoverRoutesTests(MapFixture maps)
         Assert.Equal(near, mixed.InvalidAt);
         Assert.Equal(BattleOrderTexts.MixedAir, mixed.Refusal);
     }
+
+    /// <summary>An aim in a battle draws a crimson arrow at a legal target, an X at a refused one, and nothing outside the footprint.</summary>
+    [Fact]
+    public void AnAimDrawsAnArrowAtALegalTargetAndAnXAtARefusedOne()
+    {
+        BattlePlanning planning = PlanningBattles.Rebuild(maps.Map("western_europe"), PlanningBattles.Start(maps.Map("western_europe"), false, true));
+        SubUnit unit = planning.Own.First(row => row.Type == UnitType.Infantry);
+        ImmutableArray<UnitId> selection = [TacticalLossIds.Encode(unit.Id)];
+        HexCell[] enemyCells = [.. planning.Battle.SubUnits.Where(other => other.Owner != planning.Player).Select(other => other.Cell).Distinct().OrderBy(cell => HexLines.Distance(unit.Cell, cell) ?? 0)];
+        HexCell empty = planning.Context.Cells.First(cell => planning.Battle.SubUnits.All(other => other.Cell != cell));
+        HexCell outside = HexGrid.Disk(planning.Battle.Hex, 12).First(cell => !planning.Context.Cells.Contains(cell));
+        PlanRequest Aim(HexCell target, AimMode mode = AimMode.Ranged) => new() { Selection = selection, Target = target, Mode = mode };
+
+        HoverRoute shot = BattleAimRoutes.For(planning, Aim(enemyCells[0]));
+        HoverRoute miss = BattleAimRoutes.For(planning, Aim(empty));
+
+        OrderLineSpec line = Assert.Single(shot.Lines);
+        Assert.Equal((OrderLineStyle.AttackSolid, unit.Cell, enemyCells[0]), (line.Style, line.Hexes[0], line.Hexes[1]));
+        Assert.Null(shot.InvalidAt);
+        Assert.Empty(miss.Lines);
+        Assert.Equal(empty, miss.InvalidAt);
+        Assert.Equal(HoverRoute.None, BattleAimRoutes.For(planning, Aim(outside)));
+        Assert.Equal(HoverRoute.None, BattleAimRoutes.For(planning, Aim(enemyCells[0], AimMode.None)));
+    }
 }

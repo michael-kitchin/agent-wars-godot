@@ -113,6 +113,16 @@ python -m tools.play_matrix ai
 python -m tools.play_matrix humans
 python -m tools.play_matrix figures <match file> [<match file> ...]
 python -m unittest tools.tests.test_play_matrix
+# Counts the time and tokens of the port by milestone from saved gh pull request data and Claude Code transcripts, and writes doc/data/effort-*.csv (tools/effort_stats/README.md):
+python -m tools.effort_stats --prs <prs.json> --transcripts <folder> [--transcripts <folder>] [--reference-transcripts <folder>] --categories doc/data/effort-categories.csv [--first-commit <UTC time>] [--leave-out <branch>] --output doc/data
+python -m unittest tools.tests.test_effort_stats
+# Draws the README's time and token charts into doc/media. Needs matplotlib, which the PR checks never install:
+python -m pip install -r tools/doc_charts/requirements.txt -c tools/pipeline-constraints.txt
+python -m tools.doc_charts --data doc/data --output doc/media
+python -m unittest tools.tests.test_doc_charts
+# Makes the pictures of the README and the guide with the client's docshot option. Needs GODOT_PATH, and the scratch folder must be outside the repository (tools/doc_shots/README.md):
+python -m tools.doc_shots --scratch <folder> [--only <file>[,<file>]] [--output <folder>] [--list]
+python -m unittest tools.tests.test_doc_shots tools.tests.test_doc_media
 python -m unittest tools.tests.test_check_scene
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
@@ -238,6 +248,8 @@ dotnet test AgentWars.Host.Tests --filter "FullyQualifiedName~SampleBattleMatchT
 & $env:GODOT_PATH --path AgentWars.Godot -- host=on load=$SCRATCH/battles/two-humans-seen.sqlite network=this-computer matches=$SCRATCH/matches
 ```
 
+`AgentWars.Host.Tests` also writes `world-orders.sqlite` for the documentation pictures when `AGENT_WARS_SAMPLE_ORDERS` names a folder, and skips that test otherwise (`SampleOrderMatchTests`). It is a Western Europe match with fog of war off, where seat 1 is a person and stands beside a ship with two infantry, an armor unit next to an enemy infantry unit, and a missile with an enemy four hexes away. `python -m tools.doc_shots` makes it and opens it with `load=`.
+
 Without a match option, the client opens the map proof, which draws the global map or a region as raised terrain. It reads the elevation packs in `data/generated/elevation`, which a fresh clone already has. Run it from the repository root after `dotnet build`, in PowerShell with `GODOT_PATH` set:
 
 ```powershell
@@ -260,6 +272,7 @@ Everything after `--` is an option as `name=value`:
 | `palette` | A map palette by name: `fewer` (the default), `classic` (the colors before the default changed), `calm`, `standard`, `topographic`, `nautical` or `night`. It colors the ground, sea, lines, hints, names, haze and hex grid for this run and wins over the Map palette setting of Settings, so whole palettes can be compared in pictures. A later pick of the Map palette row of Settings applies at once and replaces it, and a change of another preference does not. It goes with every other option and changes no screen. An unknown name is a problem and is ignored |
 | `effects-off` | A comma-separated list of the map's visual effects to switch off: `hints`, `blocks`, `shallow`, `glint`, `waves`, `shadows`, `ssao`, `materials`, `haze`, `rims`, `symbols`, `markmotion`, `lostcoins`, `routeflow` and `warmup`. For measuring each effect against the same build. It wins over the MAP EFFECTS rows of Settings for the run, and those rows show such an effect Off and locked. It goes with every other option and changes no screen. An unknown name is a problem and is ignored |
 | `panel` | A picture tool that opens a named dialog for `screenshot=` to save, and needs it: `settings-computer`, `settings-about`, `settings-match`, `game-options`, `commander`, `lobby-options` or `load-seats`, in any case. The five panels over the new-game screen (every name but `settings-match` and `lobby-options`) show that screen with `screenshot=` alone, with no `sides=`. `settings-match` needs `match=` or `load=`, `lobby-options` needs `host=on`, and a name clashes with the options that start another screen (`match`, `load`, `recording`, `join`, `host` and the map proof's options, as each name allows), which is a problem and is ignored. `load-seats` shows three fixed sample seats. With `lobby-options` the picture waits for the dialog and no longer for a match, unlike the `host=on` note above. Run it with a scratch `APPDATA` and `LOCALAPPDATA` |
+| `docshot` | A picture tool for the README and the how-to-play guide, like `panel`: it stages a named state of the client for `screenshot=` and needs it. The names are in the catalog of `AgentWars.Presentation/Map/DocShots.cs`. Each name needs the option of its context: none for the title-screen, new-game and token shots, `host=on` for `network-lobby`, `load=` for a loaded match, `match=` for a started match and `recording=` for a recording. A name that lacks its option is a problem and is ignored. It makes the window borderless at the size of `--resolution`, and writes `<screenshot>.json` beside the picture with the crop rectangle `{"crop": [x, y, w, h], "window": [w, h]}` (`null` for a whole window). A name clashes with `panel`, `measure`, `busy`, `map`, `select`, `battle` and `join`, and with `host`, `match`, `load` and `recording` except the one it needs, which is a problem and is ignored. `view`, `look`, `turn` and `relief` stay allowed. `python -m tools.doc_shots` runs it for every picture. Run it with a scratch `APPDATA` and `LOCALAPPDATA` |
 
 Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. Escape closes a battle opened with `battle=`. The global map takes about 15 seconds from start to first picture.
 
