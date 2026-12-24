@@ -59,6 +59,9 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.StartsWith("Unit: Test Unit", own, StringComparison.Ordinal);
         Assert.DoesNotContain("Terrain:", own, StringComparison.Ordinal);
         Assert.Null(BattleHexTooltip.UnitTip(planning, bare, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
+        Assert.True(BattleHexTooltip.HasUnitTip(planning, empty, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
+        Assert.False(BattleHexTooltip.HasUnitTip(planning, bare, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
+        Assert.False(BattleHexTooltip.HasUnitTip(planning, empty, null));
     }
 
     /// <summary>The first line holds the cell's code, then its place name with the country's flag.</summary>

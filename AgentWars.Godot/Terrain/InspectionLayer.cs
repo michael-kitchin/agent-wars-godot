@@ -40,35 +40,20 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <summary>The part of the raw code size that is drawn.</summary>
     private const double CodeShare = 0.75;
 
-    /// <summary>The font size that the labels are made at, in pixels. They are scaled to their size on the screen.</summary>
-    private const int FontPx = 24;
-
-    /// <summary>The white edge of a label, in font pixels. The reference strokes its labels 1.25 px wide on a 10 to 11 px font, so its edge outside the glyph is about a twentieth of the text's height, and a thicker edge washes the black fill out to grey on snow.</summary>
-    private const int OutlineFontPx = 2;
-
-    /// <summary>The most nodes of each kind in the pool.</summary>
-    private const int PoolLimit = 2500;
-
     /// <summary>The most nodes made in one layout.</summary>
     /// <remarks>
     /// <para>Purpose: Making a label costs about a millisecond, so a view with hundreds of new labels was a frame of over 100 ms. The rest are made in the next frames.</para>
-    /// <para>When to use: By <see cref="SetLabel"/> and <see cref="SetIcon"/>.</para>
+    /// <para>When to use: By <see cref="TakeNode"/>, for texts and pictures.</para>
     /// <para>Expected outcome: 30.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private const int NewNodesPerFrame = 30;
 
-    /// <summary>The width of the hammer glyph as a share of the label's size.</summary>
-    private const double GlyphShare = 1.1;
-
-    /// <summary>The bold face of the labels of hexes that the viewer holds: a light bold, so the hammer glyph keeps its shape at the larger size.</summary>
-    private static readonly FontVariation BoldFont = new() { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 0.35f };
-
     /// <summary>The terrain, whose columns place the hexes.</summary>
     private readonly TerrainView _terrain;
 
     /// <summary>The pooled text nodes.</summary>
-    private readonly List<Label3D> _labels = [];
+    private readonly InspectionLabels _texts;
 
     /// <summary>The hexes whose production label a build marker replaces.</summary>
     private HashSet<HexCell> _covered = [];
@@ -88,8 +73,6 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <summary>The boxes handed on last.</summary>
     private PlaceNameBox[] _sentBoxes = [];
 
-    /// <summary>The size of each text at the font size the labels are made at, by text and face.</summary>
-    private readonly Dictionary<(string Text, bool Bold), Vector2> _textSizes = [];
 
     /// <summary>The camera of the layout in progress.</summary>
     private Camera3D? _camera;
@@ -177,7 +160,11 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="terrain">The built terrain.</param>
-    public InspectionLayer(TerrainView terrain) => _terrain = terrain;
+    public InspectionLayer(TerrainView terrain)
+    {
+        _terrain = terrain;
+        _texts = new InspectionLabels(this, TakeNode);
+    }
 
     /// <summary>Takes the screen boxes of everything the layer draws.</summary>
     /// <remarks>
@@ -292,7 +279,7 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             Place(view, index, at, _spans[index]);
         }
 
-        Park(_labels, _labelsUsed);
+        Park(_texts.Nodes, _labelsUsed);
         Park(_icons, _iconsUsed);
         _camera = null;
         if (!_boxes.SequenceEqual(_sentBoxes))
@@ -355,25 +342,23 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         if (overlay.Code is { } code && spanPx * CodeSpanFraction >= CodeSkipPx)
         {
             double px = Math.Clamp(spanPx * CodeSpanFraction, CodeMinPx, CodeMaxPx) * CodeShare;
-            SetLabel(SlotFor(_labelSlots, _labelsUsed, index * 4), code, px, false, at, view);
+            SetLabel(SlotFor(_labelSlots, _labelsUsed, index * 4), code, px, InspectionLabels.Plain, at, view);
         }
 
         if (overlay.Label is { } label && !_covered.Contains(overlay.Cell))
         {
             Vector3 place = label.Lowered ? at - (view.Up * band) : at;
-            if (label.Text.StartsWith(ProductionLabels.Sign, StringComparison.Ordinal))
+            LabelStyle style = label.Bold ? InspectionLabels.Bold : InspectionLabels.Plain;
+            if (ProductionLabels.AfterSign(label.Text) is { } number)
             {
-                // The hammer is its own glyph in its own colors beside the black number, as on a build marker, because drawn black with an edge it fills in.
-                string number = label.Text[ProductionLabels.Sign.Length..];
-                double numberPx = TextSize(number, label.Bold, label.Bold ? BoldFont : null).X * (overlay.LabelPx / FontPx);
-                double glyphPx = overlay.LabelPx * GlyphShare;
-                double left = -(glyphPx + numberPx) / 2.0;
-                SetGlyph(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 2), overlay.LabelPx, place + (view.Right * (float)((left + (glyphPx / 2.0)) * perPixel)), view);
-                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), number, overlay.LabelPx, label.Bold, place + (view.Right * (float)((left + glyphPx + (numberPx / 2.0)) * perPixel)), view);
+                double numberPx = _texts.TextSize(number, style).X * (overlay.LabelPx / InspectionLabels.FontPx);
+                (double sign, double rest) = ProductionLabels.Centers(overlay.LabelPx, numberPx);
+                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 2), ProductionLabels.Sign, overlay.LabelPx, InspectionLabels.Sign, place + (view.Right * (float)(sign * perPixel)), view);
+                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), number, overlay.LabelPx, style, place + (view.Right * (float)(rest * perPixel)), view);
             }
             else
             {
-                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), label.Text, overlay.LabelPx, label.Bold, place, view);
+                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), label.Text, overlay.LabelPx, style, place, view);
             }
         }
 
@@ -384,9 +369,9 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         }
     }
 
-    /// <summary>Sets one text node of the pool.</summary>
+    /// <summary>Sets one text node of the pool, and keeps place names clear of it.</summary>
     /// <remarks>
-    /// <para>Purpose: Black text with a white edge, as the reference strokes its labels.</para>
+    /// <para>Purpose: The pool draws the text, and the layer keeps its box.</para>
     /// <para>When to use: By <see cref="Place"/>.</para>
     /// <para>Expected outcome: The node shows the text at the given size on the screen. A full pool leaves the text out.</para>
     /// <para>Exceptions: None.</para>
@@ -394,127 +379,33 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <param name="slot">The node's place in the pool.</param>
     /// <param name="text">The text.</param>
     /// <param name="px">The text's height on the screen, in pixels.</param>
-    /// <param name="bold">Whether the text is bold.</param>
+    /// <param name="style">How it is drawn.</param>
     /// <param name="at">Where the text is centered.</param>
     /// <param name="view">The camera facts.</param>
-    private void SetLabel(int slot, string text, double px, bool bold, Vector3 at, View view)
+    private void SetLabel(int slot, string text, double px, LabelStyle style, Vector3 at, View view)
     {
-        if (slot >= PoolLimit)
+        if (_texts.Set(slot, text, px, style, at, view.WorldPerPixel) is { } size)
         {
-            return;
+            Reserve(at, size);
         }
-
-        while (_labels.Count <= slot)
-        {
-            if (_newNodes-- <= 0)
-            {
-                _laid = false;
-                return;
-            }
-
-            var made = new Label3D
-            {
-                FontSize = FontPx,
-                OutlineSize = OutlineFontPx,
-                Modulate = Colors.Black,
-                OutlineModulate = Colors.White,
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                FixedSize = true,
-                NoDepthTest = true,
-                RenderPriority = MapDrawOrder.InspectionLabels,
-                OutlineRenderPriority = MapDrawOrder.InspectionHalos,
-                TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
-            };
-            AddChild(made);
-            _labels.Add(made);
-        }
-
-        Label3D node = _labels[slot];
-        if (!string.Equals(node.Text, text, StringComparison.Ordinal))
-        {
-            node.Text = text;
-        }
-
-        Font? face = bold ? BoldFont : null;
-        if (node.Font != face)
-        {
-            node.Font = face;
-        }
-
-        // A node may have drawn a hammer glyph before, so it takes the black text and its edge back.
-        if (node.Modulate != Colors.Black)
-        {
-            node.Modulate = Colors.Black;
-        }
-
-        if (node.OutlineSize != OutlineFontPx)
-        {
-            node.OutlineSize = OutlineFontPx;
-        }
-
-        float size = (float)(px / FontPx * view.WorldPerPixel);
-        if (!Mathf.IsEqualApprox(node.PixelSize, size))
-        {
-            node.PixelSize = size;
-        }
-
-        if (!node.GlobalPosition.IsEqualApprox(at))
-        {
-            node.GlobalPosition = at;
-        }
-
-        if (!node.Visible)
-        {
-            node.Visible = true;
-        }
-
-        Reserve(at, TextSize(text, bold, face) * (float)(px / FontPx));
     }
 
-    /// <summary>Sets one text node of the pool to the production label's hammer.</summary>
+    /// <summary>Takes one new node from this layout's budget.</summary>
     /// <remarks>
-    /// <para>Purpose: The hammer keeps the colors of the interface's font, as on a build marker, and has no edge, so its shape stays clear beside the number.</para>
-    /// <para>When to use: By <see cref="Place"/>, for a production label.</para>
-    /// <para>Expected outcome: The node shows the hammer at the label's size, or nothing when the pool has no node for it.</para>
+    /// <para>Purpose: See <see cref="NewNodesPerFrame"/>. A layout that runs out is done again on the next frame.</para>
+    /// <para>When to use: Before a text or a picture node is made.</para>
+    /// <para>Expected outcome: True while the budget lasts.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="slot">The node number.</param>
-    /// <param name="px">The label's size in screen pixels.</param>
-    /// <param name="at">Where the glyph's middle stands.</param>
-    /// <param name="view">The camera's view.</param>
-    private void SetGlyph(int slot, double px, Vector3 at, View view)
+    private bool TakeNode()
     {
-        SetLabel(slot, ProductionLabels.Sign, px, false, at, view);
-        if (slot >= _labels.Count)
+        if (_newNodes-- > 0)
         {
-            return;
+            return true;
         }
 
-        Label3D node = _labels[slot];
-        node.Font = ChromeTheme.Bold;
-        node.Modulate = Colors.White;
-        node.OutlineSize = 0;
-    }
-
-    /// <summary>Gives the size of a text at the font size the labels are made at.</summary>
-    /// <remarks>
-    /// <para>Purpose: The boxes that place names keep clear of. Each text is measured once.</para>
-    /// <para>When to use: By <see cref="SetLabel"/>.</para>
-    /// <para>Expected outcome: The text's width and line height, with its edge, in font pixels.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The text.</param>
-    /// <param name="bold">Whether it is bold.</param>
-    /// <param name="face">The face, or null for the fallback font.</param>
-    private Vector2 TextSize(string text, bool bold, Font? face)
-    {
-        if (!_textSizes.TryGetValue((text, bold), out Vector2 size))
-        {
-            size = (face ?? ThemeDB.FallbackFont).GetStringSize(text, HorizontalAlignment.Left, -1f, FontPx) + new Vector2(OutlineFontPx * 2, OutlineFontPx * 2);
-            _textSizes[(text, bold)] = size;
-        }
-
-        return size;
+        _laid = false;
+        return false;
     }
 
     /// <summary>Sets one picture node of the pool.</summary>
@@ -532,16 +423,15 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     private void SetIcon(int slot, TipIcon icon, double px, Vector3 at, View view)
     {
         Texture2D? texture = TipPictures.Of(icon);
-        if (slot >= PoolLimit || texture is null)
+        if (slot >= InspectionLabels.PoolLimit || texture is null)
         {
             return;
         }
 
         while (_icons.Count <= slot)
         {
-            if (_newNodes-- <= 0)
+            if (!TakeNode())
             {
-                _laid = false;
                 return;
             }
 
@@ -601,16 +491,16 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             return slot;
         }
 
-        if (slots.Count < PoolLimit)
+        if (slots.Count < InspectionLabels.PoolLimit)
         {
             slot = slots.Count;
         }
         else
         {
-            KeyValuePair<int, int> free = slots.FirstOrDefault(pair => !used.Contains(pair.Value), new KeyValuePair<int, int>(-1, PoolLimit));
+            KeyValuePair<int, int> free = slots.FirstOrDefault(pair => !used.Contains(pair.Value), new KeyValuePair<int, int>(-1, InspectionLabels.PoolLimit));
             if (free.Key < 0)
             {
-                return PoolLimit;
+                return InspectionLabels.PoolLimit;
             }
 
             slots.Remove(free.Key);

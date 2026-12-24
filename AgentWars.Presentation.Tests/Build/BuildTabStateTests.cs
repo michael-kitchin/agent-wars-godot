@@ -97,23 +97,25 @@ public sealed class BuildTabStateTests
         Assert.Null(BuildTabState.Start.Press(new BuildTabPress(BuildTabPressKind.Keep, enabled.Cell, false), changed, true).Edit);
     }
 
-    /// <summary>A plain row press opens the hex and clears the selection.</summary>
+    /// <summary>A plain row press opens the hex and selects it alone.</summary>
     /// <remarks>
-    /// <para>Purpose: The camera glides there and its popup opens.</para>
+    /// <para>Purpose: The camera glides there and its popup opens, and the card is outlined as a shift-click outlines it.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Open names the hex and the selection is empty.</para>
+    /// <para>Expected outcome: Open names the hex, the selection holds only that build hex, and a hire-only hex clears it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ARowPressWithoutShiftOpensTheHexAndClearsTheSelection()
+    public void ARowPressWithoutShiftOpensTheHexAndSelectsItAlone()
     {
         (BuildTabModel model, HexCell hireOnly) = Start();
         HexCell first = model.Rows[0].Cell;
         BuildTabState selected = BuildTabState.Start with { Selected = [model.Rows[1].Cell, first] };
         BuildTabStep step = selected.Press(new BuildTabPress(BuildTabPressKind.Row, first, false), model, false);
         Assert.Equal(first, step.Open);
-        Assert.Empty(step.State.Selected);
-        Assert.Equal(hireOnly, BuildTabState.Start.Press(new BuildTabPress(BuildTabPressKind.Row, hireOnly, false), model, false).Open);
+        Assert.Equal([first], step.State.Selected);
+        BuildTabStep hire = selected.Press(new BuildTabPress(BuildTabPressKind.Row, hireOnly, false), model, false);
+        Assert.Equal(hireOnly, hire.Open);
+        Assert.Empty(hire.State.Selected);
     }
 
     /// <summary>Shift toggles a build hex and ignores a hire-only hex.</summary>

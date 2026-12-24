@@ -40,6 +40,14 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>The material of every hint.</summary>
     private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") });
 
+    /// <summary>The same material with sides at the full color, for the kinds that <see cref="HintKinds.ShadesSides"/> leaves out.</summary>
+    private readonly Lazy<ShaderMaterial> _flatMaterial = new(() =>
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") };
+        material.SetShaderParameter("side_shade", 1.0f);
+        return material;
+    });
+
     /// <summary>Whether each kind is shown now.</summary>
     private readonly Dictionary<HintKind, bool> _shown = [];
 
@@ -69,6 +77,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     {
         _terrain = terrain;
         terrain.RegisterHazeMaterial(_material.Value);
+        terrain.RegisterHazeMaterial(_flatMaterial.Value);
         _ground = ground;
         _hidden = [.. ground.Cells.Select(entry => entry.Cell)];
         Hide(hidden);
@@ -269,7 +278,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
             multi.SetInstanceColor(index, new Color(baseColor.R * shade, baseColor.G * shade, baseColor.B * shade));
         }
 
-        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = _material.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
+        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = HintKinds.ShadesSides(key.Kind) ? _material.Value : _flatMaterial.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
         _terrain!.ColumnAt(key.Column).AddChild(node);
         Place(node, key.Kind, visible, _terrain.Ground!, BlockWidth * _blockWidthScale);
         _groups[key] = (node, visible);

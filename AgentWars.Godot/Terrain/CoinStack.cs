@@ -137,17 +137,18 @@ internal sealed class CoinStack
         if (stem)
         {
             Stem = new MeshInstance3D { Mesh = kit.Stem, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-            Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Name = "Foot" };
+            Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Name = CoinNodes.Foot };
             Root.AddChild(Stem);
             Root.AddChild(Foot);
         }
 
-        Symbol = new MeshInstance3D { Mesh = kit.Symbol, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        Symbol = new MeshInstance3D { Mesh = kit.Symbol, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Name = CoinNodes.Symbol };
         // The build markers cut the coins in this group out of themselves, so the coins look drawn over them.
-        Root.AddToGroup(AgentWars.Godot.Chrome.CoinMask.CoinGroup);
+        Root.AddToGroup(CoinNodes.Group);
         Root.AddChild(Symbol);
         Relief = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         Root.AddChild(Relief);
+        _badge.Name = CoinNodes.Badge;
         Root.AddChild(_badge);
         _money.Text = "\u00a4";
         _money.Visible = false;

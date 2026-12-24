@@ -29,7 +29,7 @@ The popup closes on its close control, on Escape, on a press outside it and outs
 ## Inputs and Responses
 
 - A click on a marker opens the popup and selects that hex. Shift-click toggles hexes in the selection and uses [multi-hex-build-popup.md](multi-hex-build-popup.md) for two or more.
-- Add appends a row of the first item the hex can build, with a count of 1. A type or count change replaces that row, and remove drops it. The count is sent when Enter is pressed or the field loses focus, and it is corrected to 1 to 99 first.
+- Add appends a row of the first item the hex can build, with a count of 1. A type or count change replaces that row, and remove drops it. The count is sent when Enter is pressed or the field loses focus, and it is corrected to 1 to 99 first. A field also loses focus when its popup is drawn again, after another change or a new view, and its count then goes to the newest queue. It is dropped when that row may be another one now: when it holds another item or count, or a row was removed (`StaleCount`).
 - Each change is a whole new queue sent to the host at once, outside the drafts. The host's answer draws the popup again in place, and a refusal shows as the toast of any other edit.
 - Keep building sends its own edit. It cannot be ticked while the queue is empty.
 - A press on a Hire button sends one order, a raise or a rehire, and a raise that does not fit the credits or the capacity shows its shortage under the type list without a request (`Not enough credits.`, `Not enough production capacity.` or both). A remove button on an order sends its removal, and the host gives the credits back. Shift on a Hire marker acts as a plain click, since several hexes do not hire together.
@@ -72,4 +72,4 @@ None.
 
 ## Code Entry Points
 
-`BuildMarkers`, `BuildMarker`, `BuildPopupModel`, `BuildPopupTabMemory`, `BuildPopupTexts`, `BuildQueueChange`, `QueueMath`, `HirePanelModel`, `HireEntries`, `HireChange` and `HireTexts` in `AgentWars.Presentation/Build`, `BuildMarkerLayer`, `BuildPopup`, `BuildPopupParts`, `HirePanel` and `HirePopup` in `AgentWars.Godot/Chrome`, and `BuildHost` in `AgentWars.Godot/Play`.
+`BuildMarkers`, `BuildMarker`, `BuildPopupModel`, `BuildPopupTabMemory`, `BuildPopupTexts`, `BuildQueueChange`, `StaleCount`, `QueueMath`, `HirePanelModel`, `HireEntries`, `HireChange` and `HireTexts` in `AgentWars.Presentation/Build`, `BuildMarkerLayer`, `BuildMarkerButton`, `CoinMask`, `BuildPopup`, `BuildPopupParts`, `HirePanel` and `HirePopup` in `AgentWars.Godot/Chrome`, and `BuildHost`, `BuildMarkerFeed` and `BuildPopupWiring` in `AgentWars.Godot/Play`.

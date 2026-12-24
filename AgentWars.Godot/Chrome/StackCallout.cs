@@ -68,10 +68,18 @@ internal sealed partial class StackCallout : PanelContainer
             }
         }
 
-        var headerMargin = new MarginContainer();
-        headerMargin.AddThemeConstantOverride("margin_bottom", 2);
-        headerMargin.AddChild(header);
-        listPart.AddChild(headerMargin);
+        // The header holds the All buttons and, without tabs, the close control. A header with neither is left out, so no empty strip stands above the rows.
+        if (model.HasAll || transport is null)
+        {
+            var headerMargin = new MarginContainer();
+            headerMargin.AddThemeConstantOverride("margin_bottom", 2);
+            headerMargin.AddChild(header);
+            listPart.AddChild(headerMargin);
+        }
+        else
+        {
+            header.QueueFree();
+        }
         foreach (CalloutRow row in model.Rows)
         {
             listPart.AddChild(BuildRow(row, atlas));

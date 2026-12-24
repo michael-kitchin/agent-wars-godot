@@ -228,6 +228,51 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
             lines);
     }
 
+    /// <summary>A beat keeps the words it had when a new battle clears them from the commander's memory.</summary>
+    /// <remarks>
+    /// <para>Purpose: The start of a battle clears earlier strategies and drops beats with no broadcast, and the players must not be sent those beats again as changed.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The cleared strategy and the dropped beat stay, a newer text replaces an older one, and a new beat comes last.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void ABeatKeepsTheWordsThatANewBattleClears()
+    {
+        var first = new AgentWars.Core.Battles.BattleId("tb-a-1-1");
+        var second = new AgentWars.Core.Battles.BattleId("tb-b-2-1");
+        List<BattleBeatEntry> kept = [];
+        WordsFeed.MergeBeats(kept, [new BattleBeatEntry(first, 1, "plan one", "speech one"), new BattleBeatEntry(first, 2, "plan two", "")]);
+
+        WordsFeed.MergeBeats(kept, [new BattleBeatEntry(first, 1, null, "speech one"), new BattleBeatEntry(second, 1, "plan three", "speech three")]);
+        WordsFeed.MergeBeats(kept, [new BattleBeatEntry(second, 1, "plan four", "speech three")]);
+
+        Assert.Equal(
+            [new BattleBeatEntry(first, 1, "plan one", "speech one"), new BattleBeatEntry(first, 2, "plan two", ""), new BattleBeatEntry(second, 1, "plan four", "speech three")],
+            kept);
+    }
+
+    /// <summary>A stand-in's beat strategy reaches only the seat's own player, and its broadcast every player.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat's strategy follows the same privacy as a turn's.</para>
+    /// <para>When to use: In every run.</para>
+    /// <para>Expected outcome: The seat's own client has the beat's strategy and the other client only its broadcast.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AStandInsBeatStrategyReachesOnlyTheSeatsOwnPlayer()
+    {
+        var battle = new AgentWars.Core.Battles.BattleId("tb-test-1-1");
+        BattleBeatEntry beat = new(battle, 1, "stand-in beat plan", "stand-in beat speech") { StrategicTurn = 1 };
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: state => state.WithSeat(new SeatId(1), own => own with { Memory = own.Memory with { BattleBeats = [beat] } }));
+        TestClient own = await harness.ConnectSeatedClientAsync(1);
+        TestClient other = await harness.ConnectSeatedClientAsync(2);
+        await own.BarrierAsync(3);
+        await other.BarrierAsync(3);
+
+        Assert.Equal(new CommanderWords(new SeatId(1), 1, "stand-in beat speech", "stand-in beat plan") { Battle = battle.Value, Beat = 1 }, Assert.Single(Updates(own).SelectMany(update => update.Lines)));
+        Assert.Equal(new CommanderWords(new SeatId(1), 1, "stand-in beat speech", null) { Battle = battle.Value, Beat = 1 }, Assert.Single(Updates(other).SelectMany(update => update.Lines)));
+    }
+
     /// <summary>A player who has the seat back reads what the stand-in planned for it, and nobody else does.</summary>
     /// <remarks>
     /// <para>Purpose: The notes of a stand-in stay private to the seat whose units it led.</para>

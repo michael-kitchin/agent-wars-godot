@@ -87,10 +87,48 @@ public static class BattleHexTooltip
     public static TipText? UnitTip(BattlePlanning planning, HexCell cell, Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? identityOf)
     {
         ArgumentNullException.ThrowIfNull(planning);
-        SubUnit[] here = [.. planning.Battle.SubUnits.Where(unit => unit.Cell == cell && unit.EmbarkedOn is null)];
-        return here.Length == 1 && identityOf?.Invoke(here[0]) is { } token
+        return LoneUnit(planning, cell) is { } unit && identityOf?.Invoke(unit) is { } token
             ? BonusesTip.Describe(token.Birth, planning.Context.State.Settings.Bonuses, token.Identity)
             : null;
+    }
+
+    /// <summary>Tells whether a cell has a unit tip, without writing it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tooltip layer asks each frame whether the pointer is on a lone unit with a tip, and writes the tip only when its target changes.</para>
+    /// <para>When to use: In place of testing <see cref="UnitTip"/> for null.</para>
+    /// <para>Expected outcome: True exactly when <see cref="UnitTip"/> gives a tip.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the planning is null.</para>
+    /// </remarks>
+    /// <param name="planning">The battle's planning state.</param>
+    /// <param name="cell">The cell.</param>
+    /// <param name="identityOf">Gives the identity and birth facts of a unit's tip, or null when the unit has none.</param>
+    public static bool HasUnitTip(BattlePlanning planning, HexCell cell, Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? identityOf)
+    {
+        ArgumentNullException.ThrowIfNull(planning);
+        return LoneUnit(planning, cell) is { } unit && identityOf?.Invoke(unit) is not null;
+    }
+
+    /// <summary>Gives the one unit on a cell that is not embarked.</summary>
+    /// <param name="planning">The battle's planning state.</param>
+    /// <param name="cell">The cell.</param>
+    /// <returns>The unit, or null when the cell holds none or more than one.</returns>
+    private static SubUnit? LoneUnit(BattlePlanning planning, HexCell cell)
+    {
+        SubUnit? lone = null;
+        foreach (SubUnit unit in planning.Battle.SubUnits)
+        {
+            if (unit.Cell == cell && unit.EmbarkedOn is null)
+            {
+                if (lone is not null)
+                {
+                    return null;
+                }
+
+                lone = unit;
+            }
+        }
+
+        return lone;
     }
 
     /// <summary>Gives the first line: the cell's code, then its place name with the countries' flags.</summary>

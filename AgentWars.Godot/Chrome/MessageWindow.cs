@@ -38,7 +38,7 @@ internal sealed partial class MessageWindow : PanelContainer
     /// <remarks>
     /// <para>Purpose: The reference's close button.</para>
     /// <para>When to use: By <see cref="_Ready"/>.</para>
-    /// <para>Expected outcome: A flat button.</para>
+    /// <para>Expected outcome: The pop-ups' small square × button.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Button _close = MapToast.PopupClose("MessageClose");

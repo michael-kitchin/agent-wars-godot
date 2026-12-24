@@ -125,13 +125,8 @@ internal static class BuildPopupParts
         }
 
         field.TextSubmitted += Send;
-        // Focus is also lost while the popup layer takes the popup away, when the layer cannot take a new child, and a sent count
-        // draws the popup again, so the count goes out after the current frame's work.
-        field.FocusExited += () =>
-        {
-            string text = field.Text;
-            Callable.From(() => Send(text)).CallDeferred();
-        };
+        // Focus is also lost while the popup is drawn again, and the host applies that count to the newest queue (StaleCount).
+        field.FocusExited += () => Send(field.Text);
         return field;
     }
 

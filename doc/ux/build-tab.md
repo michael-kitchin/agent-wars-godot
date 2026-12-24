@@ -25,7 +25,7 @@ Enabled in the console while a seat plays a match, knocked out or not. It is dis
 
 ## Inputs and Responses
 
-- **Click a card.** Clears the tab's selection. The camera glides to the hex, keeping its zoom, and when the glide settles the hex's popup opens there: the build popup for a build hex, or the hire popup for a hire-only hex. During playback the camera still glides but no popup opens.
+- **Click a card.** Makes a build hex's card the tab's whole selection, with the gold border of a shift-click, so a later shift-click adds to it. A hire-only card clears the selection. The camera glides to the hex, keeping its zoom, and when the glide settles the hex's popup opens there: the build popup for a build hex, or the hire popup for a hire-only hex. During playback the camera still glides but no popup opens.
 - **Shift-click a build hex card.** Adds the hex to the tab's selection, or takes it out. Shift-click on a hire-only card does nothing. A selected card has a gold border.
 - **Keep building pill.** A toggle that sends the change to the host at once, as the popup's checkbox does. It is disabled when Keep building cannot change and during playback. A press on it never opens a popup and never changes the selection.
 - **Edit selected together.** Enabled with two or more selected hexes and no playback. The camera glides to the first selected hex and the hexes are selected on the map. When the glide settles, the first hex's queue becomes the template, is written to every selected hex, and the multi-hex build popup opens ([multi-hex-build-popup.md](multi-hex-build-popup.md)). The tab's own selection is cleared.
@@ -61,6 +61,7 @@ Only this seat's hexes are listed, and the host checks every edit as it does for
 - **Not in the reference.** The reference has a placeholder only. The design is the user's, from board 8, without its "NEW" badges, which marked what was new on the board.
 - **The pause note keeps the popup's wording,** not board 8's shorter "Paused: unit cap reached".
 - **The Keep building pill is a toggle,** a decision of December 16, 2026.
+- **A plain click selects its build hex,** with the gold border, the owner's decision of December 24, 2026. Board 8 cleared the selection.
 
 ## Open Questions
 

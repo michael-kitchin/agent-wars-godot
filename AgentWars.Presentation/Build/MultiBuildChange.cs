@@ -71,8 +71,23 @@ public static class MultiBuildChange
     public static ImmutableArray<QueueEntry> SetCount(MultiBuildModel model, int row, string? text)
     {
         ArgumentNullException.ThrowIfNull(model);
+        return SetCount(model.Template, row, text);
+    }
+
+    /// <summary>Changes the count of a row of a template.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a count apply to a newer template than the popup's (<see cref="StaleCount"/>).</para>
+    /// <para>When to use: By <see cref="SetCount(MultiBuildModel, int, string?)"/> and <see cref="StaleCount"/>.</para>
+    /// <para>Expected outcome: The template with the count replaced.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="template">The template.</param>
+    /// <param name="row">The row's index.</param>
+    /// <param name="text">What the field holds.</param>
+    public static ImmutableArray<QueueEntry> SetCount(ImmutableArray<QueueEntry> template, int row, string? text)
+    {
         int count = int.Parse(BuildPopupTexts.SanitizeCount(text), System.Globalization.CultureInfo.InvariantCulture);
-        return [.. model.Template.Select((entry, index) => index == row ? entry with { Count = count } : entry)];
+        return [.. template.Select((entry, index) => index == row ? entry with { Count = count } : entry)];
     }
 
     /// <summary>Removes a row.</summary>

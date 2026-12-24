@@ -22,7 +22,7 @@ internal sealed partial class BuildMarkerLayer : Control
     private const int FontSize = 15;
 
     /// <summary>The markers' buttons, in use first.</summary>
-    private readonly List<Button> _pool = [];
+    private readonly List<BuildMarkerButton> _pool = [];
 
     /// <summary>Cuts the coins and stems out of the markers.</summary>
     private readonly CoinMask _mask = new();
@@ -128,7 +128,7 @@ internal sealed partial class BuildMarkerLayer : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="point">The point in the window.</param>
-    public bool HoldsPoint(Vector2 point) => _pool.Any(button => button.Visible && button.GetGlobalRect().HasPoint(point));
+    public bool HoldsPoint(Vector2 point) => !_mask.Covers(point) && _pool.Any(button => button.Visible && button.GetGlobalRect().HasPoint(point));
 
     /// <summary>Moves the buttons with the camera.</summary>
     /// <remarks>
@@ -183,19 +183,20 @@ internal sealed partial class BuildMarkerLayer : Control
             button.Visible = at.X > 0f && at.X < right && at.Y > TopBar.BarHeight && at.Y < window.Y;
         }
 
-        _mask.Update(this);
+        // The coins are cut only near the markers that show, so far coins take no slot of the mask.
+        Rect2 near = default;
+        foreach (Button button in _pool)
+        {
+            if (button.Visible)
+            {
+                near = near.Size == Vector2.Zero ? button.GetRect() : near.Merge(button.GetRect());
+            }
+        }
+
+        _mask.Update(this, near);
         SendBoxes();
     }
 
-    /// <summary>Estimates how wide a hex is on the screen.</summary>
-    /// <remarks>
-    /// <para>Purpose: The lowered text moves by a share of it.</para>
-    /// <para>When to use: By <see cref="Follow"/> for a crowded hex.</para>
-    /// <para>Expected outcome: The distance to a neighbouring hex's center, or 40 when none shows.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="cell">The hex.</param>
-    /// <param name="at">The hex's center on the screen.</param>
     /// <summary>Tells the listener where the visible markers are, when that changed and the gap has passed.</summary>
     /// <remarks>
     /// <para>Purpose: Lets place names keep clear of the markers without a recount each frame.</para>
@@ -226,6 +227,15 @@ internal sealed partial class BuildMarkerLayer : Control
         BoxesChanged(boxes);
     }
 
+    /// <summary>Estimates how wide a hex is on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lowered text moves by a share of it.</para>
+    /// <para>When to use: By <see cref="Follow"/> for a crowded hex.</para>
+    /// <para>Expected outcome: The distance to a neighbouring hex's center, or 40 when none shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    /// <param name="at">The hex's center on the screen.</param>
     private float Span(HexCell cell, Vector2 at)
     {
         HexCell neighbour = HexGrid.Disk(cell, 1).First(candidate => candidate != cell);
@@ -239,9 +249,9 @@ internal sealed partial class BuildMarkerLayer : Control
     /// <para>Expected outcome: A button added to the layer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private Button NewButton()
+    private BuildMarkerButton NewButton()
     {
-        var button = new Button { FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BuildMarker", Material = _mask.Material };
+        var button = new BuildMarkerButton(_mask) { FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BuildMarker", Material = _mask.Material };
         button.AddToGroup(ButtonFloor.FreeGroup);
         button.AddThemeFontSizeOverride("font_size", FontSize);
         button.AddThemeFontOverride("font", ChromeTheme.Bold);

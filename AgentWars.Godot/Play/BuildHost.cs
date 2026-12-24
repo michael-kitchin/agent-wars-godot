@@ -41,8 +41,8 @@ internal sealed class BuildHost
     /// <summary>Whether the playback of a turn is running.</summary>
     private readonly Func<bool> _playing;
 
-    /// <summary>Whether dice chips are on show.</summary>
-    private readonly Func<bool> _chipsShowing;
+    /// <summary>Sets the markers from the state.</summary>
+    private readonly BuildMarkerFeed _feed;
 
     /// <summary>The view of the seat's map, with its planned state.</summary>
     private HexTooltipContext? _context;
@@ -55,9 +55,6 @@ internal sealed class BuildHost
 
     /// <summary>The board.</summary>
     private MapBoard? _board;
-
-    /// <summary>Where the camera is, as a distance and the distance of the opening view.</summary>
-    private Func<(double Distance, double Opening)>? _camera;
 
     /// <summary>The hex that the open popup shows.</summary>
     private HexCell? _shown;
@@ -83,9 +80,6 @@ internal sealed class BuildHost
     /// </remarks>
     private readonly ListedPopupWait _wait = new(CameraGlide.FitSeconds);
 
-    /// <summary>The last state of the markers' visibility.</summary>
-    private bool _hidden = true;
-
     /// <summary>Makes the host.</summary>
     /// <remarks>
     /// <para>Purpose: Connects the marker layer, the popup layer and the playback state.</para>
@@ -102,7 +96,7 @@ internal sealed class BuildHost
         _popups = popups;
         _markers = markers;
         _playing = playing;
-        _chipsShowing = chipsShowing;
+        _feed = new BuildMarkerFeed(markers, chipsShowing);
         _markers.Pressed += Press;
         _popups.KeepsOpenAt = _markers.HoldsPoint;
         _popups.Closed += OnClosed;
@@ -129,7 +123,7 @@ internal sealed class BuildHost
     public void Attach(Func<HexCell, Vector2?> screenOf, Func<(double Distance, double Opening)> camera)
     {
         _markers.ScreenOf = screenOf;
-        _camera = camera;
+        _feed.Attach(camera);
     }
 
     /// <summary>Takes a new view.</summary>
@@ -259,11 +253,11 @@ internal sealed class BuildHost
         Refresh(true);
     }
 
-    /// <summary>Closes the popup when it is the build popup.</summary>
+    /// <summary>Whether one of this host's popups is open.</summary>
     /// <remarks>
-    /// <para>Purpose: Other popups and the end of planning close it.</para>
-    /// <para>When to use: When something else takes the popup layer.</para>
-    /// <para>Expected outcome: The popup is closed and nothing is selected.</para>
+    /// <para>Purpose: Other parts of the chrome leave the popup layer alone while it is.</para>
+    /// <para>When to use: Before something else takes the popup layer.</para>
+    /// <para>Expected outcome: True while a build, hire or multi-hex popup of this host shows.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsOpen => _shown is not null;
@@ -382,17 +376,8 @@ internal sealed class BuildHost
 
         var popup = new MultiBuildPopup(model);
         int turn = _view.TurnNumber;
-        popup.CloseRequested += CloseOwn;
-        popup.AddPressed += () => Change(MultiBuildChange.Add(model), turn);
-        popup.ItemChosen += (row, item) => Change(MultiBuildChange.SetItem(model, row, item), turn);
-        popup.CountEntered += (row, text) => Change(MultiBuildChange.SetCount(model, row, text), turn);
-        popup.RemovePressed += row => Change(MultiBuildChange.Remove(model, row), turn);
-        popup.KeepChanged += on => SendAll(MultiBuildChange.Keep(model, on));
-        _replacing = true;
-        _popups.Open(popup, at, false);
-        _replacing = false;
-        _shown = anchor;
-        _many = true;
+        BuildPopupWiring.Wire(popup, model, new MultiBuildActions(template => Change(template, turn), () => _template, SendAll, CloseOwn));
+        OpenOwn(popup, anchor, at, true);
     }
 
     /// <summary>Takes a new template and writes it onto every selected hex.</summary>
@@ -412,11 +397,25 @@ internal sealed class BuildHost
         }
 
         _template = changed;
-        ShowMany(anchor, _at);
         foreach (SeatEdit edit in MultiBuildChange.Apply(_selection.Hexes, changed))
         {
             EditChosen?.Invoke(edit, turn);
         }
+
+        // A count field of the popup being replaced sends while the layer adds the new popup, which cannot take another then.
+        if (_replacing)
+        {
+            Callable.From(() =>
+            {
+                if (_shown == anchor && _many)
+                {
+                    ShowMany(anchor, _at);
+                }
+            }).CallDeferred();
+            return;
+        }
+
+        ShowMany(anchor, _at);
     }
 
     /// <summary>Sends several edits.</summary>
@@ -462,11 +461,7 @@ internal sealed class BuildHost
         HirePanelModel? hire = _hires.Panel(cell, code, naming);
         if (!BuildMarkers.IsBuildHex(_context, cell))
         {
-            _replacing = true;
-            _popups.Open(HirePopups.Alone(hire, CloseOwn, edit => Send(edit, turn)), at, false);
-            _replacing = false;
-            _shown = cell;
-            _many = false;
+            OpenOwn(HirePopups.Alone(hire, CloseOwn, edit => Send(edit, turn)), cell, at, false);
             return;
         }
 
@@ -479,23 +474,35 @@ internal sealed class BuildHost
 
         bool tabs = hire is { Available: true };
         var popup = new BuildPopup(model, tabs ? hire : null, tabs ? _hires.Tabs.For(cell) : BuildPopupTab.Build);
-        popup.HireEdit += edit => Send(edit, turn);
-        popup.TabChosen += tab =>
+        void TabChosen(BuildPopupTab tab)
         {
             _hires.Tabs.Remember(cell, tab);
             ShowOne(cell, _at);
-        };
-        popup.CloseRequested += CloseOwn;
-        popup.AddPressed += () => Send(BuildQueueChange.Add(model), turn);
-        popup.ItemChosen += (row, item) => Send(BuildQueueChange.SetItem(model, row, item), turn);
-        popup.CountEntered += (row, text) => Send(BuildQueueChange.SetCount(model, row, text), turn);
-        popup.RemovePressed += row => Send(BuildQueueChange.Remove(model, row), turn);
-        popup.KeepChanged += on => Send(BuildQueueChange.Keep(model, on), turn);
+        }
+
+        BuildPopupModel? Newest() => _map is null || _context is null ? null : BuildPopupModel.Create(_map, _context.State, _context.Viewer, cell, code, naming);
+        BuildPopupWiring.Wire(popup, model, new SingleBuildActions(edit => Send(edit, turn), Newest, TabChosen, CloseOwn));
+        OpenOwn(popup, cell, at, false);
+    }
+
+    /// <summary>Opens one of this host's popups in place of the one shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: The layer closes the old popup as it opens the new one, and that close is not the player's.</para>
+    /// <para>When to use: By <see cref="ShowOne"/> and <see cref="ShowMany"/>.</para>
+    /// <para>Expected outcome: The popup is open and the host knows what it shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="popup">The popup.</param>
+    /// <param name="cell">The hex it shows, or the anchor of the multi-hex popup.</param>
+    /// <param name="at">Where to open it.</param>
+    /// <param name="many">Whether it is the multi-hex popup.</param>
+    private void OpenOwn(Control popup, HexCell cell, Vector2 at, bool many)
+    {
         _replacing = true;
         _popups.Open(popup, at, false);
         _replacing = false;
         _shown = cell;
-        _many = false;
+        _many = many;
     }
 
     /// <summary>Sends an edit to the host.</summary>
@@ -563,31 +570,13 @@ internal sealed class BuildHost
 
     /// <summary>Sets the markers from the state.</summary>
     /// <remarks>
-    /// <para>Purpose: Markers show from the zoom, never while chips show, and carry the selection.</para>
+    /// <para>Purpose: Passes this host's selection and view to <see cref="BuildMarkerFeed"/>.</para>
     /// <para>When to use: By every method that changes what shows.</para>
     /// <para>Expected outcome: The marker layer and the label cover are current.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="force">Whether to set them even when the visibility did not change.</param>
-    private void Refresh(bool force)
-    {
-        if (_context is null || _board is null || _camera is null)
-        {
-            return;
-        }
-
-        (double distance, double opening) = _camera();
-        bool hidden = !BuildMarkers.ZoomShown(distance, opening) || _chipsShowing();
-        if (!force && hidden == _hidden)
-        {
-            return;
-        }
-
-        _hidden = hidden;
-        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(_context, _board, _selection.Hexes.ToHashSet(), hidden, _hires.Hexes);
-        _markers.SetMarkers(markers);
-        Covered = new HashSet<HexCell>(markers.Select(marker => marker.Cell));
-    }
+    private void Refresh(bool force) => _feed.Refresh(_context, _board, _selection.Hexes, _hires.Hexes, force);
 
     /// <summary>The hexes whose production text a marker replaces.</summary>
     /// <remarks>
@@ -596,5 +585,5 @@ internal sealed class BuildHost
     /// <para>Expected outcome: The hexes of the shown markers.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public IReadOnlySet<HexCell> Covered { get; private set; } = new HashSet<HexCell>();
+    public IReadOnlySet<HexCell> Covered => _feed.Covered;
 }

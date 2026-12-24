@@ -261,11 +261,17 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
     /// <remarks>
     /// <para>Purpose: The log needs the cause, while the player's text stays short.</para>
     /// <para>When to use: After a network error, a missed limit or a cancel.</para>
-    /// <para>Expected outcome: One error line that never holds the key.</para>
+    /// <para>Expected outcome: One error line that never holds the key. A cancel, which a closing program, a changed model or an ended battle asks for, is one plain line with no stack.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static void LogFailure(ChatCall call, AttemptResult result)
     {
+        if (result.Outcome == ModelCallOutcome.Cancelled)
+        {
+            GameLog.Info("Chat call {0}: the attempt was cancelled", call.Label);
+            return;
+        }
+
         // The exception text could hold the key, so only its redacted text is logged.
         string text = call.Key.Redact(result.Failure ?? string.Empty);
         GameLog.Error(new HttpRequestException(text), "Chat call {0}: the attempt ended as {1}", call.Label, result.Outcome);

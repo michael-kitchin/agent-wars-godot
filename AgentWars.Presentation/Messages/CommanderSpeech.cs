@@ -145,13 +145,32 @@ public sealed record CommanderSpeech
         return [.. keys.Select(key => Dispatch(new SeatId(key.Seat), key.Turn, key.Part)).Where(dispatch => dispatch.HasProse)];
     }
 
-    /// <summary>Orders turns, then seats, then parts by ordinal comparison, so that the order never depends on the culture.</summary>
+    /// <summary>Orders turns, then seats, then parts: the turn's own part first, then each battle by ordinal comparison of its id and its beats by number, so that beat 10 follows beat 9 and the order never depends on the culture.</summary>
     private static readonly Comparer<(int Turn, int Seat, string Part)> PartOrder = Comparer<(int Turn, int Seat, string Part)>.Create((left, right) =>
     {
         int byTurn = left.Turn.CompareTo(right.Turn);
         int bySeat = byTurn != 0 ? byTurn : left.Seat.CompareTo(right.Seat);
-        return bySeat != 0 ? bySeat : string.CompareOrdinal(left.Part, right.Part);
+        if (bySeat != 0)
+        {
+            return bySeat;
+        }
+
+        (string leftBattle, int leftBeat) = BattleAndBeat(left.Part);
+        (string rightBattle, int rightBeat) = BattleAndBeat(right.Part);
+        int byBattle = string.CompareOrdinal(leftBattle, rightBattle);
+        return byBattle != 0 ? byBattle : leftBeat != rightBeat ? leftBeat.CompareTo(rightBeat) : string.CompareOrdinal(left.Part, right.Part);
     });
+
+    /// <summary>Splits a part's key into its battle and its beat.</summary>
+    /// <param name="part">The key: empty, "?", or the battle and the beat joined by "#".</param>
+    /// <returns>The battle and the beat, or the whole key and -1 when it names no beat.</returns>
+    private static (string Battle, int Beat) BattleAndBeat(string part)
+    {
+        int mark = part.LastIndexOf('#');
+        return mark > 0 && int.TryParse(part.AsSpan(mark + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int beat)
+            ? (part[..mark], beat)
+            : (part, -1);
+    }
 
     /// <summary>The part of a turn that a beat's words belong to, which is the same as its messages' part.</summary>
     /// <param name="words">The words.</param>

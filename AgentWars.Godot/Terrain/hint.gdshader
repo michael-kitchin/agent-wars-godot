@@ -2,8 +2,9 @@
 // Why this exists: the hints are multimeshes whose instance color holds each model's own value, and the blades are flat,
 // so the material must show both sides and take its color from the instance.
 // What to expect: a lit, matte surface, with no shadows cast, because thousands of instances would cost frame time. The sides
-// of a model are drawn at half its color, at the owner's request, so blocks, rubble and trees read as shapes on ground of
-// a similar color, and its top keeps the full color.
+// of a model are drawn at side_shade of its color, at the owner's request, so blocks, rubble and rocks read as shapes on
+// ground of a similar color, and its top keeps the full color. Trees, grass and reeds use a copy with side_shade at 1
+// (HintKinds.ShadesSides).
 shader_type spatial;
 render_mode cull_disabled;
 

@@ -55,7 +55,7 @@ public sealed record BuildTabState(BuildTabFilter Filter, ImmutableArray<HexCell
 
     /// <summary>Applies a press on a card.</summary>
     /// <remarks>
-    /// <para>Purpose: A plain press opens the hex and clears the selection. Shift on a build hex toggles it in the selection, and does nothing on a hire-only hex. The Keep pill sends the Keep building edit when it can, and never opens or selects.</para>
+    /// <para>Purpose: A plain press opens the hex and makes it the whole selection, so its card is outlined as a shift-click outlines it, or clears the selection on a hire-only hex. Shift on a build hex toggles it in the selection, and does nothing on a hire-only hex. The Keep pill sends the Keep building edit when it can, and never opens or selects.</para>
     /// <para>When to use: When the tab raises a press.</para>
     /// <para>Expected outcome: The new state, with a hex to open or an edit to send, or neither.</para>
     /// <para>Exceptions: None.</para>
@@ -80,7 +80,7 @@ public sealed record BuildTabState(BuildTabFilter Filter, ImmutableArray<HexCell
 
         if (!press.Shift)
         {
-            return new BuildTabStep(this with { Selected = [] }, row.Cell, null);
+            return new BuildTabStep(this with { Selected = row.IsBuildHex ? [row.Cell] : [] }, row.Cell, null);
         }
 
         if (!row.IsBuildHex)

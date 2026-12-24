@@ -60,7 +60,7 @@ internal sealed partial class ReportBody : RichTextLabel
     /// <remarks>
     /// <para>Purpose: Draws the sections, their lines, and the flags and icons of the runs. A toast draws them as the reference's <c>appendMapToastMessageBody</c> does: a bold title that ends with a colon, a blank line before every section but the first, and each line as a bullet, indented under a title.</para>
     /// <para>When to use: When a toast or an entry is made.</para>
-    /// <para>Expected outcome: A bold title for each titled section, then its lines.</para>
+    /// <para>Expected outcome: A bold title for each titled section, then its lines, in the toast's layout when <paramref name="bulleted"/> is true.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="report">The report.</param>
@@ -95,7 +95,7 @@ internal sealed partial class ReportBody : RichTextLabel
                 }
 
                 PushBold();
-                AddText(bulleted && !section.Title.EndsWith(':') ? section.Title + ":" : section.Title);
+                AddText(bulleted ? section.ToastTitle : section.Title);
                 Pop();
                 lead = false;
             }
