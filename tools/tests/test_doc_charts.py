@@ -51,10 +51,28 @@ class ShapingTests(unittest.TestCase):
                 shaping.read_table(Path(folder), "x.csv", ("c",))
             self.assertNotIn(folder, str(caught.exception))
 
+    def test_a_header_only_file_still_needs_its_columns(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "x.csv").write_text("a,b\n", encoding="utf-8")
+            with self.assertRaises(shaping.ChartError):
+                shaping.read_table(Path(folder), "x.csv", ("c",))
+
+    def test_a_model_row_for_an_unknown_milestone_is_an_error(self) -> None:
+        with self.assertRaises(shaping.ChartError):
+            shaping.model_stacks(MILESTONES, [{"label": "Z9", "model": "m1", "total_tokens": "1"}], shaping.STAGE_ORDER)
+
+    def test_the_axis_label_follows_the_offset(self) -> None:
+        self.assertEqual(shaping.LOCAL_LABEL, "UTC\u22127")
+
 
 @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
 class DrawingTests(unittest.TestCase):
     """Drawing, run only where matplotlib is installed."""
+
+    def test_small_token_counts_are_not_written_as_zero_millions(self) -> None:
+        from tools.doc_charts.plotting import short_tokens
+
+        self.assertEqual([short_tokens(n) for n in (12_000, 345_000_000, 1_500_000_000)], ["12K", "345M", "1.50B"])
 
     def test_the_committed_numbers_make_five_charts_that_are_2000_pixels_wide(self) -> None:
         from PIL import Image

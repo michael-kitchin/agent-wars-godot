@@ -17,6 +17,9 @@ from typing import Final
 LOCAL_OFFSET_HOURS: Final[int] = -7
 """The owner's local time, UTC minus seven hours, for every time that a chart shows."""
 
+LOCAL_LABEL: Final[str] = f"UTC{'−' if LOCAL_OFFSET_HOURS < 0 else '+'}{abs(LOCAL_OFFSET_HOURS)}"
+"""The name of that offset for an axis, made from the offset so the two cannot disagree."""
+
 UNATTRIBUTED: Final[str] = "Unattributed"
 """The label, stage and domain of calls that belong to no milestone."""
 
@@ -58,11 +61,13 @@ def read_table(folder: Path, name: str, columns: tuple[str, ...]) -> list[dict[s
     """Reads a CSV file and checks that it has the columns."""
     try:
         with (folder / name).open("r", encoding="utf-8", newline="") as handle:
-            rows = list(csv.DictReader(handle))
-    except OSError as error:
+            reader = csv.DictReader(handle)
+            present = reader.fieldnames or []
+            rows = list(reader)
+    except (OSError, UnicodeDecodeError) as error:
         raise ChartError(f"The data file {name} could not be read.") from error
     for column in columns:
-        if rows and column not in rows[0]:
+        if column not in present:
             raise ChartError(f"The data file {name} has no column {column}.")
     return rows
 
@@ -118,6 +123,8 @@ def model_stacks(milestones: list[dict[str, str]], models: list[dict[str, str]],
     stage_of = {row["label"]: row["stage"] for row in milestones}
     stacks: dict[str, dict[str, int]] = {}
     for row in models:
+        if row["label"] not in stage_of:
+            raise ChartError(f"The model file names a milestone that the milestone file lacks: {row['label']}.")
         stack = stacks.setdefault(stage_of[row["label"]], {})
         stack[row["model"]] = stack.get(row["model"], 0) + int(row["total_tokens"])
     return _ordered(stacks, order)

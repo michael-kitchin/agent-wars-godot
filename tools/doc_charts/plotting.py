@@ -38,8 +38,10 @@ MODEL_COLORS: Final[tuple[str, ...]] = ("#2878D6", "#EC6836", "#2E9E6B", "#8A5CC
 
 
 def short_tokens(tokens: int) -> str:
-    """Writes a token count as ``1.2B`` or ``345M``."""
-    return f"{tokens / 1e9:.2f}B" if tokens >= 1_000_000_000 else f"{tokens / 1e6:.0f}M"
+    """Writes a token count as ``1.2B``, ``345M`` or ``12K``."""
+    if tokens >= 1_000_000_000:
+        return f"{tokens / 1e9:.2f}B"
+    return f"{tokens / 1e6:.0f}M" if tokens >= 1_000_000 else f"{tokens / 1e3:.0f}K"
 
 
 def _figure(height: float, columns: int = 1):
@@ -143,7 +145,7 @@ def timeline(segments: list[shaping.Segment], labels: list[str], path: Path) -> 
     ax.xaxis_date()
     ax.xaxis.set_major_locator(mdates.DayLocator())
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
-    ax.set_xlabel("Local time (UTC−7)", fontsize=8, color=MUTED)
+    ax.set_xlabel(f"Local time ({shaping.LOCAL_LABEL})", fontsize=8, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
     ax.legend(handles=[Patch(color=PLANNING_COLOR, label="Planning"), Patch(color=HOURS_COLOR, label="Build")], loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False, fontsize=9, labelcolor=TEXT)
