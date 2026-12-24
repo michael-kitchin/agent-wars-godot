@@ -30,7 +30,7 @@ internal sealed partial class CommanderCardRow : PanelContainer
     private readonly Label _detail = new() { Name = "CardDetail", AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false, MouseFilter = MouseFilterEnum.Ignore };
 
     /// <summary>The button that opens the commander's popover.</summary>
-    private readonly Button _summary = new() { Name = "CardSummary", FocusMode = FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0f, 28f) };
+    private readonly Button _summary = new() { Name = "CardSummary", FocusMode = FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0f, (float)ChromeMetrics.ButtonSide) };
 
     /// <summary>The seat that the row shows.</summary>
     private SeatId _seat;

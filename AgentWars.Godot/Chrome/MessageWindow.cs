@@ -105,7 +105,7 @@ internal sealed partial class MessageWindow : PanelContainer
     /// </remarks>
     public override void _Ready()
     {
-        var box = ChromeTheme.PanelBox(2, margins: new PanelMargins(12f, 6f, 8f, 8f));
+        var box = ChromeTheme.PanelBox(2, margins: PanelMargins.All(ChromeMetrics.CompactInset));
         AddThemeStyleboxOverride("panel", box);
         _tabs.AddThemeConstantOverride("separation", 4);
         var top = new HBoxContainer();
@@ -235,7 +235,7 @@ internal sealed partial class MessageWindow : PanelContainer
         label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         label.CustomMinimumSize = new Vector2(textWidth, 0f);
         float wide = row.GetCombinedMinimumSize().X + 18f;
-        var button = new Button { Name = "MessageTab" + tab.Seat.Number, Disabled = !tab.Enabled, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(wide, 26f), ClipContents = true };
+        var button = new Button { Name = "MessageTab" + tab.Seat.Number, Disabled = !tab.Enabled, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(wide, (float)ChromeMetrics.ButtonSide), ClipContents = true };
         button.SetTip(tab.Label);
         var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Accent), BorderWidthBottom = chosen ? 2 : 0 };
         ChromeTheme.SetBoxes(button, frame, "normal", "hover", "pressed", "focus", "disabled", "hover_pressed");

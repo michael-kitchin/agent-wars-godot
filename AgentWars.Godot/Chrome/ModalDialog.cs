@@ -73,11 +73,12 @@ internal abstract partial class ModalDialog : Control
         var box = ChromeTheme.PanelBox(4);
         panel.AddThemeStyleboxOverride("panel", box);
         var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 32);
-        margin.AddThemeConstantOverride("margin_right", 32);
-        margin.AddThemeConstantOverride("margin_top", 24);
-        margin.AddThemeConstantOverride("margin_bottom", 24);
-        Body.AddThemeConstantOverride("separation", 16);
+        foreach (string side in new[] { "left", "right", "top", "bottom" })
+        {
+            margin.AddThemeConstantOverride($"margin_{side}", ChromeMetrics.FrameInset);
+        }
+
+        Body.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);
         margin.AddChild(Body);
         panel.AddChild(margin);
         _center.AddChild(panel);
@@ -100,6 +101,22 @@ internal abstract partial class ModalDialog : Control
         return label;
     }
 
+    /// <summary>Makes a left-aligned title in the body's own size.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's Tactical Battles list has a plain title, 13 px and semibold, at the left, where other dialogs center an 18 px heading.</para>
+    /// <para>When to use: For the first line of a dialog that follows that list's layout.</para>
+    /// <para>Expected outcome: A label of 13 px in weight 600.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text, or null for a label that is filled later.</param>
+    protected static Label PlainHeading(string? text = null)
+    {
+        var label = new Label { Text = text ?? string.Empty, HorizontalAlignment = HorizontalAlignment.Left, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.AddThemeFontSizeOverride("font_size", 13);
+        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        return label;
+    }
+
     /// <summary>Makes a line of body text of a dialog.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's 14 px regular copy under a heading, centered.</para>
@@ -109,10 +126,19 @@ internal abstract partial class ModalDialog : Control
     /// </remarks>
     protected static Label Copy()
     {
-        var label = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(300f, 0f) };
+        var label = new DialogCopy { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(ChromeMetrics.DialogTextLeast, 0f) };
         label.AddThemeFontSizeOverride("font_size", 14);
         return label;
     }
+
+    /// <summary>Gives the width of the area that the panel stands in.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="DialogCopy"/> sizes its text to the room the dialog has.</para>
+    /// <para>When to use: By the dialog's own text.</para>
+    /// <para>Expected outcome: The area's width, or the window's when there is no area.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal float AreaWidth() => Area is null ? GetViewportRect().Size.X : Area().Size.X;
 
     /// <summary>Makes a dialog button.</summary>
     /// <remarks>

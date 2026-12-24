@@ -239,13 +239,13 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
         var headerMargin = new PanelContainer();
-        headerMargin.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, ContentMarginLeft = 16f, ContentMarginRight = 16f, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1 });
+        headerMargin.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, ContentMarginLeft = ChromeMetrics.FrameInset, ContentMarginRight = ChromeMetrics.FrameInset, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1 });
         headerMargin.AddChild(header);
         content.AddChild(headerMargin);
         var body = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("margin_left", 16);
-        body.AddThemeConstantOverride("margin_right", 16);
-        body.AddThemeConstantOverride("margin_top", 16);
+        body.AddThemeConstantOverride("margin_left", ChromeMetrics.FrameInset);
+        body.AddThemeConstantOverride("margin_right", ChromeMetrics.FrameInset);
+        body.AddThemeConstantOverride("margin_top", ChromeMetrics.FrameInset);
         var bodyColumn = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
         bodyColumn.AddChild(scroll);

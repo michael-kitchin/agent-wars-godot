@@ -1,19 +1,18 @@
+using AgentWars.Presentation.Progress;
+using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Chrome.Progress;
 
 /// <summary>A bar and a spinner that show over the map area.</summary>
 /// <remarks>
-/// <para>Purpose: Machine work that belongs to the map, such as loading its lines and names or opening a battle, has no panel of its own, so its feedback goes over the map: a bar at the top center, below the top bar, and a spinner in the middle. It sits under the interface layer, so panels and dialogs draw over it, and it takes no mouse.</para>
+/// <para>Purpose: Machine work that belongs to the map, such as loading its lines and names or opening a battle, has no panel of its own, so its feedback goes over the map: a bar or a spinner in the middle of the visible map, between the window's left edge and the console and under the top bar. It sits under the interface layer, so panels and dialogs draw over it, and it takes no mouse.</para>
 /// <para>When to use: A map or a battle loader adds one, and reports when its work starts and ends.</para>
 /// <para>Expected outcome: Nothing shows until the work has run for more than 2 seconds.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class MapAreaWork : CanvasLayer
 {
-    /// <summary>How far below the top of the window the bar sits, below the top bar.</summary>
-    private const float BarTop = 72f;
-
     /// <summary>The bar's width.</summary>
     private const float BarWidth = 240f;
 
@@ -39,19 +38,52 @@ internal sealed partial class MapAreaWork : CanvasLayer
         Layer = 0;
         var root = new Control { Name = "MapAreaWorkRoot", MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
-        _bar.OffsetLeft = -BarWidth / 2f;
-        _bar.OffsetRight = BarWidth / 2f;
-        _bar.OffsetTop = BarTop;
-        _bar.OffsetBottom = BarTop + BarHeight;
-        _spinner.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        _spinner.OffsetLeft = -WorkSpinner.PanelSize / 2f;
-        _spinner.OffsetRight = WorkSpinner.PanelSize / 2f;
-        _spinner.OffsetTop = -WorkSpinner.PanelSize / 2f;
-        _spinner.OffsetBottom = WorkSpinner.PanelSize / 2f;
         root.AddChild(_bar);
         root.AddChild(_spinner);
         AddChild(root);
+    }
+
+    /// <summary>Gives how far the map's picture is moved left by the console, in pixels, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The visible map ends at the console, which is the window's width less twice this shift, as the map's camera works it out.</para>
+    /// <para>When to use: Set once by the owner. Without it the whole window under the top bar is the area.</para>
+    /// <para>Expected outcome: Read each frame that the work shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<float>? ViewShift { get; set; }
+
+    /// <summary>Puts the bar and the spinner in the middle of the visible map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map can change its width while the work runs, when the console opens or folds or the window is resized.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: Each part that shows is centered across and up and down in the area.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (!_bar.Visible && !_spinner.Visible)
+        {
+            return;
+        }
+
+        Vector2 window = GetViewport().GetVisibleRect().Size;
+        VisibleMapArea area = VisibleMapArea.Of(window.X, window.Y, window.X - (2f * (ViewShift?.Invoke() ?? 0f)), TopBar.BarHeight);
+        Center(_bar, area, BarWidth, BarHeight);
+        Center(_spinner, area, WorkSpinner.PanelSize, WorkSpinner.PanelSize);
+    }
+
+    /// <summary>Puts one part in the middle of the area.</summary>
+    /// <param name="part">The bar or the spinner.</param>
+    /// <param name="area">The visible map.</param>
+    /// <param name="width">The part's width.</param>
+    /// <param name="height">The part's height.</param>
+    private static void Center(Control part, VisibleMapArea area, float width, float height)
+    {
+        (double left, double top) = WorkPlacement.Center(area, width, height);
+        part.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        part.Position = new Vector2((float)left, (float)top);
+        part.Size = new Vector2(width, height);
     }
 
     /// <summary>Says whether work that cannot be measured is running.</summary>

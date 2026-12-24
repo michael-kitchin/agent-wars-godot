@@ -22,7 +22,7 @@ The `load=` launch option, Load game… and the title screen's Continue use the 
 
 ### Strategic Planning
 
-The top bar, the map and the console. The top bar shows "Turn N · Planning" with the date. This seat can pan and zoom, select, give orders, and press Ready. The status line of the console footer names the commander state.
+The top bar, the map and the console. The top bar shows "Turn N · Planning" with the date. This seat can pan and zoom, select, give orders, and press Ready once every commander has committed. The status line of the console footer names the commander state.
 
 While a commander is thinking, Ready is disabled and reads "AI: {mm:ss} (x{n})", where mm:ss is the longest current wait and n counts commanders still planning.
 

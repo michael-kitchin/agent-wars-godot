@@ -98,7 +98,7 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
         _load = Task.Run(() => BattleLoader.Load(request, parts.Gate, token), token);
         if (_work is null)
         {
-            _work = new AgentWars.Godot.Chrome.Progress.MapAreaWork();
+            _work = new AgentWars.Godot.Chrome.Progress.MapAreaWork { ViewShift = parts.World.ViewShift };
             parts.Parent.AddChild(_work);
         }
 

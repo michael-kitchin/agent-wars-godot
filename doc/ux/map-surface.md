@@ -25,9 +25,10 @@ The ground is raised from the elevation packs, with the terrain colors, dark hex
 | Arctic | Ice floes: a flat six-sided slab 0.5 to 0.9 units across | 10 | Every distance |
 | Wetlands | Reeds: five thin blades 0.25 to 0.35 units high | 24 | 90 |
 | Urban cells of a match | Blocks: a plain box 0.28 units across and 0.25 to 0.5 units high, on each standing urban cell of an explored hex | At most 24 | Every distance |
+| Lost urban cells of a match | Rubble: a heap of five tilted, broken slabs as wide as a block and 0.3 times as high, in a brown that no palette changes | At most 24 | Every distance |
 | Coastal, Mountain, land in a Water hex | None | 0 | |
 
-Blocks stand only on a match's map, never in the map proof or a battle, and never on a cell with a city name, an airport or a seaport, on rubble, or inside a coin's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
+Blocks stand on a match's map and on the urban cells of a battle, never in the map proof, and never on a cell with a city name, an airport or a seaport, on rubble, or, on the world map, inside a coin's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is, and a heap of rubble lies on that cell instead, under the same rules. A cell with a city name, an airport or a seaport has no heap, and keeps its disk. The Urban blocks and rubble effect switches both, and a cell that shows a heap shows no rubble disk. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
 
 As in the reference, only an explored hex has its terrain color. A hex is unexplored when fog is on and this seat has never seen it.
 
@@ -113,6 +114,9 @@ The reference decides what to draw by its zoom level. The 3D map has no such lev
 | Below zoom 4 | The coastline | Continents and oceans | An airplane or anchor on each hex |
 | Zoom 4 and nearer | The coastline and national borders | Continents, countries, oceans and large seas | An airplane or anchor on each hex |
 | Close view | The coastline, national and state borders, roads and railways | Countries, states, large seas, small waters and the cities of explored hexes | Marks on their own cells, yellow disks and rubble |
+| A battle | Every line, always | Every name, always | Every mark, always |
+
+The reference has one switch for roads, railways, state borders, city disks and names, the cell marks of airports and seaports, and the urban and rubble fill: its detail view, on when the middle hex fills 80% of the view and off below 70% (`shouldRenderTacticalHexes`). The port copies that switch (`CloseViewGate`, `MapDetailLevel`), so each of those features shows where the reference shows it, mapped onto the camera's distance, and a battle is always at the detail view. The list of exceptions is under Known Deviations, The Map's Own Look.
 
 Zoom 4 is distance 141 or nearer on the global map. Most regions are at zoom 4 at every distance, and the widest, such as South America and Eastern Europe, reach it a wheel step or two in. The close view takes the last two wheel steps. Disputed borders show with their own kind.
 
@@ -128,13 +132,13 @@ Each kind of line has a narrow core over a wider outline of a contrasting color,
 | Road | Cream `#FFF3C8`, 2 px | Dark brown `#3A2410` at 90%, 3.6 px | None |
 | Railway | Cream `#FFF3C8` (white in the Classic palette), 1.3 px | Near-black `#15171A`, 3 px | Dashes of 5 and gaps of 6 |
 
-The terrain shader draws the coastline where its own sea meets land, at every zoom. The other lines are ribbons that follow the relief. National borders are made for the whole map when it loads. State borders, roads and railways are cut into tiles that a worker makes when the camera is within distance 36, nearest first. At most 60 tiles are kept, and the map stays in its loading state while a tile that the view shows is missing.
+The terrain shader draws the coastline where its own sea meets land, at every zoom. The other lines are ribbons that follow the relief. National borders are made for the whole map when it loads. State borders, roads and railways are cut into tiles that a worker makes when the camera is within distance 36, nearest first. A battle asks for its tiles at every distance, because its camera works in the battle's own, larger units and a battle always draws every feature (`LineTileScheduler` takes its reach as a value). At most 60 tiles are kept, and the map stays in its loading state while a tile that the view shows is missing.
 
 The road pack keeps Natural Earth's ferry routes as roads, because its rows carry only a kind and points, so a road also crosses the sea, such as the straight line from Le Havre across the Channel. The reference reads the same pack and draws those rows too.
 
 From the bottom, the lines lie in the order of the coastline, state borders, disputed state borders, national borders, disputed national borders, roads and railways. All of them lie under the hex edges, the territory borders, the home dashes and the selection outline, with one exception: where a national border meets a side's territory border, the national border lies over it (`MapDrawOrder.LiesOverTerritoryBorders`). The hex edge, the home dashes and the selected hex's outline still lie over the national border.
 
-The minimap shows none of these lines, and a battle's map has no coastline and no borders.
+The minimap shows none of these lines, and a battle's map has no coastline and no borders. A battle draws its roads, railways, city disks and names, airports, seaports, urban blocks and rubble at every distance, where the world map draws them at its close view only. A battle's blocks and rubble are two fifths of a cell wide (`HintKinds.BattleBlockScale`), because a block of the world map is sized for a cell that is a small part of a strategic hex, and a battle's cell is as wide as that hex.
 
 ### Names
 
@@ -206,6 +210,12 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **The camera glides on the world map while the battle loads,** and then the scene changes. The reference opens its battle map at once. The glide gives the load a short, readable lead-in on the 3D map.
 - **A side with fog sees only its own share of the sub-units,** in the battle, in the force bar and in the playback. The reference's battles have no fog.
 
+### The Map's Own Look
+
+- **Urban cells are 3D blocks at every distance,** where the reference fills the cell with a hatch at its detail view only. The blocks are the 3D map's own look, and a city's standing and lost cells read together at any zoom.
+- **Rubble is a heap of pieces,** where the reference fills the cell with cross-hatching. A cell with a heap shows no disk. The heaps show at every distance, as the blocks do. A cell that cannot hold a heap (a named cell, an airport, a seaport, or on the world map a cell inside a coin's free circle) keeps the brown disk, which shows at the close view with the other marks, and so does every lost cell while the Urban blocks and rubble effect is off.
+- **Fortification ticks stay on the hex edges at the close view,** where the reference moves them to the fortified cells, because the world view does not say which cells are fortified.
+
 ### The User's Decisions
 
 - **The 3D map itself.** The tilted relief, the terrain colors and dark edges, the terrain hints, the coins and the camera replace the reference's flat map, its paler fills and its flat markers.
@@ -247,7 +257,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Unexplored hexes have a light gray edge.** A dark edge vanished on pale land under the lighting.
 - **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color, and poleward of it the pale gray-blue of the Water row in the palette table above (`#B3C2CE` by default, `#A9BCCD` in the Classic palette).
 - **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, where the reference's marker is 36 px at every zoom. The count and the `¤` do not grow with it: see the next entry.
-- **Each effect can be switched off on This computer.** The reference has no such switches. Here Settings, This computer, MAP EFFECTS has a box, labeled with the effect's name, for terrain hints, urban blocks, shallow water, sea glint, waves, shadows, ambient occlusion, ground materials, haze, coin rims, unit symbols, mark motion, lost coins and route flow, for a slow computer or a calmer look, and each applies at once ([settings.md](settings.md)). The `effects-off=` launch option still wins for a run.
+- **Each effect can be switched off on This computer.** The reference has no such switches. Here Settings, This computer, MAP EFFECTS has a box, labeled with the effect's name, for terrain hints, urban blocks and rubble, shallow water, sea glint, waves, shadows, ambient occlusion, ground materials, haze, coin rims, unit symbols, mark motion, lost coins and route flow, for a slow computer or a calmer look, and each applies at once ([settings.md](settings.md)). The `effects-off=` launch option still wins for a run.
 - **Raised symbols.** The reference draws each type's symbol as a flat SVG picture. Here, on a coin 44 px or more across (a camera distance of about 180 or nearer at 1,080 px of height), the symbol is a mesh extruded from the same SVG path, 0.10 of the coin's thickness high, with its sides swept toward the bottom of the picture and shaded from a light at the upper left. Its top is the glyph's color exactly. A coin below 36 px keeps the flat picture, because the details break up. The meshes are built on a worker, and the flat pictures show until they are ready. The user's decision (December 15, 2026). `effects-off=symbols` keeps the flat pictures.
 - **A rounded, lit rim and a badge of 13 to 20 px.** The reference's rim is a flat white stroke and its badge is `bold 13px` on a 36 px marker at every zoom. Here the rim is a rounded ring that takes the sun, so it shows a lit and a darker side, while the coin's face stays unlit so a seat's color shows exactly. The badge keeps Electron's ratio of 13 to 36 of the coin's screen width, held between 13 and 20 px, so it neither swells with the coin nor hides it. Both are the user's decisions (December 15, 2026). `effects-off=rims` brings back the flat rim.
 - **The coastline has its own colors and a dark outline.** The reference draws `6D8EA6` at 1.5 px, which has a contrast of 1.17 with the sea and the pale land here. The line follows the sea as the map draws it, so it can't disagree with it, where the reference draws its own coast data. Its colors and widths are tested to read on all eleven ground colors (`GroundLineStylesTests`).

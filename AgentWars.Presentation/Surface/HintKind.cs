@@ -29,4 +29,7 @@ public enum HintKind
 
     /// <summary>A small block that stands on a standing urban cell of a match.</summary>
     Block,
+
+    /// <summary>The broken remains of an urban block on a cell that lost its city.</summary>
+    Rubble,
 }

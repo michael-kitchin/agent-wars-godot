@@ -26,7 +26,7 @@ internal sealed partial class ReplayPanel : Container
     private const float BarHeight = 50f;
 
     /// <summary>The side of a bar button.</summary>
-    private const float ButtonSide = 28f;
+    private const float ButtonSide = (float)ChromeMetrics.ButtonSide;
 
     /// <summary>The time that the slider's row takes to open, as in the selection panel.</summary>
     private const double SlideSeconds = 0.15;

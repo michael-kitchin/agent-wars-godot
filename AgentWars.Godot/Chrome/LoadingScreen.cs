@@ -1,6 +1,7 @@
 using AgentWars.Godot.Chrome.Progress;
 using AgentWars.Presentation.Diagnostics;
 using AgentWars.Presentation.Progress;
+using AgentWars.Presentation.Style;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -67,12 +68,12 @@ internal sealed partial class LoadingScreen : Control
         var margin = new MarginContainer();
         foreach (string side in new[] { "left", "right", "top", "bottom" })
         {
-            margin.AddThemeConstantOverride($"margin_{side}", 24);
+            margin.AddThemeConstantOverride($"margin_{side}", ChromeMetrics.FrameInset);
         }
 
         panel.AddChild(margin);
         var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 14);
+        box.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);
         box.AddChild(_title);
         box.AddChild(_step);
         box.AddChild(_bar);

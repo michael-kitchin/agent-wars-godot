@@ -99,12 +99,13 @@ internal sealed partial class SelectionPanel : PanelContainer
         _gripStrip.AddChild(grip);
         stack.AddChild(_gripStrip);
         stack.AddChild(BuildBar());
-        _body.AddThemeConstantOverride("separation", 6);
+        _body.AddThemeConstantOverride("separation", ChromeMetrics.CompactGap);
         var padding = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        padding.AddThemeConstantOverride("margin_left", 10);
-        padding.AddThemeConstantOverride("margin_right", 10);
-        padding.AddThemeConstantOverride("margin_top", 6);
-        padding.AddThemeConstantOverride("margin_bottom", 8);
+        foreach (string side in new[] { "left", "right", "top", "bottom" })
+        {
+            padding.AddThemeConstantOverride($"margin_{side}", ChromeMetrics.CompactInset);
+        }
+
         padding.AddChild(_body);
         _details.AddChild(padding);
         stack.AddChild(_details);
@@ -259,7 +260,7 @@ internal sealed partial class SelectionPanel : PanelContainer
 
         foreach (Button control in new[] { _drop, _support })
         {
-            control.CustomMinimumSize = new Vector2(28f, 28f);
+            control.CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, (float)ChromeMetrics.ButtonSide);
             control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             control.IconAlignment = HorizontalAlignment.Center;
         }

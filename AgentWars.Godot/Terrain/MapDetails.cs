@@ -117,9 +117,11 @@ internal sealed partial class MapDetails : Node
     /// </remarks>
     /// <param name="scene">The map's scene.</param>
     /// <param name="source">What to read, or null.</param>
-    private MapDetails(MapScene scene, MapDetailSource? source)
+    /// <param name="requestDistance">The camera distance past which the line tiles are not asked for.</param>
+    private MapDetails(MapScene scene, MapDetailSource? source, double requestDistance)
     {
         _scene = scene;
+        _requestDistance = requestDistance;
         Name = "MapDetails";
         if (source is null)
         {
@@ -132,6 +134,9 @@ internal sealed partial class MapDetails : Node
         _namesLoad = Task.Run(() => PlaceNameData.Read(source, ground.Surface.Frame, token), token);
         AddToGroup(MapMeasurement.LoadingGroup);
     }
+
+    /// <summary>The camera distance past which the line tiles are not asked for.</summary>
+    private readonly double _requestDistance;
 
     /// <summary>The bar over the map area that shows while the lines and names first load.</summary>
     private readonly AgentWars.Godot.Chrome.Progress.MapAreaWork _work = new();
@@ -146,9 +151,12 @@ internal sealed partial class MapDetails : Node
     /// <param name="parent">The node that holds the details.</param>
     /// <param name="scene">The map's scene.</param>
     /// <param name="source">What to read, or null.</param>
-    public static MapDetails AddTo(Node parent, MapScene scene, MapDetailSource? source)
+    /// <param name="viewShift">How far the console moves the picture left, which gives the visible map that the bar centers in, or null for the whole window.</param>
+    /// <param name="requestDistance">The camera distance past which the line tiles are not asked for: the world map's own reach by default, and infinity for a battle, which draws every feature at every distance.</param>
+    public static MapDetails AddTo(Node parent, MapScene scene, MapDetailSource? source, Func<float>? viewShift = null, double requestDistance = AgentWars.Presentation.Lines.LineTileScheduler.RequestDistance)
     {
-        var details = new MapDetails(scene, source);
+        var details = new MapDetails(scene, source, requestDistance);
+        details._work.ViewShift = viewShift;
         parent.AddChild(details);
         details.AddChild(details._work);
         return details;
@@ -309,7 +317,7 @@ internal sealed partial class MapDetails : Node
     {
         if (_load!.IsCompletedSuccessfully)
         {
-            _lines = new GroundLineLayer(_scene.Terrain, _load.Result, _scene.Ground);
+            _lines = new GroundLineLayer(_scene.Terrain, _load.Result, _scene.Ground, _requestDistance);
             _lines.SetShown(_shown);
             _scene.AddLayer(_lines);
             return;

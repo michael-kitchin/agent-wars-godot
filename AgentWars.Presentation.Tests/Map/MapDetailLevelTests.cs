@@ -73,6 +73,38 @@ public sealed class MapDetailLevelTests
         Assert.Equal([.. Enum.GetValues<GroundLineKind>()], Shown(new MapDetailLevel(3.0, true)));
     }
 
+    /// <summary>One switch, the reference's detail view, governs every feature that the user named.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the mapping of the reference's <c>shouldRenderTacticalHexes</c> onto the port's level: roads, railways, state borders and city disks and names need the detail view at any zoom, national borders need it or country zoom 4, and the coastline is always drawn. A battle is always at the detail view.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Below zoom 4 and at zoom 4 without the detail view, no road, railway, state border or city. With it, all of them at any zoom.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData(2.0)]
+    [InlineData(3.9)]
+    [InlineData(4.0)]
+    [InlineData(6.5)]
+    public void TheDetailViewAloneSwitchesRoadsRailwaysStateBordersAndCities(double zoom)
+    {
+        var outside = new MapDetailLevel(zoom, false);
+        var inside = new MapDetailLevel(zoom, true);
+
+        Assert.False(outside.ShowsRoadsAndRailways);
+        Assert.False(outside.ShowsStateBorders);
+        Assert.False(outside.ShowsCities);
+        Assert.False(outside.ShowsKind(GroundLineKind.Road));
+        Assert.False(outside.ShowsKind(GroundLineKind.Railway));
+        Assert.True(inside.ShowsRoadsAndRailways);
+        Assert.True(inside.ShowsStateBorders);
+        Assert.True(inside.ShowsCities);
+        Assert.True(inside.ShowsKind(GroundLineKind.Road));
+        Assert.True(inside.ShowsKind(GroundLineKind.Railway));
+        Assert.True(outside.ShowsKind(GroundLineKind.Coastline));
+        Assert.Equal(zoom >= MapZoom.CountryZoom, outside.ShowsKind(GroundLineKind.NationalBorder));
+        Assert.True(inside.ShowsKind(GroundLineKind.NationalBorder));
+    }
+
     /// <summary>Hiding the city names leaves the disks.</summary>
     /// <remarks>
     /// <para>Purpose: Holding T hides only the city names, so the hex codes can show. The yellow disks, which follow the cities flag, stay.</para>

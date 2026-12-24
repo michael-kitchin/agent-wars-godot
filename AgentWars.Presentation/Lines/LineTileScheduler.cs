@@ -77,6 +77,15 @@ public sealed class LineTileScheduler
     /// </remarks>
     private readonly Dictionary<(GroundLineKind Kind, int Column, int Row), LineTile> _built = [];
 
+    /// <summary>The camera distance past which no tile is asked for.</summary>
+    /// <remarks>
+    /// <para>Purpose: The world map asks only near the detail view, and a battle asks at every distance.</para>
+    /// <para>When to use: By <see cref="Plan"/>.</para>
+    /// <para>Expected outcome: The value given at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly double _requestDistance;
+
     /// <summary>Makes a scheduler.</summary>
     /// <remarks>
     /// <para>Purpose: Holds the tiles and the frame.</para>
@@ -86,10 +95,12 @@ public sealed class LineTileScheduler
     /// </remarks>
     /// <param name="tiles">The tiles of the map.</param>
     /// <param name="frame">The map's frame.</param>
-    public LineTileScheduler(LineTiles tiles, SurfaceFrame frame)
+    /// <param name="requestDistance">The camera distance past which no tile is asked for. A battle passes <see cref="double.PositiveInfinity"/>, because its footprint is small and it always draws every feature.</param>
+    public LineTileScheduler(LineTiles tiles, SurfaceFrame frame, double requestDistance = RequestDistance)
     {
         _tiles = tiles;
         _frame = frame;
+        _requestDistance = requestDistance;
     }
 
     /// <summary>The number of tiles that are built or being built.</summary>
@@ -132,7 +143,7 @@ public sealed class LineTileScheduler
     /// <param name="middleZ">The middle of the view along z.</param>
     public LineTileStep Plan(MapDetailLevel level, GroundRect footprint, double distance, double middleX, double middleZ)
     {
-        if (distance > RequestDistance)
+        if (distance > _requestDistance)
         {
             return new LineTileStep([], [], false);
         }

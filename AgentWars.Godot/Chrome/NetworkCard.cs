@@ -46,14 +46,14 @@ internal sealed partial class NetworkCard : PanelContainer
             _title.AddThemeFontSizeOverride("font_size", 16);
             _title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
             var left = new MarginContainer();
-            left.AddThemeConstantOverride("margin_left", 16);
+            left.AddThemeConstantOverride("margin_left", ChromeMetrics.FrameInset);
             _titleRow.AddThemeConstantOverride("separation", 10);
             _titleRow.AddChild(_title);
             left.AddChild(_titleRow);
             bar.AddChild(left);
             bar.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
             var right = new MarginContainer();
-            right.AddThemeConstantOverride("margin_right", 16);
+            right.AddThemeConstantOverride("margin_right", ChromeMetrics.FrameInset);
             Aside.AddThemeFontSizeOverride("font_size", 12);
             Aside.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
             Aside.VerticalAlignment = VerticalAlignment.Center;
@@ -69,10 +69,11 @@ internal sealed partial class NetworkCard : PanelContainer
             _titleRow.QueueFree();
         }
 
-        _padding.AddThemeConstantOverride("margin_left", 16);
-        _padding.AddThemeConstantOverride("margin_right", 16);
-        _padding.AddThemeConstantOverride("margin_top", 12);
-        _padding.AddThemeConstantOverride("margin_bottom", 12);
+        foreach (string side in new[] { "left", "right", "top", "bottom" })
+        {
+            _padding.AddThemeConstantOverride($"margin_{side}", ChromeMetrics.FrameInset);
+        }
+
         _padding.SizeFlagsVertical = SizeFlags.ExpandFill;
         outer.AddChild(_padding);
         Body.SizeFlagsVertical = SizeFlags.ExpandFill;

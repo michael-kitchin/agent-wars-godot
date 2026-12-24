@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -45,8 +46,11 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>The distance that <see cref="ShowFor"/> was last given.</summary>
     private double _distance = double.NaN;
 
-    /// <summary>The width and depth of a block in world units.</summary>
-    private const float BlockWidth = 0.28f;
+    /// <summary>The width and depth of a block in world units on the world map.</summary>
+    private const float BlockWidth = (float)HintKinds.BlockWidth;
+
+    /// <summary>How much wider a block is than <see cref="BlockWidth"/>, which a battle sets for its larger cells.</summary>
+    private float _blockWidthScale = 1f;
 
     /// <summary>Every hint kind, read once so that a zoom allocates nothing per frame.</summary>
     private static readonly HintKind[] AllKinds = Enum.GetValues<HintKind>();
@@ -174,8 +178,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="blocks">The new spots of each changed hex.</param>
-    public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks)
+    /// <param name="widthScale">How much wider than a world-map block these blocks are: 1, or <see cref="HintKinds.BattleBlockScale"/> in a battle.</param>
+    public void ShowBlocks(IReadOnlyDictionary<HexCell, UrbanBlocks> blocks, double widthScale = 1.0)
     {
+        _blockWidthScale = (float)widthScale;
         if (_terrain is null || blocks.Count == 0 || LookSwitches.LaunchedOff(LookEffect.Blocks))
         {
             return;
@@ -183,29 +189,47 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
 
         SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
         HashSet<(int Column, int Row, HintKind Kind)> touched = [];
-        foreach ((HexCell cell, ImmutableArray<HintSpot> spots) in blocks)
+        foreach ((HexCell cell, UrbanBlocks urban) in blocks)
         {
-            if (_spots.TryGetValue((cell, HintKind.Block), out ImmutableArray<HintSpot> before))
-            {
-                foreach (HintSpot spot in before)
-                {
-                    (int, int, HintKind) key = GroupOf(frame, HintKind.Block, spot);
-                    _members[key].RemoveAll(member => member.Cell == cell);
-                    touched.Add(key);
-                }
-            }
-
-            _spots[(cell, HintKind.Block)] = spots;
-            foreach (HintSpot spot in spots)
-            {
-                AddMember(frame, cell, HintKind.Block, spot);
-                touched.Add(GroupOf(frame, HintKind.Block, spot));
-            }
+            Replace(frame, cell, HintKind.Block, urban.Standing, touched);
+            Replace(frame, cell, HintKind.Rubble, urban.Fallen, touched);
         }
 
         foreach ((int column, int row, HintKind kind) in touched.OrderBy(key => key))
         {
             Rebuild((column, row, kind));
+        }
+    }
+
+    /// <summary>Swaps the spots of one kind in one hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Blocks and rubble change a hex the same way, so one step serves both.</para>
+    /// <para>When to use: By <see cref="ShowBlocks"/>.</para>
+    /// <para>Expected outcome: The old spots leave their groups, the new ones join theirs, and the groups to make again are added to <paramref name="touched"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface's frame.</param>
+    /// <param name="cell">The hex.</param>
+    /// <param name="kind">Block or rubble.</param>
+    /// <param name="spots">The new spots.</param>
+    /// <param name="touched">The groups that change.</param>
+    private void Replace(SurfaceFrame frame, HexCell cell, HintKind kind, ImmutableArray<HintSpot> spots, HashSet<(int Column, int Row, HintKind Kind)> touched)
+    {
+        if (_spots.TryGetValue((cell, kind), out ImmutableArray<HintSpot> before))
+        {
+            foreach (HintSpot spot in before)
+            {
+                (int, int, HintKind) key = GroupOf(frame, kind, spot);
+                _members[key].RemoveAll(member => member.Cell == cell);
+                touched.Add(key);
+            }
+        }
+
+        _spots[(cell, kind)] = spots;
+        foreach (HintSpot spot in spots)
+        {
+            AddMember(frame, cell, kind, spot);
+            touched.Add(GroupOf(frame, kind, spot));
         }
     }
 
@@ -247,7 +271,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
 
         var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = _material.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
         _terrain!.ColumnAt(key.Column).AddChild(node);
-        Place(node, key.Kind, visible, _terrain.Ground!);
+        Place(node, key.Kind, visible, _terrain.Ground!, BlockWidth * _blockWidthScale);
         _groups[key] = (node, visible);
     }
 
@@ -278,7 +302,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     {
         foreach (((int _, int _, HintKind kind), (MultiMeshInstance3D node, ImmutableArray<HintSpot> spots)) in _groups)
         {
-            Place(node, kind, spots, ground);
+            Place(node, kind, spots, ground, BlockWidth * _blockWidthScale);
         }
     }
 
@@ -293,7 +317,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="kind">The group's kind.</param>
     /// <param name="spots">The group's visible spots, in instance order.</param>
     /// <param name="ground">The drawn ground.</param>
-    private static void Place(MultiMeshInstance3D node, HintKind kind, ImmutableArray<HintSpot> spots, DrawnGround ground)
+    /// <param name="blockWidth">The width of a block in world units, for the blocks.</param>
+    private static void Place(MultiMeshInstance3D node, HintKind kind, ImmutableArray<HintSpot> spots, DrawnGround ground, float blockWidth)
     {
         float minX = float.MaxValue;
         float minY = float.MaxValue;
@@ -305,8 +330,9 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             HintSpot spot = spots[index];
             var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind == HintKind.Block ? new Vector3(BlockWidth, (float)spot.Scale, BlockWidth) : Vector3.One * (float)spot.Scale), origin));
-            float reach = (float)spot.Scale;
+            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth, (float)spot.Scale, blockWidth) : Vector3.One * (float)spot.Scale), origin));
+            // A block or a heap can be wider than it is high, as in a battle, so its turned footprint's half diagonal bounds it too.
+            float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max((float)spot.Scale, blockWidth * 0.71f) : (float)spot.Scale;
             minX = Math.Min(minX, origin.X - reach);
             minY = Math.Min(minY, origin.Y);
             minZ = Math.Min(minZ, origin.Z - reach);
@@ -364,7 +390,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <remarks>
     /// <para>Purpose: Spots are made for every kind that the launch option allows, so a row only shows or hides the groups that already exist.</para>
     /// <para>When to use: By the scene, after a row changed.</para>
-    /// <para>Expected outcome: Hints show only with the Terrain hints row on, blocks only with the Urban blocks row on, and trees always.</para>
+    /// <para>Expected outcome: Hints show only with the Terrain hints row on, blocks and rubble only with the Urban blocks and rubble row on, and trees always.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void ApplySwitches()
@@ -380,7 +406,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private static bool Allowed(HintKind kind) => kind switch
     {
         HintKind.Tree => true,
-        HintKind.Block => LookSwitches.IsOn(LookEffect.Blocks),
+        HintKind.Block or HintKind.Rubble => LookSwitches.IsOn(LookEffect.Blocks),
         _ => LookSwitches.IsOn(LookEffect.Hints),
     };
 

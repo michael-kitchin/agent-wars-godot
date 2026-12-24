@@ -127,7 +127,7 @@ internal static class LobbyParts
         else
         {
             var margin = new MarginContainer();
-            margin.AddThemeConstantOverride("margin_left", foldable ? 10 : 16);
+            margin.AddThemeConstantOverride("margin_left", foldable ? 10 : ChromeMetrics.FrameInset);
             margin.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             margin.AddChild(title);
             bar.AddChild(margin);
@@ -183,10 +183,11 @@ internal static class LobbyParts
     internal static MarginContainer Padded(Control inner)
     {
         var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 18);
-        margin.AddThemeConstantOverride("margin_right", 18);
-        margin.AddThemeConstantOverride("margin_top", 14);
-        margin.AddThemeConstantOverride("margin_bottom", 16);
+        foreach (string side in new[] { "left", "right", "top", "bottom" })
+        {
+            margin.AddThemeConstantOverride($"margin_{side}", ChromeMetrics.FrameInset);
+        }
+
         margin.AddChild(inner);
         return margin;
     }

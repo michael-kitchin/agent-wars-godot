@@ -45,6 +45,9 @@ internal static class HintMeshes
             case HintKind.Block:
                 Block(triangles);
                 break;
+            case HintKind.Rubble:
+                Rubble(triangles);
+                break;
             default:
                 Blades(triangles, 5, 0.12f, 0.07f, 0.1f);
                 break;
@@ -74,6 +77,69 @@ internal static class HintMeshes
         }
 
         Quad(triangles, top[0], top[1], top[2], top[3], Vector3.Up);
+    }
+
+    /// <summary>Adds the broken pieces of a fallen block: a heap of five slabs, each tilted and turned differently.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rubble of a lost city, one unit across and at most one unit high, with its base near y = 0, so the layer scales it like a block but much lower.</para>
+    /// <para>When to use: By <see cref="Of"/>.</para>
+    /// <para>Expected outcome: Sixty triangles, every face winding outward from its slab.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="triangles">The list to add to.</param>
+    private static void Rubble(List<Vector3> triangles)
+    {
+        // Center x, center z, width, depth, height, yaw, tilt, all in the unit footprint, so the heap reads as pieces and not as a box.
+        (float X, float Z, float Width, float Depth, float Height, float Yaw, float Tilt)[] pieces =
+        [
+            (-0.22f, -0.18f, 0.5f, 0.34f, 0.7f, 0.5f, 0.35f),
+            (0.2f, -0.2f, 0.34f, 0.3f, 0.45f, -0.7f, -0.3f),
+            (0.05f, 0.12f, 0.42f, 0.28f, 1.0f, 1.1f, 0.25f),
+            (-0.25f, 0.25f, 0.3f, 0.3f, 0.4f, 0.2f, -0.4f),
+            (0.27f, 0.26f, 0.32f, 0.22f, 0.6f, -0.3f, 0.45f),
+        ];
+        foreach ((float x, float z, float width, float depth, float height, float yaw, float tilt) in pieces)
+        {
+            Basis turn = Basis.Identity.Rotated(Vector3.Up, yaw) * Basis.Identity.Rotated(Vector3.Right, tilt);
+            Slab(triangles, new Vector3(x, height / 2f * 0.9f, z), new Vector3(width, height, depth), turn);
+        }
+    }
+
+    /// <summary>Adds a box of any size and turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A piece of rubble is a box that is not upright, which <see cref="Quad"/> cannot wind because it looks only at the horizontal.</para>
+    /// <para>When to use: By <see cref="Rubble"/>.</para>
+    /// <para>Expected outcome: Twelve triangles, each face winding away from the box's middle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="triangles">The list to add to.</param>
+    /// <param name="center">The box's middle.</param>
+    /// <param name="size">The box's width, height and depth before the turn.</param>
+    /// <param name="turn">How the box is turned about its middle.</param>
+    private static void Slab(List<Vector3> triangles, Vector3 center, Vector3 size, Basis turn)
+    {
+        Vector3 Corner(int sx, int sy, int sz) => center + (turn * new Vector3(sx * size.X / 2f, sy * size.Y / 2f, sz * size.Z / 2f));
+        (int, int, int)[][] faces =
+        [
+            [(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1)],
+            [(-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)],
+            [(-1, -1, -1), (-1, -1, 1), (-1, 1, 1), (-1, 1, -1)],
+            [(1, -1, -1), (1, -1, 1), (1, 1, 1), (1, 1, -1)],
+            [(-1, 1, -1), (1, 1, -1), (1, 1, 1), (-1, 1, 1)],
+            [(-1, -1, -1), (1, -1, -1), (1, -1, 1), (-1, -1, 1)],
+        ];
+        foreach ((int, int, int)[] face in faces)
+        {
+            Vector3[] c = [.. face.Select(corner => Corner(corner.Item1, corner.Item2, corner.Item3))];
+            Vector3 normal = (c[2] - c[0]).Cross(c[1] - c[0]);
+            Vector3 middle = (c[0] + c[1] + c[2] + c[3]) / 4f;
+            if (normal.Dot(middle - center) < 0f)
+            {
+                (c[1], c[3]) = (c[3], c[1]);
+            }
+
+            triangles.AddRange([c[0], c[1], c[2], c[0], c[2], c[3]]);
+        }
     }
 
     /// <summary>Adds the two triangles of a quad so that its normal points the given way.</summary>

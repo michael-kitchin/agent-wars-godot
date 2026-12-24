@@ -29,7 +29,7 @@ internal sealed partial class LoadSavedDialog : ModalDialog
     private readonly Label _note = Copy();
 
     /// <summary>The seat rows: a badge, the seat's label and its drop-down, in aligned columns.</summary>
-    private readonly FormColumns _rows = new() { Name = "LoadRows", RowGap = 8f };
+    private readonly FormColumns _rows = new() { Name = "LoadRows", RowGap = 8f, FillsParent = true, Rules = new FormLayoutRules { ListsFillRoom = true } };
 
     /// <summary>Opens the lobby with the choices.</summary>
     private readonly Button _open = DialogButton("Open lobby", "OpenLoadedLobby");

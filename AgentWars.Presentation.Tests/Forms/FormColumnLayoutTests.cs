@@ -24,7 +24,7 @@ public sealed class FormColumnLayoutTests
     /// <remarks>
     /// <para>Purpose: The label column is the widest label and each kind takes its widest control.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Both lists are 150 wide, both text fields 90, and the controls start one gap after the labels.</para>
+    /// <para>Expected outcome: Both lists are 150 wide, both text fields fill the column at 150 too, and the controls start one gap after the labels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -36,8 +36,45 @@ public sealed class FormColumnLayoutTests
         Assert.Equal(150f, layout.Pairs[0].LabelWidth, Tolerance);
         Assert.Equal(160f, layout.Pairs[0].ControlX, Tolerance);
         Assert.All(layout.Rows.Take(2), r => Assert.Equal(150f, r.ControlWidth, Tolerance));
-        Assert.All(layout.Rows.Skip(2), r => Assert.Equal(90f, r.ControlWidth, Tolerance));
+        Assert.All(layout.Rows.Skip(2), r => Assert.Equal(150f, r.ControlWidth, Tolerance));
         Assert.Equal(310f, layout.Width, Tolerance);
+    }
+
+    /// <summary>A list beside a wider composite row.</summary>
+    /// <remarks>
+    /// <para>Purpose: A drop-down list fills the control column, as a text field does, so that it ends where the widest row ends.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Both lists are as wide as the composite row, which is the widest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ListsFillTheColumnOfAWiderRow()
+    {
+        FormLayout layout = Solve(1, null, Pair(FieldKind.Other, 80, 230), Pair(FieldKind.List, 80, 120), Pair(FieldKind.List, 80, 140));
+
+        Assert.Equal(230f, layout.Rows[1].ControlWidth, Tolerance);
+        Assert.Equal(230f, layout.Rows[2].ControlWidth, Tolerance);
+    }
+
+    /// <summary>A form that asks for its lists to fill the room it has.</summary>
+    /// <remarks>
+    /// <para>Purpose: A narrow form in a wide dialog gives its spare width to the lists, and a form that does not ask keeps their width.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The lists end at the available width, and the same rows with the standard rules stay as wide as their widest list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ListsTakeTheSpareRoomWhenAsked()
+    {
+        FormRowSize[] rows = [Pair(FieldKind.List, 80, 90), Pair(FieldKind.List, 100, 90)];
+        FormInput asking = new(rows.ToImmutableArray(), 1, 400f, new FormLayoutRules { ListsFillRoom = true });
+        FormInput standard = asking with { Rules = FormLayoutRules.Standard };
+
+        FormLayout filled = FormColumnLayout.Solve(asking, new FakeMeasure(rows));
+        FormLayout kept = FormColumnLayout.Solve(standard, new FakeMeasure(rows));
+
+        Assert.All(filled.Rows, r => Assert.Equal(400f - filled.Pairs[0].ControlX, r.ControlWidth, Tolerance));
+        Assert.All(kept.Rows, r => Assert.Equal(90f, r.ControlWidth, Tolerance));
     }
 
     /// <summary>A label wider than the cap wraps.</summary>

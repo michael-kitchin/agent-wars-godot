@@ -16,20 +16,32 @@ public sealed class UrbanBlockChanges
     /// <summary>The cities lost in each hex that shows blocks now.</summary>
     private readonly Dictionary<HexCell, int> _shown = [];
 
+    /// <summary>The cells that carry a piece of rubble in each hex that shows blocks now.</summary>
+    private readonly Dictionary<HexCell, ImmutableArray<HexCell>> _pieces = [];
+
+    /// <summary>The cells that carry a piece of rubble now, in every hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost city's rubble disk is left out only on these cells, because only they show a piece.</para>
+    /// <para>When to use: After <see cref="Next"/>, by the layer that draws the disks.</para>
+    /// <para>Expected outcome: Empty before the first board and for a hex that is not explored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<HexCell> PieceCells { get; private set; } = new HashSet<HexCell>();
+
     /// <summary>Gives the hexes whose blocks differ from the last board, with their new blocks.</summary>
     /// <remarks>
     /// <para>Purpose: Compares each explored hex that has urban cells with what was shown last, and clears a hex that is no longer explored.</para>
     /// <para>When to use: When a board arrives.</para>
-    /// <para>Expected outcome: Only changed hexes. An empty array means the hex shows no blocks now.</para>
+    /// <para>Expected outcome: Only changed hexes. An empty <see cref="UrbanBlocks"/> means the hex shows no blocks and no rubble now. <see cref="PieceCells"/> follows.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null board or list.</para>
     /// </remarks>
     /// <param name="board">The board.</param>
     /// <param name="spots">The prepared urban cells.</param>
-    public IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> Next(MapBoard board, UrbanSpots spots)
+    public IReadOnlyDictionary<HexCell, UrbanBlocks> Next(MapBoard board, UrbanSpots spots)
     {
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(spots);
-        var changed = new Dictionary<HexCell, ImmutableArray<HintSpot>>();
+        var changed = new Dictionary<HexCell, UrbanBlocks>();
         HashSet<HexCell> now = [];
         foreach (HexMarks marks in board.Marks.Where(item => spots.Has(item.Cell)))
         {
@@ -41,13 +53,20 @@ public sealed class UrbanBlockChanges
             }
 
             _shown[marks.Cell] = lost;
-            changed[marks.Cell] = spots.Standing(marks.Cell, lost);
+            changed[marks.Cell] = new UrbanBlocks(spots.Standing(marks.Cell, lost), spots.Fallen(marks.Cell, lost));
+            _pieces[marks.Cell] = spots.FallenCells(marks.Cell, lost);
         }
 
         foreach (HexCell gone in _shown.Keys.Where(cell => !now.Contains(cell)).ToList())
         {
             _shown.Remove(gone);
-            changed[gone] = [];
+            _pieces.Remove(gone);
+            changed[gone] = UrbanBlocks.None;
+        }
+
+        if (changed.Count > 0)
+        {
+            PieceCells = new HashSet<HexCell>(_pieces.Values.SelectMany(cells => cells));
         }
 
         return changed;

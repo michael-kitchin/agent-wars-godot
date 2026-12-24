@@ -182,4 +182,26 @@ public sealed class LineTileSchedulerTests
         Assert.Equal(asks, step.Build.Length > 0);
         Assert.Empty(step.Drop);
     }
+
+    /// <summary>A scheduler with no limit asks for the tiles in the footprint at any distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle always draws its roads and railways, and its camera works in the battle's own units, hundreds of units away at its widest view.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Tiles are asked for at 36.01, 140 and 342, and the default scheduler still asks for none there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData(36.01)]
+    [InlineData(140.0)]
+    [InlineData(342.5)]
+    public void WithNoLimitItAsksAtEveryDistance(double distance)
+    {
+        SurfaceFrame frame = Frame();
+        var unlimited = new LineTileScheduler(Grid(frame), frame, double.PositiveInfinity);
+        var limited = new LineTileScheduler(Grid(frame), frame);
+        var level = new MapDetailLevel(6.0, true);
+
+        Assert.NotEmpty(unlimited.Plan(level, Around(0.0, 0.0), distance, 0.0, 0.0).Build);
+        Assert.Empty(limited.Plan(level, Around(0.0, 0.0), distance, 0.0, 0.0).Build);
+    }
 }

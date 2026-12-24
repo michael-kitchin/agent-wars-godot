@@ -162,7 +162,7 @@ internal sealed partial class ChatStagedList : VBoxContainer
     /// <param name="pressed">What to do when pressed.</param>
     private static Button IconButton(Texture2D icon, ControlTipKind tip, bool isReady, Action pressed)
     {
-        var button = new Button { Icon = icon, CustomMinimumSize = new Vector2(24f, 22f), IconAlignment = HorizontalAlignment.Center, Disabled = isReady };
+        var button = new Button { Icon = icon, CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, (float)ChromeMetrics.ButtonSide), IconAlignment = HorizontalAlignment.Center, Disabled = isReady };
         ChatFocus.Enable(button);
         button.SetTip(() => isReady ? ChatTexts.ReadyBlock : ControlTips.Text(tip));
         button.Pressed += pressed;

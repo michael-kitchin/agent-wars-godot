@@ -286,30 +286,33 @@ internal sealed partial class MapScene : Node3D
     /// <summary>The last board's urban blocks, which finds the hexes that changed.</summary>
     private readonly UrbanBlockChanges _blocks = new();
 
-    /// <summary>Shows the urban blocks of a board.</summary>
-    /// <remarks>
-    /// <para>Purpose: Stands a block on each standing urban cell of the explored hexes, and rebuilds only the chunks of hexes that changed.</para>
-    /// <para>When to use: When a match's board arrives. It does nothing for a map without urban spots.</para>
-    /// <para>Expected outcome: The hint layer shows the board's blocks.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="board">The board.</param>
     /// <summary>Shows urban blocks that the caller placed.</summary>
     /// <remarks>
-    /// <para>Purpose: A battle places its blocks by cell, with no board. A cell with an empty array loses its block.</para>
+    /// <para>Purpose: A battle places its blocks and rubble by cell, with no board. A cell with nothing loses what it showed.</para>
     /// <para>When to use: When a battle opens and when a view changes a cell.</para>
     /// <para>Expected outcome: The blocks of the cells are drawn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="blocks">The spots by cell.</param>
-    public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks) => _hints.ShowBlocks(blocks);
+    /// <param name="blocks">The blocks and rubble by cell.</param>
+    /// <param name="widthScale">How much wider than a world-map block these are.</param>
+    public void ShowBlocks(IReadOnlyDictionary<HexCell, UrbanBlocks> blocks, double widthScale = 1.0) => _hints.ShowBlocks(blocks, widthScale);
 
-    public void ShowBlocks(MapBoard board)
+    /// <summary>Shows the urban blocks of a board.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stands a block on each standing urban cell of the explored hexes, and rebuilds only the chunks of hexes that changed.</para>
+    /// <para>When to use: When a match's board arrives. It does nothing for a map without urban spots.</para>
+    /// <para>Expected outcome: The hint layer shows the board's blocks and rubble, and the cells that carry a piece of rubble come back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="board">The board.</param>
+    public IReadOnlySet<HexCell> ShowBlocks(MapBoard board)
     {
         if (_content?.Urban is UrbanSpots spots)
         {
             _hints.ShowBlocks(_blocks.Next(board, spots));
         }
+
+        return _blocks.PieceCells;
     }
 
     /// <summary>Lists the hexes that the seat has not explored.</summary>

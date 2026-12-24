@@ -87,4 +87,17 @@ public sealed class MapPalettesTests
         Assert.InRange(palette.GridOpacityUnexplored, 0.0, 1.0);
         Assert.InRange(palette.HazeNear, 0.0, palette.HazeFar);
     }
+
+    /// <summary>Rubble has the one color on every palette, and it is the color of the rubble disk.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pieces of rubble and the disk of a lost city are the same brown on every palette.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The hint color of rubble is <see cref="MapColors.Rubble"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The palette's name.</param>
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void RubbleIsTheSameBrownOnEveryPalette(string name) =>
+        Assert.Equal(MapColors.Rubble, PaletteTheory.Of(name).HintOf(HintKind.Rubble));
 }

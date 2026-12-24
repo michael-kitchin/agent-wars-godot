@@ -52,7 +52,7 @@ internal static class LobbySideRow
         homes.ItemSelected += item => use(model.SetHome(index, choices[(int)item].Home.Id));
         line.AddChild(homes);
         Button random = LobbyParts.Action("\u21bb", true, () => use(model.Randomize(index, count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
-        random.CustomMinimumSize = new Vector2(30f, 30f);
+        random.CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, (float)ChromeMetrics.ButtonSide);
         random.SetTip("Pick a home at random");
         line.AddChild(random);
         if (row.Kind != SeatKind.Human && index == model.Rows.Length - 1)
@@ -60,20 +60,19 @@ internal static class LobbySideRow
             Button remove = LobbyParts.Action(string.Empty, model.Rows.Length > LobbyModel.MinSides, () => use(model.RemoveSide()));
             remove.Icon = ChromeIcons.Cross;
             remove.IconAlignment = HorizontalAlignment.Center;
-            remove.ExpandIcon = true;
             foreach ((string state, RgbColor fill) in new[] { ("normal", ChromeColors.ButtonFace), ("focus", ChromeColors.ButtonFace), ("hover", ChromeColors.ButtonHover), ("pressed", ChromeColors.ButtonHover), ("disabled", ChromeColors.ButtonDisabled) })
             {
                 remove.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(fill, 0, 0));
             }
 
-            remove.CustomMinimumSize = new Vector2(18f, 18f);
-            remove.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            // The icon takes no padding, so the square is exactly the floor wide and the empty slot beside other rows matches it.
+            remove.CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, (float)ChromeMetrics.ButtonSide);
             remove.SetTip(model.ObserveOnly ? "Remove this side" : "Remove this opponent");
             line.AddChild(remove);
         }
         else
         {
-            line.AddChild(new Control { CustomMinimumSize = new Vector2(18f, 0f) });
+            line.AddChild(new Control { CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, 0f) });
         }
 
         var box = new VBoxContainer();

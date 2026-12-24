@@ -28,7 +28,7 @@ internal sealed partial class LegendPanel : PanelContainer
         Visible = false;
         TopLevel = true;
         MouseFilter = MouseFilterEnum.Stop;
-        var box = ChromeTheme.PanelBox(2, margins: new PanelMargins(8f, 8f, 6f, 4f));
+        var box = ChromeTheme.PanelBox(2, margins: PanelMargins.All(ChromeMetrics.CompactInset));
         AddThemeStyleboxOverride("panel", box);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 2);

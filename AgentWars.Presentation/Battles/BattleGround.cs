@@ -128,7 +128,34 @@ public static class BattleGround
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = spot;
+                spots[cell.Cell] = spot with { Scale = spot.Scale * HintKinds.BattleBlockScale };
+            }
+        }
+
+        return spots.ToImmutable();
+    }
+
+    /// <summary>Places a piece of rubble on each cell of a battle that lies in rubble.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cell that lost its city shows broken pieces where it showed a block, as the world map does. A named cell keeps its disk and gets no piece, and so do an airport and a seaport, as for blocks.</para>
+    /// <para>When to use: When a view arrives, beside <see cref="UrbanSpots"/>.</para>
+    /// <para>Expected outcome: One spot for each rubble cell that gets one, as wide as a battle's block and as high as <see cref="HintKinds.RubbleHeightShare"/> of it.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="view">The view.</param>
+    /// <param name="surface">The surface that the pieces stand on.</param>
+    /// <param name="named">The cells that have a city name.</param>
+    public static ImmutableDictionary<HexCell, HintSpot> RubbleSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(named);
+        ImmutableDictionary<HexCell, HintSpot>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, HintSpot>();
+        foreach (BattleCellView cell in view.Cells.Where(item => item.Rubble && !item.Airport && !item.Seaport))
+        {
+            if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
+            {
+                spots[cell.Cell] = spot with { Scale = spot.Scale * HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare };
             }
         }
 

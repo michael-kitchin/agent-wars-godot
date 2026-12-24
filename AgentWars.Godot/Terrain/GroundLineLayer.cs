@@ -160,12 +160,13 @@ internal sealed class GroundLineLayer : IGroundLayer, IPaletteLayer, IDisposable
     /// <param name="terrain">The terrain.</param>
     /// <param name="set">What the worker made.</param>
     /// <param name="ground">The ground at the time of the call.</param>
-    public GroundLineLayer(TerrainView terrain, GroundLineSet set, DrawnGround ground)
+    /// <param name="requestDistance">The camera distance past which no tile is asked for, or infinity for a battle.</param>
+    public GroundLineLayer(TerrainView terrain, GroundLineSet set, DrawnGround ground, double requestDistance = AgentWars.Presentation.Lines.LineTileScheduler.RequestDistance)
     {
         _terrain = terrain;
         _set = set;
         _ground = ground;
-        _scheduler = new LineTileScheduler(set.Tiles, ground.Surface.Frame);
+        _scheduler = new LineTileScheduler(set.Tiles, ground.Surface.Frame, requestDistance);
         Refresh(ground);
     }
 

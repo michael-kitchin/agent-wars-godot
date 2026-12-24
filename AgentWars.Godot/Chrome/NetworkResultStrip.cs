@@ -69,7 +69,7 @@ internal sealed partial class NetworkResultStrip : PanelContainer
     {
         Name = "NetworkResultStrip";
         Visible = false;
-        var box = ChromeTheme.PanelBox(6, margins: new PanelMargins(16, 16, 10, 10));
+        var box = ChromeTheme.PanelBox(6, margins: PanelMargins.All(ChromeMetrics.FrameInset));
         AddThemeStyleboxOverride("panel", box);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 16);

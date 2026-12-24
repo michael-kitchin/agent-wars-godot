@@ -71,5 +71,18 @@ public sealed class HintKindsTests
             }
         }
     }
-}
 
+    /// <summary>A battle's block is a fixed share of its cell, and still lower than a hex is wide.</summary>
+    /// <remarks>
+    /// <para>Purpose: A block of 0.28 units is invisible on a battle's 10 unit cell, so a battle scales it up to two fifths of the cell.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The scaled block is 4 units wide, and its tallest form is under one cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABattlesBlockIsTwoFifthsOfItsCell()
+    {
+        Assert.Equal(4.0, HintKinds.BlockWidth * HintKinds.BattleBlockScale, 9);
+        Assert.True(HintKinds.SizeOf(HintKind.Block).High * HintKinds.BattleBlockScale < MapScale.CellSpanUnits);
+    }
+}

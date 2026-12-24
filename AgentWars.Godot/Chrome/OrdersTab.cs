@@ -164,7 +164,7 @@ internal sealed partial class OrdersTab : VBoxContainer
             line.AddChild(new GoldDot());
         }
 
-        var cancel = new Button { Text = "\u00d7", FocusMode = FocusModeEnum.None, Name = "Cancel", CustomMinimumSize = new Vector2(24f, 24f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var cancel = new Button { Text = "\u00d7", FocusMode = FocusModeEnum.None, Name = "Cancel", CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, (float)ChromeMetrics.ButtonSide), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var outline = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
         outline.SetBorderWidthAll(1);
         outline.SetCornerRadiusAll(3);
