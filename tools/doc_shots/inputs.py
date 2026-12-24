@@ -44,6 +44,16 @@ def make_inputs(scratch: Path, names: set[str]) -> dict[str, list[str]]:
     return options
 
 
+def _run(command: list[str], seconds: int, what: str, cwd: Path | None = None, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    """Runs a helper program and turns a missing program or a hang into a ``ShotError`` that names no path."""
+    try:
+        return subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=seconds, check=False, cwd=cwd, env=env)
+    except subprocess.TimeoutExpired as error:
+        raise ShotError(f"{what} did not finish in {seconds} seconds.") from error
+    except OSError as error:
+        raise ShotError(f"{what} could not be made: {command[0]} could not be started.") from error
+
+
 def _local_match(scratch: Path, name: str) -> Path:
     """Plays a scripted match with the host console and returns the match file."""
     seats, map_id, turns = LOCAL_MATCHES[name]
@@ -55,7 +65,7 @@ def _local_match(scratch: Path, name: str) -> Path:
     if not HOST_PROGRAM.is_file():
         raise ShotError("The host console is not built. Run dotnet build first.")
     command = ["dotnet", str(HOST_PROGRAM), "local", "--seats", seats, "--map", map_id, "--turns", str(turns), "--seed", str(MATCH_SEED), "--matches", str(matches), "--logs", str(logs)]
-    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600, check=False)
+    result = _run(command, 600, name)
     files = sorted(matches.glob("*.sqlite"))
     if result.returncode != 0 or len(files) != 1:
         raise ShotError(f"The input {name} could not be played: the host console exited with {result.returncode}.")
@@ -69,7 +79,7 @@ def _sample_recording(scratch: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     command = ["dotnet", "test", "AgentWars.Core.Tests", "--filter", "FullyQualifiedName~SampleRecordingTests"]
     environment = {**os.environ, "AGENT_WARS_SAMPLE_RECORDINGS": str(folder)}
-    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900, check=False, cwd=REPOSITORY_ROOT, env=environment)
+    result = _run(command, 900, "the sample recordings", cwd=REPOSITORY_ROOT, env=environment)
     wanted = folder / "fog-on.agentwars"
     if result.returncode != 0 or not wanted.is_file():
         raise ShotError(f"The sample recordings could not be written: the test run exited with {result.returncode}.")
@@ -85,7 +95,7 @@ def _sample_battles(scratch: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     command = ["dotnet", "test", "AgentWars.Host.Tests", "--filter", "FullyQualifiedName~SampleBattleMatchTests", "-p:BaseOutputPath=bin/alt/"]
     environment = {**os.environ, "AGENT_WARS_SAMPLE_BATTLES": str(folder)}
-    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200, check=False, cwd=REPOSITORY_ROOT, env=environment)
+    result = _run(command, 1200, "the sample battle files", cwd=REPOSITORY_ROOT, env=environment)
     if result.returncode != 0 or not (folder / "ai-only.sqlite").is_file():
         raise ShotError(f"The sample battle files could not be written: the test run exited with {result.returncode}.")
     return folder
@@ -101,7 +111,7 @@ def _sample_orders(scratch: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     command = ["dotnet", "test", "AgentWars.Host.Tests", "--filter", "FullyQualifiedName~SampleOrderMatchTests", "-p:BaseOutputPath=bin/alt/"]
     environment = {**os.environ, "AGENT_WARS_SAMPLE_ORDERS": str(folder)}
-    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200, check=False, cwd=REPOSITORY_ROOT, env=environment)
+    result = _run(command, 1200, "the sample order match", cwd=REPOSITORY_ROOT, env=environment)
     if result.returncode != 0 or not wanted.is_file():
         raise ShotError(f"The sample order match could not be written: the test run exited with {result.returncode}.")
     return wanted

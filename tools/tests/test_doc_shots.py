@@ -122,6 +122,13 @@ class RunTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(check_scratch(Path(folder) / "new"), (Path(folder) / "new").resolve())
 
+    def test_a_helper_program_that_cannot_start_is_a_shot_error_without_a_path(self) -> None:
+        from tools.doc_shots.inputs import _run
+
+        with self.assertRaises(ShotError) as caught:
+            _run(["no-such-program-for-doc-shots"], 5, "an input")
+        self.assertIn("could not be made", str(caught.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

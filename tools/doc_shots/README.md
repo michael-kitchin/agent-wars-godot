@@ -20,7 +20,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 | `kind` | `full` (the whole window), `crop` (a control) or `transparent` (a node on a transparent background) |
 | `window` | The window size of a crop or a transparent shot. It defaults to `size`, and a full picture may not have another one |
 | `docshot` | The name that `docshot=` takes |
-| `inputs` | The inputs to make first: `western-europe-match`, `global-match`, `observed-match`, `sample-battles`, `sample-orders` or `sample-recordings` |
+| `inputs` | The inputs to make first: `western-europe-match`, `observed-match`, `sample-battles`, `sample-orders` or `sample-recordings` |
 | `options` | More launch options for the client |
 | `padding` | Pixels to grow a crop by, stopping at the window |
 
@@ -30,11 +30,11 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 $env:GODOT_PATH = [Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')
 dotnet build
 python -m tools.doc_shots --list
-python -m tools.doc_shots --scratch <folder outside the repository> [--only title-screen.png,global-preview.png]
+python -m tools.doc_shots --scratch <folder outside the repository> [--only title-screen.png,global-preview.png] [--output <folder>]
 python -m unittest tools.tests.test_doc_shots tools.tests.test_doc_media
 ```
 
-The scratch folder is required and is refused when it lies inside the repository. The tool exits with 1 and names the shot when Godot's output holds an error, when no picture or crop rectangle appears, when a full or transparent picture has the wrong size, or when a crop lies outside the window. It prints file names only, never a path under a profile.
+`--output` defaults to `doc/media`. The scratch folder is required and is refused when it lies inside the repository. The tool exits with 1 and names the shot when Godot's output holds an error, when no picture or crop rectangle appears, when a full or transparent picture has the wrong size, or when a crop lies outside the window. It prints file names only, never a path under a profile.
 
 A borderless window of the asked size is made by the client, because the development screen's work area is 1040 pixels high and a titled window cannot show a 1,036 pixel picture.
 
