@@ -183,11 +183,7 @@ internal sealed partial class GameMenu : PanelContainer
     /// <param name="items">The items.</param>
     private void Fill(ImmutableArray<GameMenuItem> items)
     {
-        foreach (Node child in _rows.GetChildren())
-        {
-            _rows.RemoveChild(child);
-            child.QueueFree();
-        }
+        _rows.FreeChildren();
 
         _usable.Clear();
         foreach (GameMenuItem item in items)

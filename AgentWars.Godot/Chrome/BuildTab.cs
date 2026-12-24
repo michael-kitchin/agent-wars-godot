@@ -159,9 +159,9 @@ internal sealed partial class BuildTab : VBoxContainer
     public void Show(BuildTabModel model, BuildTabState state, bool playing)
     {
         int place = _scroll.ScrollVertical;
-        Clear(_summary);
-        Clear(_filters);
-        Clear(_cards);
+        _summary.FreeChildren();
+        _filters.FreeChildren();
+        _cards.FreeChildren();
         FillSummary(model.Summary);
         foreach (BuildTabFilter filter in Enum.GetValues<BuildTabFilter>())
         {
@@ -185,23 +185,6 @@ internal sealed partial class BuildTab : VBoxContainer
         _together.Disabled = !state.CanEditTogether || playing;
         _note.Text = state.FooterNote;
         Callable.From(() => _scroll.ScrollVertical = place).CallDeferred();
-    }
-
-    /// <summary>Removes and frees the children of a box.</summary>
-    /// <remarks>
-    /// <para>Purpose: A rebuild starts from nothing.</para>
-    /// <para>When to use: By <see cref="Show"/>.</para>
-    /// <para>Expected outcome: The box is empty.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="box">The box.</param>
-    private static void Clear(Container box)
-    {
-        foreach (Node child in box.GetChildren())
-        {
-            box.RemoveChild(child);
-            child.QueueFree();
-        }
     }
 
     /// <summary>Fills the summary block.</summary>

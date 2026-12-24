@@ -209,8 +209,8 @@ internal sealed partial class ForcesTab : VBoxContainer
     public void Show(ForcesTabModel model, ForcesTabState state, FlagAtlas atlas, UnitSelection selection)
     {
         int place = _scroll.ScrollVertical;
-        Clear(_filters);
-        Clear(_groups);
+        _filters.FreeChildren();
+        _groups.FreeChildren();
         foreach (ForcesFilter filter in Enum.GetValues<ForcesFilter>())
         {
             Button button = FilterButtons.Make($"{filter} {model.Count(filter)}", filter == state.Filter);
@@ -236,23 +236,6 @@ internal sealed partial class ForcesTab : VBoxContainer
         _next.Disabled = model.Idle.IsEmpty;
         _note.Text = model.IdleNote;
         Callable.From(() => _scroll.ScrollVertical = place).CallDeferred();
-    }
-
-    /// <summary>Removes and frees the children of a box.</summary>
-    /// <remarks>
-    /// <para>Purpose: A rebuild starts from nothing.</para>
-    /// <para>When to use: By <see cref="Show"/>.</para>
-    /// <para>Expected outcome: The box is empty.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="box">The box.</param>
-    private static void Clear(Container box)
-    {
-        foreach (Node child in box.GetChildren())
-        {
-            box.RemoveChild(child);
-            child.QueueFree();
-        }
     }
 
     /// <summary>Builds one group.</summary>

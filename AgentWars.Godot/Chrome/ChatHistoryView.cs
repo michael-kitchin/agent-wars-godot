@@ -72,11 +72,7 @@ internal sealed partial class ChatHistoryView : ScrollContainer
     public void Fill(ImmutableArray<ChatTurnGroup> groups, bool toLatest)
     {
         bool atBottom = ScrollVertical + Size.Y >= ContentHeight - BottomSlack;
-        foreach (Node child in _list.GetChildren())
-        {
-            _list.RemoveChild(child);
-            child.QueueFree();
-        }
+        _list.FreeChildren();
 
         if (groups.IsDefaultOrEmpty)
         {

@@ -51,11 +51,7 @@ internal sealed partial class ChartTooltip : PanelContainer
     /// <param name="bounds">The dialog's size.</param>
     public void ShowAt(string heading, IEnumerable<(string Text, Color? Swatch)> lines, string? total, Vector2 at, Vector2 bounds)
     {
-        foreach (Node child in _box.GetChildren())
-        {
-            _box.RemoveChild(child);
-            child.QueueFree();
-        }
+        _box.FreeChildren();
 
         var title = Line(heading, null);
         title.GetChild<Label>(title.GetChildCount() - 1).AddThemeFontOverride("font", ChromeTheme.SemiBold);

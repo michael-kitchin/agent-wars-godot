@@ -262,11 +262,7 @@ internal sealed partial class JoinScreen : Control
     /// <param name="games">The games, in the order that the indexes refer to.</param>
     public void SetRecent(IReadOnlyList<RecentGameInput> games)
     {
-        foreach (Node child in _recent.GetChildren())
-        {
-            _recent.RemoveChild(child);
-            child.QueueFree();
-        }
+        _recent.FreeChildren();
 
         System.Collections.Immutable.ImmutableArray<RecentGameRow> rows = RecentGameRows.Of(games, DateTimeOffset.UtcNow);
         if (rows.IsEmpty)

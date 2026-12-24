@@ -262,7 +262,7 @@ internal sealed class NetworkSeatTable
         _load.Visible = view.Controls.CanLoad && LoadRequested is not null;
         _hostNote.Text = view.Controls.CanEditSeats ? HostNoteText(input.Loaded) : string.Empty;
         _hostNote.Visible = _hostNote.Text.Length > 0;
-        Clear(_notes);
+        _notes.FreeChildren();
         if (view.AiNote is not null)
         {
             Control head = NetworkFields.Caps("AI commanders");
@@ -301,8 +301,8 @@ internal sealed class NetworkSeatTable
     /// <param name="homes">The homes of the map.</param>
     private void Rebuild(HostLobbyView view, LobbyInput input, ImmutableArray<HomeSummary> homes)
     {
-        Clear(_rows);
-        Clear(_heading);
+        _rows.FreeChildren();
+        _heading.FreeChildren();
         bool hasActions = view.Rows.Any(row => !row.Closed && (row.Controls.CanTake || row.Controls.CanLeave || row.Controls.CanRelease || row.Controls.CanRemove));
         _heading.AddChild(NetworkLobbyRows.Heading(Compact, hasActions));
         var actions = new LobbyRowActions(
@@ -345,23 +345,6 @@ internal sealed class NetworkSeatTable
         if (name.Length > 0)
         {
             NameChanged?.Invoke(name);
-        }
-    }
-
-    /// <summary>Removes every child of a box.</summary>
-    /// <remarks>
-    /// <para>Purpose: The rows are rebuilt when they change.</para>
-    /// <para>When to use: Before a box is filled again.</para>
-    /// <para>Expected outcome: The box is empty and the old children are freed at the end of the frame.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="box">The box.</param>
-    private static void Clear(Container box)
-    {
-        foreach (Node child in box.GetChildren())
-        {
-            box.RemoveChild(child);
-            child.QueueFree();
         }
     }
 }

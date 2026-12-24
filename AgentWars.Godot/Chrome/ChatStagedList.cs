@@ -89,11 +89,7 @@ internal sealed partial class ChatStagedList : VBoxContainer
     public void Fill(ImmutableArray<ChatStagedRow> rows, bool isReady, bool withBeat = false)
     {
         _caption.Text = ChatTexts.Caption(withBeat);
-        foreach (Node child in _rows.GetChildren())
-        {
-            _rows.RemoveChild(child);
-            child.QueueFree();
-        }
+        _rows.FreeChildren();
 
         foreach (ChatStagedRow row in rows)
         {

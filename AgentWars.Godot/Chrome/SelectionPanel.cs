@@ -284,11 +284,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     /// <param name="atlas">The flag index.</param>
     private void FillFirstLine(SelectionPanelModel model, UnitFlags atlas)
     {
-        foreach (Node child in _first.GetChildren())
-        {
-            _first.RemoveChild(child);
-            child.QueueFree();
-        }
+        _first.FreeChildren();
 
         _first.AddThemeConstantOverride("separation", 6);
         _first.AddChild(SemiBoldLabel(model.IsHexOnly ? $"({model.HexCode})" : $"({model.HexCode}) ·"));

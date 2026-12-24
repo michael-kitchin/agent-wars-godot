@@ -81,8 +81,8 @@ internal sealed partial class PlayersTab : ScrollContainer
     {
         ArgumentNullException.ThrowIfNull(view);
         _note.Text = view.Note;
-        Clear(_cards);
-        Clear(_controls);
+        _cards.FreeChildren();
+        _controls.FreeChildren();
         foreach (PlayersRowView row in view.Rows)
         {
             _cards.AddChild(Card(row, questionSeat == row.Seat));
@@ -208,15 +208,6 @@ internal sealed partial class PlayersTab : ScrollContainer
         button.AddThemeFontSizeOverride("font_size", 13);
         button.Pressed += pressed;
         return button;
-    }
-
-    private static void Clear(Node parent)
-    {
-        foreach (Node child in parent.GetChildren())
-        {
-            parent.RemoveChild(child);
-            child.QueueFree();
-        }
     }
 
     /// <summary>Words how many players there are, for the console's header.</summary>

@@ -111,11 +111,7 @@ internal sealed partial class DropDialog : PanelContainer
         _others.Visible = view.OthersSee is not null;
         _reason.Text = view.Reason ?? string.Empty;
         _reason.Visible = view.Reason is not null;
-        foreach (Node child in _options.GetChildren())
-        {
-            _options.RemoveChild(child);
-            child.QueueFree();
-        }
+        _options.FreeChildren();
 
         int answered = seat.Value;
         foreach (DropOption option in view.Options)

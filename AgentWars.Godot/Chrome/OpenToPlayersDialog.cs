@@ -129,11 +129,7 @@ internal sealed partial class OpenToPlayersDialog : ModalDialog
         _closing.Visible = view.ClosingNote is not null;
         _press.Text = view.ButtonLabel;
         _press.Disabled = !view.CanPress;
-        foreach (Node child in _addresses.GetChildren())
-        {
-            _addresses.RemoveChild(child);
-            child.QueueFree();
-        }
+        _addresses.FreeChildren();
 
         foreach (AddressLine line in view.Addresses)
         {

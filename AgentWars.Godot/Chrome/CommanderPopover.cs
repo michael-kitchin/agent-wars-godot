@@ -357,11 +357,7 @@ internal sealed partial class CommanderPopover : PanelContainer
     /// </remarks>
     private void FillCopy(CopyButton? copy)
     {
-        foreach (Node child in _copySlot.GetChildren())
-        {
-            _copySlot.RemoveChild(child);
-            child.QueueFree();
-        }
+        _copySlot.FreeChildren();
 
         _copySlot.Visible = copy is not null;
         _copySlot.CustomMinimumSize = new Vector2(0f, copy is null ? 0f : 30f);

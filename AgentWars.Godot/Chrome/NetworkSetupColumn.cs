@@ -223,11 +223,7 @@ internal sealed class NetworkSetupColumn
     /// <param name="map">The lobby's map when it is installed here.</param>
     private void Rebuild(HostLobbyView view, LobbyInput input, MapSummary? map)
     {
-        foreach (Node child in _content.GetChildren())
-        {
-            _content.RemoveChild(child);
-            child.QueueFree();
-        }
+        _content.FreeChildren();
 
         LobbyModel? model = Model;
         bool edits = view.Controls.CanChangeMap && model?.Map is not null;

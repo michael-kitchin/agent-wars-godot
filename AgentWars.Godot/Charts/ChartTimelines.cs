@@ -155,11 +155,7 @@ internal sealed class ChartTimelines
             return;
         }
 
-        foreach (Node child in Stacks.GetChildren())
-        {
-            Stacks.RemoveChild(child);
-            child.QueueFree();
-        }
+        Stacks.FreeChildren();
 
         _subjects = RelationshipRules.Subjects(snapshot);
         if (_subjects.IsEmpty)

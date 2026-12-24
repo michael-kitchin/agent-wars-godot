@@ -205,11 +205,7 @@ internal sealed partial class MessageWindow : PanelContainer
     /// <param name="holder">The container.</param>
     private static void Empty(Node holder)
     {
-        foreach (Node child in holder.GetChildren())
-        {
-            holder.RemoveChild(child);
-            child.QueueFree();
-        }
+        holder.FreeChildren();
     }
 
     /// <summary>Makes the button of one tab.</summary>

@@ -135,10 +135,6 @@ internal sealed partial class LoadGamePanel : ModalDialog
     /// <summary>Removes the rows.</summary>
     private void Clear()
     {
-        foreach (Node child in _rows.GetChildren())
-        {
-            _rows.RemoveChild(child);
-            child.QueueFree();
-        }
+        _rows.FreeChildren();
     }
 }

@@ -99,11 +99,7 @@ internal sealed partial class ReplayResultPanel : PanelContainer
     public void Present(MatchOverText? text, MatchResultText? result)
     {
         Visible = text is not null;
-        foreach (Node old in _details.GetChildren())
-        {
-            _details.RemoveChild(old);
-            old.QueueFree();
-        }
+        _details.FreeChildren();
 
         if (text is null)
         {

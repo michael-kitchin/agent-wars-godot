@@ -38,11 +38,7 @@ internal sealed partial class ChartLegend : HFlowContainer
     /// <param name="snapshot">The snapshot.</param>
     public void Fill(ChartsSnapshot snapshot)
     {
-        foreach (Node child in GetChildren())
-        {
-            RemoveChild(child);
-            child.QueueFree();
-        }
+        this.FreeChildren();
 
         foreach (ChartSeat seat in LineCharts.Sides(snapshot))
         {

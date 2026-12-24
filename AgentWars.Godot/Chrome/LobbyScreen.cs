@@ -507,11 +507,7 @@ internal sealed partial class LobbyScreen : Control
     private void Render()
     {
         int scrolledTo = _scroll?.ScrollVertical ?? 0;
-        foreach (Node child in _content.GetChildren())
-        {
-            _content.RemoveChild(child);
-            child.QueueFree();
-        }
+        _content.FreeChildren();
 
         _scroll = null;
         _scrolled = null;

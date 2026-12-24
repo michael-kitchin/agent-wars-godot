@@ -140,11 +140,7 @@ internal sealed partial class FormColumns : Container
     public void Clear()
     {
         _entries.Clear();
-        foreach (Node child in GetChildren())
-        {
-            RemoveChild(child);
-            child.QueueFree();
-        }
+        this.FreeChildren();
 
         Refit();
     }

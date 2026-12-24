@@ -169,11 +169,7 @@ internal sealed partial class BattleHeader : HBoxContainer
     /// <param name="model">The header's model.</param>
     private void ShowFlags(BattleHeaderModel model)
     {
-        foreach (Node child in _flags.GetChildren())
-        {
-            _flags.RemoveChild(child);
-            child.QueueFree();
-        }
+        _flags.FreeChildren();
 
         if (model.Flags is null)
         {

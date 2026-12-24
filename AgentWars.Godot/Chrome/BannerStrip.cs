@@ -65,11 +65,7 @@ internal sealed partial class BannerStrip : VBoxContainer
         }
 
         _shown = banners;
-        foreach (Node child in GetChildren())
-        {
-            RemoveChild(child);
-            child.QueueFree();
-        }
+        this.FreeChildren();
 
         foreach (Banner banner in banners)
         {

@@ -107,11 +107,7 @@ internal sealed partial class ReportsTab : VBoxContainer
         _filter.Selected = log.Filter is { } chosen ? Math.Max(0, _sides.ToList().FindIndex(side => side.Id == chosen) + 1) : 0;
         _filling = false;
         _shown = log;
-        foreach (Node child in _list.GetChildren())
-        {
-            _list.RemoveChild(child);
-            child.QueueFree();
-        }
+        _list.FreeChildren();
 
         ReportEntry[] visible = [.. log.Visible()];
         _empty.Visible = visible.Length == 0;
