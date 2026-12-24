@@ -1,4 +1,5 @@
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -19,7 +20,7 @@ internal static class PopoverChrome
     /// <para>Expected outcome: A new box.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static StyleBoxFlat Frame() => ChromeTheme.PanelBox(6, margins: PanelMargins.All(10f), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 12, Vector2.Zero));
+    public static StyleBoxFlat Frame() => ChromeTheme.PanelBox(6, margins: PanelMargins.All(ChromeMetrics.FrameInset), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 12, Vector2.Zero));
 
     /// <summary>Makes the title line with a close cross.</summary>
     /// <remarks>

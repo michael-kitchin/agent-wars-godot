@@ -45,10 +45,10 @@ internal sealed partial class StackCallout : PanelContainer
         _model = model;
         Name = "StackCallout";
         CustomMinimumSize = new Vector2(200f, 0f);
-        var frame = ChromeTheme.PanelBox(2, margins: new PanelMargins(8f, 8f, 5.6f, 5.6f), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
+        var frame = ChromeTheme.PanelBox(2, margins: PanelMargins.All(ChromeMetrics.CompactInset), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
         AddThemeStyleboxOverride("panel", frame);
         var content = new VBoxContainer();
-        content.AddThemeConstantOverride("separation", 4);
+        content.AddThemeConstantOverride("separation", ChromeMetrics.CompactGap);
         var listPart = new VBoxContainer { Name = "Select" };
         listPart.AddThemeConstantOverride("separation", 4);
         var header = new HBoxContainer();

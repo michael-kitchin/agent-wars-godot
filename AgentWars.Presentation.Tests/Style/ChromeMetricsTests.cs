@@ -39,6 +39,36 @@ public sealed class ChromeMetricsTests
         Assert.Equal((90d, 30d), ChromeMetrics.ButtonFloor(90, 24));
     }
 
+    /// <summary>A text keeps its own width between the least and the most.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sentence of 400 px stays on one line.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: 400 in a wide area, 300 for a short text and 640 for a long one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void DialogTextKeepsItsOwnWidthBetweenTheLeastAndTheMost()
+    {
+        Assert.Equal(400d, ChromeMetrics.DialogTextWidth(400, 1920));
+        Assert.Equal(300d, ChromeMetrics.DialogTextWidth(80, 1920));
+        Assert.Equal(640d, ChromeMetrics.DialogTextWidth(2000, 1920));
+    }
+
+    /// <summary>The area limits the text, and the width is never negative.</summary>
+    /// <remarks>
+    /// <para>Purpose: A narrow window wraps the text early, and a tiny one gives no negative width.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The area less 48 on each side's frame and margin, and 0 at the least.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheAreaLimitsDialogTextAndTheWidthIsNeverNegative()
+    {
+        Assert.Equal(452d, ChromeMetrics.DialogTextWidth(600, 500));
+        Assert.Equal(0d, ChromeMetrics.DialogTextWidth(600, 20));
+        Assert.Equal(300d, ChromeMetrics.DialogTextWidth(double.NaN, 1920));
+    }
+
     /// <summary>A size that is not set counts as nothing.</summary>
     /// <remarks>
     /// <para>Purpose: A zero, a negative value and NaN give the floor.</para>

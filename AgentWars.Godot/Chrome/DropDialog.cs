@@ -52,10 +52,10 @@ internal sealed partial class DropDialog : PanelContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         GrowHorizontal = GrowDirection.Both;
         GrowVertical = GrowDirection.Both;
-        var box = ChromeTheme.PanelBox(6, margins: new PanelMargins(22f, 22f, 18f, 18f), border: ChromeColors.Loss);
+        var box = ChromeTheme.PanelBox(6, margins: PanelMargins.All(ChromeMetrics.FrameInset), border: ChromeColors.Loss);
         AddThemeStyleboxOverride("panel", box);
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 10);
+        column.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);
         _title.AddThemeFontSizeOverride("font_size", 18);
         _title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         column.AddChild(_title);

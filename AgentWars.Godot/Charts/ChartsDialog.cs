@@ -126,12 +126,12 @@ internal sealed partial class ChartsDialog : Control
         _panel.OffsetRight = -48f;
         _panel.OffsetTop = 32f;
         _panel.OffsetBottom = -32f;
-        var style = ChromeTheme.PanelBox(4, margins: new PanelMargins(20, 20, 14, 14));
+        var style = ChromeTheme.PanelBox(4, margins: PanelMargins.All(ChromeMetrics.FrameInset));
         _panel.AddThemeStyleboxOverride("panel", style);
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 10);
+        column.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);
         column.AddChild(Header());
-        _body.AddThemeConstantOverride("separation", 14);
+        _body.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);
         _scroll.AddChild(_body);
         column.AddChild(_scroll);
         _panel.AddChild(column);
