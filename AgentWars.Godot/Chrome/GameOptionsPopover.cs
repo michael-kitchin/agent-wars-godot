@@ -137,11 +137,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _anchorRect = anchor.GetGlobalRect();
         Visible = true;
         ResetSize();
-        Vector2 room = GetViewportRect().Size;
-        float left = Mathf.Clamp(_anchorRect.Position.X + (_anchorRect.Size.X - Size.X) / 2f, 12f, Mathf.Max(12f, room.X - Size.X - 12f));
-        float below = _anchorRect.End.Y + 6f;
-        float top = below + Size.Y <= room.Y - 12f ? below : Mathf.Max(12f, _anchorRect.Position.Y - 6f - Size.Y);
-        GlobalPosition = new Vector2(left, top);
+        GlobalPosition = PopoverChrome.Place(_anchorRect, Size, GetViewportRect().Size);
     }
 
     /// <summary>Closes the popover.</summary>
@@ -262,23 +258,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         Visible = false;
         CustomMinimumSize = new Vector2(PopoverWidth, 0f);
         ZIndex = 20;
-        var frame = new StyleBoxFlat
-        {
-            BgColor = ChromeTheme.ToColor(ChromeColors.Panel),
-            BorderColor = ChromeTheme.ToColor(ChromeColors.Border),
-            ContentMarginLeft = 10f,
-            ContentMarginRight = 10f,
-            ContentMarginTop = 10f,
-            ContentMarginBottom = 10f,
-            CornerRadiusBottomLeft = 6,
-            CornerRadiusBottomRight = 6,
-            CornerRadiusTopLeft = 6,
-            CornerRadiusTopRight = 6,
-            ShadowSize = 12,
-            ShadowColor = new Color(0f, 0f, 0f, 0.35f),
-        };
-        frame.SetBorderWidthAll(1);
-        AddThemeStyleboxOverride("panel", frame);
+        AddThemeStyleboxOverride("panel", PopoverChrome.Frame());
         _body.AddThemeConstantOverride("separation", 0);
         AddChild(_body);
         _body.AddChild(Title());
@@ -311,12 +291,13 @@ internal sealed partial class GameOptionsPopover : PanelContainer
             return;
         }
 
-        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        PopoverClose reason = PopoverChrome.CloseBy(@event, GetGlobalRect(), _anchorRect);
+        if (reason == PopoverClose.Escape)
         {
             Close();
             GetViewport().SetInputAsHandled();
         }
-        else if (@event is InputEventMouseButton { Pressed: true } press && !GetGlobalRect().HasPoint(press.GlobalPosition) && !_anchorRect.HasPoint(press.GlobalPosition))
+        else if (reason == PopoverClose.PressOutside)
         {
             Close();
         }
@@ -331,16 +312,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// </remarks>
     private HBoxContainer Title()
     {
-        var bar = new HBoxContainer();
-        var label = new Label { Text = "Game Options", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        label.AddThemeFontSizeOverride("font_size", 15);
-        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        bar.AddChild(label);
-        var cross = new Button { Icon = ChromeIcons.Cross, Flat = true, FocusMode = FocusModeEnum.None, Name = "OptionsClose" };
-        cross.SetTip("Close Game Options.");
-        cross.Pressed += Close;
-        bar.AddChild(cross);
-        return bar;
+        return PopoverChrome.TitleBar(ChromeLabels.Make("Game Options", 15, semibold: true), "OptionsClose", "Close Game Options.", Close);
     }
 
     /// <summary>Adds the nickname pair.</summary>
@@ -352,14 +324,9 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// </remarks>
     private void AddNickname()
     {
-        _nickname = new LineEdit { MaxLength = Nicknames.MaxLength, PlaceholderText = "Human", CustomMinimumSize = new Vector2(0f, 30f), Name = "Nickname" };
-        var field = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Field), BorderColor = ChromeTheme.ToColor(ChromeColors.FieldBorder), ContentMarginLeft = 8f, ContentMarginRight = 8f };
-        field.SetBorderWidthAll(1);
-        _nickname.AddThemeStyleboxOverride("normal", field);
-        _nickname.AddThemeStyleboxOverride("focus", field);
-        _nickname.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.FieldText));
-        _nickname.AddThemeColorOverride("font_placeholder_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        _nickname.AddThemeColorOverride("caret_color", ChromeTheme.ToColor(ChromeColors.FieldText));
+        _nickname = CommanderPopoverParts.Field("Nickname", mutedPlaceholder: true);
+        _nickname.MaxLength = Nicknames.MaxLength;
+        _nickname.PlaceholderText = "Human";
         _nickname.TextSubmitted += text => Keep(text);
         _nickname.FocusExited += () => Keep(_nickname.Text);
         _form.AddPair(new Label { Text = "Nickname" }, _nickname, FieldKind.Text);
