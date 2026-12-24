@@ -43,13 +43,13 @@ public sealed record HexOverlay(HexCell Cell, ImmutableArray<TipIcon> Icons, str
     public double TextPx => Crowded ? CrowdedTextPx : PlainTextPx;
 
     /// <summary>How much larger than the hex text the production label is.</summary>
-    public const double LabelScale = 2.0;
+    public const double LabelScale = 1.5;
 
     /// <summary>Gives the size of the production label.</summary>
     /// <remarks>
-    /// <para>Purpose: The production label reads at a glance where no build marker shows, at twice the hex text's size, as the owner asked.</para>
+    /// <para>Purpose: The production label reads at a glance where no build marker shows, at one and a half times the hex text's size, as the owner asked.</para>
     /// <para>When to use: When the label is drawn.</para>
-    /// <para>Expected outcome: 20 or 22.</para>
+    /// <para>Expected outcome: 15 or 16.5.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public double LabelPx => TextPx * LabelScale;

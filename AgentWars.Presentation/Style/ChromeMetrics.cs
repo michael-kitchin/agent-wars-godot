@@ -12,6 +12,9 @@ public static class ChromeMetrics
     /// <summary>The least width and the least height of a button, in pixels: the size of the new-game screen's randomize button.</summary>
     public const double ButtonSide = 30;
 
+    /// <summary>The least side of a button in the unit and build pop-ups: two thirds of <see cref="ButtonSide"/>, at the owner's request.</summary>
+    public const double PopupButtonSide = ButtonSide * 2.0 / 3.0;
+
     /// <summary>The padding inside every dialog, popover and panel frame, on all four sides, in pixels.</summary>
     public const int FrameInset = 12;
 
@@ -59,15 +62,17 @@ public static class ChromeMetrics
     /// </remarks>
     /// <param name="width">The width asked for.</param>
     /// <param name="height">The height asked for.</param>
-    public static (double Width, double Height) ButtonFloor(double width, double height)
+    /// <param name="floor">The least side: <see cref="ButtonSide"/>, or <see cref="PopupButtonSide"/> in a pop-up.</param>
+    public static (double Width, double Height) ButtonFloor(double width, double height, double floor = ButtonSide)
     {
-        return (Raise(width), Raise(height));
+        return (Raise(width, floor), Raise(height, floor));
     }
 
     /// <summary>Raises one side to the floor.</summary>
     /// <param name="side">The side asked for.</param>
-    private static double Raise(double side)
+    /// <param name="floor">The least side.</param>
+    private static double Raise(double side, double floor)
     {
-        return double.IsNaN(side) || side < ButtonSide ? ButtonSide : side;
+        return double.IsNaN(side) || side < floor ? floor : side;
     }
 }

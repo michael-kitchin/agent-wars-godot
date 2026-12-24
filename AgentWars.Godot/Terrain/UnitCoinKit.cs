@@ -68,6 +68,23 @@ internal sealed class UnitCoinKit
     /// </remarks>
     public TorusMesh SelectionRing { get; } = new() { InnerRadius = Radius * 1.3f, OuterRadius = Radius * 1.6f, Rings = 48, RingSegments = 8 };
 
+    /// <summary>The material of a coin's shadow-only copy.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hashed alpha drops about half of the shadow's texels, which the shadow's blur turns into a lighter shadow.</para>
+    /// <para>When to use: For the shadow caster under each coin body.</para>
+    /// <para>Expected outcome: A shadow about half as dark as a solid one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public StandardMaterial3D ShadowMaterial { get; } = new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.AlphaHash,
+        AlbedoColor = new Color(0f, 0f, 0f, ShadowDensity),
+    };
+
+    /// <summary>How dense a coin's shadow is, from 0 to 1.</summary>
+    private const float ShadowDensity = 0.45f;
+
     /// <summary>The gold of the selection ring.</summary>
     /// <remarks>
     /// <para>Purpose: Draws the ring unlit and over the ground, so it stays readable on seat 6's gold and under hills. Its priority, below the coin bodies, lets the coins cover it.</para>

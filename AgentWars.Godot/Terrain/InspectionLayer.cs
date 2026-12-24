@@ -58,8 +58,11 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// </remarks>
     private const int NewNodesPerFrame = 30;
 
-    /// <summary>The bold face of the labels of hexes that the viewer holds.</summary>
-    private static readonly FontVariation BoldFont = new() { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 0.8f };
+    /// <summary>The width of the hammer glyph as a share of the label's size.</summary>
+    private const double GlyphShare = 1.1;
+
+    /// <summary>The bold face of the labels of hexes that the viewer holds: a light bold, so the hammer glyph keeps its shape at the larger size.</summary>
+    private static readonly FontVariation BoldFont = new() { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 0.35f };
 
     /// <summary>The terrain, whose columns place the hexes.</summary>
     private readonly TerrainView _terrain;
@@ -357,7 +360,21 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 
         if (overlay.Label is { } label && !_covered.Contains(overlay.Cell))
         {
-            SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), label.Text, overlay.LabelPx, label.Bold, label.Lowered ? at - (view.Up * band) : at, view);
+            Vector3 place = label.Lowered ? at - (view.Up * band) : at;
+            if (label.Text.StartsWith(ProductionLabels.Sign, StringComparison.Ordinal))
+            {
+                // The hammer is its own glyph in its own colors beside the black number, as on a build marker, because drawn black with an edge it fills in.
+                string number = label.Text[ProductionLabels.Sign.Length..];
+                double numberPx = TextSize(number, label.Bold, label.Bold ? BoldFont : null).X * (overlay.LabelPx / FontPx);
+                double glyphPx = overlay.LabelPx * GlyphShare;
+                double left = -(glyphPx + numberPx) / 2.0;
+                SetGlyph(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 2), overlay.LabelPx, place + (view.Right * (float)((left + (glyphPx / 2.0)) * perPixel)), view);
+                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), number, overlay.LabelPx, label.Bold, place + (view.Right * (float)((left + glyphPx + (numberPx / 2.0)) * perPixel)), view);
+            }
+            else
+            {
+                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), label.Text, overlay.LabelPx, label.Bold, place, view);
+            }
         }
 
         ImmutableArray<double> centers = overlay.IconCenters();
@@ -424,6 +441,17 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             node.Font = face;
         }
 
+        // A node may have drawn a hammer glyph before, so it takes the black text and its edge back.
+        if (node.Modulate != Colors.Black)
+        {
+            node.Modulate = Colors.Black;
+        }
+
+        if (node.OutlineSize != OutlineFontPx)
+        {
+            node.OutlineSize = OutlineFontPx;
+        }
+
         float size = (float)(px / FontPx * view.WorldPerPixel);
         if (!Mathf.IsEqualApprox(node.PixelSize, size))
         {
@@ -441,6 +469,31 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         }
 
         Reserve(at, TextSize(text, bold, face) * (float)(px / FontPx));
+    }
+
+    /// <summary>Sets one text node of the pool to the production label's hammer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hammer keeps the colors of the interface's font, as on a build marker, and has no edge, so its shape stays clear beside the number.</para>
+    /// <para>When to use: By <see cref="Place"/>, for a production label.</para>
+    /// <para>Expected outcome: The node shows the hammer at the label's size, or nothing when the pool has no node for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="slot">The node number.</param>
+    /// <param name="px">The label's size in screen pixels.</param>
+    /// <param name="at">Where the glyph's middle stands.</param>
+    /// <param name="view">The camera's view.</param>
+    private void SetGlyph(int slot, double px, Vector3 at, View view)
+    {
+        SetLabel(slot, ProductionLabels.Sign, px, false, at, view);
+        if (slot >= _labels.Count)
+        {
+            return;
+        }
+
+        Label3D node = _labels[slot];
+        node.Font = ChromeTheme.Bold;
+        node.Modulate = Colors.White;
+        node.OutlineSize = 0;
     }
 
     /// <summary>Gives the size of a text at the font size the labels are made at.</summary>

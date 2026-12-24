@@ -71,11 +71,14 @@ internal sealed class CoinStack
     /// <summary>The count badge.</summary>
     private readonly Label3D _badge = MapLabel();
 
+    /// <summary>How large a stack's mixed symbol is against a unit type's: the reference's half, a third larger at the owner's request, so it reads about as large as the type symbols.</summary>
+    private const float MixedShare = 0.5f * (4f / 3f);
+
     /// <summary>The sign of a hired unit.</summary>
     private readonly Label3D _money = MapLabel();
 
-    /// <summary>How much larger than the badge the credits sign is drawn.</summary>
-    private const float MoneyShare = 0.0243f / 0.0226f;
+    /// <summary>How much larger than the badge the credits sign is drawn: the reference's share, a third larger at the owner's request.</summary>
+    private const float MoneyShare = 0.0243f / 0.0226f * (4f / 3f);
 
     /// <summary>Whether the coins use the rounded, lit rim. Read when the stack is made, and again by <see cref="ApplyRims"/>.</summary>
     private bool _litRims = LookSwitches.IsOn(LookEffect.Rims);
@@ -105,8 +108,9 @@ internal sealed class CoinStack
     {
         for (int index = 0; index < MaxCoins; index++)
         {
-            // A coin casts no shadow: it hovers high, so the low sun would lay a gray disk far from it on land, and the sea receives none.
+            // The coin itself casts no shadow. A shadow-only copy, drawn at about half density, lays a lighter shadow, because the coin hovers high and a full one was a large gray disk on land.
             var body = new MeshInstance3D { Mesh = kit.Body, Position = new Vector3(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            body.AddChild(new MeshInstance3D { Mesh = kit.Body, MaterialOverride = kit.ShadowMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, Name = "Shadow" });
             var rim = _litRims
                 ? new MeshInstance3D { Mesh = kit.BeveledRim, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }
                 : new MeshInstance3D
@@ -130,12 +134,14 @@ internal sealed class CoinStack
         if (stem)
         {
             Stem = new MeshInstance3D { Mesh = kit.Stem, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-            Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Name = "Foot" };
             Root.AddChild(Stem);
             Root.AddChild(Foot);
         }
 
         Symbol = new MeshInstance3D { Mesh = kit.Symbol, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        // The build markers cut the coins in this group out of themselves, so the coins look drawn over them.
+        Root.AddToGroup(AgentWars.Godot.Chrome.CoinMask.CoinGroup);
         Root.AddChild(Symbol);
         Relief = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         Root.AddChild(Relief);
@@ -420,6 +426,9 @@ internal sealed class CoinStack
         Vector3 normal = Basis.FromEuler(_rotation) * Vector3.Up;
         Symbol.Position = center + (normal * ((Thickness / 2f) + 0.03f));
         Relief.Position = center + (normal * (Thickness / 2f));
+
+        // A hired unit's sign stands in the middle of the symbol, at the owner's request.
+        _money.Position = center + (normal * ((Thickness / 2f) + 0.05f));
     }
 
     /// <summary>Shows the raised symbol or the flat picture.</summary>
@@ -568,13 +577,12 @@ internal sealed class CoinStack
 
         Symbol.MaterialOverride = kit.SymbolOf(symbol, glyph, alpha);
         bool mixed = string.Equals(symbol, "mixed", StringComparison.Ordinal);
-        Symbol.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? 0.5f : 1f), 1f, mixed ? 0.5f : 1f);
+        Symbol.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? MixedShare : 1f), 1f, mixed ? MixedShare : 1f);
         _reliefKey = (symbol, mirror && !mixed);
         Relief.MaterialOverride = kit.ReliefOf(glyph, alpha);
-        Relief.Scale = mixed ? new Vector3(0.5f, 0.5f, 0.5f) : Vector3.One;
+        Relief.Scale = mixed ? new Vector3(MixedShare, MixedShare, MixedShare) : Vector3.One;
         ApplyRaised(kit);
         _money.Visible = hired;
-        _money.Position = new Vector3(0f, top + 1.0f, 0f);
         _badge.Visible = count > 1;
         _badge.Text = count.ToString(CultureInfo.InvariantCulture);
         Layout();

@@ -15,6 +15,9 @@ internal static class ButtonFloor
     /// <summary>The group of a button that keeps its own size, such as a marker drawn on the map.</summary>
     public const string FreeGroup = "ButtonFloorFree";
 
+    /// <summary>The group of the unit and build pop-ups, whose buttons have the smaller floor of <see cref="ChromeMetrics.PopupButtonSide"/>.</summary>
+    public const string PopupGroup = "ButtonFloorPopup";
+
     /// <summary>The meta key that marks a button the hook already watches.</summary>
     private const string WatchedKey = "button_floor";
 
@@ -81,10 +84,26 @@ internal static class ButtonFloor
         }
 
         Vector2 own = button.CustomMinimumSize;
-        (double width, double height) = ChromeMetrics.ButtonFloor(own.X, own.Y);
+        (double width, double height) = ChromeMetrics.ButtonFloor(own.X, own.Y, InPopup(button) ? ChromeMetrics.PopupButtonSide : ChromeMetrics.ButtonSide);
         if (own.X < (float)width || own.Y < (float)height || float.IsNaN(own.X) || float.IsNaN(own.Y))
         {
             button.CustomMinimumSize = new Vector2((float)width, (float)height);
         }
+    }
+
+    /// <summary>Tells whether a button stands in a unit or build pop-up.</summary>
+    /// <param name="button">The button.</param>
+    /// <returns>True when an ancestor is in <see cref="PopupGroup"/>.</returns>
+    private static bool InPopup(Button button)
+    {
+        for (Node? node = button.GetParent(); node is not null; node = node.GetParent())
+        {
+            if (node.IsInGroup(PopupGroup))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

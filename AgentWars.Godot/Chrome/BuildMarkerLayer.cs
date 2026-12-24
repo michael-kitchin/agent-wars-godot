@@ -19,10 +19,13 @@ internal sealed partial class BuildMarkerLayer : Control
     private const float BandShare = 0.24f;
 
     /// <summary>The font size of a marker, in pixels.</summary>
-    private const int FontSize = 20;
+    private const int FontSize = 15;
 
     /// <summary>The markers' buttons, in use first.</summary>
     private readonly List<Button> _pool = [];
+
+    /// <summary>Cuts the coins and stems out of the markers.</summary>
+    private readonly CoinMask _mask = new();
 
     /// <summary>The markers on show.</summary>
     private ImmutableArray<BuildMarker> _markers = [];
@@ -180,6 +183,7 @@ internal sealed partial class BuildMarkerLayer : Control
             button.Visible = at.X > 0f && at.X < right && at.Y > TopBar.BarHeight && at.Y < window.Y;
         }
 
+        _mask.Update(this);
         SendBoxes();
     }
 
@@ -237,7 +241,7 @@ internal sealed partial class BuildMarkerLayer : Control
     /// </remarks>
     private Button NewButton()
     {
-        var button = new Button { FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BuildMarker" };
+        var button = new Button { FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BuildMarker", Material = _mask.Material };
         button.AddToGroup(ButtonFloor.FreeGroup);
         button.AddThemeFontSizeOverride("font_size", FontSize);
         button.AddThemeFontOverride("font", ChromeTheme.Bold);
@@ -265,9 +269,9 @@ internal sealed partial class BuildMarkerLayer : Control
         {
             bool swapped = marker.IsHire && state is "hover" or "pressed";
             Color shown = swapped ? teal : state == "hover" ? face.Lightened(0.15f) : face;
-            var box = new StyleBoxFlat { BgColor = shown, BorderColor = swapped ? rim : edge, ContentMarginLeft = 9f, ContentMarginRight = 9f, ContentMarginTop = 2f, ContentMarginBottom = 2f, ShadowColor = new Color(0f, 0f, 0f, 0.18f), ShadowSize = 2 };
+            var box = new StyleBoxFlat { BgColor = shown, BorderColor = swapped ? rim : edge, ContentMarginLeft = 7f, ContentMarginRight = 7f, ContentMarginTop = 1.5f, ContentMarginBottom = 1.5f, ShadowColor = new Color(0f, 0f, 0f, 0.18f), ShadowSize = 2 };
             box.SetBorderWidthAll(1);
-            box.SetCornerRadiusAll(4);
+            box.SetCornerRadiusAll(3);
             button.AddThemeStyleboxOverride(state, box);
         }
 

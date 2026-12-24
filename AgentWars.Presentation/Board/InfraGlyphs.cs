@@ -4,15 +4,15 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>The layout of airport and seaport glyphs.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the constants of <c>terrainInfrastructureOverlay.ts</c> at the reference tag: the glyph's side is 22 percent of the hex's span, an anchor is 3 percent larger than an airplane, a lone glyph is scaled up by the square root of 1.2, a pair sits a tenth of the span apart on the diagonal, and in the normal view the center is 14 percent of the span above the hex's center.</para>
+/// <para>Purpose: Ports the constants of <c>terrainInfrastructureOverlay.ts</c> at the reference tag: the glyph's side is 22 percent of the hex's span in the reference and 16.5 percent here, at the owner's request, an anchor is 3 percent larger than an airplane, a lone glyph is scaled up by the square root of 1.2, a pair sits a tenth of the span apart on the diagonal, and in the normal view the center is 14 percent of the span above the hex's center.</para>
 /// <para>When to use: By the glyph layer, with the span of the hex or cell in world units.</para>
 /// <para>Expected outcome: Places that the layer turns into billboards.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class InfraGlyphs
 {
-    /// <summary>The glyph's side as a part of the span.</summary>
-    public const double AirFactor = 0.22;
+    /// <summary>The glyph's side as a part of the span: the reference's 0.22, a quarter smaller at the owner's request (December 24, 2026).</summary>
+    public const double AirFactor = 0.22 * 0.75;
 
     /// <summary>How much larger the anchor is than the airplane.</summary>
     public const double AnchorRatio = 1.03;

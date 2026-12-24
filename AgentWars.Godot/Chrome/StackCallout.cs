@@ -44,6 +44,7 @@ internal sealed partial class StackCallout : PanelContainer
         ArgumentNullException.ThrowIfNull(atlas);
         _model = model;
         Name = "StackCallout";
+        AddToGroup(ButtonFloor.PopupGroup);
         CustomMinimumSize = new Vector2(200f, 0f);
         var frame = ChromeTheme.PanelBox(2, margins: PanelMargins.All(ChromeMetrics.CompactInset), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
         AddThemeStyleboxOverride("panel", frame);
@@ -218,7 +219,7 @@ internal sealed partial class StackCallout : PanelContainer
     /// <param name="name">The control's name.</param>
     internal static Button SquareButton(string text, string name)
     {
-        var button = new Button { Name = name, Text = text, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, (float)ChromeMetrics.ButtonSide) };
+        var button = new Button { Name = name, Text = text, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2((float)ChromeMetrics.PopupButtonSide, (float)ChromeMetrics.PopupButtonSide) };
         StyleSmall(button, 0, 0);
         button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         return button;

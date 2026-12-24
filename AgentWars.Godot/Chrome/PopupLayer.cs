@@ -93,6 +93,16 @@ internal sealed partial class PopupLayer : Control
         Vector2 window = GetViewportRect().Size;
         var place = AgentWars.Presentation.Panels.PopupPlacement.Place(new AgentWars.Presentation.Panels.PopupRequest { AnchorX = at.X, AnchorY = at.Y, Width = size.X, Height = size.Y, ViewportWidth = window.X, ViewportHeight = window.Y, Offset = 12.0 });
         popup.Position = new Vector2((float)place.X, (float)place.Y);
+
+        // Wrapped text measures taller before its first layout, and a control never shrinks by itself, so the popup
+        // takes its fitted size again when its least size changes, and its border below is as wide as at its sides.
+        popup.MinimumSizeChanged += () =>
+        {
+            if (GodotObject.IsInstanceValid(popup))
+            {
+                popup.ResetSize();
+            }
+        };
     }
 
     /// <summary>Closes the open popup.</summary>
