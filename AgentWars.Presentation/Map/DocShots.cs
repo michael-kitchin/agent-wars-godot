@@ -16,13 +16,18 @@ public static class DocShots
         ("title-screen", DocShot.TitleScreen, DocShotContext.TitleScreen),
         ("new-game-global", DocShot.NewGameGlobal, DocShotContext.NewGameScreen),
         ("start-button", DocShot.StartButton, DocShotContext.NewGameScreen),
+        ("no-model-button", DocShot.NoModelButton, DocShotContext.NewGameScreen),
+        ("model-popover", DocShot.ModelPopover, DocShotContext.NewGameScreen),
+        ("regional-preview", DocShot.RegionalPreview, DocShotContext.NewGameScreen),
+        ("network-lobby", DocShot.NetworkLobby, DocShotContext.HostLobby),
+        ("command-tab", DocShot.CommandTab, DocShotContext.LoadedMatch),
+        ("ready-done-open", DocShot.ReadyDoneOpen, DocShotContext.LoadedMatch),
+        ("save-load-menu", DocShot.SaveLoadMenu, DocShotContext.LoadedMatch),
+        ("match-opener", DocShot.MatchOpener, DocShotContext.LoadedMatch),
     ];
 
     /// <summary>The options that no shot goes with, because they open the map proof, a measurement or a dialog of their own.</summary>
     private static readonly string[] AlwaysClash = ["panel", "measure", "busy", "map", "select", "battle"];
-
-    /// <summary>The options that start a match, a recording or a saved match, which the screens-only contexts cannot have.</summary>
-    private static readonly string[] ScreenClashes = ["match", "load", "recording"];
 
     /// <summary>Finds a shot by its name, in any case.</summary>
     /// <remarks>
@@ -103,8 +108,27 @@ public static class DocShots
             return "It needs screenshot=<file>.";
         }
 
-        string? clash = AlwaysClash.FirstOrDefault(given.Contains) ?? ScreenClashes.FirstOrDefault(given.Contains);
-        clash ??= options.Network.Join is not null ? "join" : options.Network.Host ? "host" : null;
-        return clash is null ? null : $"It cannot be used with {clash}=.";
+        DocShotContext context = ContextOf(options.DocShot);
+        string? clash = AlwaysClash.FirstOrDefault(given.Contains);
+        clash ??= context switch
+        {
+            DocShotContext.LoadedMatch => First(given, "match", "recording"),
+            DocShotContext.HostLobby => First(given, "match", "recording", "load"),
+            _ => First(given, "match", "load", "recording"),
+        };
+        clash ??= options.Network.Join is not null ? "join" : options.Network.Host && context != DocShotContext.HostLobby ? "host" : null;
+        if (clash is not null)
+        {
+            return $"It cannot be used with {clash}=.";
+        }
+
+        return context switch
+        {
+            DocShotContext.LoadedMatch when !given.Contains("load") => "It needs load=<file>.",
+            DocShotContext.HostLobby when !options.Network.Host => "It needs host=on.",
+            _ => null,
+        };
     }
+
+    private static string? First(IReadOnlySet<string> given, params string[] names) => names.FirstOrDefault(given.Contains);
 }

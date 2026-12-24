@@ -1,7 +1,10 @@
 [
   {
     "file": "title-screen.png",
-    "size": [1426, 773],
+    "size": [
+      1426,
+      773
+    ],
     "kind": "full",
     "docshot": "title-screen",
     "inputs": [],
@@ -10,21 +13,167 @@
   },
   {
     "file": "global-preview.png",
-    "size": [1912, 1036],
+    "size": [
+      1912,
+      1036
+    ],
     "kind": "full",
     "docshot": "new-game-global",
     "inputs": [],
-    "options": ["sides=2"],
+    "options": [
+      "sides=2"
+    ],
     "padding": 0
   },
   {
     "file": "start-game-button.png",
-    "size": [412, 83],
+    "size": [
+      412,
+      83
+    ],
     "kind": "crop",
-    "window": [1426, 773],
+    "window": [
+      1426,
+      773
+    ],
     "docshot": "start-button",
     "inputs": [],
-    "options": ["sides=2"],
+    "options": [
+      "sides=2"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "regional-preview.png",
+    "size": [
+      1915,
+      1037
+    ],
+    "kind": "full",
+    "docshot": "regional-preview",
+    "inputs": [],
+    "options": [
+      "sides=2"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "no-model-button.png",
+    "size": [
+      397,
+      66
+    ],
+    "kind": "crop",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "no-model-button",
+    "inputs": [],
+    "options": [
+      "sides=2"
+    ],
+    "padding": 16
+  },
+  {
+    "file": "model-popover.png",
+    "size": [
+      393,
+      346
+    ],
+    "kind": "crop",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "model-popover",
+    "inputs": [],
+    "options": [
+      "sides=2"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "network-lobby.png",
+    "size": [
+      1426,
+      773
+    ],
+    "kind": "full",
+    "docshot": "network-lobby",
+    "inputs": [],
+    "options": [
+      "host=on",
+      "network=this-computer"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "command-tab.png",
+    "size": [
+      393,
+      783
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "command-tab",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "ready-done-open.png",
+    "size": [
+      353,
+      112
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "ready-done-open",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "save-load-menu.png",
+    "size": [
+      271,
+      401
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "save-load-menu",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "match-opener.png",
+    "size": [
+      1426,
+      773
+    ],
+    "kind": "full",
+    "docshot": "match-opener",
+    "inputs": [
+      "observed-match"
+    ],
+    "options": [],
     "padding": 0
   }
 ]

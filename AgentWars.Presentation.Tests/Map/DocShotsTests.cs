@@ -86,6 +86,26 @@ public sealed class DocShotsTests
         Assert.Contains($"Bad option 'docshot=title-screen'. It cannot be used with {name}=. It is ignored.", options.Problems);
     }
 
+    /// <summary>A match shot needs a saved match, and a lobby shot needs a hosted lobby.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each context asks for the option that opens its screen.</para>
+    /// <para>When to use: Run after a change to the rules.</para>
+    /// <para>Expected outcome: The shot is kept with the option and ignored without it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MatchAndLobbyShotsNeedTheirOption()
+    {
+        Assert.Equal(DocShot.CommandTab, MapLaunchOptions.Parse(["docshot=command-tab", "screenshot=a.png", "load=m.sqlite"]).DocShot);
+        MapLaunchOptions noLoad = MapLaunchOptions.Parse(["docshot=command-tab", "screenshot=a.png"]);
+        Assert.Equal(DocShot.None, noLoad.DocShot);
+        Assert.Equal(["Bad option 'docshot=command-tab'. It needs load=<file>. It is ignored."], noLoad.Problems);
+
+        Assert.Equal(DocShot.NetworkLobby, MapLaunchOptions.Parse(["docshot=network-lobby", "screenshot=a.png", "host=on"]).DocShot);
+        MapLaunchOptions noHost = MapLaunchOptions.Parse(["docshot=network-lobby", "screenshot=a.png"]);
+        Assert.Equal(["Bad option 'docshot=network-lobby'. It needs host=on. It is ignored."], noHost.Problems);
+    }
+
     /// <summary>The camera options stay allowed.</summary>
     /// <remarks>
     /// <para>Purpose: Some shots aim the camera with <c>view=</c>, <c>look=</c>, <c>turn=</c> and <c>relief=</c>.</para>

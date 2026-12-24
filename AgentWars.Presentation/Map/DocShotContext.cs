@@ -14,4 +14,10 @@ public enum DocShotContext
 
     /// <summary>The new-game screen, with no match, recording or lobby.</summary>
     NewGameScreen,
+
+    /// <summary>A saved match opened with <c>load=</c>, with its map drawn.</summary>
+    LoadedMatch,
+
+    /// <summary>The lobby of a hosted match, opened with <c>host=on</c>.</summary>
+    HostLobby,
 }

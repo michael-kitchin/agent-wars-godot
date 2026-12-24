@@ -21,7 +21,8 @@ internal static class DocShotScenes
     /// <param name="shot">The shot.</param>
     public static IDocShotScene For(DocShot shot) => shot switch
     {
-        DocShot.TitleScreen or DocShot.NewGameGlobal or DocShot.StartButton => new ScreenDocShots(shot),
+        DocShot.TitleScreen or DocShot.NewGameGlobal or DocShot.StartButton or DocShot.NoModelButton or DocShot.ModelPopover or DocShot.RegionalPreview or DocShot.NetworkLobby => new ScreenDocShots(shot),
+        DocShot.CommandTab or DocShot.ReadyDoneOpen or DocShot.SaveLoadMenu or DocShot.MatchOpener => new MatchDocShots(shot),
         _ => throw new ArgumentOutOfRangeException(nameof(shot), shot, "There is no shot to stage."),
     };
 }

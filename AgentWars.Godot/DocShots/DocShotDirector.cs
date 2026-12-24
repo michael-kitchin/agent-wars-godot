@@ -38,6 +38,15 @@ internal sealed class DocShotDirector
         _scene = DocShotScenes.For(shot);
     }
 
+    /// <summary>Whether the screenshot must wait for the client to say that a map is drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hosted lobby never starts a match, so its shot waits for the lobby and not for a drawn map.</para>
+    /// <para>When to use: By <see cref="MapScreenshot"/>.</para>
+    /// <para>Expected outcome: False only for the shots of the hosted lobby.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool WaitsForClient => DocShotCatalog.ContextOf(_shot) != DocShotContext.HostLobby;
+
     /// <summary>Whether the window did not get the size that was asked for.</summary>
     public bool Failed { get; private set; }
 

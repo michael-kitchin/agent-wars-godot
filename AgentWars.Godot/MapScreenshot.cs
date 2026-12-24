@@ -134,7 +134,7 @@ public sealed partial class MapScreenshot : Node
 
         if (_director is not null)
         {
-            if (!IsReady() || !_director.Step(GetTree()))
+            if ((_director.WaitsForClient && !IsReady()) || !_director.Step(GetTree()))
             {
                 if (_director.Failed)
                 {

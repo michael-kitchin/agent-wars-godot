@@ -20,4 +20,28 @@ public enum DocShot
 
     /// <summary>The new-game screen's Start game button, with its footer.</summary>
     StartButton,
+
+    /// <summary>A commander row of the new-game screen that has no model.</summary>
+    NoModelButton,
+
+    /// <summary>The commander popover of the new-game screen.</summary>
+    ModelPopover,
+
+    /// <summary>The new-game screen's Regional tab on Western Europe.</summary>
+    RegionalPreview,
+
+    /// <summary>The multiplayer lobby of a hosted match.</summary>
+    NetworkLobby,
+
+    /// <summary>The console's Command tab in a loaded match.</summary>
+    CommandTab,
+
+    /// <summary>The console's Ready control in a loaded match.</summary>
+    ReadyDoneOpen,
+
+    /// <summary>The game menu in a loaded match.</summary>
+    SaveLoadMenu,
+
+    /// <summary>A loaded match, the way it opens, in a full picture.</summary>
+    MatchOpener,
 }
