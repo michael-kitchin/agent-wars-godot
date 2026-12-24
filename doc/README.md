@@ -92,7 +92,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [region-vs-region.md](region-vs-region.md) | The 24 maps with their homes and costs, how a new match is set up (seed, seats, homes, doctrine, unit caps, opening units, birth origins and control) and when it ends | **Current.** Folds in the reference's game size and region summary documents |
 | [agent-effectiveness.md](agent-effectiveness.md) | Counts of build-fix loops, runtime-error loops, audit-fix cycles and correction prompts per task, so later milestones have numbers to compare with | **Living record.** Started in G0.2 |
 | [data/](data/) | The CSVs behind the README's time and token figures: per milestone, per model, per activity, and the category list. Made by `python -m tools.effort_stats` | **Generated.** Rerun the tool to refresh |
-| [media/](media/) | The pictures of the README and the guide, and the charts. Made by `python -m tools.doc_shots` and `python -m tools.doc_charts` | **Generated.** Some pictures are not staged yet |
+| [media/](media/) | The pictures of the README and the guide, and the charts. Made by `python -m tools.doc_shots` and `python -m tools.doc_charts` | **Generated.** The guide's About This Guide section lists the reference's pictures that are still missing |
 
 ---
 
