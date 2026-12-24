@@ -44,7 +44,7 @@ The client reads as a professional operations view, not a toy.
 
 ### Label and Control Columns
 
-Wherever a dialog, popover or panel has more than one consecutive row of labeled controls (text fields, lists, check boxes, sliders), the labels and the controls stand in orderly, aligned columns. The user's rule comes before the reference's layout, and each element document records any difference under its Known Deviations.
+Wherever a dialog, popover or panel has more than one consecutive row of labeled controls (text fields, lists, check boxes, sliders), the labels and the controls stand in orderly, aligned columns. The user's rule comes before the reference's layout, and each element document records any difference under its Known Deviations. A text field fills its control column, so that it ends where the lists beside it end (`FormColumnLayout`).
 
 - Each control column is as wide as its widest item, so a list shows its longest entry whole.
 - Controls of the same kind in one column share one width, the largest of that kind. A label column may take width back from them when a label would wrap to more lines than its control is tall, and a control never shrinks below 70 percent of its width.

@@ -24,7 +24,7 @@ public sealed class FormColumnLayoutTests
     /// <remarks>
     /// <para>Purpose: The label column is the widest label and each kind takes its widest control.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Both lists are 150 wide, both text fields 90, and the controls start one gap after the labels.</para>
+    /// <para>Expected outcome: Both lists are 150 wide, both text fields fill the column at 150 too, and the controls start one gap after the labels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -36,7 +36,7 @@ public sealed class FormColumnLayoutTests
         Assert.Equal(150f, layout.Pairs[0].LabelWidth, Tolerance);
         Assert.Equal(160f, layout.Pairs[0].ControlX, Tolerance);
         Assert.All(layout.Rows.Take(2), r => Assert.Equal(150f, r.ControlWidth, Tolerance));
-        Assert.All(layout.Rows.Skip(2), r => Assert.Equal(90f, r.ControlWidth, Tolerance));
+        Assert.All(layout.Rows.Skip(2), r => Assert.Equal(150f, r.ControlWidth, Tolerance));
         Assert.Equal(310f, layout.Width, Tolerance);
     }
 

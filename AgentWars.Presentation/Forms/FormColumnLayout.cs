@@ -119,8 +119,9 @@ public static class FormColumnLayout
             float top = row.IsSelfLabelled ? 0 : Math.Max(0, (row.ControlHeight - lineHeight) / 2);
             float height = Math.Max(row.ControlHeight, top + lines * lineHeight);
             // Read-only text has no box to match, so it may use the whole control column before it ends in an ellipsis.
+            // A text field fills the column too, so that it ends where the lists beside it end, as in the reference.
             float controlWidth = row.IsSelfLabelled ? row.ControlWidth
-                : row.Kind == FieldKind.Value ? columns[row.Pair].ControlColumnWidth
+                : row.Kind is FieldKind.Value or FieldKind.Text ? columns[row.Pair].ControlColumnWidth
                 : work.Kinds[row.Pair][row.Kind];
             places.Add(new FormRowPlace(i, top, lines, controlWidth, height));
         }
