@@ -331,7 +331,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
             HintSpot spot = spots[index];
             var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
             node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth, (float)spot.Scale, blockWidth) : Vector3.One * (float)spot.Scale), origin));
-            float reach = (float)spot.Scale;
+            // A block or a heap can be wider than it is high, as in a battle, so its turned footprint's half diagonal bounds it too.
+            float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max((float)spot.Scale, blockWidth * 0.71f) : (float)spot.Scale;
             minX = Math.Min(minX, origin.X - reach);
             minY = Math.Min(minY, origin.Y);
             minZ = Math.Min(minZ, origin.Z - reach);

@@ -409,7 +409,11 @@ internal sealed partial class LobbyScreen : Control
             return;
         }
 
-        LobbyPreviewPlace.Place(_previewName, _previewWork, _panel, Size);
+        if (_previewName.Visible)
+        {
+            LobbyPreviewPlace.Place(_previewName, _previewWork, _panel, Size);
+        }
+
         float others = _content.GetChildren().OfType<Control>().Where(child => child != _scroll).Sum(child => child.GetCombinedMinimumSize().Y);
         float room = Size.Y - TopBar.BarHeight - (2f * LobbyPanelPlace.Inset) - others - 2f;
         float wanted = Math.Max(Math.Min(_scrolled.GetCombinedMinimumSize().Y, room), 40f);
