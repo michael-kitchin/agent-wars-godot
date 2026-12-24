@@ -109,6 +109,23 @@ internal sealed class FormColumnWork
         return (pairs.MoveToImmutable(), width);
     }
 
+    /// <summary>Widens the lists of a pair column by the room that is left over.</summary>
+    /// <remarks>
+    /// <para>Purpose: A form wider than its content gives the extra room to its drop-down lists, as the reference's selects fill their column.</para>
+    /// <para>When to use: After the form has been shrunk and balanced to the room, for a form whose rules ask for it.</para>
+    /// <para>Expected outcome: Every list width of the pair column grows by the extra, and no other kind changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pair">The pair column.</param>
+    /// <param name="extra">The room that is left over.</param>
+    public void GrowLists(int pair, float extra)
+    {
+        if (extra > 0 && Kinds[pair].ContainsKey(FieldKind.List))
+        {
+            Kinds[pair][FieldKind.List] += extra;
+        }
+    }
+
     /// <summary>Shrinks the label columns toward their floors, each in proportion to its room.</summary>
     /// <remarks>
     /// <para>Purpose: The first thing to give when the form is wider than the room.</para>

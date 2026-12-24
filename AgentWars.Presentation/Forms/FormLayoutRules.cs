@@ -27,6 +27,9 @@ public sealed record FormLayoutRules
     /// <summary>The smallest share of its kind width that a control may shrink to.</summary>
     public float ControlShrink { get; init; } = 0.7f;
 
+    /// <summary>Whether a single-pair form with room to spare gives it to its lists, so that they end at the form's right edge.</summary>
+    public bool ListsFillRoom { get; init; }
+
     /// <summary>The rules that most forms use.</summary>
     public static FormLayoutRules Standard { get; } = new();
 }

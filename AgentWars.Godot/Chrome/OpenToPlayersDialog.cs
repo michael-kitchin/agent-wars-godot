@@ -133,9 +133,9 @@ internal sealed partial class OpenToPlayersDialog : ModalDialog
 
         foreach (AddressLine line in view.Addresses)
         {
-            var item = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+            var item = new HBoxContainer();
             item.AddThemeConstantOverride("separation", 8);
-            item.AddChild(new Label { Text = line.Text });
+            item.AddChild(new Label { Text = line.Text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center });
             var copy = new Button { Text = "Copy", Name = "Copy" };
             copy.Pressed += () => DisplayServer.ClipboardSet(line.Text);
             item.AddChild(copy);
