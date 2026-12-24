@@ -48,7 +48,7 @@ internal sealed class UnitCoinKit
     public CylinderMesh Foot { get; } = new() { TopRadius = 0.4f / DrawnScale, BottomRadius = 0.4f / DrawnScale, Height = 0.02f, RadialSegments = 16, Rings = 1 };
 
     /// <summary>The raised rim.</summary>
-    public TorusMesh Rim { get; } = new() { InnerRadius = Radius * 0.86f, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
+    public TorusMesh Rim { get; } = new() { InnerRadius = Radius * (float)CoinRim.InnerShare, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
 
     /// <summary>The rounded rim of a coin: a lathe with a half-round profile and smooth normals.</summary>
     /// <remarks>
@@ -110,7 +110,7 @@ internal sealed class UnitCoinKit
     };
 
     /// <summary>The flat quad that carries a symbol.</summary>
-    public QuadMesh Symbol { get; } = new() { Size = new Vector2(Radius * 1.8f, Radius * 1.8f), Orientation = PlaneMesh.OrientationEnum.Y };
+    public QuadMesh Symbol { get; } = new() { Size = new Vector2((float)SymbolRelief.Size, (float)SymbolRelief.Size), Orientation = PlaneMesh.OrientationEnum.Y };
 
     /// <summary>The worker that builds the symbols' mesh data.</summary>
     /// <remarks>

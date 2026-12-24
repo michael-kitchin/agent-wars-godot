@@ -105,7 +105,8 @@ internal sealed class CoinStack
     {
         for (int index = 0; index < MaxCoins; index++)
         {
-            var body = new MeshInstance3D { Mesh = kit.Body, Position = new Vector3(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz) };
+            // A coin casts no shadow: it hovers high, so the low sun would lay a gray disk far from it on land, and the sea receives none.
+            var body = new MeshInstance3D { Mesh = kit.Body, Position = new Vector3(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             var rim = _litRims
                 ? new MeshInstance3D { Mesh = kit.BeveledRim, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }
                 : new MeshInstance3D

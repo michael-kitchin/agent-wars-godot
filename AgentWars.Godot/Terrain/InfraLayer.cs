@@ -20,7 +20,7 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     private const double DiskLift = 0.5;
 
     /// <summary>The radius of a city disk as a part of the cell's span.</summary>
-    private const double CityRadiusFraction = 0.25;
+    private const double CityRadiusFraction = 0.125;
 
     /// <summary>The share of <see cref="CityRadiusFraction"/> that a battle's city disk gets.</summary>
     private const double BattleDiskShare = 0.5;

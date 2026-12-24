@@ -38,7 +38,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private readonly Dictionary<HintKind, ArrayMesh> _meshes = [];
 
     /// <summary>The material of every hint.</summary>
-    private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") });
+    private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader"), NextPass = new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint_edge.gdshader") } });
 
     /// <summary>Whether each kind is shown now.</summary>
     private readonly Dictionary<HintKind, bool> _shown = [];

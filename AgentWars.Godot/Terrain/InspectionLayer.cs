@@ -357,7 +357,7 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 
         if (overlay.Label is { } label && !_covered.Contains(overlay.Cell))
         {
-            SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), label.Text, overlay.TextPx, label.Bold, label.Lowered ? at - (view.Up * band) : at, view);
+            SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), label.Text, overlay.LabelPx, label.Bold, label.Lowered ? at - (view.Up * band) : at, view);
         }
 
         ImmutableArray<double> centers = overlay.IconCenters();

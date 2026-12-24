@@ -49,14 +49,14 @@ public sealed class NameTextSizeTests
     /// <remarks>
     /// <para>Purpose: The halo of the reference is a stroke as wide as its width</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: 4 for a halo of 2 and 3 for 1.5.</para>
+    /// <para>Expected outcome: 2 for a halo of 1 and 3 for a continent's 1.5.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void TheOutlineIsTheHaloWidthAtTwiceTheSize()
     {
-        Assert.Equal(4, NameTextSize.Outline(PlaceNameRules.StyleForView(PlaceNameKind.Country, 5, false)));
-        Assert.Equal(3, NameTextSize.Outline(PlaceNameRules.StyleForView(PlaceNameKind.State, 8, true)));
+        Assert.Equal(2, NameTextSize.Outline(PlaceNameRules.StyleForView(PlaceNameKind.Country, 5, false)));
+        Assert.Equal(3, NameTextSize.Outline(PlaceNameRules.StyleForView(PlaceNameKind.Continent, 1, false)));
     }
 
     /// <summary>The pixel size covers half a screen pixel for each font pixel</summary>

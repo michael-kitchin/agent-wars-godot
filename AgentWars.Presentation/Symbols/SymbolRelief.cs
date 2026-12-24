@@ -23,8 +23,8 @@ public static class SymbolRelief
     /// <summary>How far the bottom edge is moved along +Z.</summary>
     public const double Sweep = 0.08;
 
-    /// <summary>The size of the square that the view box maps to: the flat picture's size.</summary>
-    public const double Size = TokenPlacement.Radius * 1.8;
+    /// <summary>The size of the square that the view box maps to: the flat picture's size, a quarter smaller than the 1.8 radii before, at the owner's request.</summary>
+    public const double Size = TokenPlacement.Radius * 1.35;
 
     /// <summary>The darkest shade of a side.</summary>
     public const double SideBase = 0.55;

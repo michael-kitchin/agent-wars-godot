@@ -19,7 +19,7 @@ internal sealed partial class BuildMarkerLayer : Control
     private const float BandShare = 0.24f;
 
     /// <summary>The font size of a marker, in pixels.</summary>
-    private const int FontSize = 10;
+    private const int FontSize = 20;
 
     /// <summary>The markers' buttons, in use first.</summary>
     private readonly List<Button> _pool = [];
@@ -265,9 +265,9 @@ internal sealed partial class BuildMarkerLayer : Control
         {
             bool swapped = marker.IsHire && state is "hover" or "pressed";
             Color shown = swapped ? teal : state == "hover" ? face.Lightened(0.15f) : face;
-            var box = new StyleBoxFlat { BgColor = shown, BorderColor = swapped ? rim : edge, ContentMarginLeft = 4.5f, ContentMarginRight = 4.5f, ContentMarginTop = 1f, ContentMarginBottom = 1f, ShadowColor = new Color(0f, 0f, 0f, 0.18f), ShadowSize = 2 };
+            var box = new StyleBoxFlat { BgColor = shown, BorderColor = swapped ? rim : edge, ContentMarginLeft = 9f, ContentMarginRight = 9f, ContentMarginTop = 2f, ContentMarginBottom = 2f, ShadowColor = new Color(0f, 0f, 0f, 0.18f), ShadowSize = 2 };
             box.SetBorderWidthAll(1);
-            box.SetCornerRadiusAll(2);
+            box.SetCornerRadiusAll(4);
             button.AddThemeStyleboxOverride(state, box);
         }
 
