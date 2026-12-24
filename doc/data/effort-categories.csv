@@ -1,0 +1,48 @@
+branch,aliases,label,title,stage,domain
+@reference,,G0.1,Reference clone exports,Groundwork,Foundation
+feature/vG0.2-learning-project,,G0.2,Learning project,Groundwork,Foundation
+docs/g1-ux-scope-and-playtest,,G1,UX scope and playtest,Groundwork,Interface
+feature/vG2.1-solution-skeleton,,G2.1,Solution skeleton,Groundwork,Foundation
+docs/three-step-plan,,Plan,Three-step plan,Groundwork,Foundation
+docs/plan-read-through,,Read-through,Plan read-through,Groundwork,Foundation
+feature/vG2.2-shared-geometry,,G2.2,Shared geometry,Core port,Foundation
+feature/vG3.1-state-and-maps,,G3.1,State and maps,Core port,Core rules
+feature/vG3.2-movement-and-fog,,G3.2,Movement and fog,Core port,Core rules
+feature/vG3.3-combat-and-air,,G3.3,Combat and air,Core port,Core rules
+feature/vG2.3-model-calls-and-storage,,G2.3,Model calls and storage,Core port,AI and messages
+feature/vG3.4-sealift-and-airlift,,G3.4,Sealift and airlift,Core port,Core rules
+feature/vG3.5-hybrid-ai,,G3.5,Hybrid AI,Core port,AI and messages
+feature/vG3.6-commander-messages,,G3.6,Commander messages,Core port,AI and messages
+feature/vG3.7-tactical-battle-rules,,G3.7,Tactical battle rules,Core port,Battles
+feature/vG3.8-save-load,,G3.8,Save and load,Core port,Core rules
+feature/vG3-core-parity-gate,,G3 gate,Core parity gate,Core port,Core rules
+feature/vG2.4-map-proof,,G2.4,Map proof,Client and map,Map and visuals
+feature/vG4.1-playable-map,,G4.1,Playable map,Client and map,Interface
+feature/vG4.5-electron-replay,,G4.5,Electron replay,Client and map,Interface
+feature/vG7.4-visual-pass,,G7.4,Visual pass,Client and map,Map and visuals
+feature/vG4.2-console-panels-dialogs,feaure/G4.2-console-panels-dialogs,G4.2,Console panels and dialogs,Client and map,Interface
+feature/vG4.6-chat-panel,,G4.6,Chat panel,Client and map,Interface
+feature/vG7.1-terrain-lighting-camera,,G7.1,"Terrain, lighting and camera",Client and map,Map and visuals
+feature/vG7.2-units-feedback,,G7.2,Units and feedback,Client and map,Map and visuals
+feature/vG4.3-charts,,G4.3 charts,Charts dialog,Client and map,Interface
+feature/vG4.4-build-and-forces,,G4.4,Build and forces,Client and map,Interface
+feature/vG4.3-results,,G4.3 results,Results on the new-game screen,Client and map,Interface
+feature/vG5.1-battle-rendering,,G5.1,Battle rendering,Client and map,Battles
+feature/vG5.2-battle-interaction,,G5.2,Battle interaction,Client and map,Battles
+feature/vG4.3-save-load,,G4.3 save,Save and load screens,Client and map,Interface
+feature/vG4.7-beat-replay-and-network-load,,G4.7,Beat replay and network load,Client and map,Interface
+feature/vG6.1-network-play,,G6.1,Network play,Network play,Multiplayer
+feature/vG6.3-match-controls-and-palette,,G6.3,Match controls and palette,Network play,Multiplayer
+docs/preview-plan-fixes,,Preview,Preview plan fixes,Release,Packaging
+feature/vG8.4-release-packaging,,G8.4,Release packaging,Release,Packaging
+feature/vG8.1-client-resilience,,G8.1 client,Client resilience,Release,Packaging
+feature/vG8.2-reference-bug-fixes,,G8.2,Reference bug fixes,Release,Core rules
+feature/vG8.1-host-resilience,,G8.1 host,Host resilience,Release,Packaging
+feature/vG8.3-export-and-release,,G8.3,Export and release,Release,Packaging
+feature/map-color-contrast,,Colors,Map color contrast,Fixes and cleanup,Fixes
+fix/selection-ring-under-coins,,Ring,Selection ring under coins,Fixes and cleanup,Fixes
+fix/quit-waits-for-match-file,,Quit,Quit waits for the match file,Fixes and cleanup,Fixes
+feature/column-layout-fixes,,Columns,Column layout fixes,Fixes and cleanup,Fixes
+fix/lobby-narrow-window,,Lobby,Lobby in a narrow window,Fixes and cleanup,Fixes
+feature/ux-gaps-1,,UX gaps,UX gaps,Fixes and cleanup,Fixes
+feature/reuse-and-sutainability-1,,Reuse,Reuse and sustainability,Fixes and cleanup,Fixes

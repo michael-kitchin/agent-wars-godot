@@ -1,0 +1,17 @@
+name,value
+summed_hours,353.38
+summed_span_hours,520.28
+idle_gap_hours,2
+calendar_start_utc,2026-12-12T00:27:55Z
+calendar_end_utc,2026-12-24T02:31:07Z
+calendar_hours,290.05
+last_pr,47
+calls,53707
+total_tokens,10272319331
+input_tokens,110504
+output_tokens,46609919
+cache_write_tokens,242840548
+cache_read_tokens,9982758360
+left_out_calls,0
+left_out_tokens,0
+after_cutoff_calls,122
