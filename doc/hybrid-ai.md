@@ -54,13 +54,13 @@ Some cases need a word more:
 - A seat with no units left is still consulted, so it can set production on its cities. A seat that is knocked out is not.
 - A seat that is not consulted still keeps what the evaluation changed in its memory.
 
-The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan, edit and press Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round before it. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
+The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan and edit. The client keeps their Ready disabled until every commander has committed, as the reference does, and the host would hold an earlier Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round before it. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
 
 ### A Turn That Opens With an Offered Battle
 
 As in the reference, the AI sides plan while the battle is open. The host starts their consultations, talk round first, as soon as the battle has opened. The battle starts no talk, asks for no beat orders and resolves no beat until every AI seat that was asked has answered (`TurnOpening.WaitsForTurnPlans`). So one commander never has a call for its turn and a call for its beat at the same time.
 
-A human party may look, edit cargo and press Ready meanwhile. The plans stay while the beats are played, the next chosen battle follows with no new consultation, and planning opens for the human seats when the last battle has ended.
+A human party may look and edit cargo meanwhile. Its beat Ready stays disabled while a party's commander card shows that it plans (`BattleReady`), and the press goes out once the plans are in. The plans stay while the beats are played, the next chosen battle follows with no new consultation, and planning opens for the human seats when the last battle has ended.
 
 Two cases differ:
 
