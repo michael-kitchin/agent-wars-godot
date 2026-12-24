@@ -30,65 +30,65 @@ internal readonly record struct HeadOnMover(UnitId Unit, Owner Owner, HexCell Fr
 /// </remarks>
 internal sealed record HeadOnRecord
 {
-    /// <summary>The hex that comes first in text order.</summary>
+    /// <summary>The hex of the crossed border that comes first in text order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the hex that comes first in text order.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Names one end of the border, so that a contact is the same whichever way its movers were listed.</para>
+    /// <para>When to use: Set by <see cref="HeadOnContact.Resolve(MatchState, IReadOnlyList{HeadOnMover}, IRandomSources)"/> from the pick; read by tests and the combat ledger's contact list.</para>
+    /// <para>Expected outcome: A hex that sorts before <see cref="High"/>; the contact list is sorted by it first.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required HexCell Low { get; init; }
 
-    /// <summary>The other hex.</summary>
+    /// <summary>The hex of the crossed border that comes after the low hex in text order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the other hex.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Names the other end of the border, so that the pair of hexes identifies the contact.</para>
+    /// <para>When to use: Set by <see cref="HeadOnContact.Resolve(MatchState, IReadOnlyList{HeadOnMover}, IRandomSources)"/> from the pick; read by tests and the combat ledger's contact list.</para>
+    /// <para>Expected outcome: A hex that sorts after <see cref="Low"/>; ties in the low hex are sorted by it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required HexCell High { get; init; }
 
-    /// <summary>The hex whose units stay.</summary>
+    /// <summary>The hex whose units keep their place in this contact.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the hex whose units stay.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Records which side won the draw: its movers lose their move and the other side's movers go on.</para>
+    /// <para>When to use: Set by <see cref="HeadOnContact.Resolve(MatchState, IReadOnlyList{HeadOnMover}, IRandomSources)"/> from the pick; read by tests.</para>
+    /// <para>Expected outcome: Either <see cref="Low"/>, when the roll was below 0.5, or <see cref="High"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required HexCell Held { get; init; }
 
-    /// <summary>The seed of the contact's stream.</summary>
+    /// <summary>The seed of the random stream that this contact opened.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the seed of the contact's stream.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a parity test and the reference compare the stream, which is the stable hash of the match seed, turn and hex pair.</para>
+    /// <para>When to use: Set by <see cref="HeadOnContact.Resolve(MatchState, IReadOnlyList{HeadOnMover}, IRandomSources)"/> from the pick; read by tests.</para>
+    /// <para>Expected outcome: A 32-bit hash; the same match, turn and pair always give the same seed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required uint Seed { get; init; }
 
-    /// <summary>The one number drawn.</summary>
+    /// <summary>The one number drawn from the contact's stream.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the one number drawn.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides the held hex and is kept so that a test can check the draw.</para>
+    /// <para>When to use: Set by <see cref="HeadOnContact.Resolve(MatchState, IReadOnlyList{HeadOnMover}, IRandomSources)"/> from the pick; read by tests.</para>
+    /// <para>Expected outcome: A number from 0 up to 1; below 0.5 holds the low hex, otherwise the high hex.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Roll { get; init; }
 
-    /// <summary>The units in the held hex that lost their move, in text order.</summary>
+    /// <summary>The units in the held hex that lose their move, in text order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the units in the held hex that lost their move, in text order.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Makes the set of cancelled moves and tells each side's combat report which of its units held.</para>
+    /// <para>When to use: Set by <see cref="HeadOnContact.Resolve(MatchState, IReadOnlyList{HeadOnMover}, IRandomSources)"/> from the pick; read by <see cref="AgentWars.Core.Turns.CombatReports"/> and by tests.</para>
+    /// <para>Expected outcome: Unit ids sorted by their text with ordinal comparison; never empty for a real contact.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<UnitId> Holding { get; init; }
 
-    /// <summary>The units that go on and enter the held hex, in text order.</summary>
+    /// <summary>The units in the other hex that go on and enter the held hex, in text order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the units that go on and enter the held hex, in text order.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnRecord"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Records the side that won the crossing, whose moves stand.</para>
+    /// <para>When to use: Set by <see cref="HeadOnContact.Resolve(MatchState, IReadOnlyList{HeadOnMover}, IRandomSources)"/> from the pick; read by tests.</para>
+    /// <para>Expected outcome: Unit ids sorted by their text with ordinal comparison.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<UnitId> Entering { get; init; }
@@ -104,65 +104,65 @@ internal sealed record HeadOnRecord
 /// <typeparam name="TId">The id of a mover.</typeparam>
 internal sealed record HeadOnPick<TId>
 {
-    /// <summary>The hex that comes first in text order.</summary>
+    /// <summary>The hex of the crossed border that comes first in text order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the hex that comes first in text order.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Names one end of the border, so that a contact is the same whichever way its movers were listed.</para>
+    /// <para>When to use: Set by the generic resolve of <see cref="HeadOnContact"/>; copied into a <see cref="HeadOnRecord"/> for the strategic turn and read by the battle's head-on check.</para>
+    /// <para>Expected outcome: A hex that sorts before <see cref="High"/>; the picks are sorted by it first.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required HexCell Low { get; init; }
 
-    /// <summary>The other hex.</summary>
+    /// <summary>The hex of the crossed border that comes after the low hex in text order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the other hex.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Names the other end of the border, so that the pair of hexes identifies the contact.</para>
+    /// <para>When to use: Set by the generic resolve of <see cref="HeadOnContact"/>; copied into a <see cref="HeadOnRecord"/> for the strategic turn.</para>
+    /// <para>Expected outcome: A hex that sorts after <see cref="Low"/>; ties in the low hex are sorted by it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required HexCell High { get; init; }
 
-    /// <summary>The hex whose units stay.</summary>
+    /// <summary>The hex whose movers keep their place in this contact.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the hex whose units stay.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Records which side won the draw: its movers lose their move and the other side's movers go on.</para>
+    /// <para>When to use: Set by the generic resolve of <see cref="HeadOnContact"/>; copied into a <see cref="HeadOnRecord"/> and read by tests.</para>
+    /// <para>Expected outcome: Either <see cref="Low"/>, when the roll was below 0.5, or <see cref="High"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required HexCell Held { get; init; }
 
-    /// <summary>The seed of the contact's stream.</summary>
+    /// <summary>The seed of the random stream that this contact opened.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the seed of the contact's stream.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a parity test compare the stream, which is the stable hash of the scope text and the hex pair.</para>
+    /// <para>When to use: Set by the generic resolve of <see cref="HeadOnContact"/>; copied into a <see cref="HeadOnRecord"/> and read by tests.</para>
+    /// <para>Expected outcome: A 32-bit hash; the same scope and pair always give the same seed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required uint Seed { get; init; }
 
-    /// <summary>The one number drawn.</summary>
+    /// <summary>The one number drawn from the contact's stream.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the one number drawn.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides the held hex and is kept so that a test can check the draw.</para>
+    /// <para>When to use: Set by the generic resolve of <see cref="HeadOnContact"/>; copied into a <see cref="HeadOnRecord"/> and read by tests.</para>
+    /// <para>Expected outcome: A number from 0 up to 1; below 0.5 holds the low hex, otherwise the high hex.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Roll { get; init; }
 
-    /// <summary>The movers in the held hex that lost their move, in text order.</summary>
+    /// <summary>The movers in the held hex that lose their move, in text order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the movers in the held hex that lost their move, in text order.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Makes the set of cancelled moves that the generic resolve returns beside the picks.</para>
+    /// <para>When to use: Set by the generic resolve of <see cref="HeadOnContact"/>; read by the strategic and battle callers through the cancelled set, and copied into a <see cref="HeadOnRecord"/>.</para>
+    /// <para>Expected outcome: Mover ids sorted by their text with ordinal comparison; never empty for a real contact.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<TId> Holding { get; init; }
 
-    /// <summary>The movers that go on and enter the held hex, in text order.</summary>
+    /// <summary>The movers in the other hex that go on and enter the held hex, in text order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the movers that go on and enter the held hex, in text order.</para>
-    /// <para>When to use: Set it when a <see cref="HeadOnPick"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Records the side that won the crossing, whose moves stand.</para>
+    /// <para>When to use: Set by the generic resolve of <see cref="HeadOnContact"/>; copied into a <see cref="HeadOnRecord"/> and read by tests.</para>
+    /// <para>Expected outcome: Mover ids sorted by their text with ordinal comparison.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<TId> Entering { get; init; }

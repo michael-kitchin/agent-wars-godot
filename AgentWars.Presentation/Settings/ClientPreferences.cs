@@ -71,63 +71,63 @@ public sealed record ClientPreferences
 {
     /// <summary>The height scale of the terrain.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the height scale of the terrain.</para>
-    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Sets how strongly the map raises the terrain when no relief launch option is given.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. The map, battle and lobby preview loaders read it through <c>ClientSettings.Relief</c>.</para>
+    /// <para>Expected outcome: <see cref="ReliefExaggeration.Off"/> flattens the map, <see cref="ReliefExaggeration.High"/> raises it more, and <see cref="ReliefExaggeration.Default"/>, the default, is the usual scale.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ReliefExaggeration Relief { get; init; } = ReliefExaggeration.Default;
 
     /// <summary>Whether Q and E turn the camera.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether Q and E turn the camera.</para>
-    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a player switch off turning the camera from the keyboard.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>PreferenceEffects</c> passes it to the camera rig.</para>
+    /// <para>Expected outcome: True, the default, lets Q and E turn the camera; false ignores them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool RotationOn { get; init; } = true;
 
-    /// <summary>How fast they turn it.</summary>
+    /// <summary>How fast Q and E turn the camera.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies how fast they turn it.</para>
-    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a player choose a slower or faster camera turn.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>PreferenceEffects</c> gives the camera rig <see cref="RotationSteps.DegreesPerSecond"/> of it.</para>
+    /// <para>Expected outcome: <see cref="AgentWars.Presentation.Settings.RotationSpeed.Normal"/>, the default, turns 60 degrees a second; Slow turns half as fast and Fast twice as fast.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public RotationSpeed RotationSpeed { get; init; } = RotationSpeed.Normal;
 
     /// <summary>Whether a chime plays when Ready becomes usable.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether a chime plays when Ready becomes usable.</para>
-    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a player hear that the turn is ready to be ended without watching the button.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>ChimePlayer</c> reads it.</para>
+    /// <para>Expected outcome: True, the default, plays the chime; false keeps it silent.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool ReadyChime { get; init; } = true;
 
     /// <summary>Whether a double chime plays when the match ends.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether a double chime plays when the match ends.</para>
-    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a player hear that the match is over.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>ChimePlayer</c> reads it.</para>
+    /// <para>Expected outcome: True, the default, plays the double chime; false keeps it silent.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool EndChime { get; init; } = true;
 
-    /// <summary>The chime volume, 0 to 100.</summary>
+    /// <summary>The volume of the chimes.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the chime volume, 0 to 100.</para>
-    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Sets how loud the Ready and end chimes play.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>ClientSettings</c> keeps it inside 0 to 100 when it saves, and <c>ChimePlayer</c> plays at that fraction of full volume.</para>
+    /// <para>Expected outcome: A percentage from 0 to 100, 70 by default; 0 plays no chime. Read <see cref="ClampedVolume"/> where a value outside that range could arrive.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int Volume { get; init; } = 70;
 
-    /// <summary>How the window is shown.</summary>
+    /// <summary>How the game's window is shown.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies how the window is shown.</para>
-    /// <para>When to use: Set it when a <see cref="ClientPreferences"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a player choose between a window, a borderless window and full screen.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>WindowModes</c> applies it at start and whenever it changes.</para>
+    /// <para>Expected outcome: <see cref="WindowChoice.Windowed"/>, the default, is an ordinary window; <see cref="WindowChoice.Borderless"/> covers the screen with no border; <see cref="WindowChoice.FullScreen"/> is exclusive full screen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public WindowChoice Window { get; init; } = WindowChoice.Windowed;

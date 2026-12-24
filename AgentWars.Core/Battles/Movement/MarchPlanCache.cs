@@ -19,63 +19,63 @@ public sealed record MarchQuery
 {
     /// <summary>The cell the march starts in.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the cell the march starts in.</para>
-    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Is the start of the planned march and part of the cache key.</para>
+    /// <para>When to use: Set by <see cref="Beats.MovementOutcomes.QueryOf"/> from the mover's cell; read by <see cref="MarchPlanCache.Plan"/>.</para>
+    /// <para>Expected outcome: A cell of the battle area.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required HexCell From { get; init; }
 
-    /// <summary>The goal.</summary>
+    /// <summary>The cell the march aims for.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the goal.</para>
-    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Is the goal of the planned march and part of the cache key.</para>
+    /// <para>When to use: Set by <see cref="Beats.MovementOutcomes.QueryOf"/> from the order's goal; read by <see cref="MarchPlanCache.Plan"/>.</para>
+    /// <para>Expected outcome: A cell of the battle; the same as the start gives a plan of zero cost.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required HexCell To { get; init; }
 
-    /// <summary>The type the unit marches as.</summary>
+    /// <summary>The unit type that the sub-unit marches as.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the type the unit marches as.</para>
-    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Picks the step prices and the land rules of the march.</para>
+    /// <para>When to use: Set by <see cref="Beats.MovementOutcomes.QueryOf"/>; read by <see cref="MarchPlanCache.Plan"/>.</para>
+    /// <para>Expected outcome: The type whose movement rules apply, which can differ from the sub-unit's own type.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required UnitType MoveType { get; init; }
 
-    /// <summary>The movement points of the beat.</summary>
+    /// <summary>The movement points that the mover has for this beat.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the movement points of the beat.</para>
-    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides how far along the path the beat's move goes.</para>
+    /// <para>When to use: Set by <see cref="Beats.MovementOutcomes.QueryOf"/> from <see cref="MarchBudgets.Effective"/>; read by <see cref="MarchPlanCache.Plan"/>.</para>
+    /// <para>Expected outcome: Movement points, never below zero.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Budget { get; init; }
 
     /// <summary>The cells the mover may march over.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the cells the mover may march over.</para>
-    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Keeps the march inside the battle area and out of cells that another side fortified.</para>
+    /// <para>When to use: Passed to <see cref="Beats.MovementOutcomes.QueryOf"/> by its callers; read by <see cref="MarchPlanCache.Plan"/>, which also hashes its cells into the key.</para>
+    /// <para>Expected outcome: The allowed cells; a start or goal outside them fails as outside the footprint.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required MarchSet Set { get; init; }
 
     /// <summary>The weather that applies to the mover.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the weather that applies to the mover.</para>
-    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Raises the price of open ground in snow or rain.</para>
+    /// <para>When to use: Set by <see cref="Beats.MovementOutcomes.QueryOf"/> from <see cref="MarchWeather.Of"/>; read by <see cref="MarchPlanCache.Plan"/>.</para>
+    /// <para>Expected outcome: The weather state and tags; a disabled weather leaves every price as the terrain gives it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required MarchWeather Weather { get; init; }
 
-    /// <summary>The terrain bonus category of the mover, or null.</summary>
+    /// <summary>The terrain category on which the mover has a terrain bonus.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the terrain bonus category of the mover, or null.</para>
-    /// <para>When to use: Set it when a <see cref="MarchQuery"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the planner try a faster march that stops on bonus ground.</para>
+    /// <para>When to use: Set by <see cref="Beats.MovementOutcomes.QueryOf"/> from the terrain bonus rule of <see cref="MarchBudgets"/>; read by <see cref="MarchPlanCache.Plan"/>.</para>
+    /// <para>Expected outcome: The category; null when the mover has no terrain bonus, and the plain plan is used.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required TacticalMovementCategory? Bonus { get; init; }

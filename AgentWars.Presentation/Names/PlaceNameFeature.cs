@@ -13,72 +13,72 @@ public sealed record PlaceNameFeature
 {
     /// <summary>The feature's id, which is unique in the pack and is the last tie-break of every order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the feature's id, which is unique in the pack and is the last tie-break of every order.</para>
-    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Identifies the feature across frames and breaks ties when names are ordered.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePack"/> when it reads a feature of the pack. <see cref="PlaceNamePlacement"/> remembers the chosen anchor by it, <see cref="PlaceNameFrame"/> keys the shifts and the drawn name by it, and the orders compare it last, ordinally.</para>
+    /// <para>Expected outcome: A non-empty id from the pack.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string Id { get; init; }
 
-    /// <summary>The kind of name.</summary>
+    /// <summary>The kind of place that the feature names, such as a country, a state or a sea.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the kind of name.</para>
-    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides at which zooms the name shows, how it is styled, and its place in the draw order.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePack"/> when it reads a feature of the pack, and read by <see cref="PlaceNameRules"/> for the candidate test, the style and the opacity, and by <see cref="PlaceNamePlacement"/> as the first key of its order.</para>
+    /// <para>Expected outcome: A <see cref="PlaceNameKind"/>, whose member order is the order in which names are placed and painted.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required PlaceNameKind Kind { get; init; }
 
-    /// <summary>The name as stored.</summary>
+    /// <summary>The feature's name as the pack stores it.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the name as stored.</para>
-    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Holds the words that are written for the feature.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePack"/> when it reads a feature of the pack. <see cref="PlaceNameRules.DisplayText"/> turns it into the text to write, and <see cref="CityNameMatch"/> compares a state's name with the city names.</para>
+    /// <para>Expected outcome: A non-empty name, in its stored case.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string Name { get; init; }
 
-    /// <summary>The rank, smaller first.</summary>
+    /// <summary>The feature's rank in the pack, where a smaller rank is placed first.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the rank, smaller first.</para>
-    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the more important names of a kind claim their room before the others.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePack"/> when it reads a feature of the pack, and read by <see cref="PlaceNamePlacement"/> as the second key of its order, after the kind.</para>
+    /// <para>Expected outcome: A finite number. Smaller ranks go first.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Rank { get; init; }
 
     /// <summary>The map zoom from which the name may show.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the map zoom from which the name may show.</para>
-    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Keeps small places from crowding the map at wide zooms.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePack"/> when it reads a feature of the pack, and read by <see cref="PlaceNameRules.IsCandidate"/> with a delay or slack for each kind, and by <see cref="PlaceNamePlacement"/> as the third key of its order.</para>
+    /// <para>Expected outcome: A finite zoom level. A country and a large sea wait one zoom past it, a narrow water two, and a state or a small water may show from 1.5 zooms before it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double MinZoom { get; init; }
 
-    /// <summary>The places where it may be written, the main one first.</summary>
+    /// <summary>The places where the name may be written, the main one first.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the places where it may be written, the main one first.</para>
-    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a name move to another piece of its feature when the main place is off the screen or taken.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePack"/> when it reads a feature of the pack, with at least one anchor. <see cref="PlaceNamePlacement"/> projects each anchor and picks one, and <see cref="PlaceNameFrame"/> passes the chosen one to the drawn name.</para>
+    /// <para>Expected outcome: One or more <see cref="PlaceNameAnchor"/> values. An anchor after the first is used only when its radius is at least the text's height on the screen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<PlaceNameAnchor> Anchors { get; init; }
 
-    /// <summary>True for a strait or other narrow water, which has no size test.</summary>
+    /// <summary>Whether the feature is a strait or other narrow water, which has no size test.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies true for a strait or other narrow water, which has no size test.</para>
-    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a narrow water show by zoom alone, because it never has the room that the size test asks for.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePack"/> when it reads a feature of the pack, and read by <see cref="PlaceNameRules.IsCandidate"/>.</para>
+    /// <para>Expected outcome: True skips the room test and waits two zooms past <see cref="MinZoom"/>. False uses the kind's usual test.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool Narrow { get; init; }
 
-    /// <summary>The box around the anchors.</summary>
+    /// <summary>The box of longitudes and latitudes around the feature's anchors.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the box around the anchors.</para>
-    /// <para>When to use: Set it when a <see cref="PlaceNameFeature"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the frame drop a feature that is nowhere near the view before any anchor is projected.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePack"/> when it reads a feature of the pack from the smallest and largest longitude and latitude of <see cref="Anchors"/>, and read by <see cref="GeographicView.Meets"/>.</para>
+    /// <para>Expected outcome: A <see cref="PlaceNameBounds"/> in degrees.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required PlaceNameBounds Bounds { get; init; }

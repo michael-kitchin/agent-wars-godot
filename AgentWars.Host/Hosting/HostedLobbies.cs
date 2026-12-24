@@ -35,65 +35,65 @@ public sealed record NewLobbySeat(bool IsHuman, string? Home = null, string Comm
 /// </remarks>
 public sealed record NewLobbyRequest
 {
-    /// <summary>The map's summary.</summary>
+    /// <summary>The summary of the map that the lobby opens on.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the map's summary.</para>
-    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Tells the lobby which map to show and which homes its seats can pick.</para>
+    /// <para>When to use: Set by the Godot client's hosted lobby start; read by <see cref="HostedLobbies.BeginNew"/> for the lobby's content.</para>
+    /// <para>Expected outcome: The summary of an installed map; the host player may change the map later through <see cref="FindMap"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required MapSummary Map { get; init; }
 
-    /// <summary>The seats, in order.</summary>
+    /// <summary>The seats of the lobby, in seat order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the seats, in order.</para>
-    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides how many sides the match has and how each seat starts: open for a person, led by a commander, or closed.</para>
+    /// <para>When to use: Set by the Godot client's hosted lobby start; read by <see cref="HostedLobbies.BeginNew"/>, which turns each into a lobby seat.</para>
+    /// <para>Expected outcome: One entry for each seat, the first for seat 1; empty when the request only carries the host's choices for a saved match, which keeps its own seats.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<NewLobbySeat> Seats { get; init; }
 
     /// <summary>The match settings that the lobby shows and that the start builds on.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the match settings that the lobby shows and that the start builds on.</para>
-    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gives the lobby its options and the match its rules when it starts.</para>
+    /// <para>When to use: Set by the Godot client's hosted lobby start from the new-game options; read by <see cref="HostedLobbies.BeginNew"/> for the lobby's options, its battle choice and the match plan.</para>
+    /// <para>Expected outcome: The settings as the player chose them; the host player may change them in the lobby.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required MatchSettings Settings { get; init; }
 
-    /// <summary>The seed of the match.</summary>
+    /// <summary>The seed of the new match.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the seed of the match.</para>
-    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Fixes every random draw of the match, so the same seed and choices replay the same match.</para>
+    /// <para>When to use: Set by the Godot client's hosted lobby start; read by <see cref="HostedLobbies.BeginNew"/> for the match plan.</para>
+    /// <para>Expected outcome: Any 32-bit number; the client draws it at random.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required uint Seed { get; init; }
 
-    /// <summary>Loads a map by ID, for the start.</summary>
+    /// <summary>A function that loads a map by its ID when the match starts.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies loads a map by ID, for the start.</para>
-    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the host build the match on the map that the lobby ended on, without knowing the pack folder.</para>
+    /// <para>When to use: Set by the Godot client's hosted lobby start; read by <see cref="HostedLobbies.BeginNew"/> for the match plan, and by <see cref="HostedLobbies.BeginLoaded"/> for any map other than the saved one.</para>
+    /// <para>Expected outcome: The loaded map; it throws when the map cannot be loaded.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required Func<string, GameMap> LoadMap { get; init; }
 
-    /// <summary>Finds the summary of an installed map by ID, for a map change, or null when it is not installed.</summary>
+    /// <summary>A function that finds the summary of an installed map by its ID, for a map change in the lobby.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies finds the summary of an installed map by ID, for a map change, or null when it is not installed.</para>
-    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the host player switch maps in the lobby, and the lobby refuse a map that is not installed.</para>
+    /// <para>When to use: Set by the Godot client's hosted lobby start; read by <see cref="HostedLobbies.BeginNew"/> and <see cref="HostedLobbies.BeginLoaded"/> for the lobby's content.</para>
+    /// <para>Expected outcome: The map's summary, or null when the map is not installed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required Func<string, MapSummary?> FindMap { get; init; }
 
-    /// <summary>The folder of the match file, or null for the default one.</summary>
+    /// <summary>The folder that the match file goes to.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the folder of the match file, or null for the default one.</para>
-    /// <para>When to use: Set it when a <see cref="NewLobbyRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets a test or a launch option keep match files out of the default folder.</para>
+    /// <para>When to use: Set by the Godot client's hosted lobby start from its matches folder; read by <see cref="HostedLobbies.BeginNew"/> and <see cref="HostedLobbies.BeginLoaded"/> for the match plan.</para>
+    /// <para>Expected outcome: A folder path; null means the default matches folder under the local application data folder.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string? MatchesFolder { get; init; }

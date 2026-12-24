@@ -15,72 +15,72 @@ public sealed record CoachingGates
 {
     /// <summary>The loaded map's rules, which give ranges and costs.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the loaded map's rules, which give ranges and costs.</para>
-    /// <para>When to use: Set it when a <see cref="CoachingGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the coaching quote numbers such as the missile range and the infantry cost of the map that is played.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/> from the map profile; read by <see cref="StrategicCoachingText"/> for the missile and production bullets.</para>
+    /// <para>Expected outcome: The rules of the map in play; never null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required MapRules Rules { get; init; }
 
     /// <summary>Whether the routing tools are listed.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the routing tools are listed.</para>
-    /// <para>When to use: Set it when a <see cref="CoachingGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides whether the commander is told to copy Best Options or call <c>plan_route</c>, or to pick only from the adjacent-cell listing.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/> from the tool flags; read by <see cref="OptionCopyText.CopyOrRoutingBullet"/>.</para>
+    /// <para>Expected outcome: False writes the bullet that limits destinations to adjacent cells.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool PlanningEnabled { get; init; }
 
     /// <summary>Whether the seat may give standing orders.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the seat may give standing orders.</para>
-    /// <para>When to use: Set it when a <see cref="CoachingGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the coaching about orderless units and leaving missions alone.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> from the tool flags, and false for a battle; read by <see cref="StrategicCoachingText"/>.</para>
+    /// <para>Expected outcome: True adds the standing order bullets.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool OrdersEnabled { get; init; }
 
     /// <summary>Whether the memory tools are listed.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the memory tools are listed.</para>
-    /// <para>When to use: Set it when a <see cref="CoachingGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the bullet that teaches how to use the memory slots.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> from the tool flags, and false for a battle; read by <see cref="StrategicCoachingText"/>.</para>
+    /// <para>Expected outcome: True adds the memory bullet, worded for a campaign when <see cref="CampaignEnabled"/> is on.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool MemoryEnabled { get; init; }
 
     /// <summary>Whether the production tools are listed.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the production tools are listed.</para>
-    /// <para>When to use: Set it when a <see cref="CoachingGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the production bullet, which only helps a commander that can build.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> from the tool flags, and false for a battle; read by <see cref="StrategicCoachingText"/>.</para>
+    /// <para>Expected outcome: True adds the production bullet with the map's credit guidance.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool ProductionEnabled { get; init; }
 
     /// <summary>Whether the seat owns an air unit.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the seat owns an air unit.</para>
-    /// <para>When to use: Set it when a <see cref="CoachingGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the air coaching and the air words of the routing and tempo bullets.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/> from the seat's units; read by <see cref="StrategicCoachingText"/>, <see cref="BattleCoachingText"/> and <see cref="OptionCopyText"/>.</para>
+    /// <para>Expected outcome: True adds the idle-air and airlift bullets, or their battle forms.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool HasAirUnits { get; init; }
 
     /// <summary>Whether the seat owns a naval unit.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the seat owns a naval unit.</para>
-    /// <para>When to use: Set it when a <see cref="CoachingGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the naval routing and sealift coaching.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/> from the seat's units; read by <see cref="StrategicCoachingText"/> and <see cref="BattleCoachingText"/>.</para>
+    /// <para>Expected outcome: True adds the naval bullets; the strategic text also adds them when <see cref="CanBuildNaval"/> is on.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool HasNavalUnits { get; init; }
 
-    /// <summary>Whether the home regions share a hex.</summary>
+    /// <summary>Whether the seat's home region shares a hex with another side's.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the home regions share a hex.</para>
-    /// <para>When to use: Set it when a <see cref="CoachingGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the bullet that explains a shared home in a region against region match.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> from the shared home hexes, and false for a battle; read by <see cref="StrategicCoachingText"/>.</para>
+    /// <para>Expected outcome: True adds the shared home bullet when <see cref="IncludeScenarioWinPaths"/> is also on.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool HomeRegionsOverlap { get; init; }

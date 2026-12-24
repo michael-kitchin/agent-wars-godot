@@ -19,83 +19,83 @@ namespace AgentWars.Core.Briefings.Units;
 /// </remarks>
 public sealed record UnitBriefing
 {
-    /// <summary>The unit assessments.</summary>
+    /// <summary>The assessment of each of the seat's own units.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the unit assessments.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Is the shared ground of the narrative, the status table and the attention flags.</para>
+    /// <para>When to use: Set by <see cref="For"/> from <see cref="UnitAssessments"/>; read by <see cref="BriefingFormatter.Format"/>, which counts them in the number of assessed items.</para>
+    /// <para>Expected outcome: One assessment for each own unit; empty when the seat has no unit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<UnitAssessment> Assessments { get; init; }
 
-    /// <summary>The IDs of the units that an operation holds, which is none when standing orders are off.</summary>
+    /// <summary>The ids of the units that an active operation holds.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the IDs of the units that an operation holds, which is none when standing orders are off.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Keeps held units out of the orderless list and marks them in the narrative, the flags and the standing order section.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="StatusInjection.For"/> for the standing order section.</para>
+    /// <para>Expected outcome: Stored unit ids; empty when standing orders are off or no operation holds a unit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required IReadOnlySet<string> Held { get; init; }
 
-    /// <summary>The orderless action sets, or null when standing orders are off.</summary>
+    /// <summary>The action sets of the units that have no standing order.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the orderless action sets, or null when standing orders are off.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the status table and the attention flags tell which orderless units have a suggestion, a one-step move or an air strike.</para>
+    /// <para>When to use: Set by <see cref="For"/>, which passes the same value to the status table and the attention flags; no later reader takes it from the record.</para>
+    /// <para>Expected outcome: The sets of unit ids; null when standing orders are off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required OrderlessAction? Orderless { get; init; }
 
-    /// <summary>The suggested standing orders by unit ID.</summary>
+    /// <summary>The suggested standing order of each orderless unit, by unit id.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the suggested standing orders by unit ID.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the standing order section print a ready order for a unit that has none.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="StatusInjection.For"/> for the standing order section.</para>
+    /// <para>Expected outcome: One suggestion for each unit that has one; empty when standing orders are off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required IReadOnlyDictionary<string, OrderlessSuggestion> Suggestions { get; init; }
 
-    /// <summary>The units with an air-strike row.</summary>
+    /// <summary>The ids of the units that have an air-strike row among their options.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the units with an air-strike row.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Lets the status table and the attention flags point at units that could strike this turn.</para>
+    /// <para>When to use: Set by <see cref="For"/>, which passes the same set to the status table and the attention flags; no later reader takes it from the record.</para>
+    /// <para>Expected outcome: Stored unit ids; empty when no unit has an air-strike row.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required IReadOnlySet<string> AirStrikeUnitIds { get; init; }
 
-    /// <summary>The opening paragraph.</summary>
+    /// <summary>The opening paragraph of the briefing.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the opening paragraph.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Sums up the seat's forces and situation before the tables.</para>
+    /// <para>When to use: Set by <see cref="For"/> from <see cref="StrategicNarrative"/>; read by <see cref="BriefingFormatter.Format"/>, which places it under the briefing heading.</para>
+    /// <para>Expected outcome: The paragraph text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string Narrative { get; init; }
 
-    /// <summary>The unit status table.</summary>
+    /// <summary>The table of the seat's units with their status and threats.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the unit status table.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Shows each unit's place, strength, order and danger to the commander.</para>
+    /// <para>When to use: Set by <see cref="For"/> from <see cref="UnitStatusTable"/>; read by <see cref="BriefingFormatter.Format"/>, which places it under its heading.</para>
+    /// <para>Expected outcome: The table text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string StatusTable { get; init; }
 
-    /// <summary>The unit attention bullets, or the text <c>None.</c>.</summary>
+    /// <summary>The attention bullets about the seat's units.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the unit attention bullets, or the text <c>None.</c>.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Points the commander at the units that need an order or face a threat.</para>
+    /// <para>When to use: Set by <see cref="For"/> from <see cref="AttentionFlags"/>; read by <see cref="BriefingFormatter.Format"/>, which appends the production, campaign and other bullets to it.</para>
+    /// <para>Expected outcome: The bullets joined by line feeds; the text <c>None.</c> when no unit needs attention.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string AttentionBullets { get; init; }
 
-    /// <summary>The active callbacks table.</summary>
+    /// <summary>The table of the seat's active callbacks.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the active callbacks table.</para>
-    /// <para>When to use: Set it when a <see cref="UnitBriefing"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Reminds the commander of the callbacks it set on earlier turns.</para>
+    /// <para>When to use: Set by <see cref="For"/> from <see cref="ActiveCallbacksSection"/>; read by <see cref="BriefingFormatter.Format"/>, which places it last, under its heading.</para>
+    /// <para>Expected outcome: The table text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string ActiveCallbacks { get; init; }

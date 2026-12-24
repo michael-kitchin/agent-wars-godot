@@ -23,74 +23,74 @@ namespace AgentWars.Core.Briefings;
 /// </remarks>
 public sealed record StatusInjection
 {
-    /// <summary>The strategic memory section, or an empty text.</summary>
+    /// <summary>The strategic memory section of the briefing.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the strategic memory section, or an empty text.</para>
-    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Reminds the commander of the notes it stored on earlier turns.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="BriefingFormatter.Format"/>, which places it near the end of the briefing.</para>
+    /// <para>Expected outcome: The section text; empty when the memory tools are off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string MemoryText { get; init; }
 
-    /// <summary>The standing order status section, or an empty text.</summary>
+    /// <summary>The standing order status section of the briefing.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the standing order status section, or an empty text.</para>
-    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Shows the commander which units have standing orders, which an operation holds and which have a suggestion.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="BriefingFormatter.Format"/>, which places it after the memory section.</para>
+    /// <para>Expected outcome: The section text; empty when the order tools are off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string StandingOrderText { get; init; }
 
-    /// <summary>The production section and the hexes behind its attention bullets.</summary>
+    /// <summary>The production section of the briefing with the hexes behind its attention bullets.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the production section and the hexes behind its attention bullets.</para>
-    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gives the production text and the idle and paused hexes that the production bullets name.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="BriefingFormatter.Format"/>, which writes the text or the empty production section and the idle and paused bullets.</para>
+    /// <para>Expected outcome: The briefing of the seat's production; empty text and no hexes when the production tools are off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ProductionBriefing Production { get; init; }
 
-    /// <summary>The campaign objective section, or an empty text.</summary>
+    /// <summary>The campaign objective section of the briefing.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the campaign objective section, or an empty text.</para>
-    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Tells the commander the objective of the campaign plan.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="BriefingFormatter.Format"/>.</para>
+    /// <para>Expected outcome: The section text; empty when the order tools are off or there is no campaign plan.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string CampaignText { get; init; }
 
-    /// <summary>The posture and operations sections joined, or an empty text.</summary>
+    /// <summary>The posture and operations sections of the briefing, joined.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the posture and operations sections joined, or an empty text.</para>
-    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Shows the seat's posture, its active operations and the operations it could start.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="BriefingFormatter.Format"/>.</para>
+    /// <para>Expected outcome: The posture section, a blank line and the operations section, or either alone when the other is empty; empty when the order tools are off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string OperationsText { get; init; }
 
-    /// <summary>Whether any operation is offered.</summary>
+    /// <summary>Whether the briefing offers at least one operation to start.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether any operation is offered.</para>
-    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Tells the consultation that the operations tools have something to choose from.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="BriefingFormatter.Format"/>, which copies it into the <see cref="BriefingText"/>.</para>
+    /// <para>Expected outcome: True when the operation candidates of the seat are not empty; false when there are none or the order tools are off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool HasOperationOptions { get; init; }
 
-    /// <summary>The campaign attention bullet, or null.</summary>
+    /// <summary>The attention bullet that asks for new standing orders for the campaign.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the campaign attention bullet, or null.</para>
-    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Points the commander at the units that the campaign needs to give a new order.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="BriefingFormatter.Format"/>, which adds it to the attention flags and records whether it was there.</para>
+    /// <para>Expected outcome: The bullet without its marker; null when no unit needs a new campaign order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string? CampaignAttention { get; init; }
 
-    /// <summary>The bullets that sit outside the cap of five flags.</summary>
+    /// <summary>The attention bullets that follow the unit flags, outside their cap of five.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the bullets that sit outside the cap of five flags.</para>
-    /// <para>When to use: Set it when a <see cref="StatusInjection"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Adds the posture, missile launch, mercenary, treasury run-out and hoard warnings to the attention flags.</para>
+    /// <para>When to use: Set by <see cref="For"/>; read by <see cref="BriefingFormatter.Format"/>, which appends them in order after the production and campaign bullets.</para>
+    /// <para>Expected outcome: Only the bullets that apply, in that order; empty when none applies.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<string> AdditionalAttention { get; init; }

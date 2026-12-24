@@ -14,65 +14,65 @@ namespace AgentWars.Core.Prompts;
 /// </remarks>
 public sealed record BriefingGuideGates
 {
-    /// <summary>Whether the host wrote a briefing.</summary>
+    /// <summary>Whether the host wrote a precomputed briefing for this consultation.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the host wrote a briefing.</para>
-    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the map legend and the distance caveat, which explain parts of a briefing that only exists when the host wrote one.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/>, which always sets it for a battle; read by <see cref="BriefingGuideText.Build"/>.</para>
+    /// <para>Expected outcome: False leaves out the legend and the Distances and Intel Age part.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool HasPrecomputedBriefing { get; init; }
 
-    /// <summary>The lines of the Distances and Intel Age part.</summary>
+    /// <summary>The lines of the Distances and Intel Age part of the guide.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the lines of the Distances and Intel Age part.</para>
-    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Carries the caveat text, which differs with fog of war, so the guide does not need to know the match settings.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> from <see cref="BriefingDistanceCaveat.Lines"/>, and empty for a battle; read by <see cref="BriefingGuideText.Build"/>.</para>
+    /// <para>Expected outcome: Joined with blank lines; an empty or default list leaves the part out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<string> DistanceCaveatLines { get; init; }
 
-    /// <summary>Whether the Best Options Odds key is written.</summary>
+    /// <summary>Whether the guide writes the key to the Odds column of the Best Options table.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the Best Options Odds key is written.</para>
-    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Explains Kill, Hurt and Loss only when the briefing has the table that uses them.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/>, from whether a briefing was written; read by <see cref="BriefingGuideText.Build"/>.</para>
+    /// <para>Expected outcome: True writes <see cref="BriefingGuideText.BestOptionsOddsLine"/> under its own heading.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool IncludeOddsKey { get; init; }
 
-    /// <summary>Whether the memory tools are listed.</summary>
+    /// <summary>Whether the commander's memory tools are listed.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the memory tools are listed.</para>
-    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the part that explains the memory slots, which is useless without the tools.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/>, from the tool flags and always false in a battle; read by <see cref="BriefingGuideText.Build"/>.</para>
+    /// <para>Expected outcome: True writes the memory slot rules, except in a battle's guide.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool MemoryEnabled { get; init; }
 
     /// <summary>Whether the seat owns an air unit.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the seat owns an air unit.</para>
-    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the air operations rules and the airlift rule, which matter only to a seat with aircraft.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/> from the seat's units; read by <see cref="BriefingGuideText.Build"/>.</para>
+    /// <para>Expected outcome: True writes the air operations part and the airlift rule, in their battle form for a battle.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool HasAirUnits { get; init; }
 
     /// <summary>Whether the seat owns a naval unit.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the seat owns a naval unit.</para>
-    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the sealift rule, which matters only to a seat with ships.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> and <see cref="AgentWars.Core.Battles.Briefing.BattleSystemPrompt"/> from the seat's units; read by <see cref="BriefingGuideText.Build"/>.</para>
+    /// <para>Expected outcome: True writes the naval embark rule, or the battle sealift rule for a battle, under Transport.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool HasNavalUnits { get; init; }
 
     /// <summary>Whether the seat owns a missile.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the seat owns a missile.</para>
-    /// <para>When to use: Set it when a <see cref="BriefingGuideGates"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gates the opening line of the Missile Targets table.</para>
+    /// <para>When to use: Set by <see cref="SystemPrompt"/> from the seat's units, and always false for a battle; read by <see cref="BriefingGuideText.Build"/>.</para>
+    /// <para>Expected outcome: True writes <see cref="BriefingGuideText.MissileTargetsTableIntro"/>, except in a battle's guide.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool HasMissileUnits { get; init; }

@@ -9,65 +9,65 @@ namespace AgentWars.Presentation.Panels;
 /// </remarks>
 public readonly record struct PopupRequest
 {
-    /// <summary>The x of the click.</summary>
+    /// <summary>The horizontal position of the click that opens the popup.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the x of the click.</para>
-    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Sets where the popup's left edge starts before it is kept inside the window.</para>
+    /// <para>When to use: <c>PopupLayer</c> sets it when it opens a popup beside a click; <see cref="PopupPlacement.Place"/> reads it.</para>
+    /// <para>Expected outcome: Pixels from the window's left edge.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double AnchorX { get; init; }
 
-    /// <summary>The y of the click.</summary>
+    /// <summary>The vertical position of the click that opens the popup.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the y of the click.</para>
-    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Sets where the popup's top edge starts before it is kept inside the window.</para>
+    /// <para>When to use: <c>PopupLayer</c> sets it when it opens a popup beside a click; <see cref="PopupPlacement.Place"/> reads it.</para>
+    /// <para>Expected outcome: Pixels from the window's top edge.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double AnchorY { get; init; }
 
-    /// <summary>The popup's width.</summary>
+    /// <summary>The width of the popup to place.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the popup's width.</para>
-    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Limits how far right the popup may start so that its right edge stays inside the window.</para>
+    /// <para>When to use: <c>PopupLayer</c> sets it when it opens a popup beside a click; <see cref="PopupPlacement.Place"/> reads it.</para>
+    /// <para>Expected outcome: Pixels. A popup wider than the window starts at the left edge.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Width { get; init; }
 
-    /// <summary>The popup's height.</summary>
+    /// <summary>The height of the popup to place.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the popup's height.</para>
-    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Limits how far down the popup may start so that its bottom edge stays inside the window.</para>
+    /// <para>When to use: <c>PopupLayer</c> sets it when it opens a popup beside a click; <see cref="PopupPlacement.Place"/> reads it.</para>
+    /// <para>Expected outcome: Pixels. A popup taller than the window starts at the top edge.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Height { get; init; }
 
-    /// <summary>The window's width.</summary>
+    /// <summary>The width of the window the popup must fit in.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the window's width.</para>
-    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gives the right edge that the popup is kept inside.</para>
+    /// <para>When to use: <c>PopupLayer</c> sets it when it opens a popup beside a click; <see cref="PopupPlacement.Place"/> reads it.</para>
+    /// <para>Expected outcome: Pixels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double ViewportWidth { get; init; }
 
-    /// <summary>The window's height.</summary>
+    /// <summary>The height of the window the popup must fit in.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the window's height.</para>
-    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gives the bottom edge that the popup is kept inside.</para>
+    /// <para>When to use: <c>PopupLayer</c> sets it when it opens a popup beside a click; <see cref="PopupPlacement.Place"/> reads it.</para>
+    /// <para>Expected outcome: Pixels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double ViewportHeight { get; init; }
 
     /// <summary>How far below and to the right of the click the popup opens.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies how far below and to the right of the click the popup opens.</para>
-    /// <para>When to use: Set it when a <see cref="PopupRequest"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Keeps the popup from covering the point that was clicked.</para>
+    /// <para>When to use: <c>PopupLayer</c> sets it to 12; <see cref="PopupPlacement.Place"/> adds it to both anchor coordinates.</para>
+    /// <para>Expected outcome: Pixels added to each anchor coordinate before the popup is kept inside the window; zero opens it at the click.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Offset { get; init; }

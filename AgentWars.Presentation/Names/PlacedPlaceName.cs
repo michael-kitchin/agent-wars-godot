@@ -9,74 +9,74 @@ namespace AgentWars.Presentation.Names;
 /// </remarks>
 public sealed record PlacedPlaceName
 {
-    /// <summary>The feature's id.</summary>
+    /// <summary>The id of the feature that the name is for.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the feature's id.</para>
-    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Ties a placed name back to its feature, and keys what the next frame remembers.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePlacement.Place"/> when it picks an anchor. <see cref="PlaceNameFrame"/> keys the remembered anchors and shifts by it, finds the feature by it, and makes it the drawn name's key. <see cref="PlaceNameNudge"/> uses it to skip the name itself in an overlap test.</para>
+    /// <para>Expected outcome: The <see cref="PlaceNameFeature.Id"/> of the feature.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string FeatureId { get; init; }
 
-    /// <summary>The kind.</summary>
+    /// <summary>The kind of place that the name is for.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the kind.</para>
-    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides which names a nudge moves and which stay put, and the drawn name's style and opacity.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePlacement.Place"/> when it picks an anchor from <see cref="PlaceNameFeature.Kind"/>. <see cref="PlaceNameNudge.NudgeBroad"/> keeps the names of the last kind in place and moves the others, and <see cref="PlaceNameFrame"/> styles the drawn name by it.</para>
+    /// <para>Expected outcome: A <see cref="PlaceNameKind"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required PlaceNameKind Kind { get; init; }
 
-    /// <summary>The text, in capitals where the kind uses them.</summary>
+    /// <summary>The text to write, in capitals where the kind uses them.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the text, in capitals where the kind uses them.</para>
-    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Carries the written form of the name to the drawn name.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePlacement.Place"/> when it picks an anchor with <see cref="PlaceNameRules.DisplayText"/>, and copied by <see cref="PlaceNameFrame"/> to the drawn name.</para>
+    /// <para>Expected outcome: The feature's name, in capitals for the kinds whose style asks for them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string Text { get; init; }
 
-    /// <summary>The middle's x in pixels.</summary>
+    /// <summary>The x of the middle of the name's box, in pixels from the view's left.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the middle's x in pixels.</para>
-    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Places the name on the screen, after any shift that moved it clear of other names.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePlacement.Place"/> when it picks an anchor to the projected anchor's x, moved by <see cref="ShiftedBy"/>, and read through <see cref="Box"/> by every overlap test.</para>
+    /// <para>Expected outcome: Screen pixels, with <see cref="Shift"/> already included.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double X { get; init; }
 
-    /// <summary>The middle's y in pixels.</summary>
+    /// <summary>The y of the middle of the name's box, in pixels from the view's top.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the middle's y in pixels.</para>
-    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Places the name on the screen, after any shift that moved it clear of other names.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePlacement.Place"/> when it picks an anchor to the projected anchor's y, moved by <see cref="ShiftedBy"/>, and read through <see cref="Box"/> by every overlap test.</para>
+    /// <para>Expected outcome: Screen pixels, growing downward, with <see cref="Shift"/> already included.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Y { get; init; }
 
-    /// <summary>The text's width in pixels.</summary>
+    /// <summary>The width of the name's text, in pixels.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the text's width in pixels.</para>
-    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gives the name's box its width for the overlap tests.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePlacement.Place"/> when it picks an anchor from the measured text, and read through <see cref="Box"/> and by the nudge and the water placement.</para>
+    /// <para>Expected outcome: Screen pixels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Width { get; init; }
 
-    /// <summary>The text's height in pixels.</summary>
+    /// <summary>The height of the name's text, in pixels.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the text's height in pixels.</para>
-    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gives the name's box its height for the overlap tests, and decides which anchors have room.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePlacement.Place"/> when it picks an anchor from the font size of the name's style, and read through <see cref="Box"/> and by the nudge and the water placement.</para>
+    /// <para>Expected outcome: Screen pixels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double Height { get; init; }
 
-    /// <summary>The anchor that the name is written at.</summary>
+    /// <summary>The index in <see cref="PlaceNameFeature.Anchors"/> of the anchor that the name is written at.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the anchor that the name is written at.</para>
-    /// <para>When to use: Set it when a <see cref="PlacedPlaceName"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Keeps a name at the same anchor from frame to frame while that anchor stays usable.</para>
+    /// <para>When to use: Set by <see cref="PlaceNamePlacement.Place"/> when it picks an anchor. <see cref="PlaceNameFrame"/> remembers it for the next frame and passes that anchor to the drawn name.</para>
+    /// <para>Expected outcome: 0 for the main anchor, or the index of another piece of the feature.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required int AnchorIndex { get; init; }

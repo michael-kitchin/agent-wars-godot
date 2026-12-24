@@ -44,74 +44,74 @@ public static class MissileForcesSection
     /// </remarks>
     private sealed record Target
     {
-        /// <summary>The hex.</summary>
+        /// <summary>The enemy hex that a missile can reach.</summary>
         /// <remarks>
-        /// <para>Purpose: Supplies the hex.</para>
-        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
-        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Purpose: Names the target in the table and in the launch bullet.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/> and <see cref="LaunchAttention"/>, which print its briefing code.</para>
+        /// <para>Expected outcome: An explored hex that another seat controls and that holds city cells, an airport or a seaport.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public required HexCell Cell { get; init; }
 
-        /// <summary>The name of the home of the side that controls it, or empty when none is found.</summary>
+        /// <summary>The name of the home of the side that controls the target hex.</summary>
         /// <remarks>
-        /// <para>Purpose: Supplies the name of the home of the side that controls it, or empty when none is found.</para>
-        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
-        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Purpose: Tells the commander whose hex the missile would hit.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/> and <see cref="LaunchAttention"/>.</para>
+        /// <para>Expected outcome: The home's display name; empty when no seat matches the controller.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public required string Owner { get; init; }
 
-        /// <summary>Its city cells.</summary>
+        /// <summary>The number of city cells on the target hex.</summary>
         /// <remarks>
-        /// <para>Purpose: Supplies its city cells.</para>
-        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
-        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Purpose: Ranks targets, the hexes with most city cells first, and picks the wording of the launch bullet.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/> and <see cref="LaunchAttention"/>.</para>
+        /// <para>Expected outcome: Zero or more; zero makes the bullet call the target an airport or seaport.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public required int Urban { get; init; }
 
-        /// <summary>Its airports.</summary>
+        /// <summary>The number of airports on the target hex.</summary>
         /// <remarks>
-        /// <para>Purpose: Supplies its airports.</para>
-        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
-        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Purpose: Ranks targets after city cells, and fills the Airports column.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/>.</para>
+        /// <para>Expected outcome: Zero or more.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public required int Airports { get; init; }
 
-        /// <summary>Its seaports.</summary>
+        /// <summary>The number of seaports on the target hex.</summary>
         /// <remarks>
-        /// <para>Purpose: Supplies its seaports.</para>
-        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
-        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Purpose: Ranks targets after airports, and fills the Seaports column.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/>.</para>
+        /// <para>Expected outcome: Zero or more.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public required int Seaports { get; init; }
 
-        /// <summary>The fortified cells over all fortifiable cells, as text.</summary>
+        /// <summary>The fortified cells of the target hex over all its fortifiable cells.</summary>
         /// <remarks>
-        /// <para>Purpose: Supplies the fortified cells over all fortifiable cells, as text.</para>
-        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
-        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Purpose: Shows the commander how well the target is protected.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/>.</para>
+        /// <para>Expected outcome: Text such as <c>2/5</c>: fortified cells, a slash, and fortified plus still fortifiable cells.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public required string Fortified { get; init; }
 
-        /// <summary>The aircraft of other sides that the viewer sees there.</summary>
+        /// <summary>The number of aircraft of other sides that the seat sees on the target hex.</summary>
         /// <remarks>
-        /// <para>Purpose: Supplies the aircraft of other sides that the viewer sees there.</para>
-        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
-        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Purpose: Shows the commander whether a strike would also hit based aircraft.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/>.</para>
+        /// <para>Expected outcome: Zero or more, counting only the units in the seat's view.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public required int EnemyAir { get; init; }
 
-        /// <summary>The IDs of the missiles that reach it, comma separated.</summary>
+        /// <summary>The ids of the seat's missiles that can reach the target hex.</summary>
         /// <remarks>
-        /// <para>Purpose: Supplies the IDs of the missiles that reach it, comma separated.</para>
-        /// <para>When to use: Set it when a <see cref="Target"/> is built.</para>
-        /// <para>Expected outcome: The reader gets the value as it was set.</para>
+        /// <para>Purpose: Tells the commander which missile to launch at the target.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/> and <see cref="LaunchAttention"/>.</para>
+        /// <para>Expected outcome: Stored unit ids in id order, joined with a comma and a space; never empty, because a target needs at least one missile in range.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public required string InRange { get; init; }

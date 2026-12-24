@@ -12,65 +12,65 @@ namespace AgentWars.Core.CommanderTools;
 /// </remarks>
 internal sealed record EngagementPrediction
 {
-    /// <summary>The hits the attackers land on average, capped by the defenders.</summary>
+    /// <summary>The hits that the attackers land on average, each count capped at the number of defenders.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the hits the attackers land on average, capped by the defenders.</para>
-    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Tells a commander how much damage its attack is likely to do before fortifications absorb any of it.</para>
+    /// <para>When to use: Set by <see cref="EngagementOdds.Predict"/> and <see cref="EngagementOdds.Average"/>; read by <see cref="EstimateCombatTool.Finish"/>, which writes it as <c>attackerHitsExpected</c> in the combat estimate's answer.</para>
+    /// <para>Expected outcome: A mean number of hits from 0 to the number of defenders; 0 when no attacker can hit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double AttackerHitsExpected { get; init; }
 
-    /// <summary>The hits the defenders land on average, capped by the attackers.</summary>
+    /// <summary>The hits that the defenders land on average when they fire back, each count capped at the number of attackers.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the hits the defenders land on average, capped by the attackers.</para>
-    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Tells a commander how much return fire to expect; it is the same number as the expected attacker losses.</para>
+    /// <para>When to use: Set by <see cref="EngagementOdds.Predict"/> and <see cref="EngagementOdds.Average"/>; read by <see cref="EstimateCombatTool.Finish"/>, which writes it as <c>defenderHitsExpected</c>.</para>
+    /// <para>Expected outcome: A mean number of hits from 0 to the number of attackers; 0 when the defenders cannot fire back.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double DefenderHitsExpected { get; init; }
 
-    /// <summary>The attackers lost on average.</summary>
+    /// <summary>The number of attackers lost on average.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the attackers lost on average.</para>
-    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Feeds the losses in the estimate's reasoning sentence and in each melee role case.</para>
+    /// <para>When to use: Set by <see cref="EngagementOdds.Predict"/> and <see cref="EngagementOdds.Average"/>; read by <see cref="EstimateCombatTool.Finish"/>, <see cref="EstimateCombatTool.Case"/> and <see cref="EstimateCombatTool.Expected"/>.</para>
+    /// <para>Expected outcome: A mean count of units from 0 to the number of attackers.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double AttackerLossesExpected { get; init; }
 
-    /// <summary>The defenders lost on average.</summary>
+    /// <summary>The number of defenders lost on average, after fortifications absorb their share of the hits.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the defenders lost on average.</para>
-    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Feeds the losses in the estimate's reasoning sentence and in each melee role case.</para>
+    /// <para>When to use: Set by <see cref="EngagementOdds.Predict"/> and <see cref="EngagementOdds.Average"/>; read by <see cref="EstimateCombatTool.Finish"/>, <see cref="EstimateCombatTool.Case"/> and <see cref="EstimateCombatTool.Expected"/>.</para>
+    /// <para>Expected outcome: A mean count of units from 0 to the number of defenders.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double DefenderLossesExpected { get; init; }
 
-    /// <summary>The chance that every defender and soaked hit is gone.</summary>
+    /// <summary>The chance that the hits cover every defender and every hit that fortifications soak.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the chance that every defender and soaked hit is gone.</para>
-    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: One of the two inputs of <see cref="EngagementOdds.Category"/>, which names the assessment.</para>
+    /// <para>When to use: Set by <see cref="EngagementOdds.Predict"/> and <see cref="EngagementOdds.Average"/>; read by <see cref="EstimateCombatTool.Finish"/> and <see cref="EstimateCombatTool.Case"/>.</para>
+    /// <para>Expected outcome: A probability from 0 to 1; 1 means the defenders are certain to be wiped out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double ProbabilityDefenderEliminated { get; init; }
 
-    /// <summary>The chance that the attackers lose a unit.</summary>
+    /// <summary>The chance that the return fire costs the attackers at least one unit.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the chance that the attackers lose a unit.</para>
-    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: The other input of <see cref="EngagementOdds.Category"/>, which names the assessment.</para>
+    /// <para>When to use: Set by <see cref="EngagementOdds.Predict"/> and <see cref="EngagementOdds.Average"/>; read by <see cref="EstimateCombatTool.Finish"/> and <see cref="EstimateCombatTool.Case"/>.</para>
+    /// <para>Expected outcome: A probability from 0 to 1; 0 when the defenders cannot fire back.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double ProbabilityAttackerLosesUnit { get; init; }
 
-    /// <summary>The chance of at least one hit on the defenders.</summary>
+    /// <summary>The chance that the attackers land at least one hit on the defenders.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the chance of at least one hit on the defenders.</para>
-    /// <para>When to use: Set it when a <see cref="EngagementPrediction"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Tells a commander whether an attack can achieve anything at all, even when it cannot win.</para>
+    /// <para>When to use: Set by <see cref="EngagementOdds.Predict"/> and <see cref="EngagementOdds.Average"/>; read by <see cref="EstimateCombatTool.Finish"/> and <see cref="EstimateCombatTool.Case"/>.</para>
+    /// <para>Expected outcome: A probability from 0 to 1; 0 when no attacker can hit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double ProbabilityAtLeastOneHit { get; init; }

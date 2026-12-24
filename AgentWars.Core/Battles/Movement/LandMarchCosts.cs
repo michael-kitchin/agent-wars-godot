@@ -69,74 +69,74 @@ public enum LandEnterReason
 /// </remarks>
 public sealed record LandEnterStep
 {
-    /// <summary>The price in movement points, or infinity.</summary>
+    /// <summary>The price of the land step in movement points.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the price in movement points, or infinity.</para>
-    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides whether the step fits in a march's budget, and is the cost that the land searches add up.</para>
+    /// <para>When to use: Set by <see cref="LandMarchCosts.Classify"/>; read by <see cref="LandMarchCosts.Cost"/> and the land march searches.</para>
+    /// <para>Expected outcome: A positive number of movement points, below 1 on a road or railway; positive infinity when the unit cannot make the step.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double AppliedCost { get; init; }
 
-    /// <summary>Why that price.</summary>
+    /// <summary>Why the land step costs what it does.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies why that price.</para>
-    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Names the rule that set the price, which the legality summary of a refused march prints.</para>
+    /// <para>When to use: Set by <see cref="LandMarchCosts.Classify"/>; read by <see cref="LandMarchPlan.SummarizeLegality"/> through <see cref="LandMarchPlan.ReasonName"/>.</para>
+    /// <para>Expected outcome: Rubble, urban, a line onto open or blocking ground, or the raw terrain price.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required LandEnterReason Reason { get; init; }
 
-    /// <summary>The destination's movement category.</summary>
+    /// <summary>The movement category of the cell the step enters.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the destination's movement category.</para>
-    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Gives the ground that the raw price came from, which the legality summary prints beside the reason.</para>
+    /// <para>When to use: Set by <see cref="LandMarchCosts.Classify"/> from the battle's terrain; read by <see cref="LandMarchPlan.SummarizeLegality"/>.</para>
+    /// <para>Expected outcome: The destination's category, such as forests or coastal, whatever rule set the price.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required TacticalMovementCategory Category { get; init; }
 
-    /// <summary>The price of the raw terrain.</summary>
+    /// <summary>The raw terrain price of the destination for the moving unit type.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the price of the raw terrain.</para>
-    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Keeps the price the unit would pay without rubble, urban or line rules, for the detail of a refused march.</para>
+    /// <para>When to use: Set by <see cref="LandMarchCosts.Classify"/>; read by <see cref="LandMarchPlan.LegalityDetail"/> callers and tests.</para>
+    /// <para>Expected outcome: Movement points; positive infinity when the unit cannot enter that ground at all.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double BaseCost { get; init; }
 
-    /// <summary>Whether both cells are on a line and the step is allowed.</summary>
+    /// <summary>Whether a road or railway joins the two cells of the step and the step is allowed along it.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether both cells are on a line and the step is allowed.</para>
-    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Records whether the step follows a line from cell to cell, for the detail of a refused march.</para>
+    /// <para>When to use: Set by <see cref="LandMarchCosts.Classify"/>; read by <see cref="LandMarchPlan.LegalityDetail"/> callers and tests.</para>
+    /// <para>Expected outcome: True when the battle has lines and the pair of cells is linked with no rubble in the way; false otherwise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool TransportEdgeActive { get; init; }
 
-    /// <summary>Whether a line leads onto the destination.</summary>
+    /// <summary>Whether the step enters an intact line cell.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether a line leads onto the destination.</para>
-    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Decides whether the line price and multiplier apply in place of the raw or weather price.</para>
+    /// <para>When to use: Set by <see cref="LandMarchCosts.Classify"/> from <see cref="LandMarchCosts.IntactLine"/>; read by <see cref="LandMarchPlan.LegalityDetail"/> callers and tests.</para>
+    /// <para>Expected outcome: True when the destination is not rubble and holds a road or railway; always false on rubble.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool TransportContinuityAllowed { get; init; }
 
-    /// <summary>Whether the ground blocks the unit without a line.</summary>
+    /// <summary>Whether the destination's ground blocks the unit without a line.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies whether the ground blocks the unit without a line.</para>
-    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Marks a step that only a line makes possible, which picks the blocking reason and its price.</para>
+    /// <para>When to use: Set by <see cref="LandMarchCosts.Classify"/>; read by <see cref="LandMarchPlan.LegalityDetail"/> callers and tests.</para>
+    /// <para>Expected outcome: True for ground such as mountains or wetlands that the unit cannot enter alone, and for rubble the unit cannot cross; false for urban cells.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required bool BlockingTerrain { get; init; }
 
-    /// <summary>The line multiplier, or 1.</summary>
+    /// <summary>The road or railway multiplier that applies to the step.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the line multiplier, or 1.</para>
-    /// <para>When to use: Set it when a <see cref="LandEnterStep"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Shows how much a line stretched the march budget on this step, for the detail of a refused march.</para>
+    /// <para>When to use: Set by <see cref="LandMarchCosts.Classify"/> from <see cref="LandMarchCosts.LineMultiplier"/>; read by <see cref="LandMarchPlan.LegalityDetail"/> callers and tests.</para>
+    /// <para>Expected outcome: 3 on a railway, 2 on a road, and 1 for a step that does not follow an intact line.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double BudgetMultiplier { get; init; }

@@ -20,65 +20,65 @@ namespace AgentWars.Core.Campaigns;
 /// </remarks>
 public sealed record CampaignStateInputs
 {
-    /// <summary>The commander's seat.</summary>
+    /// <summary>The seat of the commander whose campaign is resolved.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the commander's seat.</para>
-    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Names the seat that the other facts were gathered for.</para>
+    /// <para>When to use: Set by <see cref="CampaignObjectiveFlow.InputsFrom"/> from the seat's view; no campaign rule reads it from the record at present.</para>
+    /// <para>Expected outcome: The seat of the view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required SeatId Seat { get; init; }
 
-    /// <summary>Its infantry and armor that are not carried and not in an operation, in the order of the match.</summary>
+    /// <summary>The seat's infantry and armor that are not carried and not in an operation, in the order of the match.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies its infantry and armor that are not carried and not in an operation, in the order of the match.</para>
-    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Are the units that a campaign or a land operation can use, and the hexes its land reach is measured from.</para>
+    /// <para>When to use: Set by <see cref="CampaignObjectiveFlow.InputsFrom"/> from the seat's view; read by <see cref="CampaignObjectiveFlow"/>, <see cref="CampaignTargetOverride"/> and <see cref="Operations.LandOperationCandidates"/>.</para>
+    /// <para>Expected outcome: One entry for each free ground unit; empty when the seat has none, which leaves it with no campaign.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<CampaignUnit> GroundUnits { get; init; }
 
-    /// <summary>The hexes of its home.</summary>
+    /// <summary>The hexes of the seat's home.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the hexes of its home.</para>
-    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Tells the plan which units stand at home and may be kept there as defenders.</para>
+    /// <para>When to use: Set by <see cref="CampaignObjectiveFlow.InputsFrom"/> from the seat's view; read by <see cref="CampaignObjectiveFlow.PlanFor(CommanderView)"/>.</para>
+    /// <para>Expected outcome: The home's hexes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required IReadOnlySet<HexCell> OwnHomeHexes { get; init; }
 
-    /// <summary>Where it sees an enemy unit.</summary>
+    /// <summary>The hexes where the seat sees a unit of an active enemy.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies where it sees an enemy unit.</para>
-    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Keeps a unit in contact with an enemy out of the campaign plan.</para>
+    /// <para>When to use: Set by <see cref="CampaignObjectiveFlow.InputsFrom"/> from the seat's view; read by <see cref="CampaignObjectiveFlow.PlanFor(CommanderView)"/>.</para>
+    /// <para>Expected outcome: One hex for each enemy unit in the view, repeats allowed; empty when the seat sees none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required IReadOnlyList<HexCell> EnemyUnitCells { get; init; }
 
-    /// <summary>Where it sees an enemy ground unit.</summary>
+    /// <summary>The hexes where the seat sees an infantry or armor unit of an active enemy.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies where it sees an enemy ground unit.</para>
-    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Counts the threats to the units at home, which decides the home defenders.</para>
+    /// <para>When to use: Set by <see cref="CampaignObjectiveFlow.InputsFrom"/> from the seat's view; read by <see cref="CampaignObjectiveFlow.PlanFor(CommanderView)"/>.</para>
+    /// <para>Expected outcome: One hex for each enemy ground unit in the view; empty when the seat sees none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required IReadOnlyList<HexCell> EnemyGroundCells { get; init; }
 
-    /// <summary>The enemy cities it knows of.</summary>
+    /// <summary>The enemy cities that the seat knows of.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the enemy cities it knows of.</para>
-    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Are the candidate targets of the campaign, of a target the commander names and of the land operations.</para>
+    /// <para>When to use: Set by <see cref="CampaignObjectiveFlow.InputsFrom"/> from the seat's view through <see cref="CampaignObjectiveFlow.KnownCitiesFor"/>; read by <see cref="CampaignObjectiveFlow"/>, <see cref="CampaignTargetOverride"/> and <see cref="Operations.LandOperationCandidates"/>.</para>
+    /// <para>Expected outcome: The cities in map order, with the pact partners marked; empty when the seat knows no enemy city.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<CampaignCity> Cities { get; init; }
 
-    /// <summary>The land hexes it controls.</summary>
+    /// <summary>The land hexes that the seat controls.</summary>
     /// <remarks>
-    /// <para>Purpose: Supplies the land hexes it controls.</para>
-    /// <para>When to use: Set it when a <see cref="CampaignStateInputs"/> is built.</para>
-    /// <para>Expected outcome: The reader gets the value as it was set.</para>
+    /// <para>Purpose: Are the candidates for the staging hex where units mass before an assault.</para>
+    /// <para>When to use: Set by <see cref="CampaignObjectiveFlow.InputsFrom"/> from the seat's view; read by <see cref="CampaignObjectiveFlow"/>, <see cref="CampaignTargetOverride"/> and <see cref="Operations.LandOperationCandidates"/> when they pick a staging hex.</para>
+    /// <para>Expected outcome: Controlled hexes on a continent or a large island; empty when the seat holds none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required IReadOnlyList<HexCell> OwnControlledLandHexes { get; init; }

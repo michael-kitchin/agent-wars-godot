@@ -28,6 +28,7 @@ internal sealed record BattleOthersLinks(Func<BattleView?> Shown, Func<BattleSta
 /// <para>Expected outcome: Watch opens the battle at its newest beat and sends nothing to the host.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
+/// <param name="given">The battle host's parts, the links to the battle on screen, and what the player does with a held battle.</param>
 internal sealed class BattleOthers(BattleOthersParts given)
 {
     /// <summary>The parts of the battle host.</summary>
