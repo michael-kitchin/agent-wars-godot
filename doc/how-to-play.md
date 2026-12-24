@@ -26,6 +26,10 @@ The new-game screen opens when you choose New game on the title screen. It has t
 
 The Map section has two tabs. **Global** is the whole world, and **Regional** is one of 23 maps drawn from UN subregions. A regional map has a Region list with a button that picks a random region. Only the maps that are installed show, and the download holds all 24.
 
+![The new global game: the Global tab is open, and each side picks a home region from its list. The buttons beside the lists pick at random.](media/global-preview.png)
+
+![The new regional game: the Regional tab is open with Western Europe chosen, and each side picks its home from the map's groups of countries.](media/regional-preview.png)
+
 | | Global game | Regional game |
 | --- | --- | --- |
 | Map | The whole world, 842 strategic hexes | One of 23 maps, with 242 to 608 strategic hexes |
@@ -43,6 +47,10 @@ If you're new to Agent Wars, start with a regional game. It's smaller and faster
 A match has at least two sides. The most it can have depends on the map: six on the global map, and from three to six on a regional map. The caption above the rows says how many sides are in play out of the most that the map takes, and each side needs its own home. A home that another row holds can't be picked again, and its name in the list says which row has it.
 
 The first row is you. Each other row is an AI opponent, with a button under the row that opens its commander settings. **Add another opponent** adds a row, and the remove button on the last opponent's row takes it away.
+
+![A row with no model: Select Model opens the commander's settings, and a side that stays like this is played by the built-in commander.](media/no-model-button.png)
+
+![The commander settings popover of an opponent's row, with its key, model, reasoning, provider and doctrine.](media/model-popover.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -82,6 +90,8 @@ A side that has no model or no key is played by the built-in commander. When you
 | Auto-start AI | Turns opponent planning on when the match starts. Untick it to start with planning off. |
 
 Click **Start game**. If an opponent has no model or no key, the game asks whether to start anyway, and the built-in commander then plays that side and makes no model calls.
+
+![The Start game button at the bottom of the new-game screen.](media/start-game-button.png)
 
 ### Changing Settings Mid-Match
 
@@ -127,6 +137,8 @@ You can play all you want with the AI off, and it's a great way to get used to t
 5. **Press Ready.** The turn plays back: missiles, air, fire, movement, then combat. You can pan, zoom, and read tooltips while it plays.
 6. **Read the report.** The map toast at the lower right says what was lost, taken, built, and hired. The Reports tab keeps a copy.
 
+![The end-of-turn update at the lower right of the map says what was lost, taken, built and hired.](media/status-popup.png)
+
 Once you've got the hang of it, start a real match with a model on each opponent.
 
 ## Moving
@@ -138,11 +150,21 @@ Once you've got the hang of it, start a real match with a model on each opponent
 - **Selected units** get a gold ring.
 - **The selection panel** at the map's bottom-left names the hex and the selection, with a hint for what a double-click does next. Its **×** clears the selection, and so does a right-click on the map. Click the chevron at its left edge to show the hex's terrain and each selected unit's orders.
 
+| | |
+| --- | --- |
+| ![Click a lone unit to select it, or a stack to open its list. In the list, click + to select a unit, or + All to select all of yours.](media/stack-select-1.png) | ![Shift-click to select several. In the list, + and - add and remove units, and + All and - All take all of them.](media/stack-select-2.png) |
+
+
 In a match of three or more sides, the list shows another side's units as "{side} · {unit}" with that side's numbered flag.
 
 ### Planning a Move
 
 Select units, then point at a destination hex. The game picks the fastest route for you. Double-click to create the movement orders. Right-click clears the selection and the preview. Orders are listed on the console's Orders tab.
+
+| | |
+| --- | --- |
+| ![Step 1: select units, then point at a destination hex. The game picks the fastest route and draws it as a ribbon.](media/movement-planning-1.png) | ![Step 2: double-click to create the movement orders. They're listed on the console's Orders tab, on the right.](media/movement-planning-2.png) |
+
 
 - **Reach:** infantry moves 1 hex a turn, and armor and naval move 2. Armor stops when it enters a rugged, arctic, or city hex. Naval stays on water and coast. On a regional map, straits and canals such as Gibraltar, Suez, and Panama are coastal hexes, so ships can pass through them.
 - **Marches:** a destination beyond this turn's reach becomes a march that continues on later turns.
@@ -176,6 +198,8 @@ Each air unit carries up to 2 infantry units, in two slots, and no armor. Load t
 
 Every attack starts the same way: select the units, click the reticle in the selection panel, then double-click a target. A single click does nothing, and a double-click on an illegal target shows an error and keeps you aiming. To stop aiming, click the reticle again, click the panel's **×**, or right-click the map. Escape doesn't stop aiming.
 
+![Step 1: select a unit or stack, then click the reticle in the selection panel, at the map's bottom left.](media/ranged-attack-1.png)
+
 - **Reach** is a crimson dashed outline that moves. The outline ignores line of sight, so in a battle a mountain between shooter and target can still block armor and naval. Pointing at a valid target draws a crimson line from each shooter. For ranged fire, a tip gives the odds after a second.
 - **Invalid targets** get a tip that says why.
 - **A greyed reticle** means the selection can't fire, and pointing at it says why. Mixing air with other types does that, and so does infantry on the strategic map.
@@ -192,6 +216,8 @@ An order to fire at a hex that you can't see is accepted, and it does nothing wh
 ### Air Strikes
 
 Select an air unit or stack, click the reticle, and pick a target type from the list beside it. Then double-click a hex to order the strike.
+
+![Select an air unit or stack, click the reticle, and pick a target type from the list beside it. Then double-click a hex to order the strike.](media/air-strike.png)
 
 Air units sit at an airport and don't march. Each turn an air unit does one thing: a strike, a drop, or a ferry. It strikes up to 3 hexes from its base and returns the same turn, and it sees 3 hexes around its base. A strike hits on 10 or less on a d20 (50%), before cover and bonuses.
 
@@ -267,6 +293,8 @@ Credits (¤) sit beside Production (⚒︎) in the top bar. With mercenaries, up
 
 When your units and those of one AI side end a turn in the same hex, the **Tactical Battles** list shows the battles you can fight yourself. Pick one and click **Fight**, and your units break into sub-units and the map zooms in. Click **Ignore** (or press Escape, or click outside the list), and every battle is settled with dice on the world map. A hex with three sides in it always resolves on the world map, and the list names it under "Resolve on the world map this turn". To stop being asked, untick **Offer tactical battles** in the game menu. Then Ready settles every battle as Ignore does.
 
+![The Tactical Battles dialog: pick a battle and click Fight to run it by hand, or Ignore to leave the outcome to the dice.](media/tactical-battle-dialog.png)
+
 You can also start a battle while you plan. Zoom in until the build markers show, and a magnifier marker shows on each hex that holds your units and those of exactly one other side. Click it to start or resume a battle there. A marker works whether or not Offer tactical battles is ticked, and you can start one battle this way each turn. While you fight it, the AI commanders' orders for the turn are withdrawn, and they plan again after the battle.
 
 A battle you fight takes place inside one strategic turn. Every side sets the strategic game aside for that turn, and units elsewhere keep following their existing orders. So you have to choose where to focus your attention.
@@ -292,6 +320,8 @@ The full battle rules are in [combat-rules-v4.md](combat-rules-v4.md) §12.
 
 You can send any AI commander a message, and they send messages to you and to each other. A message is up to 280 characters, from one side to one other side. Nothing in the game enforces it, so a promise, a threat, or an offer is only as good as whoever made it (think: "Diplomacy"). Untick **AI-to-AI messages** in [Game Options](#game-options) to stop the messages between commanders, and agreements with them. You can still message the commanders, and they still reply.
 
+![The whole screen with the chat panel open at the map's bottom right, and a conversation in its history.](media/messages-whole-screen.png)
+
 The chat panel at the map's bottom right is where you write. Each commander's messages and strategy for this turn show in the commanders' words window at the top of the map.
 
 ### Sending a Message
@@ -300,6 +330,12 @@ The chat panel at the map's bottom right is where you write. Each commander's me
 2. Type, and press Enter or click the arrow. Shift+Enter starts a new line.
 3. The draft waits above the field, under the note "Sent when the turn resolves.", until you press **Ready**, or commit a battle beat, and then it's sent. **Edit** (the pencil) brings it back into the field, and **×** discards it.
 4. Replies come on a later turn. Click the chevron at the panel's left to show the history, grouped by turn.
+
+![Step 1: pick a side, and type the message.](media/messages-typing.png)
+
+![Step 2: after Enter or the arrow, the draft waits above the field until you press Ready.](media/messages-sent.png)
+
+![Step 3: the chevron expands the history, by turn.](media/messages-history.png)
 
 The panel opens folded, and its size lasts until you close the game. Drag the grip at its top-left corner to resize it. The field is disabled for a side that is out of the match, and it hides while the box "Start the next turn when every commander is ready" is ticked.
 
@@ -342,6 +378,8 @@ You see a broadcast in the commander's tab of the commanders' words window, abov
 
 The console's **Command** tab (its header reads Commanders) is where you run the opponents during a match.
 
+![The Command tab, with Start or Stop, the commander cards, the tool groups, and the activity log.](media/command-tab.png)
+
 - **Start or Stop** turns opponent planning on or off for every commander that a model leads. With planning off, the commanders make no model calls, and every side plays on its standing orders. The button stays off until at least one side that still plays has a model and a key. Start folds the console, and the Command tab stays selected.
 - **A card per commander** shows its status (Planning with a timer, Ready, Standing orders, Timed out, Out, or Built-in), and what it has cost this match. Its summary button opens the commander's settings, where you can change its key, model, reasoning, provider, doctrine or nickname. Changing the model, the reasoning, or the provider stops that commander's current plan and starts it again. A new key is used from the commander's next consultation, and a new doctrine or nickname cancels nothing.
 - **The built-in commander:** a side with no model or no key shows Built-in, and its card shows no cost. It plays standing orders and makes no model calls.
@@ -371,7 +409,11 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 
 Press **C**, or tick **Charts…** in the game menu, to see how the match is going. Press **C** again, press Escape, or click outside to close it. The charts show every side and every turn the host sent you, and no AI commander ever sees them. Another person's numbers show only when the match ends.
 
+![The charts in a four-side game of scripted commanders: relationships at the top, then the stance, agreement and posture strips, then the line charts.](media/charts-whole-screen.png)
+
 - **Relationships:** a card for each side the commanders report on, headed "How they see you" for yours. Each line is one commander's view: its color is the stance, its width is trust, and a dashed line is a report more than three turns old. The table under it adds threat, the hexes that commander took from that side in the last five turns, and when it last reported. Use it to see who's turning on whom.
+
+  ![How the other three commanders see Player 1: every side shows no report yet, because the scripted commanders write no stance.](media/charts-relationship.png)
 - **Stance:** pick a side from **How they see** to see each commander's stance toward it, turn by turn. A solid cell was reported that turn, and a faded one carries an earlier report forward. Hovering a turn lists each commander's stance.
 - **Agreements:** a row for each AI commander, and a cell for each turn with the number of active [agreements](#agreements) it held. **Kind** narrows it to one kind of deal, and **With** to deals with one side. The legend under the strip explains the marks:
   - **A dashed edge** means there's at least one proposal.
@@ -381,11 +423,20 @@ Press **C**, or tick **Charts…** in the game menu, to see how the match is goi
 - **Posture:** a row for each AI commander, and a cell for each turn, colored by its posture. A solid color means the posture's main activity ran that turn (a land assault, a sea operation, a missile launch, or an air operation), and a light color means it didn't. A colored outline means the commander is on the default, overland, without having named a posture. A gray outline means the turn wasn't recorded, or the commander is out.
 - **Line charts:** built units, mercenary units, hexes held, production per turn, stored production points, credits, upkeep, units lost per turn, and model cost so far. Built and mercenary units can show one unit type.
 
+  ![Line charts of every turn: built units, mercenary units, hexes held and production, scrolled down from the top of the dialog.](media/charts-line-graphs-zoomed-out.png)
+
 Hover a chart for each side's value at that turn. Scroll over a chart to zoom the turns, drag to move along it, and double-click to show the newest turns again. Until the first turn has been played the charts say "No turns have been recorded yet."
 
 ### Replay
 
 Press **P**, or tick **Playback…** in the game menu, to look back at turns already played. A panel at the map's bottom-left steps back and forward through the turns, jumps to the first or last turn with the double arrows, and its chevron shows a slider and a field for jumping to any turn. **Play** runs every turn's movement and combat up to the present. The toggle beside the chevron keeps the map fitted to the units at every step. Drag the dotted grip in the panel's upper-right corner to move the panel out of the way. Press **P** again or Escape to return.
+
+![Replaying turn 12 of 13 in a match. The panel is at the map's bottom left.](media/playback-whole-screen.png)
+
+| | |
+| --- | --- |
+| ![Expanded: type a turn, or drag the slider, to jump to it. The buttons rewind, step back, step forward, play, and fast forward.](media/playback-expanded.png) | ![Collapsed, on the last turn: there's nothing ahead, so Step forward, Play, and Fast forward are off.](media/playback-last-turn.png) |
+
 
 Each step shows the map as you saw it then, with that turn's messages. After the match, or while you're watching, replay shows every side. Replay changes nothing, and while it's on, Ready and map clicks do nothing, and a turn that resolves meanwhile waits until you leave. It's refused while a turn is resolving, and says so.
 
@@ -423,6 +474,8 @@ The next turn waits until you click **Ready**, or tick **Start the next turn whe
 
 The result screen names the winner, such as "Japan wins.", and lists every side and what its model cost. The match's whole history is in its match file, which the game wrote as the match ran (see [Saving and Loading](#saving-and-loading)). Press **P** to replay it.
 
+![The result of an agent-only match on Western Europe, with every side's place, status and commander.](media/first-end-game.png)
+
 ## Playing With Friends
 
 People play one match together over a network: one person hosts, the others join by address, and every seat is a peer, whether a person or an AI commander plays it.
@@ -443,6 +496,11 @@ The game writes every match to a file as it plays, so there is nothing to save b
 
 Save game… and Load game… are in the game menu, under the button at the top left. Load game… is also on the title screen and on the new-game screen's top bar.
 
+| | |
+| --- | --- |
+| ![Save game… and Load game… are in the game menu, under the button at the top left.](media/save-load-menu.png) | ![Loading over a match in progress asks first.](media/load-confirm.png) |
+
+
 - **Saving:** Save game… copies the running match to a file of your choosing, with the suggested name "Western Europe turn 5.agentwars" (the map and turn, and "battle turn T" added in a battle). You can save whenever you're giving orders, including in a battle, but not while a turn or beat resolves. A finished match can be saved too, to load and replay later. In a match between computers only the host can save.
 - **Loading:** Load game… lists the eight newest saved matches, with the map, the turn, when it was saved and who played. **Browse…** opens a file from anywhere. If a match is still going, the game asks before replacing it.
 - **Who plays:** a saved match with more than one human seat asks which seat you play, and the AI plays the other human seats. A load starts with planning off, and Start on the Command tab turns the commanders back on. The multiplayer lobby's Load saved match opens one for several people.
@@ -454,6 +512,8 @@ Save game… and Load game… are in the game menu, under the button at the top 
 ## Recordings of the Electron Game
 
 The game also opens recordings of the Electron game and replays them turn by turn on the same map. Choose **Watch a recording** on the title screen, or **Watch a recording…** on the new-game screen, and pick an `.agentwars` file that the Electron game wrote.
+
+![Turn 5 of a recorded match, with the Close recording button above the replay panel.](media/recording-replay.png)
 
 - **What you see:** the map as the match played, with the sight lines that show which units saw which, the charts with the C key, and the result of a finished match.
 - **Controls:** the replay panel is the same as for your own matches. It has a Close recording button above it, and the recording opens on its last turn.
@@ -665,22 +725,9 @@ Map keys do nothing while you're typing in a field. The full input map is in [ux
 
 ## About This Guide
 
-This guide follows the Electron game's How to play guide section by section, and describes this port: the Godot game that plays on a 3D map. It has no pictures yet. The Electron game's guide shows these pictures, and this one leaves them out:
+This guide follows the Electron game's How to play guide section by section, and describes this port: the Godot game that plays on a 3D map. Its pictures are screenshots of the port that [tools/doc_shots](../tools/doc_shots/README.md) makes from a scripted match, with no model and no key, so every one can be made again.
 
-- **Setting up a match:** the new global game with its home lists, the new regional game, and the Sides section.
-- **Moving:** selecting units and the stack list (two pictures), planning a move (two pictures), and sealift.
-- **Attacking:** aiming a ranged attack (two pictures), an air strike with its target list, and a missile launch.
-- **Building and paying:** the build popup with a missile and a Credits item queued, the fortification ticks on the map, the Hire tab of the build popup, and Credits in the top bar.
-- **Battles:** the Tactical Battles dialog in southern Mexico, and beat 8 of a battle in Colombia and Venezuela, during a rainy June.
-- **How battles are different:** a ship moving through wetlands with its terrain bonus.
-- **Talking to commanders:** the whole screen with the chat panel and the strategy toast, writing a message, a draft waiting above the field, and the history by turn.
-- **Reading messages:** the strategy toast and the end-of-turn update.
-- **Managing commanders:** the Command tab.
-- **Charts:** the whole charts screen, a relationship card, the stance strip with its popup, the agreements strip with its popup, and the line charts.
-- **Replay:** the whole screen in replay, the expanded panel, and the panel on the last turn.
-- **Saving and loading:** the game menu's Save and Load entries, and the question when loading over a match.
-- **Units:** the unit tokens in the table of units, and the two bonus tips.
-- **Battle terrain and roads:** a unit moving by road, and a stack moving by rail.
+The Electron game's guide shows some pictures that this one still lacks, each for a reason that the tool can't get past yet. A fresh match has no ship that carries ground units, no enemy in range at the start and no missile (missiles need Advanced tech), so sealift, the second ranged-attack step and the missile launch are missing. The build popup with a queue, the fortification ticks, the Hire tab and Credits in the top bar need a match that has played long enough to hold credits and queues. Beat 8 of a battle is missing because the battles that scripted commanders fight end quiet, with no dice to show, and a battle that a person fights needs a person's orders. The wetland, road and rail movement pictures of the battle sections need the same kind of battle. The commanders' words window never shows, because scripted commanders write no words, and for the same reason the stance and agreement strips of the Charts stay empty and have no pictures. The unit tokens in the table of units and the two bonus tips are the last ones missing.
 
 Some parts of the Electron game's guide are left out because the port doesn't have them: the video condenser, the `recordings` folder written at the end of a match, the legend's menu of map themes, and the note that a second copy of the game brings the first one's window forward. The port's own parts are the camera, up to six sides, a key for each commander on the new-game screen, the built-in commander, [Playing With Friends](#playing-with-friends), and [Recordings of the Electron Game](#recordings-of-the-electron-game).
 

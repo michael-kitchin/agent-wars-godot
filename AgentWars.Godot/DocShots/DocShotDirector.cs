@@ -15,9 +15,6 @@ namespace AgentWars.Godot.DocShots;
 /// </remarks>
 internal sealed class DocShotDirector
 {
-    /// <summary>The frames that a shot gets to stage once its screen is shown. It only catches a hang.</summary>
-    private const int StageFrames = 1800;
-
     private readonly DocShot _shot;
     private readonly IDocShotScene _scene;
     private Vector2I _size;
@@ -46,6 +43,15 @@ internal sealed class DocShotDirector
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool WaitsForClient => DocShotCatalog.ContextOf(_shot) != DocShotContext.HostLobby;
+
+    /// <summary>Where to save what the window showed when a shot could not be staged, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A shot that fails leaves a picture of its state, so the cause can be seen.</para>
+    /// <para>When to use: Set before the first step.</para>
+    /// <para>Expected outcome: A PNG at the path after a failure. The driver never copies it into the documents.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? FailurePicture { get; set; }
 
     /// <summary>Whether the window did not get the size that was asked for.</summary>
     public bool Failed { get; private set; }
@@ -92,7 +98,7 @@ internal sealed class DocShotDirector
     /// <remarks>
     /// <para>Purpose: Checks the window's size once, waits for the shot's screen, and stages the state.</para>
     /// <para>When to use: Each frame, once the client says it is ready.</para>
-    /// <para>Expected outcome: True once the state stands. After <see cref="StageFrames"/> frames without it, <see cref="Failed"/> turns true and an error names the shot.</para>
+    /// <para>Expected outcome: True once the state stands. After the scene's frame limit without it, <see cref="Failed"/> turns true and an error names the shot.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tree">The scene tree.</param>
@@ -109,13 +115,24 @@ internal sealed class DocShotDirector
             }
         }
 
+        // The pointer waits over the empty part of the right rail, so that no tip opens under it before a shot moves it.
+        if (_frames % 30 == 0 && !DocShotParts.PointerMoved)
+        {
+            Input.WarpMouse(new Vector2(_size.X - 30f, _size.Y - 200f));
+        }
+
         if (_scene.CanTry(tree) && _scene.TryStage(tree))
         {
             return true;
         }
 
-        if (++_frames > StageFrames)
+        if (++_frames > _scene.FrameLimit)
         {
+            if (FailurePicture is not null)
+            {
+                tree.Root.GetTexture().GetImage().SavePng(FailurePicture);
+            }
+
             Fail("The state could not be staged in time");
         }
 

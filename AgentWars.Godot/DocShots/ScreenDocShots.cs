@@ -13,10 +13,9 @@ namespace AgentWars.Godot.DocShots;
 /// </remarks>
 internal sealed class ScreenDocShots : IDocShotScene
 {
-    private const string RegionName = "Western Europe";
     private readonly DocShot _shot;
     private readonly LaunchPanelOpener _popover = new(LaunchPanel.Commander);
-    private bool _pressed;
+    private readonly RegionPick _region = new();
 
     /// <summary>Makes the staging for one shot.</summary>
     /// <remarks>
@@ -49,7 +48,7 @@ internal sealed class ScreenDocShots : IDocShotScene
             case DocShot.ModelPopover:
                 return _popover.TryOpen(tree);
             case DocShot.RegionalPreview:
-                return StageRegion(tree);
+                return _region.Step(tree);
             default:
                 return true;
         }
@@ -63,38 +62,6 @@ internal sealed class ScreenDocShots : IDocShotScene
         DocShot.ModelPopover => DocShotParts.RectOf(DocShotParts.Shown<Control>(tree, "CommanderPopover")),
         _ => null,
     };
-
-    // The region picker is an option button, so the stage chooses Western Europe as the player's pick would, and waits for its preview.
-    private bool StageRegion(SceneTree tree)
-    {
-        if (!_pressed)
-        {
-            if (DocShotParts.ButtonWithText(tree, "Lobby", "Regional") is not { } tab)
-            {
-                return false;
-            }
-
-            _pressed = true;
-            DocShotParts.Press(tab);
-            return false;
-        }
-
-        OptionButton? picker = DocShotParts.Shown<Control>(tree, "Lobby")?.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().FirstOrDefault(option => Enumerable.Range(0, option.ItemCount).Any(item => option.GetItemText(item) == RegionName));
-        if (picker is null)
-        {
-            return false;
-        }
-
-        int index = Enumerable.Range(0, picker.ItemCount).First(item => picker.GetItemText(item) == RegionName);
-        if (picker.Selected != index)
-        {
-            picker.Select(index);
-            picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
-            return false;
-        }
-
-        return Preview(tree) is { IsDrawn: true };
-    }
 
     private static LobbyPreview? Preview(SceneTree tree) => tree.Root.FindChild("Preview", true, false) as LobbyPreview;
 

@@ -77,7 +77,7 @@ Download a build for Windows (x64), Linux (x64) or macOS (universal) from [Relea
 
 5. When the game is over, the **New game** screen shows a summary of the result.
 
-<!-- Picture missing: first-end-game.png (the end-game summary on the New game screen). It is on the shot list; add it here when it exists. -->
+![End-game summary on the New game screen.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/first-end-game.png)
 
 ### Notes
 

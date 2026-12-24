@@ -46,6 +46,49 @@ internal static class DocShotParts
     /// <param name="button">The button.</param>
     public static void Press(BaseButton button) => button.EmitSignal(BaseButton.SignalName.Pressed);
 
+    /// <summary>Whether a shot has moved the pointer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The director parks the pointer out of the way until a shot moves it on purpose.</para>
+    /// <para>When to use: Read by <see cref="DocShotDirector"/>.</para>
+    /// <para>Expected outcome: False until <see cref="MoveMouse"/> is called. One shot runs in a process, so it is never reset.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static bool PointerMoved { get; private set; }
+
+    /// <summary>Moves the pointer over a point of the window, as a hand would.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hover tips and previews follow the pointer, so a shot warps the pointer into the window and sends the motion to the viewport's own input.</para>
+    /// <para>When to use: Once for each hover a shot needs.</para>
+    /// <para>Expected outcome: The control or map under the point sees a motion event.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewport">The viewport.</param>
+    /// <param name="at">The point in window pixels.</param>
+    public static void MoveMouse(Viewport viewport, Vector2 at)
+    {
+        PointerMoved = true;
+        // The map reads the pointer from the window, so the pointer is warped there, and the motion event tells the controls.
+        Input.WarpMouse(at);
+        viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+    }
+
+    /// <summary>Clicks a point of the window with the left button, as a hand would.</summary>
+    /// <remarks>
+    /// <para>Purpose: Selecting on the map goes through the map input's own gesture rules, so a shot clicks and does not call the model.</para>
+    /// <para>When to use: Once for each click a shot needs. A double-click is two calls with a few frames between.</para>
+    /// <para>Expected outcome: The press and the release reach whatever is under the point.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewport">The viewport.</param>
+    /// <param name="at">The point in window pixels.</param>
+    /// <param name="second">Whether this click is the second of a double-click.</param>
+    public static void Click(Viewport viewport, Vector2 at, bool second = false)
+    {
+        MoveMouse(viewport, at);
+        viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = second, ButtonMask = MouseButtonMask.Left });
+        viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = false });
+    }
+
     /// <summary>The rectangle of a control in window pixels, or null.</summary>
     /// <remarks>
     /// <para>Purpose: The crop rectangle of a picture.</para>

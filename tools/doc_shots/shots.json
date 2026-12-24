@@ -175,5 +175,383 @@
     ],
     "options": [],
     "padding": 0
+  },
+  {
+    "file": "first-end-game.png",
+    "size": [
+      473,
+      764
+    ],
+    "kind": "crop",
+    "window": [
+      1426,
+      1080
+    ],
+    "docshot": "first-end-game",
+    "inputs": [],
+    "options": [
+      "sides=3"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "load-confirm.png",
+    "size": [
+      682,
+      194
+    ],
+    "kind": "crop",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "load-confirm",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 24
+  },
+  {
+    "file": "messages-whole-screen.png",
+    "size": [
+      1915,
+      1036
+    ],
+    "kind": "full",
+    "docshot": "messages-whole-screen",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "messages-typing.png",
+    "size": [
+      635,
+      68
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "messages-typing",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "messages-sent.png",
+    "size": [
+      634,
+      96
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "messages-sent",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "messages-history.png",
+    "size": [
+      630,
+      181
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "messages-history",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "status-popup.png",
+    "size": [
+      473,
+      363
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "status-popup",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "charts-whole-screen.png",
+    "size": [
+      1917,
+      1030
+    ],
+    "kind": "full",
+    "docshot": "charts-whole-screen",
+    "inputs": [
+      "observed-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "charts-relationship.png",
+    "size": [
+      349,
+      326
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "charts-relationship",
+    "inputs": [
+      "observed-match"
+    ],
+    "options": [],
+    "padding": 14
+  },
+  {
+    "file": "charts-line-graphs-zoomed-out.png",
+    "size": [
+      1736,
+      921
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "charts-line-graphs",
+    "inputs": [
+      "observed-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "playback-whole-screen.png",
+    "size": [
+      1920,
+      1036
+    ],
+    "kind": "full",
+    "docshot": "playback-whole-screen",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "playback-expanded.png",
+    "size": [
+      454,
+      112
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "playback-expanded",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "playback-last-turn.png",
+    "size": [
+      452,
+      65
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "playback-last-turn",
+    "inputs": [
+      "western-europe-match"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "recording-replay.png",
+    "size": [
+      1426,
+      773
+    ],
+    "kind": "full",
+    "docshot": "recording-replay",
+    "inputs": [
+      "sample-recordings"
+    ],
+    "options": [
+      "recording-turn=5"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "tactical-battle-dialog.png",
+    "size": [
+      661,
+      282
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "tactical-battle-dialog",
+    "inputs": [
+      "sample-battles"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "stack-select-1.png",
+    "size": [
+      185,
+      138
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "stack-select-one",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "stack-select-2.png",
+    "size": [
+      185,
+      138
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "stack-select-several",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "movement-planning-1.png",
+    "size": [
+      492,
+      358
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "movement-planning-route",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "ranged-attack-1.png",
+    "size": [
+      787,
+      294
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "ranged-attack-panel",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 140
+  },
+  {
+    "file": "air-strike.png",
+    "size": [
+      492,
+      332
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "air-strike",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 140
+  },
+  {
+    "file": "movement-planning-2.png",
+    "size": [
+      661,
+      325
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "movement-planning-ordered",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 0
   }
 ]

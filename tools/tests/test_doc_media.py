@@ -46,6 +46,11 @@ class DocMediaTests(unittest.TestCase):
         missing = [f"{document.name}: {name}" for document in documents() for name in named_pictures(document) if not (MEDIA / name).is_file()]
         self.assertEqual(missing, [])
 
+    def test_every_picture_in_the_media_folder_is_named_by_a_document(self) -> None:
+        named = {name for document in documents() for name in named_pictures(document)}
+        unused = sorted(path.name for path in MEDIA.glob("*.png") if path.name not in named)
+        self.assertEqual(unused, [])
+
     def test_the_shot_manifest_is_valid(self) -> None:
         shots = load_manifest()
         self.assertEqual(len({shot.file for shot in shots}), len(shots))

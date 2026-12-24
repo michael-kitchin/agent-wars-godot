@@ -24,6 +24,27 @@ public static class DocShots
         ("ready-done-open", DocShot.ReadyDoneOpen, DocShotContext.LoadedMatch),
         ("save-load-menu", DocShot.SaveLoadMenu, DocShotContext.LoadedMatch),
         ("match-opener", DocShot.MatchOpener, DocShotContext.LoadedMatch),
+        ("first-end-game", DocShot.FirstEndGame, DocShotContext.NewGameScreen),
+        ("load-confirm", DocShot.LoadConfirm, DocShotContext.LoadedMatch),
+        ("messages-whole-screen", DocShot.MessagesWholeScreen, DocShotContext.LoadedMatch),
+        ("messages-typing", DocShot.MessagesTyping, DocShotContext.LoadedMatch),
+        ("messages-sent", DocShot.MessagesSent, DocShotContext.LoadedMatch),
+        ("messages-history", DocShot.MessagesHistory, DocShotContext.LoadedMatch),
+        ("status-popup", DocShot.StatusPopup, DocShotContext.StartedMatch),
+        ("charts-whole-screen", DocShot.ChartsWholeScreen, DocShotContext.LoadedMatch),
+        ("charts-relationship", DocShot.ChartsRelationship, DocShotContext.LoadedMatch),
+        ("charts-line-graphs", DocShot.ChartsLineGraphs, DocShotContext.LoadedMatch),
+        ("playback-whole-screen", DocShot.PlaybackWholeScreen, DocShotContext.LoadedMatch),
+        ("playback-expanded", DocShot.PlaybackExpanded, DocShotContext.LoadedMatch),
+        ("playback-last-turn", DocShot.PlaybackLastTurn, DocShotContext.LoadedMatch),
+        ("tactical-battle-dialog", DocShot.TacticalBattleDialog, DocShotContext.LoadedMatch),
+        ("stack-select-one", DocShot.StackSelectOne, DocShotContext.StartedMatch),
+        ("stack-select-several", DocShot.StackSelectSeveral, DocShotContext.StartedMatch),
+        ("movement-planning-route", DocShot.MovementPlanningRoute, DocShotContext.StartedMatch),
+        ("movement-planning-ordered", DocShot.MovementPlanningOrdered, DocShotContext.StartedMatch),
+        ("ranged-attack-panel", DocShot.RangedAttackPanel, DocShotContext.StartedMatch),
+        ("air-strike", DocShot.AirStrike, DocShotContext.StartedMatch),
+        ("recording-replay", DocShot.RecordingReplay, DocShotContext.RecordedMatch),
     ];
 
     /// <summary>The options that no shot goes with, because they open the map proof, a measurement or a dialog of their own.</summary>
@@ -113,6 +134,8 @@ public static class DocShots
         clash ??= context switch
         {
             DocShotContext.LoadedMatch => First(given, "match", "recording"),
+            DocShotContext.RecordedMatch => First(given, "match", "load"),
+            DocShotContext.StartedMatch => First(given, "load", "recording"),
             DocShotContext.HostLobby => First(given, "match", "recording", "load"),
             _ => First(given, "match", "load", "recording"),
         };
@@ -126,6 +149,8 @@ public static class DocShots
         {
             DocShotContext.LoadedMatch when !given.Contains("load") => "It needs load=<file>.",
             DocShotContext.HostLobby when !options.Network.Host => "It needs host=on.",
+            DocShotContext.RecordedMatch when !given.Contains("recording") => "It needs recording=<file>.",
+            DocShotContext.StartedMatch when !given.Contains("match") => "It needs match=<map>.",
             _ => null,
         };
     }

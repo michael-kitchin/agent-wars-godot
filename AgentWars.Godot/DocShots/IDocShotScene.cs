@@ -11,6 +11,15 @@ namespace AgentWars.Godot.DocShots;
 /// </remarks>
 internal interface IDocShotScene
 {
+    /// <summary>The frames that the shot gets to stage its state. It only catches a hang.</summary>
+    /// <remarks>
+    /// <para>Purpose: A shot that waits for a whole match to end needs more frames than one that presses a button.</para>
+    /// <para>When to use: By <see cref="DocShotDirector"/>, once.</para>
+    /// <para>Expected outcome: 1,800 frames unless the scene says more.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    int FrameLimit => 1800;
+
     /// <summary>Tells whether the screen or match that the shot starts from is shown.</summary>
     /// <remarks>
     /// <para>Purpose: Nothing can be staged before the screen has been built.</para>

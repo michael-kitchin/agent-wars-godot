@@ -44,4 +44,70 @@ public enum DocShot
 
     /// <summary>A loaded match, the way it opens, in a full picture.</summary>
     MatchOpener,
+
+    /// <summary>The result of a finished observed match on the new-game screen.</summary>
+    FirstEndGame,
+
+    /// <summary>The question that Load game asks over a live match.</summary>
+    LoadConfirm,
+
+    /// <summary>The whole screen with the chat panel open.</summary>
+    MessagesWholeScreen,
+
+    /// <summary>The chat field with a side picked and a sample sentence typed.</summary>
+    MessagesTyping,
+
+    /// <summary>A draft waiting above the chat field.</summary>
+    MessagesSent,
+
+    /// <summary>The chat history, expanded.</summary>
+    MessagesHistory,
+
+    /// <summary>The end-of-turn update toast.</summary>
+    StatusPopup,
+
+    /// <summary>The charts dialog, whole screen.</summary>
+    ChartsWholeScreen,
+
+    /// <summary>A relationship card of the charts dialog.</summary>
+    ChartsRelationship,
+
+
+
+    /// <summary>The line charts of the charts dialog.</summary>
+    ChartsLineGraphs,
+
+    /// <summary>The playback of an earlier turn, whole screen.</summary>
+    PlaybackWholeScreen,
+
+    /// <summary>The playback panel, expanded.</summary>
+    PlaybackExpanded,
+
+    /// <summary>The playback panel, collapsed on the last turn.</summary>
+    PlaybackLastTurn,
+
+    /// <summary>An opened recording of the Electron game.</summary>
+    RecordingReplay,
+
+    /// <summary>The Tactical Battles list that Ready offers.</summary>
+    TacticalBattleDialog,
+
+
+    /// <summary>The stack callout with one unit picked.</summary>
+    StackSelectOne,
+
+    /// <summary>The stack callout with several units picked.</summary>
+    StackSelectSeveral,
+
+    /// <summary>Units selected, with the route preview to a hovered hex.</summary>
+    MovementPlanningRoute,
+
+    /// <summary>A unit selected with the ranged aim on.</summary>
+    RangedAttackPanel,
+
+    /// <summary>An air unit aiming a strike.</summary>
+    AirStrike,
+
+    /// <summary>A move that is ordered, with its row in the Orders tab.</summary>
+    MovementPlanningOrdered,
 }

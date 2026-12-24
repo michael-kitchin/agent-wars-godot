@@ -23,6 +23,12 @@ internal static class DocShotScenes
     {
         DocShot.TitleScreen or DocShot.NewGameGlobal or DocShot.StartButton or DocShot.NoModelButton or DocShot.ModelPopover or DocShot.RegionalPreview or DocShot.NetworkLobby => new ScreenDocShots(shot),
         DocShot.CommandTab or DocShot.ReadyDoneOpen or DocShot.SaveLoadMenu or DocShot.MatchOpener => new MatchDocShots(shot),
+        DocShot.FirstEndGame or DocShot.LoadConfirm => new FlowDocShots(shot),
+        DocShot.MessagesWholeScreen or DocShot.MessagesTyping or DocShot.MessagesSent or DocShot.MessagesHistory => new MessageDocShots(shot),
+        DocShot.ChartsWholeScreen or DocShot.ChartsRelationship or DocShot.ChartsLineGraphs => new ChartDocShots(shot),
+        DocShot.PlaybackWholeScreen or DocShot.PlaybackExpanded or DocShot.PlaybackLastTurn or DocShot.RecordingReplay => new ReplayDocShots(shot),
+        DocShot.TacticalBattleDialog => new BattleDocShots(),
+        DocShot.StackSelectOne or DocShot.StackSelectSeveral or DocShot.MovementPlanningRoute or DocShot.MovementPlanningOrdered or DocShot.StatusPopup or DocShot.RangedAttackPanel or DocShot.AirStrike => new OrderDocShots(shot),
         _ => throw new ArgumentOutOfRangeException(nameof(shot), shot, "There is no shot to stage."),
     };
 }

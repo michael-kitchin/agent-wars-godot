@@ -100,7 +100,7 @@ public sealed partial class MapScreenshot : Node
     {
         if (DocShot != DocShot.None)
         {
-            _director = new DocShotDirector(DocShot);
+            _director = new DocShotDirector(DocShot) { FailurePicture = Path + ".failed.png" };
             _director.PrepareWindow();
         }
     }

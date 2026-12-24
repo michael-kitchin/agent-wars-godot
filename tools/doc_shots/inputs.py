@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -15,26 +16,35 @@ HOST_PROGRAM: Final[Path] = REPOSITORY_ROOT / "AgentWars.Host" / "bin" / "Debug"
 
 MATCH_SEED: Final[int] = 7
 MATCH_TURNS: Final[int] = 12
-LOCAL_MATCHES: Final[dict[str, tuple[str, str]]] = {
-    "western-europe-match": ("human,ai,ai,ai", "western_europe"),
-    "observed-match": ("ai,ai,ai,ai", "western_europe"),
+BATTLE_FILES: Final[dict[str, tuple[str, list[str]]]] = {
+    "sample-battles": ("two-humans-seen.sqlite", ["ai-seats=2,3"]),
 }
-"""Each local match input: its seats and its map. Scripted players play every seat, with no model and no key."""
+"""The sample battle files that a shot opens, with the options that hand the extra human seats to the AI."""
+LOCAL_MATCHES: Final[dict[str, tuple[str, str, int]]] = {
+    "western-europe-match": ("human,ai,ai,ai", "western_europe", MATCH_TURNS),
+    "observed-match": ("ai,ai,ai,ai", "western_europe", MATCH_TURNS),
+}
+"""Each local match input: its seats, its map and its turns. Scripted players play every seat, with no model and no key."""
 
 
 def make_inputs(scratch: Path, names: set[str]) -> dict[str, list[str]]:
     """Makes each named input and returns the launch options that open it."""
     options: dict[str, list[str]] = {}
     for name in sorted(names):
-        if name not in LOCAL_MATCHES:
+        if name in LOCAL_MATCHES:
+            options[name] = [f"load={_local_match(scratch, name)}"]
+        elif name in BATTLE_FILES:
+            options[name] = [f"load={_sample_battles(scratch) / BATTLE_FILES[name][0]}", *BATTLE_FILES[name][1]]
+        elif name == "sample-recordings":
+            options[name] = [f"recording={_sample_recording(scratch)}"]
+        else:
             raise ShotError(f"The input {name} cannot be made yet.")
-        options[name] = [f"load={_local_match(scratch, name)}"]
     return options
 
 
 def _local_match(scratch: Path, name: str) -> Path:
     """Plays a scripted match with the host console and returns the match file."""
-    seats, map_id = LOCAL_MATCHES[name]
+    seats, map_id, turns = LOCAL_MATCHES[name]
     folder = scratch / "inputs" / name
     shutil.rmtree(folder, ignore_errors=True)
     matches, logs = folder / "matches", folder / "logs"
@@ -42,9 +52,38 @@ def _local_match(scratch: Path, name: str) -> Path:
     logs.mkdir(parents=True, exist_ok=True)
     if not HOST_PROGRAM.is_file():
         raise ShotError("The host console is not built. Run dotnet build first.")
-    command = ["dotnet", str(HOST_PROGRAM), "local", "--seats", seats, "--map", map_id, "--turns", str(MATCH_TURNS), "--seed", str(MATCH_SEED), "--matches", str(matches), "--logs", str(logs)]
+    command = ["dotnet", str(HOST_PROGRAM), "local", "--seats", seats, "--map", map_id, "--turns", str(turns), "--seed", str(MATCH_SEED), "--matches", str(matches), "--logs", str(logs)]
     result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600, check=False)
     files = sorted(matches.glob("*.sqlite"))
     if result.returncode != 0 or len(files) != 1:
         raise ShotError(f"The input {name} could not be played: the host console exited with {result.returncode}.")
     return files[0]
+
+
+def _sample_recording(scratch: Path) -> Path:
+    """Writes the sample recordings with the Core test writer and returns the finished match's file."""
+    folder = scratch / "inputs" / "sample-recordings"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    command = ["dotnet", "test", "AgentWars.Core.Tests", "--filter", "FullyQualifiedName~SampleRecordingTests"]
+    environment = {**os.environ, "AGENT_WARS_SAMPLE_RECORDINGS": str(folder)}
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900, check=False, cwd=REPOSITORY_ROOT, env=environment)
+    wanted = folder / "fog-on.agentwars"
+    if result.returncode != 0 or not wanted.is_file():
+        raise ShotError(f"The sample recordings could not be written: the test run exited with {result.returncode}.")
+    return wanted
+
+
+def _sample_battles(scratch: Path) -> Path:
+    """Writes the sample battle files with the Host test writer, once, and returns their folder."""
+    folder = scratch / "inputs" / "sample-battles"
+    if (folder / "ai-only.sqlite").is_file():
+        return folder
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    command = ["dotnet", "test", "AgentWars.Host.Tests", "--filter", "FullyQualifiedName~SampleBattleMatchTests", "-p:BaseOutputPath=bin/alt/"]
+    environment = {**os.environ, "AGENT_WARS_SAMPLE_BATTLES": str(folder)}
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200, check=False, cwd=REPOSITORY_ROOT, env=environment)
+    if result.returncode != 0 or not (folder / "ai-only.sqlite").is_file():
+        raise ShotError(f"The sample battle files could not be written: the test run exited with {result.returncode}.")
+    return folder

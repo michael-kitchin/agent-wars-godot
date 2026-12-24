@@ -107,6 +107,15 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     public MapInspection Inspection { get; private set; } = null!;
 
+    /// <summary>The board last shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A documentation shot picks the units and hexes that it stages from it.</para>
+    /// <para>When to use: After <see cref="IsDrawn"/>.</para>
+    /// <para>Expected outcome: Null before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapBoard? Board => _board;
+
     /// <summary>The input that holds the selection.</summary>
     /// <remarks>
     /// <para>Purpose: The chrome listens to it and changes the selection through it.</para>

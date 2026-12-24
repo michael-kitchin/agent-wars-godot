@@ -20,4 +20,10 @@ public enum DocShotContext
 
     /// <summary>The lobby of a hosted match, opened with <c>host=on</c>.</summary>
     HostLobby,
+
+    /// <summary>An opened recording of the Electron game.</summary>
+    RecordedMatch,
+
+    /// <summary>A match that the client has just started with <c>match=</c>.</summary>
+    StartedMatch,
 }

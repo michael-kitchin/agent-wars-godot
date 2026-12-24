@@ -136,4 +136,44 @@ public sealed class DocShotsTests
         Assert.Equal(string.Empty, DocShots.Name(DocShot.None));
         Assert.Equal(DocShotContext.TitleScreen, DocShots.ContextOf(DocShot.TitleScreen));
     }
+
+    /// <summary>Every shot has a catalog entry with a name of its own in kebab case.</summary>
+    /// <remarks>
+    /// <para>Purpose: A shot without an entry could never be asked for, and two shots with one name would clash.</para>
+    /// <para>When to use: Run after a shot is added.</para>
+    /// <para>Expected outcome: Each name is found again as its shot, and no name is used twice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryShotHasItsOwnKebabCaseName()
+    {
+        DocShot[] shots = [.. Enum.GetValues<DocShot>().Where(shot => shot != DocShot.None)];
+        string[] names = [.. shots.Select(DocShots.Name)];
+
+        Assert.All(names, name => Assert.Matches("^[a-z]+(-[a-z]+)*$", name));
+        Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
+        foreach (DocShot shot in shots)
+        {
+            Assert.True(DocShots.TryFind(DocShots.Name(shot), out DocShot found));
+            Assert.Equal(shot, found);
+        }
+    }
+
+    /// <summary>The shots of a started match and of a recording need their option.</summary>
+    /// <remarks>
+    /// <para>Purpose: A started match needs <c>match=</c> and a recording needs <c>recording=</c>, and each clashes with the other way of opening a match.</para>
+    /// <para>When to use: Run after a change to the rules.</para>
+    /// <para>Expected outcome: The shot is kept with its option and ignored without it or with a clash.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void StartedMatchAndRecordingShotsNeedTheirOption()
+    {
+        Assert.Equal(DocShot.StackSelectOne, MapLaunchOptions.Parse(["docshot=stack-select-one", "screenshot=a.png", "match=western_europe"]).DocShot);
+        Assert.Equal(["Bad option 'docshot=stack-select-one'. It needs match=<map>. It is ignored."], MapLaunchOptions.Parse(["docshot=stack-select-one", "screenshot=a.png"]).Problems);
+        Assert.Contains("It cannot be used with load=.", MapLaunchOptions.Parse(["docshot=stack-select-one", "screenshot=a.png", "match=western_europe", "load=m.sqlite"]).Problems[0]);
+
+        Assert.Equal(DocShot.RecordingReplay, MapLaunchOptions.Parse(["docshot=recording-replay", "screenshot=a.png", "recording=r.agentwars"]).DocShot);
+        Assert.Equal(["Bad option 'docshot=recording-replay'. It needs recording=<file>. It is ignored."], MapLaunchOptions.Parse(["docshot=recording-replay", "screenshot=a.png"]).Problems);
+    }
 }
