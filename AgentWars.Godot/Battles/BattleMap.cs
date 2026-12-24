@@ -324,7 +324,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _infra = new InfraLayer(_scene.Terrain);
         _scene.AddLayer(_infra);
         _detail = new DetailTracker(_scene.Ground.Surface.Frame, _scene.Cells);
-        _details = MapDetails.AddTo(this, _scene, content.Details);
+        _details = MapDetails.AddTo(this, _scene, content.Details, () => ViewShift?.Invoke() ?? 0f);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
         _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);

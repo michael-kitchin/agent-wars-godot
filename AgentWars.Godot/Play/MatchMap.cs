@@ -208,7 +208,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _infra = new InfraLayer(_scene.Terrain);
         _scene.AddLayer(_infra);
         _detail = new DetailTracker(_scene.Ground.Surface.Frame, _scene.Cells);
-        _details = MapDetails.AddTo(this, _scene, content.Details);
+        _details = MapDetails.AddTo(this, _scene, content.Details, () => ViewShift?.Invoke() ?? 0f);
         _orders = new OrderLayer(_scene.Terrain);
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);

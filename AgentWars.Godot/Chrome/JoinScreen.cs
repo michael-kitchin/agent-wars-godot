@@ -379,7 +379,7 @@ internal sealed partial class JoinScreen : Control
         _status.Text = view.Status ?? string.Empty;
         _status.Visible = view.Status is not null;
         _status.AddThemeColorOverride("font_color", ChromeTheme.ToColor(view.StatusIsError ? ChromeColors.ErrorText : ChromeColors.MutedText));
-        _work.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _work.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         _work.Track(_phase != JoinPhase.Editing);
         _join.Text = view.JoinLabel;
         _join.Disabled = !view.CanJoin;

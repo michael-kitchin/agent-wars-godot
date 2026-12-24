@@ -368,16 +368,8 @@ internal sealed partial class LobbyScreen : Control
         MouseFilter = MouseFilterEnum.Ignore;
         _previewName.AddThemeFontSizeOverride("font_size", 22);
         _previewName.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        _previewName.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
-        _previewName.OffsetLeft = 160f;
-        _previewName.OffsetRight = 460f;
         AddChild(_previewName);
         _previewWork.MouseFilter = MouseFilterEnum.Ignore;
-        _previewWork.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
-        _previewWork.OffsetLeft = 160f;
-        _previewWork.OffsetRight = 460f;
-        _previewWork.OffsetTop = 28f;
-        _previewWork.OffsetBottom = 38f;
         AddChild(_previewWork);
         _bar = new NewGameBar();
         _bar.BackRequested += () => BackRequested?.Invoke();
@@ -417,6 +409,7 @@ internal sealed partial class LobbyScreen : Control
             return;
         }
 
+        LobbyPreviewPlace.Place(_previewName, _previewWork, _panel, Size);
         float others = _content.GetChildren().OfType<Control>().Where(child => child != _scroll).Sum(child => child.GetCombinedMinimumSize().Y);
         float room = Size.Y - TopBar.BarHeight - (2f * LobbyPanelPlace.Inset) - others - 2f;
         float wanted = Math.Max(Math.Min(_scrolled.GetCombinedMinimumSize().Y, room), 40f);

@@ -146,9 +146,11 @@ internal sealed partial class MapDetails : Node
     /// <param name="parent">The node that holds the details.</param>
     /// <param name="scene">The map's scene.</param>
     /// <param name="source">What to read, or null.</param>
-    public static MapDetails AddTo(Node parent, MapScene scene, MapDetailSource? source)
+    /// <param name="viewShift">How far the console moves the picture left, which gives the visible map that the bar centers in, or null for the whole window.</param>
+    public static MapDetails AddTo(Node parent, MapScene scene, MapDetailSource? source, Func<float>? viewShift = null)
     {
         var details = new MapDetails(scene, source);
+        details._work.ViewShift = viewShift;
         parent.AddChild(details);
         details.AddChild(details._work);
         return details;

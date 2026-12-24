@@ -74,6 +74,7 @@ internal sealed partial class TitleScreen : Control
         var footerLine = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         footerLine.AddThemeConstantOverride("separation", 8);
         footerLine.AddChild(footer);
+        _backdropWork.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         footerLine.AddChild(_backdropWork);
         footerLine.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
         footerLine.OffsetLeft = 96f;

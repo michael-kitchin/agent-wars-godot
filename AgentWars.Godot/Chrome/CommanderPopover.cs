@@ -310,6 +310,7 @@ internal sealed partial class CommanderPopover : PanelContainer
         modelLine.AddThemeConstantOverride("separation", 6);
         modelLine.AddChild(_picker.Model);
         modelLine.AddChild(_refresh);
+        _modelWork.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         modelLine.AddChild(_modelWork);
         _form.AddPair(new Label { Text = CommanderTexts.ModelLabel }, modelLine, FieldKind.Other).AlignTo = _picker.Model;
         _form.AddNote(_modelStatus);
