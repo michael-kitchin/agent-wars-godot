@@ -454,14 +454,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public Vector2? ScreenOf(HexCell cell)
-    {
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
-        Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
-        var local = new Vector3((float)at.X, (float)_scene.Ground.HeightAt(at.X, at.Z), (float)at.Z);
-        return _rig.ScreenOf(column.ToGlobal(local));
-    }
+    public Vector2? ScreenOf(HexCell cell) => MapScreenPoints.GroundOf(_scene, _rig, cell);
 
     /// <summary>Gives where the lower rim of a hex's coin is on the screen.</summary>
     /// <remarks>
