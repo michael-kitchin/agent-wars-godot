@@ -155,11 +155,7 @@ internal sealed class ChartTimelines
             return;
         }
 
-        foreach (Node child in Stacks.GetChildren())
-        {
-            Stacks.RemoveChild(child);
-            child.QueueFree();
-        }
+        Stacks.FreeChildren();
 
         _subjects = RelationshipRules.Subjects(snapshot);
         if (_subjects.IsEmpty)
@@ -254,9 +250,8 @@ internal sealed class ChartTimelines
     /// <returns>The label.</returns>
     private static Label KeyLine(string text, bool wrap = true)
     {
-        var label = new Label { Text = text, AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off };
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var label = ChromeLabels.Muted(text);
+        label.AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
         return label;
     }
 

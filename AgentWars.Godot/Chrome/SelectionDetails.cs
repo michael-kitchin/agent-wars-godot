@@ -31,11 +31,7 @@ internal static class SelectionDetails
     /// <param name="dismiss">Called with the unit and the step that a Dismiss control asks for.</param>
     public static void Fill(VBoxContainer body, SelectionPanelModel model, UnitFlags atlas, bool dismissBusy, Action<UnitId> cancelOrder, Action<UnitId, DismissStep> dismiss)
     {
-        foreach (Node child in body.GetChildren())
-        {
-            body.RemoveChild(child);
-            child.QueueFree();
-        }
+        body.FreeChildren();
 
         SelectionHeader.Fill(body, model, atlas);
         foreach (SelectionPanelRow row in model.Rows)

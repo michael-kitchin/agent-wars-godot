@@ -65,7 +65,7 @@ public static class CampaignObjectiveSection
         [
             HeadingText.TopLevel(SectionHeadings.CampaignObjective),
             string.Empty,
-            string.Create(CultureInfo.InvariantCulture, $"- Target: {target}, {cityNoun} with {urban} {(urban == 1 ? "city cell" : "city cells")} and {FortificationPhrase(view, objective.Target)}. {chooser} it on turn {objective.ChosenTurn}."),
+            string.Create(CultureInfo.InvariantCulture, $"- Target: {target}, {cityNoun} with {urban} {Counted.Word(urban, "city cell", "city cells")} and {FortificationPhrase(view, objective.Target)}. {chooser} it on turn {objective.ChosenTurn}."),
         ];
         if (owner is not null && holder is { } partner && CampaignPactPartners.PartnersOf(state, view.Seat).Contains(partner))
         {
@@ -75,7 +75,7 @@ public static class CampaignObjectiveSection
         AddApproach(lines, view, plan, target);
         if (!plan.Defenders.IsDefaultOrEmpty)
         {
-            string threatNoun = plan.HomeThreatCount == 1 ? "enemy ground unit is" : "enemy ground units are";
+            string threatNoun = Counted.Word(plan.HomeThreatCount, "enemy ground unit is", "enemy ground units are");
             string capSentence = plan.HomeDefenseCapped ? " At most half your ground units stay home." : string.Empty;
             lines.Add(string.Create(CultureInfo.InvariantCulture, $"- Home defenders: {string.Join(", ", plan.Defenders.Select(Storage.StoredText.Of))}. {plan.HomeThreatCount} {threatNoun} within {CampaignRules.HomeDefenseRadius} hexes of your units at home, so these units stay home.{capSentence}"));
         }
@@ -117,11 +117,11 @@ public static class CampaignObjectiveSection
             lines.Add($"- Staging hex: {staging}.");
             if (objective.Phase == CampaignPhase.Assemble)
             {
-                lines.Add(string.Create(CultureInfo.InvariantCulture, $"- Phase: assemble. {plan.MassedCount} of {plan.Threshold} ground units {(plan.MassedCount == 1 ? "is" : "are")} within {CampaignRules.MassRadius} hexes of {staging}. The assault starts when {plan.Threshold} are."));
+                lines.Add(string.Create(CultureInfo.InvariantCulture, $"- Phase: assemble. {plan.MassedCount} of {plan.Threshold} ground units {Counted.Word(plan.MassedCount, "is", "are")} within {CampaignRules.MassRadius} hexes of {staging}. The assault starts when {plan.Threshold} are."));
             }
             else
             {
-                lines.Add(string.Create(CultureInfo.InvariantCulture, $"- Phase: assault. {plan.MassedCount} {(plan.MassedCount == 1 ? "ground unit is" : "ground units are")} within {CampaignRules.MassRadius} hexes of {staging} or {target}. The campaign falls back to assemble below {(int)Math.Ceiling(plan.Threshold / 2.0)}."));
+                lines.Add(string.Create(CultureInfo.InvariantCulture, $"- Phase: assault. {plan.MassedCount} {Counted.Word(plan.MassedCount, "ground unit is", "ground units are")} within {CampaignRules.MassRadius} hexes of {staging} or {target}. The campaign falls back to assemble below {(int)Math.Ceiling(plan.Threshold / 2.0)}."));
             }
         }
     }

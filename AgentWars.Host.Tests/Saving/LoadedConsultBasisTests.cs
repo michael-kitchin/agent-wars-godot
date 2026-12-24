@@ -35,17 +35,6 @@ public sealed class LoadedConsultBasisTests(MapFixture maps) : IClassFixture<Map
     /// <summary>Says whether a request asked a model for a reply.</summary>
     private static bool IsChat(CapturedRequest request) => request.Path.EndsWith("chat/completions", StringComparison.Ordinal);
 
-    /// <summary>Waits for a condition. The limit only stops a test that would hang.</summary>
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        DateTime limit = DateTime.UtcNow.AddMinutes(5);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < limit, "The condition never held.");
-            await Task.Delay(10, TestContext.Current.CancellationToken);
-        }
-    }
-
     /// <summary>Plays a match that consults its seats only for events, and picks a stored state of a turn where a seat was skipped.</summary>
     /// <remarks>
     /// <para>Purpose: Gives a state whose file holds the facts that skip a seat.</para>
@@ -102,7 +91,7 @@ public sealed class LoadedConsultBasisTests(MapFixture maps) : IClassFixture<Map
         Assert.DoesNotContain(server.Requests, IsChat);
 
         match.Commanders.Start();
-        await WaitUntilAsync(() => server.Requests.Any(IsChat));
+        await Waiting.UntilAsync(() => server.Requests.Any(IsChat), "the condition", pollMilliseconds: 10);
         await WaitForAnswersAsync(client);
 
         // The match ends before the seat is given up, as in the client, so the open turn stays open.
@@ -126,7 +115,7 @@ public sealed class LoadedConsultBasisTests(MapFixture maps) : IClassFixture<Map
         await client.ReadyAsync(0, OrderSet.Empty);
         bool refused = false;
         ViewArrived? newest = null;
-        await WaitUntilAsync(() =>
+        await Waiting.UntilAsync(() =>
         {
             while (client.TryRead(out ClientUpdate? update))
             {
@@ -135,7 +124,7 @@ public sealed class LoadedConsultBasisTests(MapFixture maps) : IClassFixture<Map
             }
 
             return refused && newest is not null && newest.Seats.Where(seat => seat.Kind == SeatKind.Ai).All(seat => seat.Phase != SeatPhase.Planning);
-        });
+        }, "the condition", pollMilliseconds: 10);
     }
 
     /// <summary>The file of a loaded match still holds the facts after planning was off and was started.</summary>

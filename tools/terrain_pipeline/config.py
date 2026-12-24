@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List
+from tools.repo_paths import DEFAULT_DATA_ROOT
 
 
 TERRAIN_ENUM = ("water", "coastal", "plains", "urban", "forest", "mountain", "desert", "arctic")
@@ -45,7 +46,7 @@ class InputRasterSet:
         Missing files should fail fast with clear diagnostics.
     """
 
-    root: Path = Path("F:/Data")
+    root: Path = DEFAULT_DATA_ROOT
     # Ocean/water polygons (e.g. bathy=0); path = root / ocean_shapefile_name. CRS may be geographic or projected;
     # pipeline reprojects to WGS84 then tests in Web Mercator.
     ocean_shapefile_name: str = "ne_10m_ocean.shp"

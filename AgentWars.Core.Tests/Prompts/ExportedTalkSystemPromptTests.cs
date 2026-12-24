@@ -48,7 +48,7 @@ public sealed class ExportedTalkSystemPromptTests
                 string got = SystemPrompt.Build(new SystemPromptInput(CommanderView.For(map, state, seat), tools, !expected.Contains("Submit your final JSON only", StringComparison.Ordinal), true, true));
                 if (!string.Equals(got, expected, StringComparison.Ordinal))
                 {
-                    differences.Add($"{label}: {FirstDifference(got, expected)}");
+                    differences.Add($"{label}: {(TextDifference.First(expected, got) ?? "none")}");
                 }
             }
         }
@@ -56,37 +56,5 @@ public sealed class ExportedTalkSystemPromptTests
         Assert.Equal(106, count);
         Assert.Equal(2, applied);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(3)));
-    }
-
-    /// <summary>Describes the first line where two texts differ.</summary>
-    /// <remarks>
-    /// <para>Purpose: Makes a failure readable.</para>
-    /// <para>When to use: By the test above.</para>
-    /// <para>Expected outcome: The line number, the section and both lines.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="got">The written text.</param>
-    /// <param name="expected">The exported text.</param>
-    private static string FirstDifference(string got, string expected)
-    {
-        string[] left = got.Split('\n');
-        string[] right = expected.Split('\n');
-        int index = 0;
-        while (index < left.Length && index < right.Length && string.Equals(left[index], right[index], StringComparison.Ordinal))
-        {
-            index++;
-        }
-
-        string section = right.Take(index + 1).LastOrDefault(line => line.StartsWith('#')) ?? "(none)";
-        string a = index < left.Length ? left[index] : "(end)";
-        string b = index < right.Length ? right[index] : "(end)";
-        int at = 0;
-        while (at < a.Length && at < b.Length && a[at] == b[at])
-        {
-            at++;
-        }
-
-        string Around(string line) => line[Math.Max(0, at - 60)..Math.Min(line.Length, at + 140)];
-        return $"line {index + 1} under '{section}' at column {at}: got [{Around(a)}] expected [{Around(b)}]";
     }
 }

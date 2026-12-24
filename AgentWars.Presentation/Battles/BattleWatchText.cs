@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Players;
 
 namespace AgentWars.Presentation.Battles;
@@ -41,5 +42,5 @@ public static class BattleWatchText
     public static string Paused(ImmutableArray<string> names) =>
         names.IsDefaultOrEmpty
             ? "The battle is paused until its players are back."
-            : $"The battle is paused until {BattleBannerText.List(names)} {(names.Length == 1 ? "is" : "are")} back.";
+            : $"The battle is paused until {ProseList.WithAnd(names)} {Counted.Word(names.Length, "is", "are")} back.";
 }

@@ -5,6 +5,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Operations;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Briefings.Campaign;
@@ -230,7 +231,7 @@ public static class PostureFit
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="count">The number of units.</param>
-    private static string GroundUnits(int count) => string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? "ground unit" : "ground units")}");
+    private static string GroundUnits(int count) => string.Create(CultureInfo.InvariantCulture, $"{count} {Counted.Word(count, "ground unit", "ground units")}");
 
     /// <summary>Says how far the seat's ground force is from an enemy home.</summary>
     /// <remarks>
@@ -251,7 +252,7 @@ public static class PostureFit
         if (facts.LandSteps is { } steps)
         {
             return NearByLand(facts)
-                ? string.Create(CultureInfo.InvariantCulture, $"{force} {steps} {(steps == 1 ? "land step" : "land steps")} from its home")
+                ? string.Create(CultureInfo.InvariantCulture, $"{force} {steps} {Counted.Word(steps, "land step", "land steps")} from its home")
                 : string.Create(CultureInfo.InvariantCulture, $"{force} {steps} land steps from its home, too far to march, {(facts.SeaReachable ? "but it can be reached by sea" : "and it cannot be reached by sea")}");
         }
 

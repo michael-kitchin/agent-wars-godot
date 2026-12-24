@@ -1,5 +1,6 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Tests.Support;
 
 namespace AgentWars.Core.Tests.Maps;
 
@@ -158,21 +159,14 @@ public sealed class MapLoadingRefusalTests
     [Fact]
     public void ADamagedZipNamesTheFile()
     {
-        DirectoryInfo folder = Directory.CreateTempSubdirectory("agent-wars-packs-");
-        try
-        {
-            string path = Path.Combine(folder.FullName, "broken.json.zip");
-            File.WriteAllText(path, "this is not a zip");
+        using TemporaryFolder folder = new();
+        string path = Path.Combine(folder.Path, "broken.json.zip");
+        File.WriteAllText(path, "this is not a zip");
 
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => PackReader.Read<NamingPackJson>(path));
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => PackReader.Read<NamingPackJson>(path));
 
-            Assert.Contains(folder.Name + "/broken.json.zip", error.Message, StringComparison.Ordinal);
-            Assert.NotNull(error.InnerException);
-        }
-        finally
-        {
-            folder.Delete(recursive: true);
-        }
+        Assert.Contains(Path.GetFileName(folder.Path) + "/broken.json.zip", error.Message, StringComparison.Ordinal);
+        Assert.NotNull(error.InnerException);
     }
 
     /// <summary>A record of another grid, and a repeated cell, are refused.</summary>

@@ -78,7 +78,7 @@ internal static class AirStrikes
             AgainstInfrastructure(ledger, striker, strike.Target, strike.TargetType, hit);
         }
 
-        ledger.Flights.Add(new FlightRecord(striker.Id, striker.Owner, striker.Cell, strike.Target, ledger.State.Units.Any(unit => unit.Id == striker.Id), [], attackDie) { Aboard = aboard });
+        ledger.Flights.Add(new FlightRecord { Unit = striker.Id, Owner = striker.Owner, From = striker.Cell, To = strike.Target, Returns = ledger.State.Units.Any(unit => unit.Id == striker.Id), Landed = [], AttackDie = attackDie, Aboard = aboard });
     }
 
     /// <summary>Resolves a strike on the units of a hex.</summary>

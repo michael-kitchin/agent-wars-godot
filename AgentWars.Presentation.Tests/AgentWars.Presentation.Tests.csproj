@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\AgentWars.Core.Tests\Support\RepositoryPaths.cs" Link="Support/RepositoryPaths.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Support\PackFolder.cs" Link="Support/PackFolder.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Support\GoldenCase.cs" Link="Support/GoldenCase.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Support\GoldenFile.cs" Link="Support/GoldenFile.cs" />

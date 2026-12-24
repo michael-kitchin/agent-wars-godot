@@ -45,7 +45,7 @@ public sealed class BattleProjectionTests
     private static MarchQuery Query(HexCell from, HexCell to, int budget, BattleContext context)
     {
         SubUnit unit = context.Battle.SubUnits[0];
-        return new MarchQuery(from, to, unit.Type, budget, MarchSet.ForMover(context.Battle, context.Cells, unit.Owner, from), MarchWeather.Of(context.Battle, context.FactsOf(unit).Tags), null);
+        return new MarchQuery { From = from, To = to, MoveType = unit.Type, Budget = budget, Set = MarchSet.ForMover(context.Battle, context.Cells, unit.Owner, from), Weather = MarchWeather.Of(context.Battle, context.FactsOf(unit).Tags), Bonus = null };
     }
 
     /// <summary>With march stop leaves the carrier only when embarked land moves to a new cell.</summary>

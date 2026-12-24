@@ -101,7 +101,7 @@ internal sealed partial class MapScene : Node3D
     public System.Collections.Immutable.ImmutableArray<HexCell> Cells => _content.Ground.Surface.Cells;
 
     /// <summary>The look of the ground off the map.</summary>
-    private static CellLook OffMap => new(TerrainPalette.OffMap, default, false, true, false);
+    private static CellLook OffMap => new() { Ground = TerrainPalette.OffMap, Side = default, HasBorder = false, Explored = true, Selected = false };
 
     /// <summary>Builds the nodes.</summary>
     /// <remarks>

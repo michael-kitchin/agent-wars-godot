@@ -45,9 +45,7 @@ internal sealed partial class StackCallout : PanelContainer
         _model = model;
         Name = "StackCallout";
         CustomMinimumSize = new Vector2(200f, 0f);
-        var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 5.6f, ContentMarginBottom = 5.6f, ShadowColor = new Color(0f, 0f, 0f, 0.35f), ShadowSize = 4, ShadowOffset = new Vector2(0f, 2f) };
-        frame.SetBorderWidthAll(1);
-        frame.SetCornerRadiusAll(2);
+        var frame = ChromeTheme.PanelBox(2, margins: new PanelMargins(8f, 8f, 5.6f, 5.6f), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
         AddThemeStyleboxOverride("panel", frame);
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 4);
@@ -236,15 +234,7 @@ internal sealed partial class StackCallout : PanelContainer
     internal static void StyleSmall(Button button, int horizontal, int vertical)
     {
         button.AddThemeFontSizeOverride("font_size", 11);
-        foreach (string state in new[] { "normal", "focus" })
-        {
-            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonFace, horizontal, vertical));
-        }
-
-        foreach (string state in new[] { "hover", "pressed" })
-        {
-            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, horizontal, vertical));
-        }
+        ChromeTheme.PaddedButton(button, horizontal, vertical);
     }
 
     /// <summary>Builds one row.</summary>

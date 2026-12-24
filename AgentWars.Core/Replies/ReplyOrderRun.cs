@@ -529,7 +529,7 @@ internal sealed class ReplyOrderRun
             AirDrops = _drops,
             MissileLaunches = [.. _llmMissiles.Select(row => (Id(row.Unit), row.Cell)).Where(pair => pair.Item1 is not null).Select(pair => new MissileLaunch(pair.Item1!.Value, pair.Cell))],
         };
-        return new ReplyOutcome(orders, _reply.Strategy, _reply.Propaganda, [.. reasons], [.. _held], [.. _converted.Select(Id).OfType<UnitId>()], _attacks.Picks, subscriptions);
+        return new ReplyOutcome { Orders = orders, Strategy = _reply.Strategy, Propaganda = _reply.Propaganda, DropReasons = [.. reasons], HeldReasons = [.. _held], ConvertedToMarch = [.. _converted.Select(Id).OfType<UnitId>()], AttackPicks = _attacks.Picks, StoredSubscriptions = subscriptions };
     }
 
     /// <summary>Records a move that passed its checks.</summary>

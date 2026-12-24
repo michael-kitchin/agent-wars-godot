@@ -111,7 +111,7 @@ internal sealed partial class SaveGameFlow : Node
             return;
         }
 
-        GameLog.Info("A save failed ({0})", done.Exception?.GetBaseException().GetType().Name ?? "unknown");
+        GameLog.Info("A save failed ({0})", TaskFaults.NameOf(done, "unknown"));
         _toast(SaveLoadMessages.SaveFailed);
     }
 

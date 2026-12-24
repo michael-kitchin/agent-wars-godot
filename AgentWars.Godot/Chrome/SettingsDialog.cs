@@ -126,12 +126,7 @@ internal sealed partial class SettingsDialog : Control
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(440f, 0f) };
-        var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 18f, ContentMarginRight = 18f, ContentMarginTop = 14f, ContentMarginBottom = 18f };
-        frame.SetBorderWidthAll(1);
-        frame.SetCornerRadiusAll(6);
-        frame.ShadowColor = new Color(0f, 0f, 0f, 0.35f);
-        frame.ShadowSize = 12;
-        frame.ShadowOffset = new Vector2(0f, 8f);
+        var frame = ChromeTheme.PanelBox(6, margins: new PanelMargins(18f, 18f, 14f, 18f), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 12, new Vector2(0f, 8f)));
         panel.AddThemeStyleboxOverride("panel", frame);
         center.AddChild(panel);
         var content = new VBoxContainer();
@@ -182,10 +177,7 @@ internal sealed partial class SettingsDialog : Control
         tab.SetPressedNoSignal(on);
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(on ? ChromeColors.ButtonFace : ChromeColors.ButtonDisabled), BorderColor = ChromeTheme.ToColor(ChromeColors.ButtonBorder), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 4f, ContentMarginBottom = 4f };
         box.BorderWidthBottom = on ? 2 : 0;
-        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
-        {
-            tab.AddThemeStyleboxOverride(state, box);
-        }
+        ChromeTheme.SetBoxes(tab, box, "normal", "hover", "pressed", "hover_pressed");
     }
 
     /// <summary>Shows the current choice without raising the event.</summary>

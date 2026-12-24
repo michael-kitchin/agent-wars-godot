@@ -30,11 +30,11 @@ public sealed class LobbyHomeChoicesTests
     {
         ImmutableArray<LobbySeatInput> seats =
         [
-            new(1, LobbySeatKindInput.Human, "Michael", LobbyPresenceInput.Connected, "na", string.Empty, null, false, false, false),
-            new(2, LobbySeatKindInput.Human, "Corsair", LobbyPresenceInput.Connected, "sa", string.Empty, null, false, false, false),
-            new(3, LobbySeatKindInput.Closed, null, LobbyPresenceInput.Open, "ea", string.Empty, null, false, false, false),
+            new() { Number = 1, Kind = LobbySeatKindInput.Human, PlayerName = "Michael", Presence = LobbyPresenceInput.Connected, HomeId = "na", CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
+            new() { Number = 2, Kind = LobbySeatKindInput.Human, PlayerName = "Corsair", Presence = LobbyPresenceInput.Connected, HomeId = "sa", CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
+            new() { Number = 3, Kind = LobbySeatKindInput.Closed, PlayerName = null, Presence = LobbyPresenceInput.Open, HomeId = "ea", CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
         ];
-        var input = new LobbyInput("Global", seats, new LobbySettingsInput(null, PlayerDrops.AskHost, PauseOnDisconnect.AnyMatch, KnockedOutSee.OwnView, 50, HumanBattles.Off), true, [], false, false, false, false, false, false, 2, new Dictionary<string, string>(), []);
+        var input = new LobbyInput { MapName = "Global", Seats = seats, Settings = new LobbySettingsInput { TurnTimerMinutes = null, PlayerDrops = PlayerDrops.AskHost, PauseOnDisconnect = PauseOnDisconnect.AnyMatch, KnockedOutSee = KnockedOutSee.OwnView, HumanBeatLimit = 50, Battles = HumanBattles.Off }, HostOpen = true, Waits = [], CanStart = false, StartNeedsConfirmation = false, YouControl = false, YouHost = false, Dedicated = false, Loaded = false, YourSeat = 2, HomeNames = new Dictionary<string, string>(), Chat = [] };
         HostLobbyView view = HostLobbyModel.Of(input);
         ImmutableArray<HomeChoice> choices = LobbyHomeChoices.For(input, view, 2, Homes);
         Assert.Equal(["N. America · Michael", "S. America", "Eastern Asia"], choices.Select(choice => choice.Text));
@@ -51,7 +51,7 @@ public sealed class LobbyHomeChoicesTests
     [Fact]
     public void NoHomesGiveNoChoice()
     {
-        var input = new LobbyInput("Global", [], new LobbySettingsInput(null, PlayerDrops.AskHost, PauseOnDisconnect.AnyMatch, KnockedOutSee.OwnView, 50, HumanBattles.Off), true, [], false, false, false, false, false, false, null, new Dictionary<string, string>(), []);
+        var input = new LobbyInput { MapName = "Global", Seats = [], Settings = new LobbySettingsInput { TurnTimerMinutes = null, PlayerDrops = PlayerDrops.AskHost, PauseOnDisconnect = PauseOnDisconnect.AnyMatch, KnockedOutSee = KnockedOutSee.OwnView, HumanBeatLimit = 50, Battles = HumanBattles.Off }, HostOpen = true, Waits = [], CanStart = false, StartNeedsConfirmation = false, YouControl = false, YouHost = false, Dedicated = false, Loaded = false, YourSeat = null, HomeNames = new Dictionary<string, string>(), Chat = [] };
         Assert.Empty(LobbyHomeChoices.For(input, HostLobbyModel.Of(input), 1, []));
     }
 
@@ -68,9 +68,9 @@ public sealed class LobbyHomeChoicesTests
         ImmutableArray<MapSummary> maps = [new("global", "Global", 6, Homes)];
         ImmutableArray<LobbySeatInput> seats =
         [
-            new(1, LobbySeatKindInput.Human, "Michael", LobbyPresenceInput.Connected, "na", string.Empty, null, false, false, false),
-            new(2, LobbySeatKindInput.Closed, null, LobbyPresenceInput.Open, "sa", string.Empty, null, false, false, false),
-            new(3, LobbySeatKindInput.Ai, null, LobbyPresenceInput.Open, "nowhere", "AI", null, false, false, false),
+            new() { Number = 1, Kind = LobbySeatKindInput.Human, PlayerName = "Michael", Presence = LobbyPresenceInput.Connected, HomeId = "na", CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
+            new() { Number = 2, Kind = LobbySeatKindInput.Closed, PlayerName = null, Presence = LobbyPresenceInput.Open, HomeId = "sa", CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
+            new() { Number = 3, Kind = LobbySeatKindInput.Ai, PlayerName = null, Presence = LobbyPresenceInput.Open, HomeId = "nowhere", CommanderName = "AI", Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false },
         ];
         LobbyModel model = Assert.IsType<LobbyModel>(LobbyPreviewRows.For(maps, "global", seats));
         Assert.Equal([(1, "na"), (3, (string?)null)], model.Rows.Select(row => (row.Number, row.HomeId)));

@@ -14,6 +14,7 @@ from pathlib import Path
 from .logging_utils import configure_logging
 from .road_rail_sides import LINE_COVERAGE_QA_BUFFER_DEGREES_DEFAULT
 from .road_rail_sides_export import RoadRailSidesExporter
+from tools.repo_paths import DEFAULT_DATA_ROOT
 
 LOGGER = logging.getLogger(__name__)
 
@@ -35,11 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     validate_p = sub.add_parser("validate", help="Validate required road/rail shapefiles exist and open.")
     validate_p.add_argument("--verbose", action="store_true", help="Enable debug logs.")
-    validate_p.add_argument("--data-root", type=str, default="F:/Data", help="Directory containing NE shapefiles.")
+    validate_p.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix(), help="Directory containing NE shapefiles.")
 
     run_p = sub.add_parser("run", help="Validate inputs then write terrain_res4_road_rail_sides.json")
     run_p.add_argument("--verbose", action="store_true", help="Enable debug logs.")
-    run_p.add_argument("--data-root", type=str, default="F:/Data", help="Directory containing NE shapefiles.")
+    run_p.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix(), help="Directory containing NE shapefiles.")
     run_p.add_argument(
         "--output-dir",
         type=str,
@@ -66,7 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     qa_p.add_argument("--verbose", action="store_true", help="Enable debug logs.")
-    qa_p.add_argument("--data-root", type=str, default="F:/Data", help="Directory containing NE shapefiles.")
+    qa_p.add_argument("--data-root", type=str, default=DEFAULT_DATA_ROOT.as_posix(), help="Directory containing NE shapefiles.")
     qa_p.add_argument(
         "--max-features",
         type=int,

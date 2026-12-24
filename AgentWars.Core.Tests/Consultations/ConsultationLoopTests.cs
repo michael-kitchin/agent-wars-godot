@@ -359,7 +359,7 @@ public sealed class ConsultationLoopTests
     public async Task AToolThatIsNotEnabledGetsAnErrorAndNoCount()
     {
         ImmutableArray<string> groups = ["memory"];
-        (ConsultResult result, ScriptedModelCalls calls, ConsultWorkspace _) = await RunAsync((index, _) => index == 0 ? Tool("check_distance", """{"from":"CJ","to":"CK"}""") : Text(Orders), new ConsultSettings(groups, false), cancellationToken: TestContext.Current.CancellationToken);
+        (ConsultResult result, ScriptedModelCalls calls, ConsultWorkspace _) = await RunAsync((index, _) => index == 0 ? Tool("check_distance", """{"from":"CJ","to":"CK"}""") : Text(Orders), new ConsultSettings { EnabledGroups = groups, UsePrecomputation = false }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(ConsultOutcomeKind.Finished, result.Kind);
         Assert.Equal(0, result.ToolCounts["planning"]);

@@ -15,9 +15,9 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Iterable, Sequence
+from tools.repo_paths import GENERATED_ROOT
 
-REPOSITORY_ROOT: Final[Path] = Path(__file__).resolve().parents[1]
-DEFAULT_GENERATED_ROOT: Final[Path] = REPOSITORY_ROOT / "data" / "generated"
+DEFAULT_GENERATED_ROOT: Final[Path] = GENERATED_ROOT
 CHECKSUM_FILE_NAME: Final[str] = "SHA256SUMS"
 PACK_SUFFIXES: Final[tuple[str, ...]] = (".zip", ".webp")
 REGIONS_FOLDER: Final[str] = "regions"

@@ -23,20 +23,18 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 /// <param name="maps">The map the cases play on.</param>
 public sealed class BattleEveryOrderTests(MapFixture maps) : IClassFixture<MapFixture>
 {
-    public static TheoryData<string> Topologies => ["inProcess", "socket"];
+    public static TheoryData<string> Topologies => TestTopologies.Names;
 
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
     private static readonly SeatId Me = new(1);
-
-    private static ITestTopology TopologyOf(string name) => name == "socket" ? new SocketTopology() : new InProcessTopology();
 
     /// <summary>Makes a match where seat 1 has infantry, armor, aircraft and a ship on a port hex, and seat 2 has infantry and armor.</summary>
     private SessionTestHarness Harness(string topology)
     {
         MatchState start = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor("HA"), 1, new SeededRandomSources()).State;
         HexCell port = BattleScenes.PortHex(maps.Map, start);
-        return new(maps.Map, "HA", turnLimit: 3, topology: TopologyOf(topology), prepare: opening =>
+        return new(maps.Map, "HA", turnLimit: 3, topology: TestTopologies.Of(topology), prepare: opening =>
         {
             MatchState state = BattleScenes.ContestedOn(opening with { Settings = opening.Settings with { Battles = Every } }, port, 1, 2);
             state = BattleScenes.With(state, port, 1, UnitType.Air, UnitType.Naval, UnitType.Armor, UnitType.Infantry);

@@ -100,7 +100,7 @@ public sealed class ExportedMovementOutcomeTests
         MoverFacts facts = context.FactsOf(unit);
         UnitType moveType = Enum.Parse<UnitType>(move.Answer.GetProperty("moveType").GetString() ?? string.Empty, true);
         MarchSet set = MarchSet.ForMover(context.Battle, context.Cells, unit.Owner, unit.Cell);
-        var query = new MarchQuery(unit.Cell, HexCell.Parse(move.Text(3)), moveType, move.Answer.GetProperty("budget").GetInt32(), set, MarchWeather.Of(context.Battle, facts.Tags), MarchBudgets.TerrainBonusCategory(context.Battle, unit, moveType, facts.Birth));
+        var query = new MarchQuery { From = unit.Cell, To = HexCell.Parse(move.Text(3)), MoveType = moveType, Budget = move.Answer.GetProperty("budget").GetInt32(), Set = set, Weather = MarchWeather.Of(context.Battle, facts.Tags), Bonus = MarchBudgets.TerrainBonusCategory(context.Battle, unit, moveType, facts.Birth) };
 
         MarchStop stop = MarchStops.FirstStop(context.Battle, context.Terrain, new MarchPlanCache(), query);
 

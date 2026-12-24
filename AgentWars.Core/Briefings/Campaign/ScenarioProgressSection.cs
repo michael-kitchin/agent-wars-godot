@@ -288,7 +288,7 @@ public static class ScenarioProgressSection
     /// <param name="view">The seat's view, which supplies hex codes.</param>
     /// <param name="hexes">The city hexes to list.</param>
     private static string Listing(CommanderView view, ImmutableArray<CityHex> hexes) =>
-        string.Join(", ", hexes.Select(hex => string.Create(CultureInfo.InvariantCulture, $"{view.Codes.Code(hex.Cell)} ({hex.UrbanCells} urban {(hex.UrbanCells == 1 ? "cell" : "cells")})")));
+        string.Join(", ", hexes.Select(hex => string.Create(CultureInfo.InvariantCulture, $"{view.Codes.Code(hex.Cell)} ({hex.UrbanCells} urban {Counted.Word(hex.UrbanCells, "cell", "cells")})")));
 
     /// <summary>Writes the standings table and what the turn limit means for it.</summary>
     /// <remarks>
@@ -317,7 +317,7 @@ public static class ScenarioProgressSection
         int ownPlace = sides.First(side => side.Own).Place;
         string line = string.Create(CultureInfo.InvariantCulture, $"City hexes are counted by the game. Your place: {ownPlace} of {sides.Count}.");
         int tied = sides.Count(side => !side.Own && side.Place == ownPlace);
-        string placeText = tied == 0 ? line : string.Create(CultureInfo.InvariantCulture, $"{line} You are tied with {tied} other {(tied == 1 ? "side" : "sides")}.");
+        string placeText = tied == 0 ? line : string.Create(CultureInfo.InvariantCulture, $"{line} You are tied with {tied} other {Counted.Word(tied, "side", "sides")}.");
         return string.Join("\n\n", string.Join('\n', table), placeText, Ending(sides, view.State.Settings.Victory, view.State.TurnNumber));
     }
 

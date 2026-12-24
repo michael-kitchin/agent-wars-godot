@@ -35,10 +35,10 @@ internal static class NextLobby
         ImmutableArray<LobbySeatSpec> seats =
         [
             .. Enumerable.Range(1, total).Select(number => !played.TryGetValue(number, out LobbyStartSeat? seat)
-                ? new LobbySeatSpec(LobbySeatKind.Closed)
+                ? new LobbySeatSpec { Kind = LobbySeatKind.Closed }
                 : seat.Kind == LobbySeatKind.Human
-                    ? new LobbySeatSpec(LobbySeatKind.Human, Home: seat.HomeId)
-                    : new LobbySeatSpec(LobbySeatKind.Ai, null, null, seat.CommanderName, seat.Model, Home: seat.HomeId)),
+                    ? new LobbySeatSpec { Kind = LobbySeatKind.Human, Home = seat.HomeId }
+                    : new LobbySeatSpec { Kind = LobbySeatKind.Ai, FixedName = null, FixedHome = null, CommanderName = seat.CommanderName, Model = seat.Model, Home = seat.HomeId }),
         ];
         var map = string.Equals(old.Map.Id, start.MapId, StringComparison.Ordinal) ? old.Map : old.FindMap?.Invoke(start.MapId) ?? old.Map;
         LobbyStartSeat? host = start.Seats.FirstOrDefault(seat => seat.PlayerId is null && seat.Kind == LobbySeatKind.Human && !seat.Empty);

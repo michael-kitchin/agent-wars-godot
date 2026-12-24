@@ -250,7 +250,7 @@ internal sealed class StepScene
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public OperationFacts Facts() =>
-        new(Turn, _hex.ToImmutableDictionary(), _carrier.ToImmutableDictionary(), _orders.ToImmutableDictionary(), ObjectiveIsEnemyCity, ObjectiveIsOwn, false, ChooseLanding, ChooseReturnPort, UnloadLegalAt);
+        new() { TurnNumber = Turn, UnitHex = _hex.ToImmutableDictionary(), CarrierByCargo = _carrier.ToImmutableDictionary(), StoredOrders = _orders.ToImmutableDictionary(), ObjectiveIsEnemyCity = ObjectiveIsEnemyCity, ObjectiveIsOwn = ObjectiveIsOwn, ObjectiveHasEnemyUnit = false, ChooseLanding = ChooseLanding, ChooseReturnPort = ChooseReturnPort, UnloadLegalAt = UnloadLegalAt };
 
     /// <summary>Lists the actions as short text.</summary>
     /// <remarks>

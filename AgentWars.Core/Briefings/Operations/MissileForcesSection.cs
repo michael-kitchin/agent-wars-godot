@@ -42,15 +42,80 @@ public static class MissileForcesSection
     /// <para>Expected outcome: One hex with its holder, infrastructure, fortification count, enemy aircraft and the missiles that reach it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="Cell">The hex.</param>
-    /// <param name="Owner">The name of the home of the side that controls it, or empty when none is found.</param>
-    /// <param name="Urban">Its city cells.</param>
-    /// <param name="Airports">Its airports.</param>
-    /// <param name="Seaports">Its seaports.</param>
-    /// <param name="Fortified">The fortified cells over all fortifiable cells, as text.</param>
-    /// <param name="EnemyAir">The aircraft of other sides that the viewer sees there.</param>
-    /// <param name="InRange">The IDs of the missiles that reach it, comma separated.</param>
-    private sealed record Target(HexCell Cell, string Owner, int Urban, int Airports, int Seaports, string Fortified, int EnemyAir, string InRange);
+    private sealed record Target
+    {
+        /// <summary>The enemy hex that a missile can reach.</summary>
+        /// <remarks>
+        /// <para>Purpose: Names the target in the table and in the launch bullet.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/> and <see cref="LaunchAttention"/>, which print its briefing code.</para>
+        /// <para>Expected outcome: An explored hex that another seat controls and that holds city cells, an airport or a seaport.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required HexCell Cell { get; init; }
+
+        /// <summary>The name of the home of the side that controls the target hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Tells the commander whose hex the missile would hit.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/> and <see cref="LaunchAttention"/>.</para>
+        /// <para>Expected outcome: The home's display name; empty when no seat matches the controller.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string Owner { get; init; }
+
+        /// <summary>The number of city cells on the target hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Ranks targets, the hexes with most city cells first, and picks the wording of the launch bullet.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/> and <see cref="LaunchAttention"/>.</para>
+        /// <para>Expected outcome: Zero or more; zero makes the bullet call the target an airport or seaport.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int Urban { get; init; }
+
+        /// <summary>The number of airports on the target hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Ranks targets after city cells, and fills the Airports column.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/>.</para>
+        /// <para>Expected outcome: Zero or more.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int Airports { get; init; }
+
+        /// <summary>The number of seaports on the target hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Ranks targets after airports, and fills the Seaports column.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/>.</para>
+        /// <para>Expected outcome: Zero or more.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int Seaports { get; init; }
+
+        /// <summary>The fortified cells of the target hex over all its fortifiable cells.</summary>
+        /// <remarks>
+        /// <para>Purpose: Shows the commander how well the target is protected.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/>.</para>
+        /// <para>Expected outcome: Text such as <c>2/5</c>: fortified cells, a slash, and fortified plus still fortifiable cells.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string Fortified { get; init; }
+
+        /// <summary>The number of aircraft of other sides that the seat sees on the target hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Shows the commander whether a strike would also hit based aircraft.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/>.</para>
+        /// <para>Expected outcome: Zero or more, counting only the units in the seat's view.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int EnemyAir { get; init; }
+
+        /// <summary>The ids of the seat's missiles that can reach the target hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Tells the commander which missile to launch at the target.</para>
+        /// <para>When to use: Set by <c>Targets</c>; read by <see cref="Build"/> and <see cref="LaunchAttention"/>.</para>
+        /// <para>Expected outcome: Stored unit ids in id order, joined with a comma and a space; never empty, because a target needs at least one missile in range.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string InRange { get; init; }
+    }
 
     /// <summary>Writes the rules line.</summary>
     /// <remarks>
@@ -111,7 +176,7 @@ public static class MissileForcesSection
             return $"Missiles: {first.InRange} can launch. Best target: {target}, a {first.Owner} airport or seaport. Add a missileLaunches entry.";
         }
 
-        return string.Create(CultureInfo.InvariantCulture, $"Missiles: {first.InRange} can launch. Best target: {target}, a {first.Owner} city with {first.Urban} {(first.Urban == 1 ? "city cell" : "city cells")}. Add a missileLaunches entry.");
+        return string.Create(CultureInfo.InvariantCulture, $"Missiles: {first.InRange} can launch. Best target: {target}, a {first.Owner} city with {first.Urban} {Counted.Word(first.Urban, "city cell", "city cells")}. Add a missileLaunches entry.");
     }
 
     /// <summary>Lists the seat's missiles with the hexes each can reach.</summary>
@@ -162,15 +227,17 @@ public static class MissileForcesSection
                 int fortifiable = Fortifications.FortifiableCells(view.Map, state, item.Cell).Length;
                 Owner holder = state.Control[item.Cell];
                 string owner = state.Seats.FirstOrDefault(seat => Owner.Of(seat.Id) == holder)?.Home.DisplayName ?? string.Empty;
-                return new Target(
-                    item.Cell,
-                    owner,
-                    item.Infra.UrbanCells,
-                    item.Infra.Airports,
-                    item.Infra.Seaports,
-                    string.Create(CultureInfo.InvariantCulture, $"{fortified}/{fortified + fortifiable}"),
-                    view.Units.Count(unit => unit.Cell == item.Cell && unit.Type == UnitType.Air && unit.Owner != own),
-                    string.Join(", ", item.InRange.Select(missile => Storage.StoredText.Of(missile.Id))));
+                return new Target
+                {
+                    Cell = item.Cell,
+                    Owner = owner,
+                    Urban = item.Infra.UrbanCells,
+                    Airports = item.Infra.Airports,
+                    Seaports = item.Infra.Seaports,
+                    Fortified = string.Create(CultureInfo.InvariantCulture, $"{fortified}/{fortified + fortifiable}"),
+                    EnemyAir = view.Units.Count(unit => unit.Cell == item.Cell && unit.Type == UnitType.Air && unit.Owner != own),
+                    InRange = string.Join(", ", item.InRange.Select(missile => Storage.StoredText.Of(missile.Id))),
+                };
             })];
     }
 }

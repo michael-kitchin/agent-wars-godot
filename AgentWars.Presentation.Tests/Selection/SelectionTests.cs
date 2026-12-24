@@ -62,7 +62,7 @@ public sealed class SelectionTests
     [Fact]
     public void ASecondPressContinuesTheGestureWithinTheLimits()
     {
-        var press = new GesturePress(1000, 100, 100, 2, true, false, 103, 106, 1500);
+        var press = new GesturePress { SnapshotAtMs = 1000, SnapshotX = 100, SnapshotY = 100, SnapshotUnitCount = 2, LiveSelectionDiffers = true, Shift = false, X = 103, Y = 106, NowMs = 1500 };
         Assert.Equal(new GestureDecision(false, true, true), MapGesture.Press(press));
         Assert.Equal(new GestureDecision(false, false, true), MapGesture.Press(press with { LiveSelectionDiffers = false }));
         Assert.True(MapGesture.Press(press with { NowMs = 1501 }).RefreshSnapshot);

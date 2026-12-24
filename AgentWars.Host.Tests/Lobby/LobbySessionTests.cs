@@ -341,7 +341,7 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
 
     /// <summary>The seats of a saved match: a loaded lobby fixes the map and the homes.</summary>
     private static LobbySeatSpec[] SavedSeats() =>
-        [new(LobbySeatKind.Human, FixedHome: "a1", Home: "a1"), new(LobbySeatKind.Human, FixedHome: "a2", Home: "a2"), new(LobbySeatKind.Ai, FixedHome: "a3", Home: "a3", CommanderName: "Ada")];
+        [new() { Kind = LobbySeatKind.Human, FixedHome = "a1", Home = "a1" }, new() { Kind = LobbySeatKind.Human, FixedHome = "a2", Home = "a2" }, new() { Kind = LobbySeatKind.Ai, FixedHome = "a3", Home = "a3", CommanderName = "Ada" }];
 
     /// <summary>The lobby of a saved match fixes its map and its homes, and a dedicated host starts it with the empty seat kept.</summary>
     [Fact]

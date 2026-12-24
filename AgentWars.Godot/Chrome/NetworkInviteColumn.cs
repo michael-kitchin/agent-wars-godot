@@ -171,11 +171,7 @@ internal sealed class NetworkInviteColumn
     /// </remarks>
     private void ShowDoor()
     {
-        foreach (Node child in _addresses.GetChildren())
-        {
-            _addresses.RemoveChild(child);
-            child.QueueFree();
-        }
+        _addresses.FreeChildren();
 
         bool open = _open && _shown.Count > 0;
         foreach (string address in open ? _shown.Take(3) : [])
@@ -218,11 +214,7 @@ internal sealed class NetworkInviteColumn
         }
 
         _chatSignature = signature;
-        foreach (Node child in _chat.GetChildren())
-        {
-            _chat.RemoveChild(child);
-            child.QueueFree();
-        }
+        _chat.FreeChildren();
 
         foreach (LobbyChatLineInput line in lines)
         {

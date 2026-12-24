@@ -37,20 +37,6 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
         return state with { Diplomacy = diplomacy };
     };
 
-    /// <summary>Waits until the host has handled everything that the client sent before.</summary>
-    /// <remarks>
-    /// <para>Purpose: A second claim by a client that holds a seat is rejected, so the rejection shows that earlier work is done.</para>
-    /// <para>When to use: Before a test counts what a client has received.</para>
-    /// <para>Expected outcome: The rejection has arrived.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">A client that holds a seat.</param>
-    private static async Task BarrierAsync(TestClient client)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(1)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
-    }
-
     /// <summary>Lists the updates of messages that a client has received.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the cases short.</para>
@@ -74,16 +60,16 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
         await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: Seeded((3, 1, "to-one"), (3, 2, "to-two"), (3, 0, "to-all")));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
-        await BarrierAsync(first);
-        await BarrierAsync(second);
+        await first.BarrierAsync();
+        await second.BarrierAsync();
 
         await first.SendAsync(new StageMessageRequest(1, new SeatId(3), "reply"));
         await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
         await second.WaitForViewAsync(update => update.View.TurnNumber == 2);
-        await BarrierAsync(first);
-        await BarrierAsync(second);
+        await first.BarrierAsync();
+        await second.BarrierAsync();
 
         MessagesUpdate[] one = Updates(first);
         MessagesUpdate[] two = Updates(second);
@@ -114,7 +100,7 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
 
         await using var harness = new SessionTestHarness(maps.Map, "HHA", prepare: Prepare);
         TestClient first = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(first);
+        await first.BarrierAsync();
 
         MessageLine[] lines = [.. Updates(first).SelectMany(update => update.Messages)];
 
@@ -135,7 +121,7 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
         await using var harness = new SessionTestHarness(maps.Map, "HHA", prepare: Seeded((3, 1, "to-one")));
         TestClient bystander = await harness.ConnectClientAsync();
         TestClient second = await harness.ConnectSeatedClientAsync(2);
-        await BarrierAsync(second);
+        await second.BarrierAsync();
         await bystander.SendAsync(new ClaimSeatRequest(new SeatId(6)));
         await bystander.WaitForAsync<RequestRejected>(_ => true);
 
@@ -158,7 +144,7 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
         (int, int, string)[] lines = [.. Enumerable.Range(0, 500).Select(index => (3, 1, $"line {index:D3}"))];
         await using var harness = new SessionTestHarness(maps.Map, "HHA", prepare: Seeded(lines));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(first);
+        await first.BarrierAsync();
 
         MessagesUpdate[] parts = Updates(first);
 
@@ -186,7 +172,7 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
         (int, int, string)[] lines = [.. Enumerable.Range(0, count).Select(index => (3, 1, $"line {index:D3}"))];
         await using var harness = new SessionTestHarness(maps.Map, "HHA", prepare: Seeded(lines));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(first);
+        await first.BarrierAsync();
 
         MessagesUpdate[] sent = Updates(first);
 
@@ -208,12 +194,12 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
         await using var harness = new SessionTestHarness(maps.Map, "HHA", prepare: Seeded((3, 1, "to-one")));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
-        await BarrierAsync(first);
+        await first.BarrierAsync();
         await first.DisposeAsync();
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
 
         TestClient again = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(again);
+        await again.BarrierAsync();
 
         MessagesUpdate only = Assert.Single(Updates(again));
         Assert.True(only.IsRestart);

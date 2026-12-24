@@ -26,10 +26,7 @@ internal static class FilterButtons
         var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };
         button.AddThemeFontSizeOverride("font_size", 12);
         StyleBoxFlat box = Box(chosen);
-        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
-        {
-            button.AddThemeStyleboxOverride(state, box);
-        }
+        ChromeTheme.SetBoxes(button, box, "normal", "hover", "pressed", "hover_pressed");
 
         Color ink = ChromeTheme.ToColor(chosen ? ChromeColors.Text : ChromeColors.MutedText);
         foreach (string state in new[] { "font_color", "font_pressed_color", "font_hover_pressed_color" })

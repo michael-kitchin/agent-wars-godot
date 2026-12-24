@@ -314,7 +314,7 @@ internal sealed partial class LobbyPreview : Node3D
         {
             if (done.IsFaulted)
             {
-                GameLog.Error(done.Exception?.GetBaseException() ?? new InvalidOperationException("The preview failed"), "The map preview could not be loaded");
+                GameLog.Error(TaskFaults.CauseOf(done, "The preview failed"), "The map preview could not be loaded");
             }
 
             _choice.Released();

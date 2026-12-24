@@ -240,7 +240,7 @@ internal sealed partial class RecordingHost : Node
 
         if (opening.IsFaulted)
         {
-            GameLog.Info("A recording could not be opened ({0})", opening.Exception?.GetBaseException().GetType().Name ?? "unknown");
+            GameLog.Info("A recording could not be opened ({0})", TaskFaults.NameOf(opening, "unknown"));
             Fail(RecordingMessages.For(RecordingProblem.Damaged));
             return;
         }

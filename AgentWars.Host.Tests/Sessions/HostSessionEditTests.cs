@@ -35,12 +35,12 @@ public sealed class HostSessionEditTests(MapFixture maps) : IClassFixture<MapFix
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         MatchView opening = (await first.WaitForViewAsync(_ => true)).View;
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Planning && SessionTestHarness.PhaseOf(update, 2) == SeatPhase.Planning);
-        await BarrierAsync(second);
+        await second.BarrierAsync();
         int before = second.Received.Count;
 
         await first.SendAsync(new EditRequest(1, MarchEdit(opening)));
         SeatViewUpdate answer = await first.WaitForViewAsync(update => update.View.Own.StandingOrders.Length == 1);
-        await BarrierAsync(second);
+        await second.BarrierAsync();
 
         Assert.Single(answer.View.Own.StandingOrders);
         Assert.IsType<RequestRejected>(Assert.Single(second.Received.Skip(before)));
@@ -155,18 +155,5 @@ public sealed class HostSessionEditTests(MapFixture maps) : IClassFixture<MapFix
     {
         UnitMove move = TestPlans.FirstMove(opening, maps.Map);
         return new AssignOrderEdit(move.Unit, StandingOrderType.March, move.To, null, null, [], null);
-    }
-
-    /// <summary>Waits until the host has handled everything the client sent before.</summary>
-    /// <remarks>
-    /// <para>Purpose: A second claim by a seated client is always rejected, and the host handles requests in order, so the rejection shows that earlier requests are done.</para>
-    /// <para>When to use: Before and after the step a test watches.</para>
-    /// <para>Expected outcome: The rejection has arrived.</para>
-    /// </remarks>
-    /// <param name="client">A client that holds a seat.</param>
-    private static async Task BarrierAsync(TestClient client)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(1)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
     }
 }

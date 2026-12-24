@@ -160,7 +160,7 @@ public static class MarchPlanner
 
         if (from == to)
         {
-            return new MarchPlan(true, true, 0, [from], to, true, null, false);
+            return new MarchPlan { Reachable = true, ReachableThisTurn = true, TotalCost = 0, Path = [from], StopCell = to, ConsumedFullPath = true, Failure = null, UsesTerrainBonus = false };
         }
 
         if (!context.Set.Contains(from) || !context.Set.Contains(to))
@@ -277,7 +277,7 @@ public static class MarchPlanner
             stop = 1;
         }
 
-        return new MarchPlan(true, total <= budget, total, path, path[stop], stop >= path.Length - 1, null, false);
+        return new MarchPlan { Reachable = true, ReachableThisTurn = total <= budget, TotalCost = total, Path = path, StopCell = path[stop], ConsumedFullPath = stop >= path.Length - 1, Failure = null, UsesTerrainBonus = false };
     }
 
     /// <summary>Walks the parents back from the goal to the start.</summary>

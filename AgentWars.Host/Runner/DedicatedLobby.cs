@@ -37,8 +37,8 @@ internal static class DedicatedLobby
         ImmutableArray<LobbySeatSpec> seats =
         [
             .. settings.Seats.Select(seat => seat.Kind == SeatKind.Human
-                ? new LobbySeatSpec(LobbySeatKind.Human, seat.Name, seat.Home, Home: seat.Home)
-                : new LobbySeatSpec(LobbySeatKind.Ai, null, seat.Home, seat.Name ?? "Commander", seat.Commander.Model, Home: seat.Home)),
+                ? new LobbySeatSpec { Kind = LobbySeatKind.Human, FixedName = seat.Name, FixedHome = seat.Home, Home = seat.Home }
+                : new LobbySeatSpec { Kind = LobbySeatKind.Ai, FixedName = null, FixedHome = seat.Home, CommanderName = seat.Name ?? "Commander", Model = seat.Commander.Model, Home = seat.Home }),
         ];
         MatchSettings match = MatchOpening.DefaultSettings with { Battles = settings.Battles, Humans = settings.Humans, SightCues = settings.SightCues, Diplomacy = settings.Diplomacy };
         var content = new LobbyContent(summary, seats, LobbyContents.SettingsOf(match), true, false)

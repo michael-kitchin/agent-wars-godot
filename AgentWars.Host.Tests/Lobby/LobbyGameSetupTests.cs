@@ -79,7 +79,7 @@ public sealed class LobbyGameSetupTests(MapFixture maps) : IClassFixture<MapFixt
     public async Task TheStartedMatchHasTheChosenGameOptions()
     {
         await using var rig = new HostedGameRig(maps.Map);
-        var request = new NewLobbyRequest(rig.Summary, [new(true), new(true)], MatchOpening.DefaultSettings, 1, _ => maps.Map, id => string.Equals(id, rig.Summary.Id, StringComparison.Ordinal) ? rig.Summary : null, rig.Folder) { TurnLimit = 1 };
+        var request = new NewLobbyRequest { Map = rig.Summary, Seats = [new(true), new(true)], Settings = MatchOpening.DefaultSettings, Seed = 1, LoadMap = _ => maps.Map, FindMap = id => string.Equals(id, rig.Summary.Id, StringComparison.Ordinal) ? rig.Summary : null, MatchesFolder = rig.Folder, TurnLimit = 1 };
         HostedLobbies.BeginNew(rig.Game, request);
         await rig.OpenAsync();
         TestClient host = await rig.LocalAsync();
@@ -106,7 +106,7 @@ public sealed class LobbyGameSetupTests(MapFixture maps) : IClassFixture<MapFixt
     public async Task ALobbyCanBeginWithClosedSeats()
     {
         await using var rig = new HostedGameRig(maps.Map);
-        var request = new NewLobbyRequest(rig.Summary, [new(true), new(true), new(false, Closed: true)], MatchOpening.DefaultSettings, 1, _ => maps.Map, _ => rig.Summary, rig.Folder);
+        var request = new NewLobbyRequest { Map = rig.Summary, Seats = [new(true), new(true), new(false, Closed: true)], Settings = MatchOpening.DefaultSettings, Seed = 1, LoadMap = _ => maps.Map, FindMap = _ => rig.Summary, MatchesFolder = rig.Folder };
         HostedLobbies.BeginNew(rig.Game, request);
         TestClient host = await rig.LocalAsync();
 

@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Orders;
@@ -91,8 +92,8 @@ public sealed class ForcesTabModel
             int mercenaries = _rows.Count(row => row.IsMercenary);
             int fielded = _rows.Length - mercenaries;
             return mercenaries > 0
-                ? string.Create(CultureInfo.InvariantCulture, $"{fielded} + {mercenaries} {(mercenaries == 1 ? "mercenary" : "mercenaries")}")
-                : string.Create(CultureInfo.InvariantCulture, $"{fielded} {(fielded == 1 ? "unit" : "units")}");
+                ? string.Create(CultureInfo.InvariantCulture, $"{fielded} + {mercenaries} {Counted.Word(mercenaries, "mercenary", "mercenaries")}")
+                : string.Create(CultureInfo.InvariantCulture, $"{fielded} {Counted.Word(fielded, "unit", "units")}");
         }
     }
 
@@ -173,7 +174,7 @@ public sealed class ForcesTabModel
             .. view.Own.Units
                 .OrderBy(unit => Array.IndexOf(Types, unit.Id.Type))
                 .ThenBy(unit => unit.Id)
-                .Select(unit => new ForcesTabRow(unit.Id, UnitLabels.Of(unit.Id), unit.OriginCode, unit.IsMercenary, unit.Cell, codes.GetValueOrDefault(unit.Cell) ?? "?", statuses[unit.Id], unit.Carrier is null)),
+                .Select(unit => new ForcesTabRow { Unit = unit.Id, Name = UnitLabels.Of(unit.Id), OriginCode = unit.OriginCode, IsMercenary = unit.IsMercenary, Cell = unit.Cell, Code = codes.GetValueOrDefault(unit.Cell) ?? "?", Status = statuses[unit.Id], IsSelectable = unit.Carrier is null }),
         ];
         UnitCaps caps = UnitCaps.ForSize(view.Settings.Size);
         ImmutableDictionary<UnitType, (int Fielded, int Cap)> counts = Types.ToImmutableDictionary(type => type, type => (SideTotals.Fielded(view, type), caps.For(type)));

@@ -122,11 +122,7 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
     private void Rebuild(MatchTabModel? model)
     {
         int kept = GetNodeOrNull<ScrollContainer>("MatchOptionsScroll")?.ScrollVertical ?? 0;
-        foreach (Node child in GetChildren())
-        {
-            RemoveChild(child);
-            child.QueueFree();
-        }
+        this.FreeChildren();
 
         _shown = model;
         _drawn = true;

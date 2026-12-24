@@ -1,6 +1,7 @@
 using System.Globalization;
 using AgentWars.Core.Battles;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Host.Protocol;
 
 namespace AgentWars.Host.Sessions;
@@ -90,8 +91,7 @@ internal static class HumanOptionChange
             return true;
         }
 
-        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) && HumanSettings.IsOffered(parsed)
-            && string.Equals(text, parsed.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
+        if (PlainNumber.TryRead(text, HumanSettings.IsOffered, out int parsed))
         {
             minutes = parsed;
             return true;

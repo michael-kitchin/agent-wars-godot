@@ -47,19 +47,21 @@ public static class OpenToPlayersModel
             : null;
         string? passwordProblem = passwordOk ? null : string.Create(CultureInfo.InvariantCulture, $"A password has 1 to {JoinModel.MaxPassword} characters. This one is too long.");
         (string? status, bool error) = StatusOf(input, portOk ? port : 0);
-        return new OpenToPlayersView(
-            portProblem,
-            passwordProblem,
-            input.ThisComputerOnly ? ThisComputerNote + " " + FirewallNote : FirewallNote,
-            input.Warning,
-            input.Password.Length == 0,
-            open && portOk ? [.. input.Addresses.Select(address => new AddressLine(Join(address, port)))] : [],
-            status,
-            error,
-            open ? CloseLabel : OpenLabel,
-            open || (closedForEdit && portOk && passwordOk),
-            closedForEdit,
-            open ? ClosingNote : null);
+        return new OpenToPlayersView
+        {
+            PortProblem = portProblem,
+            PasswordProblem = passwordProblem,
+            FirewallNote = input.ThisComputerOnly ? ThisComputerNote + " " + FirewallNote : FirewallNote,
+            Warning = input.Warning,
+            WarningStrong = input.Password.Length == 0,
+            Addresses = open && portOk ? [.. input.Addresses.Select(address => new AddressLine(Join(address, port)))] : [],
+            Status = status,
+            StatusIsError = error,
+            ButtonLabel = open ? CloseLabel : OpenLabel,
+            CanPress = open || (closedForEdit && portOk && passwordOk),
+            FieldsEditable = closedForEdit,
+            ClosingNote = open ? ClosingNote : null,
+        };
     }
 
     /// <summary>Says that a port is busy.</summary>

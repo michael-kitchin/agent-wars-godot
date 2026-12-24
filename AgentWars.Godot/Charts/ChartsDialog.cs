@@ -126,9 +126,7 @@ internal sealed partial class ChartsDialog : Control
         _panel.OffsetRight = -48f;
         _panel.OffsetTop = 32f;
         _panel.OffsetBottom = -32f;
-        var style = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 20, ContentMarginRight = 20, ContentMarginTop = 14, ContentMarginBottom = 14 };
-        style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(4);
+        var style = ChromeTheme.PanelBox(4, margins: new PanelMargins(20, 20, 14, 14));
         _panel.AddThemeStyleboxOverride("panel", style);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 10);
@@ -307,15 +305,7 @@ internal sealed partial class ChartsDialog : Control
     private static Button ModalButton(string text)
     {
         var button = new Button { Text = text, Name = text, CustomMinimumSize = new Vector2(0f, 30f) };
-        foreach (string state in new[] { "normal", "focus" })
-        {
-            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonFace, 14, 6));
-        }
-
-        foreach (string state in new[] { "hover", "pressed" })
-        {
-            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, 14, 6));
-        }
+        ChromeTheme.PaddedButton(button, 14, 6);
 
         return button;
     }

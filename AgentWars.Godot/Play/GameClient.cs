@@ -180,7 +180,7 @@ public sealed partial class GameClient : Node
         _title = new TitleScreen { Name = "Title", Entries = TitleModel.EntriesFor(null, true, true, DateTimeOffset.Now) };
         _overMatch = new NewGameOverMatch(_lobby, _lobbyRoot, () => _chosen);
         _lobby.CloseRequested += () => _overMatch.Close();
-        _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
+        _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = ReliefChoice.NameFor(_options, _settings) } };
         _preview.StatusChanged += _lobby.SetPreviewStatus;
         _preview.FollowRelief(_settings, _options.ReliefGiven);
         AddChild(_preview);
@@ -209,7 +209,7 @@ public sealed partial class GameClient : Node
         _soloLoad = new SoloLoadFlow(new SoloLoadParts { Lobby = _lobby, Loading = _loading, Start = _start, Gate = _gate, Settings = _settings, Commanders = _commanders, Options = () => _options, Packs = () => _packs, Maps = () => _maps, Facts = LoadFacts, FreeMatch = FreeMatch, HostedLoad = (file, handover) => _join.Hosting.ReplaceMatchWithSaved(file, handover) });
         root.AddChild(_soloLoad.Flow);
         _settingsDialog.Show(_settings.Relief);
-        _join = new JoinFlow { Name = "JoinFlow", Join = joinScreen, Lobby = networkLobby, Loading = _loading, Preview = _preview, Recent = new RecentGames(ProjectSettings.GlobalizePath("user://")), Settings = _settings, Gate = _gate, Commanders = _commanders, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, Maps = () => _maps };
+        _join = new JoinFlow { Name = "JoinFlow", Join = joinScreen, Lobby = networkLobby, Loading = _loading, Preview = _preview, Recent = new RecentGames(ProjectSettings.GlobalizePath("user://")), Settings = _settings, Gate = _gate, Commanders = _commanders, Options = () => _options with { Relief = ReliefChoice.NameFor(_options, _settings) }, Maps = () => _maps };
         _join.MatchReady += started => ShowMatch(started, true);
         var resultStrip = new NetworkResultStrip();
         root.AddChild(resultStrip);
@@ -304,7 +304,7 @@ public sealed partial class GameClient : Node
     {
         if (read.IsFaulted)
         {
-            GameLog.Error(read.Exception?.GetBaseException() ?? new InvalidOperationException("The read failed"), "The installed maps could not be read");
+            GameLog.Error(TaskFaults.CauseOf(read, "The read failed"), "The installed maps could not be read");
             _lobby.Show([], _options.Sides, _options.Observe);
             _failed = true;
             return;
@@ -425,7 +425,7 @@ public sealed partial class GameClient : Node
         _lobby.Visible = false;
         _loading.Visible = true;
         _loading.Begin(summary.DisplayName);
-        MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
+        MapLaunchOptions options = _options with { MapId = summary.Id, Relief = ReliefChoice.NameFor(_options, _settings) };
         LocalMatchRequest request = _commanders.Equip(new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches) { Settings = model.Options.ToMatchSettings(model.ObserveOnly), FullDetail = _options.FullDetail }, model);
         var plan = new StartPlan(_packs, options, request, model.ObserveOnly, take);
         EngineGate gate = _gate;
@@ -440,7 +440,7 @@ public sealed partial class GameClient : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private RecordingSetup RecordingSetupNow() =>
-        new(_packs, _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, _maps);
+        new(_packs, _options with { Relief = ReliefChoice.NameFor(_options, _settings) }, _maps);
 
     /// <summary>Shows the new-game screen again after a recording.</summary>
     /// <remarks>

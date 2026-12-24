@@ -63,11 +63,7 @@ internal sealed partial class OrdersTab : VBoxContainer
         }
 
         _key = key;
-        foreach (Node child in GetChildren())
-        {
-            RemoveChild(child);
-            child.QueueFree();
-        }
+        this.FreeChildren();
 
         AddThemeConstantOverride("separation", 15);
         for (int index = 0; index < groups.Length; index++)

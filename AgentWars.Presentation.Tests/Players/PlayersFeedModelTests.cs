@@ -25,7 +25,7 @@ public sealed class PlayersFeedModelTests
         [new(1, false, "N. America", "Ann", false), new(2, false, "S. America", "Bob", false), new(3, false, "Oceania", "Cy", false), new(4, true, "E. Asia", null, false)],
         [new(4, "vendor/model", 1.5, 3)],
         new PlayersFeedPause(true, [3], question, canAnswer),
-        new PlayersFeedContext(own, hosting, control, false, true, "host:1", 15, false, standIn, standInUnknown));
+        new PlayersFeedContext { OwnSeat = own, Hosting = hosting, YouControl = control, Dedicated = false, DoorOpen = true, JoinAddress = "host:1", Turn = 15, InBattle = false, StandIn = standIn, StandInUnknown = standInUnknown });
 
     /// <summary>Humans show their name and region, and an AI side shows its model and what it cost.</summary>
     [Fact]

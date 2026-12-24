@@ -19,7 +19,7 @@ public sealed class OpenToPlayersModelTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static OpenToPlayersInput Input(string port, string password, OpenToPlayersPhase phase, IReadOnlyList<string>? addresses = null) =>
-        new(port, password, phase, addresses ?? [], false, "W", null);
+        new() { Port = port, Password = password, Phase = phase, Addresses = addresses ?? [], ThisComputerOnly = false, Warning = "W", FailureText = null };
 
     /// <summary>A closed door offers Open to players and lists no address.</summary>
     /// <remarks>

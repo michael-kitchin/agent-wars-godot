@@ -153,7 +153,7 @@ internal sealed class CampaignFixture
     /// <param name="inEnemyHome">Whether it lies in the enemy's home.</param>
     /// <param name="fortified">How many fortified cells are known.</param>
     public CampaignCity City(string name, int urban, bool inEnemyHome = false, int fortified = 0) =>
-        new(Cell(name), urban, new SeatId(2), inEnemyHome, inEnemyHome, false, fortified, false);
+        new() { Cell = Cell(name), UrbanCells = urban, Owner = new SeatId(2), InEnemyHome = inEnemyHome, HeldByHomeSide = inEnemyHome, OwnerNearKnockout = false, KnownFortifiedCount = fortified, HeldByPactPartner = false };
 
     /// <summary>Makes a map of steps.</summary>
     /// <remarks>

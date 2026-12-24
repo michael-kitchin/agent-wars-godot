@@ -40,7 +40,7 @@ internal static class CoinLooks
         int coins = Math.Min(pile.Count, CoinStack.MaxCoins);
         if (pile.IsMixed)
         {
-            return new CoinLook(MixedBody, RimWhite, symbol, MixedGlyph, false, alpha, coins, pile.Count, hired);
+            return new CoinLook { Body = MixedBody, Rim = RimWhite, Symbol = symbol, Glyph = MixedGlyph, Mirror = false, Alpha = alpha, Coins = coins, Count = pile.Count, Hired = hired };
         }
 
         return OfOwner(board, pile.TopOwner, symbol, alpha, coins, pile.Count, hired);
@@ -64,7 +64,7 @@ internal static class CoinLooks
     {
         SeatColors colors = SeatPalettes.Of(owner);
         bool neutral = owner.Seat is null;
-        return new CoinLook(colors.Map, neutral ? colors.Text : RimWhite, symbol, neutral ? colors.Text : RimWhite, board.IsMirrored(owner), alpha, coins, count, hired);
+        return new CoinLook { Body = colors.Map, Rim = neutral ? colors.Text : RimWhite, Symbol = symbol, Glyph = neutral ? colors.Text : RimWhite, Mirror = board.IsMirrored(owner), Alpha = alpha, Coins = coins, Count = count, Hired = hired };
     }
 
     /// <summary>Gives the look of a last-seen group.</summary>
@@ -82,7 +82,7 @@ internal static class CoinLooks
         float alpha = (float)group.Opacity;
         if (group.Units.Select(intel => intel.Owner).Distinct().Skip(1).Any())
         {
-            return new CoinLook(MixedBody, RimWhite, symbol, MixedGlyph, false, alpha, 1, group.Units.Length, false);
+            return new CoinLook { Body = MixedBody, Rim = RimWhite, Symbol = symbol, Glyph = MixedGlyph, Mirror = false, Alpha = alpha, Coins = 1, Count = group.Units.Length, Hired = false };
         }
 
         return OfOwner(board, group.Units[0].Owner, symbol, alpha, 1, group.Units.Length, false);

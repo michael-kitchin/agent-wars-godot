@@ -86,14 +86,8 @@ internal sealed partial class BuildQueueCard : PanelContainer
     /// <param name="semibold">Whether the font is semibold.</param>
     private static Label Text(string text, int size, RgbColor color, bool semibold = false)
     {
-        var label = new Label { Text = text, MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(color));
-        if (semibold)
-        {
-            label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        }
-
+        Label label = ChromeLabels.Make(text, size, color, semibold);
+        label.MouseFilter = MouseFilterEnum.Ignore;
         return label;
     }
 
@@ -161,10 +155,7 @@ internal sealed partial class BuildQueueCard : PanelContainer
         var look = new StyleBoxFlat { BgColor = row.KeepBuilding ? ChromeTheme.ToColor(ChromeColors.ButtonFace) : Colors.Transparent, BorderColor = ChromeTheme.ToColor(row.KeepBuilding ? ChromeColors.ButtonBorder : ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 1f, ContentMarginBottom = 1f };
         look.SetBorderWidthAll(1);
         look.SetCornerRadiusAll(10);
-        foreach (string state in new[] { "normal", "hover", "pressed", "disabled" })
-        {
-            pill.AddThemeStyleboxOverride(state, look);
-        }
+        ChromeTheme.SetBoxes(pill, look, "normal", "hover", "pressed", "disabled");
 
         pill.AddThemeFontSizeOverride("font_size", 11);
         pill.AddThemeColorOverride("font_color", ChromeTheme.ToColor(row.KeepBuilding ? ChromeColors.Text : ChromeColors.MutedText));

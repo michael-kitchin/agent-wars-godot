@@ -50,9 +50,7 @@ internal sealed partial class ReportsTab : VBoxContainer
         AddThemeConstantOverride("separation", 8);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
-        var label = new Label { Text = "Show reports from" };
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var label = ChromeLabels.Muted("Show reports from");
         row.AddChild(label);
         row.AddChild(_filter);
         AddChild(row);
@@ -107,11 +105,7 @@ internal sealed partial class ReportsTab : VBoxContainer
         _filter.Selected = log.Filter is { } chosen ? Math.Max(0, _sides.ToList().FindIndex(side => side.Id == chosen) + 1) : 0;
         _filling = false;
         _shown = log;
-        foreach (Node child in _list.GetChildren())
-        {
-            _list.RemoveChild(child);
-            child.QueueFree();
-        }
+        _list.FreeChildren();
 
         ReportEntry[] visible = [.. log.Visible()];
         _empty.Visible = visible.Length == 0;
@@ -141,9 +135,7 @@ internal sealed partial class ReportsTab : VBoxContainer
         head.AddThemeConstantOverride("separation", 8);
         if (entry.Tag.Length > 0)
         {
-            var tag = new Label { Text = entry.Tag };
-            tag.AddThemeFontSizeOverride("font_size", 11);
-            tag.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var tag = ChromeLabels.Make(entry.Tag, 11, ChromeColors.MutedText);
             var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 5f, ContentMarginRight = 5f, ContentMarginTop = 1f, ContentMarginBottom = 1f };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(3);
@@ -158,9 +150,8 @@ internal sealed partial class ReportsTab : VBoxContainer
         head.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         if (entry.Model is { Length: > 0 } model)
         {
-            var label = new Label { Text = model, Name = "ReportModel" };
-            label.AddThemeFontSizeOverride("font_size", 11);
-            label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var label = ChromeLabels.Make(model, 11, ChromeColors.MutedText);
+            label.Name = "ReportModel";
             head.AddChild(label);
         }
         if (entry.Kind == ReportKind.Turn)

@@ -108,12 +108,19 @@ internal sealed class SeatsTable : IMatchTable
         List<SeatRow> rows = reader.Query(
             "SELECT seat_id, kind, home_region, nickname, doctrine_choice, doctrine, out_turn, out_by, out_reasons, place, offers_battles, side_code, model_id, reasoning_effort, provider_sort, "
             + "consultation_count, cost_usd, think_time_ms, was_human, former_nickname, stand_in FROM seats ORDER BY seat_order",
-            row => new SeatRow(
-                StoredText.ParseSeat(RowReader.Text(row, 0)), StoredText.ParseSeatKind(RowReader.Text(row, 1)), RowReader.Text(row, 2), RowReader.OptionalText(row, 3),
-                RowReader.OptionalText(row, 4) is { } choice && RowReader.OptionalText(row, 5) is { } doctrine
-                    ? new SeatDoctrine(StoredText.ParseDoctrineChoice(choice), StoredText.ParseDoctrine(doctrine)) : null,
-                RowReader.OptionalInt(row, 6), RowReader.OptionalText(row, 7), RowReader.Text(row, 8), RowReader.OptionalInt(row, 9), row.GetInt32(10) != 0)
+            row => new SeatRow
             {
+                Id = StoredText.ParseSeat(RowReader.Text(row, 0)),
+                Kind = StoredText.ParseSeatKind(RowReader.Text(row, 1)),
+                Home = RowReader.Text(row, 2),
+                Nickname = RowReader.OptionalText(row, 3),
+                Doctrine = RowReader.OptionalText(row, 4) is { } choice && RowReader.OptionalText(row, 5) is { } doctrine
+                    ? new SeatDoctrine(StoredText.ParseDoctrineChoice(choice), StoredText.ParseDoctrine(doctrine)) : null,
+                OutTurn = RowReader.OptionalInt(row, 6),
+                OutBy = RowReader.OptionalText(row, 7),
+                OutReasons = RowReader.Text(row, 8),
+                Place = RowReader.OptionalInt(row, 9),
+                OffersBattles = row.GetInt32(10) != 0,
                 Code = RowReader.Text(row, 11),
                 Commander = RowReader.OptionalText(row, 12) is { } model || RowReader.OptionalText(row, 13) is not null || RowReader.OptionalText(row, 14) is not null
                     ? new SeatCommander(RowReader.OptionalText(row, 12), RowReader.OptionalText(row, 13), ParseProviderSort(RowReader.OptionalText(row, 14))) : null,
@@ -169,18 +176,98 @@ internal sealed class SeatsTable : IMatchTable
     /// <para>Expected outcome: A plain record.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="Id">The seat.</param>
-    /// <param name="Kind">Human or AI.</param>
-    /// <param name="Home">The home region's ID.</param>
-    /// <param name="Nickname">The nickname.</param>
-    /// <param name="Doctrine">The doctrine, if any.</param>
-    /// <param name="OutTurn">The turn the seat was knocked out.</param>
-    /// <param name="OutBy">The seat credited with the knockout.</param>
-    /// <param name="OutReasons">The reasons as JSON.</param>
-    /// <param name="Place">The final place.</param>
-    /// <param name="OffersBattles">Whether the seat is offered battles.</param>
-    private sealed record SeatRow(SeatId Id, SeatKind Kind, string Home, string? Nickname, SeatDoctrine? Doctrine, int? OutTurn, string? OutBy, string OutReasons, int? Place, bool OffersBattles)
+    private sealed record SeatRow
     {
+        /// <summary>The seat that the row stores.</summary>
+        /// <remarks>
+        /// <para>Purpose: Names the seat that the rebuilt <see cref="MatchSeat"/> belongs to.</para>
+        /// <para>When to use: Set from the <c>seat_id</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: A seat ID; the rows come in seat order.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required SeatId Id { get; init; }
+
+        /// <summary>Whether a person or an AI commander plays the seat.</summary>
+        /// <remarks>
+        /// <para>Purpose: Gives the seat its kind and lets the read refuse a former-player or stand-in flag on a seat that is not an AI seat.</para>
+        /// <para>When to use: Set from the <c>kind</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: <see cref="SeatKind.Human"/> or <see cref="SeatKind.Ai"/>.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required SeatKind Kind { get; init; }
+
+        /// <summary>The ID of the seat's home region.</summary>
+        /// <remarks>
+        /// <para>Purpose: Is looked up in <see cref="GameMap.Homes"/> to find the home of the seat.</para>
+        /// <para>When to use: Set from the <c>home_region</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: A home ID of the loaded map; one that the map does not have makes the read throw <see cref="MatchStorageException"/>.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string Home { get; init; }
+
+        /// <summary>The nickname of the seat.</summary>
+        /// <remarks>
+        /// <para>Purpose: Restores the name that the players see for the seat.</para>
+        /// <para>When to use: Set from the <c>nickname</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: Null when the seat has no nickname.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string? Nickname { get; init; }
+
+        /// <summary>The seat's doctrine choice and the doctrine it resolved to.</summary>
+        /// <remarks>
+        /// <para>Purpose: Restores the doctrine that shapes an AI commander's coaching.</para>
+        /// <para>When to use: Set by the query in <see cref="SeatsTable.Read"/> from the <c>doctrine_choice</c> and <c>doctrine</c> columns, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: Null unless both columns hold a value.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required SeatDoctrine? Doctrine { get; init; }
+
+        /// <summary>The turn on which the seat was knocked out.</summary>
+        /// <remarks>
+        /// <para>Purpose: Decides whether the rebuilt seat gets a <see cref="SeatKnockout"/>.</para>
+        /// <para>When to use: Set from the <c>out_turn</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: Null for a seat that is still in the match.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int? OutTurn { get; init; }
+
+        /// <summary>The ID of the seat credited with the knockout, as stored text.</summary>
+        /// <remarks>
+        /// <para>Purpose: Restores who knocked the seat out.</para>
+        /// <para>When to use: Set from the <c>out_by</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: Null when no seat was credited or the seat is still in the match; read only when <see cref="OutTurn"/> is set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string? OutBy { get; init; }
+
+        /// <summary>The reasons for the knockout, as JSON text.</summary>
+        /// <remarks>
+        /// <para>Purpose: Restores why the seat was knocked out.</para>
+        /// <para>When to use: Set from the <c>out_reasons</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: A JSON array of <see cref="SeatOutReason"/> values; <c>[]</c> for a seat that is still in, and read only when <see cref="OutTurn"/> is set.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required string OutReasons { get; init; }
+
+        /// <summary>The final place of the seat in the match.</summary>
+        /// <remarks>
+        /// <para>Purpose: Restores the seat's place for the result screen.</para>
+        /// <para>When to use: Set from the <c>place</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: 1 for the winner; null until the seat's place is decided.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required int? Place { get; init; }
+
+        /// <summary>Whether the seat is offered tactical battles.</summary>
+        /// <remarks>
+        /// <para>Purpose: Restores the seat's choice to be asked to fight battles or not.</para>
+        /// <para>When to use: Set from the <c>offers_battles</c> column by the query in <see cref="SeatsTable.Read"/>, which then reads it to build the <see cref="MatchSeat"/>.</para>
+        /// <para>Expected outcome: True for a nonzero column, which the table's default of 1 makes the usual case.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public required bool OffersBattles { get; init; }
+
         /// <summary>Gets the stored side code.</summary>
         /// <remarks>
         /// <para>Purpose: Carries the code text to the checks.</para>

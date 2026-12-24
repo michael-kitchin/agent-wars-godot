@@ -20,15 +20,12 @@ public sealed class DedicatedHostTests
     /// <summary>The longest that a test waits, which only catches a hang.</summary>
     private static readonly TimeSpan HangLimit = TimeSpan.FromMinutes(4);
 
-    /// <summary>Reads no environment variable.</summary>
-    private static string? NoEnvironment(string name) => null;
-
     /// <summary>Writes a settings file and parses the command line of a run over it.</summary>
     private static RunnerOptions Options(TemporaryFolder folder, string settings, params string[] more)
     {
         string file = Path.Combine(folder.Path, $"settings-{Guid.NewGuid():N}.json");
         File.WriteAllText(file, settings);
-        return RunnerOptions.Parse(["dedicated", "--settings", file, "--data", PackFolder.Root(), "--matches", Path.Combine(folder.Path, "matches"), .. more], NoEnvironment);
+        return RunnerOptions.Parse(["dedicated", "--settings", file, "--data", PackFolder.Root(), "--matches", Path.Combine(folder.Path, "matches"), .. more], RunnerEnvironment.None);
     }
 
     /// <summary>A new match of two human seats and a limit of turns.</summary>

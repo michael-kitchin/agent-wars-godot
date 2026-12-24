@@ -6,10 +6,8 @@ from __future__ import annotations
 
 import logging
 import math
-from typing import List
 
-import h3
-
+from .h3_cells import cells_at_resolution
 from .config import PipelineConfig, build_default_config
 from .metadata_export_core import (
     build_mask_contexts,
@@ -25,13 +23,6 @@ from .pipeline import TerrainPipeline
 from .resolution_profile import strategic_profile, tactical_profile
 
 LOGGER = logging.getLogger(__name__)
-
-
-def _generate_cells_for_resolution(resolution: int) -> List[str]:
-    cells: List[str] = []
-    for res0 in h3.get_res0_cells():
-        cells.extend(h3.cell_to_children(res0, resolution))
-    return sorted(set(cells))
 
 
 class TerrainMetadataExporter:
@@ -99,8 +90,8 @@ class TerrainMetadataExporter:
         )
         self.validate_threshold_contract()
         cfg = self._config
-        strategic_cells = _generate_cells_for_resolution(cfg.res_parent)
-        tactical_cells = _generate_cells_for_resolution(cfg.res_child)
+        strategic_cells = cells_at_resolution(cfg.res_parent)
+        tactical_cells = cells_at_resolution(cfg.res_child)
         if max_child_cells is not None:
             tactical_cells = tactical_cells[: max(0, max_child_cells)]
         sources = load_metadata_mask_sources(cfg)

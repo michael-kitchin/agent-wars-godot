@@ -13,7 +13,7 @@ namespace AgentWars.Presentation.Tests.Lobby;
 /// </remarks>
 public sealed class HostOptionCycleTests
 {
-    private static readonly LobbySettingsInput Start = new(null, PlayerDrops.StandingOrders, PauseOnDisconnect.AnyMatch, KnockedOutSee.OwnView, 50, HumanBattles.Off);
+    private static readonly LobbySettingsInput Start = new() { TurnTimerMinutes = null, PlayerDrops = PlayerDrops.StandingOrders, PauseOnDisconnect = PauseOnDisconnect.AnyMatch, KnockedOutSee = KnockedOutSee.OwnView, HumanBeatLimit = 50, Battles = HumanBattles.Off };
 
     /// <summary>The turn timer visits every choice and wraps.</summary>
     [Fact]

@@ -88,11 +88,7 @@ internal sealed partial class RelationshipStackView : VBoxContainer
         string NameOf(SeatId seat) => snapshot.Seats.FirstOrDefault(candidate => candidate.Seat == seat)?.Name ?? "Side " + seat.Number;
         _heading.Text = ChartsText.StackHeading(subject.Name, subjectIsViewer);
         _graph.Show(subject.Seat, rows, NameOf);
-        foreach (Node child in _card.GetChildren())
-        {
-            _card.RemoveChild(child);
-            child.QueueFree();
-        }
+        _card.FreeChildren();
 
         foreach (string heading in ChartsText.RowCardHeadings)
         {

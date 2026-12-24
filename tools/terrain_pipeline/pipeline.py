@@ -4,11 +4,8 @@ Phase-oriented EarthEnv -> H3 terrain generation pipeline.
 
 from __future__ import annotations
 
-import csv
-import hashlib
 import json
 import logging
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence
@@ -17,7 +14,10 @@ import h3
 import rasterio
 from shapely.ops import unary_union
 
+from tools.generated_packs import sha256_of
+
 from .classifier import CellFeatures, classify_cell
+from .h3_cells import cells_at_resolution
 from .config import InputRasterSet, PipelineConfig, TERRAIN_ENUM
 from .db import ensure_schema, open_connection, resolve_db_runtime_config, validate_required_extensions
 from .ocean_mask import (
@@ -25,6 +25,15 @@ from .ocean_mask import (
     build_ocean_predicate_context,
     load_ocean_union_wgs84,
     ocean_relation_for_cell_polygons,
+)
+from .pipeline_outputs import (
+    TerrainRecord,
+    stage_base_table,
+    stage_exceptions_table,
+    write_base_csv,
+    write_exceptions_csv,
+    write_parent_child_match_rates_csv,
+    write_terrain_counts_csv,
 )
 from .point_features import validate_point_shapefile_contract
 from .sampling import (
@@ -35,23 +44,6 @@ from .sampling import (
 )
 
 LOGGER = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class TerrainRecord:
-    """
-    Why this exists:
-        Keep terrain rows structured before CSV/database writes.
-    When to use:
-        During phase-4 and phase-5 terrain export.
-    What to expect:
-        Holds canonical string fields used in output schemas.
-    """
-
-    h3_index: str
-    terrain: str
-    parent_h3: str | None = None
-    parent_terrain: str | None = None
 
 
 class TerrainPipeline:
@@ -170,8 +162,8 @@ class TerrainPipeline:
         conn = open_connection(runtime)
         try:
             ensure_schema(conn, self.config.schema_name)
-            res1_cells = self._generate_cells_for_resolution(self.config.res_parent)
-            res4_cells = self._generate_cells_for_resolution(self.config.res_child)
+            res1_cells = cells_at_resolution(self.config.res_parent)
+            res4_cells = cells_at_resolution(self.config.res_child)
             if max_child_cells is not None:
                 res4_cells = res4_cells[:max_child_cells]
 
@@ -239,9 +231,9 @@ class TerrainPipeline:
         LOGGER.debug("Starting phase 4 res-1 generation.")
         records = self._classify_cells_for_resolution(res1_cells, resolution=self.config.res_parent)
         records = sorted(records, key=lambda r: r.h3_index)
-        self._write_base_csv(records)
-        self._write_terrain_counts_csv(records, self.config.qa_dir / "terrain_counts_res1.csv")
-        self._stage_base_table(records)
+        write_base_csv(self.config, records)
+        write_terrain_counts_csv(records, self.config.qa_dir / "terrain_counts_res1.csv")
+        stage_base_table(self.config, records)
         parent_map = {r.h3_index: r.terrain for r in records}
         LOGGER.info("Phase 4 complete: generated %d res-1 terrain rows.", len(records))
         return parent_map
@@ -264,7 +256,7 @@ class TerrainPipeline:
         child_records = self._classify_cells_for_resolution(res4_cells, resolution=self.config.res_child)
         child_records = sorted(child_records, key=lambda r: r.h3_index)
         full_counts_out = self.config.qa_dir / "terrain_counts_res4.csv"
-        self._write_terrain_counts_csv(child_records, full_counts_out)
+        write_terrain_counts_csv(child_records, full_counts_out)
 
         exceptions: List[TerrainRecord] = []
         same_count = 0
@@ -283,9 +275,9 @@ class TerrainPipeline:
             else:
                 same_count += 1
 
-        self._write_exceptions_csv(exceptions)
-        self._write_parent_child_match_rates_csv(len(child_records), same_count, len(exceptions))
-        self._stage_exceptions_table(exceptions)
+        write_exceptions_csv(self.config, exceptions)
+        write_parent_child_match_rates_csv(self.config, len(child_records), same_count, len(exceptions))
+        stage_exceptions_table(self.config, exceptions)
         LOGGER.info(
             "Phase 5 complete: %d children processed, %d exceptions exported.",
             len(child_records),
@@ -341,11 +333,11 @@ class TerrainPipeline:
                 ),
             },
             "inputs": [
-                {"path": str(path), "sha256": self._sha256(path)} for path in self._all_input_paths()
+                {"path": str(path), "sha256": sha256_of(path)} for path in self._all_input_paths()
             ],
             "outputs": [
-                {"path": str(base_csv), "sha256": self._sha256(base_csv)},
-                {"path": str(exceptions_csv), "sha256": self._sha256(exceptions_csv)},
+                {"path": str(base_csv), "sha256": sha256_of(base_csv)},
+                {"path": str(exceptions_csv), "sha256": sha256_of(exceptions_csv)},
             ],
         }
         metadata_path = self.config.output_dir / self.config.metadata_filename
@@ -462,13 +454,6 @@ class TerrainPipeline:
             self._seaport_input_path(),
         ]
 
-    def _generate_cells_for_resolution(self, resolution: int) -> List[str]:
-        cells: List[str] = []
-        for res0 in h3.get_res0_cells():
-            cells.extend(h3.cell_to_children(res0, resolution))
-        # deterministic sort for stable CSV and staging order
-        return sorted(set(cells))
-
     def _open_required_rasters(self) -> dict[str, rasterio.DatasetReader]:
         _ensure_proj_data_env()
         datasets: dict[str, rasterio.DatasetReader] = {}
@@ -553,103 +538,3 @@ class TerrainPipeline:
         if invalid:
             raise RuntimeError(f"Invalid terrain labels generated for {len(invalid)} cells.")
         return out
-
-    def _write_base_csv(self, rows: Sequence[TerrainRecord]) -> None:
-        path = self.config.output_dir / self.config.base_csv_filename
-        with path.open("w", encoding="utf-8", newline="") as f:
-            writer = csv.writer(f, lineterminator="\n")
-            writer.writerow(["h3_index", "terrain"])
-            for row in rows:
-                writer.writerow([row.h3_index, row.terrain])
-
-    def _write_exceptions_csv(self, rows: Sequence[TerrainRecord]) -> None:
-        path = self.config.output_dir / self.config.exceptions_csv_filename
-        with path.open("w", encoding="utf-8", newline="") as f:
-            writer = csv.writer(f, lineterminator="\n")
-            writer.writerow(["h3_index", "parent_h3", "terrain", "parent_terrain"])
-            for row in rows:
-                writer.writerow([row.h3_index, row.parent_h3, row.terrain, row.parent_terrain])
-
-    def _write_terrain_counts_csv(self, rows: Sequence[TerrainRecord], out_path: Path) -> None:
-        counts: Dict[str, int] = {k: 0 for k in TERRAIN_ENUM}
-        for row in rows:
-            counts[row.terrain] += 1
-        with out_path.open("w", encoding="utf-8", newline="") as f:
-            writer = csv.writer(f, lineterminator="\n")
-            writer.writerow(["terrain", "count"])
-            for terrain in sorted(counts.keys()):
-                writer.writerow([terrain, counts[terrain]])
-
-    def _write_parent_child_match_rates_csv(self, total: int, same_count: int, diff_count: int) -> None:
-        path = self.config.qa_dir / "parent_child_match_rates.csv"
-        same_pct = (same_count / total * 100.0) if total else 0.0
-        diff_pct = (diff_count / total * 100.0) if total else 0.0
-        with path.open("w", encoding="utf-8", newline="") as f:
-            writer = csv.writer(f, lineterminator="\n")
-            writer.writerow(["metric", "value"])
-            writer.writerow(["total_children", total])
-            writer.writerow(["matching_parent_count", same_count])
-            writer.writerow(["matching_parent_percent", f"{same_pct:.6f}"])
-            writer.writerow(["exception_count", diff_count])
-            writer.writerow(["exception_percent", f"{diff_pct:.6f}"])
-
-    def _stage_base_table(self, rows: Sequence[TerrainRecord]) -> None:
-        runtime = resolve_db_runtime_config(self.config.db)
-        conn = open_connection(runtime)
-        try:
-            ensure_schema(conn, self.config.schema_name)
-            with conn.cursor() as cur:
-                cur.execute(
-                    f'DROP TABLE IF EXISTS "{self.config.schema_name}".terrain_res1_base'
-                )
-                cur.execute(
-                    f'CREATE TABLE "{self.config.schema_name}".terrain_res1_base ('
-                    "h3_index text PRIMARY KEY, terrain text NOT NULL CHECK (terrain IN ("
-                    "'water', 'coastal', 'plains', 'urban', 'forest', 'mountain', 'desert', 'arctic'"
-                    ")))"
-                )
-                cur.executemany(
-                    f'INSERT INTO "{self.config.schema_name}".terrain_res1_base (h3_index, terrain) VALUES (%s, %s)',
-                    [(r.h3_index, r.terrain) for r in rows],
-                )
-            conn.commit()
-        finally:
-            conn.close()
-
-    def _stage_exceptions_table(self, rows: Sequence[TerrainRecord]) -> None:
-        runtime = resolve_db_runtime_config(self.config.db)
-        conn = open_connection(runtime)
-        try:
-            ensure_schema(conn, self.config.schema_name)
-            with conn.cursor() as cur:
-                cur.execute(
-                    f'DROP TABLE IF EXISTS "{self.config.schema_name}".terrain_res4_exceptions'
-                )
-                cur.execute(
-                    f'CREATE TABLE "{self.config.schema_name}".terrain_res4_exceptions ('
-                    "h3_index text PRIMARY KEY, parent_h3 text NOT NULL, "
-                    "terrain text NOT NULL CHECK (terrain IN ("
-                    "'water', 'coastal', 'plains', 'urban', 'forest', 'mountain', 'desert', 'arctic'"
-                    ")), parent_terrain text NOT NULL CHECK (parent_terrain IN ("
-                    "'water', 'coastal', 'plains', 'urban', 'forest', 'mountain', 'desert', 'arctic'"
-                    ")))"
-                )
-                cur.executemany(
-                    f'INSERT INTO "{self.config.schema_name}".terrain_res4_exceptions '
-                    "(h3_index, parent_h3, terrain, parent_terrain) VALUES (%s, %s, %s, %s)",
-                    [(r.h3_index, r.parent_h3, r.terrain, r.parent_terrain) for r in rows],
-                )
-            conn.commit()
-        finally:
-            conn.close()
-
-    def _sha256(self, path: Path) -> str:
-        h = hashlib.sha256()
-        with path.open("rb") as f:
-            while True:
-                chunk = f.read(1024 * 1024)
-                if not chunk:
-                    break
-                h.update(chunk)
-        return h.hexdigest()
-

@@ -42,20 +42,6 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
         IsOut = false,
     };
 
-    /// <summary>Waits until the host has answered everything the client sent before.</summary>
-    /// <remarks>
-    /// <para>Purpose: Claims seat 3, which is an AI seat and is refused, so the refusal proves that every earlier update has arrived.</para>
-    /// <para>When to use: Before a case reads what a client received.</para>
-    /// <para>Expected outcome: Returns once the refusal arrives.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="client">The client.</param>
-    private static async Task BarrierAsync(TestClient client)
-    {
-        await client.SendAsync(new ClaimSeatRequest(new SeatId(3)));
-        await client.WaitForAsync<RequestRejected>(_ => true);
-    }
-
     /// <summary>Lists the statistics updates a client has received.</summary>
     /// <remarks>
     /// <para>Purpose: The cases count and inspect only these messages.</para>
@@ -100,8 +86,8 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
         await using var harness = new SessionTestHarness(maps.Map, "HHAA", turnLimit: 3);
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient bystander = await harness.ConnectClientAsync();
-        await BarrierAsync(first);
-        await BarrierAsync(bystander);
+        await first.BarrierAsync(3);
+        await bystander.BarrierAsync(3);
 
         StatisticsUpdate update = Assert.Single(Updates(first));
 
@@ -124,15 +110,15 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         await first.WaitForViewAsync(update => update.View.TurnNumber == 1);
-        await BarrierAsync(first);
-        await BarrierAsync(first);
+        await first.BarrierAsync(3);
+        await first.BarrierAsync(3);
         Assert.Single(Updates(first));
 
         await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
-        await BarrierAsync(first);
-        await BarrierAsync(first);
+        await first.BarrierAsync(3);
+        await first.BarrierAsync(3);
 
         StatisticsUpdate[] updates = Updates(first);
         Assert.Equal([true, false], updates.Select(update => update.IsRestart));
@@ -153,7 +139,7 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         await first.WaitForViewAsync(update => update.View.TurnNumber == 1);
-        await BarrierAsync(first);
+        await first.BarrierAsync(3);
         Assert.Equal([1, 3], Seats(Store(first)));
 
         await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
@@ -177,7 +163,7 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
         StatisticsHistory many = new() { Sides = [.. Enumerable.Range(2, 450).Select(turn => Row(turn, 3))] };
         await using var harness = new SessionTestHarness(maps.Map, "HHAA", turnLimit: 3, prepare: state => state with { Statistics = state.Statistics.Merge(many) });
         TestClient client = await harness.ConnectSeatedClientAsync(1);
-        await BarrierAsync(client);
+        await client.BarrierAsync(3);
 
         StatisticsUpdate[] parts = Updates(client);
 
@@ -201,14 +187,14 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
         await using var harness = new SessionTestHarness(maps.Map, "HHAA", turnLimit: 3);
         TestClient early = await harness.ConnectSeatedClientAsync(1);
         TestClient bystander = await harness.ConnectSeatedClientAsync(2);
-        await BarrierAsync(early);
+        await early.BarrierAsync(3);
         StatisticsHistory had = Store(early);
         await early.DisposeAsync();
         // The claim is refused while the host still holds the seat for the old connection, so wait until another seat sees it vacant.
         await bystander.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
         TestClient again = await harness.ConnectSeatedClientAsync(1);
         await again.WaitForViewAsync(_ => true);
-        await BarrierAsync(again);
+        await again.BarrierAsync(3);
 
         Assert.True(Updates(again)[0].IsRestart);
         Assert.Equal(had.Sides, Store(again).Sides);
@@ -226,12 +212,12 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
     {
         await using var harness = new SessionTestHarness(maps.Map, "AAA", turnLimit: 3, waitsForObserver: true);
         TestClient watcher = await harness.ConnectClientAsync();
-        await BarrierAsync(watcher);
+        await watcher.BarrierAsync(3);
         Assert.Empty(Updates(watcher));
 
         await watcher.SendAsync(new ObserveRequest(null));
         await watcher.WaitForAsync<ObserverViewUpdate>(_ => true);
-        await BarrierAsync(watcher);
+        await watcher.BarrierAsync(3);
 
         Assert.True(Updates(watcher)[0].IsRestart);
         Assert.Equal([1, 2, 3], Seats(Store(watcher)).Order());

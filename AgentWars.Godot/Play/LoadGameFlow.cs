@@ -202,7 +202,7 @@ internal sealed partial class LoadGameFlow : Node
     {
         if (!listed.IsCompletedSuccessfully)
         {
-            GameLog.Info("The saved matches could not be listed ({0})", listed.Exception?.GetBaseException().GetType().Name ?? "unknown");
+            GameLog.Info("The saved matches could not be listed ({0})", TaskFaults.NameOf(listed, "unknown"));
             _panel.ShowProblem(SaveLoadMessages.ListFailed);
             return;
         }

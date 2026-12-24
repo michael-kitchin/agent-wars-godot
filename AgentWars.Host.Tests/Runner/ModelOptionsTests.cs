@@ -2,6 +2,7 @@ using AgentWars.Core.Consultations;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Runner;
+using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Runner;
 
@@ -33,16 +34,6 @@ public sealed class ModelOptionsTests
     /// <param name="name">The name of the environment variable.</param>
     private static string? Environment(string name) => name == RunnerOptions.KeyVariable ? FakeKey : null;
 
-    /// <summary>A fake environment that holds nothing.</summary>
-    /// <remarks>
-    /// <para>Purpose: Shows that the parser asks for no key when no model is named.</para>
-    /// <para>When to use: Passed to the option parser when a test wants no key.</para>
-    /// <para>Expected outcome: Always none.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="name">The name of the environment variable.</param>
-    private static string? NoEnvironment(string name) => null;
-
     /// <summary>A line with no model options leaves every AI seat scripted.</summary>
     /// <remarks>
     /// <para>Purpose: Guards the default: no model, no key, and consultations on events.</para>
@@ -53,7 +44,7 @@ public sealed class ModelOptionsTests
     [Fact]
     public void ADefaultLineKeepsEverySeatScriptedAndReadsNoKey()
     {
-        RunnerOptions options = RunnerOptions.Parse(["local", "--seats", "human,ai,ai"], NoEnvironment);
+        RunnerOptions options = RunnerOptions.Parse(["local", "--seats", "human,ai,ai"], RunnerEnvironment.None);
 
         Assert.False(options.Ai.UsesModel);
         Assert.Null(options.AiKey);

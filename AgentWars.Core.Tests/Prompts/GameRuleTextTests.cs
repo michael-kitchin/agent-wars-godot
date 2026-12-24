@@ -338,7 +338,7 @@ public sealed class GameRuleTextTests
     public void RosterFactsTurnTheGatesOffOnlyWhenTheClauseCannotApply()
     {
         MapRules rules = MapCatalog.Global.Rules;
-        CombatRuleGateInput none = new(rules, MatchBonuses.Off, [], false, false, false, false, false, false, false, false, string.Empty);
+        CombatRuleGateInput none = new CombatRuleGateInput { Rules = rules, Bonuses = MatchBonuses.Off, Units = [], HasFortifiedHexes = false, HasAirUnits = false, HasNavalUnits = false, HasMissileUnits = false, CanBuildNaval = false, CanBuildMissile = false, StandingOrdersIssuable = false, ProductionEnabled = false, RangedTargetHint = string.Empty };
         RuleTextGates unknown = SituationGates.For(none);
         Assert.True(unknown.IncludeMissileCasualty);
         Assert.True(unknown.IncludeWeatherAirSentence);

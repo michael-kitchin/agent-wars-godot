@@ -245,10 +245,12 @@ public sealed class ConsultEventsTests
         MatchState state = replay.StateOf(step.Before);
         SeatId seat = state.Seats[Array.IndexOf(replay.Names, seatName)].Id;
         state = WithMix(state, seat, mixes);
-        var settings = new ConsultSettings(
-            [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)],
-            step.Json.GetProperty("usePrecomputation").GetBoolean(),
-            Messages: messages);
+        var settings = new ConsultSettings
+        {
+            EnabledGroups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)],
+            UsePrecomputation = step.Json.GetProperty("usePrecomputation").GetBoolean(),
+            Messages = messages,
+        };
         string label = $"{replay.Name} turn {turn} {seatName}";
 
         // With messages on, the reference evaluates every seat once, in the talk step, and the consultation that follows reads that decision. The state of the consultation already holds its outcome, and the messages that were written since decide whether an unread one calls for a consultation.

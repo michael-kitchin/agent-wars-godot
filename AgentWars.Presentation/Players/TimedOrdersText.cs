@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Players;
 
@@ -29,7 +30,7 @@ public static class TimedOrdersText
         string what = kind == ClockKindInput.Beat ? "beat" : "turn";
         string[] clean = [.. problems.Where(text => !string.IsNullOrWhiteSpace(text)).Select(text => text.Trim().TrimEnd('.'))];
         int count = Math.Max(problems.Count, 1);
-        string head = string.Create(CultureInfo.InvariantCulture, $"Time ran out. The host dropped {count} {(count == 1 ? "order" : "orders")} from the {what}");
+        string head = string.Create(CultureInfo.InvariantCulture, $"Time ran out. The host dropped {count} {Counted.Word(count, "order", "orders")} from the {what}");
         if (clean.Length == 0)
         {
             return head + ".";

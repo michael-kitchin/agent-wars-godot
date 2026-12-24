@@ -10,10 +10,11 @@ from pathlib import Path
 from tools.terrain_pipeline.logging_utils import configure_logging
 
 from .weather_pack import GLOBAL_WATER_LAND_STEPS, write_weather_pack
+from tools.repo_paths import REPOSITORY_ROOT
 
 LOGGER = logging.getLogger(__name__)
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = REPOSITORY_ROOT
 # Default strategic metadata for the global weather pack.
 METADATA_PATH = REPO_ROOT / "data" / "generated" / "terrain_res1_metadata.json"
 # Default output path for the global weather pack.

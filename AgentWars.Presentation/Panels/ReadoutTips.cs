@@ -1,5 +1,6 @@
 using System.Globalization;
 using AgentWars.Core.Production;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Panels;
 
@@ -48,7 +49,7 @@ public static class ReadoutTips
     /// <param name="pendingHires">What this turn's hire orders took from the balance.</param>
     /// <param name="mercenaries">How many mercenaries the seat has.</param>
     public static string Credits(int credits, int upkeep, int pendingHires, int mercenaries) =>
-        string.Create(CultureInfo.InvariantCulture, $"Credits pay for mercenaries. You hold {Amount(credits)}. Upkeep for your {mercenaries} {(mercenaries == 1 ? "mercenary" : "mercenaries")} is {Amount(upkeep)} per turn. This turn's hire orders already took {Amount(pendingHires)} from that balance, and removing an order returns it. Credits from this turn's production arrive before upkeep is paid. If credits run short, random mercenaries desert. A Credits build item turns one infantry's price in production into {BuildRules.CreditsPerItem} credits.");
+        string.Create(CultureInfo.InvariantCulture, $"Credits pay for mercenaries. You hold {Amount(credits)}. Upkeep for your {mercenaries} {Counted.Word(mercenaries, "mercenary", "mercenaries")} is {Amount(upkeep)} per turn. This turn's hire orders already took {Amount(pendingHires)} from that balance, and removing an order returns it. Credits from this turn's production arrive before upkeep is paid. If credits run short, random mercenaries desert. A Credits build item turns one infantry's price in production into {BuildRules.CreditsPerItem} credits.");
 
     /// <summary>Writes an amount of credits.</summary>
     /// <remarks>

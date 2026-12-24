@@ -248,16 +248,18 @@ public static class OptionRows
         {
             foreach (HexCell cell in HexPartition.SortByLocation(list))
             {
-                rows.Add(new RawOptionRow(
-                    bucket,
-                    id,
-                    action,
-                    cell,
-                    HexLines.Distance(origin, cell) ?? Unmeasurable,
-                    enemyOverride ?? index.EnemyText(cell),
-                    strike ? index.StrikeFeatures(cell) : index.Features(cell),
-                    index.EnemyUnitsByHex.TryGetValue(cell, out List<IndexedUnit>? enemies) ? enemies.Count : 0,
-                    index.Infra(cell).Urban));
+                rows.Add(new RawOptionRow
+                {
+                    Bucket = bucket,
+                    UnitId = id,
+                    Action = action,
+                    Target = cell,
+                    Distance = HexLines.Distance(origin, cell) ?? Unmeasurable,
+                    EnemySummary = enemyOverride ?? index.EnemyText(cell),
+                    Features = strike ? index.StrikeFeatures(cell) : index.Features(cell),
+                    EnemyUnitCount = index.EnemyUnitsByHex.TryGetValue(cell, out List<IndexedUnit>? enemies) ? enemies.Count : 0,
+                    UrbanCells = index.Infra(cell).Urban,
+                });
             }
         }
     }
@@ -310,7 +312,7 @@ public static class OptionRows
         {
             var entry = byKey[key];
             string actions = string.Join(", ", entry.Actions.OrderBy(ActionRank).ThenBy(name => name, StringComparer.Ordinal));
-            return new OptionTableRow(entry.Bucket, entry.First.UnitId, actions, entry.First.Target, entry.First.Distance, entry.Enemy, entry.Features, entry.Enemies, entry.Urban);
+            return new OptionTableRow { Bucket = entry.Bucket, UnitId = entry.First.UnitId, Actions = actions, Target = entry.First.Target, Distance = entry.First.Distance, EnemySummary = entry.Enemy, Features = entry.Features, EnemyUnitCount = entry.Enemies, UrbanCells = entry.Urban };
         })];
     }
 

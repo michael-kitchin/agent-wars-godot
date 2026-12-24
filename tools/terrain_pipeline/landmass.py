@@ -13,11 +13,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Sequence
 
-import h3
 from pyproj import CRS, Transformer
 from shapely.ops import transform
 from shapely.strtree import STRtree
 
+from .h3_cells import cells_at_resolution
 from .config import PipelineConfig, build_default_config
 from .geography_regions import RegionFeature, load_geography_region_features
 from .metadata_io import write_json_document
@@ -85,13 +85,6 @@ class GeographyIndex:
     islands: tuple[RegionFeature, ...]
     # Spatial index over island polygons, or None when ``islands`` is empty.
     island_tree: STRtree | None
-
-
-def _generate_cells_for_resolution(resolution: int) -> list[str]:
-    cells: list[str] = []
-    for res0 in h3.get_res0_cells():
-        cells.extend(h3.cell_to_children(res0, resolution))
-    return sorted(set(cells))
 
 
 def _geography_regions_path(config: PipelineConfig) -> Path:
@@ -378,7 +371,7 @@ class LandMassExporter:
         cfg = self.config
         geography = load_geography_index(cfg, cfg.island_min_area_km2)
         child_rows = load_metadata_rows_by_h3(res4_metadata_path(cfg))
-        cells = _generate_cells_for_resolution(cfg.res_parent)
+        cells = cells_at_resolution(cfg.res_parent)
         records = build_landmass_records(
             cells,
             geography,

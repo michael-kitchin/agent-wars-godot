@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using AgentWars.Core.Production;
 using AgentWars.Core.Prompts;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Briefings.Production;
 
@@ -146,39 +147,6 @@ public static class PausedProduction
             group.Codes.Add(hex.HexText);
         }
 
-        return groups.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{(pair.Value.Codes.Count == 1 ? "Queue" : "Queues")} paused at {HexList(pair.Value.Codes)}: {Join(pair.Value.Reasons.Select(QueuePauseText.Of))}.");
-    }
-
-    /// <summary>Writes a list of hex codes.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ports <c>formatTurnReportHexList</c>: the distinct codes in code unit order, then the words for an unknown hex.</para>
-    /// <para>When to use: By <see cref="Lines"/>.</para>
-    /// <para>Expected outcome: The list with a serial comma.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="codes">The codes, with null for an unknown hex.</param>
-    private static string HexList(IEnumerable<string?> codes)
-    {
-        List<string> known = [.. codes.Select(code => code?.Trim() ?? string.Empty).Where(code => code.Length > 0).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-        if (codes.Any(code => (code?.Trim() ?? string.Empty).Length == 0))
-        {
-            known.Add("an unidentified hex");
-        }
-
-        return Join(known);
-    }
-
-    /// <summary>Joins parts with a serial comma.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ports <c>joinWithSerialComma</c>.</para>
-    /// <para>When to use: By the line writers.</para>
-    /// <para>Expected outcome: A, A and B, or A, B, and C.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="parts">The parts.</param>
-    private static string Join(IEnumerable<string> parts)
-    {
-        string[] list = [.. parts];
-        return list.Length <= 1 ? string.Concat(list) : list.Length == 2 ? $"{list[0]} and {list[1]}" : $"{string.Join(", ", list[..^1])}, and {list[^1]}";
+        return groups.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{Counted.Word(pair.Value.Codes.Count, "Queue", "Queues")} paused at {ProseList.Hexes(pair.Value.Codes)}: {ProseList.WithSerialComma(pair.Value.Reasons.Select(QueuePauseText.Of))}.");
     }
 }

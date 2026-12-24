@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Sessions.Clocks;
+using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Sessions.Clocks;
 
@@ -23,11 +24,11 @@ public sealed class SessionClockTests
         var clock = new SessionClock(ClockSlot.Turn, time, Collect(posted));
 
         clock.Start(TimeSpan.FromSeconds(30));
-        await WaitUntilAsync(() => time.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => time.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         time.Advance(TimeSpan.FromSeconds(29));
         Assert.Empty(posted);
         time.Advance(TimeSpan.FromSeconds(1));
-        await WaitUntilAsync(() => !posted.IsEmpty);
+        await Waiting.UntilAsync(() => !posted.IsEmpty, "the condition", TimeSpan.FromMinutes(2));
 
         var elapsed = Assert.IsType<ClockElapsed>(Assert.Single(posted));
         Assert.True(clock.Take(elapsed));
@@ -45,7 +46,7 @@ public sealed class SessionClockTests
         var posted = new ConcurrentQueue<SessionEvent>();
         var clock = new SessionClock(ClockSlot.Turn, time, Collect(posted));
         clock.Start(TimeSpan.FromSeconds(100));
-        await WaitUntilAsync(() => time.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => time.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         time.Advance(TimeSpan.FromSeconds(40));
 
         clock.Stop();
@@ -55,11 +56,11 @@ public sealed class SessionClockTests
         Assert.False(clock.Running);
         Assert.Equal(TimeSpan.FromSeconds(60), clock.Remaining);
         clock.Resume();
-        await WaitUntilAsync(() => time.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => time.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         time.Advance(TimeSpan.FromSeconds(59));
         Assert.Empty(posted);
         time.Advance(TimeSpan.FromSeconds(1));
-        await WaitUntilAsync(() => !posted.IsEmpty);
+        await Waiting.UntilAsync(() => !posted.IsEmpty, "the condition", TimeSpan.FromMinutes(2));
         Assert.True(clock.Take(Assert.IsType<ClockElapsed>(Assert.Single(posted))));
     }
 
@@ -71,7 +72,7 @@ public sealed class SessionClockTests
         var posted = new ConcurrentQueue<SessionEvent>();
         var clock = new SessionClock(ClockSlot.Beat, time, Collect(posted));
         clock.Start(TimeSpan.FromSeconds(10));
-        await WaitUntilAsync(() => time.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => time.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         var old = new ClockElapsed(ClockSlot.Beat, 2);
 
         clock.Start(TimeSpan.FromSeconds(10));
@@ -118,18 +119,6 @@ public sealed class SessionClockTests
         return Task.CompletedTask;
     };
 
-    /// <summary>Waits for a condition, up to a limit that only catches a hang.</summary>
-    /// <param name="condition">The condition.</param>
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < limit, "The condition did not come true.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
-    }
-
     /// <summary>A clock that was stopped after its time ran out, but before the loop handled it, still ends after a resume.</summary>
     /// <remarks>
     /// <para>Purpose: A pause can be handled between the zero of a clock and its event. The clock would otherwise never end, and the turn would wait for ever.</para>
@@ -144,18 +133,18 @@ public sealed class SessionClockTests
         var posted = new ConcurrentQueue<SessionEvent>();
         var clock = new SessionClock(ClockSlot.Turn, time, Collect(posted));
         clock.Start(TimeSpan.FromSeconds(10));
-        await WaitUntilAsync(() => time.WaitingTimers >= 1);
+        await Waiting.UntilAsync(() => time.WaitingTimers >= 1, "the condition", TimeSpan.FromMinutes(2));
         time.Advance(TimeSpan.FromSeconds(10));
-        await WaitUntilAsync(() => posted.Count == 1);
+        await Waiting.UntilAsync(() => posted.Count == 1, "the condition", TimeSpan.FromMinutes(2));
 
         clock.Stop();
         Assert.False(clock.Take(Assert.IsType<ClockElapsed>(posted.Single())));
         clock.Resume();
-        await WaitUntilAsync(() =>
+        await Waiting.UntilAsync(() =>
         {
             time.Advance(TimeSpan.FromMilliseconds(1));
             return posted.Count == 2;
-        });
+        }, "the condition", TimeSpan.FromMinutes(2));
 
         Assert.True(clock.Take(Assert.IsType<ClockElapsed>(posted.Last())));
     }

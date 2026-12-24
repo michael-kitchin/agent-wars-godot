@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Players;
 
@@ -25,8 +26,8 @@ public sealed class BattleBannerTextTests
     {
         Assert.Equal("A is fighting a battle in Asia.", BattleBannerText.Of(new(["A"], "Asia", 2, false)).Title);
         Assert.Equal("A and B are fighting a battle in Asia.", BattleBannerText.Of(new(["A", "B"], "Asia", 2, false)).Title);
-        Assert.Equal("A, B and C", BattleBannerText.List(["A", "B", "C"]));
-        Assert.Equal(string.Empty, BattleBannerText.List([]));
+        Assert.Equal("A, B and C", ProseList.WithAnd(["A", "B", "C"]));
+        Assert.Equal(string.Empty, ProseList.WithAnd([]));
     }
 
     /// <summary>Without a continent the sentence has no place.</summary>

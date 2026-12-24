@@ -91,7 +91,7 @@ public sealed class TacticalLossAttributionTests
     /// <param name="removed">The removed sub-units.</param>
     /// <param name="after">The survivors.</param>
     private static TacticalLossInput Input(ImmutableArray<SubUnit> removed, ImmutableArray<SubUnit> after) =>
-        new([], [], [], [], removed, [], after, [], []);
+        new() { DirectFire = [], ReturnFire = [], Melee = [], AirStrike = [], Removed = removed, BeforeFerry = [], After = after, StrikeMoves = [], DropMoves = [] };
 
     /// <summary>Builds a kill.</summary>
     /// <remarks>

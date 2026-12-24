@@ -25,7 +25,7 @@ public static class PlayersFeedModel
         ArgumentNullException.ThrowIfNull(feed);
         PlayersFeedContext context = feed.Context;
         ImmutableArray<PlayerRowInput> rows = Rows(feed);
-        var tab = new PlayersTabInput(rows, context.YouControl, context.Hosting && !context.Dedicated, context.Dedicated, context.DoorOpen, context.JoinAddress, feed.Pause.Paused) { NowMilliseconds = nowMilliseconds };
+        var tab = new PlayersTabInput { Rows = rows, YouControl = context.YouControl, YouHost = context.Hosting && !context.Dedicated, Dedicated = context.Dedicated, DoorOpen = context.DoorOpen, JoinAddress = context.JoinAddress, Paused = feed.Pause.Paused, NowMilliseconds = nowMilliseconds };
         DropDialogView? drop = null;
         int? dropSeat = null;
         if (feed.Pause.QuestionOpen && feed.Pause.CanAnswer && !feed.Pause.Seats.IsDefaultOrEmpty)
@@ -70,23 +70,23 @@ public static class PlayersFeedModel
             bool isHuman = human is not null || !seat.IsAi;
             bool standIn = human?.StandIn == true;
             bool isYou = context.OwnSeat == seat.Seat;
-            rows.Add(new PlayerRowInput(
-                seat.Seat,
-                isHuman ? (!string.IsNullOrWhiteSpace(seat.Name) ? seat.Name : human?.Name ?? seat.Nickname) : !string.IsNullOrWhiteSpace(seat.Name) ? seat.Name : seat.SideName,
-                isHuman ? PlayerKindInput.Human : PlayerKindInput.Ai,
-                human?.Presence ?? LobbyPresenceInput.Connected,
-                standIn,
-                human?.KnockedOut ?? seat.KnockedOut,
-                human?.RoundTripMilliseconds,
-                isYou,
-                context.Hosting && !context.Dedicated && isYou,
-                isHuman ? seat.SideName : null,
-                commander?.Model,
-                !isHuman || standIn ? commander?.CostUsd : null,
-                commander?.Consultations ?? 0,
-                waiting.Contains(seat.Seat),
-                isHuman ? SeatNaming.PlayedBy(feed, seat.Seat) : null)
+            rows.Add(new PlayerRowInput
             {
+                Seat = seat.Seat,
+                Name = isHuman ? (!string.IsNullOrWhiteSpace(seat.Name) ? seat.Name : human?.Name ?? seat.Nickname) : !string.IsNullOrWhiteSpace(seat.Name) ? seat.Name : seat.SideName,
+                Kind = isHuman ? PlayerKindInput.Human : PlayerKindInput.Ai,
+                Presence = human?.Presence ?? LobbyPresenceInput.Connected,
+                StandIn = standIn,
+                KnockedOut = human?.KnockedOut ?? seat.KnockedOut,
+                RoundTripMilliseconds = human?.RoundTripMilliseconds,
+                IsYou = isYou,
+                IsHostSeat = context.Hosting && !context.Dedicated && isYou,
+                HomeName = isHuman ? seat.SideName : null,
+                Model = commander?.Model,
+                CostUsd = !isHuman || standIn ? commander?.CostUsd : null,
+                Consultations = commander?.Consultations ?? 0,
+                Waiting = waiting.Contains(seat.Seat),
+                PlayedBy = isHuman ? SeatNaming.PlayedBy(feed, seat.Seat) : null,
                 CanHandToAi = human?.CanHandToAi == true,
                 AwayStartedAtMilliseconds = human?.AwayStartedAtMilliseconds,
                 ConsultedAtMilliseconds = commander?.ConsultedAtMilliseconds,

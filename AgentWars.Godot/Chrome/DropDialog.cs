@@ -52,9 +52,7 @@ internal sealed partial class DropDialog : PanelContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         GrowHorizontal = GrowDirection.Both;
         GrowVertical = GrowDirection.Both;
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Loss), ContentMarginLeft = 22f, ContentMarginRight = 22f, ContentMarginTop = 18f, ContentMarginBottom = 18f };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(6);
+        var box = ChromeTheme.PanelBox(6, margins: new PanelMargins(22f, 22f, 18f, 18f), border: ChromeColors.Loss);
         AddThemeStyleboxOverride("panel", box);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 10);
@@ -111,11 +109,7 @@ internal sealed partial class DropDialog : PanelContainer
         _others.Visible = view.OthersSee is not null;
         _reason.Text = view.Reason ?? string.Empty;
         _reason.Visible = view.Reason is not null;
-        foreach (Node child in _options.GetChildren())
-        {
-            _options.RemoveChild(child);
-            child.QueueFree();
-        }
+        _options.FreeChildren();
 
         int answered = seat.Value;
         foreach (DropOption option in view.Options)

@@ -110,7 +110,7 @@ public sealed class RecentGames
     public void Remember(string host, int port, string name, RejoinToken? token)
     {
         ArgumentException.ThrowIfNullOrEmpty(host);
-        var entry = new RecentGame(host, port, name, _time.GetUtcNow(), token?.RunId, token?.PlayerId, token?.Token);
+        var entry = new RecentGame { Host = host, Port = port, Name = name, LastUsed = _time.GetUtcNow(), RunId = token?.RunId, PlayerId = token?.PlayerId, Token = token?.Token };
         if (!IsKept(entry))
         {
             return;
@@ -295,6 +295,6 @@ public sealed class RecentGames
         public RecentGame? ToEntry() =>
             Host is null || Name is null
                 ? null
-                : new RecentGame(Host, Port, Name, LastUsed, RunId is null ? null : Convert.FromBase64String(RunId), PlayerId, Token is null ? null : Convert.FromBase64String(Token));
+                : new RecentGame { Host = Host, Port = Port, Name = Name, LastUsed = LastUsed, RunId = RunId is null ? null : Convert.FromBase64String(RunId), PlayerId = PlayerId, Token = Token is null ? null : Convert.FromBase64String(Token) };
     }
 }

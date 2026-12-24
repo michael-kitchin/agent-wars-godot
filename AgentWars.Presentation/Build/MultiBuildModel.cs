@@ -5,6 +5,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Presentation.Build;
@@ -160,7 +161,7 @@ public sealed class MultiBuildModel
     private static string CodesLine(ImmutableArray<HexCell> hexes, IReadOnlyDictionary<HexCell, string> codes)
     {
         string[] labels = [.. hexes.Select(hex => $"({(codes.TryGetValue(hex, out string? code) ? code : hex.ToString())})")];
-        string suffix = $" ({hexes.Length} {(hexes.Length == 1 ? "hex" : "hexes")})";
+        string suffix = $" ({hexes.Length} {Counted.Word(hexes.Length, "hex", "hexes")})";
         return (labels.Length <= 1 ? string.Concat(labels) : labels.Length == 2 ? $"{labels[0]} and {labels[1]}" : $"{string.Join(", ", labels[..^1])}, and {labels[^1]}") + suffix;
     }
 }

@@ -239,16 +239,18 @@ public static partial class CampaignRules
         }
 
         HexCell[] cells = [.. input.GroundUnits.Select(unit => unit.Cell)];
-        return new CampaignPlan(
-            objective,
-            waypoint,
-            [.. followers],
-            [.. holders],
-            home.Defenders,
-            home.ThreatCount,
-            home.Capped,
-            CountMassed(cells, MassCenters(objective), input.HopDistance),
-            AssaultThreshold(cells.Length, input.AssaultMinUnits));
+        return new CampaignPlan
+        {
+            Objective = objective,
+            Waypoint = waypoint,
+            CampaignUnits = [.. followers],
+            HoldUnits = [.. holders],
+            Defenders = home.Defenders,
+            HomeThreatCount = home.ThreatCount,
+            HomeDefenseCapped = home.Capped,
+            MassedCount = CountMassed(cells, MassCenters(objective), input.HopDistance),
+            Threshold = AssaultThreshold(cells.Length, input.AssaultMinUnits),
+        };
     }
 
     /// <summary>Gives the order a campaign gives one unit.</summary>

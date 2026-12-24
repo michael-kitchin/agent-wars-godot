@@ -23,7 +23,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void NothingToSayGivesNoBanner()
     {
-        Assert.Empty(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], null, null)));
+        Assert.Empty(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], null, null)));
     }
 
     /// <summary>Reconnecting shows the attempt and Leave match, and only that.</summary>
@@ -36,7 +36,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void ALostConnectionHidesTheOtherBannersAndOffersLeave()
     {
-        var banners = MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Reconnecting, 3, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), ["Halyard"], null, null));
+        var banners = MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Reconnecting, 3, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, ["Halyard"], null, null));
         Banner banner = Assert.Single(banners);
         Assert.Equal(BannerKind.Connection, banner.Kind);
         Assert.Equal("Connection to the host lost.", banner.Title);
@@ -56,7 +56,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void AGoodbyeShowsItsReasonWithLeave()
     {
-        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Ended, 0, 10, ConnectionEndCause.HostLeft), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], null, null)));
+        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Ended, 0, 10, ConnectionEndCause.HostLeft), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], null, null)));
         Assert.Equal(BannerKind.Ended, banner.Kind);
         Assert.Equal("The host left the game.", banner.Title);
         Assert.Equal("Leave match", banner.ActionLabel);
@@ -73,11 +73,11 @@ public sealed class MatchBannersTests
     [Fact]
     public void APlayerWhoDroppedGetsTheDisconnectNoticeAndOnlyThatOneIsFiled()
     {
-        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), ["Halyard"], null, null)));
+        Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, ["Halyard"], null, null)));
         Assert.Equal("Halyard lost connection.", banner.Title);
         Assert.Equal("Their side plays its standing orders until they rejoin.", banner.Text);
         Assert.True(banner.FiledInReports);
-        Banner two = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), ["Halyard", "Corsair"], null, null)));
+        Banner two = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, ["Halyard", "Corsair"], null, null)));
         Assert.Equal("Halyard and Corsair lost connection.", two.Title);
     }
 
@@ -91,7 +91,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void ThePlayerInControlCanStopWaiting()
     {
-        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard"], false, true, false);
+        var pause = new BannerPause { Paused = true, Cause = PauseCauseInput.WaitingForSeats, WaitedNames = ["Halyard"], QuestionOpen = false, CanAnswer = true, ResumedAfterEmpty = false };
         Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, [], null, null)));
         Assert.Equal(BannerKind.WaitingForPlayer, banner.Kind);
         Assert.Equal("Waiting for Halyard to rejoin.", banner.Title);
@@ -110,7 +110,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void AnOpenQuestionAsksThePlayerInControlToAnswerAndIsNotCalledWaiting()
     {
-        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard"], true, true, false);
+        var pause = new BannerPause { Paused = true, Cause = PauseCauseInput.WaitingForSeats, WaitedNames = ["Halyard"], QuestionOpen = true, CanAnswer = true, ResumedAfterEmpty = false };
         Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, ["Halyard"], null, null)));
         Assert.Equal(BannerKind.AnswerNeeded, banner.Kind);
         Assert.Equal("Halyard dropped out.", banner.Title);
@@ -121,7 +121,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void PlayersWithoutControlReadThatTheHostIsDeciding()
     {
-        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard"], true, false, false);
+        var pause = new BannerPause { Paused = true, Cause = PauseCauseInput.WaitingForSeats, WaitedNames = ["Halyard"], QuestionOpen = true, CanAnswer = false, ResumedAfterEmpty = false };
         Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, ["Halyard"], null, null)));
         Assert.Equal(BannerKind.HostDeciding, banner.Kind);
         Assert.Equal("Halyard dropped out.", banner.Title);
@@ -140,7 +140,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void WhenTheHostChoseToWaitOthersAreToldSo()
     {
-        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard", "Corsair"], false, false, false);
+        var pause = new BannerPause { Paused = true, Cause = PauseCauseInput.WaitingForSeats, WaitedNames = ["Halyard", "Corsair"], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false };
         Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, [], null, null)));
         Assert.Equal("Waiting for Halyard and Corsair to rejoin.", banner.Title);
         Assert.Contains("The host chose to wait", banner.Text, StringComparison.Ordinal);
@@ -157,7 +157,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void ThePlayerWhoReturnsFirstAfterAnEmptyPauseIsToldItWasPaused()
     {
-        var pause = new BannerPause(false, PauseCauseInput.None, [], false, false, true);
+        var pause = new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = true };
         Banner banner = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, [], null, null)));
         Assert.Equal(BannerKind.PausedAfterEmpty, banner.Kind);
         Assert.Contains("paused", banner.Title, StringComparison.Ordinal);
@@ -173,13 +173,13 @@ public sealed class MatchBannersTests
     [Fact]
     public void TheClockBannerAppearsOnlyInTheLastFifteenSecondsWhileItRuns()
     {
-        Assert.Empty(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], new ClockInput(ClockKindInput.Turn, 60_000, 15_001, true), null)));
-        Assert.Empty(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], new ClockInput(ClockKindInput.Turn, 60_000, 5_000, false), null)));
-        Banner turn = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], new ClockInput(ClockKindInput.Turn, 60_000, 15_000, true), null)));
+        Assert.Empty(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], new ClockInput(ClockKindInput.Turn, 60_000, 15_001, true), null)));
+        Assert.Empty(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], new ClockInput(ClockKindInput.Turn, 60_000, 5_000, false), null)));
+        Banner turn = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], new ClockInput(ClockKindInput.Turn, 60_000, 15_000, true), null)));
         Assert.Equal("15 seconds left.", turn.Title);
         Assert.Contains("not marked Ready", turn.Text, StringComparison.Ordinal);
-        Assert.Equal("1 second left.", Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], new ClockInput(ClockKindInput.Beat, 30_000, 900, true), null))).Title);
-        Assert.Contains("Ignore", Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], new ClockInput(ClockKindInput.Offer, 30_000, 9_000, true), null))).Text, StringComparison.Ordinal);
+        Assert.Equal("1 second left.", Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], new ClockInput(ClockKindInput.Beat, 30_000, 900, true), null))).Title);
+        Assert.Contains("Ignore", Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], new ClockInput(ClockKindInput.Offer, 30_000, 9_000, true), null))).Text, StringComparison.Ordinal);
     }
 
     /// <summary>The battle banner has Watch only for a seat that sees the hex.</summary>
@@ -193,12 +193,12 @@ public sealed class MatchBannersTests
     public void ABattleBannerNamesTheSidesAndTheContinentAndNeverTheHex()
     {
         var seen = new BannerBattleInput(["Corsair", "E. Asia"], "Europe", 14, true);
-        Banner watch = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], null, seen)));
+        Banner watch = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], null, seen)));
         Assert.Equal("Corsair and E. Asia are fighting a battle in Europe.", watch.Title);
         Assert.Equal("Turn 14 finishes resolving when the battle ends.", watch.Text);
         Assert.Equal(BannerAction.Watch, watch.Action);
         Assert.Equal("Watch", watch.ActionLabel);
-        Banner hidden = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), [], null, seen with { CanWatch = false })));
+        Banner hidden = Assert.Single(MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, [], null, seen with { CanWatch = false })));
         Assert.Equal(BannerAction.None, hidden.Action);
         Assert.Null(hidden.ActionLabel);
         Assert.DoesNotContain(typeof(BannerBattleInput).GetProperties(), property => property.Name.Contains("Hex", StringComparison.Ordinal));
@@ -214,7 +214,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void TheBannersComeInOrder()
     {
-        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard"], false, true, false);
+        var pause = new BannerPause { Paused = true, Cause = PauseCauseInput.WaitingForSeats, WaitedNames = ["Halyard"], QuestionOpen = false, CanAnswer = true, ResumedAfterEmpty = false };
         var banners = MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, ["Corsair"], new ClockInput(ClockKindInput.Turn, 60_000, 10_000, true), new BannerBattleInput(["A"], null, 3, true)));
         Assert.Equal([BannerKind.WaitingForPlayer, BannerKind.PlayerDropped, BannerKind.ClockLow, BannerKind.Battle], banners.Select(banner => banner.Kind));
         Assert.Equal("A is fighting a battle.", banners[3].Title);
@@ -230,7 +230,7 @@ public sealed class MatchBannersTests
     [Fact]
     public void OnlyTheDisconnectNoticeIsFiledInReports()
     {
-        var pause = new BannerPause(true, PauseCauseInput.WaitingForSeats, ["Halyard"], false, true, false);
+        var pause = new BannerPause { Paused = true, Cause = PauseCauseInput.WaitingForSeats, WaitedNames = ["Halyard"], QuestionOpen = false, CanAnswer = true, ResumedAfterEmpty = false };
         var banners = MatchBanners.Of(new MatchBannersInput(new BannerConnection(ConnectionStateInput.Connected, 0, 10, null), pause, ["Corsair"], new ClockInput(ClockKindInput.Turn, 60_000, 10_000, true), new BannerBattleInput(["A"], null, 3, true)));
         Assert.Equal([BannerKind.PlayerDropped], banners.Where(banner => banner.FiledInReports).Select(banner => banner.Kind));
     }
@@ -243,7 +243,7 @@ public sealed class MatchBannersTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static MatchBannersInput Waiting(BannerSeatWait? wait, ConnectionStateInput state = ConnectionStateInput.Connected, ClockInput? clock = null, ImmutableArray<string>? dropped = null) =>
-        new(new BannerConnection(state, 1, 10, null), new BannerPause(false, PauseCauseInput.None, [], false, false, false), dropped ?? [], clock, null) { SeatWait = wait };
+        new(new BannerConnection(state, 1, 10, null), new BannerPause { Paused = false, Cause = PauseCauseInput.None, WaitedNames = [], QuestionOpen = false, CanAnswer = false, ResumedAfterEmpty = false }, dropped ?? [], clock, null) { SeatWait = wait };
 
     /// <summary>The person in control is told what the match waits for and gets a button to the Players tab.</summary>
     /// <remarks>

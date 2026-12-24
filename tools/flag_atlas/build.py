@@ -22,8 +22,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 from typing import Final, Iterable
+from tools.repo_paths import REPOSITORY_ROOT
 
-REPOSITORY_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
 REFERENCE_TAG: Final[str] = "v3.10.3"
 REGIONS_FOLDER: Final[Path] = REPOSITORY_ROOT / "data" / "generated" / "regions"
 PICTURE_PATH: Final[Path] = REPOSITORY_ROOT / "AgentWars.Godot" / "Assets" / "Flags" / "flags.png"

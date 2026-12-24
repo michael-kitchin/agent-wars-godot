@@ -33,9 +33,9 @@ internal sealed partial class AboutPage : VBoxContainer
         var open = new Button { Text = FailureTexts.OpenLogFolder, Name = "OpenLog" };
         open.Pressed += LogFolder.Open;
         SettingsRows.AddRow(form, AboutTexts.LogLabel, open, FieldKind.Button);
-        var sentence = new Label { Text = AboutTexts.LogSentence, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0f, 40f) };
-        sentence.AddThemeFontSizeOverride("font_size", 12);
-        sentence.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var sentence = ChromeLabels.Muted(AboutTexts.LogSentence);
+        sentence.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        sentence.CustomMinimumSize = new Vector2(0f, 40f);
         form.AddWide(sentence);
         form.AddWide(SettingsRows.Heading(AboutTexts.MapDataGroup));
         foreach (MapDataCredit credit in AboutTexts.MapDataCredits)

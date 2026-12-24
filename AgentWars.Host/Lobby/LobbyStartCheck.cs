@@ -92,7 +92,7 @@ internal static class LobbyStartCheck
             }
 
             int number = loaded ? seat.Number : chosen.Count + 1;
-            chosen.Add(new LobbyStartSeat(seat.Number, number, seat.Kind, seat.HomeId, seat.Holder?.Name ?? seat.FixedName, seat.CommanderName, seat.Model, seat.Holder?.PlayerId, isEmpty, seat.HandedToAi));
+            chosen.Add(new LobbyStartSeat { Original = seat.Number, Number = number, Kind = seat.Kind, HomeId = seat.HomeId, Name = seat.Holder?.Name ?? seat.FixedName, CommanderName = seat.CommanderName, Model = seat.Model, PlayerId = seat.Holder?.PlayerId, Empty = isEmpty, HandedToAi = seat.HandedToAi });
         }
 
         return new LobbyStart(mapId, chosen.ToImmutable(), settings, loaded);

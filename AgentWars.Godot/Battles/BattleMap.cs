@@ -175,14 +175,14 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     private OrderLayer _orders = null!;
 
-    /// <summary>The console's shift that is already applied, in pixels.</summary>
+    /// <summary>Moves the camera's target with the console.</summary>
     /// <remarks>
-    /// <para>Purpose: The camera's target follows the console, as the world map's does.</para>
-    /// <para>When to use: By <see cref="FollowConsole"/>.</para>
-    /// <para>Expected outcome: 0 at first.</para>
+    /// <para>Purpose: The same shift as the world map's, so that the battle stays centered in the free part of the window.</para>
+    /// <para>When to use: Followed each frame, and its shift is reset when the camera is framed anew.</para>
+    /// <para>Expected outcome: Set once the camera rig exists, never null after that.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private float _shiftedPixels;
+    private ConsolePan _pan = null!;
 
     /// <summary>How far the console covers the window, in pixels, or null for none.</summary>
     /// <remarks>
@@ -286,6 +286,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _bands = bands;
         _named = content.Details?.Map.CityNames.Keys.ToHashSet() ?? [];
         _rig = new CameraRig { Name = "CameraRig" };
+        _pan = new ConsolePan(_rig);
         AddChild(_rig);
         _scene = new MapScene { Name = "Battle" };
         AddChild(_scene);
@@ -328,13 +329,13 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
             return;
         }
 
-        FollowConsole();
+        _pan.Follow(ViewShift?.Invoke() ?? 0f);
         ShowFill(InspectionKey.IsHeld(_rig.GetViewport()));
         double height = Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y);
         _scene.Terrain.PlaceColumns(0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
         _scene.ShowHintsFor(_rig.Pose.Distance);
-        _scene.Terrain.SetPixelWorld(UnitsPerPixel(height));
+        _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(height));
         _units.Face(_rig.Pose.RotationDegrees);
         _units.Tick(delta);
         _units.SetScreenScale(_rig.Pose.Distance, height);
@@ -381,7 +382,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         }
 
         _rig.FitTo(fit);
-        _shiftedPixels = 0f;
+        _pan.Shifted = 0f;
     }
 
     /// <summary>Hides or shows the terrain fill and the fortification ticks.</summary>
@@ -441,7 +442,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     /// <param name="viewportHeight">The window's height in pixels.</param>
     public double MetersPerPixel(double viewportHeight) =>
-        viewportHeight <= 0.0 ? 0.0 : UnitsPerPixel(viewportHeight) / _scene.Ground.Surface.Frame.UnitsPerMeter;
+        viewportHeight <= 0.0 ? 0.0 : _pan.UnitsPerPixel(viewportHeight) / _scene.Ground.Surface.Frame.UnitsPerMeter;
 
     /// <summary>Makes this scene's camera the current one.</summary>
     /// <remarks>
@@ -511,14 +512,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The cell.</param>
-    public Vector2? CoinBottomOf(HexCell cell)
-    {
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
-        Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
-        var middle = new Vector3((float)at.X, (float)TokenStem.MiddleHeight(_scene.Ground, at.X, at.Z), (float)at.Z);
-        return _rig.ScreenOf(column.ToGlobal(middle) - (_rig.Up * (float)TokenStem.DrawnRadius));
-    }
+    public Vector2? CoinBottomOf(HexCell cell) => MapScreenPoints.CoinBottomOf(_scene, _rig, cell);
 
     /// <summary>Tells whether a side's coins are drawn mirrored.</summary>
     /// <remarks>
@@ -560,35 +554,4 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
             _scene.ShowBlocks(changed);
         }
     }
-
-    /// <summary>Moves the camera's target with the console.</summary>
-    /// <remarks>
-    /// <para>Purpose: The same shift as the world map's, so that the battle stays centered in the free part of the window.</para>
-    /// <para>When to use: Each frame.</para>
-    /// <para>Expected outcome: The target moves by the change of the shift.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void FollowConsole()
-    {
-        float shift = ViewShift?.Invoke() ?? 0f;
-        if (Math.Abs(shift - _shiftedPixels) < 0.5f || _rig.Pose.Distance <= 0.0)
-        {
-            return;
-        }
-
-        double unitsPerPixel = UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
-        (double x, double z) = CameraPose.Rotate((shift - _shiftedPixels) * unitsPerPixel, 0.0, _rig.Pose.RotationDegrees);
-        _rig.Nudge(x, z);
-        _shiftedPixels = shift;
-    }
-
-    /// <summary>Gives the world units under one pixel at the camera's target.</summary>
-    /// <remarks>
-    /// <para>Purpose: Sizes the shift and the scale bar.</para>
-    /// <para>When to use: By <see cref="FollowConsole"/> and <see cref="MetersPerPixel"/>.</para>
-    /// <para>Expected outcome: World units per pixel.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="viewportHeight">The window's height in pixels.</param>
-    private double UnitsPerPixel(double viewportHeight) => 2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / viewportHeight;
 }

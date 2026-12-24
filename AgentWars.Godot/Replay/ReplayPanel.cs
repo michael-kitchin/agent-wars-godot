@@ -351,10 +351,7 @@ internal sealed partial class ReplayPanel : Container
     /// </remarks>
     private static StyleBoxFlat PanelBox()
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ShadowColor = new Color(0f, 0f, 0f, 0.35f), ShadowSize = 10, ShadowOffset = new Vector2(0f, 2f) };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(6);
-        return box;
+        return ChromeTheme.PanelBox(6, shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 10, new Vector2(0f, 2f)));
     }
 
     /// <summary>Makes a box for a bar button with no room inside.</summary>

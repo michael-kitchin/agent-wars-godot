@@ -138,7 +138,7 @@ internal sealed class SoloLoadFlow
         IsLoading = true;
         _loadedName = Path.GetFileName(file);
         MapLaunchOptions options = _parts.Options();
-        var plan = new SavedMatchPlan(_parts.Packs(), options with { Relief = options.ReliefGiven ? options.Relief : ClientSettings.NameOf(_parts.Settings.Relief) }, _parts.Commanders.List.Shelf, _parts.Commanders.Keys.Remembered)
+        var plan = new SavedMatchPlan(_parts.Packs(), options with { Relief = ReliefChoice.NameFor(options, _parts.Settings) }, _parts.Commanders.List.Shelf, _parts.Commanders.Keys.Remembered)
         {
             File = file,
             ToAi = handover.ToAi,

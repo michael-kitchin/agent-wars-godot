@@ -69,7 +69,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         AgentWars.Core.Randomness.IRandomSources random = AgentWars.Host.Recording.FullDetail.SourcesFor(chosen.Detail);
         MatchState opening = new HostedMatch(map, Seats, 1, random).State;
         Match = new HostedMatch(map, chosen.Prepare?.Invoke(opening) ?? opening, random);
-        var settings = new ConsultSettings(Messages: chosen.Messages);
+        var settings = new ConsultSettings { Messages = chosen.Messages };
         var board = chosen.News is null ? null : new AgentWars.Host.Commanders.CommanderStatusBoard(chosen.News, chosen.Time ?? TimeProvider.System);
         Board = board;
         var model = new SeatModel(new ApiKey(chosen.Key ?? "test-key-not-real"), "test/model", null, ProviderSort.Throughput);

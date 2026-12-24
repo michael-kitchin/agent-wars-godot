@@ -52,16 +52,18 @@ public static class BeatReport
             removed[unit.Id] = unit;
         }
 
-        var lossInput = new TacticalLossInput(
-            playback.KillsByDirectFire,
-            playback.KillsByReturnFire,
-            playback.KillsByMelee,
-            playback.KillsByAirStrike,
-            [.. removed.Values],
-            Units(input.Before),
-            Units(input.After),
-            playback.StrikeMoves,
-            playback.DropMoves);
+        var lossInput = new TacticalLossInput
+        {
+            DirectFire = playback.KillsByDirectFire,
+            ReturnFire = playback.KillsByReturnFire,
+            Melee = playback.KillsByMelee,
+            AirStrike = playback.KillsByAirStrike,
+            Removed = [.. removed.Values],
+            BeforeFerry = Units(input.Before),
+            After = Units(input.After),
+            StrikeMoves = playback.StrikeMoves,
+            DropMoves = playback.DropMoves,
+        };
         TurnLossSummary losses = TacticalLosses.Summarize(lossInput);
         Dictionary<Owner, PlayerLossSummary> summaries = losses.ByOwner.ToDictionary(row => row.Owner, row => row.Summary);
         Dictionary<Owner, ImmutableArray<ReportLine>> extra = [];

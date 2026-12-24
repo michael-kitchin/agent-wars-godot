@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Briefings.Map;
 
@@ -182,7 +183,7 @@ public static class StrategicMapWindow
     public static string ShownLine(int windowCount, int mapCount, int patchCount, bool mentionGetMap)
     {
         GameLog.Trace("Writing the shown line");
-        string areas = patchCount == 1 ? "area" : "areas";
+        string areas = Counted.Word(patchCount, "area", "areas");
         string call = mentionGetMap ? " Call get_map(center, radius) for cells outside this window." : string.Empty;
         return $"Shown: {windowCount} of {mapCount} cells in {patchCount} {areas} around your units, visible enemies, your cities, and the listed targets.{call}";
     }

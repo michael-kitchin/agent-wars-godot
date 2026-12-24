@@ -83,7 +83,7 @@ public sealed class ConsultOpeningTalkTests
         MatchState quiet = DiplomacyMatches.Match(SeatKind.Ai, SeatKind.Ai, SeatKind.Ai);
         MatchState told = quiet with { Diplomacy = MessageRules.AddSent(quiet.Diplomacy, new SeatId(2), new SeatId(1), "Hello.", 1).Diplomacy };
 
-        ConsultOpened opened = ConsultOpening.Begin(map, told, new SeatId(1), No(told), new ConsultSettings(Messages: false));
+        ConsultOpened opened = ConsultOpening.Begin(map, told, new SeatId(1), No(told), new ConsultSettings { Messages = false });
 
         Assert.Null(opened.Workspace);
         Assert.False(opened.Decision.Consult);

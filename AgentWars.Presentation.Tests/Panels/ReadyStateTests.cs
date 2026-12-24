@@ -175,9 +175,9 @@ public sealed class ReadyStateTests
     [Fact]
     public void PopupsStayInTheWindow()
     {
-        Assert.Equal(new PlanePoint(110, 120), PopupPlacement.Place(new PopupRequest(100, 110, 200, 100, 800, 600, 10)));
-        Assert.Equal(new PlanePoint(600, 500), PopupPlacement.Place(new PopupRequest(790, 590, 200, 100, 800, 600, 10)));
-        Assert.Equal(new PlanePoint(0, 0), PopupPlacement.Place(new PopupRequest(-50, -50, 900, 700, 800, 600, 10)));
+        Assert.Equal(new PlanePoint(110, 120), PopupPlacement.Place(new PopupRequest { AnchorX = 100, AnchorY = 110, Width = 200, Height = 100, ViewportWidth = 800, ViewportHeight = 600, Offset = 10 }));
+        Assert.Equal(new PlanePoint(600, 500), PopupPlacement.Place(new PopupRequest { AnchorX = 790, AnchorY = 590, Width = 200, Height = 100, ViewportWidth = 800, ViewportHeight = 600, Offset = 10 }));
+        Assert.Equal(new PlanePoint(0, 0), PopupPlacement.Place(new PopupRequest { AnchorX = -50, AnchorY = -50, Width = 900, Height = 700, ViewportWidth = 800, ViewportHeight = 600, Offset = 10 }));
     }
 
     /// <summary>The console folds, unfolds and ignores disabled tabs.</summary>

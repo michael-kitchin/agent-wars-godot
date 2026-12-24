@@ -420,7 +420,7 @@ internal sealed partial class MapInput : Node
         }
 
         bool differs = UnitSelection.Differ(_snapshotUnits, Selection.Units.IsDefault ? [] : Selection.Units);
-        GestureDecision decision = MapGesture.Press(new GesturePress(_snapshotAtMs, _snapshotAt.X, _snapshotAt.Y, _snapshotUnits.Length, differs, press.Shift, press.Position.X, press.Position.Y, press.TimeMs));
+        GestureDecision decision = MapGesture.Press(new GesturePress { SnapshotAtMs = _snapshotAtMs, SnapshotX = _snapshotAt.X, SnapshotY = _snapshotAt.Y, SnapshotUnitCount = _snapshotUnits.Length, LiveSelectionDiffers = differs, Shift = press.Shift, X = press.Position.X, Y = press.Position.Y, NowMs = press.TimeMs });
         if (decision.RefreshSnapshot)
         {
             _snapshotAtMs = press.TimeMs;

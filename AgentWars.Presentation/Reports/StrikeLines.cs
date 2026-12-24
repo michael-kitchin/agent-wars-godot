@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 
@@ -74,7 +75,7 @@ public static class StrikeLines
             }
 
             int total = hit.Sum(report => report.Lost);
-            lines.Add((group.Key, ReportLine.Of($"Fortifications in {ReportText.HexList(hit.Select(report => codes.GetValueOrDefault(report.Cell)))} absorbed {ReportText.Count(total, "hit", "hits")}.")));
+            lines.Add((group.Key, ReportLine.Of($"Fortifications in {ProseList.Hexes(hit.Select(report => codes.GetValueOrDefault(report.Cell)))} absorbed {Counted.Of(total, "hit", "hits")}.")));
         }
 
         return lines.ToImmutable();
@@ -100,11 +101,11 @@ public static class StrikeLines
             Phrase(group.Sum(strike => strike.Fortifications), "fortification", "fortifications"),
         ];
         string[] phrases = [.. parts.OfType<string>()];
-        string destroyed = phrases.Length == 0 ? "destroyed nothing" : "destroyed " + ReportText.Join(phrases);
+        string destroyed = phrases.Length == 0 ? "destroyed nothing" : "destroyed " + ProseList.WithSerialComma(phrases);
         HashSet<HexCell> targets = [.. group.Select(strike => strike.Target)];
         int squadrons = air.Count(loss => targets.Contains(loss.Cell));
-        string squadron = squadrons == 0 ? string.Empty : "; " + ReportText.Count(squadrons, "squadron", "squadrons") + " lost";
-        return $"Missile {(group.Count == 1 ? "strike" : "strikes")} in {ReportText.HexList(group.Select(strike => codes.GetValueOrDefault(strike.Target)))} {destroyed}{squadron}.";
+        string squadron = squadrons == 0 ? string.Empty : "; " + Counted.Of(squadrons, "squadron", "squadrons") + " lost";
+        return $"Missile {Counted.Word(group.Count, "strike", "strikes")} in {ProseList.Hexes(group.Select(strike => codes.GetValueOrDefault(strike.Target)))} {destroyed}{squadron}.";
     }
 
     /// <summary>Writes a count with its noun, or nothing for none.</summary>
@@ -117,5 +118,5 @@ public static class StrikeLines
     /// <param name="count">The count.</param>
     /// <param name="singular">The singular.</param>
     /// <param name="plural">The plural.</param>
-    private static string? Phrase(int count, string singular, string plural) => count <= 0 ? null : ReportText.Count(count, singular, plural);
+    private static string? Phrase(int count, string singular, string plural) => count <= 0 ? null : Counted.Of(count, singular, plural);
 }

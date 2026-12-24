@@ -84,9 +84,7 @@ internal sealed partial class LoadGamePanel : ModalDialog
             line.AddThemeConstantOverride("separation", 16);
             var text = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(300f, 0f) };
             text.AddChild(new Label { Text = row.Heading });
-            var detail = new Label { Text = row.Detail };
-            detail.AddThemeFontSizeOverride("font_size", 12);
-            detail.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var detail = ChromeLabels.Muted(row.Detail);
             text.AddChild(detail);
             Button load = DialogButton("Load", $"LoadSaved{index}");
             load.Pressed += () =>
@@ -135,10 +133,6 @@ internal sealed partial class LoadGamePanel : ModalDialog
     /// <summary>Removes the rows.</summary>
     private void Clear()
     {
-        foreach (Node child in _rows.GetChildren())
-        {
-            _rows.RemoveChild(child);
-            child.QueueFree();
-        }
+        _rows.FreeChildren();
     }
 }

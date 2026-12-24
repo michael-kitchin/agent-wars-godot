@@ -26,7 +26,7 @@ public sealed class MapRendererTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="water">True for a water hex.</param>
-    private static MapCellState Blank(bool water) => new(water, true, false, false, 0, true, 0, 0);
+    private static MapCellState Blank(bool water) => new() { IsWater = water, IsDiscovered = true, HasAirport = false, HasSeaport = false, UrbanCount = 0, ControlledByOwn = true, OwnUnits = 0, EnemyUnits = 0 };
 
     /// <summary>Checks the wrapped difference of two longitudes.</summary>
     /// <remarks>

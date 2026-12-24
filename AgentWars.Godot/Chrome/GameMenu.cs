@@ -44,9 +44,7 @@ internal sealed partial class GameMenu : PanelContainer
         Name = "GameMenu";
         Visible = false;
         CustomMinimumSize = new Vector2(MenuWidth, 0f);
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 4f, ContentMarginBottom = 4f };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(3);
+        var box = ChromeTheme.PanelBox(3, margins: new PanelMargins(0f, 0f, 4f, 4f));
         AddThemeStyleboxOverride("panel", box);
         _rows.AddThemeConstantOverride("separation", 0);
         AddChild(_rows);
@@ -183,11 +181,7 @@ internal sealed partial class GameMenu : PanelContainer
     /// <param name="items">The items.</param>
     private void Fill(ImmutableArray<GameMenuItem> items)
     {
-        foreach (Node child in _rows.GetChildren())
-        {
-            _rows.RemoveChild(child);
-            child.QueueFree();
-        }
+        _rows.FreeChildren();
 
         _usable.Clear();
         foreach (GameMenuItem item in items)
@@ -269,9 +263,8 @@ internal sealed partial class GameMenu : PanelContainer
 
         if (item.Key is { } key)
         {
-            var hint = new Label { Text = key, MouseFilter = MouseFilterEnum.Ignore };
-            hint.AddThemeFontSizeOverride("font_size", 11);
-            hint.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var hint = ChromeLabels.Make(key, 11, ChromeColors.MutedText);
+            hint.MouseFilter = MouseFilterEnum.Ignore;
             hint.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);
             hint.OffsetRight = -12f;
             hint.OffsetLeft = -32f;

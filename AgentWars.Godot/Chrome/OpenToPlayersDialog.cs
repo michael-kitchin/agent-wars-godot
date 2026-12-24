@@ -41,7 +41,7 @@ internal sealed partial class OpenToPlayersDialog : ModalDialog
     private readonly Button _done = DialogButton("Done", "Done");
 
     /// <summary>The state that the host flow last gave.</summary>
-    private OpenToPlayersInput _input = new(string.Empty, string.Empty, OpenToPlayersPhase.Closed, [], false, string.Empty, null);
+    private OpenToPlayersInput _input = new() { Port = string.Empty, Password = string.Empty, Phase = OpenToPlayersPhase.Closed, Addresses = [], ThisComputerOnly = false, Warning = string.Empty, FailureText = null };
 
     /// <summary>Raised when the host player presses the button while the door is shut.</summary>
     /// <remarks>
@@ -104,7 +104,7 @@ internal sealed partial class OpenToPlayersDialog : ModalDialog
     /// <param name="problem">The sentence of a refusal, or null.</param>
     public void Apply(OpenToPlayersPhase phase, IReadOnlyList<string> addresses, bool thisComputerOnly, string? problem)
     {
-        _input = new OpenToPlayersInput(_port.Text, _password.Text, phase, addresses, thisComputerOnly, AgentWars.Host.Protocol.ConnectionWarning.Text, problem);
+        _input = new OpenToPlayersInput { Port = _port.Text, Password = _password.Text, Phase = phase, Addresses = addresses, ThisComputerOnly = thisComputerOnly, Warning = AgentWars.Host.Protocol.ConnectionWarning.Text, FailureText = problem };
         Redraw();
     }
 
@@ -129,11 +129,7 @@ internal sealed partial class OpenToPlayersDialog : ModalDialog
         _closing.Visible = view.ClosingNote is not null;
         _press.Text = view.ButtonLabel;
         _press.Disabled = !view.CanPress;
-        foreach (Node child in _addresses.GetChildren())
-        {
-            _addresses.RemoveChild(child);
-            child.QueueFree();
-        }
+        _addresses.FreeChildren();
 
         foreach (AddressLine line in view.Addresses)
         {

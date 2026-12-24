@@ -533,10 +533,6 @@ internal sealed partial class ChatPanel : PanelContainer
     /// </remarks>
     private static StyleBoxFlat PanelBox()
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
-        box.SetContentMarginAll(0f);
-        box.SetCornerRadiusAll(6);
-        box.SetBorderWidthAll(1);
-        return box;
+        return ChromeTheme.PanelBox(6, margins: PanelMargins.All(0f));
     }
 }

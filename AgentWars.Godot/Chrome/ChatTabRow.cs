@@ -50,11 +50,7 @@ internal sealed partial class ChatTabRow : HFlowContainer
     public void Fill(ImmutableArray<ChatTab> tabs, ChatTabKey? chosen)
     {
         ChatTabKey? focused = GetChildren().OfType<ChatTabButton>().FirstOrDefault(button => button.HasFocus())?.Key;
-        foreach (Node child in GetChildren())
-        {
-            RemoveChild(child);
-            child.QueueFree();
-        }
+        this.FreeChildren();
 
         Visible = !tabs.IsDefaultOrEmpty;
         foreach (ChatTab tab in tabs)

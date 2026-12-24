@@ -16,16 +16,5 @@ public static class PackFolder
     /// <para>Expected outcome: The absolute path of <c>data/generated</c>.</para>
     /// </remarks>
     /// <exception cref="DirectoryNotFoundException">No solution file was found above the test assembly.</exception>
-    public static string Root()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            if (File.Exists(Path.Combine(folder.FullName, "AgentWars.slnx")))
-            {
-                return Path.Combine(folder.FullName, "data", "generated");
-            }
-        }
-
-        throw new DirectoryNotFoundException("AgentWars.slnx was not found above the test assembly.");
-    }
+    public static string Root() => RepositoryPaths.Generated();
 }

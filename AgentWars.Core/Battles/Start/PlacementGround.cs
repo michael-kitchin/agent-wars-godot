@@ -15,14 +15,71 @@ namespace AgentWars.Core.Battles.Start;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Map">The loaded map.</param>
-/// <param name="State">The match state.</param>
-/// <param name="Hex">The battle's hex.</param>
-/// <param name="Id">The battle's id.</param>
-/// <param name="Ground">The ground the units are placed on.</param>
-/// <param name="Parties">The parties.</param>
-/// <param name="Area">The battle area.</param>
-internal sealed record PlacementInput(GameMap Map, MatchState State, HexCell Hex, BattleId Id, PlacementGround Ground, BattleParties Parties, BattleArea Area);
+internal sealed record PlacementInput
+{
+    /// <summary>The loaded map of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the map with the other facts of one battle's placement.</para>
+    /// <para>When to use: Set by <see cref="BattleStart.Place"/> when it calls the placement loop. Passed along to the placement loop with the other facts; no placement step reads it at present.</para>
+    /// <para>Expected outcome: The map that the battle's hex belongs to.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required GameMap Map { get; init; }
+
+    /// <summary>The match state at the moment the battle is placed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the placement which side controls the battle's hex, which makes it the defender, and which hex each parent came from.</para>
+    /// <para>When to use: Set by <see cref="BattleStart.Place"/> when it calls the placement loop; read by the placement loop for the hex's controller and the parents' previous hexes.</para>
+    /// <para>Expected outcome: The state before any sub-unit is placed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MatchState State { get; init; }
+
+    /// <summary>The strategic hex where the battle is fought.</summary>
+    /// <remarks>
+    /// <para>Purpose: Is the centre that the cell order of each parent starts from, and the hex whose controller defends.</para>
+    /// <para>When to use: Set by <see cref="BattleStart.Place"/> when it calls the placement loop; read by the placement loop and by <see cref="PlacementOrder"/>.</para>
+    /// <para>Expected outcome: The battle's hex; a parent whose previous hex differs from it gets a cell order that starts from the side it came from.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required HexCell Hex { get; init; }
+
+    /// <summary>The id of the battle being placed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seeds the random order of the cells, so that each battle and each parent gets its own repeatable order.</para>
+    /// <para>When to use: Set by <see cref="BattleStart.Place"/> when it calls the placement loop; read by the placement loop when it asks <see cref="PlacementOrder"/> for cells.</para>
+    /// <para>Expected outcome: The new battle's id.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required BattleId Id { get; init; }
+
+    /// <summary>The terrain facts of the core cells that the units are placed on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides which cells a unit of each type may start on and which cells raise a cell's rank in the order.</para>
+    /// <para>When to use: Set by <see cref="BattleStart.Place"/> when it calls the placement loop from <see cref="PlacementGround.Of"/>; read by the placement loop and by each parent's placement.</para>
+    /// <para>Expected outcome: The core, its terrain, airports, fortified cells and urban cells.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required PlacementGround Ground { get; init; }
+
+    /// <summary>The lead and opposing parties of the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the two sides with the other facts of one battle's placement.</para>
+    /// <para>When to use: Set by <see cref="BattleStart.Place"/> when it calls the placement loop. Passed along to the placement loop with the other facts; no placement step reads it at present.</para>
+    /// <para>Expected outcome: The two owners whose units are placed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required BattleParties Parties { get; init; }
+
+    /// <summary>The cells of the battle area.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the footprint with the other facts of one battle's placement.</para>
+    /// <para>When to use: Set by <see cref="BattleStart.Place"/> when it calls the placement loop. Passed along to the placement loop with the other facts; no placement step reads it at present.</para>
+    /// <para>Expected outcome: The core and the footprint of the battle; the core is already in <see cref="Ground"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required BattleArea Area { get; init; }
+}
 
 /// <summary>A parent unit with the cells it may be placed on.</summary>
 /// <remarks>

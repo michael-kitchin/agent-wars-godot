@@ -147,9 +147,9 @@ public sealed class LobbyKeyRowsTests
     public void AKeyTypedInTheHostsLobbySurvivesALobbyStateThatHasNotHeardOfIt()
     {
         ImmutableArray<MapSummary> maps = [new("global", "Global", 6, [.. Enumerable.Range(1, 8).Select(number => new HomeSummary($"g{number}", $"Home {number}"))])];
-        var settings = new LobbySettingsInput(null, AgentWars.Core.State.PlayerDrops.StandingOrders, AgentWars.Core.State.PauseOnDisconnect.AnyMatch, AgentWars.Core.State.KnockedOutSee.OwnView, 50, AgentWars.Core.Battles.HumanBattles.Every);
-        LobbySeatInput Seat(int number, LobbySeatKindInput kind) => new(number, kind, kind == LobbySeatKindInput.Human ? "Host" : null, kind == LobbySeatKindInput.Human ? LobbyPresenceInput.Connected : LobbyPresenceInput.Open, null, string.Empty, null, false, false, false);
-        var lobby = new LobbyInput("Global", [Seat(1, LobbySeatKindInput.Human), Seat(2, LobbySeatKindInput.Ai)], settings, true, [], false, false, true, true, false, false, 1, new Dictionary<string, string>(), [], 6);
+        var settings = new LobbySettingsInput { TurnTimerMinutes = null, PlayerDrops = AgentWars.Core.State.PlayerDrops.StandingOrders, PauseOnDisconnect = AgentWars.Core.State.PauseOnDisconnect.AnyMatch, KnockedOutSee = AgentWars.Core.State.KnockedOutSee.OwnView, HumanBeatLimit = 50, Battles = AgentWars.Core.Battles.HumanBattles.Every };
+        LobbySeatInput Seat(int number, LobbySeatKindInput kind) => new() { Number = number, Kind = kind, PlayerName = kind == LobbySeatKindInput.Human ? "Host" : null, Presence = kind == LobbySeatKindInput.Human ? LobbyPresenceInput.Connected : LobbyPresenceInput.Open, HomeId = null, CommanderName = string.Empty, Model = null, NameFixed = false, HomeFixed = false, KnockedOut = false };
+        var lobby = new LobbyInput { MapName = "Global", Seats = [Seat(1, LobbySeatKindInput.Human), Seat(2, LobbySeatKindInput.Ai)], Settings = settings, HostOpen = true, Waits = [], CanStart = false, StartNeedsConfirmation = false, YouControl = true, YouHost = true, Dedicated = false, Loaded = false, YourSeat = 1, HomeNames = new Dictionary<string, string>(), Chat = [], MaxSides = 6 };
         LobbyModel shadow = NetworkShadow.Sync(null, lobby, maps, maps[0]);
         int standIn = NetworkShadow.StandInRow(shadow);
         LobbyKeyRows<string> rows = Rows(null);

@@ -3,6 +3,7 @@ using System.Globalization;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Text;
 using AgentWars.Host.Connections;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
@@ -104,7 +105,7 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
         for (int index = 0; index < _rows.Count; index++)
         {
             Row row = _rows[index];
-            views.Add(new SeatView(index + 1, row.Kind, row.FixedHome ?? row.Home, HolderOf(index + 1, row, players), row.KnockedOut, row.HandedToAi, row.FixedName, row.FixedHome is not null, row.CommanderName, row.Model));
+            views.Add(new SeatView { Number = index + 1, Kind = row.Kind, HomeId = row.FixedHome ?? row.Home, Holder = HolderOf(index + 1, row, players), KnockedOut = row.KnockedOut, HandedToAi = row.HandedToAi, FixedName = row.FixedName, HomeFixed = row.FixedHome is not null, CommanderName = row.CommanderName, Model = row.Model });
         }
 
         return views.MoveToImmutable();
@@ -415,7 +416,7 @@ internal sealed class LobbyTable(LobbyContent content, PlayerRegister register)
         string[] holders = [.. Enumerable.Range(1, _rows.Count).Select(seat => RowAt(seat) is { } row ? HolderOf(seat, row, register.Players()) : null).OfType<HolderView>().Where(holder => holder.PlayerId is not null).Select(holder => holder.Name)];
         if (holders.Length > 0 && !confirmed)
         {
-            return Confirmation($"Changing the map opens every seat. {string.Join(", ", holders)} would lose {(holders.Length == 1 ? "their seat" : "their seats")} and would have to take one again.");
+            return Confirmation($"Changing the map opens every seat. {string.Join(", ", holders)} would lose {Counted.Word(holders.Length, "their seat", "their seats")} and would have to take one again.");
         }
 
         for (int seat = 1; seat <= _rows.Count; seat++)

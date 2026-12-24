@@ -303,7 +303,7 @@ internal sealed class UnitCoinKit
             }
         });
         _ = task.ContinueWith(
-            done => GameLog.Error(done.Exception?.GetBaseException() ?? new InvalidOperationException("The symbol meshes failed"), "The raised symbols could not be built, so the flat pictures stay"),
+            done => GameLog.Error(TaskFaults.CauseOf(done, "The symbol meshes failed"), "The raised symbols could not be built, so the flat pictures stay"),
             TaskContinuationOptions.OnlyOnFaulted);
         return task;
     }

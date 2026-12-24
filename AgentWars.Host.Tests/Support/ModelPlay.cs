@@ -71,7 +71,7 @@ internal sealed record ModelPlay(IModelCalls Calls, IReadOnlySet<int> LedSeats, 
     public IReadOnlyDictionary<SeatId, ModelSeat> Seats(SeatList seats)
     {
         ArgumentNullException.ThrowIfNull(seats);
-        var settings = new ConsultSettings(Groups, Messages: Messages);
+        var settings = new ConsultSettings { EnabledGroups = Groups, Messages = Messages };
         return seats.Seats.Where(seat => LedSeats.Contains(seat.Id.Number)).ToDictionary(
             seat => seat.Id,
             seat => new ModelSeat(new ModelCommander(Calls, new SeatModel(new ApiKey("test-key-not-real"), ModelOf(seat.Id), null, ProviderSort.Throughput), settings, null, null), Mode));

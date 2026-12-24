@@ -65,11 +65,7 @@ internal sealed partial class BannerStrip : VBoxContainer
         }
 
         _shown = banners;
-        foreach (Node child in GetChildren())
-        {
-            RemoveChild(child);
-            child.QueueFree();
-        }
+        this.FreeChildren();
 
         foreach (Banner banner in banners)
         {
@@ -79,9 +75,7 @@ internal sealed partial class BannerStrip : VBoxContainer
 
     private PanelContainer Card(Banner banner)
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), ContentMarginLeft = 14f, ContentMarginRight = 14f, ContentMarginTop = 10f, ContentMarginBottom = 10f };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(6);
+        var box = ChromeTheme.PanelBox(6, margins: new PanelMargins(14f, 14f, 10f, 10f), border: ChromeColors.Divider);
         var card = new PanelContainer { Name = "Banner" + banner.Kind, MouseFilter = banner.Action == BannerAction.None ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop };
         card.AddThemeStyleboxOverride("panel", box);
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };

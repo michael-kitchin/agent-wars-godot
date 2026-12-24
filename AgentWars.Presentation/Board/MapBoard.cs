@@ -255,7 +255,7 @@ public sealed class MapBoard : IUnitBoard
         ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
         if (!known && homes.IsEmpty)
         {
-            return new CellLook(ground, default, false, explored, selected, Terrain: terrain);
+            return new CellLook { Ground = ground, Side = default, HasBorder = false, Explored = explored, Selected = selected, Terrain = terrain };
         }
 
         RgbColor border = !known ? UnknownBorder : SeatPalettes.Of(controller).Outline;
@@ -265,7 +265,7 @@ public sealed class MapBoard : IUnitBoard
         }
 
         RgbColor home = homes.Length == 1 ? SeatPalettes.Of(homes[0]).Map : SharedHome;
-        return new CellLook(ground, border, true, explored, selected, home, !homes.IsEmpty, terrain);
+        return new CellLook { Ground = ground, Side = border, HasBorder = true, Explored = explored, Selected = selected, Home = home, HasHome = !homes.IsEmpty, Terrain = terrain };
     }
 
     /// <summary>Lists the seats whose home holds each home hex.</summary>

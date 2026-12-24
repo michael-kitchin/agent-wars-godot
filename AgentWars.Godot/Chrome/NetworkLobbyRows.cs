@@ -189,9 +189,8 @@ internal static class NetworkLobbyRows
     /// <param name="color">The color.</param>
     public static Label Small(string text, RgbColor color)
     {
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(color));
+        Label label = ChromeLabels.Make(text, 12, color);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return label;
     }
 

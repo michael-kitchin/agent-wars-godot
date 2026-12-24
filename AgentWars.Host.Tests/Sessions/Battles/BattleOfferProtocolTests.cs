@@ -18,14 +18,12 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<MapFixture>
 {
     /// <summary>The names of the transports the cases run over.</summary>
-    public static TheoryData<string> Topologies => ["inProcess", "socket"];
+    public static TheoryData<string> Topologies => TestTopologies.Names;
 
     private static readonly BattleSettings HumansVersusAi = new(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
 
-    private static ITestTopology TopologyOf(string name) => name == "socket" ? new SocketTopology() : new InProcessTopology();
-
     private SessionTestHarness Harness(string name, string seats, BattleSettings settings, params int[] fighters) =>
-        new(maps.Map, seats, turnLimit: 3, topology: TopologyOf(name), prepare: opening => BattleScenes.Contested(maps.Map, opening, settings, fighters));
+        new(maps.Map, seats, turnLimit: 3, topology: TestTopologies.Of(name), prepare: opening => BattleScenes.Contested(maps.Map, opening, settings, fighters));
 
     /// <summary>Sets the pause for a drop to the matches where every seat is human.</summary>
     /// <remarks>
@@ -77,7 +75,7 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
     {
         HexCell three = BattleScenes.OtherHex(maps.Map);
         HexCell unseen = maps.Map.Hexes.Values.Where(hex => hex.Terrain == Core.Terrain.TerrainKind.Plains).Select(hex => hex.Cell).Order().Last();
-        await using var harness = new SessionTestHarness(maps.Map, "HHH", turnLimit: 3, topology: TopologyOf(name), prepare: opening =>
+        await using var harness = new SessionTestHarness(maps.Map, "HHH", turnLimit: 3, topology: TestTopologies.Of(name), prepare: opening =>
             BattleScenes.ContestedOn(BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, opening, new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every), 1, 2), three, 1, 2, 3), unseen, 2, 3));
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
@@ -190,7 +188,7 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
     public async Task ADroppedHumansOfferCountsAsIgnore(string name)
     {
         // The match would wait for the only player, so the pause is left to matches where every seat is human.
-        await using SessionTestHarness harness = new(maps.Map, "HA", turnLimit: 3, topology: TopologyOf(name), prepare: opening => AllHumanPause(BattleScenes.Contested(maps.Map, opening, HumansVersusAi, 1, 2)));
+        await using SessionTestHarness harness = new(maps.Map, "HA", turnLimit: 3, topology: TestTopologies.Of(name), prepare: opening => AllHumanPause(BattleScenes.Contested(maps.Map, opening, HumansVersusAi, 1, 2)));
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await client.WaitForAsync<BattleOfferUpdate>(_ => true);

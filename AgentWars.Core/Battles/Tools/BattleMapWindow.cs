@@ -123,16 +123,18 @@ public static class BattleMapWindow
         {
             bool rubble = battle.Rubble.Contains(cell);
             bool? fortified = battle.FortificationOwners.TryGetValue(cell, out Owner owner) ? owner.Seat == view.Seat : null;
-            states[cell] = new MapCellState(
-                view.Context.Terrain.KindAt(cell) == TerrainKind.Water,
-                true,
-                !rubble && battle.Airports.Contains(cell),
-                !rubble && battle.Seaports.Contains(cell),
-                !rubble && battle.Urban.Contains(cell) ? 1 : 0,
-                controlled,
-                own.GetValueOrDefault(cell),
-                other.GetValueOrDefault(cell),
-                fortified);
+            states[cell] = new MapCellState
+            {
+                IsWater = view.Context.Terrain.KindAt(cell) == TerrainKind.Water,
+                IsDiscovered = true,
+                HasAirport = !rubble && battle.Airports.Contains(cell),
+                HasSeaport = !rubble && battle.Seaports.Contains(cell),
+                UrbanCount = !rubble && battle.Urban.Contains(cell) ? 1 : 0,
+                ControlledByOwn = controlled,
+                OwnUnits = own.GetValueOrDefault(cell),
+                EnemyUnits = other.GetValueOrDefault(cell),
+                FortifiedByOwn = fortified,
+            };
         }
 
         return states;

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Battles;
 
 namespace AgentWars.Presentation.Players;
@@ -52,14 +53,16 @@ public static class MatchBanners
         AddDropped(banners, input);
         if (input.SeatWait is { Names.IsDefaultOrEmpty: false } wait)
         {
-            banners.Add(new Banner(
-                BannerKind.WaitingForLoadedSeats,
-                $"Waiting for {BattleBannerText.List(wait.Names)} to take their seats.",
-                wait.YouControl ? LoadedSeatsControlText : LoadedSeatsGuestText,
-                wait.YouControl ? BannerAction.ShowPlayers : BannerAction.None,
-                wait.YouControl ? PlayersLabel : null,
-                BannerTone.Warning,
-                false));
+            banners.Add(new Banner
+            {
+                Kind = BannerKind.WaitingForLoadedSeats,
+                Title = $"Waiting for {ProseList.WithAnd(wait.Names)} to take their seats.",
+                Text = wait.YouControl ? LoadedSeatsControlText : LoadedSeatsGuestText,
+                Action = wait.YouControl ? BannerAction.ShowPlayers : BannerAction.None,
+                ActionLabel = wait.YouControl ? PlayersLabel : null,
+                Tone = BannerTone.Warning,
+                FiledInReports = false,
+            });
         }
 
         if (ClockBanner(input.Clock) is { } clock)
@@ -70,7 +73,7 @@ public static class MatchBanners
         if (input.Battle is { } battle)
         {
             BattleBanner words = BattleBannerText.Of(battle);
-            banners.Add(new Banner(BannerKind.Battle, words.Title, words.Text, words.ShowWatch ? BannerAction.Watch : BannerAction.None, words.ShowWatch ? BattleBannerText.WatchLabel : null, BannerTone.Info, false));
+            banners.Add(new Banner { Kind = BannerKind.Battle, Title = words.Title, Text = words.Text, Action = words.ShowWatch ? BannerAction.Watch : BannerAction.None, ActionLabel = words.ShowWatch ? BattleBannerText.WatchLabel : null, Tone = BannerTone.Info, FiledInReports = false });
         }
 
         return banners.ToImmutable();
@@ -78,19 +81,21 @@ public static class MatchBanners
 
     private static Banner? ConnectionBanner(BannerConnection connection) => connection.State switch
     {
-        ConnectionStateInput.Reconnecting => new Banner(
-            BannerKind.Connection,
-            "Connection to the host lost.",
-            string.Create(CultureInfo.InvariantCulture, $"Reconnecting, attempt {Math.Max(1, connection.Attempt)} of {Math.Max(1, connection.MaxAttempts)}. Your Ready orders are kept on the host."),
-            BannerAction.LeaveMatch,
-            LeaveLabel,
-            BannerTone.Alert,
-            false),
+        ConnectionStateInput.Reconnecting => new Banner
+        {
+            Kind = BannerKind.Connection,
+            Title = "Connection to the host lost.",
+            Text = string.Create(CultureInfo.InvariantCulture, $"Reconnecting, attempt {Math.Max(1, connection.Attempt)} of {Math.Max(1, connection.MaxAttempts)}. Your Ready orders are kept on the host."),
+            Action = BannerAction.LeaveMatch,
+            ActionLabel = LeaveLabel,
+            Tone = BannerTone.Alert,
+            FiledInReports = false,
+        },
         ConnectionStateInput.Ended => EndedBanner(ConnectionEndText.Of(connection.Cause ?? ConnectionEndCause.Lost)),
         _ => null,
     };
 
-    private static Banner EndedBanner(ConnectionEndView end) => new(BannerKind.Ended, end.Title, end.Text, BannerAction.LeaveMatch, end.LeaveLabel, BannerTone.Alert, false);
+    private static Banner EndedBanner(ConnectionEndView end) => new() { Kind = BannerKind.Ended, Title = end.Title, Text = end.Text, Action = BannerAction.LeaveMatch, ActionLabel = end.LeaveLabel, Tone = BannerTone.Alert, FiledInReports = false };
 
     private static void AddPause(ImmutableArray<Banner>.Builder banners, BannerPause pause)
     {
@@ -98,7 +103,7 @@ public static class MatchBanners
         {
             if (pause.ResumedAfterEmpty)
             {
-                banners.Add(new Banner(BannerKind.PausedAfterEmpty, "The match was paused.", "Nobody was connected, so the host waited. It plays on now.", BannerAction.None, null, BannerTone.Info, false));
+                banners.Add(new Banner { Kind = BannerKind.PausedAfterEmpty, Title = "The match was paused.", Text = "Nobody was connected, so the host waited. It plays on now.", Action = BannerAction.None, ActionLabel = null, Tone = BannerTone.Info, FiledInReports = false });
             }
 
             return;
@@ -109,16 +114,16 @@ public static class MatchBanners
             return;
         }
 
-        string names = BattleBannerText.List(pause.WaitedNames);
+        string names = ProseList.WithAnd(pause.WaitedNames);
         if (pause.QuestionOpen && !pause.CanAnswer)
         {
-            banners.Add(new Banner(BannerKind.HostDeciding, $"{names} dropped out.", pause.InBattle ? "The battle is paused. The host is deciding." : "The host is deciding.", BannerAction.None, null, BannerTone.Warning, false));
+            banners.Add(new Banner { Kind = BannerKind.HostDeciding, Title = $"{names} dropped out.", Text = pause.InBattle ? "The battle is paused. The host is deciding." : "The host is deciding.", Action = BannerAction.None, ActionLabel = null, Tone = BannerTone.Warning, FiledInReports = false });
             return;
         }
 
         if (pause.QuestionOpen)
         {
-            banners.Add(new Banner(BannerKind.AnswerNeeded, $"{names} dropped out.", pause.InBattle ? "The battle is paused until you choose what their seat does." : "The match is paused until you choose what their seat does.", BannerAction.Answer, AnswerLabel, BannerTone.Warning, false));
+            banners.Add(new Banner { Kind = BannerKind.AnswerNeeded, Title = $"{names} dropped out.", Text = pause.InBattle ? "The battle is paused until you choose what their seat does." : "The match is paused until you choose what their seat does.", Action = BannerAction.Answer, ActionLabel = AnswerLabel, Tone = BannerTone.Warning, FiledInReports = false });
             return;
         }
 
@@ -127,7 +132,7 @@ public static class MatchBanners
             : pause.CanAnswer
                 ? "The turn resolves when they are back or you stop waiting."
                 : "The host chose to wait. The turn resolves when they are back or the host stops waiting.";
-        banners.Add(new Banner(BannerKind.WaitingForPlayer, $"Waiting for {names} to rejoin.", text, pause.CanAnswer ? BannerAction.StopWaiting : BannerAction.None, pause.CanAnswer ? StopWaitingLabel : null, BannerTone.Warning, false));
+        banners.Add(new Banner { Kind = BannerKind.WaitingForPlayer, Title = $"Waiting for {names} to rejoin.", Text = text, Action = pause.CanAnswer ? BannerAction.StopWaiting : BannerAction.None, ActionLabel = pause.CanAnswer ? StopWaitingLabel : null, Tone = BannerTone.Warning, FiledInReports = false });
     }
 
     private static void AddDropped(ImmutableArray<Banner>.Builder banners, MatchBannersInput input)
@@ -136,7 +141,7 @@ public static class MatchBanners
         string[] dropped = [.. input.DroppedNames.Where(name => !waited.Contains(name, StringComparer.Ordinal))];
         if (dropped.Length > 0)
         {
-            banners.Add(new Banner(BannerKind.PlayerDropped, $"{BattleBannerText.List(dropped)} lost connection.", dropped.Length == 1 ? "Their side plays its standing orders until they rejoin." : "Their sides play their standing orders until they rejoin.", BannerAction.None, null, BannerTone.Alert, true));
+            banners.Add(new Banner { Kind = BannerKind.PlayerDropped, Title = $"{ProseList.WithAnd(dropped)} lost connection.", Text = dropped.Length == 1 ? "Their side plays its standing orders until they rejoin." : "Their sides play their standing orders until they rejoin.", Action = BannerAction.None, ActionLabel = null, Tone = BannerTone.Alert, FiledInReports = true });
         }
     }
 
@@ -155,6 +160,6 @@ public static class MatchBanners
             ClockKindInput.Offer => "When the timer runs out, the offer counts as Ignore.",
             _ => "When the timer runs out, every human side not marked Ready commits the orders it has. AI commanders keep their own consultation deadline.",
         };
-        return new Banner(BannerKind.ClockLow, title, text, BannerAction.None, null, BannerTone.Warning, false);
+        return new Banner { Kind = BannerKind.ClockLow, Title = title, Text = text, Action = BannerAction.None, ActionLabel = null, Tone = BannerTone.Warning, FiledInReports = false };
     }
 }

@@ -79,11 +79,11 @@ internal static class MapLoader
             if (proof)
             {
                 var board = SampleBoard.Create(map);
-                content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, board.SideColors, board.Route), new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)]), cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map) };
+                content = new SceneContent { Ground = ground, Images = images, Looks = selected => board.Looks(surface.Cells, selected), Proof = new ProofContent(board.Coins, board.SideColors, board.Route), Hints = new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)]), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map) };
             }
             else
             {
-                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)]), cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map), Urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
+                content = new SceneContent { Ground = ground, Images = images, Looks = selected => UnknownLooks(surface.Cells, selected), Proof = null, Hints = new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)]), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map), Urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
             }
 
             return new LoadedMap(map, pack, content);
@@ -105,7 +105,7 @@ internal static class MapLoader
     /// <param name="cells">The cells of the surface.</param>
     /// <param name="selected">The selected cell, or null.</param>
     private static ImmutableArray<CellLook> UnknownLooks(ImmutableArray<HexCell> cells, HexCell? selected) =>
-        [.. cells.Select(cell => new CellLook(TerrainPalette.Unexplored, default, false, false, selected == cell))];
+        [.. cells.Select(cell => new CellLook { Ground = TerrainPalette.Unexplored, Side = default, HasBorder = false, Explored = false, Selected = selected == cell })];
 
     /// <summary>Turns a relief name into the setting.</summary>
     /// <remarks>

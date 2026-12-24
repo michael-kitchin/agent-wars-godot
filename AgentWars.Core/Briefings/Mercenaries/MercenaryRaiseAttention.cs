@@ -4,6 +4,7 @@ using AgentWars.Core.Consultations;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Briefings.Mercenaries;
@@ -121,7 +122,7 @@ public static class MercenaryRaiseAttention
         int total = cells.Sum(cell => cell.Count);
         int fees = cells.Sum(cell => cell.Count * cell.Option.Fee);
         string parts = string.Join("; ", cells.Select(cell => string.Create(CultureInfo.InvariantCulture, $"{cell.Count} {Storage.StoredText.Of(cell.Option.Type)} at {workspace.View.Codes.Code(cell.Cell)}{(cell.Resumes ? " (restarts its paused queue)" : string.Empty)}")));
-        string text = string.Create(CultureInfo.InvariantCulture, $"Mercenaries: your treasury of {own.Credits} credits can raise {total} {(total == 1 ? "mercenary" : "mercenaries")} this turn for {fees} credits and still keep {UpkeepReserveTurns} turns of upkeep: {parts}. ") + "Add one raise_mercenaries row per cell, with that count.";
+        string text = string.Create(CultureInfo.InvariantCulture, $"Mercenaries: your treasury of {own.Credits} credits can raise {total} {Counted.Word(total, "mercenary", "mercenaries")} this turn for {fees} credits and still keep {UpkeepReserveTurns} turns of upkeep: {parts}. ") + "Add one raise_mercenaries row per cell, with that count.";
         return (text, cells);
     }
 }

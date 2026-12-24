@@ -9,15 +9,71 @@ namespace AgentWars.Host.Clients;
 /// <para>Expected outcome: A value with the address as the player typed it, the name used there, when it was last used and, for a player who held a seat, the run's ID, the player's ID and the token.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Host">The host name or address as typed. Never logged.</param>
-/// <param name="Port">The port.</param>
-/// <param name="Name">The name the player used there.</param>
-/// <param name="LastUsed">When the game was last joined.</param>
-/// <param name="RunId">The ID of the host's run that issued the token, or null with no token.</param>
-/// <param name="PlayerId">The player's ID in that run, or null with no token.</param>
-/// <param name="Token">The token that proves the player, or null.</param>
-public sealed record RecentGame(string Host, int Port, string Name, DateTimeOffset LastUsed, byte[]? RunId, string? PlayerId, byte[]? Token)
+public sealed record RecentGame
 {
+    /// <summary>The host name or address that the player typed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the game to join again and, with the port, tells one entry from another; it is never logged.</para>
+    /// <para>When to use: Set by <see cref="RecentGames.Remember"/> after a sign-in through <see cref="RemoteConnection"/>, or when the recent games file is read; read by the client's join flow and the title screen's list of recent games.</para>
+    /// <para>Expected outcome: Text of 1 to <see cref="AgentWars.Core.Network.HostAddress.MaxTextLength"/> characters; hosts match without regard to case.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Host { get; init; }
+
+    /// <summary>The port of the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Completes the address, so that two games on one host stay two entries.</para>
+    /// <para>When to use: Set by <see cref="RecentGames.Remember"/> after a sign-in through <see cref="RemoteConnection"/>, or when the recent games file is read; read by the client's join flow and the list of recent games, which leaves out the default port.</para>
+    /// <para>Expected outcome: A port from 1 to 65535.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Port { get; init; }
+
+    /// <summary>The name that the player signed in with on that host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the list of recent games say which name was used there.</para>
+    /// <para>When to use: Set by <see cref="RecentGames.Remember"/> after a sign-in through <see cref="RemoteConnection"/>, or when the recent games file is read; read by the list of recent games.</para>
+    /// <para>Expected outcome: At most 64 characters.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Name { get; init; }
+
+    /// <summary>When the player last joined the game.</summary>
+    /// <remarks>
+    /// <para>Purpose: Orders the recent games, newest first, and gives the list its age text.</para>
+    /// <para>When to use: Set by <see cref="RecentGames.Remember"/> from its clock, or when the file is read; read by the list of recent games.</para>
+    /// <para>Expected outcome: A time with its offset; a new entry gets the current UTC time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required DateTimeOffset LastUsed { get; init; }
+
+    /// <summary>The ID of the host's run that issued the token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ties the token to the run of the host that issued it, so the sign-in can name that run.</para>
+    /// <para>When to use: Set by <see cref="RecentGames.Remember"/> after a sign-in through <see cref="RemoteConnection"/>, or when the recent games file is read; read by <see cref="HasToken"/> and <see cref="ToToken"/>.</para>
+    /// <para>Expected outcome: Bytes, at most 128; null when the entry keeps no token.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required byte[]? RunId { get; init; }
+
+    /// <summary>The player's ID in the run that issued the token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the kept seat's player when the sign-in brings the token.</para>
+    /// <para>When to use: Set by <see cref="RecentGames.Remember"/> after a sign-in through <see cref="RemoteConnection"/>, or when the recent games file is read; read by <see cref="HasToken"/> and <see cref="ToToken"/>.</para>
+    /// <para>Expected outcome: Text of at most 128 characters; null when the entry keeps no token.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? PlayerId { get; init; }
+
+    /// <summary>The token that proves the player to the host's run.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player rejoin a kept seat without the password.</para>
+    /// <para>When to use: Set by <see cref="RecentGames.Remember"/> after a sign-in through <see cref="RemoteConnection"/>, or when the recent games file is read; read by <see cref="HasToken"/> and <see cref="ToToken"/>.</para>
+    /// <para>Expected outcome: Bytes, at most 128; null when the entry keeps no token, and an entry is only kept with all three token fields or none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required byte[]? Token { get; init; }
+
     /// <summary>Whether this entry can rejoin without a password.</summary>
     /// <remarks>
     /// <para>Purpose: The title screen shows Rejoin instead of Join.</para>

@@ -38,13 +38,86 @@ public sealed record MapGrid(ImmutableArray<MapGridCell> Cells, int Rows, int Co
 /// <para>Expected outcome: Fog shows as a question mark and hides enemy counts.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="IsWater">True for a water hex, false for land.</param>
-/// <param name="IsDiscovered">False for a hex under fog that the seat has not seen.</param>
-/// <param name="HasAirport">True when the hex holds an airport.</param>
-/// <param name="HasSeaport">True when the hex holds a seaport.</param>
-/// <param name="UrbanCount">The number of urban cells.</param>
-/// <param name="ControlledByOwn">True when the seat controls the hex.</param>
-/// <param name="OwnUnits">The number of the seat's own units on the hex.</param>
-/// <param name="EnemyUnits">The number of other units the seat sees on the hex.</param>
-/// <param name="FortifiedByOwn">Null when the cell holds no fortification, otherwise whether it belongs to the seat. Only battle maps set it.</param>
-public sealed record MapCellState(bool IsWater, bool IsDiscovered, bool HasAirport, bool HasSeaport, int UrbanCount, bool ControlledByOwn, int OwnUnits, int EnemyUnits, bool? FortifiedByOwn = null);
+public sealed record MapCellState
+{
+    /// <summary>Whether the hex is water.</summary>
+    /// <remarks>
+    /// <para>Purpose: Picks the background glyph of the hex in the drawn map.</para>
+    /// <para>When to use: Set by <see cref="MapHexStates.Build"/> for the strategic map and by <see cref="Battles.Tools.BattleMapWindow"/> for a battle map; read by <see cref="MapRenderer.Render"/>.</para>
+    /// <para>Expected outcome: True draws a dot for water; false draws an x for land.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IsWater { get; init; }
+
+    /// <summary>Whether the seat has seen or explored the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hides what fog keeps from the seat.</para>
+    /// <para>When to use: Set by <see cref="MapHexStates.Build"/> for the strategic map and by <see cref="Battles.Tools.BattleMapWindow"/> for a battle map; read by <see cref="MapRenderer.Render"/>.</para>
+    /// <para>Expected outcome: False draws a question mark in place of the hex's features, and the enemy count is zero; true on every hex when fog is off and on every battle cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IsDiscovered { get; init; }
+
+    /// <summary>Whether the hex holds an airport that the seat knows of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Picks the airport glyph of the hex.</para>
+    /// <para>When to use: Set by <see cref="MapHexStates.Build"/> for the strategic map and by <see cref="Battles.Tools.BattleMapWindow"/> for a battle map; read by <see cref="MapRenderer.Render"/>.</para>
+    /// <para>Expected outcome: True draws A, or B with a seaport, upper case when the seat controls the hex; false on a battle cell that is rubble.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasAirport { get; init; }
+
+    /// <summary>Whether the hex holds a seaport that the seat knows of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Picks the seaport glyph of the hex.</para>
+    /// <para>When to use: Set by <see cref="MapHexStates.Build"/> for the strategic map and by <see cref="Battles.Tools.BattleMapWindow"/> for a battle map; read by <see cref="MapRenderer.Render"/>.</para>
+    /// <para>Expected outcome: True draws S, or B with an airport, upper case when the seat controls the hex; false on a battle cell that is rubble.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool HasSeaport { get; init; }
+
+    /// <summary>The number of urban cells that the seat knows of on the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks a city hex that holds no port or fortification.</para>
+    /// <para>When to use: Set by <see cref="MapHexStates.Build"/> for the strategic map and by <see cref="Battles.Tools.BattleMapWindow"/> for a battle map; read by <see cref="MapRenderer.Render"/>.</para>
+    /// <para>Expected outcome: Above zero draws U or u; a battle cell counts 1 when urban and not rubble, else 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int UrbanCount { get; init; }
+
+    /// <summary>Whether the seat controls the hex, as far as it knows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the hex's feature glyph upper case for the seat's own hexes.</para>
+    /// <para>When to use: Set by <see cref="MapHexStates.Build"/> for the strategic map and by <see cref="Battles.Tools.BattleMapWindow"/> for a battle map; read by <see cref="MapRenderer.Render"/>; a battle map sets it from the control of the battle's hex for every cell.</para>
+    /// <para>Expected outcome: True for upper case glyphs; false for a hex another side or nobody holds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool ControlledByOwn { get; init; }
+
+    /// <summary>The number of the seat's own units on the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the seat's presence, which covers the feature glyph.</para>
+    /// <para>When to use: Set by <see cref="MapHexStates.Build"/> for the strategic map and by <see cref="Battles.Tools.BattleMapWindow"/> for a battle map; read by <see cref="MapRenderer.Render"/>.</para>
+    /// <para>Expected outcome: Above zero draws a star, or a hash when enemy units are there too; zero draws no presence mark.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int OwnUnits { get; init; }
+
+    /// <summary>The number of units of other sides that the seat sees on the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows enemy presence, which covers the feature glyph.</para>
+    /// <para>When to use: Set by <see cref="MapHexStates.Build"/> for the strategic map and by <see cref="Battles.Tools.BattleMapWindow"/> for a battle map; read by <see cref="MapRenderer.Render"/>.</para>
+    /// <para>Expected outcome: Above zero draws a bang, or a hash with own units; zero on an undiscovered hex, whatever stands there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int EnemyUnits { get; init; }
+
+    /// <summary>Whether a fortification on the cell belongs to the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks fortified cells on a battle map that holds no port.</para>
+    /// <para>When to use: Set by <see cref="Battles.Tools.BattleMapWindow"/> only; read by <see cref="MapRenderer.Render"/>.</para>
+    /// <para>Expected outcome: Null when the cell holds no fortification, and always on the strategic map; true draws F and false draws f.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? FortifiedByOwn { get; init; }
+}

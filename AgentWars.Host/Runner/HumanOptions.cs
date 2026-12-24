@@ -1,6 +1,7 @@
 using System.Globalization;
 using AgentWars.Core.Battles;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Host.Runner;
 
@@ -61,7 +62,7 @@ public static class HumanOptions
 
         return string.Equals(text, HumanBeatLimits.Unlimited, StringComparison.Ordinal)
             ? null
-            : int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int beats) && HumanBeatLimits.IsOffered(beats) && string.Equals(text, beats.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            : PlainNumber.TryRead(text, HumanBeatLimits.IsOffered, out int beats)
                 ? beats
                 : throw new FormatException("--human-beat-limit must be 20, 30, 40, 50, 100 or unlimited.");
     }
@@ -77,7 +78,7 @@ public static class HumanOptions
     private static int? ParseTimer(string text) =>
         string.Equals(text, "off", StringComparison.Ordinal)
             ? null
-            : int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int minutes) && HumanSettings.IsOffered(minutes) && string.Equals(text, minutes.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            : PlainNumber.TryRead(text, HumanSettings.IsOffered, out int minutes)
                 ? minutes
                 : throw new FormatException("--turn-timer must be off, 2, 3, 5, 10 or 15.");
 

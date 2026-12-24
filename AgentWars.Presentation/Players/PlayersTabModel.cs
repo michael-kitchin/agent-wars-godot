@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Network;
 
@@ -98,7 +99,7 @@ public static class PlayersTabModel
             CanRemove: input.YouControl && human && !open && !row.IsHostSeat && !row.IsYou,
             CanHandToAi: input.YouControl && human && row.CanHandToAi && !row.IsYou);
         string name = NameOf(row, human, open);
-        return new PlayersRowView(row.Seat, name, DetailOf(row, human, input.NowMilliseconds), RightOf(row, human, away, open, input.NowMilliseconds), badges.ToImmutable(), actions, row.Waiting || away) { HomeName = human ? row.HomeName : null };
+        return new PlayersRowView { Seat = row.Seat, Name = name, Detail = DetailOf(row, human, input.NowMilliseconds), Right = RightOf(row, human, away, open, input.NowMilliseconds), Badges = badges.ToImmutable(), Actions = actions, Highlight = row.Waiting || away, HomeName = human ? row.HomeName : null };
     }
 
     private static string NameOf(PlayerRowInput row, bool human, bool open) =>
@@ -113,7 +114,7 @@ public static class PlayersTabModel
         string detail = who + home;
         if (row.CostUsd is { } cost && (!human || row.StandIn))
         {
-            detail += string.Create(CultureInfo.InvariantCulture, $" · Cost so far {Cost(cost)} · {row.Consultations} {(row.Consultations == 1 ? "consultation" : "consultations")}");
+            detail += string.Create(CultureInfo.InvariantCulture, $" · Cost so far {Cost(cost)} · {row.Consultations} {Counted.Word(row.Consultations, "consultation", "consultations")}");
             if (row.ConsultedAtMilliseconds is { } consulted)
             {
                 detail += string.Concat(" · last consult ", ElapsedText.Clock(now - consulted), " ago");

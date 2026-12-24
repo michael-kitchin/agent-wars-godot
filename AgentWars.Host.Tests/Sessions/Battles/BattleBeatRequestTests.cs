@@ -20,14 +20,12 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 /// <param name="maps">The map the cases play on.</param>
 public sealed class BattleBeatRequestTests(MapFixture maps) : IClassFixture<MapFixture>
 {
-    public static TheoryData<string> Topologies => ["inProcess", "socket"];
+    public static TheoryData<string> Topologies => TestTopologies.Names;
 
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
-    private static ITestTopology TopologyOf(string name) => name == "socket" ? new SocketTopology() : new InProcessTopology();
-
     private SessionTestHarness Harness(string topology, string seats, BattleSettings settings) =>
-        new(maps.Map, seats, turnLimit: 3, topology: TopologyOf(topology), prepare: opening => BattleScenes.Contested(maps.Map, opening, settings, 1, 2));
+        new(maps.Map, seats, turnLimit: 3, topology: TestTopologies.Of(topology), prepare: opening => BattleScenes.Contested(maps.Map, opening, settings, 1, 2));
 
     private static async Task<BattleView> FightAsync(TestClient asked, params TestClient[] others)
     {

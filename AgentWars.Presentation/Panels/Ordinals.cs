@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Panels;
 
@@ -21,16 +22,6 @@ public static class Ordinals
     /// <param name="number">The place, from 1.</param>
     public static string Of(int number)
     {
-        int lastTwo = Math.Abs(number) % 100;
-        string suffix = lastTwo is >= 11 and <= 13
-            ? "th"
-            : (Math.Abs(number) % 10) switch
-            {
-                1 => "st",
-                2 => "nd",
-                3 => "rd",
-                _ => "th",
-            };
-        return string.Create(CultureInfo.InvariantCulture, $"{number}{suffix}");
+        return string.Create(CultureInfo.InvariantCulture, $"{number}{OrdinalSuffix.Of(number)}");
     }
 }

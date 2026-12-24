@@ -30,7 +30,7 @@ public sealed class MarchPlanCacheTests
     /// <param name="cells">The cells the mover may use.</param>
     /// <param name="budget">The movement points of the beat.</param>
     private static MarchQuery Infantry(HexCell from, HexCell to, IEnumerable<HexCell> cells, double budget) =>
-        new(from, to, UnitType.Infantry, budget, new MarchSet(cells), MarchWeather.None, null);
+        new() { From = from, To = to, MoveType = UnitType.Infantry, Budget = budget, Set = new MarchSet(cells), Weather = MarchWeather.None, Bonus = null };
 
     /// <summary>Builds a terrain of plains with the given cell kinds.</summary>
     /// <remarks>
@@ -132,7 +132,7 @@ public sealed class MarchPlanCacheTests
         HexCell water = Cell(37, 48);
         HexCell coastal = FirstNeighbor(water);
         TacticalTerrain terrain = Ground(TerrainKind.Water, [(water, TerrainKind.Water), (coastal, TerrainKind.Coastal)], flags: Flags(seaports: [coastal]));
-        var query = new MarchQuery(water, coastal, UnitType.Naval, 2, new MarchSet([water, coastal]), MarchWeather.None, null);
+        var query = new MarchQuery { From = water, To = coastal, MoveType = UnitType.Naval, Budget = 2, Set = new MarchSet([water, coastal]), Weather = MarchWeather.None, Bonus = null };
 
         MarchPlan cached = cache.Plan(BattleFixtures.Bare(), terrain, query);
         MarchPlan fresh = MarchPlanner.Plan(Context(terrain, UnitType.Naval, [water, coastal], new MarchEnds(water, coastal)), 2);
@@ -187,7 +187,7 @@ public sealed class MarchPlanCacheTests
         TacticalTerrain terrain = Plains((center, TerrainKind.Plains), (neighbor, TerrainKind.Mountain));
         Battle battle = BattleFixtures.Bare() with { TerrainBonus = true };
         var armor = new SubUnit(new SubUnitId(UnitId.TryParse("h1-a1") ?? throw new InvalidDataException("Bad unit"), 1), battle.Parties.Lead, UnitType.Armor, center);
-        MarchPlan PlanFor(TerrainKind birth) => cache.Plan(battle, terrain, new MarchQuery(center, neighbor, UnitType.Armor, 4, new MarchSet([center, neighbor]), MarchWeather.None, MarchBudgets.TerrainBonusCategory(battle, armor, UnitType.Armor, birth)));
+        MarchPlan PlanFor(TerrainKind birth) => cache.Plan(battle, terrain, new MarchQuery { From = center, To = neighbor, MoveType = UnitType.Armor, Budget = 4, Set = new MarchSet([center, neighbor]), Weather = MarchWeather.None, Bonus = MarchBudgets.TerrainBonusCategory(battle, armor, UnitType.Armor, birth) });
 
         MarchPlan withBonus = PlanFor(TerrainKind.Mountain);
 

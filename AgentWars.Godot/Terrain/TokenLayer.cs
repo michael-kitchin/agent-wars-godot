@@ -51,7 +51,7 @@ internal sealed class TokenLayer
             WorldPoint at = frame.WorldAt(HexGrid.Center(coin.Cell));
             RgbColor body = colors[Math.Min(coin.Side, colors.Length - 1)];
             var stack = new CoinStack(_kit, stem: false);
-            stack.Set(_kit, new CoinLook(body, White, UnitCoinKit.NameOf(coin.Type), White, false, 1f, Math.Min(coin.Count, CoinStack.MaxCoins), coin.Count, false), false);
+            stack.Set(_kit, new CoinLook { Body = body, Rim = White, Symbol = UnitCoinKit.NameOf(coin.Type), Glyph = White, Mirror = false, Alpha = 1f, Coins = Math.Min(coin.Count, CoinStack.MaxCoins), Count = coin.Count, Hired = false }, false);
             stack.SetLabelPixelSize(_badge.PixelSize);
             stack.SetRaised(_kit, _band.Raised);
             stack.Face(CoinStack.FacingFor(_yaw));

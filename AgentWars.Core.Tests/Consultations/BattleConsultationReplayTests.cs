@@ -109,7 +109,7 @@ public sealed class BattleConsultationReplayTests
         string system = text(recorded[0][1]);
         ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
         bool tools = !step.Json.TryGetProperty("parameters", out JsonElement parameters) || parameters.ValueKind != JsonValueKind.Array || parameters.EnumerateArray().Any(item => item.GetString() == "tools");
-        var settings = new ConsultSettings(groups, false, !system.Contains("Submit your final JSON only", StringComparison.Ordinal), recorded.GetArrayLength() == 2, tools, true, new BattleConsultInput([.. ExportedBattleBriefingTests.NotesOf(step, seatName, battle, state, names)]));
+        var settings = new ConsultSettings { EnabledGroups = groups, UsePrecomputation = false, StructuredOutputs = !system.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = recorded.GetArrayLength() == 2, ToolCalling = tools, Messages = true, Battle = new BattleConsultInput([.. ExportedBattleBriefingTests.NotesOf(step, seatName, battle, state, names)]) };
         var workspace = new ConsultWorkspace(map, state with { Battle = battle }, seat);
         ModelFacts facts = ConsultationReplayTests.FactsOf(step, system, recorded.GetArrayLength());
         ImmutableArray<JsonElement> exchanges = [.. step.Json.GetProperty("exchanges").EnumerateArray()];

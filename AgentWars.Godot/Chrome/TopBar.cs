@@ -298,9 +298,7 @@ internal sealed partial class TopBar : PanelContainer
         value.AddChild(number);
         if (readout.Suffix.Length > 0)
         {
-            var suffix = new Label { Text = readout.Suffix };
-            suffix.AddThemeFontSizeOverride("font_size", 11);
-            suffix.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var suffix = ChromeLabels.Make(readout.Suffix, 11, ChromeColors.MutedText);
             value.AddChild(suffix);
         }
 
@@ -336,22 +334,14 @@ internal sealed partial class TopBar : PanelContainer
         ViewAs.Show(model.ViewAs);
         _date.Text = model.Date;
         _turn.Text = model.Turn;
-        foreach (Node child in _readouts.GetChildren())
-        {
-            _readouts.RemoveChild(child);
-            child.QueueFree();
-        }
+        _readouts.FreeChildren();
 
         foreach (TopBarReadout readout in model.Readouts)
         {
             _readouts.AddChild(ReadoutCell(readout, _captions));
         }
 
-        foreach (Node child in _chips.GetChildren())
-        {
-            _chips.RemoveChild(child);
-            child.QueueFree();
-        }
+        _chips.FreeChildren();
 
         _names.Clear();
 
@@ -406,9 +396,8 @@ internal sealed partial class TopBar : PanelContainer
             box.AddChild(label);
             if (chip.KnockoutTurn is { } turn)
             {
-                var turnOut = new Label { Text = $"(T{turn})", SizeFlagsVertical = SizeFlags.ShrinkCenter };
-                turnOut.AddThemeFontSizeOverride("font_size", 11);
-                turnOut.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+                var turnOut = ChromeLabels.Make($"(T{turn})", 11, ChromeColors.MutedText);
+                turnOut.SizeFlagsVertical = SizeFlags.ShrinkCenter;
                 box.AddChild(turnOut);
             }
 

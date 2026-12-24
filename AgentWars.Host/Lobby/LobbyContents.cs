@@ -34,14 +34,16 @@ internal static class LobbyContents
             throw new LobbyRefusedException(LobbyRefusedException.FinishedMatch);
         }
 
-        ImmutableArray<LobbySeatSpec> seats = [.. state.Seats.Select(seat => new LobbySeatSpec(
-            seat.Kind == SeatKind.Human ? LobbySeatKind.Human : LobbySeatKind.Ai,
-            FixedName: seat.Kind == SeatKind.Human ? seat.Nickname : null,
-            FixedHome: seat.Home.Id,
-            CommanderName: seat.Nickname ?? "Commander",
-            Model: seat.Commander?.ModelId,
-            KnockedOut: !seat.IsActive,
-            Home: seat.Home.Id))];
+        ImmutableArray<LobbySeatSpec> seats = [.. state.Seats.Select(seat => new LobbySeatSpec
+        {
+            Kind = seat.Kind == SeatKind.Human ? LobbySeatKind.Human : LobbySeatKind.Ai,
+            FixedName = seat.Kind == SeatKind.Human ? seat.Nickname : null,
+            FixedHome = seat.Home.Id,
+            CommanderName = seat.Nickname ?? "Commander",
+            Model = seat.Commander?.ModelId,
+            KnockedOut = !seat.IsActive,
+            Home = seat.Home.Id,
+        })];
         return new LobbyContent(map, seats, SettingsOf(state.Settings), dedicated, true);
     }
 

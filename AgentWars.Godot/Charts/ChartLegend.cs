@@ -38,20 +38,14 @@ internal sealed partial class ChartLegend : HFlowContainer
     /// <param name="snapshot">The snapshot.</param>
     public void Fill(ChartsSnapshot snapshot)
     {
-        foreach (Node child in GetChildren())
-        {
-            RemoveChild(child);
-            child.QueueFree();
-        }
+        this.FreeChildren();
 
         foreach (ChartSeat seat in LineCharts.Sides(snapshot))
         {
             var entry = new HBoxContainer();
             entry.AddThemeConstantOverride("separation", 6);
             entry.AddChild(new ColorRect { Color = LineChartView.SeatColor(seat.Seat), CustomMinimumSize = new Vector2(16f, 4f), SizeFlagsVertical = SizeFlags.ShrinkCenter });
-            var label = new Label { Text = seat.Name };
-            label.AddThemeFontSizeOverride("font_size", 13);
-            label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Text));
+            var label = ChromeLabels.Make(seat.Name, 13, ChromeColors.Text);
             var badge = new SeatBadge();
             badge.Show(seat.Seat.Number);
             entry.AddChild(badge);

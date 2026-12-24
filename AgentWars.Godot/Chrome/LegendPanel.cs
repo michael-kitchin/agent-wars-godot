@@ -28,17 +28,7 @@ internal sealed partial class LegendPanel : PanelContainer
         Visible = false;
         TopLevel = true;
         MouseFilter = MouseFilterEnum.Stop;
-        var box = new StyleBoxFlat
-        {
-            BgColor = ChromeTheme.ToColor(ChromeColors.Panel),
-            BorderColor = ChromeTheme.ToColor(ChromeColors.Border),
-            ContentMarginLeft = 8f,
-            ContentMarginRight = 8f,
-            ContentMarginTop = 6f,
-            ContentMarginBottom = 4f,
-        };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(2);
+        var box = ChromeTheme.PanelBox(2, margins: new PanelMargins(8f, 8f, 6f, 4f));
         AddThemeStyleboxOverride("panel", box);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 2);
@@ -50,9 +40,8 @@ internal sealed partial class LegendPanel : PanelContainer
             var chip = new LegendChip(row, tick) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
             _chips.Add(chip);
             line.AddChild(chip);
-            var label = new Label { Text = row.Label, MouseFilter = MouseFilterEnum.Ignore };
-            label.AddThemeFontSizeOverride("font_size", 11);
-            label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Text));
+            var label = ChromeLabels.Make(row.Label, 11, ChromeColors.Text);
+            label.MouseFilter = MouseFilterEnum.Ignore;
             line.AddChild(label);
             column.AddChild(line);
         }

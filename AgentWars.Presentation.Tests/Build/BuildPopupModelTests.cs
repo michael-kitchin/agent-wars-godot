@@ -6,6 +6,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Build;
 using AgentWars.Presentation.Orders;
@@ -115,8 +116,8 @@ public sealed class BuildPopupModelTests
     {
         Assert.Equal("\u2692\uFE0E1,234", BuildPopupTexts.Production(1234));
         Assert.Equal("\u00A43", BuildPopupTexts.Credits(3));
-        Assert.Equal("a, b, and c", BuildPopupTexts.JoinList(["a", "b", "c"]));
-        Assert.Equal("a and b", BuildPopupTexts.JoinList(["a", "b"]));
+        Assert.Equal("a, b, and c", ProseList.WithSerialComma(["a", "b", "c"]));
+        Assert.Equal("a and b", ProseList.WithSerialComma(["a", "b"]));
     }
 
     /// <summary>The turns of a queue follow the production step.</summary>

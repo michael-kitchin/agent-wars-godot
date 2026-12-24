@@ -20,8 +20,9 @@ import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Final
+from tools.repo_paths import REPOSITORY_ROOT
 
-REPO_ROOT: Final[Path] = Path(__file__).resolve().parent.parent
+REPO_ROOT: Final[Path] = REPOSITORY_ROOT
 GODOT_VERSION: Final[str] = "4.7.2-stable"
 TEMPLATE_VERSION: Final[str] = "4.7.2.stable.mono"
 RELEASE_URL: Final[str] = f"https://github.com/godotengine/godot/releases/download/{GODOT_VERSION}"

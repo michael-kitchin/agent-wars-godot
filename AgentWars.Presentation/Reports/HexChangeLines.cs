@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Reports;
 
@@ -58,7 +59,7 @@ public static class HexChangeLines
                 .ThenBy(key => sideName(key), StringComparer.OrdinalIgnoreCase)
                 .ThenBy(Order)];
             ReportRun Run(Owner owner, bool subject) => owner != own && owner.Seat is { } seat ? new ReportRun(ReportRunKind.Side, Label(owner, subject), Seat: seat) : ReportRun.Plain(Label(owner, subject));
-            List<ReportRun> runs = [Run(loser, true), ReportRun.Plain($" lost {ReportText.Count(total, "hex", "hexes")} to ")];
+            List<ReportRun> runs = [Run(loser, true), ReportRun.Plain($" lost {Counted.Of(total, "hex", "hexes")} to ")];
             for (int index = 0; index < takers.Length; index++)
             {
                 if (index > 0)

@@ -111,15 +111,15 @@ internal sealed class ClientSettings
             GameLog.Info("Settings file holds an unknown value; using the default for it");
         }
 
-        settings.Current = new ClientPreferences(
-            relief,
-            file.GetValue("camera", "rotation", true).AsBool(),
-            speed,
-            file.GetValue("sound", "ready_chime", true).AsBool(),
-            file.GetValue("sound", "end_chime", true).AsBool(),
-            Math.Clamp(file.GetValue("sound", "volume", ClientPreferences.DefaultVolume).AsInt32(), 0, 100),
-            window)
+        settings.Current = new ClientPreferences
         {
+            Relief = relief,
+            RotationOn = file.GetValue("camera", "rotation", true).AsBool(),
+            RotationSpeed = speed,
+            ReadyChime = file.GetValue("sound", "ready_chime", true).AsBool(),
+            EndChime = file.GetValue("sound", "end_chime", true).AsBool(),
+            Volume = Math.Clamp(file.GetValue("sound", "volume", ClientPreferences.DefaultVolume).AsInt32(), 0, 100),
+            Window = window,
             Nickname = AgentWars.Core.Seats.Nicknames.Normalize(file.GetValue("player", "nickname", string.Empty).AsString()),
             LastGame = file.GetValue("commanders", "last_game", string.Empty).AsString(),
             PaletteName = palette.Name,

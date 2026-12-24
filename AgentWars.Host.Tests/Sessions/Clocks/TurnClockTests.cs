@@ -210,12 +210,7 @@ public sealed class TurnClockTests(MapFixture maps) : IClassFixture<MapFixture>
         await first.SendAsync(new PlaybackFinishedRequest(2));
         await second.SendAsync(new PlaybackFinishedRequest(2));
 
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (first.Received.OfType<ClockUpdate>().Count(update => update is { Running: true, TotalMilliseconds: 120_000 }) < 2)
-        {
-            Assert.True(DateTime.UtcNow < limit, "The second clock did not start.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
+        await Waiting.UntilAsync(() => first.Received.OfType<ClockUpdate>().Count(update => update is { Running: true, TotalMilliseconds: 120_000 }) >= 2, "The second clock starting", TimeSpan.FromMinutes(2));
     }
 
     /// <summary>Seats two humans and starts the turn clock.</summary>

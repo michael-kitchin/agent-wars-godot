@@ -62,8 +62,16 @@ public static class SystemPrompt
         double? share = own.IsActive ? view.Map.Profile.HomeLossShare : null;
         (ImmutableArray<HexCell> shared, string homeLines) = HomeLines(view.Codes, own, others, share is not null);
         TalkGates talk = TalkGates.For(state, view.Seat, input.Messages);
-        CoachingGates gates = new(view.Map.Profile.Rules, flags.PlanningEnabled, flags.OrdersEnabled, flags.MemoryEnabled, flags.ProductionEnabled, hasAir, hasNaval, !shared.IsEmpty)
+        CoachingGates gates = new CoachingGates
         {
+            Rules = view.Map.Profile.Rules,
+            PlanningEnabled = flags.PlanningEnabled,
+            OrdersEnabled = flags.OrdersEnabled,
+            MemoryEnabled = flags.MemoryEnabled,
+            ProductionEnabled = flags.ProductionEnabled,
+            HasAirUnits = hasAir,
+            HasNavalUnits = hasNaval,
+            HomeRegionsOverlap = !shared.IsEmpty,
             IncludeScenarioWinPaths = true,
             ControlWinMinUrbanShare = share,
             SeatCount = state.Seats.Length,
@@ -98,7 +106,7 @@ public static class SystemPrompt
             new AnswerFormatClauses(ToolsText.MovementInstruction(flags, input.HasBriefing), submitMemory, ProductionSubmitText.Clause(flags.ProductionEnabled), talk.HoldFire),
             input.StructuredOutputs);
         string example = AnswerFormatText.Example(envelope);
-        string guide = BriefingGuideText.Build(new BriefingGuideGates(input.HasBriefing, BriefingDistanceCaveat.Lines(state.Settings.FogOfWar), input.HasBriefing, flags.MemoryEnabled, hasAir, hasNaval, hasMissile));
+        string guide = BriefingGuideText.Build(new BriefingGuideGates { HasPrecomputedBriefing = input.HasBriefing, DistanceCaveatLines = BriefingDistanceCaveat.Lines(state.Settings.FogOfWar), IncludeOddsKey = input.HasBriefing, MemoryEnabled = flags.MemoryEnabled, HasAirUnits = hasAir, HasNavalUnits = hasNaval, HasMissileUnits = hasMissile });
         string text =
             $"{HeadingText.TopLevel(SectionHeadings.YourCommand)}\n\n"
             + string.Create(CultureInfo.InvariantCulture, $"You command {CommandedSideName(own)} in a WEGO (simultaneous movement) hex wargame with {state.Seats.Length} sides. Every other side is your enemy, and so are neutral garrisons.\n\n")
@@ -265,7 +273,7 @@ public static class SystemPrompt
     {
         ImmutableArray<GateUnit> known = [.. view.Units.Select(unit => new GateUnit(unit.Type, unit.Owner.Seat == view.Seat))];
         bool fortified = view.State.FortifiedCells.Any(pair => pair.Value.Count > 0 && view.Perspective.KnowsFortifications(pair.Key));
-                RuleTextGates ruleGates = SituationGates.For(new CombatRuleGateInput(view.Map.Profile.Rules, view.State.Settings.Bonuses, known, fortified, hasAir, hasNaval, hasMissile, capabilities.CanBuildNaval, capabilities.CanBuildMissile, flags.OrdersEnabled, flags.ProductionEnabled, string.Empty));
+                RuleTextGates ruleGates = SituationGates.For(new CombatRuleGateInput { Rules = view.Map.Profile.Rules, Bonuses = view.State.Settings.Bonuses, Units = known, HasFortifiedHexes = fortified, HasAirUnits = hasAir, HasNavalUnits = hasNaval, HasMissileUnits = hasMissile, CanBuildNaval = capabilities.CanBuildNaval, CanBuildMissile = capabilities.CanBuildMissile, StandingOrdersIssuable = flags.OrdersEnabled, ProductionEnabled = flags.ProductionEnabled, RangedTargetHint = string.Empty });
         ruleGates = ruleGates with
         {
             NavalPlanRouteHint = hasNaval && flags.PlanningEnabled ? ToolPromptLines.NavalPlanRouteLandTargetHint.Trim() : string.Empty,

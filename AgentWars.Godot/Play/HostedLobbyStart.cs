@@ -127,15 +127,15 @@ internal static class HostedLobbyStart
     /// <param name="seats">The seats of a new lobby, or none for a saved match.</param>
     /// <param name="settings">The match settings.</param>
     private static NewLobbyRequest RequestOf(HostedLobbyPlan plan, MapSummary map, ImmutableArray<NewLobbySeat> seats, AgentWars.Core.State.MatchSettings settings) =>
-        new(
-            map,
-            seats,
-            settings,
-            (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue),
-            id => GameMapLoader.Load(plan.Packs, id),
-            id => plan.Maps.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal)),
-            plan.MatchesFolder)
+        new()
         {
+            Map = map,
+            Seats = seats,
+            Settings = settings,
+            Seed = (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue),
+            LoadMap = id => GameMapLoader.Load(plan.Packs, id),
+            FindMap = id => plan.Maps.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal)),
+            MatchesFolder = plan.MatchesFolder,
             Models = plan.Models,
             CommanderFor = plan.Setup.CommanderFor,
             DoctrineFor = plan.Setup.DoctrineFor,

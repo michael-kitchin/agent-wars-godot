@@ -46,19 +46,21 @@ public static class JoinModel
         string? addressProblem = hasAddress && !addressOk ? AddressProblem : null;
         string? passwordProblem = passwordOk ? null : string.Create(CultureInfo.InvariantCulture, $"A password has 1 to {MaxPassword} characters. This one is too long.");
         (string? status, bool error) = StatusOf(input);
-        return new JoinView(
-            Title,
-            string.Create(CultureInfo.InvariantCulture, $"Shown to the other players. Up to {Nicknames.MaxLength} characters."),
-            addressProblem,
-            passwordProblem,
-            KeyNote,
-            input.Warning,
-            status,
-            error,
-            editing && addressOk && passwordOk,
-            JoinLabel,
-            editing,
-            !editing);
+        return new JoinView
+        {
+            Title = Title,
+            NameHint = string.Create(CultureInfo.InvariantCulture, $"Shown to the other players. Up to {Nicknames.MaxLength} characters."),
+            AddressProblem = addressProblem,
+            PasswordProblem = passwordProblem,
+            KeyNote = KeyNote,
+            Warning = input.Warning,
+            Status = status,
+            StatusIsError = error,
+            CanJoin = editing && addressOk && passwordOk,
+            JoinLabel = JoinLabel,
+            FieldsEditable = editing,
+            CanCancel = !editing,
+        };
     }
 
     private static (string? Text, bool Error) StatusOf(JoinInput input) => input.Phase switch

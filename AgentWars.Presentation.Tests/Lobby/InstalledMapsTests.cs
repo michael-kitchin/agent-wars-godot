@@ -1,4 +1,5 @@
 using AgentWars.Core.Maps;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
 
@@ -23,16 +24,8 @@ public sealed class InstalledMapsTests
     [Fact]
     public void AnEmptyFolderListsNoMap()
     {
-        string folder = Path.Combine(Path.GetTempPath(), "aw-installed-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        try
-        {
-            Assert.Empty(InstalledMaps.Read(folder));
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        using TemporaryFolder folder = new();
+        Assert.Empty(InstalledMaps.Read(folder.Path));
     }
 
     /// <summary>The committed packs list every catalog map with its elevation pack.</summary>

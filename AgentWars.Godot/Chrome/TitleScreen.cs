@@ -70,9 +70,7 @@ internal sealed partial class TitleScreen : Control
         _column = column;
         AddEntries(Entries);
         AddChild(column);
-        var footer = new Label { Text = TitleModel.Footer(ClientVersion.Informational) };
-        footer.AddThemeFontSizeOverride("font_size", 12);
-        footer.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var footer = ChromeLabels.Muted(TitleModel.Footer(ClientVersion.Informational));
         var footerLine = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         footerLine.AddThemeConstantOverride("separation", 8);
         footerLine.AddChild(footer);
@@ -223,9 +221,9 @@ internal sealed partial class TitleScreen : Control
         }
         else if (entry.Caption.Length > 0)
         {
-            var caption = new Label { Text = entry.Caption, HorizontalAlignment = HorizontalAlignment.Right, MouseFilter = MouseFilterEnum.Ignore };
-            caption.AddThemeFontSizeOverride("font_size", 12);
-            caption.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            var caption = ChromeLabels.Muted(entry.Caption);
+            caption.HorizontalAlignment = HorizontalAlignment.Right;
+            caption.MouseFilter = MouseFilterEnum.Ignore;
             caption.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             caption.OffsetRight = -14f;
             caption.VerticalAlignment = VerticalAlignment.Center;

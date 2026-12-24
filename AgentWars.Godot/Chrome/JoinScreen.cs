@@ -262,11 +262,7 @@ internal sealed partial class JoinScreen : Control
     /// <param name="games">The games, in the order that the indexes refer to.</param>
     public void SetRecent(IReadOnlyList<RecentGameInput> games)
     {
-        foreach (Node child in _recent.GetChildren())
-        {
-            _recent.RemoveChild(child);
-            child.QueueFree();
-        }
+        _recent.FreeChildren();
 
         System.Collections.Immutable.ImmutableArray<RecentGameRow> rows = RecentGameRows.Of(games, DateTimeOffset.UtcNow);
         if (rows.IsEmpty)
@@ -325,9 +321,8 @@ internal sealed partial class JoinScreen : Control
     /// <param name="color">The text color.</param>
     private static Label Small(RgbColor color)
     {
-        var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(color));
+        Label label = ChromeLabels.Make(string.Empty, 12, color);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return label;
     }
 
@@ -375,7 +370,7 @@ internal sealed partial class JoinScreen : Control
     /// </remarks>
     private void Refresh()
     {
-        JoinView view = JoinModel.Of(new JoinInput(_name.Text, _address.Text, _password.Text, _phase, _refusal, _attempt, Warning));
+        JoinView view = JoinModel.Of(new JoinInput { Name = _name.Text, Address = _address.Text, Password = _password.Text, Phase = _phase, Refusal = _refusal, Attempt = _attempt, Warning = Warning });
         _nameHint.Text = view.NameHint;
         Put(_addressProblem, view.AddressProblem);
         Put(_passwordProblem, view.PasswordProblem);

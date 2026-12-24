@@ -55,7 +55,7 @@ internal static class UnitWarmUp
         {
             foreach (AgentWars.Core.Units.UnitType type in Types)
             {
-                probe.Set(kit, new CoinLook(color, White, UnitCoinKit.NameOf(type), White, false, 1f, 1, 1, false), false);
+                probe.Set(kit, new CoinLook { Body = color, Rim = White, Symbol = UnitCoinKit.NameOf(type), Glyph = White, Mirror = false, Alpha = 1f, Coins = 1, Count = 1, Hired = false }, false);
             }
         }
     }

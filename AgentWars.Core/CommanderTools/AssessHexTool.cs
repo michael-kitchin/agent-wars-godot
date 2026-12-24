@@ -11,6 +11,7 @@ using AgentWars.Core.Movement;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Terrain;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.CommanderTools;
 
@@ -110,7 +111,7 @@ public static class AssessHexTool
 
         if (open <= ChokepointMaxPassableNeighbors)
         {
-            notes.Add($"Chokepoint - only {open} passable adjacent {(open == 1 ? "hex" : "hexes")}");
+            notes.Add($"Chokepoint - only {open} passable adjacent {Counted.Word(open, "hex", "hexes")}");
         }
 
         answer["strategicNotes"] = notes;

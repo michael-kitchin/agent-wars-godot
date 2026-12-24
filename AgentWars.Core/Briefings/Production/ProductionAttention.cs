@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Briefings.Production;
 
@@ -132,8 +133,8 @@ public static class ProductionAttention
             return null;
         }
 
-        string noun = idle.Count == 1 ? "hex" : "hexes";
-        string verb = idle.Count == 1 ? "is" : "are";
+        string noun = Counted.Word(idle.Count, "hex", "hexes");
+        string verb = Counted.Word(idle.Count, "is", "are");
         List<IdleProductionHex> listed = [.. idle.Take(ListedHexes)];
         List<(bool Blocked, IReadOnlyList<string> Types, List<string> Hexes)> groups = [];
         Dictionary<string, int> seen = new(StringComparer.Ordinal);

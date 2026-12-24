@@ -172,7 +172,7 @@ public sealed class BattleMatchPromptTests
         ToolFlags flags = ToolGroups.FlagsFor(ExportedPromptFacts.ListedTools(expectedSystem));
         int messages = step.Json.GetProperty("prompt").GetArrayLength();
         ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
-        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), !expectedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), messages == 2, ExportedPromptFacts.ListedTools(expectedSystem).Length > 0, Messages: true);
+        var settings = new ConsultSettings { EnabledGroups = groups, UsePrecomputation = step.Json.GetProperty("usePrecomputation").GetBoolean(), StructuredOutputs = !expectedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = messages == 2, ToolCalling = ExportedPromptFacts.ListedTools(expectedSystem).Length > 0, Messages = true };
         var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
         ConsultMessages got = ConsultPrompt.Build(workspace, settings);
         List<string> mine = [got.System, .. got.Users];
@@ -206,7 +206,7 @@ public sealed class BattleMatchPromptTests
 
             if (lines.Count > 0)
             {
-                found.Add($"{where} message {position}: {FirstDifference(wanted, mine[position])} | lines {string.Join(",", lines)}");
+                found.Add($"{where} message {position}: {(TextDifference.First(wanted, mine[position]) ?? "none")} | lines {string.Join(",", lines)}");
             }
         }
 
@@ -225,13 +225,13 @@ public sealed class BattleMatchPromptTests
         string wantedSystem = ExportedBattleMatch.Text(recorded[0][1]);
         ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
         bool tools = !step.Json.TryGetProperty("parameters", out JsonElement parameters) || parameters.ValueKind != JsonValueKind.Array || parameters.EnumerateArray().Any(item => item.GetString() == "tools");
-        var settings = new ConsultSettings(groups, false, !wantedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), recorded.GetArrayLength() == 2, tools, true, new BattleConsultInput([.. ExportedBattleBriefingTests.NotesOf(step, seatName, battle, state, names)]));
+        var settings = new ConsultSettings { EnabledGroups = groups, UsePrecomputation = false, StructuredOutputs = !wantedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = recorded.GetArrayLength() == 2, ToolCalling = tools, Messages = true, Battle = new BattleConsultInput([.. ExportedBattleBriefingTests.NotesOf(step, seatName, battle, state, names)]) };
         ConsultMessages mine = BattleConsultPrompt.Build(workspace, settings);
         string label = $"{name} {seatName} beat {battle.Beat}";
         List<string> found = [];
         if (!string.Equals(mine.System, wantedSystem, StringComparison.Ordinal))
         {
-            found.Add($"{label} system: {FirstDifference(wantedSystem, mine.System)}");
+            found.Add($"{label} system: {(TextDifference.First(wantedSystem, mine.System) ?? "none")}");
         }
 
         string[] wantedUsers = [.. recorded.EnumerateArray().Skip(1).Select(entry => ExportedBattleMatch.Text(entry[1]))];
@@ -245,7 +245,7 @@ public sealed class BattleMatchPromptTests
         {
             if (!string.Equals(mine.Users[index], wantedUsers[index], StringComparison.Ordinal))
             {
-                found.Add($"{label} user {index}: {FirstDifference(wantedUsers[index], mine.Users[index])}");
+                found.Add($"{label} user {index}: {(TextDifference.First(wantedUsers[index], mine.Users[index]) ?? "none")}");
             }
         }
 
@@ -321,24 +321,4 @@ public sealed class BattleMatchPromptTests
 
         return lines;
     }
-
-    private static string FirstDifference(string wanted, string got)
-    {
-        string[] left = wanted.Split('\n');
-        string[] right = got.Split('\n');
-        for (int line = 0; line < Math.Max(left.Length, right.Length); line++)
-        {
-            string a = line < left.Length ? left[line] : "<end>";
-            string b = line < right.Length ? right[line] : "<end>";
-            if (!string.Equals(a, b, StringComparison.Ordinal))
-            {
-                string section = left.Take(line + 1).Reverse().FirstOrDefault(text => text.StartsWith('#')) ?? "(start)";
-                return $"section {section}, line {line + 1}: wanted [{Cut(a)}] got [{Cut(b)}]";
-            }
-        }
-
-        return "none";
-    }
-
-    private static string Cut(string line) => line.Length <= 300 ? line : line[..300] + "...";
 }

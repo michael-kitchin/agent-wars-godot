@@ -7,7 +7,6 @@ anchored at the north-most side midpoint, for tactical glyph rendering and routi
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import math
 from collections.abc import Mapping
@@ -21,6 +20,8 @@ from shapely.geometry import LineString, MultiLineString, MultiPoint, MultiPolyg
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, nearest_points
+
+from tools.generated_packs import sha256_of
 
 from .sampling import cell_polygon
 
@@ -123,14 +124,7 @@ def _sha256_file(path: Path) -> str:
     """
 
     LOGGER.debug("Computing SHA-256 for %s.", path)
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        while True:
-            chunk = f.read(1024 * 1024)
-            if not chunk:
-                break
-            digest.update(chunk)
-    return digest.hexdigest()
+    return sha256_of(path)
 
 
 def _feature_transformer(src: fiona.Collection) -> Any | None:

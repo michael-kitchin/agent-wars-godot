@@ -3,6 +3,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Production;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Prompts;
@@ -202,7 +203,7 @@ public static class MercenaryRuleText
     public static string FundsLine(int credits, int upkeepPerTurn, int mercenaryCount, int pendingHireFees)
     {
         GameLog.Trace("Writing the funds line for {0} mercenaries", mercenaryCount);
-        string word = mercenaryCount == 1 ? "mercenary" : "mercenaries";
+        string word = Counted.Word(mercenaryCount, "mercenary", "mercenaries");
         return string.Create(CultureInfo.InvariantCulture, $"Treasury: {credits} credits. Mercenary upkeep: {upkeepPerTurn} credits per turn for {mercenaryCount} {word}. Hire orders already taken from the treasury this turn: {pendingHireFees} credits.");
     }
 }

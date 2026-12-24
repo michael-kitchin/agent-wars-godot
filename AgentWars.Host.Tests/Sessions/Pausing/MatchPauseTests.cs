@@ -283,12 +283,7 @@ public sealed class MatchPauseTests(MapFixture maps) : IClassFixture<MapFixture>
         await other.DisposeAsync();
         ClockUpdate stopped = await ClockTestKit.ReceivedAsync<ClockUpdate>(host, update => !update.Running && update.Clock == ClockKind.Turn);
         await host.SendAsync(new AnswerDropRequest(new SeatId(2), DropAnswer.StandingOrders));
-        DateTime limit = DateTime.UtcNow.AddMinutes(2);
-        while (host.Received.OfType<ClockUpdate>().Count(update => update.Running) < 2)
-        {
-            Assert.True(DateTime.UtcNow < limit, "The clock did not go on.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
-        }
+        await Waiting.UntilAsync(() => host.Received.OfType<ClockUpdate>().Count(update => update.Running) >= 2, "The clock going on", TimeSpan.FromMinutes(2));
 
         Assert.Equal(120_000, stopped.RemainingMilliseconds);
         Assert.Equal(120_000, host.Received.OfType<ClockUpdate>().Last(update => update.Running).RemainingMilliseconds);

@@ -259,7 +259,7 @@ public sealed class TalkRequestTests : IDisposable
         (GameMap map, MatchState state, TalkPromptRead prompt) = Prompt();
         string code = prompt.SideCodes[0];
         ScriptedModelCalls calls = Calls(() => ChatResult.Success(new ChatCompletion { Content = $"{{\"messages\":[{{\"to\":\"{code}\",\"text\":\"Peace.\"}}],\"stances\":[]}}", HasMessage = true }));
-        var silent = new ModelCommander(calls, Model, new ConsultSettings(Messages: false));
+        var silent = new ModelCommander(calls, Model, new ConsultSettings { Messages = false });
         var talking = new ModelCommander(calls, Model, new ConsultSettings());
         using var stop = new CancellationTokenSource();
         await stop.CancelAsync();

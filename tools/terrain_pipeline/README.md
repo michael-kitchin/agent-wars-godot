@@ -53,14 +53,14 @@ Phase 1 validation also requires `AGENT_WARS_DB_PASSWORD` (see [Credentials](#cr
 
 ## Source directory
 
-Offline generation reads Natural Earth vectors and EarthEnv rasters from directories outside this repo. Each setting below ships as `F:/Data`. Weather ships as `F:\Data\chelsea`. Point every setting you run at your directory. A setting you leave unchanged still reads its shipped path. Change the settings in this section for a local setup.
+Offline generation reads Natural Earth vectors and EarthEnv rasters from directories outside this repo. Each setting below ships as `F:/Data`, which is `DEFAULT_DATA_ROOT` in `tools/repo_paths.py`, except weather, which ships as `F:\Data\chelsea`. Point every setting you run at your directory. A setting you leave unchanged still reads its shipped path. Change the settings in this section for a local setup.
 
 Which setting a command reads:
 
 - Classification (`cli`), metadata export, landmass export, and calibration use `InputRasterSet.root` in `tools/terrain_pipeline/config.py`. Change that field. Those commands have no path flag.
-- Road and rail commands (`road_rail_sides_cli`, including `qa-line-coverage`, and `road_rail_vectors_cli`) take `--data-root`. The default string `F:/Data` is set in those two files, separate from `InputRasterSet.root`. Example: `python -m tools.terrain_pipeline.road_rail_sides_cli run --mode fast --data-root D:\gis`. In the reference build, a combined script ran metadata, which uses `InputRasterSet.root`, then the road and rail sides, which use `--data-root`. Run each command yourself here, and pass `--data-root` when your data is not in `F:/Data`.
-- Regional `validate`, `footprint`, `run`, and `origins` take `--data-root` (default `F:/Data` in `tools/regional_pipeline/regional_cli.py`). See [../regional_pipeline/README.md](../regional_pipeline/README.md).
-- Hex naming takes `--data-root` on `python -m tools.naming_pipeline.generate_hex_naming`. The default is `DEFAULT_DATA_ROOT` in `generate_hex_naming.py`. See [../naming_pipeline/README.md](../naming_pipeline/README.md).
+- Road and rail commands (`road_rail_sides_cli`, including `qa-line-coverage`, and `road_rail_vectors_cli`) take `--data-root`. Their default is `DEFAULT_DATA_ROOT` too, but the flag is separate from `InputRasterSet.root`. Example: `python -m tools.terrain_pipeline.road_rail_sides_cli run --mode fast --data-root D:\gis`. In the reference build, a combined script ran metadata, which uses `InputRasterSet.root`, then the road and rail sides, which use `--data-root`. Run each command yourself here, and pass `--data-root` when your data is not in `F:/Data`.
+- Regional `validate`, `footprint`, `run`, and `origins` take `--data-root` (default `DEFAULT_DATA_ROOT`, read in `tools/regional_pipeline/regional_cli.py`). See [../regional_pipeline/README.md](../regional_pipeline/README.md).
+- Hex naming takes `--data-root` on `python -m tools.naming_pipeline.generate_hex_naming`. The default is `DEFAULT_DATA_ROOT` in `tools/repo_paths.py`. See [../naming_pipeline/README.md](../naming_pipeline/README.md).
 - Weather reads `CHELSA_DIR` in `tools/weather_pipeline/chelsa_source.py`, or the `CHELSA_DIR` environment variable when it is set. Global weather export and the regional `weather` step both use it, including when regional `--data-root` points elsewhere. The export does not download. See [../weather_pipeline/README.md](../weather_pipeline/README.md).
 - The basemap pipeline reads ocean and lake shapefiles from `--data-root` (default `InputRasterSet.root`) and GMTED2010 from `--gmted-dir`. See [../basemap_pipeline/README.md](../basemap_pipeline/README.md).
 

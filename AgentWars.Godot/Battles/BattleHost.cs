@@ -107,7 +107,7 @@ internal sealed class BattleHost : IDisposable
         _human = new HumanBattle(parts, _wiring, _world);
         _ending = new BattleEnding(parts, Close, _human, _watching, _desk, _world);
         var links = new BattleOthersLinks(() => _shown, () => Stage, () => _map is not null, () => Active);
-        Others = new BattleOthers(parts, _world, _watching, _desk, _human, _items, links);
+        Others = new BattleOthers(new BattleOthersParts { Host = parts, World = _world, Watching = _watching, Desk = _desk, Human = _human, Items = _items, Links = links });
         Press = new BeatPress(parts, _world, _desk, _human, links);
         Replay = new BeatReplayLinks { Scene = () => _map, Shown = () => _shown, BoardOf = BoardOf, ShowPast = ShowPast, RedrawLive = RedrawLive, CanStart = () => Stage == BattleStage.Planning && _items.Count == 0 && !_desk.Pressed, InBattleScene = () => _map is not null, NewPlayer = () => new BattlePlayer(_parts), EscapeUsed = _watching.EscapeUsed };
         _wiring.Listen();

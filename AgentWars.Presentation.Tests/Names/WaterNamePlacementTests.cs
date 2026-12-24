@@ -33,7 +33,7 @@ public sealed class WaterNamePlacementTests
     /// <param name="y">The y.</param>
     /// <param name="width">The width.</param>
     /// <param name="height">The height.</param>
-    private static PlacedPlaceName Label(string id, PlaceNameKind kind, double x, double y, double width = 40, double height = 16) => new(id, kind, id, x, y, width, height, 0);
+    private static PlacedPlaceName Label(string id, PlaceNameKind kind, double x, double y, double width = 40, double height = 16) => new() { FeatureId = id, Kind = kind, Text = id, X = x, Y = y, Width = width, Height = height, AnchorIndex = 0 };
 
     /// <summary>A clear water name stays on its anchor</summary>
     /// <remarks>

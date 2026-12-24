@@ -16,8 +16,8 @@ from tools.history_scan import git_objects
 from tools.history_scan.allowlist import DEFAULT_ALLOWLIST, AllowlistError, load_allowlist
 from tools.history_scan.kinds import PersonalPatternError, load_personal_kinds
 from tools.history_scan.scan import format_report, scan_repository
+from tools.repo_paths import REPOSITORY_ROOT
 
-REPOSITORY_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
 PERSONAL_ENVIRONMENT_VARIABLE: Final[str] = "AGENT_WARS_PERSONAL_PATTERNS_FILE"
 DEFAULT_PERSONAL_NAME: Final[str] = ".history-scan-personal.txt"
 

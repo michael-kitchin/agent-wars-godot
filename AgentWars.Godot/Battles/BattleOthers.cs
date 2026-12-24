@@ -28,8 +28,30 @@ internal sealed record BattleOthersLinks(Func<BattleView?> Shown, Func<BattleSta
 /// <para>Expected outcome: Watch opens the battle at its newest beat and sends nothing to the host.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class BattleOthers(BattleHostParts parts, BattleWorld world, BattleWatching watching, BeatDesk desk, HumanBattle human, List<BattleArrived> items, BattleOthersLinks links)
+/// <param name="given">The battle host's parts, the links to the battle on screen, and what the player does with a held battle.</param>
+internal sealed class BattleOthers(BattleOthersParts given)
 {
+    /// <summary>The parts of the battle host.</summary>
+    private readonly BattleHostParts _parts = given.Host;
+
+    /// <summary>The battle world.</summary>
+    private readonly BattleWorld _world = given.World;
+
+    /// <summary>Opens a held battle to watch.</summary>
+    private readonly BattleWatching _watching = given.Watching;
+
+    /// <summary>The desk that holds the drafts of a beat.</summary>
+    private readonly BeatDesk _desk = given.Desk;
+
+    /// <summary>The player's own battle.</summary>
+    private readonly HumanBattle _human = given.Human;
+
+    /// <summary>The battles that arrived and are held.</summary>
+    private readonly List<BattleArrived> _items = given.Items;
+
+    /// <summary>What the host lets this ask of it.</summary>
+    private readonly BattleOthersLinks _links = given.Links;
+
     /// <summary>Opens the battle of other players that the banner offered.</summary>
     /// <remarks>
     /// <para>Purpose: Watch on the banner.</para>
@@ -39,9 +61,9 @@ internal sealed class BattleOthers(BattleHostParts parts, BattleWorld world, Bat
     /// </remarks>
     public void Watch()
     {
-        if (!links.MapOpen() && !links.Active())
+        if (!_links.MapOpen() && !_links.Active())
         {
-            watching.Begin(items);
+            _watching.Begin(_items);
         }
     }
 
@@ -53,8 +75,8 @@ internal sealed class BattleOthers(BattleHostParts parts, BattleWorld world, Bat
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public BannerBattleInput? Banner() =>
-        world.View is { } view && BattleBannerFacts.Of(parts.Map, view, world.Observing ? null : world.Viewer, links.MapOpen(), watching.Continent) is { } input
-            ? input with { CanWatch = input.CanWatch && watching.HasHeld }
+        _world.View is { } view && BattleBannerFacts.Of(_parts.Map, view, _world.Observing ? null : _world.Viewer, _links.MapOpen(), _watching.Continent) is { } input
+            ? input with { CanWatch = input.CanWatch && _watching.HasHeld }
             : null;
 
     /// <summary>Takes the drafts of the beat for a clock that ran out.</summary>
@@ -67,14 +89,14 @@ internal sealed class BattleOthers(BattleHostParts parts, BattleWorld world, Bat
     /// <param name="beat">The beat that the host asked for.</param>
     public BeatOrders? TimedBeat(int beat)
     {
-        if (links.Shown() is not { } view || view.Beat != beat || !human.IsParty(view) || links.Stage() != BattleStage.Planning || desk.Pressed)
+        if (_links.Shown() is not { } view || view.Beat != beat || !_human.IsParty(view) || _links.Stage() != BattleStage.Planning || _desk.Pressed)
         {
             return null;
         }
 
-        BeatOrders orders = human.Draft();
-        desk.Asked = (view.Id, view.Beat);
-        desk.Pressed = true;
+        BeatOrders orders = _human.Draft();
+        _desk.Asked = (view.Id, view.Beat);
+        _desk.Pressed = true;
         return orders;
     }
 
@@ -90,12 +112,12 @@ internal sealed class BattleOthers(BattleHostParts parts, BattleWorld world, Bat
     {
         bool notIn = refused.Reason == RejectionReason.NotInBattle;
         bool beat = notIn || refused.Reason is RejectionReason.StaleTurn or RejectionReason.InvalidOrders;
-        BattleRefusal step = BattleRefusalRule.Of(notIn, beat, links.Active(), desk.ExitSent, links.MapOpen(), items.Any(item => item.Notice is { Ended: true }));
-        desk.Pressed &= !step.GivesBackReady;
-        desk.ExitSent &= !step.GivesBackExit;
+        BattleRefusal step = BattleRefusalRule.Of(notIn, beat, _links.Active(), _desk.ExitSent, _links.MapOpen(), _items.Any(item => item.Notice is { Ended: true }));
+        _desk.Pressed &= !step.GivesBackReady;
+        _desk.ExitSent &= !step.GivesBackExit;
         if (step.GivesBackExit)
         {
-            parts.Chrome.Toast("Could not exit tactical battle.");
+            _parts.Chrome.Toast("Could not exit tactical battle.");
         }
 
         return step.Swallow;

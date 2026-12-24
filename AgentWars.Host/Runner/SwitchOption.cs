@@ -2,8 +2,8 @@ namespace AgentWars.Host.Runner;
 
 /// <summary>Reads an <c>on|off</c> option such as <c>--full-detail</c> or <c>--sight-cues</c>.</summary>
 /// <remarks>
-/// <para>Purpose: Keeps the parsing of simple switches out of <see cref="RunnerOptions"/>.</para>
-/// <para>When to use: By <see cref="RunnerOptions.Parse(IReadOnlyList{string})"/>.</para>
+/// <para>Purpose: Gives the runner, diplomacy and dedicated settings options one reading of a simple switch.</para>
+/// <para>When to use: By <see cref="RunnerOptions.Parse(IReadOnlyList{string})"/>, <see cref="DiplomacyOptions"/> and <see cref="DedicatedSettings"/>.</para>
 /// <para>Expected outcome: The fallback when the option is not given, and the switch's value otherwise.</para>
 /// <para>Exceptions: <see cref="FormatException"/> for a value other than on or off.</para>
 /// </remarks>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentWars.Core.Text;
 using AgentWars.Presentation.Players;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -80,8 +81,8 @@ internal sealed partial class PlayersTab : ScrollContainer
     {
         ArgumentNullException.ThrowIfNull(view);
         _note.Text = view.Note;
-        Clear(_cards);
-        Clear(_controls);
+        _cards.FreeChildren();
+        _controls.FreeChildren();
         foreach (PlayersRowView row in view.Rows)
         {
             _cards.AddChild(Card(row, questionSeat == row.Seat));
@@ -92,9 +93,7 @@ internal sealed partial class PlayersTab : ScrollContainer
             return;
         }
 
-        var heading = new Label { Text = "HOST CONTROLS" };
-        heading.AddThemeFontSizeOverride("font_size", 12);
-        heading.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var heading = ChromeLabels.Muted("HOST CONTROLS");
         _controls.AddChild(heading);
         if (view.DoorNote is not null)
         {
@@ -191,9 +190,7 @@ internal sealed partial class PlayersTab : ScrollContainer
 
     private static Label Pill(string text)
     {
-        var pill = new Label { Text = text };
-        pill.AddThemeFontSizeOverride("font_size", 11);
-        pill.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        var pill = ChromeLabels.Make(text, 11, ChromeColors.MutedText);
         var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f };
         box.SetBorderWidthAll(1);
         box.SetCornerRadiusAll(10);
@@ -209,15 +206,6 @@ internal sealed partial class PlayersTab : ScrollContainer
         return button;
     }
 
-    private static void Clear(Node parent)
-    {
-        foreach (Node child in parent.GetChildren())
-        {
-            parent.RemoveChild(child);
-            child.QueueFree();
-        }
-    }
-
     /// <summary>Words how many players there are, for the console's header.</summary>
     /// <remarks>
     /// <para>Purpose: The header's subtitle counts the people in the match.</para>
@@ -229,6 +217,6 @@ internal sealed partial class PlayersTab : ScrollContainer
     public static string Subtitle(PlayersTabView view)
     {
         int humans = view.Rows.Count(row => !row.Badges.Contains("AI", StringComparer.Ordinal));
-        return string.Create(CultureInfo.InvariantCulture, $"{humans} {(humans == 1 ? "player" : "players")}");
+        return string.Create(CultureInfo.InvariantCulture, $"{humans} {Counted.Word(humans, "player", "players")}");
     }
 }

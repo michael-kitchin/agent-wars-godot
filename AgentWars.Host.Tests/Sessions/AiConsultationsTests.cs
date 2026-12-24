@@ -39,7 +39,7 @@ public sealed class AiConsultationsTests(MapFixture maps) : IClassFixture<MapFix
         {
             // Missing settings stand in for any fault while a consultation is opened.
             [new SeatId(2)] = new ModelSeat(new ModelCommander(calls, model, null!), ConsultMode.EveryTurn),
-            [new SeatId(3)] = new ModelSeat(new ModelCommander(calls, model, new ConsultSettings(Messages: false)), ConsultMode.EveryTurn),
+            [new SeatId(3)] = new ModelSeat(new ModelCommander(calls, model, new ConsultSettings { Messages = false }), ConsultMode.EveryTurn),
         };
         ConcurrentQueue<SessionEvent> posted = new();
         var consultations = new AiConsultations(
@@ -80,8 +80,8 @@ public sealed class AiConsultationsTests(MapFixture maps) : IClassFixture<MapFix
         Dictionary<SeatId, ModelSeat> led = new()
         {
             // An array that was never made passes the evaluation, which does not read it, and fails when the tools are listed for the workspace.
-            [new SeatId(2)] = new ModelSeat(new ModelCommander(calls, model, new ConsultSettings(EnabledGroups: default(ImmutableArray<string>), Messages: false)), ConsultMode.EveryTurn),
-            [new SeatId(3)] = new ModelSeat(new ModelCommander(calls, model, new ConsultSettings(Messages: false)), ConsultMode.EveryTurn),
+            [new SeatId(2)] = new ModelSeat(new ModelCommander(calls, model, new ConsultSettings { EnabledGroups = default(ImmutableArray<string>), Messages = false }), ConsultMode.EveryTurn),
+            [new SeatId(3)] = new ModelSeat(new ModelCommander(calls, model, new ConsultSettings { Messages = false }), ConsultMode.EveryTurn),
         };
         ConcurrentQueue<SessionEvent> posted = new();
         var consultations = new AiConsultations(

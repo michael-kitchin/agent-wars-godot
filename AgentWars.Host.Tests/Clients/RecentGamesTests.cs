@@ -171,7 +171,7 @@ public sealed class RecentGamesTests : IDisposable
     [Fact]
     public void TheTextOfAnEntryHoldsNoHostAndNoToken()
     {
-        var entry = new RecentGame(HostName, 47800, "Ada", DateTimeOffset.UnixEpoch, Token(1).RunId, "p1", Token(1).Token);
+        var entry = new RecentGame { Host = HostName, Port = 47800, Name = "Ada", LastUsed = DateTimeOffset.UnixEpoch, RunId = Token(1).RunId, PlayerId = "p1", Token = Token(1).Token };
 
         string text = entry.ToString();
 

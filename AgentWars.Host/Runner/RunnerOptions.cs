@@ -362,27 +362,7 @@ public sealed record RunnerOptions
             RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--logs", "--port", "--log-level", "--full-detail", "--sight-cues", .. ModelOptions.OptionNames, .. StandInOptions.OptionNames, .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, .. LoadOptions.OptionNames, .. NetworkOptions.OptionNames],
             _ => ["--seat", "--port", "--data", "--log-level", .. NetworkOptions.OptionNames],
         };
-        Dictionary<string, string> values = new(StringComparer.Ordinal);
-        for (int index = 1; index < args.Count; index += 2)
-        {
-            string name = args[index];
-            if (!allowed.Contains(name, StringComparer.Ordinal))
-            {
-                throw new FormatException($"The option {name} is unknown or not used in this mode.");
-            }
-
-            if (index + 1 >= args.Count)
-            {
-                throw new FormatException($"The option {name} needs a value.");
-            }
-
-            if (!values.TryAdd(name, args[index + 1]))
-            {
-                throw new FormatException($"The option {name} was given more than once.");
-            }
-        }
-
-        return values;
+        return OptionPairs.Read(args, allowed);
     }
 
     /// <summary>Reads the key of the model service.</summary>

@@ -25,7 +25,7 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 public sealed class PlanningBattleTests(MapFixture maps) : IClassFixture<MapFixture>
 {
     /// <summary>The topologies each case runs over.</summary>
-    public static TheoryData<string> Topologies => ["inProcess", "socket"];
+    public static TheoryData<string> Topologies => TestTopologies.Names;
 
     /// <summary>The reply of a model that gives no orders.</summary>
     private const string Orders = """{"strategy":"Hold the line.","propaganda":"","orders":[]}""";
@@ -39,17 +39,13 @@ public sealed class PlanningBattleTests(MapFixture maps) : IClassFixture<MapFixt
     /// <summary>No battle with a human is allowed.</summary>
     private static readonly BattleSettings Off = new(AiOnlyBattles.None, null, HumanBattles.Off);
 
-    /// <summary>Makes the transport of a case.</summary>
-    /// <param name="name">The topology's name.</param>
-    private static ITestTopology TopologyOf(string name) => name == "socket" ? new SocketTopology() : new InProcessTopology();
-
     /// <summary>Makes a session whose seats stand on the contested hex.</summary>
     /// <param name="topology">The topology's name.</param>
     /// <param name="seats">The seat code.</param>
     /// <param name="settings">The battle options.</param>
     /// <param name="fighters">The seats that have a unit on the hex.</param>
     private SessionTestHarness Harness(string topology, string seats, BattleSettings settings, params int[] fighters) =>
-        new(maps.Map, seats, turnLimit: 3, topology: TopologyOf(topology), prepare: opening => BattleScenes.Contested(maps.Map, opening, settings, fighters));
+        new(maps.Map, seats, turnLimit: 3, topology: TestTopologies.Of(topology), prepare: opening => BattleScenes.Contested(maps.Map, opening, settings, fighters));
 
     /// <summary>Tells whether a request is a battle beat's consultation.</summary>
     /// <param name="request">The request.</param>
@@ -157,7 +153,7 @@ public sealed class PlanningBattleTests(MapFixture maps) : IClassFixture<MapFixt
     [MemberData(nameof(Topologies))]
     public async Task AnotherHumanWaitsWhileABattleRuns(string topology)
     {
-        await using var harness = new SessionTestHarness(maps.Map, "HAH", turnLimit: 3, topology: TopologyOf(topology), prepare: opening =>
+        await using var harness = new SessionTestHarness(maps.Map, "HAH", turnLimit: 3, topology: TestTopologies.Of(topology), prepare: opening =>
             BattleScenes.ContestedOn(BattleScenes.Contested(maps.Map, opening, Every, 1, 2), BattleScenes.OtherHex(maps.Map), 3, 0));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient third = await harness.ConnectSeatedClientAsync(3);

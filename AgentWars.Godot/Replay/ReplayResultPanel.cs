@@ -66,10 +66,7 @@ internal sealed partial class ReplayResultPanel : PanelContainer
         Name = "ReplayResult";
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(4);
-        box.SetContentMarginAll(14f);
+        var box = ChromeTheme.PanelBox(4, margins: PanelMargins.All(14f));
         AddThemeStyleboxOverride("panel", box);
         var body = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(BodyWidth, 0f) };
         body.AddThemeConstantOverride("separation", 8);
@@ -99,11 +96,7 @@ internal sealed partial class ReplayResultPanel : PanelContainer
     public void Present(MatchOverText? text, MatchResultText? result)
     {
         Visible = text is not null;
-        foreach (Node old in _details.GetChildren())
-        {
-            _details.RemoveChild(old);
-            old.QueueFree();
-        }
+        _details.FreeChildren();
 
         if (text is null)
         {

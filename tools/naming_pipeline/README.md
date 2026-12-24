@@ -46,7 +46,7 @@ A regional pack writes `terrain_res_s_naming.json` and `terrain_res_t_naming.jso
 
 ## Source directory
 
-`--data-root` defaults to `DEFAULT_DATA_ROOT` (`F:/Data`) in `generate_hex_naming.py`. Put the shapefiles directly in that directory. The shared layout, including lakes, is in [../terrain_pipeline/README.md](../terrain_pipeline/README.md#source-directory).
+`--data-root` defaults to `DEFAULT_DATA_ROOT` (`F:/Data`) in `tools/repo_paths.py`. Put the shapefiles directly in that directory. The shared layout, including lakes, is in [../terrain_pipeline/README.md](../terrain_pipeline/README.md#source-directory).
 
 | File | Constant | Role |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ A regional pack writes `terrain_res_s_naming.json` and `terrain_res_t_naming.jso
 | `ne_10m_lakes.shp` | `LAKES_SHP` | Lake names (`type` `lake`) |
 | `ne_10m_geography_marine_polys.shp` | `MARINE_POLYS_SHP` | Sea and ocean names (`type` `ocean`) |
 
-`validate` checks that each layer has the fields in `REQUIRED_FIELDS_BY_LAYER`. Lookup is case-insensitive.
+`validate` checks that each layer has the fields in `REQUIRED_FIELDS_BY_LAYER` in `naming_inputs.py`. Lookup is case-insensitive.
 
 | Layer | Required fields |
 | --- | --- |

@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Presentation.Players;
 
@@ -30,28 +31,9 @@ public static class BattleBannerText
         {
             0 => "A battle is being fought" + where + ".",
             1 => $"{battle.Sides[0]} is fighting a battle{where}.",
-            _ => $"{List(battle.Sides)} are fighting a battle{where}.",
+            _ => $"{ProseList.WithAnd(battle.Sides)} are fighting a battle{where}.",
         };
         string text = string.Create(CultureInfo.InvariantCulture, $"Turn {battle.Turn} finishes resolving when the battle ends.");
         return new BattleBanner(title, text, battle.CanWatch);
-    }
-
-    /// <summary>Joins names as "A", "A and B" or "A, B and C".</summary>
-    /// <remarks>
-    /// <para>Purpose: One list style for every banner.</para>
-    /// <para>When to use: Wherever a banner names several players or sides.</para>
-    /// <para>Expected outcome: The names in order, with "and" before the last.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="names">The names.</param>
-    public static string List(IReadOnlyList<string> names)
-    {
-        ArgumentNullException.ThrowIfNull(names);
-        return names.Count switch
-        {
-            0 => string.Empty,
-            1 => names[0],
-            _ => string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1],
-        };
     }
 }

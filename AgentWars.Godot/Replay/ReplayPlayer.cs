@@ -356,7 +356,7 @@ internal sealed class ReplayPlayer
         _read = null;
         if (read.IsFaulted || read.IsCanceled)
         {
-            GameLog.Info("A recorded turn could not be read ({0})", read.Exception?.GetBaseException().GetType().Name ?? "canceled");
+            GameLog.Info("A recorded turn could not be read ({0})", TaskFaults.NameOf(read, "canceled"));
             if (_sequence.WantedStep == step)
             {
                 _chrome.Toast(FailedToast);
