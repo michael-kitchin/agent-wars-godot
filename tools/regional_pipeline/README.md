@@ -46,7 +46,7 @@ The minimum rank is 0 for every layer.
 
 ## Commands
 
-From the repository root. Natural Earth, the EarthEnv rasters, and the extra shapefiles live in the [source directory](../terrain_pipeline/README.md#source-directory). `validate`, `footprint`, `run`, and `origins` take `--data-root` (default `F:/Data` in `regional_cli.py`). The commands below omit that flag. `economy`, `check`, and `report` read generated packs. The regional `weather` step still reads `CHELSA_DIR`, described in that source-directory section.
+From the repository root. Natural Earth, the EarthEnv rasters, and the extra shapefiles live in the [source directory](../terrain_pipeline/README.md#source-directory). `validate`, `footprint`, `run`, and `origins` take `--data-root` (default `F:/Data`, `DEFAULT_DATA_ROOT` in `tools/repo_paths.py`). The commands below omit that flag. `economy`, `check`, and `report` read generated packs. The regional `weather` step still reads `CHELSA_DIR`, described in that source-directory section.
 
 1. `python -m tools.regional_pipeline.regional_cli validate --verbose`
 2. `python -m tools.regional_pipeline.regional_cli footprint --all --write`
