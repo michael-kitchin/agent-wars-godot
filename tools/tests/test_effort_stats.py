@@ -139,6 +139,34 @@ class TwoMilestoneTests(EffortCase):
         self.assertEqual(code, 1)
         self.assertIn("PR 1", err)
 
+    def test_a_left_out_alias_of_a_category_row_is_an_error(self) -> None:
+        categories = self.categories([(ALPHA, "feature/alpha-2", "A1", STAGE, DOMAIN), (BETA, "", "B1", STAGE, DOMAIN)])
+        code, _, err = self.run_tool(self.prs, categories, ["--leave-out", "feature/alpha-2"])
+        self.assertEqual(code, 1)
+        self.assertIn("A1", err)
+
+    def test_two_merged_prs_on_one_branch_are_an_error(self) -> None:
+        code, _, err = self.run_tool([*self.prs, pull_request(3, ALPHA, [7], 8)], self.categories_file)
+        self.assertEqual(code, 1)
+        self.assertIn("PRs 1 and 3", err)
+
+    def test_an_empty_list_a_pr_with_no_commit_and_a_bad_first_commit_are_errors(self) -> None:
+        cases = [([], None), ([pull_request(1, ALPHA, [], 4)], None), (self.prs, ["--first-commit", "not a time"])]
+        for prs, extra in cases:
+            with self.subTest(prs=len(prs), extra=extra):
+                code, _, err = self.run_tool(prs, self.categories_file, extra)
+                self.assertEqual(code, 1)
+                self.assertTrue(err.startswith("effort_stats: "))
+
+    def test_a_call_in_two_transcript_folders_counts_once(self) -> None:
+        other = self.root / "other"
+        other.mkdir()
+        self.write_lines(self.port, "a.jsonl", [call(1, ALPHA, "m1", "r1")])
+        self.write_lines(other, "b.jsonl", [call(1, ALPHA, "m1", "r1"), call(2, ALPHA, "m2", "r2")])
+        code, _, _ = self.run_tool(self.prs, self.categories_file, ["--transcripts", str(other)])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.summary()["calls"], "2")
+
     def test_a_category_row_with_no_pr_and_no_entries_is_an_error(self) -> None:
         categories = self.categories([(ALPHA, "", "A1", STAGE, DOMAIN), ("feature/ghost", "", "G1", STAGE, DOMAIN)])
         code, _, err = self.run_tool(self.prs[:1], categories)

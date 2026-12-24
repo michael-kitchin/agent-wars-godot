@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         categories = read_categories(args.categories)
         start = min(moment for pr in prs for moment in pr.commits)
         if args.first_commit:
-            start = min(start, parse_utc(args.first_commit))
+            start = min(start, _first_commit(args.first_commit))
         cutoff = max(pr.merged for pr in prs)
         port = Scan()
         reference = Scan(seen=port.seen)
@@ -46,6 +46,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(report.milestones)} rows, {sum(m.usage.calls for m in report.milestones)} calls, last PR {report.last_pr}")
     print(f"left out {report.left_out.calls} calls and {report.left_out.total} tokens; {report.after_cutoff.calls} calls came after the last merge")
     return 0
+
+
+def _first_commit(text: str) -> int:
+    """Reads the ``--first-commit`` time, with the tool's own error for a bad one."""
+    try:
+        return parse_utc(text)
+    except ValueError as error:
+        raise EffortError("--first-commit must be an ISO time, such as 2026-12-12T00:27:55Z.") from error
 
 
 if __name__ == "__main__":

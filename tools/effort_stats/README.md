@@ -6,10 +6,10 @@ This tool counts the time and the tokens of the port, by milestone, for the READ
 
 - `--prs`: a JSON list of `gh pr view <number> --json number,title,headRefName,mergedAt,commits` results, one for each merged pull request. The tool never calls `gh` or the network. The bulk `gh pr list --json commits` query hits GraphQL's node limit, so read each pull request by itself.
 - `--transcripts`: a folder of Claude Code transcripts (`.jsonl`) of this repository, searched through every subfolder. Repeat it for a second folder, such as a worktree's.
-- `--reference-transcripts`: the same for the reference clone. Only entries from the repository's first commit on count, all as one row.
+- `--reference-transcripts`: the same for the reference clone, and repeatable too. Only entries from the repository's first commit on count, all as one row.
 - `--categories`: `doc/data/effort-categories.csv`, which maps each branch to a chart label, a stage and a domain. Milestone labels live only there and in the outputs, never in this code.
-- `--first-commit`: the repository's first commit, when it came before every pull request.
-- `--leave-out`: a branch with no merged pull request yet, such as the branch that holds the documentation work itself. Its calls count in no row and no total, and the summary says how many were left out.
+- `--first-commit`: the repository's first commit, when it came before every pull request. Without it the calendar starts at the earliest pull request commit.
+- `--leave-out`, repeatable: a branch with no merged pull request yet, and not named in the category file, such as the branch that holds the documentation work itself. Its calls count in no row and no total, and the summary says how many were left out.
 
 ## How the Numbers Are Counted
 

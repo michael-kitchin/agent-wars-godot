@@ -3,7 +3,7 @@
 Purpose: Turns ``prs.json`` (one ``gh pr view`` result for each merged pull request) and ``effort-categories.csv`` into plain records.
 When to use: Call ``read_prs`` and ``read_categories`` before the transcripts are scanned.
 Expected outcome: Every pull request has its commits' authored times, and every category row names its branch and aliases.
-Exceptions: ``EffortError`` for a pull request with 100 or more commits, a missing field, or a file that is not what it should be.
+Exceptions: ``EffortError`` for an empty list, a pull request with no commit or with 100 or more commits, a missing field, or a file that is not what it should be.
 """
 
 from __future__ import annotations
@@ -53,6 +53,8 @@ def read_prs(path: Path) -> list[PullRequest]:
         raise EffortError("The pull request file could not be read as JSON.") from error
     if not isinstance(data, list):
         raise EffortError("The pull request file must hold a list.")
+    if not data:
+        raise EffortError("The pull request file lists no pull request.")
     return [_read_pr(item) for item in data]
 
 
@@ -65,6 +67,8 @@ def _read_pr(item: dict) -> PullRequest:
             raise EffortError(
                 f"PR {number} lists {len(commits)} commits, and gh may have cut the list off. Read that PR's first commit from git and edit the file."
             )
+        if not commits:
+            raise EffortError(f"PR {number} lists no commit, so its first commit time is unknown.")
         return PullRequest(number, item["headRefName"], parse_utc(item["mergedAt"]), tuple(parse_utc(c["authoredDate"]) for c in commits))
     except (KeyError, TypeError, ValueError) as error:
         raise EffortError("A pull request in the file lacks a number, branch, merge time or commit time.") from error

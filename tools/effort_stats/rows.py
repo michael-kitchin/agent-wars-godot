@@ -3,7 +3,7 @@
 Purpose: Applies the counting method: build time, the planning allowance, the gap rule, tokens by branch, and the leave-out and unknown-branch checks.
 When to use: Call ``build_report`` after ``scan_folder`` has run for every transcript folder.
 Expected outcome: A ``Report`` with one ``Milestone`` for each category row and one for the unattributed calls, in merge order.
-Exceptions: ``EffortError`` for a branch that nothing accounts for, a left-out branch that has a merged pull request, or a category row with no data.
+Exceptions: ``EffortError`` for a branch that nothing accounts for, a branch that two merged pull requests share, a left-out branch that has a merged pull request or a category row, or a category row with no data.
 """
 
 from __future__ import annotations
@@ -64,10 +64,10 @@ def build_report(
     prs: list[PullRequest], categories: list[Category], port: Scan, reference: Scan, left_out_branches: list[str], calendar_start: int
 ) -> Report:
     """Builds the report from the pull requests, the category rows and the two scans. The calendar starts at ``calendar_start``."""
-    by_branch = {pr.branch: pr for pr in prs}
-    _check_leave_out(by_branch, left_out_branches)
-    calendar_end = max(pr.merged for pr in prs)
+    by_branch = _by_branch(prs)
     owner = {name: category for category in categories for name in category.branches}
+    _check_leave_out(by_branch, owner, left_out_branches)
+    calendar_end = max(pr.merged for pr in prs)
     _check_branches(port, owner, set(left_out_branches), set(by_branch))
     milestones = []
     for category in categories:
@@ -90,11 +90,23 @@ def _order(milestone: Milestone) -> tuple[int, int]:
     return (0, 0) if milestone.merged is None else (1, milestone.merged)
 
 
-def _check_leave_out(by_branch: dict[str, PullRequest], left_out_branches: list[str]) -> None:
-    """Refuses a left-out branch that has a merged pull request."""
+def _by_branch(prs: list[PullRequest]) -> dict[str, PullRequest]:
+    """Keys the pull requests by head branch, and refuses a branch that two merged pull requests share, since one row could not hold both."""
+    by_branch: dict[str, PullRequest] = {}
+    for pr in prs:
+        if pr.branch in by_branch:
+            raise EffortError(f"The branch {pr.branch} has merged PRs {by_branch[pr.branch].number} and {pr.number}. Rename one in the file and give it its own category row.")
+        by_branch[pr.branch] = pr
+    return by_branch
+
+
+def _check_leave_out(by_branch: dict[str, PullRequest], owner: dict[str, Category], left_out_branches: list[str]) -> None:
+    """Refuses a left-out branch that has a merged pull request or that a category row counts, since its tokens would count twice."""
     for branch in left_out_branches:
         if branch in by_branch:
             raise EffortError(f"The branch {branch} is left out but has merged PR {by_branch[branch].number}.")
+        if branch in owner:
+            raise EffortError(f"The branch {branch} is left out but the category row {owner[branch].label} counts it.")
 
 
 def _check_branches(port: Scan, owner: dict[str, Category], left_out: set[str], merged: set[str]) -> None:
