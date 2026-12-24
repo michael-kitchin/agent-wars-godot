@@ -45,6 +45,22 @@ public static class DocShots
         ("ranged-attack-panel", DocShot.RangedAttackPanel, DocShotContext.StartedMatch),
         ("air-strike", DocShot.AirStrike, DocShotContext.StartedMatch),
         ("recording-replay", DocShot.RecordingReplay, DocShotContext.RecordedMatch),
+        ("unit-building", DocShot.UnitBuilding, DocShotContext.StartedMatch),
+        ("fortification-map", DocShot.FortificationMap, DocShotContext.StartedMatch),
+        ("hire-panel", DocShot.HirePanel, DocShotContext.StartedMatch),
+        ("credits-topbar", DocShot.CreditsTopbar, DocShotContext.StartedMatch),
+        ("unit-bonuses-armored", DocShot.UnitBonusesArmored, DocShotContext.StartedMatch),
+        ("unit-origin", DocShot.UnitOrigin, DocShotContext.StartedMatch),
+        ("terrain-bonus-movement", DocShot.TerrainBonusMovement, DocShotContext.LoadedMatch),
+        ("tactical-road-movement", DocShot.TacticalRoadMovement, DocShotContext.LoadedMatch),
+        ("tactical-rail-movement", DocShot.TacticalRailMovement, DocShotContext.LoadedMatch),
+        ("token-infantry", DocShot.TokenInfantry, DocShotContext.TitleScreen),
+        ("token-armor", DocShot.TokenArmor, DocShotContext.TitleScreen),
+        ("token-naval", DocShot.TokenNaval, DocShotContext.TitleScreen),
+        ("token-air", DocShot.TokenAir, DocShotContext.TitleScreen),
+        ("token-missile", DocShot.TokenMissile, DocShotContext.TitleScreen),
+        ("token-mercenary", DocShot.TokenMercenary, DocShotContext.TitleScreen),
+        ("token-fortification", DocShot.TokenFortification, DocShotContext.TitleScreen),
     ];
 
     /// <summary>The options that no shot goes with, because they open the map proof, a measurement or a dialog of their own.</summary>

@@ -245,6 +245,8 @@ A missile is built at an Advanced city. It never moves, sees nothing, and launch
 
 Zoom in until the production capacity (⚒︎) becomes a button, then click it to open the build popup. The choices depend on the hex's city cells, airports, and seaports.
 
+![The build popup of an Advanced city, with a missile and a Credits item queued. Production is spent a turn at a time, so this queue takes four turns.](media/unit-building.png)
+
 - **Income:** each hex earns one production point a turn for each intact city cell in it.
 - **Build markers:** zoom in about five wheel steps, or press `+` five times, to see build markers on hexes that can build, and Hire markers on hexes where you can hire but can't build. Click one to open its Build Queue or hiring. The console's Build tab lists the same hexes, and its cards open the same popup after the camera glides there.
 - **Queueing:** use **+** to add a row (a unit, a fortification, or Credits), then set a count. **Keep building** repeats the last row once the queue is done.
@@ -262,6 +264,8 @@ Costs, city-cell minimums, and caps are in [Units at a Glance](#units-at-a-glanc
 
 A fortification soaks a hit that would have removed one of the holder's units. Queue **Fortification** in a city's build popup. Each one fortifies one intact city cell, at infantry's price, and the queue pauses when every cell is fortified. Fortified city cells show as ticks along the hex's edges, in the holder's color. More ticks mean more of the hex is fortified.
 
+![A hex whose queue has fortified it, with ticks along its edges in the holder's color.](media/fortification-map.png)
+
 - **Hits:** a hit on the holder's units removes a fortification instead, until none remain. The hex can't change hands while any fortification remains.
 - **Siege:** a fortified hex that had no melee this turn, and holds units of exactly one side besides its controller, is besieged. Each of those units rolls its attack once, and each hit strips one fortification.
 - **Strikes and missiles** on a fortified cell remove the fortification and leave the cell.
@@ -277,6 +281,10 @@ Credits (`¤`) pay for mercenaries. Your treasury starts at 0 and only you see i
 3. Pick a type and a count, then click Hire.
 
 Credits (¤) sit beside Production (⚒︎) in the top bar. With mercenaries, upkeep is added as + ¤N/turn.
+
+| | |
+| --- | --- |
+| ![The Hire tab of a city's build popup, with one raise in the Hire Queue.](media/hire-panel.png) | ![Credits (¤) sit beside Production (⚒︎) in the top bar. With a mercenary, the upkeep is added as + ¤N/turn.](media/credits-topbar.png) |
 
 - **Raise:** on an explored hex outside other sides' homes that holds no units or fortifications but yours. A hex can raise up to twice its city cells in production points, at that map's unit prices.
 - **Rehire:** a Neutral unit you can see, except one aboard a ship, one carrying cargo, or one in a hex another side has fortified. You can't see who is aboard a ship, so an order for a unit that turns out to be aboard one is accepted and its fee is refunded in full when the turn resolves.
@@ -524,16 +532,16 @@ The game also opens recordings of the Electron game and replays them turn by tur
 
 Each piece, on the global map and across the 23 regional maps. In a regional game the price, the city-cell minimum and the missile's range are the chosen map's own, which the Forces section shows.
 
-| Unit | Global game | Regional game |
-| --- | --- | --- |
-| **Infantry** Attack 3, defense 7, cap 12 | Field armies, ⚒︎20, 1+ city cells. Moves 1 hex. Melee only. | Divisions, ⚒︎8–60, 1+ city cells. Moves 1 hex. Melee only. |
-| **Armor** Attack 10, defense 7, cap 8 | Field armies, ⚒︎40, 2+ city cells. Moves 2 hexes. Fires 1 hex. | Divisions, ⚒︎16–120, 2–7 city cells. Moves 2 hexes. Fires 1 hex. |
-| **Naval** Attack 7, defense 7, cap 8 | Fleets, ⚒︎100, 10+ city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries 4 infantry, 2 armor, or 1 armor and 2 infantry. | Task forces, ⚒︎40–300, 5–31 city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries the same. |
-| **Air** Attack 10, defense 3, cap 6 | Air wings, ⚒︎60, 5+ city cells and an airport. Ferries through owned airports, 4 hexes per hop. Strikes 3 hexes from base. Carries 2 infantry. | Air groups, ⚒︎24–180, 3–17 city cells and an airport. Ferries and strikes the same. Carries 2 infantry. |
-| **Missile** Never rolls, hit last, cap 2 | ⚒︎200, 21+ city cells (Advanced). Doesn't move. Launches once, 12 hexes. | ⚒︎80–600, 6–59 city cells (Advanced). Doesn't move. Launches once, 5–14 hexes. |
-| **Mercenary** Any type but missile, no cap | Raise: ⚒︎ unit price plus one turn of upkeep. Rehire: two turns of upkeep. The fee is paid when ordered and returned if removed or unfilled. Upkeep: ¤5 infantry, ¤10 armor, ¤15 air, ¤25 naval. | The same credits, with ⚒︎ at that map's unit price. |
-| **Fortification** Soaks one hit on the holder's units, no cap | ⚒︎20 per city cell. Needs an intact city cell. | ⚒︎8–60 per city cell. |
-| **Credits** (¤) Pay mercenaries, no cap | ⚒︎20 buys ¤20. | ⚒︎8–60 buys ¤20. |
+| | Unit | Global game | Regional game |
+| --- | --- | --- | --- |
+| ![Infantry token](media/token-infantry.png) | **Infantry** Attack 3, defense 7, cap 12 | Field armies, ⚒︎20, 1+ city cells. Moves 1 hex. Melee only. | Divisions, ⚒︎8–60, 1+ city cells. Moves 1 hex. Melee only. |
+| ![Armor token](media/token-armor.png) | **Armor** Attack 10, defense 7, cap 8 | Field armies, ⚒︎40, 2+ city cells. Moves 2 hexes. Fires 1 hex. | Divisions, ⚒︎16–120, 2–7 city cells. Moves 2 hexes. Fires 1 hex. |
+| ![Naval token](media/token-naval.png) | **Naval** Attack 7, defense 7, cap 8 | Fleets, ⚒︎100, 10+ city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries 4 infantry, 2 armor, or 1 armor and 2 infantry. | Task forces, ⚒︎40–300, 5–31 city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries the same. |
+| ![Air token](media/token-air.png) | **Air** Attack 10, defense 3, cap 6 | Air wings, ⚒︎60, 5+ city cells and an airport. Ferries through owned airports, 4 hexes per hop. Strikes 3 hexes from base. Carries 2 infantry. | Air groups, ⚒︎24–180, 3–17 city cells and an airport. Ferries and strikes the same. Carries 2 infantry. |
+| ![Missile token](media/token-missile.png) | **Missile** Never rolls, hit last, cap 2 | ⚒︎200, 21+ city cells (Advanced). Doesn't move. Launches once, 12 hexes. | ⚒︎80–600, 6–59 city cells (Advanced). Doesn't move. Launches once, 5–14 hexes. |
+| ![Mercenary token](media/token-mercenary.png) | **Mercenary** Any type but missile, no cap | Raise: ⚒︎ unit price plus one turn of upkeep. Rehire: two turns of upkeep. The fee is paid when ordered and returned if removed or unfilled. Upkeep: ¤5 infantry, ¤10 armor, ¤15 air, ¤25 naval. | The same credits, with ⚒︎ at that map's unit price. |
+| ![Fortification token](media/token-fortification.png) | **Fortification** Soaks one hit on the holder's units, no cap | ⚒︎20 per city cell. Needs an intact city cell. | ⚒︎8–60 per city cell. |
+| | **Credits** (¤) Pay mercenaries, no cap | ⚒︎20 buys ¤20. | ⚒︎8–60 buys ¤20. |
 
 - **Caps:** the caps above are per side in a Small game. Default doubles them, and Large triples them. Mercenaries, fortifications, and Credits don't count.
 - **Hit numbers:** attack and defense are d20 hit numbers. 3 hits 15% of the time, 7 hits 35%, and 10 hits 50%.
@@ -627,6 +635,10 @@ The other commanders keep going. A dialog titled "You're out" says who knocked y
 
 ## Bonuses and Weather
 
+| *Bonuses of an armor unit.* | *Bonuses of an infantry unit.* |
+| --- | --- |
+| ![Bonuses tip of an armor unit](media/unit-bonuses-armored.png) | ![Bonuses tip of an infantry unit](media/unit-origin.png) |
+
 Rest the pointer on a unit's flag to see the bonuses it was born with: its date of birth, whether it is a mercenary, and a row for each bonus that is on and that its birth has a fact for. Each bonus is Off, Default, or High in Game Options.
 
 | Bonus | Default | High | When it counts |
@@ -664,6 +676,8 @@ In a battle, cell terrain changes how a unit moves and how far it can fire.
 | Mountain | Infantry pays 2 points. Armor can't enter. | None | Armor and naval shots that cross it are blocked. Infantry shots and air strikes pass. |
 | Wetlands or arctic | Armor can't enter. | None | No change |
 
+![A unit's move preview through forest, solid for this beat and dashed after it](media/terrain-bonus-movement.png)
+
 - **Terrain-bonus step:** with the terrain bonus on, armor born on mountains, wetlands, or arctic terrain can enter one such cell it's otherwise barred from, and naval born on wetlands can do the same into wetlands. It stops there for that beat.
 - **Open water:** infantry and armor can't enter sea cells, even inside a coastal hex. Ships can. A battle that's already open keeps the terrain it started with.
 - **Fortified cells:** you can't march onto a cell the other side fortified, and hovering it says **Blocked: Fortified**. A cell whose fortification is removed during a beat stays blocked until the next beat. You can leave a cell you fortified.
@@ -675,6 +689,10 @@ In a battle, cell terrain changes how a unit moves and how far it can fire.
 | Cost to enter a cell | Half a point | A third of a point |
 | Infantry cells per beat, at full budget | 4 | 6 |
 | Armor cells per beat, at full budget | 8 | 12 |
+
+| *A march along a road.* | *A march along a railway.* |
+| --- | --- |
+| ![A move preview along a road](media/tactical-road-movement.png) | ![A move preview along a railway](media/tactical-rail-movement.png) |
 
 - **Battles only:** strategic movement ignores roads and rail.
 - **Any terrain:** the price holds through forest and mountains, so armor can cross mountains along a road. A unit can leave a line only onto terrain it could enter anyway.
@@ -727,7 +745,7 @@ Map keys do nothing while you're typing in a field. The full input map is in [ux
 
 This guide follows the Electron game's How to play guide section by section, and describes this port: the Godot game that plays on a 3D map. Its pictures are screenshots of the port that [tools/doc_shots](../tools/doc_shots/README.md) makes from a scripted match, with no model and no key, so every one can be made again.
 
-The Electron game's guide shows some pictures that this one still lacks, each for a reason that the tool can't get past yet. A fresh match has no ship that carries ground units, no enemy in range at the start and no missile (missiles need Advanced tech), so sealift, the second ranged-attack step and the missile launch are missing. The build popup with a queue, the fortification ticks, the Hire tab and Credits in the top bar need a match that has played long enough to hold credits and queues. Beat 8 of a battle is missing because the battles that scripted commanders fight end quiet, with no dice to show, and a battle that a person fights needs a person's orders. The wetland, road and rail movement pictures of the battle sections need the same kind of battle. The commanders' words window never shows, because scripted commanders write no words, and for the same reason the stance and agreement strips of the Charts stay empty and have no pictures. The unit tokens in the table of units and the two bonus tips are the last ones missing.
+The Electron game's guide shows some pictures that this one still lacks, each for a reason that the tool can't get past yet. A fresh match has no ship that carries ground units, no enemy in range at the start and no missile launched, so sealift, the second ranged-attack step and the missile launch are missing, and so is the picture of a fleet crossing an ocean on the global map. Beat 8 of a battle is missing because the battles that scripted commanders fight end quiet, with no dice to show, and a battle that a person fights needs a person's orders. The commanders' words window never shows, because scripted commanders write no words, and for the same reason the stance and agreement strips of the Charts stay empty and have no pictures. The battle movement pictures show the preview of a route that the pointer rests on, in a saved battle between two sides, and not a march that has been ordered.
 
 Some parts of the Electron game's guide are left out because the port doesn't have them: the video condenser, the `recordings` folder written at the end of a match, the legend's menu of map themes, and the note that a second copy of the game brings the first one's window forward. The port's own parts are the camera, up to six sides, a key for each commander on the new-game screen, the built-in commander, [Playing With Friends](#playing-with-friends), and [Recordings of the Electron Game](#recordings-of-the-electron-game).
 

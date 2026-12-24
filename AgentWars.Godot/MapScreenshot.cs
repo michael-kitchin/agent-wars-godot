@@ -162,7 +162,7 @@ public sealed partial class MapScreenshot : Node
         }
         else
         {
-            Error error = GetViewport().GetTexture().GetImage().SavePng(Path);
+            Error error = (_director?.Picture(GetTree()) ?? GetViewport().GetTexture().GetImage()).SavePng(Path);
             if (error == Error.Ok)
             {
                 GameLog.Info("Screenshot saved to {0}", Path);

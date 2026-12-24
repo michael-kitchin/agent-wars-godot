@@ -139,6 +139,16 @@ internal sealed class DocShotDirector
         return false;
     }
 
+    /// <summary>The picture that the shot's scene drew itself, or null to save the window.</summary>
+    /// <remarks>
+    /// <para>Purpose: A token on a transparent background is not in the window.</para>
+    /// <para>When to use: When the picture is saved.</para>
+    /// <para>Expected outcome: The scene's image, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tree">The scene tree.</param>
+    public Image? Picture(SceneTree tree) => _scene.Picture(tree);
+
     /// <summary>Writes the crop rectangle beside the picture.</summary>
     /// <remarks>
     /// <para>Purpose: The driver crops the saved window with it.</para>

@@ -553,5 +553,295 @@
       "seed=7"
     ],
     "padding": 0
+  },
+  {
+    "file": "unit-building.png",
+    "size": [
+      254,
+      339
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "unit-building",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7",
+      "view=close"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "fortification-map.png",
+    "size": [
+      397,
+      434
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "fortification-map",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7",
+      "view=close"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "hire-panel.png",
+    "size": [
+      242,
+      305
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "hire-panel",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7",
+      "view=close"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "credits-topbar.png",
+    "size": [
+      201,
+      51
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "credits-topbar",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7",
+      "view=close"
+    ],
+    "padding": 8
+  },
+  {
+    "file": "token-infantry.png",
+    "size": [
+      48,
+      48
+    ],
+    "kind": "transparent",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "token-infantry",
+    "inputs": [],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "token-armor.png",
+    "size": [
+      48,
+      48
+    ],
+    "kind": "transparent",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "token-armor",
+    "inputs": [],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "token-naval.png",
+    "size": [
+      48,
+      48
+    ],
+    "kind": "transparent",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "token-naval",
+    "inputs": [],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "token-air.png",
+    "size": [
+      48,
+      48
+    ],
+    "kind": "transparent",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "token-air",
+    "inputs": [],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "token-missile.png",
+    "size": [
+      48,
+      48
+    ],
+    "kind": "transparent",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "token-missile",
+    "inputs": [],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "token-mercenary.png",
+    "size": [
+      48,
+      48
+    ],
+    "kind": "transparent",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "token-mercenary",
+    "inputs": [],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "token-fortification.png",
+    "size": [
+      48,
+      48
+    ],
+    "kind": "transparent",
+    "window": [
+      1426,
+      773
+    ],
+    "docshot": "token-fortification",
+    "inputs": [],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "unit-bonuses-armored.png",
+    "size": [
+      304,
+      249
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "unit-bonuses-armored",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 8
+  },
+  {
+    "file": "unit-origin.png",
+    "size": [
+      273,
+      255
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "unit-origin",
+    "inputs": [],
+    "options": [
+      "match=western_europe",
+      "sides=4",
+      "seed=7"
+    ],
+    "padding": 8
+  },
+  {
+    "file": "terrain-bonus-movement.png",
+    "size": [
+      457,
+      474
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "terrain-bonus-movement",
+    "inputs": [
+      "sample-battles"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "tactical-road-movement.png",
+    "size": [
+      256,
+      296
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "tactical-road-movement",
+    "inputs": [
+      "sample-battles"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "tactical-rail-movement.png",
+    "size": [
+      346,
+      303
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "tactical-rail-movement",
+    "inputs": [
+      "sample-battles"
+    ],
+    "options": [],
+    "padding": 0
   }
 ]

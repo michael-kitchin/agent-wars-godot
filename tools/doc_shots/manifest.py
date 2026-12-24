@@ -60,8 +60,8 @@ def _read_shot(item: dict) -> Shot:
             if name not in INPUTS:
                 raise ShotError(f"{file}: the input {name} is unknown.")
         window = _size(file, item["window"]) if "window" in item else size
-        if kind != "crop" and window != size:
-            raise ShotError(f"{file}: only a crop may have a window of another size.")
+        if kind == "full" and window != size:
+            raise ShotError(f"{file}: only a crop or a transparent shot may have a window of another size.")
         return Shot(file, size, kind, item["docshot"], inputs, tuple(item.get("options", [])), int(item.get("padding", 0)), window)
     except (KeyError, TypeError) as error:
         raise ShotError("A manifest entry lacks a file, size, kind or docshot.") from error

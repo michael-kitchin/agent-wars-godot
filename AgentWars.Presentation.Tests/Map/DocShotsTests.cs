@@ -176,4 +176,24 @@ public sealed class DocShotsTests
         Assert.Equal(DocShot.RecordingReplay, MapLaunchOptions.Parse(["docshot=recording-replay", "screenshot=a.png", "recording=r.agentwars"]).DocShot);
         Assert.Equal(["Bad option 'docshot=recording-replay'. It needs recording=<file>. It is ignored."], MapLaunchOptions.Parse(["docshot=recording-replay", "screenshot=a.png"]).Problems);
     }
+
+    /// <summary>The economy shots play in a started match and take no other way of opening one.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build popup, the Hire tab, the Credits readout and the fortified hex need a match whose turns the shot sends itself.</para>
+    /// <para>When to use: Run after a change to the rules.</para>
+    /// <para>Expected outcome: Each shot is kept with <c>match=</c> and refused with <c>load=</c> or without a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData("unit-building", DocShot.UnitBuilding)]
+    [InlineData("fortification-map", DocShot.FortificationMap)]
+    [InlineData("hire-panel", DocShot.HirePanel)]
+    [InlineData("credits-topbar", DocShot.CreditsTopbar)]
+    public void EconomyShotsPlayInAStartedMatch(string name, DocShot shot)
+    {
+        Assert.Equal(DocShotContext.StartedMatch, DocShots.ContextOf(shot));
+        Assert.Equal(shot, MapLaunchOptions.Parse([$"docshot={name}", "screenshot=a.png", "match=western_europe", "view=close"]).DocShot);
+        Assert.Equal([$"Bad option 'docshot={name}'. It needs match=<map>. It is ignored."], MapLaunchOptions.Parse([$"docshot={name}", "screenshot=a.png"]).Problems);
+        Assert.Contains("It cannot be used with load=.", MapLaunchOptions.Parse([$"docshot={name}", "screenshot=a.png", "match=western_europe", "load=m.sqlite"]).Problems[0]);
+    }
 }

@@ -18,7 +18,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 | `file` | The PNG's name in `doc/media`, unique |
 | `size` | The reference's size. Exact for `full` and `transparent`, a target for `crop` |
 | `kind` | `full` (the whole window), `crop` (a control) or `transparent` (a node on a transparent background) |
-| `window` | A crop's window size. It defaults to `size` |
+| `window` | The window size of a crop or a transparent shot. It defaults to `size`, and a full picture may not have another one |
 | `docshot` | The name that `docshot=` takes |
 | `inputs` | The inputs to make first: `western-europe-match`, `global-match`, `observed-match`, `sample-battles` or `sample-recordings` |
 | `options` | More launch options for the client |

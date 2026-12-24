@@ -49,4 +49,14 @@ internal interface IDocShotScene
     /// </remarks>
     /// <param name="tree">The scene tree.</param>
     Rect2I? CropRect(SceneTree tree);
+
+    /// <summary>A picture that the scene drew itself, or null to save the window.</summary>
+    /// <remarks>
+    /// <para>Purpose: A token on a transparent background is drawn in a viewport of its own, and the window has nothing to show of it.</para>
+    /// <para>When to use: Once, by <see cref="MapScreenshot"/>, when the picture is saved.</para>
+    /// <para>Expected outcome: The scene's own image at the size of the picture, or null for the window.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tree">The scene tree.</param>
+    Image? Picture(SceneTree tree) => null;
 }

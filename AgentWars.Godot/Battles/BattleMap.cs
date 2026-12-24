@@ -202,6 +202,24 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     public CameraRig Rig => _rig;
 
+    /// <summary>The piles of the battle's last view, or null before the first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the documentation pictures pick a unit and a cell by what the battle holds.</para>
+    /// <para>When to use: Read once a view has been shown.</para>
+    /// <para>Expected outcome: The board that <see cref="Show"/> was given last.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleUnitBoard? Board => _board;
+
+    /// <summary>The battle's last view, or null before the first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the documentation pictures find a cell by its terrain, road or railway.</para>
+    /// <para>When to use: Read once a view has been shown.</para>
+    /// <para>Expected outcome: The view that <see cref="Show"/> was given last.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgentWars.Core.Views.BattleView? View => _view;
+
     /// <summary>The battle's input, or null.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the theater forward the events of the active map.</para>
@@ -502,6 +520,41 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     {
         _playback.Clear();
         _wrecks.Clear();
+    }
+
+    /// <summary>Gives where a cell is on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The documentation pictures rest the pointer on a cell and crop around it.</para>
+    /// <para>When to use: After the scene is built.</para>
+    /// <para>Expected outcome: A viewport position, or null when the cell is behind the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The cell.</param>
+    public Vector2? ScreenOf(HexCell cell)
+    {
+        SurfaceFrame frame = _scene.Ground.Surface.Frame;
+        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
+        Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
+        var local = new Vector3((float)at.X, (float)_scene.Ground.HeightAt(at.X, at.Z), (float)at.Z);
+        return _rig.ScreenOf(column.ToGlobal(local));
+    }
+
+    /// <summary>Fits the camera to some cells.</summary>
+    /// <remarks>
+    /// <para>Purpose: The documentation pictures frame a unit and its destination.</para>
+    /// <para>When to use: After the scene is built.</para>
+    /// <para>Expected outcome: The camera glides to the cells. Nothing changes when none lies on the frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The cells to frame.</param>
+    public void FitCells(ImmutableArray<HexCell> cells)
+    {
+        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
+        if (UnitFits.Of(_scene.Ground.Surface.Frame, cells, window.X, window.Y) is { } fit)
+        {
+            _rig.FitTo(fit);
+            _pan.Shifted = 0f;
+        }
     }
 
     /// <summary>Gives the screen point under the coin of a cell.</summary>

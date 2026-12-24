@@ -29,6 +29,10 @@ internal static class DocShotScenes
         DocShot.PlaybackWholeScreen or DocShot.PlaybackExpanded or DocShot.PlaybackLastTurn or DocShot.RecordingReplay => new ReplayDocShots(shot),
         DocShot.TacticalBattleDialog => new BattleDocShots(),
         DocShot.StackSelectOne or DocShot.StackSelectSeveral or DocShot.MovementPlanningRoute or DocShot.MovementPlanningOrdered or DocShot.StatusPopup or DocShot.RangedAttackPanel or DocShot.AirStrike => new OrderDocShots(shot),
+        DocShot.UnitBuilding or DocShot.FortificationMap or DocShot.HirePanel or DocShot.CreditsTopbar => new EconomyDocShots(shot),
+        DocShot.TokenInfantry or DocShot.TokenArmor or DocShot.TokenNaval or DocShot.TokenAir or DocShot.TokenMissile or DocShot.TokenMercenary or DocShot.TokenFortification => new TokenDocShots(shot),
+        DocShot.UnitBonusesArmored or DocShot.UnitOrigin => new TipDocShots(shot),
+        DocShot.TerrainBonusMovement or DocShot.TacticalRoadMovement or DocShot.TacticalRailMovement => new BattleMoveDocShots(shot),
         _ => throw new ArgumentOutOfRangeException(nameof(shot), shot, "There is no shot to stage."),
     };
 }

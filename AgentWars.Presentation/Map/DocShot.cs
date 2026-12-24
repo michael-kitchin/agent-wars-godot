@@ -110,4 +110,52 @@ public enum DocShot
 
     /// <summary>A move that is ordered, with its row in the Orders tab.</summary>
     MovementPlanningOrdered,
+
+    /// <summary>The build popup with two rows queued.</summary>
+    UnitBuilding,
+
+    /// <summary>A hex whose queue has fortified it, with the ticks of its fortifications.</summary>
+    FortificationMap,
+
+    /// <summary>The Hire tab of the build popup with a raise ordered.</summary>
+    HirePanel,
+
+    /// <summary>The Credits readout of the top bar, with the upkeep of a mercenary.</summary>
+    CreditsTopbar,
+
+    /// <summary>The infantry token, on a transparent background.</summary>
+    TokenInfantry,
+
+    /// <summary>The armor token, on a transparent background.</summary>
+    TokenArmor,
+
+    /// <summary>The naval token, on a transparent background.</summary>
+    TokenNaval,
+
+    /// <summary>The air token, on a transparent background.</summary>
+    TokenAir,
+
+    /// <summary>The missile token, on a transparent background.</summary>
+    TokenMissile,
+
+    /// <summary>The mercenary token, on a transparent background.</summary>
+    TokenMercenary,
+
+    /// <summary>The fortification token, on a transparent background.</summary>
+    TokenFortification,
+
+    /// <summary>The Bonuses tip of an armor unit's origin flag.</summary>
+    UnitBonusesArmored,
+
+    /// <summary>The Bonuses tip of an infantry unit's origin flag.</summary>
+    UnitOrigin,
+
+    /// <summary>A battle unit's move preview through terrain it has a bonus in.</summary>
+    TerrainBonusMovement,
+
+    /// <summary>A battle unit's move preview along a road.</summary>
+    TacticalRoadMovement,
+
+    /// <summary>A battle unit's move preview along a railway.</summary>
+    TacticalRailMovement,
 }
