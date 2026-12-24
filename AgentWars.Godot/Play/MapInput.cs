@@ -137,9 +137,9 @@ internal sealed partial class MapInput : Node
     /// </remarks>
     public Func<DoubleClick, bool>? DoubleClickHandler { get; set; }
 
-    /// <summary>Raised when the hex under the pointer changes while units are selected and no aim is on.</summary>
+    /// <summary>Raised when the hex under the pointer changes while units are selected.</summary>
     /// <remarks>
-    /// <para>Purpose: The order input shows the route that a double-click would order. It works the route out only when the pointer enters another hex.</para>
+    /// <para>Purpose: The order input shows the route or, with an aim on, the line that a double-click would order. It works it out only when the pointer enters another hex.</para>
     /// <para>When to use: Listen to it once.</para>
     /// <para>Expected outcome: Raised with the new hex, or null when the preview should stop.</para>
     /// <para>Exceptions: None.</para>
@@ -150,7 +150,7 @@ internal sealed partial class MapInput : Node
     /// <remarks>
     /// <para>Purpose: The order input rebuilds the preview from it after the selection changes.</para>
     /// <para>When to use: Read at any time.</para>
-    /// <para>Expected outcome: Null while no preview applies.</para>
+    /// <para>Expected outcome: Null while nothing is selected. With an aim on it follows the pointer too, for the aim line.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public HexCell? Hover => _hover.Hex;
@@ -226,7 +226,7 @@ internal sealed partial class MapInput : Node
             Act(pending);
         }
 
-        _hover.Update(GetViewport(), Enabled && !Selection.IsEmpty && Aim == AimMode.None);
+        _hover.Update(GetViewport(), Enabled && !Selection.IsEmpty);
         _pointer.Update(GetViewport(), true);
         HexCell? coin = Enabled ? _pointer.Coin : null;
         if (coin != _outlinedCoin)

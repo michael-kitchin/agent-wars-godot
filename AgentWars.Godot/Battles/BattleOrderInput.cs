@@ -329,10 +329,17 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
         map.Orders.Show(_seat, lines, ReachLoops(planning), _preview.InvalidAt);
     }
 
-    private HoverRoute HoverPreview(BattlePlanning planning) =>
-        _input is { Hover: { } hex } input && !input.Selection.IsEmpty && input.Aim == AimMode.None && !_locked
+    private HoverRoute HoverPreview(BattlePlanning planning)
+    {
+        if (_input is not { Hover: { } hex } input || input.Selection.IsEmpty || _locked)
+        {
+            return HoverRoute.None;
+        }
+
+        return input.Aim == AimMode.None
             ? BattleHoverRoutes.Of(planning, Drafts, input.Selection.Units, hex)
-            : HoverRoute.None;
+            : BattleAimRoutes.For(planning, new PlanRequest { Selection = input.Selection.Units, Target = hex, Mode = input.Aim, StrikeTarget = hooks.StrikeTarget() });
+    }
 
     private ImmutableArray<ImmutableArray<LatLng>> ReachLoops(BattlePlanning planning)
     {

@@ -230,15 +230,22 @@ internal sealed class OrderInput
 
     /// <summary>Works out the route that a double-click would order.</summary>
     /// <remarks>
-    /// <para>Purpose: With units selected, no aim and the pointer over a hex, a preview shows the route of every selected stack, or an X when any selected unit could not take the order. It asks the same rules as the order itself.</para>
+    /// <para>Purpose: With units selected and the pointer over a hex, a preview shows the route of every selected stack, or with an aim on the crimson arrow of every shooting stack, or an X when any selected unit could not take the order. It asks the same rules as the order itself.</para>
     /// <para>When to use: By <see cref="Redraw"/>.</para>
     /// <para>Expected outcome: The preview, or nothing when the order would be ignored.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private HoverRoute HoverPreview() =>
-        _input.Hover is { } hex && _state is not null && _seat is { } seat && !_input.Selection.IsEmpty && _input.Aim == AimMode.None
-            ? HoverRoutes.For(_map, _state, seat, _input.Selection.Units, hex)
-            : HoverRoute.None;
+    private HoverRoute HoverPreview()
+    {
+        if (_input.Hover is not { } hex || _state is not { } state || _seat is not { } seat || _input.Selection.IsEmpty)
+        {
+            return HoverRoute.None;
+        }
+
+        return _input.Aim == AimMode.None
+            ? HoverRoutes.For(_map, state, seat, _input.Selection.Units, hex)
+            : AimRoutes.For(_map, state, seat, new PlanRequest { Selection = _input.Selection.Units, Target = hex, Mode = _input.Aim, StrikeTarget = _strikeTarget() });
+    }
 
     /// <summary>Gives the loops of the reach outline of the aim that is on.</summary>
     /// <remarks>
