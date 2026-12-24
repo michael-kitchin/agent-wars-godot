@@ -18,7 +18,7 @@ public sealed class UrbanSpots
     public const int MostPerHex = 24;
 
     /// <summary>The urban cells of each hex in cell order, without airports and seaports, each with its spot or null.</summary>
-    private readonly Dictionary<HexCell, ImmutableArray<HintSpot?>> _cells;
+    private readonly Dictionary<HexCell, ImmutableArray<(HexCell Cell, HintSpot? Spot)>> _cells;
 
     /// <summary>Makes the list.</summary>
     /// <remarks>
@@ -28,7 +28,7 @@ public sealed class UrbanSpots
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The cells of each hex.</param>
-    private UrbanSpots(Dictionary<HexCell, ImmutableArray<HintSpot?>> cells) => _cells = cells;
+    private UrbanSpots(Dictionary<HexCell, ImmutableArray<(HexCell Cell, HintSpot? Spot)>> cells) => _cells = cells;
 
     /// <summary>Reads the urban cells of every hex that has any.</summary>
     /// <remarks>
@@ -43,12 +43,12 @@ public sealed class UrbanSpots
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(surface);
-        var cells = new Dictionary<HexCell, ImmutableArray<HintSpot?>>();
+        var cells = new Dictionary<HexCell, ImmutableArray<(HexCell Cell, HintSpot? Spot)>>();
         double free = TokenPlacement.Radius + 0.3;
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             WorldPoint coin = surface.Frame.WorldAt(HexGrid.Center(hex.Cell));
-            ImmutableArray<HintSpot?>.Builder list = ImmutableArray.CreateBuilder<HintSpot?>();
+            ImmutableArray<(HexCell Cell, HintSpot? Spot)>.Builder list = ImmutableArray.CreateBuilder<(HexCell Cell, HintSpot? Spot)>();
             foreach (HexCell cell in map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Order())
             {
                 if (!map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) || !tactical.IsUrban || tactical.IsAirport || tactical.IsSeaport)
@@ -56,7 +56,7 @@ public sealed class UrbanSpots
                     continue;
                 }
 
-                list.Add(Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free));
+                list.Add((cell, Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free)));
             }
 
             if (list.Count > 0)
@@ -106,7 +106,36 @@ public sealed class UrbanSpots
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<HintSpot> Standing(HexCell hex, int lost) =>
-        _cells.TryGetValue(hex, out ImmutableArray<HintSpot?> list)
-            ? [.. list.Skip(Math.Max(0, lost)).OfType<HintSpot>().Take(MostPerHex)]
+        _cells.TryGetValue(hex, out ImmutableArray<(HexCell Cell, HintSpot? Spot)> list)
+            ? [.. list.Skip(Math.Max(0, lost)).Select(entry => entry.Spot).OfType<HintSpot>().Take(MostPerHex)]
             : [];
+
+    /// <summary>Gives the pieces of rubble that lie in a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes exactly the first <paramref name="lost"/> entries of the hex's list, null spots included, where <see cref="Standing"/> skips them, so the two split the one list at the same place, and then drops the entries that get no spot.</para>
+    /// <para>When to use: For each explored hex of each view, beside <see cref="Standing"/>.</para>
+    /// <para>Expected outcome: At most <see cref="MostPerHex"/> spots, none for no loss, and never a spot that <see cref="Standing"/> gives. Each lies at the middle of its cell, with the height of a block cut to <see cref="HintKinds.RubbleHeightShare"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hex">The strategic hex.</param>
+    /// <param name="lost">The cities that the hex has lost.</param>
+    public ImmutableArray<HintSpot> Fallen(HexCell hex, int lost) =>
+        [.. LostEntries(hex, lost).Select(entry => entry.Spot).OfType<HintSpot>().Take(MostPerHex).Select(spot => spot with { Scale = spot.Scale * HintKinds.RubbleHeightShare })];
+
+    /// <summary>Gives the cells that carry a piece of rubble in a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A rubble disk is left out only on the cells where a piece lies, so the cells that <see cref="Fallen"/> turns into spots are named here.</para>
+    /// <para>When to use: For each explored hex, with the same <paramref name="lost"/> as <see cref="Fallen"/>.</para>
+    /// <para>Expected outcome: One cell for each spot of <see cref="Fallen"/>, in the same order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hex">The strategic hex.</param>
+    /// <param name="lost">The cities that the hex has lost.</param>
+    public ImmutableArray<HexCell> FallenCells(HexCell hex, int lost) => [.. LostEntries(hex, lost).Where(entry => entry.Spot is not null).Take(MostPerHex).Select(entry => entry.Cell)];
+
+    /// <summary>Gives the first entries of a hex's list, the cells that lost their city.</summary>
+    /// <param name="hex">The strategic hex.</param>
+    /// <param name="lost">The cities that the hex has lost.</param>
+    private IEnumerable<(HexCell Cell, HintSpot? Spot)> LostEntries(HexCell hex, int lost) =>
+        _cells.TryGetValue(hex, out ImmutableArray<(HexCell Cell, HintSpot? Spot)> list) ? list.Take(Math.Max(0, lost)) : [];
 }

@@ -22,6 +22,15 @@ public static class HintKinds
     /// </remarks>
     public const double BlockWidth = 0.28;
 
+    /// <summary>How high the pieces of rubble are against a block of the same cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble is the same footprint as a block but lies low, so a lost city reads as fallen and not as a smaller one.</para>
+    /// <para>When to use: By the rubble spots of the world map and of a battle, for each spot's height.</para>
+    /// <para>Expected outcome: 0.3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double RubbleHeightShare = 0.3;
+
     /// <summary>How much larger a block and its height are in a battle than on the world map.</summary>
     /// <remarks>
     /// <para>Purpose: A block is sized for an urban cell of the world map, where a cell is a small part of a strategic hex. A battle's cell is as wide as that hex, 10 units, so a block of 0.28 units is invisible there. In a battle a block is two fifths of a cell wide.</para>
@@ -90,6 +99,9 @@ public static class HintKinds
         HintKind.GrassTuft => (0.15, 0.2),
         HintKind.IceFloe => (0.5, 0.9),
         HintKind.Block => (0.25, 0.5),
+
+        // Lower than a block, so that the pieces read as broken and not as small houses.
+        HintKind.Rubble => (0.25 * RubbleHeightShare, 0.5 * RubbleHeightShare),
         _ => (0.25, 0.35),
     };
 

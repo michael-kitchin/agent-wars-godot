@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: Only one of the two sets of nodes is visible. Both are built when a board is shown or the relief changes.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class InfraLayer : IGroundLayer
+internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
 {
     /// <summary>The height of a flat disk above the ground.</summary>
     private const double DiskLift = 0.5;
@@ -67,6 +67,12 @@ internal sealed class InfraLayer : IGroundLayer
     /// <summary>Whether the close view is on.</summary>
     private bool _closeOn;
 
+    /// <summary>The cells that carry a piece of rubble, whose rubble disk is left out while the urban blocks effect is on.</summary>
+    private IReadOnlySet<HexCell> _pieces = new HashSet<HexCell>();
+
+    /// <summary>Whether the pieces were left out of the close marks when they were built.</summary>
+    private bool _piecesLeftOut;
+
     /// <summary>Joins the layer to a terrain.</summary>
     /// <remarks>
     /// <para>Purpose: Marks become children of the terrain's columns, so they scroll across 180 degrees with it.</para>
@@ -112,6 +118,56 @@ internal sealed class InfraLayer : IGroundLayer
         _closeBuilt = false;
         _closeMarks = marks;
         _closeOn = true;
+        Apply();
+    }
+
+    /// <summary>Tells the layer which cells carry a piece of rubble.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cell with a 3D piece of rubble shows no rubble disk, so the two do not stack, and a cell without one keeps its disk.</para>
+    /// <para>When to use: After the blocks of a view were sent to the hint layer.</para>
+    /// <para>Expected outcome: The close marks are built again when the set changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pieces">The cells that carry a piece.</param>
+    public void SetPieces(IReadOnlySet<HexCell> pieces)
+    {
+        if (_pieces.SetEquals(pieces))
+        {
+            return;
+        }
+
+        _pieces = pieces;
+        DropClose();
+    }
+
+    /// <summary>Builds the close marks again when the urban blocks effect was switched.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rubble disk and the pieces of rubble stand for the same cell, so a switch of the effect decides which one shows.</para>
+    /// <para>When to use: By the scene, after a MAP EFFECTS row changed.</para>
+    /// <para>Expected outcome: The close marks match the effect.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ApplySwitches()
+    {
+        if (_closeBuilt && _piecesLeftOut != PiecesShow())
+        {
+            DropClose();
+        }
+    }
+
+    /// <summary>Tells whether the pieces of rubble show now, so that their disks are left out.</summary>
+    private static bool PiecesShow() => LookSwitches.IsOn(LookEffect.Blocks) && !LookSwitches.LaunchedOff(LookEffect.Blocks);
+
+    /// <summary>Frees the close marks so that they are built again the next time that they show.</summary>
+    private void DropClose()
+    {
+        foreach (MeshInstance3D node in _close)
+        {
+            node.QueueFree();
+        }
+
+        _close.Clear();
+        _closeBuilt = false;
         Apply();
     }
 
@@ -244,7 +300,9 @@ internal sealed class InfraLayer : IGroundLayer
     {
         DrawnGround ground = _terrain.Ground!;
         SurfaceFrame frame = ground.Surface.Frame;
-        foreach (InfraMark mark in _closeMarks ?? InfraMarks.Close(_board!))
+        _piecesLeftOut = PiecesShow();
+        ImmutableArray<InfraMark> all = _closeMarks ?? InfraMarks.Close(_board!);
+        foreach (InfraMark mark in _piecesLeftOut ? InfraMarks.WithoutPieces(all, _pieces) : all)
         {
             (WorldPoint center, double span) = HexSpan.Of(frame, mark.Cell);
             if (mark.Kind is InfraKind.Airport or InfraKind.Seaport)
@@ -392,7 +450,7 @@ internal sealed class InfraLayer : IGroundLayer
         {
             Color color = rim
                 ? new Color(0f, 0f, 0f, 0.75f)
-                : kind == InfraKind.City ? new Color(0.961f, 0.8f, 0f) : new Color(0.42f, 0.27f, 0.2f);
+                : kind == InfraKind.City ? new Color(0.961f, 0.8f, 0f) : new Color(MapColors.Rubble.R / 255f, MapColors.Rubble.G / 255f, MapColors.Rubble.B / 255f);
             material = new StandardMaterial3D
             {
                 AlbedoColor = color,

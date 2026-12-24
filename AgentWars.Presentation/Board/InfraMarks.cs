@@ -90,4 +90,19 @@ public static class InfraMarks
 
         return marks.ToImmutable();
     }
+
+    /// <summary>Leaves out the rubble disks of the cells that carry a piece of rubble.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cell with 3D pieces of rubble needs no disk under them, and a cell without a piece keeps its disk. Airports, seaports and cities are never left out.</para>
+    /// <para>When to use: When the close marks are drawn with the urban blocks effect on.</para>
+    /// <para>Expected outcome: The marks, less each rubble mark whose cell is in <paramref name="pieces"/>.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null set.</para>
+    /// </remarks>
+    /// <param name="marks">The close marks.</param>
+    /// <param name="pieces">The cells that carry a piece.</param>
+    public static ImmutableArray<InfraMark> WithoutPieces(ImmutableArray<InfraMark> marks, IReadOnlySet<HexCell> pieces)
+    {
+        ArgumentNullException.ThrowIfNull(pieces);
+        return [.. marks.Where(mark => mark.Kind != InfraKind.Rubble || !pieces.Contains(mark.Cell))];
+    }
 }

@@ -200,4 +200,29 @@ public sealed class InfraMarksTests
         Assert.True(regional.Update(0.35, 0.43));
         Assert.False(regional.Update(0.33, 0.43));
     }
+
+    /// <summary>Only the rubble disks of cells with a piece are left out.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cell with 3D rubble needs no disk, while a cell that has none, a city and a port keep theirs.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The disk of the piece cell is gone and the others stay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyTheDisksUnderAPieceAreLeftOut()
+    {
+        HexCell hex = HexCell.Parse("831f9dfffffffff");
+        HexCell[] cells = [.. HexGrid.Disk(hex, 1).Take(4)];
+        ImmutableArray<InfraMark> marks =
+        [
+            new(hex, cells[0], InfraKind.Rubble),
+            new(hex, cells[1], InfraKind.Rubble),
+            new(hex, cells[2], InfraKind.City),
+            new(hex, cells[3], InfraKind.Airport),
+        ];
+
+        ImmutableArray<InfraMark> kept = InfraMarks.WithoutPieces(marks, new HashSet<HexCell> { cells[0], cells[2] });
+
+        Assert.Equal([marks[1], marks[2], marks[3]], kept);
+    }
 }

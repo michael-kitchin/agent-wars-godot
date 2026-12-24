@@ -187,11 +187,11 @@ public sealed class UrbanSpotsTests
         var changes = new UrbanBlockChanges();
         MapBoard whole = BoardOf(map, false);
 
-        IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> first = changes.Next(whole, spots);
-        IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> again = changes.Next(whole, spots);
+        IReadOnlyDictionary<HexCell, UrbanBlocks> first = changes.Next(whole, spots);
+        IReadOnlyDictionary<HexCell, UrbanBlocks> again = changes.Next(whole, spots);
         StrategicHex hex = map.Hexes.Values.OrderByDescending(item => item.Infrastructure.UrbanCells).First();
         HexInfrastructure after = hex.Infrastructure with { UrbanCells = hex.Infrastructure.UrbanCells - 1 };
-        IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> hit = changes.Next(BoardOf(map, false, new HexDamage(hex.Cell, after)), spots);
+        IReadOnlyDictionary<HexCell, UrbanBlocks> hit = changes.Next(BoardOf(map, false, new HexDamage(hex.Cell, after)), spots);
 
         Assert.NotEmpty(first);
         Assert.Empty(again);
@@ -212,9 +212,68 @@ public sealed class UrbanSpotsTests
         UrbanSpots spots = UrbanSpots.Prepare(map, _maps.MillerSurface("western_europe"));
         MapBoard foggy = BoardOf(map, true);
 
-        IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> shown = new UrbanBlockChanges().Next(foggy, spots);
+        IReadOnlyDictionary<HexCell, UrbanBlocks> shown = new UrbanBlockChanges().Next(foggy, spots);
 
         Assert.All(shown.Keys, cell => Assert.True(foggy.IsExplored(cell)));
         Assert.True(shown.Count < new UrbanBlockChanges().Next(BoardOf(map, false), spots).Count);
+    }
+
+    /// <summary>Rubble lies on the first lost cells, never where a block stands, and its cells match its spots.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost city shows its pieces on the cells that lost it, and the blocks that are left stand on the others.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No loss gives no rubble, a loss gives rubble on cells that carry no block, and the cells line up with the spots.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RubbleLiesOnTheLostCellsAndNeverUnderABlock()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, surface);
+        StrategicHex hex = map.Hexes.Values.OrderByDescending(item => item.Infrastructure.UrbanCells).First();
+
+        Assert.Empty(spots.Fallen(hex.Cell, 0));
+        Assert.Empty(spots.FallenCells(hex.Cell, 0));
+        foreach (int lost in new[] { 1, 3, hex.Infrastructure.UrbanCells })
+        {
+            ImmutableArray<HintSpot> fallen = spots.Fallen(hex.Cell, lost);
+            ImmutableArray<HexCell> cells = spots.FallenCells(hex.Cell, lost);
+
+            Assert.Equal(fallen.Length, cells.Length);
+            Assert.True(fallen.Length <= UrbanSpots.MostPerHex);
+            Assert.All(spots.Standing(hex.Cell, lost), block => Assert.DoesNotContain(cells, cell => IsOn(surface, block, cell)));
+            for (int index = 0; index < fallen.Length; index++)
+            {
+                Assert.True(IsOn(surface, fallen[index], cells[index]));
+            }
+        }
+    }
+
+    /// <summary>A lost city moves its hex's blocks to rubble and tells which cells carry a piece.</summary>
+    /// <remarks>
+    /// <para>Purpose: The change list carries the rubble with the blocks, and the layer that draws the disks leaves out only the cells that show a piece.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Before a loss there is no rubble. After it the hex has rubble, and the piece cells are those of the hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALostCityGivesRubbleAndPieceCells()
+    {
+        GameMap map = _maps.Map("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, _maps.MillerSurface("western_europe"));
+        var changes = new UrbanBlockChanges();
+        IReadOnlyDictionary<HexCell, UrbanBlocks> whole = changes.Next(BoardOf(map, false), spots);
+        StrategicHex hex = map.Hexes.Values.OrderByDescending(item => item.Infrastructure.UrbanCells).First();
+        Assert.All(whole.Values, item => Assert.Empty(item.Fallen));
+        Assert.Empty(changes.PieceCells);
+
+        HexInfrastructure after = hex.Infrastructure with { UrbanCells = 0 };
+        int all = hex.Infrastructure.UrbanCells;
+        IReadOnlyDictionary<HexCell, UrbanBlocks> hit = changes.Next(BoardOf(map, false, new HexDamage(hex.Cell, after)), spots);
+
+        Assert.NotEmpty(hit[hex.Cell].Fallen);
+        Assert.Equal(spots.FallenCells(hex.Cell, all).Length, changes.PieceCells.Count);
+        Assert.All(spots.FallenCells(hex.Cell, all), cell => Assert.Contains(cell, changes.PieceCells));
     }
 }

@@ -319,7 +319,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         ApplyLooks();
         _marks.Show(board);
         _infra.Show(board);
-        _scene.ShowBlocks(board);
+        _infra.SetPieces(_scene.ShowBlocks(board));
         _details.SetExplored(board.IsExplored);
         if (first && MatchMapFraming.Open(_rig, _scene.Ground.Surface.Frame, board, look, (_view, _turn)))
         {

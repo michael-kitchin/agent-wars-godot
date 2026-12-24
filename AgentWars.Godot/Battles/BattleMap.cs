@@ -121,14 +121,8 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     private IReadOnlySet<HexCell> _named = new HashSet<HexCell>();
 
-    /// <summary>The block spots on screen, by cell.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets <see cref="Show"/> send only what changed.</para>
-    /// <para>When to use: By <see cref="Show"/>.</para>
-    /// <para>Expected outcome: Empty before the first view.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private ImmutableDictionary<HexCell, HintSpot> _blocks = ImmutableDictionary<HexCell, HintSpot>.Empty;
+    /// <summary>What stands and what lies on the urban cells, which sends only the changes.</summary>
+    private readonly BattleBlocks _urban = new();
 
     /// <summary>The board on screen.</summary>
     /// <remarks>
@@ -380,7 +374,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _input?.SetBoard(board);
         _marks.Show(_held ? [] : BattleGround.Ticks(view));
         _infra.ShowClose(BattleGround.Infrastructure(view, _named));
-        ShowBlocks(BattleGround.UrbanSpots(view, _scene.Ground.Surface, _named));
+        _urban.Show(_scene, _infra, view, _named);
     }
 
     /// <summary>Fits the camera to the living units.</summary>
@@ -551,35 +545,4 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     /// <param name="owner">The side.</param>
     public bool IsMirrored(Owner owner) => _board?.IsMirrored(owner) ?? owner.Seat is null;
-
-    /// <summary>Sends the blocks that changed to the hint layer.</summary>
-    /// <remarks>
-    /// <para>Purpose: A cell whose block went away, as rubble does, gets an empty row.</para>
-    /// <para>When to use: By <see cref="Show"/>.</para>
-    /// <para>Expected outcome: Only changed cells are sent.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="wanted">The spots that should show.</param>
-    private void ShowBlocks(ImmutableDictionary<HexCell, HintSpot> wanted)
-    {
-        Dictionary<HexCell, ImmutableArray<HintSpot>> changed = [];
-        foreach ((HexCell cell, HintSpot spot) in wanted)
-        {
-            if (!_blocks.TryGetValue(cell, out HintSpot? held) || !Equals(held, spot))
-            {
-                changed[cell] = [spot];
-            }
-        }
-
-        foreach (HexCell cell in _blocks.Keys.Where(cell => !wanted.ContainsKey(cell)))
-        {
-            changed[cell] = [];
-        }
-
-        _blocks = wanted;
-        if (changed.Count > 0)
-        {
-            _scene.ShowBlocks(changed, HintKinds.BattleBlockScale);
-        }
-    }
 }

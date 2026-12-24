@@ -25,9 +25,10 @@ The ground is raised from the elevation packs, with the terrain colors, dark hex
 | Arctic | Ice floes: a flat six-sided slab 0.5 to 0.9 units across | 10 | Every distance |
 | Wetlands | Reeds: five thin blades 0.25 to 0.35 units high | 24 | 90 |
 | Urban cells of a match | Blocks: a plain box 0.28 units across and 0.25 to 0.5 units high, on each standing urban cell of an explored hex | At most 24 | Every distance |
+| Lost urban cells of a match | Rubble: a heap of five tilted, broken slabs as wide as a block and 0.3 times as high, in a brown that no palette changes | At most 24 | Every distance |
 | Coastal, Mountain, land in a Water hex | None | 0 | |
 
-Blocks stand on a match's map and on the urban cells of a battle, never in the map proof, and never on a cell with a city name, an airport or a seaport, on rubble, or inside a coin's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
+Blocks stand on a match's map and on the urban cells of a battle, never in the map proof, and never on a cell with a city name, an airport or a seaport, on rubble, or inside a coin's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is, and a heap of rubble lies on that cell instead, under the same rules. A cell with a city name, an airport or a seaport has no heap, and keeps its disk. The Urban blocks and rubble effect switches both, and a cell that shows a heap shows no rubble disk. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
 
 As in the reference, only an explored hex has its terrain color. A hex is unexplored when fog is on and this seat has never seen it.
 
@@ -137,7 +138,7 @@ The road pack keeps Natural Earth's ferry routes as roads, because its rows carr
 
 From the bottom, the lines lie in the order of the coastline, state borders, disputed state borders, national borders, disputed national borders, roads and railways. All of them lie under the hex edges, the territory borders, the home dashes and the selection outline, with one exception: where a national border meets a side's territory border, the national border lies over it (`MapDrawOrder.LiesOverTerritoryBorders`). The hex edge, the home dashes and the selected hex's outline still lie over the national border.
 
-The minimap shows none of these lines, and a battle's map has no coastline and no borders. A battle draws its roads, railways, city disks and names, airports, seaports, urban blocks and rubble at every distance, where the world map draws them at its close view only. A battle's blocks are two fifths of a cell wide (`HintKinds.BattleBlockScale`), because a block of the world map is sized for a cell that is a small part of a strategic hex, and a battle's cell is as wide as that hex.
+The minimap shows none of these lines, and a battle's map has no coastline and no borders. A battle draws its roads, railways, city disks and names, airports, seaports, urban blocks and rubble at every distance, where the world map draws them at its close view only. A battle's blocks and rubble are two fifths of a cell wide (`HintKinds.BattleBlockScale`), because a block of the world map is sized for a cell that is a small part of a strategic hex, and a battle's cell is as wide as that hex.
 
 ### Names
 
@@ -212,7 +213,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 ### The Map's Own Look
 
 - **Urban cells are 3D blocks at every distance,** where the reference fills the cell with a hatch at its detail view only. The blocks are the 3D map's own look, and a city's standing and lost cells read together at any zoom.
-- **Rubble is a mark of its own,** a brown disk on the cell, where the reference fills the cell with cross-hatching. A rubble disk shows at the close view, with the other marks.
+- **Rubble is a heap of pieces,** where the reference fills the cell with cross-hatching. A cell with a heap shows no disk. A cell that cannot hold a heap (a named cell, an airport or a seaport) keeps the brown disk, which shows at the close view with the other marks.
 - **Fortification ticks stay on the hex edges at the close view,** where the reference moves them to the fortified cells, because the world view does not say which cells are fortified.
 
 ### The User's Decisions
