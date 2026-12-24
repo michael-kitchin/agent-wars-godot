@@ -128,7 +128,7 @@ public static class BattleGround
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = spot;
+                spots[cell.Cell] = spot with { Scale = spot.Scale * HintKinds.BattleBlockScale };
             }
         }
 

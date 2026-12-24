@@ -27,7 +27,7 @@ The ground is raised from the elevation packs, with the terrain colors, dark hex
 | Urban cells of a match | Blocks: a plain box 0.28 units across and 0.25 to 0.5 units high, on each standing urban cell of an explored hex | At most 24 | Every distance |
 | Coastal, Mountain, land in a Water hex | None | 0 | |
 
-Blocks stand only on a match's map, never in the map proof or a battle, and never on a cell with a city name, an airport or a seaport, on rubble, or inside a coin's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
+Blocks stand on a match's map and on the urban cells of a battle, never in the map proof, and never on a cell with a city name, an airport or a seaport, on rubble, or inside a coin's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
 
 As in the reference, only an explored hex has its terrain color. A hex is unexplored when fog is on and this seat has never seen it.
 
@@ -128,13 +128,13 @@ Each kind of line has a narrow core over a wider outline of a contrasting color,
 | Road | Cream `#FFF3C8`, 2 px | Dark brown `#3A2410` at 90%, 3.6 px | None |
 | Railway | Cream `#FFF3C8` (white in the Classic palette), 1.3 px | Near-black `#15171A`, 3 px | Dashes of 5 and gaps of 6 |
 
-The terrain shader draws the coastline where its own sea meets land, at every zoom. The other lines are ribbons that follow the relief. National borders are made for the whole map when it loads. State borders, roads and railways are cut into tiles that a worker makes when the camera is within distance 36, nearest first. At most 60 tiles are kept, and the map stays in its loading state while a tile that the view shows is missing.
+The terrain shader draws the coastline where its own sea meets land, at every zoom. The other lines are ribbons that follow the relief. National borders are made for the whole map when it loads. State borders, roads and railways are cut into tiles that a worker makes when the camera is within distance 36, nearest first. A battle asks for its tiles at every distance, because its camera works in the battle's own, larger units and a battle always draws every feature (`LineTileScheduler` takes its reach as a value). At most 60 tiles are kept, and the map stays in its loading state while a tile that the view shows is missing.
 
 The road pack keeps Natural Earth's ferry routes as roads, because its rows carry only a kind and points, so a road also crosses the sea, such as the straight line from Le Havre across the Channel. The reference reads the same pack and draws those rows too.
 
 From the bottom, the lines lie in the order of the coastline, state borders, disputed state borders, national borders, disputed national borders, roads and railways. All of them lie under the hex edges, the territory borders, the home dashes and the selection outline, with one exception: where a national border meets a side's territory border, the national border lies over it (`MapDrawOrder.LiesOverTerritoryBorders`). The hex edge, the home dashes and the selected hex's outline still lie over the national border.
 
-The minimap shows none of these lines, and a battle's map has no coastline and no borders.
+The minimap shows none of these lines, and a battle's map has no coastline and no borders. A battle draws its roads, railways, city disks and names, airports, seaports, urban blocks and rubble at every distance, where the world map draws them at its close view only. A battle's blocks are two fifths of a cell wide (`HintKinds.BattleBlockScale`), because a block of the world map is sized for a cell that is a small part of a strategic hex, and a battle's cell is as wide as that hex.
 
 ### Names
 

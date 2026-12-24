@@ -45,8 +45,11 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>The distance that <see cref="ShowFor"/> was last given.</summary>
     private double _distance = double.NaN;
 
-    /// <summary>The width and depth of a block in world units.</summary>
-    private const float BlockWidth = 0.28f;
+    /// <summary>The width and depth of a block in world units on the world map.</summary>
+    private const float BlockWidth = (float)HintKinds.BlockWidth;
+
+    /// <summary>How much wider a block is than <see cref="BlockWidth"/>, which a battle sets for its larger cells.</summary>
+    private float _blockWidthScale = 1f;
 
     /// <summary>Every hint kind, read once so that a zoom allocates nothing per frame.</summary>
     private static readonly HintKind[] AllKinds = Enum.GetValues<HintKind>();
@@ -174,8 +177,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="blocks">The new spots of each changed hex.</param>
-    public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks)
+    /// <param name="widthScale">How much wider than a world-map block these blocks are: 1, or <see cref="HintKinds.BattleBlockScale"/> in a battle.</param>
+    public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks, double widthScale = 1.0)
     {
+        _blockWidthScale = (float)widthScale;
         if (_terrain is null || blocks.Count == 0 || LookSwitches.LaunchedOff(LookEffect.Blocks))
         {
             return;
@@ -247,7 +252,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
 
         var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = _material.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
         _terrain!.ColumnAt(key.Column).AddChild(node);
-        Place(node, key.Kind, visible, _terrain.Ground!);
+        Place(node, key.Kind, visible, _terrain.Ground!, BlockWidth * _blockWidthScale);
         _groups[key] = (node, visible);
     }
 
@@ -278,7 +283,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     {
         foreach (((int _, int _, HintKind kind), (MultiMeshInstance3D node, ImmutableArray<HintSpot> spots)) in _groups)
         {
-            Place(node, kind, spots, ground);
+            Place(node, kind, spots, ground, BlockWidth * _blockWidthScale);
         }
     }
 
@@ -293,7 +298,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="kind">The group's kind.</param>
     /// <param name="spots">The group's visible spots, in instance order.</param>
     /// <param name="ground">The drawn ground.</param>
-    private static void Place(MultiMeshInstance3D node, HintKind kind, ImmutableArray<HintSpot> spots, DrawnGround ground)
+    /// <param name="blockWidth">The width of a block in world units, for the blocks.</param>
+    private static void Place(MultiMeshInstance3D node, HintKind kind, ImmutableArray<HintSpot> spots, DrawnGround ground, float blockWidth)
     {
         float minX = float.MaxValue;
         float minY = float.MaxValue;
@@ -305,7 +311,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             HintSpot spot = spots[index];
             var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind == HintKind.Block ? new Vector3(BlockWidth, (float)spot.Scale, BlockWidth) : Vector3.One * (float)spot.Scale), origin));
+            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind == HintKind.Block ? new Vector3(blockWidth, (float)spot.Scale, blockWidth) : Vector3.One * (float)spot.Scale), origin));
             float reach = (float)spot.Scale;
             minX = Math.Min(minX, origin.X - reach);
             minY = Math.Min(minY, origin.Y);

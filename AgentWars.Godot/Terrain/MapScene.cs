@@ -302,7 +302,7 @@ internal sealed partial class MapScene : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="blocks">The spots by cell.</param>
-    public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks) => _hints.ShowBlocks(blocks);
+    public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks, double widthScale = 1.0) => _hints.ShowBlocks(blocks, widthScale);
 
     public void ShowBlocks(MapBoard board)
     {

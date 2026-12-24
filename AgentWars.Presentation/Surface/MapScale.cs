@@ -18,6 +18,15 @@ public static class MapScale
     /// </remarks>
     public const double EarthRadiusKilometers = 6371.0088;
 
+    /// <summary>The width of every hex of a frame in world units, whatever its resolution.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's cell is as wide as a strategic hex of the world map, so things that stand on a battle's cells are sized from it.</para>
+    /// <para>When to use: For sizes in a battle that must follow its cells.</para>
+    /// <para>Expected outcome: 10.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double CellSpanUnits = 10.0;
+
     /// <summary>The average hex width, flat side to flat side, for resolutions 1 to 6.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the scale.</para>

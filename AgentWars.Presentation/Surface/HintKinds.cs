@@ -13,6 +13,24 @@ namespace AgentWars.Presentation.Surface;
 /// </remarks>
 public static class HintKinds
 {
+    /// <summary>The width and depth of a block in world units on the world map.</summary>
+    /// <remarks>
+    /// <para>Purpose: One number for the block's footprint, which the layer draws and a battle scales.</para>
+    /// <para>When to use: By the hint layer and by <see cref="BattleBlockScale"/>.</para>
+    /// <para>Expected outcome: 0.28.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double BlockWidth = 0.28;
+
+    /// <summary>How much larger a block and its height are in a battle than on the world map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A block is sized for an urban cell of the world map, where a cell is a small part of a strategic hex. A battle's cell is as wide as that hex, 10 units, so a block of 0.28 units is invisible there. In a battle a block is two fifths of a cell wide.</para>
+    /// <para>When to use: By the battle's blocks, for their width and their height.</para>
+    /// <para>Expected outcome: About 17.9.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double BattleBlockScale = 0.4 * MapScale.CellSpanUnits / BlockWidth;
+
     /// <summary>Gives the hints of a terrain class and how many of each stand in a hex.</summary>
     /// <remarks>
     /// <para>Purpose: Forest has 40 trees, desert 6 dunes and 5 rocks, plains 30 grass tufts, arctic 10 ice floes and wetlands 24 reeds.</para>
