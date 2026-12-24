@@ -45,9 +45,7 @@ internal sealed partial class ProblemNotice : PanelContainer
         OffsetLeft = -Width / 2f;
         OffsetRight = Width / 2f;
         OffsetTop = TopBar.BarHeight + Gap;
-        var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 10f, ContentMarginBottom = 10f };
-        frame.SetBorderWidthAll(1);
-        frame.SetCornerRadiusAll(4);
+        var frame = ChromeTheme.PanelBox(4, margins: new PanelMargins(12f, 12f, 10f, 10f));
         AddThemeStyleboxOverride("panel", frame);
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 8);

@@ -28,17 +28,7 @@ internal sealed partial class LegendPanel : PanelContainer
         Visible = false;
         TopLevel = true;
         MouseFilter = MouseFilterEnum.Stop;
-        var box = new StyleBoxFlat
-        {
-            BgColor = ChromeTheme.ToColor(ChromeColors.Panel),
-            BorderColor = ChromeTheme.ToColor(ChromeColors.Border),
-            ContentMarginLeft = 8f,
-            ContentMarginRight = 8f,
-            ContentMarginTop = 6f,
-            ContentMarginBottom = 4f,
-        };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(2);
+        var box = ChromeTheme.PanelBox(2, margins: new PanelMargins(8f, 8f, 6f, 4f));
         AddThemeStyleboxOverride("panel", box);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 2);

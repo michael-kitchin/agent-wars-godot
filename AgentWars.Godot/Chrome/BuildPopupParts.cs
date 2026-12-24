@@ -35,9 +35,7 @@ internal static class BuildPopupParts
     public static void Frame(PanelContainer popup, float width = Width)
     {
         popup.CustomMinimumSize = new Vector2(width, 0f);
-        var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 5.6f, ContentMarginBottom = 5.6f, ShadowColor = new Color(0f, 0f, 0f, 0.35f), ShadowSize = 4, ShadowOffset = new Vector2(0f, 2f) };
-        frame.SetBorderWidthAll(1);
-        frame.SetCornerRadiusAll(2);
+        var frame = ChromeTheme.PanelBox(2, margins: new PanelMargins(8f, 8f, 5.6f, 5.6f), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
         popup.AddThemeStyleboxOverride("panel", frame);
     }
 

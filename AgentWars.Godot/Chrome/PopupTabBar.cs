@@ -85,10 +85,7 @@ internal sealed partial class PopupTabBar : HBoxContainer
                 box.BorderColor = ChromeTheme.ToColor(ChromeColors.ButtonBorder);
             }
 
-            foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "focus" })
-            {
-                button.AddThemeStyleboxOverride(state, box);
-            }
+            ChromeTheme.SetBoxes(button, box, "normal", "hover", "pressed", "hover_pressed", "focus");
 
             button.AddThemeFontOverride("font", chosen ? ChromeTheme.SemiBold : ThemeDB.FallbackFont);
             Color text = ChromeTheme.ToColor(chosen ? new RgbColor(255, 255, 255) : ChromeColors.DisabledText);

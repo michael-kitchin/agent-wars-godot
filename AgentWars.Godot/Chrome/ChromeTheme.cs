@@ -157,4 +157,116 @@ internal static class ChromeTheme
         box.SetBorderWidthAll(width);
         return box;
     }
+
+    /// <summary>Makes the bordered panel box that dialogs, menus and strips share.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel color, a one pixel border and rounded corners, which about twenty screens built by hand. Only what a caller gives is set beyond that: the margins, the shadow, another border or another fill. A margin that is not given stays at the box's own default, because setting it to 0 would change the layout.</para>
+    /// <para>When to use: For the frame of a dialog, a menu, a popover or a strip.</para>
+    /// <para>Expected outcome: A new box that the caller may change further.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="radius">The corner radius on every corner.</param>
+    /// <param name="margins">The room inside the border, or null to leave the box's default.</param>
+    /// <param name="shadow">The drop shadow, or null for none.</param>
+    /// <param name="border">The border color, or null for the usual one.</param>
+    /// <param name="background">The fill color, or null for the panel color.</param>
+    public static StyleBoxFlat PanelBox(int radius, PanelMargins? margins = null, PanelShadow? shadow = null, RgbColor? border = null, RgbColor? background = null)
+    {
+        var box = new StyleBoxFlat { BgColor = ToColor(background ?? ChromeColors.Panel), BorderColor = ToColor(border ?? ChromeColors.Border) };
+        if (margins is { } room)
+        {
+            box.ContentMarginLeft = room.Left;
+            box.ContentMarginRight = room.Right;
+            box.ContentMarginTop = room.Top;
+            box.ContentMarginBottom = room.Bottom;
+        }
+
+        if (shadow is { } cast)
+        {
+            box.ShadowColor = cast.Color;
+            box.ShadowSize = cast.Size;
+            box.ShadowOffset = cast.Offset;
+        }
+
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(radius);
+        return box;
+    }
+
+    /// <summary>Gives one style box to several states of a control.</summary>
+    /// <remarks>
+    /// <para>Purpose: A button, a tab or a row looks the same in several states, so the same box is set for each.</para>
+    /// <para>When to use: In place of a loop over state names that calls <c>AddThemeStyleboxOverride</c> with one box.</para>
+    /// <para>Expected outcome: Each named state of the control uses the box, in the order given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="control">The control.</param>
+    /// <param name="box">The box that each state uses.</param>
+    /// <param name="states">The names of the states, such as "normal" and "hover".</param>
+    public static void SetBoxes(Control control, StyleBox box, params string[] states)
+    {
+        foreach (string state in states)
+        {
+            control.AddThemeStyleboxOverride(state, box);
+        }
+    }
+
+    /// <summary>Gives a button the padded face and hover boxes of a dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's dialog buttons have a button face with room at the sides, and a lighter one when hovered or pressed.</para>
+    /// <para>When to use: In place of the loops that set <see cref="PaddedButtonBox"/> on the four states.</para>
+    /// <para>Expected outcome: The normal and focus states have the face box, and the hover and pressed states the hover box, each state with a box of its own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button.</param>
+    /// <param name="horizontal">The room at the sides.</param>
+    /// <param name="vertical">The room above and below.</param>
+    public static void PaddedButton(Button button, int horizontal, int vertical)
+    {
+        foreach (string state in new[] { "normal", "focus" })
+        {
+            button.AddThemeStyleboxOverride(state, PaddedButtonBox(ChromeColors.ButtonFace, horizontal, vertical));
+        }
+
+        foreach (string state in new[] { "hover", "pressed" })
+        {
+            button.AddThemeStyleboxOverride(state, PaddedButtonBox(ChromeColors.ButtonHover, horizontal, vertical));
+        }
+    }
 }
+
+/// <summary>The room inside a panel's border.</summary>
+/// <remarks>
+/// <para>Purpose: Names the four content margins that <see cref="ChromeTheme.PanelBox"/> sets together.</para>
+/// <para>When to use: Pass it to <see cref="ChromeTheme.PanelBox"/> when the panel needs its own margins.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Left">The room on the left.</param>
+/// <param name="Right">The room on the right.</param>
+/// <param name="Top">The room above.</param>
+/// <param name="Bottom">The room below.</param>
+internal readonly record struct PanelMargins(float Left, float Right, float Top, float Bottom)
+{
+    /// <summary>Gives the same room on all four sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: A panel that pads every side alike, as <c>SetContentMarginAll</c> does.</para>
+    /// <para>When to use: When all four margins are equal.</para>
+    /// <para>Expected outcome: Four equal margins.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="room">The room on each side.</param>
+    public static PanelMargins All(float room) => new(room, room, room, room);
+}
+
+/// <summary>The drop shadow of a panel.</summary>
+/// <remarks>
+/// <para>Purpose: Names the three shadow fields that <see cref="ChromeTheme.PanelBox"/> sets together.</para>
+/// <para>When to use: Pass it to <see cref="ChromeTheme.PanelBox"/> for a panel that floats above others.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Color">The shadow color.</param>
+/// <param name="Size">The shadow size in pixels.</param>
+/// <param name="Offset">How far the shadow is moved.</param>
+internal readonly record struct PanelShadow(Color Color, int Size, Vector2 Offset);

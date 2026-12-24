@@ -22,6 +22,7 @@ The client reads as a professional operations view, not a toy.
 ## Building the Chrome in Godot
 
 - One `Theme` resource, built in code by `ChromeTheme` from the values in this guide. No control sets its own colors, fonts or margins, except a seat badge, which takes its seat's color.
+- Build a panel box with `ChromeTheme.PanelBox`, give one box to several states of a control with `ChromeTheme.SetBoxes`, and give a dialog button its padded face and hover boxes with `ChromeTheme.PaddedButton`. A screen does not write its own `StyleBoxFlat` for a case they cover.
 - Panels are `PanelContainer` nodes with a `StyleBoxFlat`. Borders are 1 px, in the steel blue below. Corners are 2 px on buttons, fields, popups, toasts and the minimap, 4 px on dialogs and on Ready, 6 px on the selection panel, the new-game panel, Settings and the commander popover, and 10 px on chips.
 - All interface sits on `CanvasLayer` nodes above the map. Popups share one popup layer. The map is its own viewport and draws nothing of the interface.
 - A panel stops mouse input (`MouseFilter.Stop`), so a click on it never reaches the map. A label or an icon that only shows something ignores the mouse.

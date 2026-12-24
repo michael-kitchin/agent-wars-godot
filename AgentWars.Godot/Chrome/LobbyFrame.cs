@@ -52,9 +52,7 @@ internal sealed partial class LobbyFrame : Control
     {
         _content = content;
         Name = "LobbyFrame";
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(6);
+        var box = ChromeTheme.PanelBox(6);
         var back = new Panel { MouseFilter = MouseFilterEnum.Ignore };
         back.AddThemeStyleboxOverride("panel", box);
         back.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

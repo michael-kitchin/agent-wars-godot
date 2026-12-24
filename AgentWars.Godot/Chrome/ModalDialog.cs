@@ -70,9 +70,7 @@ internal abstract partial class ModalDialog : Control
         AddChild(backdrop);
         _center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(300f, 0f) };
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(4);
+        var box = ChromeTheme.PanelBox(4);
         panel.AddThemeStyleboxOverride("panel", box);
         var margin = new MarginContainer();
         margin.AddThemeConstantOverride("margin_left", 32);
@@ -129,15 +127,7 @@ internal abstract partial class ModalDialog : Control
     {
         var button = new Button { Text = text, Name = name, CustomMinimumSize = new Vector2(0f, 34f) };
         button.AddThemeFontSizeOverride("font_size", 14);
-        foreach (string state in new[] { "normal", "focus" })
-        {
-            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonFace, 16, 8));
-        }
-
-        foreach (string state in new[] { "hover", "pressed" })
-        {
-            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, 16, 8));
-        }
+        ChromeTheme.PaddedButton(button, 16, 8);
 
         return button;
     }

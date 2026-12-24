@@ -108,10 +108,7 @@ internal static class NetworkFrame
     /// </remarks>
     public static StyleBoxFlat PanelBox()
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(6);
-        return box;
+        return ChromeTheme.PanelBox(6);
     }
 
     /// <summary>Wraps a control in the panel's padding.</summary>

@@ -44,9 +44,7 @@ internal sealed partial class GameMenu : PanelContainer
         Name = "GameMenu";
         Visible = false;
         CustomMinimumSize = new Vector2(MenuWidth, 0f);
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 4f, ContentMarginBottom = 4f };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(3);
+        var box = ChromeTheme.PanelBox(3, margins: new PanelMargins(0f, 0f, 4f, 4f));
         AddThemeStyleboxOverride("panel", box);
         _rows.AddThemeConstantOverride("separation", 0);
         AddChild(_rows);

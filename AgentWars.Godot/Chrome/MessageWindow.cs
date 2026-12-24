@@ -105,9 +105,7 @@ internal sealed partial class MessageWindow : PanelContainer
     /// </remarks>
     public override void _Ready()
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 12f, ContentMarginRight = 6f, ContentMarginTop = 8f, ContentMarginBottom = 8f };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(2);
+        var box = ChromeTheme.PanelBox(2, margins: new PanelMargins(12f, 6f, 8f, 8f));
         AddThemeStyleboxOverride("panel", box);
         _tabs.AddThemeConstantOverride("separation", 4);
         var top = new HBoxContainer();
@@ -240,10 +238,7 @@ internal sealed partial class MessageWindow : PanelContainer
         var button = new Button { Name = "MessageTab" + tab.Seat.Number, Disabled = !tab.Enabled, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(wide, 26f), ClipContents = true };
         button.SetTip(tab.Label);
         var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Accent), BorderWidthBottom = chosen ? 2 : 0 };
-        foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled", "hover_pressed" })
-        {
-            button.AddThemeStyleboxOverride(state, frame);
-        }
+        ChromeTheme.SetBoxes(button, frame, "normal", "hover", "pressed", "focus", "disabled", "hover_pressed");
 
         row.SetAnchorsPreset(LayoutPreset.FullRect);
         row.OffsetLeft = 8f;

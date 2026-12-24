@@ -43,9 +43,7 @@ internal sealed partial class MapToast : PanelContainer
     /// </remarks>
     public override void _Ready()
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.ErrorText), ContentMarginLeft = 12f, ContentMarginRight = 6f, ContentMarginTop = 8f, ContentMarginBottom = 8f };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(2);
+        var box = ChromeTheme.PanelBox(2, margins: new PanelMargins(12f, 6f, 8f, 8f), border: ChromeColors.ErrorText);
         _frame = box;
         AddThemeStyleboxOverride("panel", box);
         CustomMinimumSize = new Vector2(0f, 62f);
