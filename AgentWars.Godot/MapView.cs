@@ -292,7 +292,7 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
 
         if (finished.IsFaulted)
         {
-            GameLog.Error(finished.Exception?.GetBaseException() ?? new InvalidOperationException("The load failed"), "The map {0} could not be loaded", _options.MapId);
+            GameLog.Error(TaskFaults.CauseOf(finished, "The load failed"), "The map {0} could not be loaded", _options.MapId);
             _message.Text = $"The map '{_options.MapId}' could not be loaded. Its data may be missing or damaged.";
             HasFailed = true;
             return;
@@ -451,7 +451,7 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
 
         if (finished.IsFaulted)
         {
-            GameLog.Error(finished.Exception?.GetBaseException() ?? new InvalidOperationException("The load failed"), "The battle {0} could not be loaded", _battleHex);
+            GameLog.Error(TaskFaults.CauseOf(finished, "The load failed"), "The battle {0} could not be loaded", _battleHex);
             _message.Text = "The battle could not be loaded. The map's data may be missing or damaged.";
             HasFailed = true;
             return;

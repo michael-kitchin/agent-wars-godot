@@ -190,7 +190,7 @@ internal sealed partial class TitleContinue : Node
         SavedMatchFile? found = done.IsCompletedSuccessfully ? done.Result : null;
         if (!done.IsCompletedSuccessfully)
         {
-            GameLog.Info("The saved matches could not be read for Continue ({0})", done.Exception?.GetBaseException().GetType().Name ?? "unknown");
+            GameLog.Info("The saved matches could not be read for Continue ({0})", TaskFaults.NameOf(done, "unknown"));
         }
 
         _file = found?.Path;

@@ -1,7 +1,6 @@
-using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Surface;
 
-namespace AgentWars.Godot.Play;
+namespace AgentWars.Godot.Terrain;
 
 /// <summary>Moves a map camera's target sideways as the console opens and folds, and turns pixels into ground.</summary>
 /// <remarks>

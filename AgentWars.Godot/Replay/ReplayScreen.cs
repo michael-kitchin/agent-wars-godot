@@ -146,7 +146,7 @@ internal sealed partial class ReplayScreen : Node
             Tips.Hex = _tips;
         }
 
-        string relief = Options.ReliefGiven ? Options.Relief : ClientSettings.NameOf(Settings.Relief);
+        string relief = ReliefChoice.NameFor(Options, Settings);
         _chrome.ShowRelief(MapLoader.ParseRelief(relief));
         _chrome.Options.Dialog.ReliefChosen += choice =>
         {

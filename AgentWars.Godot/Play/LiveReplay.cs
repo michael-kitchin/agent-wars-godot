@@ -390,7 +390,7 @@ internal sealed partial class LiveReplay : Node
     {
         if (opened.IsFaulted || opened.IsCanceled)
         {
-            GameLog.Info("The turns of the match could not be read ({0})", opened.Exception?.GetBaseException().GetType().Name ?? "canceled");
+            GameLog.Info("The turns of the match could not be read ({0})", TaskFaults.NameOf(opened, "canceled"));
             GiveUp(ReplayAvailability.StepFailed);
         }
         else if (opened.Result is { } sentence)
@@ -420,7 +420,7 @@ internal sealed partial class LiveReplay : Node
     {
         if (first.IsFaulted || first.IsCanceled)
         {
-            GameLog.Info("The newest turn could not be read ({0})", first.Exception?.GetBaseException().GetType().Name ?? "canceled");
+            GameLog.Info("The newest turn could not be read ({0})", TaskFaults.NameOf(first, "canceled"));
             GiveUp(ReplayAvailability.StepFailed);
             return;
         }

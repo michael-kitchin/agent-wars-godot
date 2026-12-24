@@ -78,7 +78,7 @@ internal static class MatchLaunch
     /// <param name="context">The client's parts.</param>
     public static PlayedMatch Build(Started started, LobbyModel? chosen, MatchLaunchContext context)
     {
-        string relief = context.Options.ReliefGiven ? context.Options.Relief : ClientSettings.NameOf(context.Settings.Relief);
+        string relief = ReliefChoice.NameFor(context.Options, context.Settings);
         var played = new PlayedMatch
         {
             Name = "PlayedMatch",
@@ -114,7 +114,7 @@ internal static class MatchLaunch
     /// <param name="loading">Whether the start was a load of a saved match.</param>
     public static string FailureSentence(Task<Started> start, bool loading)
     {
-        Exception error = start.Exception?.GetBaseException() ?? new InvalidOperationException("The start failed");
+        Exception error = TaskFaults.CauseOf(start, "The start failed");
         if (!loading)
         {
             AgentWars.Core.Logging.GameLog.Error(error, "The match could not be started");

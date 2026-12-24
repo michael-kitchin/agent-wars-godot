@@ -462,14 +462,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public Vector2? CoinBottomOf(HexCell cell)
-    {
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
-        Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
-        var middle = new Vector3((float)at.X, (float)TokenStem.MiddleHeight(_scene.Ground, at.X, at.Z), (float)at.Z);
-        return _rig.ScreenOf(column.ToGlobal(middle) - (_rig.Up * (float)TokenStem.DrawnRadius));
-    }
+    public Vector2? CoinBottomOf(HexCell cell) => MapScreenPoints.CoinBottomOf(_scene, _rig, cell);
 
     /// <summary>The camera rig.</summary>
     /// <remarks>

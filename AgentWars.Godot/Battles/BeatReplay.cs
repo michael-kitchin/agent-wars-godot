@@ -278,7 +278,7 @@ internal sealed partial class BeatReplay : Node
     {
         if (opened.IsFaulted || opened.IsCanceled)
         {
-            GameLog.Info("The beats of the battle could not be read ({0})", opened.Exception?.GetBaseException().GetType().Name ?? "canceled");
+            GameLog.Info("The beats of the battle could not be read ({0})", TaskFaults.NameOf(opened, "canceled"));
             GiveUp(_source?.Problem ?? ReplayAvailability.BeatFailed);
         }
         else if (opened.Result is { } sentence)
@@ -301,7 +301,7 @@ internal sealed partial class BeatReplay : Node
     {
         if (first.IsFaulted || first.IsCanceled)
         {
-            GameLog.Info("The newest beat could not be read ({0})", first.Exception?.GetBaseException().GetType().Name ?? "canceled");
+            GameLog.Info("The newest beat could not be read ({0})", TaskFaults.NameOf(first, "canceled"));
             GiveUp(_source?.Problem ?? ReplayAvailability.BeatFailed);
             return;
         }
@@ -397,7 +397,7 @@ internal sealed partial class BeatReplay : Node
         _read = null;
         if (read.IsFaulted || read.IsCanceled)
         {
-            GameLog.Info("A recorded beat could not be read ({0})", read.Exception?.GetBaseException().GetType().Name ?? "canceled");
+            GameLog.Info("A recorded beat could not be read ({0})", TaskFaults.NameOf(read, "canceled"));
             if (_sequence!.WantedStep == step)
             {
                 _parts.Chrome.Toast(_source?.Problem ?? ReplayAvailability.BeatFailed);

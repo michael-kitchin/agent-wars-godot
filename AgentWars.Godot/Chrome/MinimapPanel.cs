@@ -274,7 +274,7 @@ internal sealed partial class MinimapPanel : Control
             }
             else
             {
-                GameLog.Error(done.Exception?.GetBaseException() ?? new InvalidOperationException("The minimap painting failed"), "The minimap could not be painted");
+                GameLog.Error(TaskFaults.CauseOf(done, "The minimap painting failed"), "The minimap could not be painted");
             }
         }
 
