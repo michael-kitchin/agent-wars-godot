@@ -462,7 +462,7 @@ internal static class BattleReplyOrders
                 }
 
                 SubUnitId id = own.Id;
-                string? refusal = FerryRefusal(id, row.Cell);
+                string? refusal = BattleReplyFerries.Refusal(_workspace.State, _planned, _projected, id, row.Cell);
                 if (refusal is null)
                 {
                     _validFerries.Add(new BeatFerry(id, row.Cell));
@@ -573,34 +573,5 @@ internal static class BattleReplyOrders
         /// </remarks>
         /// <param name="unit">The ID as written.</param>
         private SubUnit? OwnUnit(string unit) => _view.Find(unit) is { } found && found.Owner == Side ? found : null;
-
-        /// <summary>Says why a ferry is refused.</summary>
-        /// <remarks>
-        /// <para>Purpose: Ports <c>validateTacticalOpponentFerryOrder</c>, which reads the unit from the plan state and the airports from the projected battle.</para>
-        /// <para>When to use: For each ferry row of the seat's own units.</para>
-        /// <para>Expected outcome: Null when the ferry may go, otherwise the reason.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        /// <param name="unit">The ferrying unit.</param>
-        /// <param name="destination">Where it goes.</param>
-        private string? FerryRefusal(SubUnitId unit, HexCell destination)
-        {
-            if (_planned.Find(unit) is not { } air)
-            {
-                return $"Unit not found: {BattleLabels.Of(unit)}";
-            }
-
-            if (_workspace.State.IsHuman(air.Owner) || air.Owner == Owner.Neutral)
-            {
-                return "Only opponent units can ferry in tactical AI flow";
-            }
-
-            if (air.Type != UnitType.Air)
-            {
-                return "Only air units can ferry";
-            }
-
-            return !_view.Context.Cells.Contains(destination) ? "Destination not on tactical map" : FerryAirportRules.RejectionReason(_projected.Battle, air.Cell, destination, air.Owner);
-        }
     }
 }
