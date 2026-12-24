@@ -13,6 +13,18 @@ internal sealed partial class BattleMarkerButton : Button
 {
     private const float HitPad = 6f;
 
+    /// <summary>Makes a marker button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opts the marker out of the interface's button floor, because it is drawn on the map and not in a panel.</para>
+    /// <para>When to use: By <see cref="BattleMarkerLayer"/>.</para>
+    /// <para>Expected outcome: A button in the free group, before it enters the tree.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleMarkerButton()
+    {
+        AddToGroup(Chrome.ButtonFloor.FreeGroup);
+    }
+
     /// <summary>Tells whether a point counts as on the button.</summary>
     /// <remarks>
     /// <para>Purpose: Adds the margin to the button's own rectangle.</para>

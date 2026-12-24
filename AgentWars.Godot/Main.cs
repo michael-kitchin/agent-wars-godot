@@ -28,6 +28,7 @@ public sealed partial class Main : Node3D
         MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         ChoosePalette(options);
         PlaceWindow(options);
+        ButtonFloor.Install(GetTree());
         Node screen = options.OpensMapProof ? GD.Load<PackedScene>("res://MapView.tscn").Instantiate() : new GameClient { Name = "GameClient" };
         AddChild(new ProgramExit(screen));
         AddChild(screen);

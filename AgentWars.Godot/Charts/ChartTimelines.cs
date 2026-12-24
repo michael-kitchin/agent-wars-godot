@@ -216,7 +216,7 @@ internal sealed class ChartTimelines
     /// <returns>The dropdown.</returns>
     private static OptionButton Dropdown(string caption, string tip, Action<int> chosen)
     {
-        var pick = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, FocusMode = Control.FocusModeEnum.None, FitToLongestItem = false, ClipText = true, Name = caption, CustomMinimumSize = new Vector2(150f, 26f) };
+        var pick = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, FocusMode = Control.FocusModeEnum.None, FitToLongestItem = false, ClipText = true, Name = caption, CustomMinimumSize = new Vector2(150f, (float)ChromeMetrics.ButtonSide) };
         pick.SetTip(tip);
         pick.ItemSelected += index => chosen((int)index);
         return pick;

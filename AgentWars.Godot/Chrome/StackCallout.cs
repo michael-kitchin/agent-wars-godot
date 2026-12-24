@@ -215,7 +215,7 @@ internal sealed partial class StackCallout : PanelContainer
     /// <param name="name">The control's name.</param>
     internal static Button SquareButton(string text, string name)
     {
-        var button = new Button { Name = name, Text = text, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(18f, 18f) };
+        var button = new Button { Name = name, Text = text, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, (float)ChromeMetrics.ButtonSide) };
         StyleSmall(button, 0, 0);
         button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         return button;

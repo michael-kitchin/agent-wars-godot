@@ -95,7 +95,7 @@ internal sealed partial class ToolGroupsView : VBoxContainer
     /// <param name="cell">The cell.</param>
     private Button Add(ToolCell cell)
     {
-        var button = new Button { Name = "Tool_" + cell.Id, ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(32f, 26f) };
+        var button = new Button { Name = "Tool_" + cell.Id, ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(32f, (float)ChromeMetrics.ButtonSide) };
         button.AddThemeFontSizeOverride("font_size", 12);
         StyleBoxFlat on = Face(ChromeColors.ButtonFace, ChromeColors.ButtonBorder);
         StyleBoxFlat off = Face(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabledBorder);

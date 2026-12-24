@@ -161,7 +161,7 @@ A color that tells something about a seat or a selection is never lit by the sun
 
 ## Controls
 
-- **Buttons** have 13 px text with 6.4 px of padding above and below and 12 px at the sides, and are one size per row. Focus shows as a 1 px outline in the accent edge color. A button that opens a popup shows no arrow unless a menu follows.
+- **Buttons** have 13 px text with 6.4 px of padding above and below and 12 px at the sides, and are one size per row. Every button, an icon button or a close cross included, is at least 30 by 30 px, the size of the new-game screen's randomize button. `ChromeMetrics.ButtonSide` holds the value and `ButtonFloor` keeps it for every `Button` and `OptionButton` that enters the scene tree. Check boxes, radio buttons and the markers drawn on the map are not buttons here and keep their own size. Focus shows as a 1 px outline in the accent edge color. A button that opens a popup shows no arrow unless a menu follows.
 - **Checkboxes** are small light teal boxes, 0.85 times the base size, with a dark check. A toggle button shows its state by its face and by a mark or a sign, never by color alone.
 - **Dropdowns** are light fields with a chevron.
 - **Dialogs** are centered over a 50% black backdrop, at least 300 px wide, with 32 px of margin above and below, 24 px at the sides and 16 px between blocks. The title is 18 px semibold, the text 14 px and centered, and the buttons have 8 px by 16 px of padding. Settings is at least 440 px wide, grows to the width of its visible page, and sits over a 55% backdrop, and a click on the backdrop closes it.
@@ -195,6 +195,7 @@ Differences from the reference that stay, with their reasons:
 
 - **Six seats.** The reference has four. The user chose the colors of seats 5 and 6.
 - **The numbered flag** stands beside every seat name, human or AI, where the reference uses a dot or numbers only the AI opponents. The user chose this, because names may repeat.
+- **Button size.** The reference draws some buttons at 18 px (its compact square and close buttons). Every button is at least 30 by 30 px here, at the user's request, so the remove button beside Randomize is as large as Randomize.
 - **Side names** in the top bar are 14 px, where the reference has 13.5 px, because Godot's font sizes are whole pixels.
 - **The map's** own differences, the darker water among them, are listed in [ux/map-surface.md](ux/map-surface.md).
 

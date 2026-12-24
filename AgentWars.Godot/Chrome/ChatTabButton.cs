@@ -35,6 +35,7 @@ internal sealed partial class ChatTabButton : PanelContainer
     public ChatTabButton(ChatTab tab, bool chosen)
     {
         MouseFilter = MouseFilterEnum.Stop;
+        CustomMinimumSize = new Vector2(0f, (float)ChromeMetrics.ButtonSide);
         MouseDefaultCursorShape = CursorShape.PointingHand;
         FocusMode = FocusModeEnum.All;
         Key = tab.Key;

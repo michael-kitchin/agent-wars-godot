@@ -238,6 +238,7 @@ internal sealed partial class BuildMarkerLayer : Control
     private Button NewButton()
     {
         var button = new Button { FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BuildMarker" };
+        button.AddToGroup(ButtonFloor.FreeGroup);
         button.AddThemeFontSizeOverride("font_size", FontSize);
         button.AddThemeFontOverride("font", ChromeTheme.Bold);
         button.Pressed += () => Pressed?.Invoke(_cells[button], global::Godot.Input.IsKeyPressed(global::Godot.Key.Shift));

@@ -259,7 +259,7 @@ internal sealed partial class SelectionPanel : PanelContainer
 
         foreach (Button control in new[] { _drop, _support })
         {
-            control.CustomMinimumSize = new Vector2(28f, 28f);
+            control.CustomMinimumSize = new Vector2((float)ChromeMetrics.ButtonSide, (float)ChromeMetrics.ButtonSide);
             control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             control.IconAlignment = HorizontalAlignment.Center;
         }
