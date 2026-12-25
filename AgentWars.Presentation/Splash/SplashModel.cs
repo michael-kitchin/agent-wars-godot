@@ -42,7 +42,7 @@ public static class SplashModel
     /// <remarks>
     /// <para>Purpose: The splash belongs to a start that opens the title screen. A start for a picture or a measurement opens what it asks for.</para>
     /// <para>When to use: When the client builds its screens.</para>
-    /// <para>Expected outcome: False with any option that opens another screen, takes a picture or measures, and for a host of a network match.</para>
+    /// <para>Expected outcome: False with any option that opens another screen, takes a picture or measures, and for a host of a network match. True for the documentation picture of the splash.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="options">The launch options.</param>
@@ -50,7 +50,7 @@ public static class SplashModel
     public static bool ShowsFor(MapLaunchOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return LaunchScreens.OpensTitleScreen(options)
+        bool plain = LaunchScreens.OpensTitleScreen(options)
             && !options.Network.Host
             && !options.OpensMapProof
             && options.Screenshot is null
@@ -58,5 +58,6 @@ public static class SplashModel
             && options.BuildTime is null
             && options.DocShot == DocShot.None
             && options.Panel == LaunchPanel.None;
+        return plain || options.DocShot == DocShot.SplashScreen;
     }
 }

@@ -227,6 +227,11 @@ public sealed partial class GameClient : Node
         _tips = new TooltipLayer { Name = "Tips" };
         AddChild(_tips);
         _recordings.Tips = _tips;
+        if (_options.DocShot == DocShot.SplashScreen)
+        {
+            AddChild(new StartupSplash { MapsRead = () => _reading is null, BackdropSettled = () => _backdrop.IsSettled, MapStep = () => null, Held = true });
+        }
+
         string[] starts = [ProjectSettings.GlobalizePath("res://"), System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? string.Empty];
         try
         {

@@ -39,6 +39,7 @@ public sealed class SplashModelTests
     [InlineData]
     [InlineData("sides=3")]
     [InlineData("models=http://127.0.0.1:1")]
+    [InlineData("docshot=splash-screen", "screenshot=a.png")]
     public void ATitleScreenStartShowsTheSplash(params string[] arguments)
     {
         MapLaunchOptions options = MapLaunchOptions.Parse(arguments);

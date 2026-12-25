@@ -21,7 +21,7 @@ internal static class DocShotScenes
     /// <param name="shot">The shot.</param>
     public static IDocShotScene For(DocShot shot) => shot switch
     {
-        DocShot.TitleScreen or DocShot.NewGameGlobal or DocShot.StartButton or DocShot.NoModelButton or DocShot.ModelPopover or DocShot.RegionalPreview or DocShot.NetworkLobby => new ScreenDocShots(shot),
+        DocShot.TitleScreen or DocShot.SplashScreen or DocShot.NewGameGlobal or DocShot.StartButton or DocShot.NoModelButton or DocShot.ModelPopover or DocShot.RegionalPreview or DocShot.NetworkLobby => new ScreenDocShots(shot),
         DocShot.CommandTab or DocShot.ReadyDoneOpen or DocShot.SaveLoadMenu or DocShot.MatchOpener => new MatchDocShots(shot),
         DocShot.FirstEndGame or DocShot.LoadConfirm => new FlowDocShots(shot),
         DocShot.MessagesWholeScreen or DocShot.MessagesTyping or DocShot.MessagesSent or DocShot.MessagesHistory => new MessageDocShots(shot),

@@ -15,6 +15,9 @@ public enum DocShot
     /// <summary>The title screen.</summary>
     TitleScreen,
 
+    /// <summary>The startup splash, held at a fixed step.</summary>
+    SplashScreen,
+
     /// <summary>The new-game screen on its Global tab with two homes picked.</summary>
     NewGameGlobal,
 
