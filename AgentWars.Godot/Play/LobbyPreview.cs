@@ -33,6 +33,9 @@ internal sealed partial class LobbyPreview : Node3D
     /// <summary>The ID of the map that the load in flight reads.</summary>
     private string? _loadingId;
 
+    /// <summary>The step that the load in flight last reported.</summary>
+    private string? _step;
+
     /// <summary>The map that the picture shows, or none.</summary>
     private LoadedMap? _loaded;
 
@@ -83,6 +86,15 @@ internal sealed partial class LobbyPreview : Node3D
     /// </remarks>
     public required EngineGate Gate { get; init; }
 
+    /// <summary>The step of the load in flight, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The startup splash moves its bar by it.</para>
+    /// <para>When to use: Read on the main thread. The load writes it from its worker.</para>
+    /// <para>Expected outcome: A step text of the map load. Null before the first step, after the load and after a cancel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? LoadStep => Volatile.Read(ref _step);
+
     /// <summary>Raised when the name of the map that is loading changes, and when a map shows or goes.</summary>
     /// <remarks>
     /// <para>Purpose: A dark ground and the map's name show until the map is there.</para>
@@ -100,6 +112,17 @@ internal sealed partial class LobbyPreview : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsDrawn => _scene is not null && _active;
+
+    /// <summary>Tells whether a map is drawn and can be handed to a start as it is.</summary>
+    /// <remarks>
+    /// <para>Purpose: A start on a drawn map has no load to wait for.</para>
+    /// <para>When to use: Before <see cref="Take"/>.</para>
+    /// <para>Expected outcome: True when the scene shows that map and its loaded data is still the preview's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map.</param>
+    /// <returns>Whether it is drawn.</returns>
+    public bool HasDrawn(string mapId) => IsDrawn && _loaded is not null && string.Equals(_choice.Loaded, mapId, StringComparison.Ordinal);
 
     /// <summary>Raised when a map load failed, so the title screen stops waiting for its backdrop.</summary>
     /// <remarks>
@@ -293,7 +316,16 @@ internal sealed partial class LobbyPreview : Node3D
         _loadingId = mapId;
         _loadingRelief = MapLoader.ParseRelief(options.Relief);
         GameLog.Info("Previewing map {0}", mapId);
-        _load = Task.Run(() => MapLoader.Load(packs, options, gate, token, proof: false), token);
+
+        // A cancelled load can still be running, and it must not write a step over a later load's.
+        Action<string> step = text =>
+        {
+            if (!token.IsCancellationRequested)
+            {
+                Volatile.Write(ref _step, text);
+            }
+        };
+        _load = Task.Run(() => MapLoader.Load(packs, options, gate, token, proof: false, step: step), token);
     }
 
     /// <summary>Shows a load that has finished.</summary>
@@ -308,6 +340,7 @@ internal sealed partial class LobbyPreview : Node3D
     {
         _load = null;
         _cancel = null;
+        Volatile.Write(ref _step, null);
         string? id = _loadingId;
         _loadingId = null;
         if (done.IsCanceled || done.IsFaulted || done.Result is not { } loaded)
@@ -471,6 +504,7 @@ internal sealed partial class LobbyPreview : Node3D
         _load = null;
         _cancel = null;
         _loadingId = null;
+        Volatile.Write(ref _step, null);
     }
 
     /// <summary>Frees the scene and disposes the loaded map.</summary>

@@ -34,10 +34,16 @@ public static class LoadSteps
     /// <summary>The step text that ends a load.</summary>
     public const string Done = "Done";
 
+    /// <summary>The step text while a map's data is read.</summary>
+    public const string ReadingMapData = "Reading the map data";
+
+    /// <summary>The step text while a map's terrain is built.</summary>
+    public const string BuildingTerrain = "Building the terrain";
+
     private static readonly ImmutableArray<(string Step, double Weight)> Match =
     [
-        ("Reading the map data", 0.30),
-        ("Building the terrain", 0.40),
+        (ReadingMapData, 0.30),
+        (BuildingTerrain, 0.40),
         ("Starting the match", 0.30),
     ];
 
@@ -45,8 +51,8 @@ public static class LoadSteps
     [
         ("Reading the saved game", 0.05),
         ("Opening the saved game", 0.05),
-        ("Reading the map data", 0.28),
-        ("Building the terrain", 0.37),
+        (ReadingMapData, 0.28),
+        (BuildingTerrain, 0.37),
         ("Starting the match", 0.25),
     ];
 

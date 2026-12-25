@@ -14,6 +14,7 @@ public static class DocShots
     private static readonly ImmutableArray<(string Name, DocShot Shot, DocShotContext Context)> Catalog =
     [
         ("title-screen", DocShot.TitleScreen, DocShotContext.TitleScreen),
+        ("splash-screen", DocShot.SplashScreen, DocShotContext.TitleScreen),
         ("new-game-global", DocShot.NewGameGlobal, DocShotContext.NewGameScreen),
         ("start-button", DocShot.StartButton, DocShotContext.NewGameScreen),
         ("no-model-button", DocShot.NoModelButton, DocShotContext.NewGameScreen),

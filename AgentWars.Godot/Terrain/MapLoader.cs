@@ -7,6 +7,7 @@ using AgentWars.Core.Terrain;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Progress;
 using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Godot.Terrain;
@@ -50,13 +51,13 @@ internal static class MapLoader
         using IDisposable hold = MapPaletteChoice.Process.HoldForLoad();
         GameLog.Info("Map palette: {0}", MapPaletteChoice.Process.Palette.Name);
         var clock = Stopwatch.StartNew();
-        step?.Invoke("Reading the map data");
+        step?.Invoke(LoadSteps.ReadingMapData);
         GameMap map = GameMapLoader.Load(packFolder, options.MapId);
         long mapMilliseconds = clock.ElapsedMilliseconds;
         ElevationPack pack = ElevationPack.Open(packFolder, options.MapId);
         try
         {
-            step?.Invoke("Building the terrain");
+            step?.Invoke(LoadSteps.BuildingTerrain);
             IMapProjection projection = new MillerProjection();
             SurfaceFrame frame = SurfaceFrames.ForMap(map, projection, pack.Manifest.StrategicZoom);
             int resolution = map.Profile.Resolutions.Strategic;
