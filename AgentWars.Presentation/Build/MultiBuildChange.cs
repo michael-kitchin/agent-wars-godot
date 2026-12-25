@@ -111,7 +111,7 @@ public static class MultiBuildChange
     /// <remarks>
     /// <para>Purpose: A selection mixes hexes that can build a type with hexes that cannot, and sending a type to one that cannot would only bring a refusal. This is the reference's <c>filterTemplateForBuildHex</c>.</para>
     /// <para>When to use: By <see cref="Apply"/>, for each hex.</para>
-    /// <para>Expected outcome: The entries that the hex can build, in order and with their counts, and empty when it can build none. At a seaport without sea access whose queue holds ships, the naval entries stay, because the host needs them to keep the queued ships, and it answers that one case with its no-sea-access refusal.</para>
+    /// <para>Expected outcome: The entries that the hex can build, in order and with their counts, and empty when it can build none. At a seaport without sea access whose queue holds ships, the naval entries stay, because the host needs them to keep the queued ships. A batch does not report the refusal of those rows.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when the map or the state is null.</para>
     /// </remarks>
     /// <param name="map">The loaded map.</param>

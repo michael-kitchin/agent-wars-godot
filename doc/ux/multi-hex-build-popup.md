@@ -25,6 +25,7 @@ Shift-click a build marker ([build-popup.md](build-popup.md)) while the selected
 
 - The template starts as the queue of the hex whose popup was open when the second hex joined, and it is written to both hexes. A hex that joins later gets the template.
 - Every change to the template (add, type, count, remove) is written to every selected hex, as one edit for each, and the edits go to the host as one request (`editBatch`), which it answers with one view. Each hex gets only the entries that it can build, as the reference filters them, and a hex that can build none of them gets an empty queue. At a port without sea access whose queue holds ships, the naval rows stay, so those ships stay queued. The host still checks every entry.
+- A change from this popup never raises a "can't build" toast for a type that a selected hex cannot build, because the popup already implies that not every hex builds every type. The one case that the host still refuses, the naval rows that keep the queued ships, is not reported. The single-hex popup still shows the host's refusal.
 - When the host refuses one hex's edit, the others stay, and one toast shows the first refusal, as for any other edit.
 - Keep building sets the flag on every selected hex.
 - Playback ignores every change, as for the single popup.

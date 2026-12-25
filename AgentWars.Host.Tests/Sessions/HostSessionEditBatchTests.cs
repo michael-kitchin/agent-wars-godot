@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
@@ -148,6 +149,55 @@ public sealed class HostSessionEditBatchTests(MapFixture maps) : IClassFixture<M
         RequestRejected refused = await watcher.WaitForAsync<RequestRejected>(_ => true);
 
         Assert.Equal(RejectionReason.ObserveRefused, refused.Reason);
+    }
+
+    /// <summary>A batch keeps the queued ships of a seaport without sea access and raises no toast, while a single edit still says why.</summary>
+    [Fact]
+    public async Task QueuedShipsAtASeaportWithoutSeaAccessRaiseNoRejectionFromABatch()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HH", prepare: state => Inland(state, [new QueueEntry(QueueItem.Naval, 3)]));
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        await first.WaitForViewAsync(_ => true);
+        await first.BarrierAsync();
+        int before = first.Received.Count;
+        ImmutableArray<QueueEntry> template = [new QueueEntry(QueueItem.Naval, 1), new QueueEntry(QueueItem.Infantry, 2)];
+
+        await first.SendAsync(new EditBatchRequest(1, [new SetQueueEdit(_hexes[0], template)]));
+        SeatViewUpdate answer = await first.WaitForViewAsync(update => update.View.Own.Queues.Any(plan => plan.Cell == _hexes[0] && plan.Queue.Length == 2));
+        await first.BarrierAsync();
+
+        // The one rejection is the barrier's own.
+        Assert.Single(first.Received.Skip(before).OfType<RequestRejected>());
+        Assert.Equal([new QueueEntry(QueueItem.Naval, 3), template[1]], answer.View.Own.Queues.Single(plan => plan.Cell == _hexes[0]).Queue);
+
+        await first.SendAsync(new EditRequest(1, new SetQueueEdit(_hexes[0], template)));
+        RequestRejected single = await first.WaitForAsync<RequestRejected>(rejected => rejected.Detail == BuildQueueMessages.NoSeaAccess);
+
+        Assert.Equal(RejectionReason.InvalidEdit, single.Reason);
+    }
+
+    /// <summary>A naval row with no queued ship to keep is still refused from a batch.</summary>
+    [Fact]
+    public async Task ANavalRowWithNoShipToKeepIsStillRefused()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HH", prepare: state => Inland(state, []));
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        await first.WaitForViewAsync(_ => true);
+
+        await first.SendAsync(new EditBatchRequest(1, [new SetQueueEdit(_hexes[0], [new QueueEntry(QueueItem.Naval, 1)])]));
+        RequestRejected refused = await first.WaitForAsync<RequestRejected>(_ => true);
+
+        Assert.Equal(BuildQueueMessages.NoSeaAccess, refused.Detail);
+    }
+
+    // Puts a seaport on a hex of seat 1 that has no sea access, with a queue.
+    private MatchState Inland(MatchState state, ImmutableArray<QueueEntry> queue)
+    {
+        HexCell hex = state.Control.Where(pair => pair.Value == Owner.Of(new SeatId(1))).Select(pair => pair.Key).Order()
+            .First(cell => maps.Map.Hexes.TryGetValue(cell, out StrategicHex? row) && !row.HasSeaAccess && row.Role != HexRole.NeutralBorder);
+        _hexes = [hex];
+        state = state with { Infrastructure = state.Infrastructure.SetItem(hex, new HexInfrastructure(5, 0, 1)) };
+        return state.WithProduction(hex, new HexProduction(queue, 0, null));
     }
 
     // Three hexes of seat 1 that can build infantry.

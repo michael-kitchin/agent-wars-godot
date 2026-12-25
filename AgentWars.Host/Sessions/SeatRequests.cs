@@ -1,6 +1,7 @@
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Saving;
@@ -98,7 +99,7 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
     /// <remarks>
     /// <para>Purpose: Checks the turn, Ready, the size, the kinds and the lengths once for the whole batch, then applies each edit as a single edit would, best-effort, as the reference writes each hex on its own.</para>
     /// <para>When to use: On a batch from a client that holds a seat and does not observe.</para>
-    /// <para>Expected outcome: Null when every edit applied in full. A batch that fails a check changes nothing. Otherwise one rejection with the first refusal's text, and the edits that could apply stay applied.</para>
+    /// <para>Expected outcome: Null when every edit applied in full. A batch that fails a check changes nothing. Otherwise one rejection with the first refusal's text, and the edits that could apply stay applied. A naval row that only keeps the ships queued at a seaport without sea access is refused by the rules and not reported.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat of the connection.</param>
@@ -128,7 +129,7 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
             return new RequestRejected(RejectionReason.InvalidEdit, tooLong);
         }
 
-        string[] refusals = [.. batch.Edits.Select(edit => ApplyOne(seat, edit)).OfType<string>()];
+        string[] refusals = [.. batch.Edits.Select(edit => ApplyOfBatch(seat, edit)).OfType<string>()];
         if (refusals.Length == 0)
         {
             return null;
@@ -136,6 +137,31 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
 
         GameLog.Debug("{0} of {1} edits of the batch of {2} were refused", refusals.Length, count, seat);
         return new RequestRejected(RejectionReason.InvalidEdit, refusals[0]);
+    }
+
+    // Applies one edit of a batch and gives the refusal to report. At a seaport without sea access, the multi-hex popup
+    // sends the naval rows so that the queued ships stay, and the rules keep them by refusing those rows. The popup
+    // already implies that not every hex builds every type, so that refusal is not reported.
+    private string? ApplyOfBatch(SeatId seat, SeatEdit edit)
+    {
+        bool keepsShips = OnlyKeepsShips(edit);
+        string? refusal = ApplyOne(seat, edit);
+        return keepsShips && string.Equals(refusal, BuildQueueMessages.NoSeaAccess, StringComparison.Ordinal) ? null : refusal;
+    }
+
+    // Whether every entry that the hex cannot build is a naval row at a seaport without sea access that has ships queued.
+    private bool OnlyKeepsShips(SeatEdit edit)
+    {
+        if (edit is not SetQueueEdit { Entries.IsDefault: false } queue
+            || !BuildRules.NavalBlockedBySeaAccess(match.Map, match.State, queue.Cell)
+            || match.State.Production.GetValueOrDefault(queue.Cell) is not { } production
+            || !production.Queue.Any(entry => entry.Item == QueueItem.Naval))
+        {
+            return false;
+        }
+
+        var available = BuildRules.AvailableItems(match.Map, match.State, queue.Cell);
+        return queue.Entries.All(entry => entry.Item == QueueItem.Naval || available.Contains(entry.Item));
     }
 
     // The checks that an edit and a batch of edits share: the turn must be the current one and the seat must not be Ready.
