@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Forms;
 using Godot;
 
 namespace AgentWars.Godot.Chrome.Forms;
@@ -43,9 +44,6 @@ internal sealed partial class FormScroll : ScrollContainer
     /// <summary>The width that the scroll bar takes.</summary>
     public float BarWidth => GetVScrollBar().GetCombinedMinimumSize().X;
 
-    /// <summary>The width the area needs to hold its form, the gap and the bar.</summary>
-    public float NeededWidth => _pad.GetCombinedMinimumSize().X + BarWidth;
-
     /// <summary>Sizes the area to its form's height or the room, whichever is less, and to the width that keeps the bar clear.</summary>
     /// <remarks>
     /// <para>Purpose: The one place that sets an area's minimum size.</para>
@@ -54,6 +52,18 @@ internal sealed partial class FormScroll : ScrollContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="room">The most height the area may take.</param>
-    public void FitHeight(float room) =>
-        CustomMinimumSize = new Vector2(_fillsParent ? 0f : NeededWidth, Mathf.Min(_form.GetCombinedMinimumSize().Y, room));
+    public void FitHeight(float room)
+    {
+        float height = _form.GetCombinedMinimumSize().Y;
+        float width = 0f;
+        if (!_fillsParent)
+        {
+            // A sized scroll keeps room for its bar only while it has one. One that fills its parent keeps the room always.
+            float right = FormScrollRoom.RightRoom(height, room, BarWidth, Gap);
+            _pad.AddThemeConstantOverride("margin_right", (int)Mathf.Max(0f, right - BarWidth));
+            width = _form.GetCombinedMinimumSize().X + right;
+        }
+
+        CustomMinimumSize = new Vector2(width, Mathf.Min(height, room));
+    }
 }

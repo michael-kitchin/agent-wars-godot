@@ -140,7 +140,7 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
             AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f) });
         }
 
-        var body = new FormColumns { PairsPerRow = 2, RowGap = 6f, Rules = FormLayoutRules.NarrowLists };
+        var body = new FormColumns { PairsPerRow = 2, RowGap = 6f, Rules = FormLayoutRules.NarrowLists, WrapChecks = true };
         foreach (MatchTabSection section in model.Sections)
         {
             Part(body, section);
