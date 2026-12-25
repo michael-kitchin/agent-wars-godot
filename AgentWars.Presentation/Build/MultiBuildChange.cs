@@ -1,13 +1,15 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
+using AgentWars.Core.State;
 
 namespace AgentWars.Presentation.Build;
 
 /// <summary>The template changes and edits of the multi-hex popup.</summary>
 /// <remarks>
-/// <para>Purpose: A control changes the template, and the template is then written to every selected hex, as one <see cref="SetQueueEdit"/> for each. The host skips the types that a hex cannot build and keeps the naval rows that a port without sea access already has.</para>
+/// <para>Purpose: A control changes the template, and the template is then written to every selected hex, as one <see cref="SetQueueEdit"/> for each. Each hex gets only the entries that it can build (<see cref="ForHex"/>), and the host still checks every one.</para>
 /// <para>When to use: When a control of the multi-hex popup changes, and when a hex joins the selection.</para>
 /// <para>Expected outcome: A new template, and the edits that write it.</para>
 /// <para>Exceptions: None.</para>
@@ -105,19 +107,41 @@ public static class MultiBuildChange
         return [.. model.Template.Where((_, index) => index != row)];
     }
 
+    /// <summary>Cuts a template down to the entries that one hex can build.</summary>
+    /// <remarks>
+    /// <para>Purpose: A selection mixes hexes that can build a type with hexes that cannot, and sending a type to one that cannot would only bring a refusal. This is the reference's <c>filterTemplateForBuildHex</c>.</para>
+    /// <para>When to use: By <see cref="Apply"/>, for each hex.</para>
+    /// <para>Expected outcome: The entries that the hex can build, in order and with their counts, and empty when it can build none. At a seaport without sea access whose queue holds ships, the naval entries stay, because the host needs them to keep the queued ships, and it answers that one case with its no-sea-access refusal.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the map or the state is null.</para>
+    /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="state">The seat's planning state.</param>
+    /// <param name="hex">The hex.</param>
+    /// <param name="template">The template.</param>
+    public static ImmutableArray<QueueEntry> ForHex(GameMap map, MatchState state, HexCell hex, ImmutableArray<QueueEntry> template)
+    {
+        ImmutableArray<QueueItem> available = BuildRules.AvailableItems(map, state, hex);
+        bool keepsShips = BuildRules.NavalBlockedBySeaAccess(map, state, hex)
+            && state.Production.GetValueOrDefault(hex) is { } production
+            && production.Queue.Any(entry => entry.Item == QueueItem.Naval);
+        return [.. template.Where(entry => available.Contains(entry.Item) || (keepsShips && entry.Item == QueueItem.Naval))];
+    }
+
     /// <summary>Makes the edits that write a template onto hexes.</summary>
     /// <remarks>
     /// <para>Purpose: One edit for each hex, so that the host answers each separately and one refusal leaves the others.</para>
     /// <para>When to use: After every change, and with one hex when it joins the selection.</para>
-    /// <para>Expected outcome: One edit for each hex, in order.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: One edit for each hex, in order, with the entries that the hex can build.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
     /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="state">The seat's planning state.</param>
     /// <param name="hexes">The hexes.</param>
     /// <param name="template">The template.</param>
-    public static ImmutableArray<SeatEdit> Apply(IEnumerable<HexCell> hexes, ImmutableArray<QueueEntry> template)
+    public static ImmutableArray<SeatEdit> Apply(GameMap map, MatchState state, IEnumerable<HexCell> hexes, ImmutableArray<QueueEntry> template)
     {
         ArgumentNullException.ThrowIfNull(hexes);
-        return [.. hexes.Select(hex => (SeatEdit)new SetQueueEdit(hex, template))];
+        return [.. hexes.Select(hex => (SeatEdit)new SetQueueEdit(hex, ForHex(map, state, hex, template)))];
     }
 
     /// <summary>Makes the edits that set Keep building on every selected hex.</summary>

@@ -202,9 +202,9 @@ public sealed class MultiBuildModelTests
     [Fact]
     public void ATemplateIsWrittenToEveryHexAsOneEditEach()
     {
-        (_, _, ImmutableArray<HexCell> hexes, _) = Start();
+        (GameMap map, MatchState state, ImmutableArray<HexCell> hexes, _) = Start();
         ImmutableArray<QueueEntry> template = [new QueueEntry(QueueItem.Infantry, 2)];
-        ImmutableArray<SeatEdit> edits = MultiBuildChange.Apply(hexes, template);
+        ImmutableArray<SeatEdit> edits = MultiBuildChange.Apply(map, state, hexes, template);
         Assert.Equal(hexes.Length, edits.Length);
         Assert.Equal(new SetQueueEdit(hexes[1], template).Cell, ((SetQueueEdit)edits[1]).Cell);
         Assert.All(edits, edit => Assert.Equal(template, ((SetQueueEdit)edit).Entries));
