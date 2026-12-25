@@ -117,7 +117,7 @@ internal sealed class SoloStart
             return;
         }
 
-        var curtain = new StartCurtain { Name = "StartCurtain", IsDrawn = _parts.IsDrawn, HasMatch = _parts.HasMatch };
+        var curtain = new StartCurtain { Name = "StartCurtain", IsDrawn = _parts.IsDrawn, HasMatch = _parts.HasMatch, IsStarting = () => _parts.Start.IsRunning, Stranded = ShowFailure };
         curtain.TreeExiting += () =>
         {
             if (_curtain == curtain)
@@ -133,7 +133,7 @@ internal sealed class SoloStart
     /// <summary>Brings back the loading screen for a failed start.</summary>
     /// <remarks>
     /// <para>Purpose: The failure's sentence and Back are on the loading screen.</para>
-    /// <para>When to use: Before the loading screen is told of a failure.</para>
+    /// <para>When to use: Before the loading screen is told of a failure, and by the curtain when the start ended with no match.</para>
     /// <para>Expected outcome: No curtain, and the loading screen shows.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

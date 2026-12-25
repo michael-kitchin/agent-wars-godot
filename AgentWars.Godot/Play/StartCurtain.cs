@@ -22,7 +22,7 @@ internal sealed record CurtainTargets(Control InterfaceRoot, CanvasLayer? Tips);
 /// <remarks>
 /// <para>Purpose: The preview's scene is freed before the match's scene is built, as its camera and memory require, so the player sees a picture of the preview's last frame, taken without the interface, until the match has drawn.</para>
 /// <para>When to use: Added to the client and armed for a start on the preloaded global map.</para>
-/// <para>Expected outcome: The picture, a spinner when the start takes long, then a fade to the match. It takes keys, pads and the mouse, and it lifts itself when a match that is on screen does not draw.</para>
+/// <para>Expected outcome: The picture, a spinner when the start takes long, then a fade to the match. It takes keys, pads and the mouse. It lifts itself when a match that is on screen does not draw or leaves before it draws, and it reports a start that ends with no match.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class StartCurtain : CanvasLayer
@@ -89,6 +89,12 @@ internal sealed partial class StartCurtain : CanvasLayer
 
     /// <summary>Gets whether a match is on screen.</summary>
     public required Func<bool> HasMatch { get; init; }
+
+    /// <summary>Gets whether the start's work still runs or its result waits to be taken.</summary>
+    public required Func<bool> IsStarting { get; init; }
+
+    /// <summary>Gets what to do when the start has ended with no match and the curtain was not lifted.</summary>
+    public required Action Stranded { get; init; }
 
     /// <summary>Gets whether the rest of the start has yet to run.</summary>
     public bool IsArmed => _proceed is not null;
@@ -177,6 +183,21 @@ internal sealed partial class StartCurtain : CanvasLayer
 
         if (!HasMatch())
         {
+            // A match that was on screen and went showed its own screen when it left, so the curtain only goes.
+            if (_matchSince is not null)
+            {
+                GameLog.Info("The start curtain was lifted because the match left before it drew");
+                Lift();
+                return;
+            }
+
+            // A start that ends shows its match or lifts the curtain at once, so this one stopped on an error.
+            if (!IsStarting())
+            {
+                GameLog.Info("The start curtain was lifted because the start ended with no match");
+                Stranded();
+            }
+
             return;
         }
 

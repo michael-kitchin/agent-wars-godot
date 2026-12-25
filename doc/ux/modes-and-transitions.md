@@ -18,6 +18,8 @@ The new-game screen, laid out as the reference's setup panel: the map, two to th
 
 Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a progress bar that moves through the steps and flows when a step takes more than 5 seconds, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence, Open log folder and Back. A start that failed because its match file could not be written says so, and every other failure says that the map's data may be missing or damaged. Each says that the log has the details.
 
+Start on the global map while its preview is already drawn skips the loading screen: the drawn map stays as a still picture until the match's first picture is ready ([new-game-dialog.md](new-game-dialog.md)). A failure there brings the loading screen back with its sentence.
+
 The `load=` launch option, Load game… and the title screen's Continue use the same loading screen and lead into the turn or the battle that the file holds ([save-and-load.md](save-and-load.md)). A refused file shows its own sentence there ([../save-files.md](../save-files.md), When a File Is Refused).
 
 ### Strategic Planning

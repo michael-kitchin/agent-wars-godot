@@ -1,3 +1,5 @@
+using AgentWars.Core.Maps;
+
 namespace AgentWars.Presentation.Splash;
 
 /// <summary>Tells which start goes without the loading screen.</summary>
@@ -9,9 +11,6 @@ namespace AgentWars.Presentation.Splash;
 /// </remarks>
 public static class StartCurtainRule
 {
-    /// <summary>The ID of the global map.</summary>
-    public const string GlobalMapId = "global";
-
     /// <summary>Tells whether a start skips the loading screen.</summary>
     /// <remarks>
     /// <para>Purpose: One rule for the client and its test.</para>
@@ -22,5 +21,5 @@ public static class StartCurtainRule
     /// <param name="mapId">The map the start is for.</param>
     /// <param name="previewDrawn">Whether the preview has that map drawn.</param>
     /// <returns>Whether the loading screen is skipped.</returns>
-    public static bool SkipsLoading(string mapId, bool previewDrawn) => previewDrawn && string.Equals(mapId, GlobalMapId, StringComparison.Ordinal);
+    public static bool SkipsLoading(string mapId, bool previewDrawn) => previewDrawn && string.Equals(mapId, MapCatalog.GlobalId, StringComparison.Ordinal);
 }

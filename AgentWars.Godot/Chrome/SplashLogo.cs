@@ -18,7 +18,7 @@ internal sealed partial class SplashLogo : SubViewport
     /// <summary>The font of the letters, a bundled file so every machine draws the same outlines.</summary>
     private const string FontPath = "res://Assets/Fonts/noto-sans-latin-600-normal.woff2";
 
-    /// <summary>The ring's outer circumradius, band width and depth.</summary>
+    /// <summary>The distance from the ring's middle to an outer corner.</summary>
     private const double OuterRadius = 1.0;
 
     /// <summary>The width of the ring's band.</summary>
