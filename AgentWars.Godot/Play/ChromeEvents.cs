@@ -1,6 +1,8 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
+using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Panels;
 
 namespace AgentWars.Godot.Play;
@@ -50,6 +52,15 @@ internal sealed class ChromeEvents
     /// </remarks>
     public event Action<SeatEdit, int>? EditChosen;
 
+    /// <summary>Raised when a change to many hexes is chosen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client sends the edits together.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the edits, in order, and the turn that the view shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<ImmutableArray<SeatEdit>, int>? EditsChosen;
+
     /// <summary>The edits raised so far, for the build timing trial.</summary>
     public int EditsRaised { get; private set; }
 
@@ -87,6 +98,22 @@ internal sealed class ChromeEvents
     /// <param name="unit">The unit.</param>
     /// <param name="isDraft">Whether the order is a draft.</param>
     public void RaiseCancelled(UnitId unit, bool isDraft) => OrderCancelled?.Invoke(unit, isDraft);
+
+    /// <summary>Raises <see cref="EditsChosen"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the declaring class may raise an event. The requests counted are those that <see cref="EditRequests.Group"/> makes, which is how they are sent.</para>
+    /// <para>When to use: By the chrome, when the build host changes many hexes.</para>
+    /// <para>Expected outcome: Every listener is called.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="edits">The edits, in order.</param>
+    /// <param name="turn">The turn that the view shows.</param>
+    public void RaiseEdits(ImmutableArray<SeatEdit> edits, int turn)
+    {
+        EditsRaised += edits.Length;
+        RequestsRaised += EditRequests.Group(turn, edits).Length;
+        EditsChosen?.Invoke(edits, turn);
+    }
 
     /// <summary>Raises <see cref="EditChosen"/>.</summary>
     /// <remarks>

@@ -95,9 +95,9 @@ public static class ScriptedPlayer
                     // The turn clock of a host that has one starts when this is heard, and a host without one ignores it.
                     await transport.SendAsync(new PlaybackFinishedRequest(lastPlannedTurn), cancellationToken).ConfigureAwait(false);
                     CommanderPlan plan = ScriptedPlay.Plan(update.View, map);
-                    foreach (SeatEdit edit in plan.Edits)
+                    foreach (ClientMessage request in EditRequests.Group(lastPlannedTurn, plan.Edits))
                     {
-                        await transport.SendAsync(new EditRequest(lastPlannedTurn, edit), cancellationToken).ConfigureAwait(false);
+                        await transport.SendAsync(request, cancellationToken).ConfigureAwait(false);
                     }
 
                     foreach (StageMessageRequest line in ScriptedTalk.Requests(update.View))

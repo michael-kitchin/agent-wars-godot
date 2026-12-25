@@ -192,6 +192,7 @@ internal sealed partial class MatchChrome : Control
         _panels.EditChosen += (edit, turn) => Events.RaiseEdit(edit, turn);
         _callouts.EditChosen += (edit, turn) => Events.RaiseEdit(edit, turn);
         _builds.EditChosen += (edit, turn) => Events.RaiseEdit(edit, turn);
+        _builds.EditsChosen += (edits, turn) => Events.RaiseEdits(edits, turn);
         _panels.OrderCancelled += (unit, isDraft) => Events.RaiseCancelled(unit, isDraft);
         Console.Orders.CancelPressed += row => Events.RaiseCancelled(row.Unit, row.IsDraft);
         Console.Orders.RowPressed += (unit, shift) => _theater?.Select(_theater.Selection.PressRow(unit, shift));

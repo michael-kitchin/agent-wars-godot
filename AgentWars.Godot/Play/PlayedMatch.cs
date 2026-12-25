@@ -399,6 +399,7 @@ internal sealed partial class PlayedMatch : Node
         _session.Acted += _matchBattles.TakeOver;
 
         _chrome.Events.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
+        _chrome.Events.EditsChosen += (edits, turn) => _session?.Edits(turn, edits);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
         _orders.Gestured += _matchBattles.TakeOver;
         _orders.DraftsChanged += () =>

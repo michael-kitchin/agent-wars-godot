@@ -277,7 +277,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Host to client, before sign-in | `refused` | A reason (too many connections, another version, wrong password, no password needed, too many tries, a missing map, full, every seat is taken, the seat is not kept, the match is over, not a sign-in), the host's versions, and the map's ID for a missing map. The host closes the connection after it |
 | Client to host | `claimSeat` | The seat to claim |
 | Client to host | `edit` | The turn number and one edit: a standing order, a build queue, a hire, a dismissal or a cargo slot, each with its own `kind` |
-| Client to host | `editBatch` | The turn number and 1 to 4096 build queue (`setQueue`) and Keep building (`keepBuilding`) edits, which the multi-hex build pop-up sends as one request. The client splits a longer run into several |
+| Client to host | `editBatch` | The turn number and 1 to 4096 build queue (`setQueue`) and Keep building (`keepBuilding`) edits, which the multi-hex build pop-up sends as one request, as do the scripted players for their edits of these kinds (`EditRequests.Group`). The client splits a longer run into several |
 | Client to host | `ready` | The turn number and the seat's explicit orders for it: boardings, moves, ranged attacks, air strikes, ferries, air drops and missile launches |
 | Client to host | `unready` | The turn number |
 | Client to host | `stageMessage` | The turn number, the recipient (a seat, or null for Public) and the text. The field `to` must be there, so a forgotten recipient is never Public |

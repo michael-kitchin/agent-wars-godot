@@ -236,6 +236,23 @@ public sealed class SeatClient : IAsyncDisposable
     /// <param name="edit">The edit.</param>
     public Task EditAsync(int turnNumber, SeatEdit edit) => SendAsync(new EditRequest(turnNumber, edit));
 
+    /// <summary>Sends the edits of one change to many hexes, in as few requests as the rules allow.</summary>
+    /// <remarks>
+    /// <para>Purpose: A multi-hex build change costs the host one view for each request, so the edits go in batches (<see cref="EditRequests.Group"/>).</para>
+    /// <para>When to use: During planning, while not Ready.</para>
+    /// <para>Expected outcome: A view for each request, and a refusal for one with edits that could not apply.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn that the edits are for.</param>
+    /// <param name="edits">The edits, in order.</param>
+    public async Task EditsAsync(int turnNumber, IReadOnlyList<SeatEdit> edits)
+    {
+        foreach (ClientMessage request in EditRequests.Group(turnNumber, edits))
+        {
+            await SendAsync(request).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Marks Ready with the orders, or asks for the turn as an observer.</summary>
     /// <remarks>
     /// <para>Purpose: Commits the seat's orders. An observer sends it with empty orders.</para>

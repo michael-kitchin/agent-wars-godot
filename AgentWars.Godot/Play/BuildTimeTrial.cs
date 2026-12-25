@@ -105,6 +105,7 @@ internal sealed partial class BuildTimeTrial : Node
                 {
                     chrome.Console.Open(ConsoleTab.Build);
                     chrome.Events.EditChosen += OnEdit;
+                    chrome.Events.EditsChosen += OnEdits;
                     _tabOpen = true;
                     return;
                 }
@@ -193,12 +194,15 @@ internal sealed partial class BuildTimeTrial : Node
 
     private void OnEdit(SeatEdit edit, int turn) => _firstEdit ??= _clock.Elapsed.TotalMilliseconds;
 
+    private void OnEdits(ImmutableArray<SeatEdit> edits, int turn) => _firstEdit ??= _clock.Elapsed.TotalMilliseconds;
+
     private void Finish(string? refusal)
     {
         SetProcess(false);
         if (_parts.Played.Chrome is { } chrome)
         {
             chrome.Events.EditChosen -= OnEdit;
+            chrome.Events.EditsChosen -= OnEdits;
         }
 
         int code = refusal is null ? 0 : 1;
