@@ -570,7 +570,8 @@ public sealed partial class TerrainView : Node3D
             }
         }
 
-        var arrays = new GodotArray();
+        // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+        using var arrays = new GodotArray();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = positions;
         arrays[(int)Mesh.ArrayType.TexUV] = coordinates;

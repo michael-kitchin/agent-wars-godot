@@ -19,6 +19,7 @@ Godot examples online are often written for Godot 3 or in GDScript. Check any AP
 - Vectors, colors, and transforms are structs. `Position.X = 5` does not compile, so write `Position = Position with { X = 5 };`.
 - Free nodes with `QueueFree()`.
 - Use .NET collections. Use `Godot.Collections` types only where an engine API needs them.
+- Declare a `Godot.Collections` array or dictionary that you pass to an engine call with `using var`. A binding reads only its native handle, so a garbage collection during the call can run the finalizer and free the native collection while Godot still reads it. `GodotCollectionLifetimeTests` in the guardrail tests checks this.
 
 ## Signals
 

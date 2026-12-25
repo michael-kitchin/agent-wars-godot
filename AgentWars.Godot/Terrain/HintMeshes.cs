@@ -186,7 +186,8 @@ internal static class HintMeshes
             normals[index + 2] = normal;
         }
 
-        var arrays = new global::Godot.Collections.Array();
+        // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+        using var arrays = new global::Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = triangles.ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = normals;
