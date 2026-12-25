@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The console's Build tab.</summary>
 /// <remarks>
-/// <para>Purpose: Draws a <see cref="BuildTabModel"/>: an intro sentence, the summary of production, credits, upkeep and reserved credits with the five cap meters, the filter row, a scrolling list of <see cref="BuildQueueCard"/> and a footer with Edit Selected and, at its right edge, Select All. It decides nothing: every press leaves as an event.</para>
+/// <para>Purpose: Draws a <see cref="BuildTabModel"/>: an intro sentence, the summary of production, credits, upkeep and reserved credits with the five cap meters, the filter row, a scrolling list of <see cref="BuildQueueCard"/> and a footer with Edit Selected and Select All, the same width, each centered in one of two equal columns. It decides nothing: every press leaves as an event.</para>
 /// <para>When to use: The console frame owns one and shows it while the Build tab is open.</para>
 /// <para>Expected outcome: The list is rebuilt on each <see cref="Show"/> and keeps its scroll place.</para>
 /// <para>Exceptions: None.</para>
@@ -76,7 +76,7 @@ internal sealed partial class BuildTab : VBoxContainer
     /// </remarks>
     private readonly Button _editSelected = new() { Text = "Edit Selected", Name = "EditSelected", FocusMode = FocusModeEnum.None };
 
-    /// <summary>The Select All button, at the footer's right edge.</summary>
+    /// <summary>The Select All button, in the footer's right column.</summary>
     /// <remarks>
     /// <para>Purpose: Selects every build hex that the filter lists.</para>
     /// <para>When to use: Enabled as <see cref="BuildTabState.CanSelectAll"/> says.</para>
@@ -149,9 +149,13 @@ internal sealed partial class BuildTab : VBoxContainer
         footer.AddThemeConstantOverride("separation", 10);
         _editSelected.Pressed += () => EditSelectedPressed?.Invoke();
         _selectAll.Pressed += () => SelectAllPressed?.Invoke();
-        footer.AddChild(_editSelected);
-        footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        footer.AddChild(_selectAll);
+        foreach (Button button in new[] { _editSelected, _selectAll })
+        {
+            var column = new CenterContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1f };
+            column.AddChild(button);
+            footer.AddChild(column);
+        }
+
         AddChild(footer);
     }
 
@@ -222,7 +226,18 @@ internal sealed partial class BuildTab : VBoxContainer
         _scroll.Visible = note is null;
         _editSelected.Disabled = !state.CanEditSelected(model) || playing;
         _selectAll.Disabled = !state.CanSelectAll(model);
+        EqualizeButtons();
         Callable.From(() => _scroll.ScrollVertical = place).CallDeferred();
+    }
+
+    // Gives both footer buttons the wider one's natural width, keeping the height that the button floor gave.
+    private void EqualizeButtons()
+    {
+        float width = (float)BuildTabFooter.SharedWidth(_editSelected.GetMinimumSize().X, _selectAll.GetMinimumSize().X);
+        foreach (Button button in new[] { _editSelected, _selectAll })
+        {
+            button.CustomMinimumSize = new Vector2(width, button.CustomMinimumSize.Y);
+        }
     }
 
     /// <summary>Fills the summary block.</summary>

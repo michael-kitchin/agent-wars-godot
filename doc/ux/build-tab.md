@@ -21,7 +21,7 @@ Enabled in the console while a seat plays a match, knocked out or not. It is dis
   - Line 3: a progress bar (stored points over the next item's cost) and the status: the build popup's pause note in the warning color, "next in {n} turns" ("1 turn", or "?" when it cannot be worked out), or "Nothing queued".
   - A hire-only hex (a hex where mercenaries can be hired and that is not a build hex) shows its name, code and "Mercenaries for hire", with no chips, pill or bar. It appears only under Hire.
 - **Empty list.** When the filter shows no card, the muted line "No hexes match." stands in for the cards, and the footer stays at the bottom.
-- **Footer.** The Edit Selected button at the left, and the Select All button at the right edge.
+- **Footer.** Two equal columns across the footer: the Edit Selected button centered in the left one and the Select All button in the right one, both as wide as the wider label.
 
 ## Inputs and Responses
 
@@ -63,7 +63,7 @@ Only this seat's hexes are listed, and the host checks every edit as it does for
 - **The pause note keeps the popup's wording,** not board 8's shorter "Paused: unit cap reached".
 - **The Keep building pill is a toggle,** a decision of December 16, 2026.
 - **A plain click selects its build hex,** with the gold border, the owner's decision of December 24, 2026. Board 8 cleared the selection.
-- **The footer has Edit Selected and Select All,** the owner's decision of December 24, 2026. Board 8 had "Edit selected together", enabled with two or more selected hexes, and a note, "Shift-click rows to select" or "{n} selected", where Select All now stands.
+- **The footer has Edit Selected and Select All,** the owner's decision of December 24, 2026. Board 8 had "Edit selected together", enabled with two or more selected hexes, and a note, "Shift-click rows to select" or "{n} selected", where Select All now stands. The two equal columns with centered buttons of one width are the owner's request of December 25, 2026.
 
 ## Open Questions
 
