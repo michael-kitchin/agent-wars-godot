@@ -12,7 +12,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>Runs the console's Build tab.</summary>
 /// <remarks>
-/// <para>Purpose: Makes the tab's model from each view, keeps its filter and selection, and carries out what a press decides: an edit goes to the host, a row sends the camera to its hex and opens its popup there, and "Edit selected together" opens the multi-hex popup.</para>
+/// <para>Purpose: Makes the tab's model from each view, keeps its filter and selection, and carries out what a press decides: an edit goes to the host, a row sends the camera to its hex and opens its popup there, Edit Selected opens the popup of the selected hexes, and Select All selects every listed build hex.</para>
 /// <para>When to use: The match screen makes one after the build host is attached, and tells it of each view and each frame.</para>
 /// <para>Expected outcome: The tab follows the view and the playback. An observer gets no model, because the tab is off then.</para>
 /// <para>Exceptions: None.</para>
@@ -31,7 +31,7 @@ internal sealed class BuildTabHost
     /// <summary>The map, whose camera glides to a hex.</summary>
     /// <remarks>
     /// <para>Purpose: Glides the camera to a card's hex.</para>
-    /// <para>When to use: When a card or Edit selected together is pressed.</para>
+    /// <para>When to use: When a card or Edit Selected is pressed.</para>
     /// <para>Expected outcome: The match's one map.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -104,7 +104,15 @@ internal sealed class BuildTabHost
             _state = _state.Choose(filter);
             Redraw();
         };
-        tab.TogetherPressed += OnTogether;
+        tab.EditSelectedPressed += OnEditSelected;
+        tab.SelectAllPressed += () =>
+        {
+            if (_model is { } model && _state.CanSelectAll(model))
+            {
+                _state = _state.SelectAll(model);
+                Redraw();
+            }
+        };
     }
 
     /// <summary>Takes a new view.</summary>
@@ -194,21 +202,21 @@ internal sealed class BuildTabHost
         Redraw();
     }
 
-    /// <summary>Opens the multi-hex popup for the selected cards.</summary>
+    /// <summary>Opens the popup of the selected cards.</summary>
     /// <remarks>
-    /// <para>Purpose: The camera glides to the first selected hex, the hexes are selected on the map, and the popup opens there seeded from the first hex's queue.</para>
-    /// <para>When to use: When Edit selected together is pressed.</para>
+    /// <para>Purpose: The camera glides to the first selected hex, the hexes are selected on the map, and the popup opens there: the multi-hex popup seeded from the first hex's queue for two or more, and the hex's own popup for one.</para>
+    /// <para>When to use: When Edit Selected is pressed.</para>
     /// <para>Expected outcome: The tab's own selection is cleared, and the popup owns it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void OnTogether()
+    private void OnEditSelected()
     {
-        if (!_state.CanEditTogether || _chrome.Playing)
+        if (_model is not { } model || !_state.CanEditSelected(model) || _chrome.Playing)
         {
             return;
         }
 
-        (ImmutableArray<HexCell> hexes, BuildTabState state) = _state.Together();
+        (ImmutableArray<HexCell> hexes, BuildTabState state) = _state.TakeSelected();
         _state = state;
         _map.FocusOn(hexes[0]);
         _chrome.Builds.OpenListed(hexes);

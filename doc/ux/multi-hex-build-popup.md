@@ -8,7 +8,7 @@ Let a player give two or more of their production hexes the same queue in one st
 
 ## Availability
 
-Shift-click a build marker ([build-popup.md](build-popup.md)) while the selected hexes and the clicked one are all build hexes. A second hex opens this popup, and a third or later joins it. Shift on a selected hex drops it: one hex left returns to the single popup, and none closes. A hex that the seat loses leaves the selection in the same way. The Build tab's "Edit selected together" button opens it too, for the cards that Shift-click selected there ([build-tab.md](build-tab.md)). Everything that closes the single popup closes this one, and each way of closing empties the selection and the template.
+Shift-click a build marker ([build-popup.md](build-popup.md)) while the selected hexes and the clicked one are all build hexes. A second hex opens this popup, and a third or later joins it. Shift on a selected hex drops it: one hex left returns to the single popup, and none closes. A hex that the seat loses leaves the selection in the same way. The Build tab's Edit Selected button opens it too, for two or more cards selected there by Shift-click or Select All ([build-tab.md](build-tab.md)). Everything that closes the single popup closes this one, and each way of closing empties the selection and the template.
 
 ## Information Displayed
 

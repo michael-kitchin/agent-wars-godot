@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The console's Build tab.</summary>
 /// <remarks>
-/// <para>Purpose: Draws a <see cref="BuildTabModel"/>: an intro sentence, the summary of production, credits, upkeep and reserved credits with the five cap meters, the filter row, a scrolling list of <see cref="BuildQueueCard"/> and a footer with "Edit selected together". It decides nothing: every press leaves as an event.</para>
+/// <para>Purpose: Draws a <see cref="BuildTabModel"/>: an intro sentence, the summary of production, credits, upkeep and reserved credits with the five cap meters, the filter row, a scrolling list of <see cref="BuildQueueCard"/> and a footer with Edit Selected and, at its right edge, Select All. It decides nothing: every press leaves as an event.</para>
 /// <para>When to use: The console frame owns one and shows it while the Build tab is open.</para>
 /// <para>Expected outcome: The list is rebuilt on each <see cref="Show"/> and keeps its scroll place.</para>
 /// <para>Exceptions: None.</para>
@@ -67,23 +67,23 @@ internal sealed partial class BuildTab : VBoxContainer
     /// </remarks>
     private readonly Label _empty = new() { Name = "BuildEmpty", Visible = false, SizeFlagsVertical = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Top };
 
-    /// <summary>The Edit selected together button.</summary>
+    /// <summary>The Edit Selected button.</summary>
     /// <remarks>
-    /// <para>Purpose: Opens the multi-hex popup for the selected cards.</para>
-    /// <para>When to use: Enabled with two or more selected cards and no playback.</para>
-    /// <para>Expected outcome: A press raises the tab's together event.</para>
+    /// <para>Purpose: Opens the popup of the selected cards: the multi-hex popup for two or more, and the hex's own popup for one.</para>
+    /// <para>When to use: Enabled as <see cref="BuildTabState.CanEditSelected"/> says, and never during playback.</para>
+    /// <para>Expected outcome: A press raises <see cref="EditSelectedPressed"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Button _together = new() { Text = "Edit selected together", Name = "EditTogether", FocusMode = FocusModeEnum.None };
+    private readonly Button _editSelected = new() { Text = "Edit Selected", Name = "EditSelected", FocusMode = FocusModeEnum.None };
 
-    /// <summary>The note beside the button.</summary>
+    /// <summary>The Select All button, at the footer's right edge.</summary>
     /// <remarks>
-    /// <para>Purpose: Teaches Shift-click and counts the selected cards.</para>
-    /// <para>When to use: Set on each draw from the state's footer note.</para>
-    /// <para>Expected outcome: A muted label at the footer's right.</para>
+    /// <para>Purpose: Selects every build hex that the filter lists.</para>
+    /// <para>When to use: Enabled as <see cref="BuildTabState.CanSelectAll"/> says.</para>
+    /// <para>Expected outcome: A press raises <see cref="SelectAllPressed"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Label _note = new() { Name = "BuildNote", SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalAlignment = HorizontalAlignment.Right };
+    private readonly Button _selectAll = new() { Text = "Select All", Name = "SelectAll", FocusMode = FocusModeEnum.None };
 
     /// <summary>Raised when a card or a pill is pressed.</summary>
     /// <remarks>
@@ -103,14 +103,23 @@ internal sealed partial class BuildTab : VBoxContainer
     /// </remarks>
     public event Action<BuildTabFilter>? FilterChosen;
 
-    /// <summary>Raised when Edit selected together is pressed.</summary>
+    /// <summary>Raised when Edit Selected is pressed.</summary>
     /// <remarks>
-    /// <para>Purpose: The host opens the multi-hex popup.</para>
+    /// <para>Purpose: The host opens the popup of the selected hexes.</para>
     /// <para>When to use: Listen to it once.</para>
     /// <para>Expected outcome: Raised for each press of the enabled button.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public event Action? TogetherPressed;
+    public event Action? EditSelectedPressed;
+
+    /// <summary>Raised when Select All is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host keeps the selection.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised for each press of the enabled button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? SelectAllPressed;
 
     /// <summary>Builds the tab's fixed parts.</summary>
     /// <remarks>
@@ -138,11 +147,11 @@ internal sealed partial class BuildTab : VBoxContainer
         AddChild(_empty);
         var footer = new HBoxContainer();
         footer.AddThemeConstantOverride("separation", 10);
-        _together.Pressed += () => TogetherPressed?.Invoke();
-        _note.AddThemeFontSizeOverride("font_size", 12);
-        _note.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        footer.AddChild(_together);
-        footer.AddChild(_note);
+        _editSelected.Pressed += () => EditSelectedPressed?.Invoke();
+        _selectAll.Pressed += () => SelectAllPressed?.Invoke();
+        footer.AddChild(_editSelected);
+        footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        footer.AddChild(_selectAll);
         AddChild(footer);
     }
 
@@ -182,8 +191,8 @@ internal sealed partial class BuildTab : VBoxContainer
         _empty.Text = note ?? string.Empty;
         _empty.Visible = note is not null;
         _scroll.Visible = note is null;
-        _together.Disabled = !state.CanEditTogether || playing;
-        _note.Text = state.FooterNote;
+        _editSelected.Disabled = !state.CanEditSelected(model) || playing;
+        _selectAll.Disabled = !state.CanSelectAll(model);
         Callable.From(() => _scroll.ScrollVertical = place).CallDeferred();
     }
 
