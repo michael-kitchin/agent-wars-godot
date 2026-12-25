@@ -321,7 +321,8 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
             colors[index] = new Color(part.Colors[index * 4], part.Colors[(index * 4) + 1], part.Colors[(index * 4) + 2], part.Colors[(index * 4) + 3]);
         }
 
-        var arrays = new GodotArray();
+        // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+        using var arrays = new GodotArray();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
         arrays[(int)Mesh.ArrayType.TexUV] = uvs;

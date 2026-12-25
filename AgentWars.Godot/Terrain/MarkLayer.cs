@@ -263,7 +263,8 @@ internal sealed class MarkLayer : IGroundLayer
         /// </remarks>
         public ArrayMesh Build()
         {
-            var arrays = new GodotArray();
+            // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+            using var arrays = new GodotArray();
             arrays.Resize((int)global::Godot.Mesh.ArrayType.Max);
             arrays[(int)global::Godot.Mesh.ArrayType.Vertex] = _vertices.ToArray();
             arrays[(int)global::Godot.Mesh.ArrayType.Color] = _colors.ToArray();

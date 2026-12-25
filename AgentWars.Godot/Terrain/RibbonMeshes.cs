@@ -122,7 +122,8 @@ internal static class RibbonMeshes
     /// <param name="uvs">The texture coordinates, one for each vertex.</param>
     private static ArrayMesh Surface(Vector3[] vertices, int[] indices, Vector2[] uvs)
     {
-        var arrays = new GodotArray();
+        // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+        using var arrays = new GodotArray();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
         arrays[(int)Mesh.ArrayType.TexUV] = uvs;

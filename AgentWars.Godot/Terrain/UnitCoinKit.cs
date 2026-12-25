@@ -264,7 +264,8 @@ internal sealed class UnitCoinKit
         if (!_reliefs.TryGetValue((name, mirrored), out ArrayMesh? mesh))
         {
             SymbolMeshData data = UnitSymbols.Mesh(name, mirrored);
-            var arrays = new global::Godot.Collections.Array();
+            // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+            using var arrays = new global::Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
             arrays[(int)Mesh.ArrayType.Vertex] = data.Positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
             arrays[(int)Mesh.ArrayType.Color] = data.Shades.Select(shade => new Color((float)shade, (float)shade, (float)shade)).ToArray();
@@ -383,7 +384,8 @@ internal sealed class UnitCoinKit
     {
         var positions = CoinEdge.Positions(TokenPlacement.Radius, TokenPlacement.Thickness / 2.0);
         var shades = CoinEdge.Shades();
-        var arrays = new global::Godot.Collections.Array();
+        // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+        using var arrays = new global::Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
         arrays[(int)Mesh.ArrayType.Color] = shades.Select(shade => new Color((float)shade, (float)shade, (float)shade)).ToArray();
@@ -434,7 +436,8 @@ internal sealed class UnitCoinKit
             }
         }
 
-        var arrays = new global::Godot.Collections.Array();
+        // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+        using var arrays = new global::Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
         arrays[(int)Mesh.ArrayType.Color] = colors.ToArray();
@@ -455,7 +458,8 @@ internal sealed class UnitCoinKit
     {
         var positions = CoinRim.Positions(TokenPlacement.Radius, TokenPlacement.Thickness / 2.0);
         var normals = CoinRim.Normals(TokenPlacement.Radius);
-        var arrays = new global::Godot.Collections.Array();
+        // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+        using var arrays = new global::Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = normals.Select(normal => new Vector3((float)normal.X, (float)normal.Y, (float)normal.Z)).ToArray();

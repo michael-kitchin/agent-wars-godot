@@ -55,7 +55,8 @@ internal sealed record GroundLineArrays(Vector3[] Vertices, Vector2[] AlongAndSi
             return null;
         }
 
-        var arrays = new GodotArray();
+        // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
+        using var arrays = new GodotArray();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = Vertices;
         arrays[(int)Mesh.ArrayType.TexUV] = AlongAndSide;
