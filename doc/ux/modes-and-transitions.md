@@ -95,6 +95,7 @@ The new-game screen opens over the finished match in its result state ([new-game
 
 | From | To | When |
 |---|---|---|
+| Startup | Splash, then the title screen | A start with no option that opens something else |
 | Title screen | Lobby | New game |
 | Lobby | Title screen | Back |
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |

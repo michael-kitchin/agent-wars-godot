@@ -61,6 +61,8 @@ Machine work that can reasonably take 10 seconds or more shows a progress bar wh
 
 The loading screen's indicator is a bar with no delay, because the screen is given over to the wait. It moves through the steps of the load with weights taken from the times that the client's log records (`LoadSteps`), and flows when a step takes longer than 5 seconds, because the steps report no amounts inside themselves. A step that the weights do not know leaves the bar flowing.
 
+The [startup splash](title-screen.md)'s bar is also shown from the first frame, without the 2 second rule, because the splash is itself the waiting screen. It is determinate: it moves through the steps of the startup work by the expected time of each (`SplashProgress`), stops at nine tenths of a step that runs long, and never turns into a stripe.
+
 #### Inventory of Machine Work
 
 The times are estimates from the code, the sizes of what is read, and the times that the client's log records, on the development machine (a global map takes about 11 seconds from request to drawn, and Western Europe about 5). Work that touches the network, or whose size grows with the map or the match, counts as able to pass 2 seconds.
@@ -70,7 +72,8 @@ The times are estimates from the code, the sizes of what is read, and the times 
 | A new match's map load (`MatchStarter`, `MapLoader`) | 10 s (global) | A bar on the loading screen, built |
 | A saved game, Continue, a recording and a joined match's map (`SavedMatchStarter`, `RecordingLoader`, `JoinedMapLoad`) | 10 s | The same bar, built |
 | The model list (`ModelList`, over the network) | 2 s | A spinner beside the refresh button of the commander popover, built, with its "Loading models…" note kept |
-| The title screen's faint map (`TitleBackdrop`) | 10 s (global), decorative | A 16 px spinner at the end of the footer, built. It takes no mouse and shows nothing when the load fails |
+| The startup splash (`StartupSplash`): the map read and the title screen's map | 10 s | The splash's bar, built |
+| The title screen's faint map (`TitleBackdrop`), when the screen is returned to | 10 s (global), decorative | A 16 px spinner at the end of the footer, built. It takes no mouse and shows nothing when the load fails |
 | The new-game preview's map (`LobbyPreview`) | 10 s (global) | The map's name on the dark ground, kept, with a 300 by 10 px flowing bar under it from 2 seconds on, built. The name and the bar stand together in the middle of the map's whole area under the top bar, which the setup panel floats over (`LobbyPreviewPlace`) |
 | Signing in to a host (`JoinFlow`, over the network) | 10 s | The step text, kept, with a 300 by 10 px flowing bar under it from 2 seconds on while it connects, signs in or reconnects, built. The bar is centered under the step text across the form |
 | Opening a battle (`BattleLoading`, `BattleLoader`) | 2 s | A 32 px spinner in the middle of the visible map, between the window's left edge and the console and under the top bar, built |

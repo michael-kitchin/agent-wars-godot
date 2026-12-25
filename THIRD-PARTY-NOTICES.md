@@ -484,7 +484,7 @@ Copyright Google LLC. The icon is licensed under the Apache License, Version 2.0
 
 ## Noto Sans
 
-Place names use Noto Sans, version 5.3.0 of the `@fontsource/noto-sans` package. The files are `AgentWars.Godot/Assets/Fonts/noto-sans-latin-400-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-400-italic.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-600-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-400-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-400-italic.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-600-normal.woff2`, copied unchanged from the reference build. Noto Serif, which the reference also ships, is not included. The license text is also in `AgentWars.Godot/Assets/Fonts/OFL.txt`.
+Place names and the splash screen's logo use Noto Sans, version 5.3.0 of the `@fontsource/noto-sans` package. The files are `AgentWars.Godot/Assets/Fonts/noto-sans-latin-400-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-400-italic.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-600-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-400-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-400-italic.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-600-normal.woff2`, copied unchanged from the reference build. Noto Serif, which the reference also ships, is not included. The license text is also in `AgentWars.Godot/Assets/Fonts/OFL.txt`.
 
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic) NotoSans-Italic[wdth,wght].ttf: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 

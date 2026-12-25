@@ -67,7 +67,7 @@ In a replay of a recording or of a match, Escape leaves it when nothing above is
 
 P turns the replay of the match's past turns on, and leaves it again. It does nothing while the new-game screen over a running match, an end dialog, the Settings dialog, a question or a text field has the keys, and inside a battle it shows a sentence. Over a finished match it works on the result screen.
 
-Escape never closes the new-game screen unless it floats over a match, and never closes the knocked-out dialog or the result screen, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
+Escape never closes the new-game screen unless it floats over a match, and never closes the knocked-out dialog or the result screen, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button. The startup splash ([title-screen.md](title-screen.md)) takes no key, pad or mouse input, and closing the window still works on it.
 
 ## States
 

@@ -12,6 +12,7 @@ using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Progress;
+using AgentWars.Presentation.Splash;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -227,9 +228,9 @@ public sealed partial class GameClient : Node
         _tips = new TooltipLayer { Name = "Tips" };
         AddChild(_tips);
         _recordings.Tips = _tips;
-        if (_options.DocShot == DocShot.SplashScreen)
+        if (SplashModel.ShowsFor(_options))
         {
-            AddChild(new StartupSplash { MapsRead = () => _reading is null, BackdropSettled = () => _backdrop.IsSettled, MapStep = () => null, Held = true });
+            AddChild(new StartupSplash { MapsRead = () => _reading is null, BackdropSettled = () => _backdrop.IsSettled, MapStep = () => _preview.LoadStep, Held = _options.DocShot == DocShot.SplashScreen });
         }
 
         string[] starts = [ProjectSettings.GlobalizePath("res://"), System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? string.Empty];
