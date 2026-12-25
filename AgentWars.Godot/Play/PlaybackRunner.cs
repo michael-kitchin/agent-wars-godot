@@ -112,6 +112,15 @@ internal sealed class PlaybackRunner
     /// <param name="view">The view.</param>
     public void Enqueue(PendingView view) => _waiting.Enqueue(view);
 
+    /// <summary>The views shown so far, for the build timing trial.</summary>
+    public int Shown { get; private set; }
+
+    /// <summary>The waiting views passed over so far, which the skip rule sets.</summary>
+    public int Skipped { get; private set; }
+
+    /// <summary>The last view shown, or null before the first.</summary>
+    public PendingView? LastShown { get; private set; }
+
     /// <summary>Whether a turn is played back, or a view waits to be.</summary>
     /// <remarks>
     /// <para>Purpose: The message window opens only while the map is at rest.</para>
@@ -185,6 +194,8 @@ internal sealed class PlaybackRunner
     private void Show(PendingView view)
     {
         _onScreen = view.Board;
+        LastShown = view;
+        Shown++;
         _show(view);
     }
 }

@@ -50,6 +50,12 @@ internal sealed class ChromeEvents
     /// </remarks>
     public event Action<SeatEdit, int>? EditChosen;
 
+    /// <summary>The edits raised so far, for the build timing trial.</summary>
+    public int EditsRaised { get; private set; }
+
+    /// <summary>The requests that carried the raised edits to the host, for the build timing trial.</summary>
+    public int RequestsRaised { get; private set; }
+
     /// <summary>Raises <see cref="ViewAsChosen"/>.</summary>
     /// <remarks>
     /// <para>Purpose: Only the declaring class may raise an event.</para>
@@ -91,5 +97,10 @@ internal sealed class ChromeEvents
     /// </remarks>
     /// <param name="edit">The edit.</param>
     /// <param name="turn">The turn that the view shows.</param>
-    public void RaiseEdit(SeatEdit edit, int turn) => EditChosen?.Invoke(edit, turn);
+    public void RaiseEdit(SeatEdit edit, int turn)
+    {
+        EditsRaised++;
+        RequestsRaised++;
+        EditChosen?.Invoke(edit, turn);
+    }
 }

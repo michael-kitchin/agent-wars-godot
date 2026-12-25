@@ -155,6 +155,35 @@ internal sealed partial class BuildTab : VBoxContainer
         AddChild(footer);
     }
 
+    /// <summary>Presses Select All as a click does, when it is enabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build timing trial goes through the same handlers as a player.</para>
+    /// <para>When to use: By the trial only.</para>
+    /// <para>Expected outcome: True when the button was pressed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal bool PressSelectAll() => Press(_selectAll);
+
+    /// <summary>Presses Edit Selected as a click does, when it is enabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build timing trial goes through the same handlers as a player.</para>
+    /// <para>When to use: By the trial only.</para>
+    /// <para>Expected outcome: True when the button was pressed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal bool PressEditSelected() => Press(_editSelected);
+
+    private static bool Press(Button button)
+    {
+        if (button.Disabled)
+        {
+            return false;
+        }
+
+        button.EmitSignal(BaseButton.SignalName.Pressed);
+        return true;
+    }
+
     /// <summary>Draws a model.</summary>
     /// <remarks>
     /// <para>Purpose: Rebuilds the summary, the filters and the cards, and keeps the scroll place.</para>
