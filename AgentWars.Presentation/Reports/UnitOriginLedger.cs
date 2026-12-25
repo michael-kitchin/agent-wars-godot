@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Losses;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 
@@ -57,8 +58,15 @@ public sealed class UnitOriginLedger
         }
     }
 
-    /// <summary>Gives the origin code of a unit.</summary>
-    /// <param name="unit">The unit.</param>
+    /// <summary>Gives the origin code of a unit, or of the parent of a sub-unit lost in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's loss lines name a sub-unit by the id that <see cref="TacticalLossIds.Encode"/> gives it, and a sub-unit was raised where its parent was, so a beat report shows the parent's flag.</para>
+    /// <para>When to use: As the lookup of <see cref="ReportText.WithOrigins"/>, for a turn's report and a beat's.</para>
+    /// <para>Expected outcome: The unit's own code when it is known, else the parent's code when the id is a sub-unit's, else null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit, or the encoded id of a sub-unit.</param>
     /// <returns>The code, or null when none is known.</returns>
-    public string? OriginOf(UnitId unit) => _origins.GetValueOrDefault(unit);
+    public string? OriginOf(UnitId unit) =>
+        _origins.TryGetValue(unit, out string? code) ? code : TacticalLossIds.Decode(unit) is { } sub ? _origins.GetValueOrDefault(sub.Parent) : null;
 }

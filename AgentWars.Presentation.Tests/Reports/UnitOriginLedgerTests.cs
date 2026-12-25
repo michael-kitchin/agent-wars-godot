@@ -83,4 +83,23 @@ public sealed class UnitOriginLedgerTests
         Assert.Equal("FR-IDF", Assert.Single(Runs(flagged)).OriginCode);
         Assert.Null(Assert.Single(Runs(bare)).OriginCode);
     }
+
+    /// <summary>A sub-unit lost in a battle takes the flag of the world unit it was split from.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat report names its casualties by encoded sub-unit ids, which no birth record names.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The parent's code for the sub-unit, the sub-unit's own code when one is known, and none for a sub-unit of an unknown parent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALostSubUnitTakesItsParentsFlag()
+    {
+        var ledger = new UnitOriginLedger();
+        ledger.Note(ImmutableArray.Create(new UnitBirth(Lost, default(HexCell), TerrainKind.Plains, null, 1) { OriginCode = "NL" }));
+        UnitId sub = AgentWars.Core.Losses.TacticalLossIds.Encode(new AgentWars.Core.Battles.SubUnitId(Lost, 2));
+        UnitId stranger = AgentWars.Core.Losses.TacticalLossIds.Encode(new AgentWars.Core.Battles.SubUnitId(new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Armor, 1), 1));
+
+        Assert.Equal("NL", ledger.OriginOf(sub));
+        Assert.Null(ledger.OriginOf(stranger));
+    }
 }

@@ -13,7 +13,7 @@ namespace AgentWars.Core.Tests.Talk;
 /// <remarks>
 /// <para>Purpose: Proves the battle form of the talk prompt reader and of both texts against the four scripted matches of the reference: the system text, the situation text and the seats a commander may write to.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: No differences, over every talk that has a battle.</para>
+/// <para>Expected outcome: No differences over every talk that has a battle, but the listed ones of the corrected rule: against a human the port addresses the human.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class ExportedBattleTalkPromptTests
@@ -70,7 +70,7 @@ public sealed class ExportedBattleTalkPromptTests
 
         Assert.Equal(11, talks);
         Assert.Equal(4, prompts);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences in {prompts} prompts:\n{string.Join("\n", differences.Take(12))}");
+        NamedDifferences.Check(differences, CorrectedHumanTalk);
     }
 
     /// <summary>Adds the first difference of two texts.</summary>
@@ -99,4 +99,16 @@ public sealed class ExportedBattleTalkPromptTests
 
         found.Add($"{label}: differs at {at}, got ...{got[Math.Max(0, at - 50)..Math.Min(got.Length, at + 90)]} wanted ...{wanted[Math.Max(0, at - 50)..Math.Min(wanted.Length, at + 90)]}");
     }
+
+    /// <summary>The differences of the corrected rule: in a battle against a human the reference's AI party had no one to write to, and the port's writes to the human.</summary>
+    private static readonly NamedDifference[] CorrectedHumanTalk =
+    [
+            new("An AI party writes to the human it fights", "player opponent beat 1: sides human, wanted "),
+            new("An AI party writes to the human it fights", "player opponent beat 2: sides human, wanted "),
+            new("An AI party writes to the human it fights", "player opponent beat 3: sides human, wanted "),
+            new("An AI party writes to the human it fights", "player opponent beat 4: sides human, wanted "),
+            new("An AI party writes to the human it fights", "player opponent beat 5: sides human, wanted "),
+            new("An AI party writes to the human it fights", "player opponent beat 6: sides human, wanted "),
+            new("An AI party writes to the human it fights", "player opponent beat 6: sides human, wanted "),
+        ];
 }

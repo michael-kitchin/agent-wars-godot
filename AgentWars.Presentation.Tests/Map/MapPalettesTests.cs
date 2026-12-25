@@ -100,4 +100,14 @@ public sealed class MapPalettesTests
     [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
     public void RubbleIsTheSameBrownOnEveryPalette(string name) =>
         Assert.Equal(MapColors.Rubble, PaletteTheory.Of(name).HintOf(HintKind.Rubble));
+
+    /// <summary>The Map palette list calls the default palette "Default" and the others by name.</summary>
+    [Fact]
+    public void TheListCallsTheDefaultPaletteDefault()
+    {
+        Assert.Equal("Default", MapPalettes.ShownName(MapPalettes.Default));
+        Assert.Equal("Classic", MapPalettes.ShownName(MapPalettes.Classic));
+        Assert.Equal("Night", MapPalettes.ShownName(MapPalettes.Night));
+        Assert.Single(MapPalettes.All, palette => MapPalettes.ShownName(palette) == "Default");
+    }
 }

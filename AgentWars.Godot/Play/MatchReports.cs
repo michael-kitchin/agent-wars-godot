@@ -165,7 +165,7 @@ internal sealed class MatchReports
         _chrome.ReportToast.Dismiss();
         if (text is not null)
         {
-            _chrome.ReportToast.ShowReport(text, _atlas);
+            _chrome.ReportToast.ShowReport(text.WithOrigins(_origins.OriginOf), _atlas);
         }
     }
 
@@ -226,6 +226,8 @@ internal sealed class MatchReports
             return;
         }
 
+        // A beat report names its lost sub-units, which take their parents' flags.
+        text = text.WithOrigins(_origins.OriginOf);
         Change(_log.File(kind, tag, text));
         if (toast)
         {

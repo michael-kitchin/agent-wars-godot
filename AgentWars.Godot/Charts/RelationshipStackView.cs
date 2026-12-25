@@ -49,6 +49,10 @@ internal sealed partial class RelationshipStackView : VBoxContainer
         _heading.AddThemeFontSizeOverride("font_size", 14);
         _card.AddThemeConstantOverride("h_separation", 12);
         _card.AddThemeConstantOverride("v_separation", 3);
+
+        // The reference centers the heading, the graph and the card in the stack.
+        _heading.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        _card.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         AddChild(_heading);
         AddChild(_graph);
         AddChild(_card);
@@ -246,7 +250,7 @@ internal sealed partial class RelationshipStackView : VBoxContainer
         {
             float side = (SpokeRadius + NodeRadius + 6f) * 2f;
             CustomMinimumSize = new Vector2(side, side);
-            SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
             MouseFilter = MouseFilterEnum.Stop;
             MouseExited += () => Tooltip?.Hide();
         }

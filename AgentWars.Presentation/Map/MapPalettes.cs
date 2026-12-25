@@ -249,6 +249,21 @@ public static class MapPalettes
     /// </remarks>
     public static MapPalette Default => Fewer;
 
+    /// <summary>Gives the name that the Map palette list shows for a palette.</summary>
+    /// <remarks>
+    /// <para>Purpose: The owner asked for the default palette to read "Default" in Settings, while its <c>palette=</c> name stays <c>fewer</c>.</para>
+    /// <para>When to use: For each item of the Map palette list.</para>
+    /// <para>Expected outcome: "Default" for <see cref="Default"/>, and the palette's name with a capital first letter for the others.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the palette is null.</para>
+    /// </remarks>
+    /// <param name="palette">The palette.</param>
+    /// <returns>The shown name.</returns>
+    public static string ShownName(MapPalette palette)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        return ReferenceEquals(palette, Default) ? "Default" : string.Concat(char.ToUpperInvariant(palette.Name[0]).ToString(), palette.Name[1..]);
+    }
+
     /// <summary>Finds a palette by its name.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the word of the <c>palette=</c> launch option.</para>

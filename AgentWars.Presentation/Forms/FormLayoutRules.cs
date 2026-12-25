@@ -30,6 +30,12 @@ public sealed record FormLayoutRules
     /// <summary>Whether a single-pair form with room to spare gives it to its lists, so that they end at the form's right edge.</summary>
     public bool ListsFillRoom { get; init; }
 
+    /// <summary>The share of its widest item's width that a list gets, so that a form of many lists can keep them narrow. A list that is narrower than its text ends that text with an ellipsis.</summary>
+    public float ListShare { get; init; } = 1f;
+
+    /// <summary>The rules of a form of many lists, whose lists get half the width of their widest item.</summary>
+    public static FormLayoutRules NarrowLists { get; } = new() { ListShare = 0.5f };
+
     /// <summary>The rules that most forms use.</summary>
     public static FormLayoutRules Standard { get; } = new();
 }

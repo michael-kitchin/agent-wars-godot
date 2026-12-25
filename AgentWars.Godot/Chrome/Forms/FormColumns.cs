@@ -57,6 +57,7 @@ internal sealed partial class FormColumns : Container
         {
             list.ClipText = true;
             list.FitToLongestItem = false;
+            list.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         }
 
         // The value, not its row's label, keeps to one line: an autowrapped value would report almost no width and a height that depends on its column.

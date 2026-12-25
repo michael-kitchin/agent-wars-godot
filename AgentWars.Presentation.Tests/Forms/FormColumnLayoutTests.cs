@@ -77,6 +77,29 @@ public sealed class FormColumnLayoutTests
         Assert.All(kept.Rows, r => Assert.Equal(90f, r.ControlWidth, Tolerance));
     }
 
+    /// <summary>A form of narrow lists gives each list half its widest item's width.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match options keep their lists narrow, and the form is narrower by the same amount.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The lists are half as wide in both pair columns, a text field keeps its width, and the form loses the difference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NarrowListsTakeHalfTheirWidth()
+    {
+        FormRowSize[] rows = [Pair(FieldKind.List, 80, 200), Pair(FieldKind.List, 80, 120, 1), Pair(FieldKind.Text, 80, 150)];
+        FormInput narrow = new(rows.ToImmutableArray(), 2, null, FormLayoutRules.NarrowLists);
+
+        FormLayout halved = FormColumnLayout.Solve(narrow, new FakeMeasure(rows));
+        FormLayout kept = FormColumnLayout.Solve(narrow with { Rules = FormLayoutRules.Standard }, new FakeMeasure(rows));
+
+        Assert.Equal(100f, halved.Rows[0].ControlWidth, Tolerance);
+        Assert.Equal(100f, halved.Rows[1].ControlWidth, Tolerance);
+        Assert.Equal(150f, halved.Rows[2].ControlWidth, Tolerance);
+        Assert.Equal(200f, kept.Rows[1].ControlWidth, Tolerance);
+        Assert.True(halved.Width < kept.Width);
+    }
+
     /// <summary>A label wider than the cap wraps.</summary>
     /// <remarks>
     /// <para>Purpose: Long labels never push the control column past the cap.</para>

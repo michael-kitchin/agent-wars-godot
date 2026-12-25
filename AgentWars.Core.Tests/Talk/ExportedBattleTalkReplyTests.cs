@@ -13,7 +13,7 @@ namespace AgentWars.Core.Tests.Talk;
 /// <remarks>
 /// <para>Purpose: Proves that a battle talk sends the reference's request, in the reference's response format, and turns the recorded reply into the reference's messages, stances and drops, or into its silence.</para>
 /// <para>When to use: Run by the test runner.</para>
-/// <para>Expected outcome: No differences over every recorded talk of a battle.</para>
+/// <para>Expected outcome: No differences over every recorded talk of a battle, but the listed ones of the corrected rule: against a human the port calls the model where the reference had no one to write to.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class ExportedBattleTalkReplyTests
@@ -22,7 +22,7 @@ public sealed class ExportedBattleTalkReplyTests
     /// <remarks>
     /// <para>Purpose: Builds the battle before each talk, reads its prompt, serves the recorded reply and compares the request and the result.</para>
     /// <para>When to use: Run by the test runner.</para>
-    /// <para>Expected outcome: No differences, and at least four talks that spoke.</para>
+    /// <para>Expected outcome: Only the listed differences, and at least four talks that spoke.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -57,6 +57,25 @@ public sealed class ExportedBattleTalkReplyTests
 
         Assert.True(talks >= 11, $"Only {talks} talks were replayed.");
         Assert.True(spoken >= 4, $"Only {spoken} talks spoke.");
-        Assert.True(differences.Count == 0, $"{differences.Count} differences in {talks} talks:\n{string.Join("\n", differences.Take(12))}");
+        NamedDifferences.Check(differences, CorrectedHumanTalk);
     }
+
+    /// <summary>The differences of the corrected rule: in a battle against a human the reference's AI party had no one to write to, and the port's writes to the human.</summary>
+    private static readonly NamedDifference[] CorrectedHumanTalk =
+    [
+            new("An AI party writes to the human it fights", "player opponent beat 1: 1 calls, the reference sent none"),
+            new("An AI party writes to the human it fights", "player opponent beat 1: silent Failed, wanted {\"kind\":\"silent\",\"reason\":\"no_recipients\",\"costUsd\":0}"),
+            new("An AI party writes to the human it fights", "player opponent beat 2: 1 calls, the reference sent none"),
+            new("An AI party writes to the human it fights", "player opponent beat 2: silent Failed, wanted {\"kind\":\"silent\",\"reason\":\"no_recipients\",\"costUsd\":0}"),
+            new("An AI party writes to the human it fights", "player opponent beat 3: 1 calls, the reference sent none"),
+            new("An AI party writes to the human it fights", "player opponent beat 3: silent Failed, wanted {\"kind\":\"silent\",\"reason\":\"no_recipients\",\"costUsd\":0}"),
+            new("An AI party writes to the human it fights", "player opponent beat 4: 1 calls, the reference sent none"),
+            new("An AI party writes to the human it fights", "player opponent beat 4: silent Failed, wanted {\"kind\":\"silent\",\"reason\":\"no_recipients\",\"costUsd\":0}"),
+            new("An AI party writes to the human it fights", "player opponent beat 5: 1 calls, the reference sent none"),
+            new("An AI party writes to the human it fights", "player opponent beat 5: silent Failed, wanted {\"kind\":\"silent\",\"reason\":\"no_recipients\",\"costUsd\":0}"),
+            new("An AI party writes to the human it fights", "player opponent beat 6: 1 calls, the reference sent none"),
+            new("An AI party writes to the human it fights", "player opponent beat 6: silent Failed, wanted {\"kind\":\"silent\",\"reason\":\"no_recipients\",\"costUsd\":0}"),
+            new("An AI party writes to the human it fights", "player opponent beat 6: 1 calls, the reference sent none"),
+            new("An AI party writes to the human it fights", "player opponent beat 6: silent Failed, wanted {\"kind\":\"silent\",\"reason\":\"no_recipients\",\"costUsd\":0}"),
+        ];
 }

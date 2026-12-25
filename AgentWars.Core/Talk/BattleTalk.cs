@@ -74,9 +74,9 @@ public static class BattleTalk
 
     /// <summary>Names the seat that a commander of a battle may write to.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>battleOpponentSeatId</c>: the other party that is a seat.</para>
+    /// <para>Purpose: Ports <c>battleOpponentSeatId</c>: the other party that is a seat. A human party is a seat here too, a corrected rule: the reference stores no seat for it, so its AI commander talked to nobody in a battle against a human, and the owner asked for an AI commander to write to the human it fights, as it does on the world map (December 24, 2026).</para>
     /// <para>When to use: By the battle's talk prompt and its recipient list.</para>
-    /// <para>Expected outcome: The other party, or null against the neutral garrison and when the commander is no party. A human party is no opponent: the reference stores no seat for it, so an AI commander talks to nobody in a battle against a human.</para>
+    /// <para>Expected outcome: The other party, human or AI, or null against the neutral garrison and when the commander is no party.</para>
     /// <para>Exceptions: An argument null exception when the battle is missing.</para>
     /// </remarks>
     /// <param name="seat">The commander's seat.</param>
@@ -85,8 +85,7 @@ public static class BattleTalk
     {
         ArgumentNullException.ThrowIfNull(battle);
         GameLog.Trace("Finding the opponent of {0} in battle {1}", seat, battle.Id);
-        SeatId? lead = battle.Parties.Shape == BattleShape.WithHuman ? null : battle.Parties.Lead.Seat;
-        return new[] { lead, battle.Parties.Opposing.Seat }.FirstOrDefault(party => party is { } found && found != seat);
+        return new[] { battle.Parties.Lead.Seat, battle.Parties.Opposing.Seat }.FirstOrDefault(party => party is { } found && found != seat);
     }
 
     /// <summary>Writes the agreements and last-beat text of a battle between two commanders.</summary>
