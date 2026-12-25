@@ -16,12 +16,11 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 /// <para>Expected outcome: Every case passes. The cases share the game log, which they read.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="maps">The map the cases play on.</param>
 [Collection("SharedLogger")]
 public sealed class EarlyBattleEndTests : IClassFixture<MapFixture>, IDisposable
 {
     /// <summary>The map the cases play on.</summary>
-    private readonly MapFixture maps;
+    private readonly MapFixture _maps;
 
     /// <summary>The game log's lines and their levels.</summary>
     private readonly ConcurrentQueue<(LogLevel Level, string Line)> _log = [];
@@ -30,7 +29,7 @@ public sealed class EarlyBattleEndTests : IClassFixture<MapFixture>, IDisposable
     /// <param name="maps">The map the cases play on.</param>
     public EarlyBattleEndTests(MapFixture maps)
     {
-        this.maps = maps;
+        _maps = maps;
         GameLog.Configure(LogLevel.Debug, new Capture(_log));
     }
 
@@ -92,13 +91,13 @@ public sealed class EarlyBattleEndTests : IClassFixture<MapFixture>, IDisposable
             TurnLimit = 2,
             WaitsForObserver = false,
             LedSeats = new HashSet<int> { 2 },
-            Prepare = opening => BattleScenes.Contested(maps.Map, opening, Every, 1, 2),
+            Prepare = opening => BattleScenes.Contested(_maps.Map, opening, Every, 1, 2),
         };
-        await using var harness = new ModelSessionHarness(maps.Map, "HA", calls, setup);
+        await using var harness = new ModelSessionHarness(_maps.Map, "HA", calls, setup);
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => events.Contains("turn started"));
 
-        await client.SendAsync(new StartBattleRequest(BattleScenes.Hex(maps.Map)));
+        await client.SendAsync(new StartBattleRequest(BattleScenes.Hex(_maps.Map)));
         await harness.WaitUntilAsync(() => events.Contains("beat started"));
         await client.SendAsync(new ExitBattleRequest());
         await harness.WaitUntilAsync(() => events.Contains("beat cancelled") && events.Count(item => item == "turn started") == 2);
