@@ -163,9 +163,7 @@ internal sealed class ChartTimelines
             Stacks.AddChild(KeyLine(ChartsText.NoReporterOnAnySide));
         }
 
-        var grid = new HFlowContainer();
-        grid.AddThemeConstantOverride("h_separation", 28);
-        grid.AddThemeConstantOverride("v_separation", 16);
+        var grid = new StackGrid { Name = "StackGrid", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         foreach (SeatId subject in _subjects)
         {
             var stack = new RelationshipStackView { Tooltip = _tooltip, Host = _dialog };

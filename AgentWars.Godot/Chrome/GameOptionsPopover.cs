@@ -36,7 +36,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     private readonly VBoxContainer _body = new();
 
     /// <summary>The rows: the nickname and every section, in columns that line up.</summary>
-    private readonly FormColumns _form = new() { PairsPerRow = 2 };
+    private readonly FormColumns _form = new() { PairsPerRow = 2, Rules = FormLayoutRules.NarrowLists };
 
     /// <summary>The options the controls show.</summary>
     private LobbyOptions _options = LobbyOptions.Default;

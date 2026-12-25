@@ -80,4 +80,22 @@ public static class ChartsLayout
     /// <returns>The row height.</returns>
     public static int StripRowHeight(int stripHeight, int rows) =>
         Math.Min(RowHeightMax, Math.Max(RowHeightMin, (stripHeight - AxisHeight) / Math.Max(1, rows)));
+
+    /// <summary>Gives how many equal columns the relationship stacks take in a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: The owner asked for the stacks centered in equal columns that fill the dialog's width, as the reference spreads them over its row. As many columns as fit the widest stack, never more than there are stacks, and a narrow dialog wraps them.</para>
+    /// <para>When to use: Each time the stacks' row is laid out.</para>
+    /// <para>Expected outcome: At least one column, and no more than the count of stacks. Zero stacks give one column.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="width">The row's width.</param>
+    /// <param name="widest">The width of the widest stack.</param>
+    /// <param name="gap">The room between two columns.</param>
+    /// <param name="count">How many stacks there are.</param>
+    /// <returns>The number of columns.</returns>
+    public static int StackColumns(float width, float widest, float gap, int count)
+    {
+        int fit = widest + gap <= 0f ? count : (int)Math.Floor((width + gap) / (widest + gap));
+        return Math.Max(1, Math.Min(count, fit));
+    }
 }

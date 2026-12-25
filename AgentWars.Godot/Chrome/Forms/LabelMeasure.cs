@@ -73,7 +73,7 @@ internal sealed class LabelMeasure : ILabelMeasure
     public static float NaturalWidth(Label label) =>
         string.IsNullOrEmpty(label.Text)
             ? 0f
-            : label.GetThemeFont("font").GetStringSize(label.Text, HorizontalAlignment.Left, -1, label.GetThemeFontSize("font_size")).X + 1f;
+            : label.GetThemeFont("font").GetMultilineStringSize(label.Text, HorizontalAlignment.Left, -1, label.GetThemeFontSize("font_size")).X + 1f;
 
     /// <inheritdoc />
     public int LinesAt(int row, float width) => _labels[row] is { } label ? LinesOf(label, width) : 0;

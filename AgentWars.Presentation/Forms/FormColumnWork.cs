@@ -56,7 +56,8 @@ internal sealed class FormColumnWork
             _lead[p] = Math.Max(_lead[p], row.LeadWidth);
             _tag[p] = Math.Max(_tag[p], row.TagWidth);
             _natural[p] = Math.Max(_natural[p], row.LabelWidth);
-            _base[p][row.Kind] = Math.Max(_base[p].GetValueOrDefault(row.Kind), row.ControlWidth);
+            float width = row.Kind == FieldKind.List ? row.ControlWidth * _rules.ListShare : row.ControlWidth;
+            _base[p][row.Kind] = Math.Max(_base[p].GetValueOrDefault(row.Kind), width);
         }
 
         // Like controls are one width in every pair column, so a list on the right is as wide as a list on the left.

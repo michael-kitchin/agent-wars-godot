@@ -38,13 +38,44 @@ internal sealed partial class AboutPage : VBoxContainer
         sentence.CustomMinimumSize = new Vector2(0f, 40f);
         form.AddWide(sentence);
         form.AddWide(SettingsRows.Heading(AboutTexts.MapDataGroup));
+        // The longest credit set the dialog's width, so each credit breaks into lines at half that width.
+        float width = AboutTexts.MapDataCredits.Max(credit => CreditWidth(credit.Credit)) / 2f;
         foreach (MapDataCredit credit in AboutTexts.MapDataCredits)
         {
-            var line = new Label { Text = credit.Credit, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0f, 20f) };
-            line.AddThemeFontSizeOverride("font_size", 12);
+            Label line = CreditLabel(TextLines.Break(credit.Credit, width, CreditWidth));
             SettingsRows.AddRow(form, credit.Dataset, line, FieldKind.Value);
         }
     }
+
+    /// <summary>The size of a credit's type.</summary>
+    private const int CreditFontSize = 12;
+
+    /// <summary>Makes the label of a credit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every credit has the same small type, already broken into lines.</para>
+    /// <para>When to use: For each map data credit.</para>
+    /// <para>Expected outcome: A label that keeps its lines as they are.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The credit, with its line breaks.</param>
+    /// <returns>The label.</returns>
+    private static Label CreditLabel(string text)
+    {
+        var line = new Label { Text = text, CustomMinimumSize = new Vector2(0f, 20f) };
+        line.AddThemeFontSizeOverride("font_size", CreditFontSize);
+        return line;
+    }
+
+    /// <summary>Measures a line of a credit in the credits' type.</summary>
+    /// <remarks>
+    /// <para>Purpose: The wrap and the width it aims for measure the same way.</para>
+    /// <para>When to use: While the credits are broken into lines.</para>
+    /// <para>Expected outcome: The width of the text on one line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    /// <returns>Its width in pixels.</returns>
+    private static float CreditWidth(string text) => ThemeDB.FallbackFont.GetStringSize(text, HorizontalAlignment.Left, -1, CreditFontSize).X;
 
     /// <summary>Makes a left-aligned value.</summary>
     /// <remarks>

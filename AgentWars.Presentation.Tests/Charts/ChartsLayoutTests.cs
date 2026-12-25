@@ -57,4 +57,15 @@ public sealed class ChartsLayoutTests
         Assert.Equal(10, ChartsLayout.StripRowHeight(60, 6));
         Assert.Equal(22, ChartsLayout.StripRowHeight(300, 0));
     }
+
+    /// <summary>The stacks take as many equal columns as fit, up to one each.</summary>
+    [Fact]
+    public void TheStacksTakeAsManyColumnsAsFit()
+    {
+        Assert.Equal(4, ChartsLayout.StackColumns(1200f, 260f, 16f, 4));
+        Assert.Equal(3, ChartsLayout.StackColumns(812f, 260f, 16f, 6));
+        Assert.Equal(2, ChartsLayout.StackColumns(811f, 260f, 16f, 6));
+        Assert.Equal(1, ChartsLayout.StackColumns(100f, 260f, 16f, 3));
+        Assert.Equal(1, ChartsLayout.StackColumns(1200f, 260f, 16f, 0));
+    }
 }

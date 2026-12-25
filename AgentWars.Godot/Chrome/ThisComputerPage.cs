@@ -49,7 +49,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
         AddChild(_scroll);
         ClientPreferences now = settings.Current;
         _form.AddWide(SettingsRows.Heading("CAMERA"));
-        SettingsRows.AddRow(_form, "Rotation speed", Choice(["Slow", "Normal", "Fast"], (int)now.RotationSpeed, index => Change(p => p with { RotationSpeed = (RotationSpeed)index })), FieldKind.List);
+        SettingsRows.AddRow(_form, "Rotation speed", Choice(["Slow", "Default", "Fast"], (int)now.RotationSpeed, index => Change(p => p with { RotationSpeed = (RotationSpeed)index })), FieldKind.List);
         _form.AddSelfLabelled(Toggle("Rotation (Q / E)", now.RotationOn, on => Change(p => p with { RotationOn = on })));
         _form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 6f) });
         _form.AddWide(SettingsRows.Heading("SOUND"));
@@ -226,7 +226,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
         for (int index = 0; index < MapPalettes.All.Length; index++)
         {
             MapPalette palette = MapPalettes.All[index];
-            list.AddItem(string.Concat(char.ToUpperInvariant(palette.Name[0]).ToString(), palette.Name[1..]));
+            list.AddItem(MapPalettes.ShownName(palette));
             list.SetItemTooltip(index, palette.Purpose);
             if (string.Equals(palette.Name, name, StringComparison.Ordinal))
             {

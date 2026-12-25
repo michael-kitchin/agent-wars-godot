@@ -254,6 +254,9 @@ internal sealed partial class ChartsDialog : Control
         label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         label.AddThemeFontSizeOverride("font_size", 15);
         titleRow.AddChild(label);
+
+        // The title stays at the left and the drop-downs go to the right edge, as the reference spaces its title row.
+        titleRow.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         foreach (Control control in titleControls)
         {
             titleRow.AddChild(control);
@@ -383,6 +386,7 @@ internal sealed partial class ChartsDialog : Control
             title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
             title.AddThemeFontSizeOverride("font_size", 15);
             titleRow.AddChild(title);
+            titleRow.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
             OptionButton? select = null;
             if (!definition.Options.IsEmpty)
             {
