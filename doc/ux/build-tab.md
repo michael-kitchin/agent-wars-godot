@@ -28,13 +28,13 @@ Enabled in the console while a seat plays a match, knocked out or not. It is dis
 - **Click a card.** Makes a build hex's card the tab's whole selection, with the gold border of a shift-click, so a later shift-click adds to it. A hire-only card clears the selection. The camera glides to the hex, keeping its zoom, and when the glide settles the hex's popup opens there: the build popup for a build hex, or the hire popup for a hire-only hex. During playback the camera still glides but no popup opens.
 - **Shift-click a build hex card.** Adds the hex to the tab's selection, or takes it out. Shift-click on a hire-only card does nothing. A selected card has a gold border.
 - **Keep building pill.** A toggle that sends the change to the host at once, as the popup's checkbox does. It is disabled when Keep building cannot change and during playback. A press on it never opens a popup and never changes the selection.
-- **Edit Selected.** Enabled with one or more selected hexes when the filter lists a card, and never during playback. The camera glides to the first selected hex and the hexes are selected on the map. When the glide settles, two or more hexes open the multi-hex build popup, with the first hex's queue as the template written to every selected hex ([multi-hex-build-popup.md](multi-hex-build-popup.md)). One hex opens its own build popup. The tab's own selection is cleared.
-- **Select All.** Makes every build hex card that the filter lists the tab's whole selection, in the list's order. A hire-only card is never selected, as with Shift-click, and a selected hex that the filter hides leaves the selection. It is disabled when the filter lists no build hex card, and works during playback, as a card's click does.
+- **Edit Selected.** Enabled with one or more selected hexes when the filter lists a card, and never during playback. While enabled its label ends with the number of selected hexes, as in "Edit Selected (10)". The camera glides to the first selected hex and the hexes are selected on the map. When the glide settles, two or more hexes open the multi-hex build popup, with the first hex's queue as the template written to every selected hex ([multi-hex-build-popup.md](multi-hex-build-popup.md)). One hex opens its own build popup. The tab's own selection is cleared.
+- **Select All.** While enabled its label ends with the number of build hex cards that the filter lists, as in "Select All (30)". It makes every one of them the tab's whole selection, in the list's order. A hire-only card is never selected, as with Shift-click, and a selected hex that the filter hides leaves the selection. It is disabled when the filter lists no build hex card, and works during playback, as a card's click does.
 - A new view drops selected hexes that are no longer build hexes. When it drops a hex whose popup is still waiting for the glide, the wait starts again for the hexes left, and the first of them seeds the template.
 
 ## States
 
-Empty, filtered list, empty filter ("No hexes match.", both footer buttons disabled), cards selected, pill off, on and disabled, and playback (pills and Edit Selected disabled).
+Empty, filtered list, empty filter ("No hexes match.", both footer buttons disabled), cards selected, pill off, on and disabled, and playback (pills and Edit Selected disabled). An enabled footer button reads its count, "Edit Selected (10)" or "Select All (30)", and a disabled one its plain label.
 
 ## Invariants
 
@@ -63,7 +63,7 @@ Only this seat's hexes are listed, and the host checks every edit as it does for
 - **The pause note keeps the popup's wording,** not board 8's shorter "Paused: unit cap reached".
 - **The Keep building pill is a toggle,** a decision of December 16, 2026.
 - **A plain click selects its build hex,** with the gold border, the owner's decision of December 24, 2026. Board 8 cleared the selection.
-- **The footer has Edit Selected and Select All,** the owner's decision of December 24, 2026. Board 8 had "Edit selected together", enabled with two or more selected hexes, and a note, "Shift-click rows to select" or "{n} selected", where Select All now stands. The two equal columns with centered buttons of one width are the owner's request of December 25, 2026.
+- **The footer has Edit Selected and Select All,** the owner's decision of December 24, 2026. Board 8 had "Edit selected together", enabled with two or more selected hexes, and a note, "Shift-click rows to select" or "{n} selected", where Select All now stands. The two equal columns with centered buttons of one width are the owner's request of December 25, 2026, as are the counts in the enabled buttons' labels.
 
 ## Open Questions
 

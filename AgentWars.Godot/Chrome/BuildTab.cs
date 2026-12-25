@@ -74,7 +74,7 @@ internal sealed partial class BuildTab : VBoxContainer
     /// <para>Expected outcome: A press raises <see cref="EditSelectedPressed"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Button _editSelected = new() { Text = "Edit Selected", Name = "EditSelected", FocusMode = FocusModeEnum.None };
+    private readonly Button _editSelected = new() { Text = BuildTabFooter.EditSelectedWord, Name = "EditSelected", FocusMode = FocusModeEnum.None };
 
     /// <summary>The Select All button, in the footer's right column.</summary>
     /// <remarks>
@@ -83,7 +83,7 @@ internal sealed partial class BuildTab : VBoxContainer
     /// <para>Expected outcome: A press raises <see cref="SelectAllPressed"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Button _selectAll = new() { Text = "Select All", Name = "SelectAll", FocusMode = FocusModeEnum.None };
+    private readonly Button _selectAll = new() { Text = BuildTabFooter.SelectAllWord, Name = "SelectAll", FocusMode = FocusModeEnum.None };
 
     /// <summary>Raised when a card or a pill is pressed.</summary>
     /// <remarks>
@@ -224,8 +224,9 @@ internal sealed partial class BuildTab : VBoxContainer
         _empty.Text = note ?? string.Empty;
         _empty.Visible = note is not null;
         _scroll.Visible = note is null;
-        _editSelected.Disabled = !state.CanEditSelected(model) || playing;
-        _selectAll.Disabled = !state.CanSelectAll(model);
+        BuildTabFooterLabels footer = BuildTabFooter.Of(state, model, playing);
+        (_editSelected.Text, _editSelected.Disabled) = (footer.EditSelected, !footer.EditEnabled);
+        (_selectAll.Text, _selectAll.Disabled) = (footer.SelectAll, !footer.SelectAllEnabled);
         EqualizeButtons();
         Callable.From(() => _scroll.ScrollVertical = place).CallDeferred();
     }

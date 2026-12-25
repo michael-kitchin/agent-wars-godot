@@ -48,9 +48,31 @@ public sealed record BuildTabState(BuildTabFilter Filter, ImmutableArray<HexCell
     /// <param name="model">The tab's model.</param>
     public bool CanSelectAll(BuildTabModel model)
     {
-        ArgumentNullException.ThrowIfNull(model);
-        return model.Shown(Filter).Any(row => row.IsBuildHex);
+        return SelectAllCount(model) > 0;
     }
+
+    /// <summary>Counts the hexes that Select All would select.</summary>
+    /// <remarks>
+    /// <para>Purpose: The button's label says how many, and its enabled state comes from the same count.</para>
+    /// <para>When to use: When the footer is drawn.</para>
+    /// <para>Expected outcome: The build hex rows that the filter lists.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the model is null.</para>
+    /// </remarks>
+    /// <param name="model">The tab's model.</param>
+    public int SelectAllCount(BuildTabModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Shown(Filter).Count(row => row.IsBuildHex);
+    }
+
+    /// <summary>The hexes that Edit Selected would edit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The button's label says how many.</para>
+    /// <para>When to use: When the footer is drawn.</para>
+    /// <para>Expected outcome: The count of selected hexes, which <see cref="TakeSelected"/> hands over.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int EditSelectedCount => Selected.Length;
 
     /// <summary>Selects every build hex that the filter lists.</summary>
     /// <remarks>
