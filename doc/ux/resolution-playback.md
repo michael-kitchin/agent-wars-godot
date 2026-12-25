@@ -70,7 +70,7 @@ A shot or flight with no known origin draws no line and marks only its target he
 - Playback has no controls. It cannot be skipped or paused. In a replay, the replay panel's Pause stops after the turn that runs.
 - Map gestures that change orders or the selection are ignored. Pan, zoom, right-click and the selection panel's close control still work.
 - The Ready button reads "Ready" and is disabled, as in the reference. No order can be given.
-- Updates that arrive during playback wait in order. When the view that arrives is for a different viewer than the board on the screen, such as after a watched seat's knockout, the new view shows at once without playback.
+- Updates that arrive during playback wait in order. A waiting view that the next one replaces, of the same turn, viewer and phase with nothing to play, mark or finish, is not shown, so many edits redraw the screen once. When the view that arrives is for a different viewer than the board on the screen, such as after a watched seat's knockout, the new view shows at once without playback.
 - During Observe, the playback is that of every side, or of the seat being viewed.
 
 ## States
