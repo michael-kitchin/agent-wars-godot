@@ -73,7 +73,7 @@ public sealed class ExitCodeTests
     public async Task PlayedMatchExitsWithZero()
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        limit.CancelAfter(TimeSpan.FromSeconds(60));
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
         using var folder = new TemporaryFolder();
         await using ChildProcess process = ChildProcess.Start("local", "--seats", "human,ai,human", "--map", "western_europe", "--turns", "3", "--matches", folder.Path);
 
@@ -119,7 +119,7 @@ public sealed class ExitCodeTests
         string blocker = Path.Combine(folder.Path, "blocker");
         await File.WriteAllTextAsync(blocker, "x", TestContext.Current.CancellationToken);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        limit.CancelAfter(TimeSpan.FromSeconds(60));
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
         await using ChildProcess process = ChildProcess.Start("local", "--seats", "human,ai", "--map", "western_europe", "--turns", "3", "--matches", blocker);
 
         int code = await process.WaitForExitAsync(limit.Token);
