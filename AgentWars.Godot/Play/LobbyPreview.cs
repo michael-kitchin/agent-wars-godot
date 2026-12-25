@@ -113,6 +113,17 @@ internal sealed partial class LobbyPreview : Node3D
     /// </remarks>
     public bool IsDrawn => _scene is not null && _active;
 
+    /// <summary>Tells whether a map is drawn and can be handed to a start as it is.</summary>
+    /// <remarks>
+    /// <para>Purpose: A start on a drawn map has no load to wait for.</para>
+    /// <para>When to use: Before <see cref="Take"/>.</para>
+    /// <para>Expected outcome: True when the scene shows that map and its loaded data is still the preview's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map.</param>
+    /// <returns>Whether it is drawn.</returns>
+    public bool HasDrawn(string mapId) => IsDrawn && _loaded is not null && string.Equals(_choice.Loaded, mapId, StringComparison.Ordinal);
+
     /// <summary>Raised when a map load failed, so the title screen stops waiting for its backdrop.</summary>
     /// <remarks>
     /// <para>Purpose: A failed load leaves the plain background, so whoever waits for a picture must be told.</para>

@@ -99,6 +99,7 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Title screen | Lobby | New game |
 | Lobby | Title screen | Back |
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
+| Lobby | A still picture of the map, then Strategic planning or Observe | Start on the global map while its preview is drawn ([new-game-dialog.md](new-game-dialog.md)) |
 | Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
 | Loading | Lobby | Cancel, or Back after an error |
 | Title screen | Loading, then the saved match | Continue, or a file chosen in the Load panel |

@@ -11,7 +11,6 @@ using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
-using AgentWars.Presentation.Progress;
 using AgentWars.Presentation.Splash;
 using Godot;
 
@@ -116,6 +115,9 @@ public sealed partial class GameClient : Node
 
     /// <summary>Finds the match that Continue opens.</summary>
     private TitleContinue _titleContinue = null!;
+
+    /// <summary>Starts a new match from the new-game screen.</summary>
+    private SoloStart _soloStart = null!;
 
     /// <summary>The faint map behind the title screen.</summary>
     private TitleBackdrop _backdrop = null!;
@@ -228,6 +230,7 @@ public sealed partial class GameClient : Node
         _tips = new TooltipLayer { Name = "Tips" };
         AddChild(_tips);
         _recordings.Tips = _tips;
+        _soloStart = new SoloStart(new SoloStartParts { Host = this, InterfaceRoot = root, Tips = () => _tips, Lobby = _lobby, Loading = _loading, Preview = _preview, Start = _start, Gate = _gate, Settings = _settings, Commanders = _commanders, Options = () => _options, Packs = () => _packs, FreeMatch = FreeMatch, ResetLoad = _soloLoad.Reset, IsDrawn = () => IsDrawn, HasMatch = () => _match is not null });
         if (SplashModel.ShowsFor(_options))
         {
             AddChild(new StartupSplash { MapsRead = () => _reading is null, BackdropSettled = () => _backdrop.IsSettled, MapStep = () => _preview.LoadStep, Held = _options.DocShot == DocShot.SplashScreen });
@@ -425,18 +428,8 @@ public sealed partial class GameClient : Node
             return;
         }
 
-        FreeMatch();
-        _soloLoad.Reset();
-        PreviewTake? take = _preview.Take(summary.Id);
         _chosen = model;
-        _lobby.Visible = false;
-        _loading.Visible = true;
-        _loading.Begin(summary.DisplayName);
-        MapLaunchOptions options = _options with { MapId = summary.Id, Relief = ReliefChoice.NameFor(_options, _settings) };
-        LocalMatchRequest request = _commanders.Equip(new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches) { Settings = model.Options.ToMatchSettings(model.ObserveOnly), FullDetail = _options.FullDetail }, model);
-        var plan = new StartPlan(_packs, options, request, model.ObserveOnly, take);
-        EngineGate gate = _gate;
-        _start.Begin(LoadSteps.ReadingMapData, (token, step) => MatchStarter.RunAsync(plan, gate, step, token));
+        _soloStart.Begin(model, summary);
     }
 
     /// <summary>Makes what the recording host needs from this client.</summary>
@@ -514,6 +507,7 @@ public sealed partial class GameClient : Node
         if (start.IsFaulted)
         {
             // The load's own sentences name no path, and neither does the log.
+            _soloStart.ShowFailure();
             _loading.Fail(MatchLaunch.FailureSentence(start, _soloLoad.IsLoading));
             _failed = true;
             return;

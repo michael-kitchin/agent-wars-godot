@@ -73,6 +73,7 @@ The times are estimates from the code, the sizes of what is read, and the times 
 | A saved game, Continue, a recording and a joined match's map (`SavedMatchStarter`, `RecordingLoader`, `JoinedMapLoad`) | 10 s | The same bar, built |
 | The model list (`ModelList`, over the network) | 2 s | A spinner beside the refresh button of the commander popover, built, with its "Loading models…" note kept |
 | The startup splash (`StartupSplash`): the map read and the title screen's map | 10 s | The splash's bar, built |
+| A start on the preloaded global map (`StartCurtain`) | 2 s | A still picture of the map with a 16 px spinner at the bottom left from 2 seconds on, built |
 | The title screen's faint map (`TitleBackdrop`), when the screen is returned to | 10 s (global), decorative | A 16 px spinner at the end of the footer, built. It takes no mouse and shows nothing when the load fails |
 | The new-game preview's map (`LobbyPreview`) | 10 s (global) | The map's name on the dark ground, kept, with a 300 by 10 px flowing bar under it from 2 seconds on, built. The name and the bar stand together in the middle of the map's whole area under the top bar, which the setup panel floats over (`LobbyPreviewPlace`) |
 | Signing in to a host (`JoinFlow`, over the network) | 10 s | The step text, kept, with a 300 by 10 px flowing bar under it from 2 seconds on while it connects, signs in or reconnects, built. The bar is centered under the step text across the form |

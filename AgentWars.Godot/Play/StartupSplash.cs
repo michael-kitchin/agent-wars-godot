@@ -165,11 +165,22 @@ internal sealed partial class StartupSplash : CanvasLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="event">The event.</param>
-    public override void _Input(InputEvent @event)
+    public override void _Input(InputEvent @event) => SwallowKeysAndPads(GetViewport(), @event);
+
+    /// <summary>Marks a key or pad event as handled.</summary>
+    /// <remarks>
+    /// <para>Purpose: The splash and the start curtain take the same input.</para>
+    /// <para>When to use: From a covering layer's <c>_Input</c>.</para>
+    /// <para>Expected outcome: The interface does not see a key or pad event. Other events pass.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewport">The viewport of the layer.</param>
+    /// <param name="event">The event.</param>
+    public static void SwallowKeysAndPads(Viewport viewport, InputEvent @event)
     {
         if (@event is InputEventKey or InputEventJoypadButton or InputEventJoypadMotion)
         {
-            GetViewport().SetInputAsHandled();
+            viewport.SetInputAsHandled();
         }
     }
 }
