@@ -81,14 +81,9 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
     public RequestRejected? Edit(SeatId seat, EditRequest edit, TurnCommitments commitments)
     {
         GameLog.Debug("Answering an edit of {0}", seat);
-        if (edit.TurnNumber != match.State.TurnNumber)
+        if (Closed(seat, edit.TurnNumber, commitments) is { } closed)
         {
-            return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
-        }
-
-        if (commitments.HasCommitted(seat))
-        {
-            return new RequestRejected(RejectionReason.SeatReady, "Withdraw your Ready before you edit.");
+            return closed;
         }
 
         if (EditLimits.Refusal(edit.Edit) is { } tooLong)
@@ -96,11 +91,72 @@ internal sealed class SeatRequests(HostedMatch match, SessionKeeper keeper)
             return new RequestRejected(RejectionReason.InvalidEdit, tooLong);
         }
 
-        string? refusal = match.ApplyEdit(seat, edit.Edit);
+        return ApplyOne(seat, edit.Edit) is { } refusal ? new RequestRejected(RejectionReason.InvalidEdit, refusal) : null;
+    }
+
+    /// <summary>Applies a batch of build edits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the turn, Ready, the size, the kinds and the lengths once for the whole batch, then applies each edit as a single edit would, best-effort, as the reference writes each hex on its own.</para>
+    /// <para>When to use: On a batch from a client that holds a seat and does not observe.</para>
+    /// <para>Expected outcome: Null when every edit applied in full. A batch that fails a check changes nothing. Otherwise one rejection with the first refusal's text, and the edits that could apply stay applied.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat of the connection.</param>
+    /// <param name="batch">The request.</param>
+    /// <param name="commitments">The orders committed this turn.</param>
+    public RequestRejected? EditBatch(SeatId seat, EditBatchRequest batch, TurnCommitments commitments)
+    {
+        int count = batch.Edits.IsDefault ? 0 : batch.Edits.Length;
+        GameLog.Debug("Answering a batch of {0} edits of {1}", count, seat);
+        if (Closed(seat, batch.TurnNumber, commitments) is { } closed)
+        {
+            return closed;
+        }
+
+        if (batch.Edits.IsDefaultOrEmpty || batch.Edits.Length > EditBatchRequest.MaxEdits)
+        {
+            return new RequestRejected(RejectionReason.InvalidEdit, $"A batch holds 1 to {EditBatchRequest.MaxEdits} edits.");
+        }
+
+        if (!batch.Edits.All(EditBatchRequest.Holds))
+        {
+            return new RequestRejected(RejectionReason.InvalidEdit, "A batch holds only build queue and Keep building edits.");
+        }
+
+        if (batch.Edits.Select(EditLimits.Refusal).FirstOrDefault(text => text is not null) is { } tooLong)
+        {
+            return new RequestRejected(RejectionReason.InvalidEdit, tooLong);
+        }
+
+        string[] refusals = [.. batch.Edits.Select(edit => ApplyOne(seat, edit)).OfType<string>()];
+        if (refusals.Length == 0)
+        {
+            return null;
+        }
+
+        GameLog.Debug("{0} of {1} edits of the batch of {2} were refused", refusals.Length, count, seat);
+        return new RequestRejected(RejectionReason.InvalidEdit, refusals[0]);
+    }
+
+    // The checks that an edit and a batch of edits share: the turn must be the current one and the seat must not be Ready.
+    private RequestRejected? Closed(SeatId seat, int turnNumber, TurnCommitments commitments)
+    {
+        if (turnNumber != match.State.TurnNumber)
+        {
+            return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
+        }
+
+        return commitments.HasCommitted(seat) ? new RequestRejected(RejectionReason.SeatReady, "Withdraw your Ready before you edit.") : null;
+    }
+
+    // Applies one edit that passed the checks, tells the keeper, and gives the refusal of the edit rules or null.
+    private string? ApplyOne(SeatId seat, SeatEdit edit)
+    {
+        string? refusal = match.ApplyEdit(seat, edit);
 
         // A queue edit keeps the entries that fit and refuses the rest, so the planning copy takes the same partial result.
-        keeper.Changed("edit", state => SeatEdits.Apply(match.Map, state, seat, edit.Edit!) is { } result && (result.Refusal is null || refusal is not null) ? result.State : null);
-        return refusal is null ? null : new RequestRejected(RejectionReason.InvalidEdit, refusal);
+        keeper.Changed("edit", state => SeatEdits.Apply(match.Map, state, seat, edit) is { } result && (result.Refusal is null || refusal is not null) ? result.State : null);
+        return refusal;
     }
 
     /// <summary>Applies an unready request.</summary>

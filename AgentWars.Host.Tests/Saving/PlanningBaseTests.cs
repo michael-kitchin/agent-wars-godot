@@ -95,6 +95,31 @@ public sealed class PlanningBaseTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.All(harness.Store.States, state => Assert.Equal(1, state.TurnNumber));
     }
 
+    /// <summary>A batch of build edits reaches the file while the AI plan is held.</summary>
+    /// <remarks>
+    /// <para>Purpose: A batch must reach the planning copy as a single edit does.</para>
+    /// <para>When to use: Run it after a change to the keeper or to the requests.</para>
+    /// <para>Expected outcome: The stored state holds the build and the AI seat's memory of the turn's opening.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ABatchReachesTheFileAndTheAiPlanDoesNot()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int asked = 0;
+        var setup = new ModelSessionSetup { TurnLimit = 3, WaitsForObserver = false, HostSeat = 1, Prepare = Prepare };
+        await using var harness = new ModelSessionHarness(maps.Map, "HA", Held(gate, () => Interlocked.Increment(ref asked)), setup);
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        await harness.WaitUntilAsync(() => Volatile.Read(ref asked) > 0);
+        CommanderMemory opening = harness.Store.States[0].Seats[1].Memory;
+
+        await client.SendAsync(new EditBatchRequest(1, [new SetQueueEdit(_hex, [new QueueEntry(QueueItem.Infantry, 3)])]));
+        await harness.WaitUntilAsync(() => harness.Store.States[^1].Production.TryGetValue(_hex, out HexProduction? plan) && plan.Queue.Length == 1);
+
+        Assert.Equal(opening, harness.Store.States[^1].Seats[1].Memory);
+        gate.SetResult();
+    }
+
     /// <summary>A change that the base refuses leaves the base as it was, and the live match keeps it.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the refusal path of the keeper.</para>
