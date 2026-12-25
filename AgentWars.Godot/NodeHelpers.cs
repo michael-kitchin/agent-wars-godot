@@ -4,7 +4,7 @@ namespace AgentWars.Godot;
 
 /// <summary>Small helpers for Godot nodes that more than one screen needs.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the one way to empty a node, so that no screen writes the remove-and-free loop again.</para>
+/// <para>Purpose: Holds the one way to empty a node, so that no screen writes the remove-and-free loop again, and the one test of whether a node is on its way out.</para>
 /// <para>When to use: Call the members on any <see cref="Node"/> in place of a hand-written loop.</para>
 /// <para>Expected outcome: The node behaves the same as the loop it replaces.</para>
 /// <para>Exceptions: None.</para>
@@ -26,5 +26,26 @@ internal static class NodeHelpers
             node.RemoveChild(child);
             child.QueueFree();
         }
+    }
+
+    /// <summary>Tells whether a node, or one of its ancestors, is queued for freeing.</summary>
+    /// <remarks>
+    /// <para>Purpose: A node leaves the tree at the end of the frame in which it was queued, and its parent cannot take a child while it removes it. A handler that a leaving node raises, such as a field's focus loss, must not add nodes there at once.</para>
+    /// <para>When to use: In a handler that a node may raise while it is freed.</para>
+    /// <para>Expected outcome: The node itself when it is queued, an ancestor when one is, or null when neither is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="node">The node.</param>
+    public static Node? LeavingNode(this Node node)
+    {
+        for (Node? at = node; at is not null; at = at.GetParent())
+        {
+            if (at.IsQueuedForDeletion())
+            {
+                return at;
+            }
+        }
+
+        return null;
     }
 }

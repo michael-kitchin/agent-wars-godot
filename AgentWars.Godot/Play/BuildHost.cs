@@ -376,7 +376,7 @@ internal sealed class BuildHost
 
         var popup = new MultiBuildPopup(model);
         int turn = _view.TurnNumber;
-        BuildPopupWiring.Wire(popup, model, new MultiBuildActions(template => Change(template, turn), () => _template, SendAll, CloseOwn));
+        BuildPopupWiring.Wire(popup, model, new MultiBuildActions(template => Change(template, turn, popup), () => _template, SendAll, CloseOwn));
         OpenOwn(popup, anchor, at, true);
     }
 
@@ -389,9 +389,12 @@ internal sealed class BuildHost
     /// </remarks>
     /// <param name="template">The new template, or null for no change.</param>
     /// <param name="turn">The turn of the view.</param>
-    private void Change(ImmutableArray<QueueEntry>? template, int turn)
+    /// <param name="from">The popup the change came from.</param>
+    private void Change(ImmutableArray<QueueEntry>? template, int turn, Control from)
     {
-        if (template is not { } changed || _playing() || _shown is not { } anchor)
+        // A popup whose screen is torn down around it, as when the window closes, sends nothing.
+        Node? leaving = from.LeavingNode();
+        if (template is not { } changed || _playing() || _shown is not { } anchor || (leaving is not null && leaving != from))
         {
             return;
         }
@@ -402,12 +405,13 @@ internal sealed class BuildHost
             EditChosen?.Invoke(edit, turn);
         }
 
-        // A count field of the popup being replaced sends while the layer adds the new popup, which cannot take another then.
-        if (_replacing)
+        // A count field of a replaced popup sends when it loses focus: while the layer adds the new popup, or when the
+        // old one leaves the tree at the end of the frame. The layer cannot take another child at either time.
+        if (_replacing || leaving is not null)
         {
             Callable.From(() =>
             {
-                if (_shown == anchor && _many)
+                if (GodotObject.IsInstanceValid(_popups) && _shown == anchor && _many)
                 {
                     ShowMany(anchor, _at);
                 }

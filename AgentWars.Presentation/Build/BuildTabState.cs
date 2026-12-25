@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
 
@@ -25,23 +24,47 @@ public sealed record BuildTabState(BuildTabFilter Filter, ImmutableArray<HexCell
     /// </remarks>
     public static BuildTabState Start { get; } = new(BuildTabFilter.All, []);
 
-    /// <summary>Whether two or more hexes are selected.</summary>
+    /// <summary>Whether Edit Selected can be pressed.</summary>
     /// <remarks>
-    /// <para>Purpose: Enables the "Edit selected together" button.</para>
+    /// <para>Purpose: The owner asked for the button to be off when nothing is selected, and when the filter lists no hexes.</para>
     /// <para>When to use: When the footer is drawn and when the button is pressed.</para>
-    /// <para>Expected outcome: True for two or more selected hexes.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: True when one or more hexes are selected and the filter lists a row.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the model is null.</para>
     /// </remarks>
-    public bool CanEditTogether => Selected.Length >= 2;
+    /// <param name="model">The tab's model.</param>
+    public bool CanEditSelected(BuildTabModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return !Selected.IsEmpty && !model.Shown(Filter).IsEmpty;
+    }
 
-    /// <summary>The note on the right of the footer.</summary>
+    /// <summary>Whether Select All has anything to select.</summary>
     /// <remarks>
-    /// <para>Purpose: Teaches Shift-click and counts the selection.</para>
-    /// <para>When to use: When the footer is drawn.</para>
-    /// <para>Expected outcome: "Shift-click rows to select" under two cards, otherwise "{n} selected".</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Purpose: Only a build hex can be selected, as with Shift-click, so a filter that lists none, or only hire-only hexes, leaves the button off.</para>
+    /// <para>When to use: When the footer is drawn and when the button is pressed.</para>
+    /// <para>Expected outcome: True when the filter lists a build hex.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the model is null.</para>
     /// </remarks>
-    public string FooterNote => Selected.Length < 2 ? "Shift-click rows to select" : string.Create(CultureInfo.InvariantCulture, $"{Selected.Length} selected");
+    /// <param name="model">The tab's model.</param>
+    public bool CanSelectAll(BuildTabModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Shown(Filter).Any(row => row.IsBuildHex);
+    }
+
+    /// <summary>Selects every build hex that the filter lists.</summary>
+    /// <remarks>
+    /// <para>Purpose: Select All in the footer, so Edit Selected can then edit them together.</para>
+    /// <para>When to use: When Select All is pressed.</para>
+    /// <para>Expected outcome: The listed build hexes, in the list's order, as the whole selection. Hexes that the filter hides leave the selection.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the model is null.</para>
+    /// </remarks>
+    /// <param name="model">The tab's model.</param>
+    public BuildTabState SelectAll(BuildTabModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return this with { Selected = [.. model.Shown(Filter).Where(row => row.IsBuildHex).Select(row => row.Cell)] };
+    }
 
     /// <summary>Chooses a filter.</summary>
     /// <remarks>
@@ -92,14 +115,14 @@ public sealed record BuildTabState(BuildTabFilter Filter, ImmutableArray<HexCell
         return new BuildTabStep(this with { Selected = selected }, null, null);
     }
 
-    /// <summary>Takes the selected hexes for editing together.</summary>
+    /// <summary>Takes the selected hexes for editing.</summary>
     /// <remarks>
     /// <para>Purpose: The popup owns the selection once it opens, so the tab's own is cleared.</para>
-    /// <para>When to use: When "Edit selected together" is pressed and <see cref="CanEditTogether"/> holds.</para>
+    /// <para>When to use: When Edit Selected is pressed and <see cref="CanEditSelected"/> holds.</para>
     /// <para>Expected outcome: The selected hexes in click order, and a state with none selected.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public (ImmutableArray<HexCell> Hexes, BuildTabState State) Together() => (Selected, this with { Selected = [] });
+    public (ImmutableArray<HexCell> Hexes, BuildTabState State) TakeSelected() => (Selected, this with { Selected = [] });
 
     /// <summary>Drops selected hexes that are no longer build hexes.</summary>
     /// <remarks>

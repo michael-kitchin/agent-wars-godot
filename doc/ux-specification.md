@@ -244,7 +244,7 @@ A side-wide list of every build queue (board 8). The reference has only per-hex 
 - Filters: all, building, paused, idle, and hire.
 - One row per build hex: its queue, progress, Keep building, and the pause reason when it's paused.
 - Clicking a row moves the camera to that hex and opens its build popup.
-- Shift-click selects several rows. The footer's one action, Edit selected together, opens the reference's multi-hex build popup for them.
+- Shift-click selects several rows, and the footer's Select All selects every build hex row the filter lists. Edit Selected opens the reference's multi-hex build popup for them, or the build popup for one.
 
 ### Forces Tab
 

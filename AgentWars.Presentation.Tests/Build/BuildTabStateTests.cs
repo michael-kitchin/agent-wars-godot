@@ -135,18 +135,51 @@ public sealed class BuildTabStateTests
         state = state.Press(new BuildTabPress(BuildTabPressKind.Row, b, true), model, false).State;
         state = state.Press(new BuildTabPress(BuildTabPressKind.Row, a, true), model, false).State;
         Assert.Equal([b, a], state.Selected);
-        Assert.True(state.CanEditTogether);
-        Assert.Equal("2 selected", state.FooterNote);
+        Assert.True(state.CanEditSelected(model));
         BuildTabStep ignored = state.Press(new BuildTabPress(BuildTabPressKind.Row, hireOnly, true), model, false);
         Assert.Equal(state, ignored.State);
         Assert.Null(ignored.Open);
-        (ImmutableArray<HexCell> hexes, BuildTabState after) = state.Together();
+        (ImmutableArray<HexCell> hexes, BuildTabState after) = state.TakeSelected();
         Assert.Equal([b, a], hexes);
         Assert.Empty(after.Selected);
-        Assert.Equal("Shift-click rows to select", after.FooterNote);
+        Assert.False(after.CanEditSelected(model));
         BuildTabState one = state.Press(new BuildTabPress(BuildTabPressKind.Row, b, true), model, false).State;
         Assert.Equal([a], one.Selected);
-        Assert.False(one.CanEditTogether);
+        Assert.True(one.CanEditSelected(model));
+    }
+
+    /// <summary>Select All takes every build hex that the filter lists, and both footer buttons are off when the filter lists none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The owner asked for Select All to select the listed hexes, and for it and Edit Selected to be off when nothing is listed.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The listed build hexes in list order replace the selection, a hire-only hex is never selected, a Hire filter that lists only hire-only hexes has nothing to select, and a filter that lists nothing turns both buttons off even with hexes selected.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void SelectAllTakesTheListedBuildHexes()
+    {
+        (BuildTabModel model, HexCell hireOnly) = Start();
+        ImmutableArray<HexCell> builds = [.. model.Shown(BuildTabFilter.All).Select(row => row.Cell)];
+        BuildTabState state = BuildTabState.Start with { Selected = [hireOnly] };
+
+        Assert.True(state.CanSelectAll(model));
+        BuildTabState all = state.SelectAll(model);
+        Assert.Equal(builds, all.Selected);
+        Assert.DoesNotContain(hireOnly, all.Selected);
+
+        BuildTabRow idle = model.Rows.First(row => row.IsBuildHex) with { Kind = BuildRowKind.Idle };
+        BuildTabModel noPaused = BuildTabModel.FromRows(model.Summary, [.. model.Rows.Where(row => row.Kind != BuildRowKind.Paused && row.Cell != idle.Cell), idle]);
+        BuildTabState paused = all.Choose(BuildTabFilter.Paused);
+        Assert.Empty(noPaused.Shown(BuildTabFilter.Paused));
+        Assert.False(paused.CanSelectAll(noPaused));
+        Assert.False(paused.CanEditSelected(noPaused));
+        Assert.True(all.CanEditSelected(noPaused));
+
+        BuildTabModel hireOnlyListed = BuildTabModel.FromRows(model.Summary, [.. model.Rows.Where(row => !row.IsBuildHex || !row.CanHire)]);
+        BuildTabState hire = BuildTabState.Start.Choose(BuildTabFilter.Hire);
+        Assert.NotEmpty(hireOnlyListed.Shown(BuildTabFilter.Hire));
+        Assert.False(hire.CanSelectAll(hireOnlyListed));
+        Assert.Empty(hire.SelectAll(hireOnlyListed).Selected);
     }
 
     /// <summary>A new model drops selected hexes that are no longer build hexes.</summary>
