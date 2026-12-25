@@ -2,6 +2,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Progress;
 
 namespace AgentWars.Godot.Play;
 
@@ -38,7 +39,7 @@ internal sealed class JoinedMapLoad
     /// <param name="session">The joined session.</param>
     /// <param name="gate">The gate for engine calls.</param>
     public void Begin(string packs, MapLaunchOptions options, SeatRequestSession session, EngineGate gate) =>
-        _load.Begin("Reading the map data", (token, step) => Task.FromResult(Load(packs, options, session, gate, step, token)));
+        _load.Begin(LoadSteps.ReadingMapData, (token, step) => Task.FromResult(Load(packs, options, session, gate, step, token)));
 
     /// <summary>Copies the step to the loading screen and takes the result when it is there.</summary>
     /// <remarks>

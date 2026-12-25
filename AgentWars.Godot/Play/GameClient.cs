@@ -11,6 +11,7 @@ using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Progress;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -192,7 +193,7 @@ public sealed partial class GameClient : Node
         _commanders.Attach(_lobby);
         _lobby.NicknameKept += _settings.SaveNickname;
         bool joining = _options.Network.Join is not null;
-        bool titleFirst = _options.Match is null && _options.Recording is null && _options.Load is null && !_options.NewGameScreenRequested && !joining;
+        bool titleFirst = LaunchScreens.OpensTitleScreen(_options);
         _lobby.Visible = !titleFirst && !joining && !_options.Network.Host;
         _title.Visible = titleFirst;
         root.AddChild(_title);
@@ -429,7 +430,7 @@ public sealed partial class GameClient : Node
         LocalMatchRequest request = _commanders.Equip(new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches) { Settings = model.Options.ToMatchSettings(model.ObserveOnly), FullDetail = _options.FullDetail }, model);
         var plan = new StartPlan(_packs, options, request, model.ObserveOnly, take);
         EngineGate gate = _gate;
-        _start.Begin("Reading the map data", (token, step) => MatchStarter.RunAsync(plan, gate, step, token));
+        _start.Begin(LoadSteps.ReadingMapData, (token, step) => MatchStarter.RunAsync(plan, gate, step, token));
     }
 
     /// <summary>Makes what the recording host needs from this client.</summary>

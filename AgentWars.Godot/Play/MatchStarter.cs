@@ -2,6 +2,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Godot.Terrain;
 using AgentWars.Host.Runner;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Progress;
 
 namespace AgentWars.Godot.Play;
 
@@ -88,7 +89,7 @@ internal static class MatchStarter
             return MapLoader.Load(plan.Packs, plan.Options, gate, token, proof: false, step: step);
         }
 
-        step("Building the terrain");
+        step(LoadSteps.BuildingTerrain);
         LoadedMap? loaded = await taken.Load.ConfigureAwait(false);
         if (loaded is null)
         {
