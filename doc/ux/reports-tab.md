@@ -45,7 +45,7 @@ A battle adds entries with the tag "B" and the beat, such as "B2", in place of t
 
 - **Each beat's losses by cause,** as a turn report, for a player who fights. A beat without losses adds none.
 - **The battle summary,** as a notice, when the player's battle ends ([tactical-battle-controls.md](tactical-battle-controls.md)).
-- **What a commander said in a battle,** as a message, one entry for each commander and beat: its broadcast and strategy of the beat, and the messages it wrote in a battle between two AI sides. An AI commander writes no message in a battle against a human, but its broadcast and strategy still show. The host marks the broadcast and strategy with their battle and beat. A message names neither, so the client knows a message's beat only while the battle is open, and after a load, or when an observer changes the side, the battle messages written earlier show with the turn's tag, one entry for each commander and turn.
+- **What a commander said in a battle,** as a message, one entry for each commander and beat: its broadcast and strategy of the beat, and the messages it wrote to the side it fights, an AI side or a human. The host marks the broadcast and strategy with their battle and beat. A message names neither, so the client knows a message's beat only while the battle is open, and after a load, or when an observer changes the side, the battle messages written earlier show with the turn's tag, one entry for each commander and turn.
 
 The next turn report names the strategic units that the battle destroyed: "{units} destroyed in battle."
 
@@ -68,7 +68,7 @@ Each client has its own log, made from its own seat's view. The filter lists eve
 - **One toast for a turn and a knockout.** The reference shows the knockout notice as a second toast that replaces the summary. Here both are on one toast, so the summary is not hidden at once. The entries are separate, as in the reference.
 - **Neutral hexes.** Strikes on hexes that nobody holds are one sentence, and strikes on hexes that Neutral holds are another, where the reference joins them.
 - **The gold dot** sits at the end of the head, where the reference puts it at the entry's top right.
-- **A flag for units the viewer saw or the host named.** A lost unit has its flag from a view the client showed, or from the birth record that the host sends beside the view for each casualty of the last turn, which also covers units the client never saw, such as the casualties of the turn before a load, which the host reads back from the match file, and those of every side when an observer watches all sides. A unit that neither names has no flag.
+- **A flag for units the viewer saw or the host named.** A lost unit has its flag from a view the client showed, or from the birth record that the host sends beside the view for each casualty of the last turn, which also covers units the client never saw, such as the casualties of the turn before a load, which the host reads back from the match file, and those of every side when an observer watches all sides. A sub-unit that a battle beat's report names as lost takes the flag of its parent unit (`UnitOriginLedger.OriginOf`), so the reports of a beat and their toasts carry flags as the world map's do. A unit that neither names has no flag.
 - **A group's picture** is the coin picture of its type, the same as on the map.
 
 ## Open Questions
