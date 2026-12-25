@@ -381,7 +381,7 @@ One test puts a mark into an unpaired view of each kind and expects it to be fou
 
 ## Corrected Rules
 
-Milestone G8.2 fixed the 16 bugs that the port had copied from the reference ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port). A corrected rule no longer gives the reference's results, so each parity test that meets one compares in one of two ways, and neither lowers the number of cases compared:
+Milestone G8.2 fixed the 16 bugs that the port had copied from the reference ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Fixed in the Port). Entry 17 is a rule that the owner changed on purpose on December 24, 2026, so that an AI commander talks to the human it fights in a battle, as it does on the world map ([commander-messages.md](commander-messages.md), the bullet Who may be written to). A corrected rule no longer gives the reference's results, so each parity test that meets one compares in one of two ways, and neither lowers the number of cases compared:
 
 - **By input.** The test gives the port the reference's old input, such as the Electron origin table or the raw number of the old anti-air shot, and the result is compared in full.
 - **By a list.** The test lists each difference in advance, from the plan, before it runs the comparison, and checks the list both ways, as a multiset: a listed case that stops differing fails, and so does a case that differs and is not listed (`NamedDifferences`). A case is never added to a list because it fails.
@@ -404,6 +404,7 @@ Milestone G8.2 fixed the 16 bugs that the port had copied from the reference ([c
 | 14 An AI air unit ordered to ferry | By input | The same | 3 ferries in 2 drafts |
 | 15 The route tool and an airport out of sight | By unit test | `RouteToolAirportTests` | Every exported tool answer stayed equal |
 | 16 Seaports in the planning of a landing | By a list | `KnownTransportStateTests` and the exported consultations | 26 hexes of the exports differ in their known seaports, and no exported turn changes |
+| 17 An AI party writes to the human it fights | By a list | `ExportedBattleTalkPromptTests`, `ExportedBattleTalkReplyTests`, `BattleMatchPromptTests.EveryTalkPromptIsTheReferences`, and `HumanBattleTalkTests` in the host | 7 battle talk prompts name the human as the side to write to, 7 talks call the model where the reference was silent, and 7 talk prompts of the battle match differ the same way |
 
 The prompts, the Operation Options table and the posture lines changed with entries 6, 7 and 16, so the exported prompts are compared through `CorrectedPrompt`, which translates Electron's text with fixed phrases and leaves everything else in full.
 

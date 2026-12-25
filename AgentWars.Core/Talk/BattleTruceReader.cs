@@ -21,7 +21,7 @@ public static class BattleTruceReader
     /// <remarks>
     /// <para>Purpose: Shows only the agreements with the opponent, and none while the match shows no agreements in a battle.</para>
     /// <para>When to use: Once for each prompt of a battle between two commanders.</para>
-    /// <para>Expected outcome: The text, or null when there is no opponent.</para>
+    /// <para>Expected outcome: The text, or null when there is no opponent or the battle is against a human.</para>
     /// <para>Exceptions: An argument null exception when an argument is missing.</para>
     /// </remarks>
     /// <param name="view">The commander's view of the match.</param>
@@ -34,7 +34,8 @@ public static class BattleTruceReader
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(opponentLabel);
         GameLog.Trace("Reading the truce text of {0} in battle {1}", view.Seat, battle.Id);
-        if (opponent is not { } other)
+        // Only two commanders can agree to end a battle, so a battle against a human has no truce section.
+        if (opponent is not { } other || battle.Parties.Shape != BattleShape.TwoParty)
         {
             return null;
         }

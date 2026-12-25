@@ -111,15 +111,15 @@ public sealed class BattleOrdersMessagesTests
         Assert.DoesNotContain("agreement", bare, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>A battle against the neutral garrison, a human or a side that left has no recipient.</summary>
+    /// <summary>A battle against the neutral garrison or a side that left has no recipient, and one against a human has the human.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the case that in a battle with messages off no one can be addressed, and the reference's silence against Neutral and a departed side.</para>
+    /// <para>Purpose: Ports the case that in a battle with messages off no one can be addressed, and the reference's silence against Neutral and a departed side. Against a human the commander writes to the human, a corrected rule, and offers no truce, which only two commanders can make.</para>
     /// <para>When to use: Run by the test runner.</para>
-    /// <para>Expected outcome: An empty recipient list in each case, and no truce text against Neutral.</para>
+    /// <para>Expected outcome: An empty recipient list against Neutral, a departed side and with messages off, the human against a human, and no truce text against Neutral or the human.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void NoOneCanBeAddressedAgainstNeutralAHumanOrADepartedSide()
+    public void NoOneCanBeAddressedAgainstNeutralOrADepartedSideAndAHumanCanBe()
     {
         (MatchState state, Battle battle) = Fight();
         var map = StoredStates.Map("western_europe");
@@ -129,7 +129,9 @@ public sealed class BattleOrdersMessagesTests
         Assert.Null(against.Input.Battle?.TruceText);
         Assert.Empty(BattleTalkPromptReader.Read(map, DiplomacyMatches.KnockOut(state, B), A, []).Addressable);
         MatchState human = state with { Battle = battle with { Parties = new BattleParties(Owner.Of(C), Owner.Of(A), BattleShape.WithHuman) } };
-        Assert.Empty(BattleTalkPromptReader.Read(map, human, A, []).Addressable);
+        TalkPromptRead fightingHuman = BattleTalkPromptReader.Read(map, human, A, []);
+        Assert.Equal([C], fightingHuman.Addressable);
+        Assert.Null(fightingHuman.Input.Battle?.TruceText);
         MatchState silent = DiplomacyMatches.With(state, state.Settings.Diplomacy with { AiMessages = false });
         Assert.Empty(BattleTalkPromptReader.Read(map, silent, A, []).Addressable);
     }

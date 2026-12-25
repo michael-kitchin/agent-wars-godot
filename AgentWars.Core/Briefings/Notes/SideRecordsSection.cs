@@ -108,7 +108,9 @@ public static class SideRecordsSection
     {
         ArgumentNullException.ThrowIfNull(view);
         BeatActivity? activity = battle?.LastBeatActivity;
-        SeatId? opponent = battle is null ? null : BattleTalk.OpponentSeat(view.Seat, battle);
+
+        // Only a battle between two commanders carries the opponent's shots, as in the reference: the corrected rule that lets a commander write to a human it fights changes the talk and not these lines.
+        SeatId? opponent = battle is null || battle.Parties.Shape != BattleShape.TwoParty ? null : BattleTalk.OpponentSeat(view.Seat, battle);
         MatchSeat reader = view.State.Seats.First(seat => seat.Id == view.Seat);
         List<HoldFireSide> listed = [];
         foreach (MatchSeat seat in view.State.Seats.Where(seat => seat.Id != view.Seat))

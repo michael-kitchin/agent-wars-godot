@@ -72,7 +72,7 @@ public sealed class BattleMatchPromptTests
     /// <remarks>
     /// <para>Purpose: Builds each side's talk prompt and its list of addressable sides, with a battle open or not.</para>
     /// <para>When to use: Runs with the Core tests.</para>
-    /// <para>Expected outcome: A hundred and fifty-four prompts and no difference.</para>
+    /// <para>Expected outcome: A hundred and fifty-four prompts, which differ only where the corrected rule lets an AI party address the human it fights.</para>
     /// <para>Exceptions: An assertion failure.</para>
     /// </remarks>
     [Fact]
@@ -82,7 +82,7 @@ public sealed class BattleMatchPromptTests
         (int count, List<string> differences) = Run(_ => true, "talk", (prompt, step) => Talk(prompt, step, () => compared++));
         Assert.Equal(154, count);
         Assert.Equal(147, compared);
-        Assert.True(differences.Count == 0, $"{differences.Count} differences in {count} prompts:\n" + string.Join("\n", differences.Take(3)));
+        NamedDifferences.Check(differences, CorrectedHumanTalk);
     }
 
     /// <summary>A prompt built for another side is reported.</summary>
@@ -321,4 +321,16 @@ public sealed class BattleMatchPromptTests
 
         return lines;
     }
+
+    /// <summary>The differences of the corrected rule: in a battle against a human the reference's AI party had no one to write to, and the port's writes to the human.</summary>
+    private static readonly NamedDifference[] CorrectedHumanTalk =
+    [
+                                                            new("An AI party writes to the human it fights", "battle-match/player turn 3 opponent: sides human, wanted "),
+            new("An AI party writes to the human it fights", "battle-match/player turn 3 opponent: sides human, wanted "),
+            new("An AI party writes to the human it fights", "battle-match/player turn 3 opponent: sides human, wanted "),
+new("An AI party writes to the human it fights", "battle-match/player turn 5 opponent: sides human, wanted "),
+new("An AI party writes to the human it fights", "battle-match/player turn 5 opponent: sides human, wanted "),
+new("An AI party writes to the human it fights", "battle-match/player turn 5 opponent: sides human, wanted "),
+new("An AI party writes to the human it fights", "battle-match/player turn 5 opponent: sides human, wanted "),
+        ];
 }

@@ -168,9 +168,9 @@ public sealed class BattleTalkTests
 
     /// <summary>The opponent of a commander is the other party that is a seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Covers <c>battleOpponentSeatId</c>: the other seat, none against the neutral garrison and none for a seat that is no party.</para>
+    /// <para>Purpose: Covers <c>battleOpponentSeatId</c>: the other seat, a human party included, which the reference left out, none against the neutral garrison and none for a seat that is no party.</para>
     /// <para>When to use: Run by the test runner.</para>
-    /// <para>Expected outcome: Seat 2 for seat 3, null against the garrison and against a human.</para>
+    /// <para>Expected outcome: Seat 2 for seat 3, the human for the AI that fights it, and null against the garrison.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -178,7 +178,8 @@ public sealed class BattleTalkTests
     {
         BattleWorld world = BattleWorld.Start();
         Battle battle = world.With().Battle;
-        Assert.Null(BattleTalk.OpponentSeat(new SeatId(2), battle));
+        Assert.Equal(BattleShape.WithHuman, battle.Parties.Shape);
+        Assert.Equal(battle.Parties.Lead.Seat, BattleTalk.OpponentSeat(new SeatId(2), battle));
         Battle between = battle with { Parties = new BattleParties(Owner.Of(new SeatId(2)), Owner.Of(new SeatId(3)), BattleShape.TwoParty) };
         Assert.Equal(new SeatId(2), BattleTalk.OpponentSeat(new SeatId(3), between));
         Battle neutral = battle with { Parties = new BattleParties(Owner.Of(new SeatId(1)), Owner.Neutral, BattleShape.WithHuman) };

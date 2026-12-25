@@ -56,7 +56,7 @@ Folded, unfolded and the slide between them. Hidden. Can send, or read only. A t
 
 ## Strategic and Tactical Differences
 
-A line that the host marks as written in a battle shows " (battle)" after the recipient. The mark carries no battle or beat. Only commanders in a battle between two AI sides write such lines, because an AI commander talks to nobody in a battle against a human ([commander-messages.md](../commander-messages.md)).
+A line that the host marks as written in a battle shows " (battle)" after the recipient. The mark carries no battle or beat. An AI commander writes such lines in a battle against another AI side or against a human, and a human writes them to the side it fights ([commander-messages.md](../commander-messages.md)).
 
 A message that a player writes while a battle is on goes out with the next beat, as the reference sends it, and shows the same " (battle)" mark as a commander's line. Only a human who is a party of the battle sends at a beat. Another human's draft waits for the turn. While the seat fights, the staged caption reads "Sent with the next beat." and the tips of the field and the send button say "with the next beat". The host accepts a party's draft while its battle is open even though the seat pressed Ready for the turn. A Ready seat outside the battle, or any Ready seat while the battle offers are open, is refused as at any other time.
 
