@@ -262,6 +262,12 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The queue that plays each turn on the map before its view shows.</summary>
     private PlaybackRunner? _runner;
 
+    /// <summary>The match's interface, or null before it is built, for a measuring tool.</summary>
+    internal MatchChrome? Chrome => _chrome;
+
+    /// <summary>The queue of views, or null before it is built, for a measuring tool.</summary>
+    internal PlaybackRunner? Runner => _runner;
+
     /// <summary>Draws the live view, and puts it back after a replay.</summary>
     private LiveView? _live;
 
@@ -393,6 +399,7 @@ internal sealed partial class PlayedMatch : Node
         _session.Acted += _matchBattles.TakeOver;
 
         _chrome.Events.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
+        _chrome.Events.EditsChosen += (edits, turn) => _session?.Edits(turn, edits);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
         _orders.Gestured += _matchBattles.TakeOver;
         _orders.DraftsChanged += () =>
@@ -426,7 +433,7 @@ internal sealed partial class PlayedMatch : Node
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn)) { Hold = () => _replay?.On == true };
         _replay = new LiveReplay(new LiveReplayParts { Map = _map, Chrome = _chrome, InterfaceRoot = InterfaceRoot, Session = _session, GameMap = Start.Loaded.Map, Live = _live, Charts = _charts, Facts = files.ReplayFacts, Viewer = () => _live.Shown?.Viewer, KeysBlocked = () => (NewGameIsOpen() && _reader?.MatchEnded != true) || _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, Release = update => _reader?.Release(update), Files = () => _session?.Files, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, ResultOpen = NewGameIsOpen, ResultAside = aside => ResultAside?.Invoke(aside), Battle = () => _battles?.Replay, Dialogs = new ReplayDialogs(Start.Loaded.Map, () => _reports, () => _messages) });
         _chrome.AddChild(_replay);
-        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true || _replay?.On == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && _matchBattles.Offer?.On != false, ReplayOn = () => _replay?.BeatsOn == true, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
+        _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true || _replay?.On == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && Options.BuildTime is null && _matchBattles.Offer?.On != false, ReplayOn = () => _replay?.BeatsOn == true, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
         _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Replay = _replay, Players = _players, Waiting = _waiting });
         GameLog.Info("Match on {0} started", Start.Loaded.Map.Profile.Id);
     }

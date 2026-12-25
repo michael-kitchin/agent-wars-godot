@@ -300,6 +300,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public DocShot DocShot { get; init; }
 
+    /// <summary>The file that <c>buildtime=</c> writes the times of a build edit of many hexes to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A measuring tool. It needs <c>load=</c> and a window. See <see cref="BuildTimeLaunch"/>.</para>
+    /// <para>When to use: By the client once the loaded match is drawn.</para>
+    /// <para>Expected outcome: A file name, or null when not given or refused.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? BuildTime { get; init; }
+
     /// <summary>Whether <c>palette=</c> named the palette.</summary>
     /// <remarks>
     /// <para>Purpose: A palette that the launch gave wins over the Map palette setting for this run, as a given relief does.</para>
@@ -401,7 +410,8 @@ public sealed record MapLaunchOptions
 
         (options, string? panelProblem) = LaunchPanels.Check(options, given);
         (options, string? shotProblem) = DocShots.Check(options, given);
-        problems.AddRange(new[] { panelProblem, shotProblem }.OfType<string>());
+        (options, string? buildTimeProblem) = BuildTimeLaunch.Check(options, given);
+        problems.AddRange(new[] { panelProblem, shotProblem, buildTimeProblem }.OfType<string>());
 
         return options with { Problems = problems.ToImmutable() };
     }
@@ -540,6 +550,8 @@ public sealed record MapLaunchOptions
                 return options with { Measure = value, ProofRequested = true };
             case "screenshot" when value.Length > 0:
                 return options with { Screenshot = value, ProofRequested = true };
+            case "buildtime" when value.Length > 0:
+                return options with { BuildTime = value };
             case "busy" when Uri.TryCreate(value, UriKind.Absolute, out Uri? address) && address.Scheme == Uri.UriSchemeHttp && address.IsLoopback && address.UserInfo.Length == 0:
                 return options with { Busy = address, ProofRequested = true };
             case "effects-off":

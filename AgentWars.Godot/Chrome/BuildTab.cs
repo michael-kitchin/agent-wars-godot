@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The console's Build tab.</summary>
 /// <remarks>
-/// <para>Purpose: Draws a <see cref="BuildTabModel"/>: an intro sentence, the summary of production, credits, upkeep and reserved credits with the five cap meters, the filter row, a scrolling list of <see cref="BuildQueueCard"/> and a footer with Edit Selected and, at its right edge, Select All. It decides nothing: every press leaves as an event.</para>
+/// <para>Purpose: Draws a <see cref="BuildTabModel"/>: an intro sentence, the summary of production, credits, upkeep and reserved credits with the five cap meters, the filter row, a scrolling list of <see cref="BuildQueueCard"/> and a footer with Edit Selected and Select All, the same width, each centered in one of two equal columns. It decides nothing: every press leaves as an event.</para>
 /// <para>When to use: The console frame owns one and shows it while the Build tab is open.</para>
 /// <para>Expected outcome: The list is rebuilt on each <see cref="Show"/> and keeps its scroll place.</para>
 /// <para>Exceptions: None.</para>
@@ -74,16 +74,16 @@ internal sealed partial class BuildTab : VBoxContainer
     /// <para>Expected outcome: A press raises <see cref="EditSelectedPressed"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Button _editSelected = new() { Text = "Edit Selected", Name = "EditSelected", FocusMode = FocusModeEnum.None };
+    private readonly Button _editSelected = new() { Text = BuildTabFooter.EditSelectedWord, Name = "EditSelected", FocusMode = FocusModeEnum.None };
 
-    /// <summary>The Select All button, at the footer's right edge.</summary>
+    /// <summary>The Select All button, in the footer's right column.</summary>
     /// <remarks>
     /// <para>Purpose: Selects every build hex that the filter lists.</para>
     /// <para>When to use: Enabled as <see cref="BuildTabState.CanSelectAll"/> says.</para>
     /// <para>Expected outcome: A press raises <see cref="SelectAllPressed"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Button _selectAll = new() { Text = "Select All", Name = "SelectAll", FocusMode = FocusModeEnum.None };
+    private readonly Button _selectAll = new() { Text = BuildTabFooter.SelectAllWord, Name = "SelectAll", FocusMode = FocusModeEnum.None };
 
     /// <summary>Raised when a card or a pill is pressed.</summary>
     /// <remarks>
@@ -149,10 +149,43 @@ internal sealed partial class BuildTab : VBoxContainer
         footer.AddThemeConstantOverride("separation", 10);
         _editSelected.Pressed += () => EditSelectedPressed?.Invoke();
         _selectAll.Pressed += () => SelectAllPressed?.Invoke();
-        footer.AddChild(_editSelected);
-        footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        footer.AddChild(_selectAll);
+        foreach (Button button in new[] { _editSelected, _selectAll })
+        {
+            var column = new CenterContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1f };
+            column.AddChild(button);
+            footer.AddChild(column);
+        }
+
         AddChild(footer);
+    }
+
+    /// <summary>Presses Select All as a click does, when it is enabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build timing trial goes through the same handlers as a player.</para>
+    /// <para>When to use: By the trial only.</para>
+    /// <para>Expected outcome: True when the button was pressed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal bool PressSelectAll() => Press(_selectAll);
+
+    /// <summary>Presses Edit Selected as a click does, when it is enabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build timing trial goes through the same handlers as a player.</para>
+    /// <para>When to use: By the trial only.</para>
+    /// <para>Expected outcome: True when the button was pressed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal bool PressEditSelected() => Press(_editSelected);
+
+    private static bool Press(Button button)
+    {
+        if (button.Disabled)
+        {
+            return false;
+        }
+
+        button.EmitSignal(BaseButton.SignalName.Pressed);
+        return true;
     }
 
     /// <summary>Draws a model.</summary>
@@ -191,9 +224,21 @@ internal sealed partial class BuildTab : VBoxContainer
         _empty.Text = note ?? string.Empty;
         _empty.Visible = note is not null;
         _scroll.Visible = note is null;
-        _editSelected.Disabled = !state.CanEditSelected(model) || playing;
-        _selectAll.Disabled = !state.CanSelectAll(model);
+        BuildTabFooterLabels footer = BuildTabFooter.Of(state, model, playing);
+        (_editSelected.Text, _editSelected.Disabled) = (footer.EditSelected, !footer.EditEnabled);
+        (_selectAll.Text, _selectAll.Disabled) = (footer.SelectAll, !footer.SelectAllEnabled);
+        EqualizeButtons();
         Callable.From(() => _scroll.ScrollVertical = place).CallDeferred();
+    }
+
+    // Gives both footer buttons the wider one's natural width, keeping the height that the button floor gave.
+    private void EqualizeButtons()
+    {
+        float width = (float)BuildTabFooter.SharedWidth(_editSelected.GetMinimumSize().X, _selectAll.GetMinimumSize().X);
+        foreach (Button button in new[] { _editSelected, _selectAll })
+        {
+            button.CustomMinimumSize = new Vector2(width, button.CustomMinimumSize.Y);
+        }
     }
 
     /// <summary>Fills the summary block.</summary>

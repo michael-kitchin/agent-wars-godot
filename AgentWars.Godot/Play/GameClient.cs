@@ -148,7 +148,7 @@ public sealed partial class GameClient : Node
         _options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         _settings = ClientSettings.Load().FollowingPalette(_options.PaletteGiven);
         _commanders = new CommanderDesk(_settings, _options.Models);
-        WindowModes.Start(GetWindow(), _settings, _options.Screenshot is null && _options.Measure is null);
+        WindowModes.Start(GetWindow(), _settings, _options.Screenshot is null && _options.Measure is null && _options.BuildTime is null);
         foreach (string problem in _options.Problems)
         {
             GameLog.Error(new ArgumentException(problem), "Launch option problem");
@@ -243,7 +243,7 @@ public sealed partial class GameClient : Node
             _failed = true;
         }
 
-        if (_options.Screenshot is string picture)
+        if (_options.Screenshot is string picture && _options.BuildTime is null)
         {
             AddChild(new MapScreenshot { Path = picture, Panel = _options.Panel, DocShot = _options.DocShot, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _options.Load is null && (_lobby.Visible || (_title.Visible && _backdrop.IsSettled)) && _maps.Length > 0), HasFailed = () => HasFailed });
         }
@@ -538,17 +538,7 @@ public sealed partial class GameClient : Node
         _match = played;
         _netResult.Attach(played, started.Session);
         AddChild(played);
-        if (_options.Battles.Mode != AgentWars.Core.Battles.AiOnlyBattles.None && _options.Screenshot is not null)
-        {
-            played.AutoAdvance();
-        }
-
-        if (_options.Measure is string file)
-        {
-            played.AutoAdvance();
-            AddChild(new MapMeasurement { View = new MeasuredMatch(this, played.Map, started.Loaded.Map), Options = _options with { MapId = started.Loaded.Map.Profile.Id }, File = file });
-        }
-
+        MatchLaunchTools.Attach(this, played, started, _options);
         _loading.Visible = false;
     }
 

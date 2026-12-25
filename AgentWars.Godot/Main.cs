@@ -33,7 +33,7 @@ public sealed partial class Main : Node3D
         AddChild(new ProgramExit(screen));
         AddChild(screen);
 
-        if (options.Screenshot is null && options.Measure is null)
+        if (options.Screenshot is null && options.Measure is null && options.BuildTime is null)
         {
             var problems = new CanvasLayer { Name = "Problems", Layer = 90 };
             problems.AddChild(new ProblemNotice { Name = "ProblemNotice", Errors = _diagnostics.Errors });
@@ -78,7 +78,7 @@ public sealed partial class Main : Node3D
         Window window = GetWindow();
         window.MinSize = new Vector2I(OpeningWindow.MinimumWidth, OpeningWindow.MinimumHeight);
         var standard = new Vector2I(ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(), ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32());
-        if (options.Screenshot is not null || options.Measure is not null || window.Mode != Window.ModeEnum.Windowed || window.Size != standard)
+        if (options.Screenshot is not null || options.Measure is not null || options.BuildTime is not null || window.Mode != Window.ModeEnum.Windowed || window.Size != standard)
         {
             return;
         }

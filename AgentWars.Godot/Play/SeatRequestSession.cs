@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Edits;
@@ -150,6 +151,9 @@ internal abstract class SeatRequestSession : IMatchSession
 
     /// <inheritdoc />
     public void Edit(int turnNumber, SeatEdit edit) => Act(client => client.EditAsync(turnNumber, edit));
+
+    /// <inheritdoc />
+    public void Edits(int turnNumber, ImmutableArray<SeatEdit> edits) => Act(client => client.EditsAsync(turnNumber, edits));
 
     /// <inheritdoc />
     public void StageMessage(int turnNumber, SeatId? to, string text) => Act(client => client.StageMessageAsync(turnNumber, to, text));

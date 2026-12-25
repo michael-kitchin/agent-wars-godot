@@ -179,10 +179,7 @@ public static class ScriptedClientPlayer
         // The turn clock of a host that has one starts when this is heard, and a host without one ignores it.
         await client.PlaybackFinishedAsync(view.TurnNumber).ConfigureAwait(false);
         CommanderPlan plan = ScriptedPlay.Plan(view, map);
-        foreach (var edit in plan.Edits)
-        {
-            await client.EditAsync(view.TurnNumber, edit).ConfigureAwait(false);
-        }
+        await client.EditsAsync(view.TurnNumber, plan.Edits).ConfigureAwait(false);
 
         foreach (StageMessageRequest line in ScriptedTalk.Requests(view))
         {

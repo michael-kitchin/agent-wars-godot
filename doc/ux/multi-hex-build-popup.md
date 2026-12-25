@@ -24,9 +24,10 @@ Shift-click a build marker ([build-popup.md](build-popup.md)) while the selected
 ## Inputs and Responses
 
 - The template starts as the queue of the hex whose popup was open when the second hex joined, and it is written to both hexes. A hex that joins later gets the template.
-- Every change to the template (add, type, count, remove) is written to every selected hex, as one edit for each. A hex skips the types that it cannot build, and a naval row that a port without sea access already has stays.
-- When the host refuses one hex's edit, the others stay, and the refusal shows as the toast of any other edit.
-- Keep building sets the flag on every selected hex.
+- Every change to the template (add, type, count, remove) is written to every selected hex, as one edit for each, and the edits go to the host as one request (`editBatch`), which it answers with one view. Each hex gets only the entries that it can build, as the reference filters them, and a hex that can build none of them gets an empty queue. At a port without sea access whose queue holds ships, the naval rows stay, so those ships stay queued. The host still checks every entry.
+- A change from this popup never raises a "can't build" toast for a type that a selected hex cannot build, because the popup already implies that not every hex builds every type. The one case that the host still refuses, the naval rows that keep the queued ships, is not reported. The single-hex popup still shows the host's refusal.
+- When the host refuses one hex's edit, the others stay, and one toast shows the first refusal, as for any other edit.
+- Ticking Keep building sets the flag on every selected hex except one whose queue the template leaves empty and that does not already keep building, so the popup never raises "Keep building requires at least one queued unit." The single-hex popup still shows that refusal, and the host still checks every edit. Clearing the box clears every selected hex.
 - Playback ignores every change, as for the single popup.
 
 ## States
@@ -55,6 +56,7 @@ None. A seat selects and edits only the build hexes of its own view, and the hos
 
 - **The count is sent on Enter or on losing focus,** as in the single popup.
 - **A long type label is clipped** at the popup's width, as the reference's list is.
+- **Keep building passes over a hex that the template leaves empty,** the owner's decision of December 25, 2026. The reference sends the flag to every selected hex and fails such a hex with "Keep building requires at least one queued unit."
 
 ## Open Questions
 
@@ -62,4 +64,4 @@ None.
 
 ## Code Entry Points
 
-`MultiBuildModel`, `MultiBuildChange`, `MultiBuildRow` and `MultiBuildOption` in `AgentWars.Presentation/Build`, `MultiBuildPopup` in `AgentWars.Godot/Chrome`, and `BuildHost` in `AgentWars.Godot/Play`.
+`MultiBuildModel`, `MultiBuildChange`, `MultiBuildRow` and `MultiBuildOption` in `AgentWars.Presentation/Build`, `MultiBuildPopup` in `AgentWars.Godot/Chrome`, `BuildHost` in `AgentWars.Godot/Play`, and `EditRequests` and `EditBatchRequest` in `AgentWars.Host/Protocol`, which group the edits into batches.

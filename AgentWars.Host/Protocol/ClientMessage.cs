@@ -12,6 +12,7 @@ namespace AgentWars.Host.Protocol;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(ClaimSeatRequest), "claimSeat")]
 [JsonDerivedType(typeof(EditRequest), "edit")]
+[JsonDerivedType(typeof(EditBatchRequest), "editBatch")]
 [JsonDerivedType(typeof(ReadyRequest), "ready")]
 [JsonDerivedType(typeof(UnreadyRequest), "unready")]
 [JsonDerivedType(typeof(ObserveRequest), "observe")]

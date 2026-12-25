@@ -63,6 +63,9 @@ public sealed class MultiBuildModel
     /// <summary>Whether Keep building can change: every hex has a row or already keeps building.</summary>
     public bool KeepEnabled { get; private init; }
 
+    /// <summary>The selected hexes that Keep building can be turned on for: those that get a row of the template (<see cref="MultiBuildChange.ForHex"/>) or already keep building.</summary>
+    public ImmutableArray<HexCell> KeepableHexes { get; private init; } = [];
+
     /// <summary>Builds the model.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the seat's planning state for each selected hex.</para>
@@ -125,6 +128,7 @@ public sealed class MultiBuildModel
             Rows = [.. template.Select((entry, index) => new MultiBuildRow(index, entry.Item, entry.Count, [.. all.Where(item => union.Contains(item) || item == entry.Item).Select(item => new MultiBuildOption(item, OptionLabel(item, available.Count(list => list.Contains(item)), hexes.Length)))]))],
             KeepBuilding = production.All(entry => entry.KeepBuilding is not null),
             KeepEnabled = production.All(entry => !entry.Queue.IsDefaultOrEmpty || entry.KeepBuilding is not null),
+            KeepableHexes = [.. hexes.Where((hex, index) => production[index].KeepBuilding is not null || !MultiBuildChange.ForHex(map, state, hex, template).IsEmpty)],
         };
     }
 

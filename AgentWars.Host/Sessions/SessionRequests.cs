@@ -11,7 +11,7 @@ namespace AgentWars.Host.Sessions;
 /// <remarks>
 /// <para>Purpose: Decides the seat from the connection, then sends the request to the code that applies it, and answers the sender and the other clients. It holds no state of its own.</para>
 /// <para>When to use: By <see cref="HostSession"/>, on its one thread, for each request the loop reads.</para>
-/// <para>Expected outcome: An accepted request sends new views to every seated client, except an edit that only its own seat hears about. A rejection goes back only to the sender.</para>
+/// <para>Expected outcome: An accepted request sends new views to every seated client, except an edit or a batch of edits that only its own seat hears about. A rejection goes back only to the sender.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="parts">The parts of the session that the requests work with.</param>
@@ -114,7 +114,7 @@ internal sealed class SessionRequests(SessionRequestsParts parts)
     /// <remarks>
     /// <para>Purpose: Decides the seat from the connection, then claims, edits, commits or withdraws.</para>
     /// <para>When to use: For each request the loop reads.</para>
-    /// <para>Expected outcome: An accepted request sends new views to every seated client, except an edit that only its own seat hears about. A rejection goes back only to the sender. It changes nothing, except that a queue edit may apply in part: its seat then gets the rejection and after it a new view.</para>
+    /// <para>Expected outcome: An accepted request sends new views to every seated client, except an edit or a batch of edits that only its own seat hears about. A rejection goes back only to the sender. It changes nothing, except that a queue edit or a batch may apply in part: its seat then gets the rejection and after it a new view.</para>
     /// </remarks>
     /// <param name="client">The connection that sent the request.</param>
     /// <param name="request">The request.</param>
@@ -148,7 +148,7 @@ internal sealed class SessionRequests(SessionRequestsParts parts)
         RequestRejected? rejection = (request, _claims.SeatOf(client)) switch
         {
             (ObserveRequest observe, var seated) => _observerRequests.Observe(client, observe, _cycle.AnyHumanPlays(), _claims.Statuses(commitments, _match.State.Battle), seated),
-            (EditRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
+            (EditRequest or EditBatchRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
             (StageMessageRequest or CancelMessageRequest, _) when _observers.Contains(client) && !IsPlayerWatching(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when _observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
             (UnreadyRequest unready, _) when _observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
@@ -172,8 +172,9 @@ internal sealed class SessionRequests(SessionRequestsParts parts)
             (BeatUnreadyRequest beatUnready, { } seat) => _cycle.Offers.BeatUnready(seat, beatUnready),
             (ExitBattleRequest, { } seat) => _cycle.Offers.Exit(seat),
             (BattleCargoSlotRequest slot, { } seat) => _cycle.Offers.CargoSlot(seat, slot),
-            (EditRequest or ReadyRequest or UnreadyRequest, _) when _match.Battles.Busy => new RequestRejected(RejectionReason.BattleInProgress, "A battle is in progress."),
+            (EditRequest or EditBatchRequest or ReadyRequest or UnreadyRequest, _) when _match.Battles.Busy => new RequestRejected(RejectionReason.BattleInProgress, "A battle is in progress."),
             (EditRequest edit, { } seat) => _seats.Edit(seat, edit, commitments),
+            (EditBatchRequest batch, { } seat) => _seats.EditBatch(seat, batch, commitments),
             (ReadyRequest ready, { } seat) => _seats.Commit(seat, ready, commitments),
             (UnreadyRequest unready, { } seat) => _seats.Withdraw(seat, unready, commitments),
             (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, DraftsLocked(seat)),
@@ -193,9 +194,9 @@ internal sealed class SessionRequests(SessionRequestsParts parts)
             return;
         }
 
-        if ((request is EditRequest { Edit: not DismissMercenaryEdit } || MessageRequests.IsMessageRequest(request)) && _claims.SeatOf(client) is { } editor)
+        if ((request is EditRequest { Edit: not DismissMercenaryEdit } or EditBatchRequest || MessageRequests.IsMessageRequest(request)) && _claims.SeatOf(client) is { } editor)
         {
-            // Only a dismissal changes what other seats may see, so any other edit answers its own seat alone.
+            // Only a dismissal changes what other seats may see, so any other edit, and a batch, which never holds one, answers its own seat alone.
             client.Send(_broadcast.SeatView(editor, _claims.Statuses(commitments, _match.State.Battle)));
             return;
         }

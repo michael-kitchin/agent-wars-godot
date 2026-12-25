@@ -14,6 +14,33 @@ public sealed record FormCheckColumns(float SecondX, float Width)
     /// <summary>The least gap between the first column's widest box and the second column.</summary>
     public const float MinimumGap = 24f;
 
+    /// <summary>The narrowest width that a wrapped label is broken to.</summary>
+    public const float MinimumWrapWidth = 60f;
+
+    /// <summary>Gives the widths that the labels of the two columns are wrapped to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A long label wraps inside its column and does not push the second column right or widen the form.</para>
+    /// <para>When to use: Before <see cref="Solve"/>, in a form whose boxes wrap.</para>
+    /// <para>Expected outcome: The first column's text stops <see cref="MinimumGap"/> before the boundary, and the second's at the pair columns' right edge. Neither is under <see cref="MinimumWrapWidth"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="boundary">Where the second column starts.</param>
+    /// <param name="pairsWidth">The width of the form's pair columns.</param>
+    /// <param name="boxOverhead">A box's width without its text.</param>
+    public static (float First, float Second) WrapWidths(float boundary, float pairsWidth, float boxOverhead) =>
+        (Math.Max(MinimumWrapWidth, boundary - MinimumGap - boxOverhead), Math.Max(MinimumWrapWidth, pairsWidth - boundary - boxOverhead));
+
+    /// <summary>Gives the offset that keeps a wrapped box's mark level with its first line.</summary>
+    /// <remarks>
+    /// <para>Purpose: A check mark is centred in its box's height, so a taller box moves it down by half the added height.</para>
+    /// <para>When to use: When a box shows a wrapped label.</para>
+    /// <para>Expected outcome: Minus half the height that the added lines take, rounded, and 0 for one line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wrappedHeight">The height of the wrapped text.</param>
+    /// <param name="lineHeight">The height of the same text on one line.</param>
+    public static int BoxOffset(float wrappedHeight, float lineHeight) => -(int)MathF.Round(Math.Max(0f, wrappedHeight - lineHeight) / 2f);
+
     /// <summary>Places the two columns.</summary>
     /// <remarks>
     /// <para>Purpose: One answer for every row of boxes in a form, so that the columns line up from row to row.</para>

@@ -88,6 +88,7 @@ internal sealed class FormPlan
                 FormRole.Note => NoteHeight(item),
                 FormRole.Wide when item.Control is Label { AutowrapMode: not TextServer.AutowrapMode.Off } text =>
                     Math.Max(own, LabelMeasure.LinesOf(text, WideWidth) * LabelMeasure.LineHeightOf(text)),
+                FormRole.Check => own + item.ExtraHeight,
                 _ => own,
             });
         }

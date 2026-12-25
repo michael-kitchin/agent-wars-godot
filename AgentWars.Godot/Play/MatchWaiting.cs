@@ -5,6 +5,7 @@ using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Net;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Players;
 using Godot;
 
@@ -111,7 +112,7 @@ internal sealed partial class MatchWaiting : Node
                     _players.ReopenQuestion();
                     break;
                 case BannerAction.ShowPlayers:
-                    _chrome.Console.OpenPlayers();
+                    _chrome.Console.Open(ConsoleTab.Players);
                     break;
                 default:
                     break;

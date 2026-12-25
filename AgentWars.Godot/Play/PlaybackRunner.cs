@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Recordings;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Turns;
@@ -13,7 +14,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>Plays each resolved turn on the map and then shows the view that follows it.</summary>
 /// <remarks>
-/// <para>Purpose: Views reach the screen only through this queue, in the order they arrived. A view whose turn has something to show is held back while the turn plays on the map from the board on the screen, and shown when the playback ends. A view with nothing to show, or for another viewer than the board on the screen, is shown at once.</para>
+/// <para>Purpose: Views reach the screen only through this queue, in the order they arrived. A waiting view that the next one of the same turn, viewer and phase replaces is not shown (<see cref="WaitingViews"/>), while the battle hold keeps its own rule. A view whose turn has something to show is held back while the turn plays on the map from the board on the screen, and shown when the playback ends. A view with nothing to show, or for another viewer than the board on the screen, is shown at once.</para>
 /// <para>When to use: The game client adds each view with <see cref="Enqueue"/> and calls <see cref="Process"/> every frame.</para>
 /// <para>Expected outcome: The map's coins, lines and the chips move through the stages of <see cref="PlaybackScript"/>. The runner decides nothing about them.</para>
 /// <para>Exceptions: None.</para>
@@ -112,6 +113,15 @@ internal sealed class PlaybackRunner
     /// <param name="view">The view.</param>
     public void Enqueue(PendingView view) => _waiting.Enqueue(view);
 
+    /// <summary>The views shown so far, for the build timing trial.</summary>
+    public int Shown { get; private set; }
+
+    /// <summary>The waiting views passed over so far, for the build timing trial.</summary>
+    public int Skipped { get; private set; }
+
+    /// <summary>The last view shown, or null before the first.</summary>
+    public PendingView? LastShown { get; private set; }
+
     /// <summary>Whether a turn is played back, or a view waits to be.</summary>
     /// <remarks>
     /// <para>Purpose: The message window opens only while the map is at rest.</para>
@@ -131,9 +141,24 @@ internal sealed class PlaybackRunner
     /// <param name="delta">The seconds since the last frame.</param>
     public void Process(double delta)
     {
+        int skipped = 0;
+        int turn = 0;
         while (_animation is null && !Hold() && _waiting.TryDequeue(out PendingView? pending))
         {
+            if (_waiting.TryPeek(out PendingView? next) && WaitingViews.CanSkip(Facts(pending), Facts(next)))
+            {
+                skipped++;
+                turn = pending.View.TurnNumber;
+                continue;
+            }
+
             Begin(pending);
+        }
+
+        if (skipped > 0)
+        {
+            Skipped += skipped;
+            GameLog.Debug("Skipped {0} waiting views of turn {1}", skipped, turn);
         }
 
         if (_animation is null || _next is null || !_animation.Advance(delta))
@@ -148,6 +173,17 @@ internal sealed class PlaybackRunner
         Show(finished);
         _changed(false, finished.View.TurnNumber);
     }
+
+    private static WaitingViewFacts Facts(PendingView view) => new()
+    {
+        Turn = view.View.TurnNumber,
+        Viewer = view.Viewer,
+        Observing = view.Board.IsObserving,
+        Phase = view.View.Phase,
+        HasPlayback = view.Playback is not null,
+        HasMarks = !view.Sights.IsDefaultOrEmpty || !view.LostHexes.IsDefaultOrEmpty,
+        IsResult = view.View.Result is not null,
+    };
 
     /// <summary>Starts a playback, or shows the view at once.</summary>
     /// <remarks>
@@ -185,6 +221,8 @@ internal sealed class PlaybackRunner
     private void Show(PendingView view)
     {
         _onScreen = view.Board;
+        LastShown = view;
+        Shown++;
         _show(view);
     }
 }

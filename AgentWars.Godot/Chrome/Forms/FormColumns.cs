@@ -35,6 +35,9 @@ internal sealed partial class FormColumns : Container
     /// <summary>Whether the parent sets the form's width, as in a column that another layout sizes.</summary>
     public bool FillsParent { get; init; }
 
+    /// <summary>Whether a long check box label wraps inside its column.</summary>
+    public bool WrapChecks { get; init; }
+
     /// <summary>Adds a label and its control as one pair.</summary>
     /// <remarks>
     /// <para>Purpose: The ordinary row of a form.</para>
@@ -82,7 +85,7 @@ internal sealed partial class FormColumns : Container
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="check">The check box, or a row that holds the check box and a small tag beside it.</param>
-    public void AddSelfLabelled(Control check) => AddWhole(FormRole.Check, check);
+    public void AddSelfLabelled(Control check) => AddWhole(FormRole.Check, check, WrapChecks ? (check as CheckBox)?.Text : null);
 
     /// <summary>Adds a muted wrapping line under a field.</summary>
     /// <remarks>
@@ -196,11 +199,11 @@ internal sealed partial class FormColumns : Container
         return entry;
     }
 
-    private void AddWhole(FormRole role, Control control)
+    private void AddWhole(FormRole role, Control control, string? fullText = null)
     {
         AddChild(control);
         control.VisibilityChanged += Refit;
-        Register(new FormPair(role, control, c => AddChild(c)));
+        Register(new FormPair(role, control, c => AddChild(c)) { FullText = fullText });
     }
 
     private void Sort()
@@ -249,6 +252,13 @@ internal sealed partial class FormColumns : Container
                 break;
             case FormRole.Check:
                 float boxX = item.Slot == 0 ? first.LabelX : plan.Checks!.SecondX;
+                if (item.Wrapped is { } wrapped && control is CheckBox box && box.Text != wrapped)
+                {
+                    box.Text = wrapped;
+                    box.AddThemeConstantOverride("check_v_offset", item.BoxOffset);
+                    height = box.GetCombinedMinimumSize().Y;
+                }
+
                 FitChildInRect(control, new Rect2(boxX, y, control.GetCombinedMinimumSize().X, height));
                 break;
             case FormRole.Note:
@@ -297,8 +307,14 @@ internal sealed partial class FormColumns : Container
             return null;
         }
 
-        float Widest(int slot) => boxes.Where(box => box.Slot == slot).Select(box => box.Control!.GetCombinedMinimumSize().X).DefaultIfEmpty(0f).Max();
         float boundary = PairsPerRow == 2 ? layout.Pairs[1].LabelX : layout.Pairs[0].ControlX;
+        foreach (FormPair box in boxes)
+        {
+            CheckWrap.Measure(box, boundary, layout.Width);
+        }
+
+        float Widest(int slot) => boxes.Where(box => box.Slot == slot)
+            .Select(box => box.Wrapped is null ? box.Control!.GetCombinedMinimumSize().X : box.WrappedWidth).DefaultIfEmpty(0f).Max();
         return FormCheckColumns.Solve(boundary, Widest(0), Widest(1));
     }
 

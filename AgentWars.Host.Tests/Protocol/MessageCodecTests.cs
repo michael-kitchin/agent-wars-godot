@@ -61,6 +61,26 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal("""{"kind":"ready","turnNumber":2,"orders":{"boardings":[],"moves":[{"unit":"h1-i1","to":"83391afffffffff"}],"rangedAttacks":[],"airStrikes":[],"ferries":[],"airDrops":[],"missileLaunches":[]}}""", json);
     }
 
+    /// <summary>A batch of edits keeps both of its kinds through a round trip.</summary>
+    /// <remarks>
+    /// <para>Purpose: The batch is a message of its own, with the edits' kinds inside it.</para>
+    /// <para>When to use: Run it after a change to the codec.</para>
+    /// <para>Expected outcome: The turn, the order and each edit come back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABatchOfEditsRoundTrips()
+    {
+        var sent = new EditBatchRequest(4, [new SetQueueEdit(Cell, [new QueueEntry(QueueItem.Infantry, 2)]), new KeepBuildingEdit(Cell, true)]);
+
+        var decoded = Assert.IsType<EditBatchRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(sent)));
+
+        Assert.Equal(4, decoded.TurnNumber);
+        Assert.Equal(2, decoded.Edits.Length);
+        Assert.Equal([new QueueEntry(QueueItem.Infantry, 2)], Assert.IsType<SetQueueEdit>(decoded.Edits[0]).Entries);
+        Assert.Equal(sent.Edits[1], decoded.Edits[1]);
+    }
+
     /// <summary>A playback message keeps the hexes lost without a fight, and an older one without them decodes to none.</summary>
     /// <remarks>
     /// <para>Purpose: The field is optional, so a host that does not send it still reads.</para>

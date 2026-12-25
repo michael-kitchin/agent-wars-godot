@@ -111,6 +111,15 @@ internal sealed class BuildHost
     /// </remarks>
     public event Action<SeatEdit, int>? EditChosen;
 
+    /// <summary>Raised when a change is written to many hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The edits go to the host together.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the edits, in order, and the turn they were made on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<ImmutableArray<SeatEdit>, int>? EditsChosen;
+
     /// <summary>Tells the host where the camera is and where hexes are on the screen.</summary>
     /// <remarks>
     /// <para>Purpose: Markers show from a zoom, and follow their hexes.</para>
@@ -317,11 +326,11 @@ internal sealed class BuildHost
         if (step.Seed is { } seed && BuildPopupModel.Create(_map, _context.State, _context.Viewer, seed, null, null) is { } seedModel)
         {
             _template = MultiBuildChange.Seed(seedModel);
-            SendAll(MultiBuildChange.Apply(step.Hexes, _template));
+            SendAll(MultiBuildChange.Apply(_map, _context.State, step.Hexes, _template));
         }
         else if (step.Joined is { } joined)
         {
-            SendAll(MultiBuildChange.Apply([joined], _template));
+            SendAll(MultiBuildChange.Apply(_map, _context.State, [joined], _template));
         }
     }
 
@@ -382,7 +391,7 @@ internal sealed class BuildHost
 
     /// <summary>Takes a new template and writes it onto every selected hex.</summary>
     /// <remarks>
-    /// <para>Purpose: The popup draws the template at once, and the host answers each hex's edit on its own.</para>
+    /// <para>Purpose: The popup draws the template at once, and the host answers the hexes' edits with one view.</para>
     /// <para>When to use: When a control of the multi-hex popup changes.</para>
     /// <para>Expected outcome: The template is replaced, and one edit for each hex is on its way. Playback ignores the change.</para>
     /// <para>Exceptions: None.</para>
@@ -394,16 +403,13 @@ internal sealed class BuildHost
     {
         // A popup whose screen is torn down around it, as when the window closes, sends nothing.
         Node? leaving = from.LeavingNode();
-        if (template is not { } changed || _playing() || _shown is not { } anchor || (leaving is not null && leaving != from))
+        if (template is not { } changed || _map is null || _context is null || _playing() || _shown is not { } anchor || (leaving is not null && leaving != from))
         {
             return;
         }
 
         _template = changed;
-        foreach (SeatEdit edit in MultiBuildChange.Apply(_selection.Hexes, changed))
-        {
-            EditChosen?.Invoke(edit, turn);
-        }
+        EditsChosen?.Invoke(MultiBuildChange.Apply(_map, _context.State, _selection.Hexes, changed), turn);
 
         // A count field of a replaced popup sends when it loses focus: while the layer adds the new popup, or when the
         // old one leaves the tree at the end of the frame. The layer cannot take another child at either time.
@@ -426,7 +432,7 @@ internal sealed class BuildHost
     /// <remarks>
     /// <para>Purpose: A template or a Keep building change is one edit for each hex.</para>
     /// <para>When to use: After a step that seeds a template and for Keep building.</para>
-    /// <para>Expected outcome: Each edit is raised with the turn of the view.</para>
+    /// <para>Expected outcome: The edits are raised together with the turn of the view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="edits">The edits.</param>
@@ -437,10 +443,7 @@ internal sealed class BuildHost
             return;
         }
 
-        foreach (SeatEdit edit in edits)
-        {
-            EditChosen?.Invoke(edit, _view.TurnNumber);
-        }
+        EditsChosen?.Invoke(edits, _view.TurnNumber);
     }
 
     /// <summary>Opens or redraws the single-hex popup.</summary>

@@ -11,6 +11,31 @@ namespace AgentWars.Presentation.Tests.Forms;
 /// </remarks>
 public sealed class FormCheckColumnsTests
 {
+    /// <summary>A wrapped box's mark rises by half the added height.</summary>
+    [Theory]
+    [InlineData(19, 19, 0)]
+    [InlineData(38, 19, -10)]
+    [InlineData(57, 19, -19)]
+    public void AWrappedMarkStaysWithItsFirstLine(float wrapped, float line, int expected) => Assert.Equal(expected, FormCheckColumns.BoxOffset(wrapped, line));
+
+    /// <summary>Wrapped labels stop before the second column and at the pairs' right edge.</summary>
+    [Fact]
+    public void WrappedLabelsStayInTheirColumns()
+    {
+        (float first, float second) = FormCheckColumns.WrapWidths(242f, 452f, 26f);
+
+        Assert.Equal((192f, 184f), (first, second));
+    }
+
+    /// <summary>A very narrow column still wraps to a readable width.</summary>
+    [Fact]
+    public void WrappedWidthsHaveAFloor()
+    {
+        (float first, float second) = FormCheckColumns.WrapWidths(50f, 90f, 26f);
+
+        Assert.Equal((FormCheckColumns.MinimumWrapWidth, FormCheckColumns.MinimumWrapWidth), (first, second));
+    }
+
     private const float Tolerance = 0.01f;
 
     /// <summary>The boundary is far enough right.</summary>
