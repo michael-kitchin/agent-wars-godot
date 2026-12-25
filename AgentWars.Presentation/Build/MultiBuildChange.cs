@@ -129,7 +129,7 @@ public static class MultiBuildChange
 
     /// <summary>Makes the edits that write a template onto hexes.</summary>
     /// <remarks>
-    /// <para>Purpose: One edit for each hex, so that the host answers each separately and one refusal leaves the others.</para>
+    /// <para>Purpose: One edit for each hex, so that the host applies each on its own and one refusal leaves the others.</para>
     /// <para>When to use: After every change, and with one hex when it joins the selection.</para>
     /// <para>Expected outcome: One edit for each hex, in order, with the entries that the hex can build.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
@@ -144,18 +144,18 @@ public static class MultiBuildChange
         return [.. hexes.Select(hex => (SeatEdit)new SetQueueEdit(hex, ForHex(map, state, hex, template)))];
     }
 
-    /// <summary>Makes the edits that set Keep building on every selected hex.</summary>
+    /// <summary>Makes the edits that set Keep building on the selected hexes.</summary>
     /// <remarks>
-    /// <para>Purpose: The multi-hex box.</para>
+    /// <para>Purpose: The multi-hex box. The popup already implies that not every hex builds every type, so when the box is ticked a hex whose queue the template leaves empty is passed over, and the host never answers "Keep building requires at least one queued unit." for it. The single-hex popup still sends its edit and shows that refusal, and the host still checks every edit.</para>
     /// <para>When to use: When it changes.</para>
-    /// <para>Expected outcome: One edit for each hex.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: Ticked, one edit for each hex of <see cref="MultiBuildModel.KeepableHexes"/>, in order, and none when there is none. Cleared, one edit for each selected hex.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the model is null.</para>
     /// </remarks>
     /// <param name="model">The popup's model.</param>
     /// <param name="keepBuilding">Whether it is ticked.</param>
     public static ImmutableArray<SeatEdit> Keep(MultiBuildModel model, bool keepBuilding)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return [.. model.Hexes.Select(hex => (SeatEdit)new KeepBuildingEdit(hex, keepBuilding))];
+        return [.. (keepBuilding ? model.KeepableHexes : model.Hexes).Select(hex => (SeatEdit)new KeepBuildingEdit(hex, keepBuilding))];
     }
 }

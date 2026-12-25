@@ -101,7 +101,6 @@ internal sealed class FormPair
         }
     }
 
-    /// <summary>The row index in the model's input, set during a pass.</summary>
     /// <summary>A wrapping check box's whole label, or null when it does not wrap.</summary>
     public string? FullText { get; init; }
 
@@ -117,6 +116,7 @@ internal sealed class FormPair
     /// <summary>The check mark's vertical offset that keeps it level with the first line of <see cref="Wrapped"/>.</summary>
     public int BoxOffset { get; set; }
 
+    /// <summary>The row index in the model's input, set during a pass.</summary>
     public int Row { get; set; }
 
     /// <summary>The pair column in the model's input, set during a pass.</summary>

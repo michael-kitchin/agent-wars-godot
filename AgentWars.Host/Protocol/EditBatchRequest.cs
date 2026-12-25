@@ -5,7 +5,7 @@ namespace AgentWars.Host.Protocol;
 
 /// <summary>Changes the build queues and Keep building of many hexes at once.</summary>
 /// <remarks>
-/// <para>Purpose: A change to the multi-hex build pop-up is one request, so the host answers it with one view and not one for each hex.</para>
+/// <para>Purpose: A change to the multi-hex build popup is one request, so the host answers it with one view and not one for each hex.</para>
 /// <para>When to use: While the seat is not Ready, for edits that <see cref="Holds"/> accepts. A single edit is still an <see cref="EditRequest"/>.</para>
 /// <para>Expected outcome: The request is checked once and refused whole when it fails that check. Otherwise the edits apply one by one in order, each as a single edit would, and the seat gets one view. When some edits could not apply in full it gets one rejection with the first refusal's text before that view.</para>
 /// <para>Exceptions: None.</para>
@@ -25,7 +25,7 @@ public sealed record EditBatchRequest(int TurnNumber, ImmutableArray<SeatEdit> E
 
     /// <summary>Tells whether a batch may hold an edit.</summary>
     /// <remarks>
-    /// <para>Purpose: A batch holds only the edits of the multi-hex build pop-up. Each changes only what its own seat sees, so the batch answers that seat alone.</para>
+    /// <para>Purpose: A batch holds only the edits of the multi-hex build popup. Each changes only what its own seat sees, so the batch answers that seat alone.</para>
     /// <para>When to use: By the host's check and by the client's grouping.</para>
     /// <para>Expected outcome: True for a build queue or Keep building edit.</para>
     /// <para>Exceptions: None.</para>

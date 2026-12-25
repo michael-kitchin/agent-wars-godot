@@ -121,7 +121,7 @@ internal interface IMatchSession
     /// <summary>Sends the edits of one change to many hexes.</summary>
     /// <remarks>
     /// <para>Purpose: The host answers a batch with one view, so a multi-hex build change costs one view and not one for each hex.</para>
-    /// <para>When to use: When the multi-hex build pop-up changes its hexes.</para>
+    /// <para>When to use: When the multi-hex build popup changes its hexes.</para>
     /// <para>Expected outcome: The requests are on their way.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

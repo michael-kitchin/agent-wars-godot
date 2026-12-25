@@ -82,6 +82,48 @@ public sealed class MultiBuildChangeTests
         Assert.Equal([1, 2], edits.Select(edit => ((SetQueueEdit)edit).Entries.Length));
     }
 
+    /// <summary>Ticking Keep building passes over a hex whose queue the template leaves empty, and clearing it sends to every hex.</summary>
+    [Fact]
+    public void KeepBuildingPassesOverAHexThatTheTemplateLeavesEmpty()
+    {
+        (GameMap map, MatchState state) = Start();
+        HexCell can = Held(map, state, items => items.Contains(QueueItem.Armor));
+        HexCell cannot = Held(map, state, items => !items.Contains(QueueItem.Armor));
+        MultiBuildModel model = Model(map, state, [cannot, can], [new QueueEntry(QueueItem.Armor, 2)]);
+
+        Assert.Equal([new KeepBuildingEdit(can, true)], MultiBuildChange.Keep(model, true));
+        Assert.Equal([new KeepBuildingEdit(cannot, false), new KeepBuildingEdit(can, false)], MultiBuildChange.Keep(model, false));
+    }
+
+    /// <summary>A hex that already keeps building with an empty queue is still sent the tick, which the host accepts.</summary>
+    [Fact]
+    public void KeepBuildingStillReachesAHexThatAlreadyKeepsBuilding()
+    {
+        (GameMap map, MatchState state) = Start();
+        HexCell can = Held(map, state, items => items.Contains(QueueItem.Armor));
+        HexCell cannot = Held(map, state, items => !items.Contains(QueueItem.Armor) && items.Contains(QueueItem.Infantry));
+        state = state.WithProduction(cannot, new HexProduction([], 0, QueueItem.Infantry));
+        MultiBuildModel model = Model(map, state, [cannot, can], [new QueueEntry(QueueItem.Armor, 2)]);
+
+        Assert.Equal([new KeepBuildingEdit(cannot, true), new KeepBuildingEdit(can, true)], MultiBuildChange.Keep(model, true));
+    }
+
+    /// <summary>When no hex gets a row, ticking Keep building sends nothing.</summary>
+    [Fact]
+    public void KeepBuildingSendsNothingWhenEveryQueueIsEmpty()
+    {
+        (GameMap map, MatchState state) = Start();
+        HexCell cannot = Held(map, state, items => !items.Contains(QueueItem.Armor));
+        HexCell other = state.Control.Where(pair => pair.Value == Owner.Of(new SeatId(1))).Select(pair => pair.Key).Order()
+            .First(hex => hex != cannot && !BuildRules.AvailableItems(map, state, hex).Contains(QueueItem.Armor));
+        MultiBuildModel model = Model(map, state, [cannot, other], [new QueueEntry(QueueItem.Armor, 2)]);
+
+        Assert.Empty(MultiBuildChange.Keep(model, true));
+    }
+
+    private static MultiBuildModel Model(GameMap map, MatchState state, ImmutableArray<HexCell> hexes, ImmutableArray<QueueEntry> template) =>
+        MultiBuildModel.Create(map, state, new SeatId(1), hexes, template, new Dictionary<HexCell, string>())!;
+
     private (GameMap Map, MatchState State) Start()
     {
         GameMap map = _maps.Map("western_europe");
