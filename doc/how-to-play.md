@@ -97,7 +97,7 @@ Click **Start game**. If an opponent has no model or no key, the game asks wheth
 
 The **Settings** button on the top bar opens a dialog whose first tab, Match, shows the match's options. While you plan a turn on the world map, you can change the victory rule, the turn limit (no earlier than the current turn), AI-only battles, Beat limit, Sight cues, AI-to-AI messages, the four bonuses, and the five agreement choices. The change takes effect from the next turn's resolution. Turning AI-to-AI messages off stops the messages between commanders and ends agreements, but you can still message the commanders, and the chat panel and any message you'd staged stay. Earlier messages and agreements are kept, and they come back when you tick it again. A change to an agreement choice takes effect at once: the game ends the deals it no longer allows. Game size, Starting month, Fog of war, Nickname, and Auto-start AI stay as they are. To change a commander's model mid-match, use the [Command tab](#managing-commanders).
 
-In a match between computers only the host seat can change these options, and everyone else sees them locked. That tab also has the options that only such a match has, which [Playing With Friends](#playing-with-friends) describes. The dialog's second tab, This computer, holds the options of your own computer: the camera's rotation and its speed, the sound, the window, the relief, the map palette, reduced motion, and a box for each of the map's visual effects. Each change applies at once, also during a match.
+In a match between computers only the host seat can change these options, and everyone else sees them locked. That tab also has the options that only such a match has, which [Playing With Friends](#playing-with-friends) describes. The dialog's second tab, Settings, holds the options of your own computer: the camera's rotation and its speed, the sound, the window, the relief, the map palette, reduced motion, and a box for each of the map's visual effects. Each change applies at once, also during a match.
 
 ## The Screen
 
@@ -119,7 +119,7 @@ The map is a 3D view that you can move and turn.
 
 - **Pan:** drag the map, or press W, A, S, D or the arrow keys.
 - **Zoom:** the wheel zooms toward the pointer. The `+` and `-` keys zoom on the middle of the view.
-- **Turn:** press Q or E. Settings, on the This computer tab, turns this off or changes its speed.
+- **Turn:** press Q or E. The Settings dialog, on its Settings tab, turns this off or changes its speed.
 - **Reset:** Home glides the camera back to the view that the match opened with.
 - **Zoom to a box:** Shift-drag draws a box, and the camera glides to it when you let go. Escape cancels the box.
 - **Hex codes:** hold T to hide the terrain's fill and show the hex codes, the tech icons, and every production label.
@@ -416,7 +416,7 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 - **Hex tooltips:** rest the pointer on a hex for its place name, control, production, tech, features, terrain, weather, and effects.
 - **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with.
 - **Hold T** to hide terrain fill and show hex codes and tech icons.
-- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production label on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of This computer chooses the palette, and a new pick recolors the map at once.
+- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production label on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
 - **An enemy you lose sight of** stays at its last known hex as a faded coin for two turns, then it's gone.
 
 ### Charts

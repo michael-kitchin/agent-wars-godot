@@ -11,7 +11,7 @@ public sealed record EffectRow(LookEffect Effect, string Label, string Tip);
 /// <summary>The rows of the MAP EFFECTS group of Settings.</summary>
 /// <remarks>
 /// <para>Purpose: One list of the effects that the player can switch, with the words of each row, so the page and the tests read the same texts. <see cref="LookEffect.Warmup"/> is a loading aid and not a look, so it has no row.</para>
-/// <para>When to use: By the This computer page, and by <see cref="EffectSet.Parse"/>.</para>
+/// <para>When to use: By the Settings tab, and by <see cref="EffectSet.Parse"/>.</para>
 /// <para>Expected outcome: Fourteen rows in the order of <see cref="LookEffect"/>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>

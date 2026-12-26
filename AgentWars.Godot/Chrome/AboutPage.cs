@@ -20,7 +20,7 @@ internal sealed partial class AboutPage : VBoxContainer
     /// <remarks>
     /// <para>Purpose: Lays out the group title, the two version rows, the log row and the sentence.</para>
     /// <para>When to use: Once, from the dialog.</para>
-    /// <para>Expected outcome: A page in the style of This computer.</para>
+    /// <para>Expected outcome: A page in the style of the Settings tab.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public AboutPage()
