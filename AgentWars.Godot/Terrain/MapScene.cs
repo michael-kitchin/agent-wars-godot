@@ -134,6 +134,7 @@ internal sealed partial class MapScene : Node3D
     [
         () =>
         {
+            _content = content;
             _terrain = new TerrainView { Name = "Terrain" };
             AddChild(_terrain);
             _terrain.BuildMaterial(content.Images, content.Ground);
@@ -166,7 +167,7 @@ internal sealed partial class MapScene : Node3D
             _layers.Add(layer);
         }
 
-        _content = content;
+        _built = true;
         if (_repaintWanted)
         {
             Repaint();
@@ -177,6 +178,9 @@ internal sealed partial class MapScene : Node3D
             ApplySwitches();
         }
     }
+
+    /// <summary>Whether the last step of the build has run.</summary>
+    private bool _built;
 
     /// <summary>Whether the palette changed while the scene was being built.</summary>
     private bool _repaintWanted;
@@ -215,7 +219,7 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     public void Repaint()
     {
-        if (_content is null)
+        if (!_built)
         {
             _repaintWanted = true;
             return;
@@ -241,7 +245,7 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     public void ApplySwitches()
     {
-        if (_content is null)
+        if (!_built)
         {
             _switchesWanted = true;
             return;
