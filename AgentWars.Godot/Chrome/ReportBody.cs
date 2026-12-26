@@ -1,4 +1,5 @@
 using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Messages;
 using AgentWars.Presentation.Reports;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -36,8 +37,8 @@ internal sealed partial class ReportBody : RichTextLabel
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeColorOverride("default_color", ChromeTheme.ToColor(ChromeColors.Text));
-        AddThemeFontSizeOverride("normal_font_size", 12);
-        AddThemeFontSizeOverride("bold_font_size", 12);
+        AddThemeFontSizeOverride("normal_font_size", MessageTypeLook.LineFontSize);
+        AddThemeFontSizeOverride("bold_font_size", MessageTypeLook.LineFontSize);
         AddThemeFontOverride("bold_font", ChromeTheme.Bold);
         AddThemeConstantOverride("line_separation", 3);
     }
@@ -60,13 +61,12 @@ internal sealed partial class ReportBody : RichTextLabel
     /// <remarks>
     /// <para>Purpose: Draws the sections, their lines, and the flags and icons of the runs. A toast draws them as the reference's <c>appendMapToastMessageBody</c> does: a bold title that ends with a colon, a blank line before every section but the first, and each line as a bullet, indented under a title.</para>
     /// <para>When to use: When a toast or an entry is made.</para>
-    /// <para>Expected outcome: A bold title for each titled section, then its lines, in the toast's layout when <paramref name="bulleted"/> is true.</para>
+    /// <para>Expected outcome: A bold title for each titled section, then its lines, in the plain layout of the Reports tab.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="report">The report.</param>
     /// <param name="atlas">The flag atlas of the map.</param>
-    /// <param name="bulleted">Whether to draw the toast's layout of colons, gaps and bullets.</param>
-    public void ShowReport(ReportText report, FlagAtlas atlas, bool bulleted = false)
+    public void ShowReport(ReportText report, FlagAtlas atlas)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(atlas);
@@ -77,25 +77,15 @@ internal sealed partial class ReportBody : RichTextLabel
             if (!first)
             {
                 Newline();
-                if (bulleted)
-                {
-                    Newline();
-                }
             }
 
             first = false;
             bool lead = true;
-            bool titled = section.Title.Length > 0;
-            if (titled)
+            if (section.Title.Length > 0)
             {
-                if (section.FlagSeat is { } owner)
-                {
-                    AddImage(SeatFlagPicture.Of(owner), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
-                    AddText(" ");
-                }
-
+                AddFlag(section);
                 PushBold();
-                AddText(bulleted ? section.ToastTitle : section.Title);
+                AddText(section.Title);
                 Pop();
                 lead = false;
             }
@@ -108,26 +98,73 @@ internal sealed partial class ReportBody : RichTextLabel
                 }
 
                 lead = false;
-                if (bulleted && titled)
-                {
-                    PushIndent(1);
-                }
-
-                if (bulleted)
-                {
-                    AddText("\u2022 ");
-                }
-
                 foreach (ReportRun run in line.Runs)
                 {
                     AddRun(run, atlas);
                 }
-
-                if (bulleted && titled)
-                {
-                    Pop();
-                }
             }
+        }
+    }
+
+    /// <summary>Shows one section as the turn toast does.</summary>
+    /// <remarks>
+    /// <para>Purpose: A title with its flag and a colon, then each line as a bullet, indented under the title, in the type of the message window. The space between sections is the toast's.</para>
+    /// <para>When to use: By <see cref="MapToast"/>, one body for each section.</para>
+    /// <para>Expected outcome: The section alone. A section with no title has its bullets at the edge.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
+    /// </remarks>
+    /// <param name="section">The section.</param>
+    /// <param name="atlas">The flags.</param>
+    public void ShowToastSection(ReportSection section, FlagAtlas atlas)
+    {
+        ArgumentNullException.ThrowIfNull(section);
+        ArgumentNullException.ThrowIfNull(atlas);
+        Clear();
+        bool titled = section.Title.Length > 0;
+        if (titled)
+        {
+            AddFlag(section);
+            PushBold();
+            PushFontSize(MessageTypeLook.TitleFontSize);
+            AddText(section.ToastTitle);
+            Pop();
+            Pop();
+        }
+
+        bool lead = !titled;
+        foreach (ReportLine line in section.Lines)
+        {
+            if (!lead)
+            {
+                Newline();
+            }
+
+            lead = false;
+            if (titled)
+            {
+                PushIndent(1);
+            }
+
+            AddText("\u2022 ");
+            foreach (ReportRun run in line.Runs)
+            {
+                AddRun(run, atlas);
+            }
+
+            if (titled)
+            {
+                Pop();
+            }
+        }
+    }
+
+    /// <summary>Puts a section's flag before its title, when it has one.</summary>
+    private void AddFlag(ReportSection section)
+    {
+        if (section.FlagSeat is { } owner)
+        {
+            AddImage(SeatFlagPicture.Of(owner), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
+            AddText(" ");
         }
     }
 

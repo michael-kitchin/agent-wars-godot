@@ -109,6 +109,7 @@ internal sealed partial class MessageWindow : PanelContainer
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 8);
         column.AddChild(top);
+        _body.AddThemeConstantOverride("separation", MessageTypeLook.SectionGap);
         _scroll.AddChild(_body);
         column.AddChild(_scroll);
         AddChild(column);
@@ -257,6 +258,7 @@ internal sealed partial class MessageWindow : PanelContainer
     {
         var title = new Label { Text = section.Title + ":", MouseFilter = MouseFilterEnum.Ignore };
         title.AddThemeFontOverride("font", ChromeTheme.Bold);
+        title.AddThemeFontSizeOverride("font_size", MessageTypeLook.TitleFontSize);
         _body.AddChild(title);
         if (section.Broadcast is { } broadcast)
         {
