@@ -33,7 +33,7 @@ public sealed class HexRingGeometryTests
     [Fact]
     public void TheRingHasEveryFace()
     {
-        HexRingMesh ring = HexRingGeometry.Build(Outer, Band, Depth, Chamfer);
+        LogoMesh ring = HexRingGeometry.Build(Outer, Band, Depth, Chamfer);
 
         Assert.Equal((144, 144, 216), (ring.Vertices.Length, ring.Normals.Length, ring.Indices.Length));
         Assert.All(ring.Indices, index => Assert.InRange(index, 0, 143));
@@ -51,7 +51,7 @@ public sealed class HexRingGeometryTests
     [Fact]
     public void TheCornersLieOnTheBeveledProfile()
     {
-        HexRingMesh ring = HexRingGeometry.Build(Outer, Band, Depth, Chamfer);
+        LogoMesh ring = HexRingGeometry.Build(Outer, Band, Depth, Chamfer);
         double across = Math.Cos(Math.PI / 6.0);
         double inner = Outer - (Band / across);
         double[] expected = [Outer, Outer - (Chamfer / across), inner, inner + (Chamfer / across)];
@@ -77,7 +77,7 @@ public sealed class HexRingGeometryTests
     [Fact]
     public void AChamferOfZeroGivesTheFlatCutRing()
     {
-        HexRingMesh ring = HexRingGeometry.Build(Outer, Band, Depth, 0.0);
+        LogoMesh ring = HexRingGeometry.Build(Outer, Band, Depth, 0.0);
         double inner = Outer - (Band / Math.Cos(Math.PI / 6.0));
 
         Assert.All(ring.Vertices, vertex => Assert.Equal(Depth / 2.0, Math.Abs(vertex.Z), 9));
@@ -98,7 +98,7 @@ public sealed class HexRingGeometryTests
     [Fact]
     public void EveryTriangleIsClockwiseFromOutside()
     {
-        HexRingMesh ring = HexRingGeometry.Build(Outer, Band, Depth, Chamfer);
+        LogoMesh ring = HexRingGeometry.Build(Outer, Band, Depth, Chamfer);
 
         for (int at = 0; at < ring.Indices.Length; at += 3)
         {

@@ -2,21 +2,6 @@ using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Splash;
 
-/// <summary>The triangles of a hexagonal ring, as plain numbers.</summary>
-/// <remarks>
-/// <para>Purpose: The splash logo's ring without the engine, so its shape and winding are tested.</para>
-/// <para>When to use: Returned by <see cref="HexRingGeometry.Build"/>.</para>
-/// <para>Expected outcome: One normal for each vertex, and three indices for each triangle.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="Vertices">The corners.</param>
-/// <param name="Normals">The outward direction of each corner's face, of length 1.</param>
-/// <param name="Indices">The triangles, wound clockwise seen from the side the normal points to.</param>
-public sealed record HexRingMesh(
-    ImmutableArray<(double X, double Y, double Z)> Vertices,
-    ImmutableArray<(double X, double Y, double Z)> Normals,
-    ImmutableArray<int> Indices);
-
 /// <summary>Computes the ring around the splash logo: a pointy-top hexagonal prism with a hexagonal hole.</summary>
 /// <remarks>
 /// <para>Purpose: Each side gives a front, a back, an outer and an inner face and a bevel on each front edge, each flat-shaded with its own corners.</para>
@@ -46,7 +31,7 @@ public static class HexRingGeometry
     /// <param name="depth">The thickness along Z.</param>
     /// <param name="chamfer">The width of each front bevel in the ring's plane, and its depth along Z, which makes it 45°.</param>
     /// <returns>The ring.</returns>
-    public static HexRingMesh Build(double outerRadius, double bandWidth, double depth, double chamfer)
+    public static LogoMesh Build(double outerRadius, double bandWidth, double depth, double chamfer)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(outerRadius);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(bandWidth);
@@ -95,7 +80,7 @@ public static class HexRingGeometry
             AddFace(inward, At(innerRadius, from, shoulder), At(innerRadius, to, shoulder), At(innerRadius, to, -half), At(innerRadius, from, -half));
         }
 
-        return new HexRingMesh(vertices.ToImmutable(), normals.ToImmutable(), indices.ToImmutable());
+        return new LogoMesh(vertices.ToImmutable(), normals.ToImmutable(), indices.ToImmutable());
     }
 
     /// <summary>Gets how far a corner's radius moves when the hexagon's edges move by a distance.</summary>
