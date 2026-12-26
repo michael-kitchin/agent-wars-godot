@@ -369,25 +369,10 @@ public sealed partial class TerrainView : Node3D
         return ImageTexture.CreateFromImage(image);
     }
 
-    /// <summary>Builds the columns, chunks and textures.</summary>
+    /// <summary>Makes the terrain's material and its textures from the worker's images, the first half of the build.</summary>
     /// <remarks>
-    /// <para>Purpose: Makes the textures on the main thread from the worker's images, and the 256 chunk meshes.</para>
-    /// <para>When to use: Once, on the main thread, after the load.</para>
-    /// <para>Expected outcome: Sixteen column nodes under this node.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="images">The images from the worker.</param>
-    /// <param name="ground">The drawn ground.</param>
-    internal void Build(TerrainImages images, DrawnGround ground)
-    {
-        BuildMaterial(images, ground);
-        BuildChunks();
-    }
-
-    /// <summary>Makes the terrain's material and its textures, the first half of <see cref="Build"/>.</summary>
-    /// <remarks>
-    /// <para>Purpose: A caller that draws frames between its steps, such as the preview behind the splash, runs the two halves apart.</para>
-    /// <para>When to use: Once, before <see cref="BuildChunks"/>.</para>
+    /// <para>Purpose: The build is cut in two, so that a caller that draws frames between its steps, such as the preview behind the splash, runs the halves apart.</para>
+    /// <para>When to use: Once, on the main thread, after the load, before <see cref="BuildChunks"/>.</para>
     /// <para>Expected outcome: The textures are uploaded and the images released.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -427,9 +412,9 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("ripple_noise", RippleNoise());
     }
 
-    /// <summary>Makes the columns and their chunk meshes, the second half of <see cref="Build"/>.</summary>
+    /// <summary>Makes the columns and their chunk meshes, the second half of the build.</summary>
     /// <remarks>
-    /// <para>Purpose: The meshes of the ground.</para>
+    /// <para>Purpose: The 256 chunk meshes of the ground.</para>
     /// <para>When to use: Once, after <see cref="BuildMaterial"/>.</para>
     /// <para>Expected outcome: Sixteen column nodes under this node.</para>
     /// <para>Exceptions: None.</para>

@@ -26,6 +26,9 @@ internal sealed class PreviewBuild
     /// <summary>The map's ID, for the log.</summary>
     private readonly string _mapId;
 
+    /// <summary>The worker's images, which the build's material step uploads and releases.</summary>
+    private readonly TerrainImages _images;
+
     /// <summary>The milliseconds that the steps have taken together.</summary>
     private long _milliseconds;
 
@@ -45,6 +48,7 @@ internal sealed class PreviewBuild
     public PreviewBuild(Node3D parent, string mapId, LoadedMap loaded)
     {
         _mapId = mapId;
+        _images = loaded.Content.Images;
         Root = new Node3D { Name = "PreviewScene", Visible = false };
         parent.AddChild(Root);
         _steps.Add(
@@ -96,13 +100,17 @@ internal sealed class PreviewBuild
     /// <summary>Frees the scene and forgets the rest of the build.</summary>
     /// <remarks>
     /// <para>Purpose: A preview that is closed, replaced or handed to a start must not be built further.</para>
-    /// <para>When to use: Also after a finished build, to free its scene.</para>
-    /// <para>Expected outcome: The nodes are freed at once, so their textures do not stay beside the next ones.</para>
+    /// <para>When to use: While the build runs. The preview frees a finished scene itself.</para>
+    /// <para>Expected outcome: The nodes are freed at once, so their textures do not stay beside the next ones. Images that no step uploaded yet
+    /// are released too, because a start makes its own and the global map's are hundreds of megabytes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Drop()
     {
         _steps.Drop();
+
+        // Releasing images that the material step already released does nothing.
+        _images.Release();
         Root.GetParent()?.RemoveChild(Root);
         Root.Free();
     }

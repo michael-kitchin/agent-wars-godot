@@ -53,7 +53,7 @@ internal sealed class CellLookLayer
     /// <summary>Uploads the textures to a material.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the two textures from encoded bytes and sets them as uniforms.</para>
-    /// <para>When to use: Once, after <see cref="TerrainView.Build"/>.</para>
+    /// <para>When to use: Once, after <see cref="TerrainView.BuildChunks"/>.</para>
     /// <para>Expected outcome: A layer that holds the flags texture.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
