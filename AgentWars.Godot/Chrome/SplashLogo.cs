@@ -27,6 +27,9 @@ internal sealed partial class SplashLogo : SubViewport
     /// <summary>The ring's thickness.</summary>
     private const double RingDepth = 0.18;
 
+    /// <summary>The width and depth of the 45° bevel on the front edges.</summary>
+    private const double ChamferWidth = 0.025;
+
     /// <summary>Builds the mark, its lights and its camera.</summary>
     /// <remarks>
     /// <para>Purpose: Everything is made here, so the viewport is complete when it enters the tree.</para>
@@ -85,7 +88,7 @@ internal sealed partial class SplashLogo : SubViewport
     /// <returns>The mesh.</returns>
     private static ArrayMesh Ring()
     {
-        HexRingMesh ring = HexRingGeometry.Build(OuterRadius, BandWidth, RingDepth);
+        HexRingMesh ring = HexRingGeometry.Build(OuterRadius, BandWidth, RingDepth, ChamferWidth);
         using var arrays = new global::Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = ring.Vertices.Select(ToVector).ToArray();
