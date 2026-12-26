@@ -31,15 +31,26 @@ def redact(text: str, roots: list[Path]) -> str:
     return text.replace(str(Path.home()), "~").replace(Path.home().as_posix(), "~")
 
 
+def matches_option(options: list[str], folder: Path) -> list[str]:
+    """Returns the option that keeps a shot's match files in the folder, or nothing when the shot writes none.
+
+    The client's default matches folder does not follow the scratch profile: the system finds the local application data
+    folder without the environment. A loaded file is copied into that folder and a started or hosted match is written there.
+    """
+    writes = any(option.startswith(("load=", "match=")) or option == "host=on" for option in options)
+    return [f"matches={folder}"] if writes else []
+
+
 def run_client(shot: Shot, scratch: Path, picture: Path, extra_options: list[str]) -> None:
     """Starts the client for the shot and checks its output. Raises ``ShotError`` with the shot's file name."""
     godot = os.environ.get("GODOT_PATH")
     if not godot:
         raise ShotError("GODOT_PATH is not set. Point it at the Godot console program.")
     profile = scratch / "profiles" / shot.file
+    options = [*shot.options, *extra_options]
     command = [
         godot, "--path", str(CLIENT), "--resolution", f"{shot.window[0]}x{shot.window[1]}", "--",
-        f"docshot={shot.docshot}", f"screenshot={picture}", *shot.options, *extra_options,
+        f"docshot={shot.docshot}", f"screenshot={picture}", *options, *matches_option(options, scratch / "matches-of-shots" / shot.file),
     ]
     start = time.monotonic()
     try:

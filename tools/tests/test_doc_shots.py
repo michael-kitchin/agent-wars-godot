@@ -11,7 +11,7 @@ from PIL import Image
 
 from tools.doc_shots.__main__ import check_scratch
 from tools.doc_shots.cropping import make_picture, read_sidecar
-from tools.doc_shots.godot_run import find_errors, redact
+from tools.doc_shots.godot_run import find_errors, matches_option, redact
 from tools.doc_shots.manifest import MANIFEST, Shot, ShotError, load_manifest
 
 
@@ -128,6 +128,16 @@ class RunTests(unittest.TestCase):
         with self.assertRaises(ShotError) as caught:
             _run(["no-such-program-for-doc-shots"], 5, "an input")
         self.assertIn("could not be made", str(caught.exception))
+
+    def test_a_shot_that_writes_a_match_keeps_it_in_the_scratch_folder(self) -> None:
+        folder = Path("scratch") / "matches"
+        for options in (["load=a.sqlite"], ["match=western_europe"], ["host=on"]):
+            self.assertEqual(matches_option(options, folder), [f"matches={folder}"], options)
+
+    def test_a_shot_that_writes_no_match_gets_no_folder(self) -> None:
+        folder = Path("scratch") / "matches"
+        for options in ([], ["sides=2"], ["recording=a.agentwars"]):
+            self.assertEqual(matches_option(options, folder), [], options)
 
 
 if __name__ == "__main__":

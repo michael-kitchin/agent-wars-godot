@@ -5,7 +5,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 ## How a Shot Is Made
 
 1. The tool makes the inputs that the shot needs (a scripted match file, sample battles, a sample match with a fleet, an armor unit and a missile placed, sample recordings) once per run in the scratch folder.
-2. It starts the client with `--resolution WxH`, fresh `APPDATA` and `LOCALAPPDATA` folders for each shot, the shot's launch options, `screenshot=<scratch png>` and `docshot=<name>`.
+2. It starts the client with `--resolution WxH`, fresh `APPDATA` and `LOCALAPPDATA` folders for each shot, a `matches=` folder in the scratch folder for a shot that loads, starts or hosts a match (the client's default matches folder does not follow `LOCALAPPDATA`), the shot's launch options, `screenshot=<scratch png>` and `docshot=<name>`.
 3. The client's `docshot=` option puts the presentation into the named state through the same methods that a player's input calls, waits until it has settled, saves the whole window and writes `<picture>.json` beside it with the crop rectangle in window pixels.
 4. The tool crops at 100% scale and writes the PNG into `doc/media`. The rectangle comes from the client's own controls, so a layout change never silently cuts a picture.
 
