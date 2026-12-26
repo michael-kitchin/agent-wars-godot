@@ -46,7 +46,7 @@ internal sealed partial class TitleContinue : Node
     /// <summary>The file and turn that the buttons show, so that nothing is rebuilt when they have not changed.</summary>
     private string? _shown;
 
-    /// <summary>Whether a read waits for the matches that are still closing.</summary>
+    /// <summary>Whether a read waits for its turn: for the matches that are still closing, or for the read that runs.</summary>
     private bool _afterClosings;
 
     /// <summary>Sets Continue up.</summary>
@@ -107,6 +107,16 @@ internal sealed partial class TitleContinue : Node
             Refresh();
         }
     }
+
+    /// <summary>Reads the folder again once the installed maps are known.</summary>
+    /// <remarks>
+    /// <para>Purpose: The title shows before the maps have been read, and a match on a map that is not known to be installed is passed over, so
+    /// the first read finds nothing.</para>
+    /// <para>When to use: When the read of the installed maps has ended.</para>
+    /// <para>Expected outcome: Another read on the next frame at which no read runs and no match is closing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void MapsChanged() => _afterClosings = true;
 
     /// <summary>Gives the button that was pressed its meaning.</summary>
     /// <remarks>
@@ -172,7 +182,7 @@ internal sealed partial class TitleContinue : Node
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
-        if (_afterClosings && MatchSession.Closings.Count == 0)
+        if (_afterClosings && _reading is null && MatchSession.Closings.Count == 0)
         {
             _afterClosings = false;
             if (_title.IsVisibleInTree())

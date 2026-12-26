@@ -321,6 +321,12 @@ public sealed partial class GameClient : Node
         }
 
         _maps = read.Result;
+        // A documentation picture must not show the matches of the person who makes it, so it reads only a folder that it was given.
+        if (_options.DocShot == DocShot.None || _options.Matches is not null)
+        {
+            _titleContinue.MapsChanged();
+        }
+
         _lobby.Show(_maps, _options.Sides, _options.Observe);
         _backdrop.SetMaps(_maps);
         if (_options.Network.Join is not null)
