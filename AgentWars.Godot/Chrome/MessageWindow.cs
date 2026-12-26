@@ -260,25 +260,19 @@ internal sealed partial class MessageWindow : PanelContainer
         _body.AddChild(title);
         if (section.Broadcast is { } broadcast)
         {
-            var row = new HBoxContainer { Name = "Broadcast" };
-            row.AddThemeConstantOverride("separation", 4);
-            row.AddChild(new Label { Text = MessageSections.BroadcastIcon, SizeFlagsVertical = SizeFlags.ShrinkBegin });
-            row.AddChild(SpeechText.Words(SideCodeText.Replace(broadcast, codeNames), broadcast, true));
-            _body.AddChild(row);
+            var words = SpeechText.Words(SideCodeText.Replace(broadcast, codeNames), broadcast, true);
+            _body.AddChild(new MarkRow([new Label { Text = MessageSections.BroadcastIcon }], words, italic: true) { Name = "Broadcast" });
         }
 
         foreach (SpokenLine line in section.Lines)
         {
-            var row = new HBoxContainer { Name = "Line" + line.To.Number };
-            row.AddThemeConstantOverride("separation", 4);
-            row.AddChild(new Label { Text = MessageSections.Arrow, SizeFlagsVertical = SizeFlags.ShrinkBegin });
-            var badge = new SeatBadge { SizeFlagsVertical = SizeFlags.ShrinkBegin };
+            var arrow = new Label { Text = MessageSections.Arrow };
+            arrow.AddThemeFontOverride("font", ChromeTheme.Bold);
+            var badge = new SeatBadge();
             badge.Show(line.To.Number);
-            row.AddChild(badge);
             string name = seatNames.TryGetValue(line.To, out string? known) ? known : "Side " + line.To.Number;
             string raw = name + ": " + line.Text;
-            row.AddChild(SpeechText.Words(SideCodeText.Replace(raw, codeNames), raw, false));
-            _body.AddChild(row);
+            _body.AddChild(new MarkRow([arrow, badge], SpeechText.Words(SideCodeText.Replace(raw, codeNames), raw, false)) { Name = "Line" + line.To.Number });
         }
 
         if (section.Body.Length > 0)

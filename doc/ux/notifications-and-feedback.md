@@ -28,7 +28,7 @@ The map toast, the Reports tab and the stack callout are built. A turn's summary
 
 ### Commander Message Window
 
-An AI commander's words show in a window at the top of the map, left of the console, as Electron's AI strategy toast does (`commanderMessageTabsUi.ts`). It has one tab for each AI side in side order, each with the side's number flag and name. A tab is off until its commander says something or the reason that it said nothing is known. The chosen tab shows Messages, then Strategy. Messages holds the broadcast in italics after the megaphone, then one line for each message the commander wrote, with an arrow, the recipient's flag and name, in side order. Strategy holds the note. A silent tab shows one line, such as "Knocked out on turn 5.", "No reply in time on turn 4, so its standing orders ran instead." or "No new consult was required, so its standing orders still apply."
+An AI commander's words show in a window at the top of the map, left of the console, as Electron's AI strategy toast does (`commanderMessageTabsUi.ts`). It has one tab for each AI side in side order, each with the side's number flag and name. A tab is off until its commander says something or the reason that it said nothing is known. The chosen tab shows Messages, then Strategy. Messages holds the broadcast in italics after the megaphone, then one line for each message the commander wrote, with a bold arrow, the recipient's flag and name, in side order. The arrow, the flag and the first line of text are centred on one another, as are the megaphone and the broadcast's first line. Strategy holds the note. A silent tab shows one line, such as "Knocked out on turn 5.", "No reply in time on turn 4, so its standing orders ran instead." or "No new consult was required, so its standing orders still apply."
 
 - The window opens when words arrive, stays 24 seconds from the newest words, and each new words restart that time and choose their tab. A click on an enabled tab does the same. The close button, or the time, shuts it, and the next words build the tabs again.
 - It never opens while a turn is played back, and waits for the end. A replay has none.
@@ -140,6 +140,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
+- **The arrow of a message line is bold.** The reference writes it as plain text before the flag, and the port draws it bold, by the owner's request of December 25, 2026.
 - **The problem notice has no counterpart in the reference.** The reference shows no notice of its own for an error, and a player of the port is sent to a log file instead.
 - **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on. The log has the details." and two buttons. "Open log folder" shows the folder of the log in the system's file manager and leaves the dialog open, and "New game" returns to the new-game screen. A solo player, and the player who hosts a network match, read it also when the error came from the host's own session, because the match runs in the player's process and the log is theirs. A guest of a network match reads the sentence of the goodbye instead ("An error on the host ended the match.", [match-banners.md](match-banners.md), Connection Ends). The reference has no such dialog and no log button.
 - **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
@@ -162,4 +163,4 @@ None.
 
 ## Code Entry Points
 
-`MapToast`, `ReportBody`, `MessageWindow` and `ProblemNotice` in `AgentWars.Godot/Chrome`, `FailureTexts` and `UnexpectedErrors` in `AgentWars.Presentation/Diagnostics`, `MatchReports` and `MatchMessages` in `AgentWars.Godot/Play`, and `MessageWindowModel`, `MessageTabs`, `CommanderSpeech`, `MessageSections`, `AbsenceText` and `SideCodeText` in `AgentWars.Presentation/Messages`.
+`MapToast`, `ReportBody`, `MarkRow`, `MessageWindow` and `ProblemNotice` in `AgentWars.Godot/Chrome`, `FailureTexts` and `UnexpectedErrors` in `AgentWars.Presentation/Diagnostics`, `MatchReports` and `MatchMessages` in `AgentWars.Godot/Play`, and `MessageWindowModel`, `MessageTabs`, `CommanderSpeech`, `MessageSections`, `AbsenceText`, `SideCodeText` and `InlineMarks` in `AgentWars.Presentation/Messages`.

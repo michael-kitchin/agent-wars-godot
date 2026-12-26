@@ -27,35 +27,20 @@ internal static class SpeechBody
         ArgumentNullException.ThrowIfNull(speech);
         var column = new VBoxContainer { Name = "SpeechBody", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         column.AddThemeConstantOverride("separation", 4);
-        var sender = new HBoxContainer { Name = "Sender" };
-        sender.AddThemeConstantOverride("separation", 5);
-        sender.AddChild(Badge(speech.Sender.Number));
         var name = new Label { Text = speech.SenderName };
         name.AddThemeFontSizeOverride("font_size", 12);
-        sender.AddChild(name);
-        column.AddChild(sender);
+        column.AddChild(new MarkRow([Badge(speech.Sender.Number)], name) { Name = "Sender" });
         if (speech.Broadcast is { } broadcast)
         {
-            var row = new HBoxContainer { Name = "Broadcast" };
-            row.AddThemeConstantOverride("separation", 4);
-            var icon = new Label { Text = MessageSections.BroadcastIcon, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+            var icon = new Label { Text = MessageSections.BroadcastIcon };
             icon.AddThemeFontSizeOverride("font_size", 12);
-            row.AddChild(icon);
-            row.AddChild(SpeechText.Words(broadcast, speech.BroadcastOriginal ?? broadcast, true));
-            column.AddChild(row);
+            column.AddChild(new MarkRow([icon], SpeechText.Words(broadcast, speech.BroadcastOriginal ?? broadcast, true), italic: true) { Name = "Broadcast" });
         }
 
         foreach (SpeechLine line in speech.Lines)
         {
-            var row = new HBoxContainer { Name = "To" + line.To.Number };
-            row.AddThemeConstantOverride("separation", 4);
-            if (!line.IsYou)
-            {
-                row.AddChild(Badge(line.To.Number));
-            }
-
-            row.AddChild(SpeechText.Words("To " + line.Label + ": " + line.Text, "To " + line.Label + ": " + line.Original, false));
-            column.AddChild(row);
+            Control[] marks = line.IsYou ? [] : [Badge(line.To.Number)];
+            column.AddChild(new MarkRow(marks, SpeechText.Words("To " + line.Label + ": " + line.Text, "To " + line.Label + ": " + line.Original, false)) { Name = "To" + line.To.Number });
         }
 
         if (speech.Strategy is { } strategy)
@@ -77,7 +62,7 @@ internal static class SpeechBody
     /// <returns>The badge.</returns>
     private static SeatBadge Badge(int number)
     {
-        var badge = new SeatBadge { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var badge = new SeatBadge { MouseFilter = Control.MouseFilterEnum.Ignore };
         badge.Show(number);
         return badge;
     }
