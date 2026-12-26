@@ -109,6 +109,7 @@ public static class BeatScript
     {
         List<PlaybackLoss> losses = [];
         Dictionary<UnitId, PlaybackStage> known = [];
+        Dictionary<UnitId, HexCell> shotDown = ShotDownOver(playback, before);
         void Add(PlaybackStage stage, IEnumerable<SubUnit> rows)
         {
             foreach (SubUnit row in rows)
@@ -116,7 +117,9 @@ public static class BeatScript
                 UnitId unit = TacticalLossIds.Encode(row.Id);
                 if (known.TryAdd(unit, stage))
                 {
-                    losses.Add(new PlaybackLoss(stage, unit, row.Owner, row.Cell));
+                    // The result gives a unit that flew the hex it took off from, and it was destroyed where it flew to.
+                    HexCell cell = stage == PlaybackStage.Air && shotDown.TryGetValue(unit, out HexCell target) ? target : row.Cell;
+                    losses.Add(new PlaybackLoss(stage, unit, row.Owner, cell));
                 }
             }
         }
@@ -143,6 +146,29 @@ public static class BeatScript
         }
 
         return [.. losses];
+    }
+
+    /// <summary>Gives where each unit that was shot down on a flight was destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's result names the base of an air unit and its passengers as their hex, also when they were destroyed over the target. The strategic match records the target.</para>
+    /// <para>When to use: By <see cref="Losses"/>, for the losses of the air stage.</para>
+    /// <para>Expected outcome: The target of every flight that does not return, for its air unit and for what was aboard or about to drop.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playback">The beat.</param>
+    /// <param name="before">The board before it.</param>
+    private static Dictionary<UnitId, HexCell> ShotDownOver(BeatPlayback playback, BattleUnitBoard before)
+    {
+        Dictionary<UnitId, HexCell> cells = [];
+        foreach (PlaybackFlight flight in Flights(playback, before).Where(flight => !flight.Returns && flight.Unit is not null))
+        {
+            foreach (UnitId unit in flight.Aboard.Concat(flight.Landed).Prepend(flight.Unit!.Value))
+            {
+                cells.TryAdd(unit, flight.To);
+            }
+        }
+
+        return cells;
     }
 
     private static ImmutableArray<PlaybackMove> Moves(BeatPlayback playback, BattleUnitBoard before, ImmutableArray<PlaybackLoss> losses)
