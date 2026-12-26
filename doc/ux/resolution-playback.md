@@ -28,7 +28,7 @@ In this order, skipping any stage with nothing to show:
 4. Movement: every resolved march and ferry of every side glides along its path, and so does a unit that goes ashore by its move. This seat's cargo travels inside its carrier, so only the carrier glides, also when the cargo boarded this turn. The same holds for every side's cargo when an observer watches every side. Another side's cargo glides on the same path as its carrier, because this seat is not told who is aboard.
 5. Melee combat, then melee casualties. In a replay, melee combat also marks the hexes that a person lost without a fight. A loss after the last combat step, such as an air unit that lost its base, is shown with melee.
 
-A loss shows on the hex where the unit was destroyed. An air unit shot down on its flight gets its mark and its wreck on the hex it flew to, not on the one it took off from, and so does what it carried. One destroyed by return fire where it stands keeps its own hex.
+A loss shows on the hex where the unit was destroyed, on the world map and on a battle's map. An air unit shot down on its flight gets its mark and its wreck on the hex it flew to, not on the one it took off from, and so does what it carried. One destroyed by return fire where it stands keeps its own hex.
 
 Each stage lasts 1,500 ms. Units appear, change and go at these times:
 
