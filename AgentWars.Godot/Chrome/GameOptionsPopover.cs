@@ -10,7 +10,6 @@ using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
 using Godot;
-using static AgentWars.Godot.Chrome.LobbyParts;
 
 namespace AgentWars.Godot.Chrome;
 
@@ -39,7 +38,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     private readonly VBoxContainer _body = new();
 
     /// <summary>The rows: the nickname and every section, in columns that line up.</summary>
-    private readonly FormColumns _form = new() { PairsPerRow = 2, Rules = FormLayoutRules.NarrowLists, WrapChecks = true };
+    private readonly FormColumns _form = new() { PairsPerRow = 2, RowGap = OptionFormLook.RowGap, Rules = FormLayoutRules.NarrowLists, WrapChecks = true };
 
     /// <summary>The options the controls show.</summary>
     private LobbyOptions _options = LobbyOptions.Default;
@@ -268,13 +267,13 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _body.AddChild(Title());
         _body.AddChild(_form);
         AddNickname();
-        Part("VICTORY");
+        FormSections.AddHead(_form, "VICTORY");
         Victory();
-        Part("RULES");
+        FormSections.AddHead(_form, "RULES");
         Rules();
-        Part("AGREEMENTS");
+        FormSections.AddHead(_form, "AGREEMENTS");
         Agreements();
-        Part("OTHER");
+        FormSections.AddHead(_form, "OTHER");
         Other();
         FieldWidths.Fit(_nickname, "Commander Wolfe");
         Sync(_options);
@@ -482,25 +481,5 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         autoStart.SetTip(LobbyOptionTexts.AutoStartTip);
         _form.AddSelfLabelled(autoStart);
         _soloOnly.Add(autoStart);
-    }
-
-    /// <summary>Adds a section's rule and title as wide rows.</summary>
-    /// <remarks>
-    /// <para>Purpose: Every section starts with a rule and a muted title that span the whole form, so the columns below line up across sections.</para>
-    /// <para>When to use: Inside this popover only, before a section's rows.</para>
-    /// <para>Expected outcome: The rule and the title are in the form.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="title">The section's title.</param>
-    private void Part(string title)
-    {
-        // An empty row, so that the form's row gap shows above the rule.
-        _form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 0f) });
-        _form.AddWide(Rule());
-        var label = new Label { Text = title };
-        label.AddThemeFontSizeOverride("font_size", 11);
-        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        _form.AddWide(label);
     }
 }
