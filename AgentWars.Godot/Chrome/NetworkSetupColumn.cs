@@ -246,7 +246,7 @@ internal sealed class NetworkSetupColumn
         if (view.Controls.CanChangeOptions && model is not null)
         {
             VBoxContainer forces = LobbyForces.Build(model, options => SetupChanged?.Invoke(options), Options.Toggle);
-            opener = forces.FindChild("GameOptionsButton", true, false) as Button;
+            opener = forces.FindChild(LobbyForces.OptionsButtonName, true, false) as Button;
             opener?.GetParent().RemoveChild(opener);
             _form.AddWide(forces);
         }

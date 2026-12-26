@@ -26,6 +26,9 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <summary>The popover's least width, as in the reference. It grows when the widest list needs more room.</summary>
     private const float PopoverWidth = 400f;
 
+    /// <summary>The name of the popover's node.</summary>
+    public const string NodeName = "GameOptions";
+
     /// <summary>Holds the header and the sections.</summary>
     /// <remarks>
     /// <para>Purpose: Holds the header and the sections.</para>
@@ -255,7 +258,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// </remarks>
     public override void _Ready()
     {
-        Name = "GameOptions";
+        Name = NodeName;
         Visible = false;
         CustomMinimumSize = new Vector2(PopoverWidth, 0f);
         ZIndex = 20;

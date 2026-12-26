@@ -202,7 +202,7 @@ public sealed partial class GameClient : Node
         root.AddChild(_title);
         root.AddChild(_lobby);
         var joinScreen = new JoinScreen { Name = "Join", Visible = false };
-        var networkLobby = new NetworkLobbyScreen { Name = "NetworkLobby", Visible = false };
+        var networkLobby = new NetworkLobbyScreen { Name = NetworkLobbyScreen.NodeName, Visible = false };
         root.AddChild(joinScreen);
         root.AddChild(networkLobby);
         root.AddChild(_loading);

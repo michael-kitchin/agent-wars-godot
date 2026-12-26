@@ -16,6 +16,9 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class NetworkLobbyScreen : Control
 {
+    /// <summary>The name of the screen's node.</summary>
+    public const string NodeName = "NetworkLobby";
+
     /// <summary>The ground that clears while the map behind the screen is drawn.</summary>
     private ColorRect _backdrop = null!;
 

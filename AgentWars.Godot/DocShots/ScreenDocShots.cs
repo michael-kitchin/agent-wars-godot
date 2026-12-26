@@ -1,3 +1,4 @@
+using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Play;
 using AgentWars.Presentation.Map;
 using Godot;
@@ -36,7 +37,7 @@ internal sealed class ScreenDocShots : IDocShotScene
         DocShot.TitleScreen => DocShotParts.Shown<Control>(tree, "Title") is not null,
         DocShot.SplashScreen => tree.Root.FindChild("StartupSplash", true, false) is StartupSplash { LogoDrawn: true },
         DocShot.NewGameGlobal => StartButton(tree) is not null && Preview(tree) is { IsDrawn: true },
-        DocShot.NetworkLobby => DocShotParts.Shown<Control>(tree, "NetworkLobby") is not null,
+        DocShot.NetworkLobby => DocShotParts.Shown<Control>(tree, NetworkLobbyScreen.NodeName) is not null,
         DocShot.ModelPopover => _popover.CanTry(tree),
         _ => StartButton(tree) is not null,
     };
