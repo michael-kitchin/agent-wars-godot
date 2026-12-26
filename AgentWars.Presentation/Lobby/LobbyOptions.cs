@@ -64,12 +64,12 @@ public sealed record LobbyOptions
 
     /// <summary>Whether, and how, battles between AI seats are offered to an observer.</summary>
     /// <remarks>
-    /// <para>Purpose: AI-only battles are the only tactical battles that the client can show, and they start as none, so an ordinary match plays as it always did.</para>
+    /// <para>Purpose: AI-only battles are the tactical battles that an observer watches, and a new game starts them on Default, as the reference does. A match with a human seat has none whatever this says.</para>
     /// <para>When to use: Read by the Victory section and <see cref="ToMatchSettings"/>.</para>
-    /// <para>Expected outcome: None at first.</para>
+    /// <para>Expected outcome: Balanced, which the list calls Default, at first.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public AiOnlyBattles AiOnlyBattles { get; init; } = AiOnlyBattles.None;
+    public AiOnlyBattles AiOnlyBattles { get; init; } = AiOnlyBattles.Balanced;
 
     /// <summary>The beat limit of an AI-only battle, or null for none.</summary>
     /// <remarks>

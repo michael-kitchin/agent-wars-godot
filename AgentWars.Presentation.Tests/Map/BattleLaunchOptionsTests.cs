@@ -171,7 +171,7 @@ public sealed class BattleLaunchOptionsTests
     /// <remarks>
     /// <para>Purpose: The options reach the match settings only through the lobby model of <c>match=</c>.</para>
     /// <para>When to use: Run after a change to the options.</para>
-    /// <para>Expected outcome: The match settings carry the mode, the limit and no battles with humans. With no mode the model is the same.</para>
+    /// <para>Expected outcome: The match settings carry the mode, the limit and no battles with humans.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -181,7 +181,29 @@ public sealed class BattleLaunchOptionsTests
         MapLaunchOptions on = Parse("ai-only-battles=unbalanced", "beat-limit=unlimited");
         BattleSettings settings = on.Battles.Applied(model).Options.ToMatchSettings(true).Battles;
         Assert.Equal(new BattleSettings(AiOnlyBattles.Unbalanced, null, HumanBattles.Off), settings);
-        Assert.Same(model, Parse().Battles.Applied(model));
+    }
+
+    /// <summary>A launch match has AI-only battles only when the launch names a mode.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new-game screen starts with them on, and an unattended run that starts with <c>match=</c> must not.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: None with no mode or with none, and the named mode otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="argument">The mode argument, or an empty text.</param>
+    /// <param name="expected">The mode of the model.</param>
+    [Theory]
+    [InlineData("", AiOnlyBattles.None)]
+    [InlineData("ai-only-battles=none", AiOnlyBattles.None)]
+    [InlineData("ai-only-battles=balanced", AiOnlyBattles.Balanced)]
+    public void ALaunchMatchHasTheModeThatTheLaunchNames(string argument, AiOnlyBattles expected)
+    {
+        LobbyModel model = LobbyModel.Create([], "x");
+        Assert.Equal(AiOnlyBattles.Balanced, model.Options.AiOnlyBattles);
+
+        MapLaunchOptions options = argument.Length == 0 ? Parse() : Parse(argument);
+
+        Assert.Equal(expected, options.Battles.Applied(model).Options.AiOnlyBattles);
     }
 
     private static LobbyOptions Humans(params string[] arguments) =>

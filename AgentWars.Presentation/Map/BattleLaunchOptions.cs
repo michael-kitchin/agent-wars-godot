@@ -9,7 +9,7 @@ namespace AgentWars.Presentation.Map;
 /// <remarks>
 /// <para>Purpose: Holds <c>ai-only-battles</c> and <c>beat-limit</c>, reads them with the console's values, and checks their clashes in one place, so that <see cref="MapLaunchOptions"/> needs one property and one call for them.</para>
 /// <para>When to use: <see cref="MapLaunchOptions.Parse"/> reads them. The client applies them to the lobby model of <c>match=</c> only, because the New game button resets the options and a match started later follows the new-game screen.</para>
-/// <para>Expected outcome: Battles are off unless a mode other than none was given with <c>match=</c> and <c>observe=on</c>.</para>
+/// <para>Expected outcome: AI-only battles are off unless a mode other than none was given with <c>match=</c> and <c>observe=on</c>, although a new game on the new-game screen starts with them on.</para>
 /// <para>Exceptions: None. A bad value is a problem that the caller shows, and the option is ignored.</para>
 /// </remarks>
 public sealed record BattleLaunchOptions
@@ -123,19 +123,14 @@ public sealed record BattleLaunchOptions
     /// <remarks>
     /// <para>Purpose: The match that <c>match=</c> starts follows the launch options, and any other match follows the new-game screen.</para>
     /// <para>When to use: Just before <c>match=</c> starts the match.</para>
-    /// <para>Expected outcome: The model with the mode and the limit set, or the same model when no mode was given.</para>
+    /// <para>Expected outcome: The model with the launch's mode, which is none unless one was given, whatever the new-game screen starts with. The limit and the battles for a player are set when the launch names them.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when the model is null.</para>
     /// </remarks>
     /// <param name="model">The model.</param>
     public LobbyModel Applied(LobbyModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (Mode == AiOnlyBattles.None && Humans is null)
-        {
-            return model;
-        }
-
-        LobbyOptions options = Mode == AiOnlyBattles.None ? model.Options : model.Options with { AiOnlyBattles = Mode, BeatLimit = BeatLimit };
+        LobbyOptions options = model.Options with { AiOnlyBattles = Mode, BeatLimit = Mode == AiOnlyBattles.None ? model.Options.BeatLimit : BeatLimit };
         return model.WithOptions(Humans is { } humans ? options with { WithHumans = humans } : options);
     }
 
