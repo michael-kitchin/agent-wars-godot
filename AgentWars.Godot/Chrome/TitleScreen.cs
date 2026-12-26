@@ -27,6 +27,18 @@ internal sealed partial class TitleScreen : Control
     /// <summary>The column that holds the name and the buttons.</summary>
     private VBoxContainer? _column;
 
+    /// <summary>The part of the column that holds the tagline, the name and the spacer.</summary>
+    private readonly VBoxContainer _head = new();
+
+    /// <summary>The part of the column that holds the buttons.</summary>
+    private readonly VBoxContainer _entries = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+
+    /// <summary>The buttons' scroll, which only a window below the smallest size uses.</summary>
+    private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+
+    /// <summary>The footer's line.</summary>
+    private readonly HBoxContainer _footer = new() { MouseFilter = MouseFilterEnum.Ignore };
+
     /// <summary>The buttons of the entries, in order.</summary>
     private readonly List<Button> _buttons = [];
 
@@ -55,32 +67,37 @@ internal sealed partial class TitleScreen : Control
         _scrim.Color = ChromeTheme.ToColor(ChromeColors.Bar);
         _scrim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_scrim);
-        var column = new VBoxContainer { Position = new Vector2(96f, 96f), CustomMinimumSize = new Vector2(420f, 0f) };
-        column.AddThemeConstantOverride("separation", 10);
+        var column = new VBoxContainer { Position = new Vector2(96f, TitleLayout.Top), CustomMinimumSize = new Vector2(420f, 0f) };
+        column.AddThemeConstantOverride("separation", (int)TitleLayout.FullGap);
+        _head.AddThemeConstantOverride("separation", (int)TitleLayout.FullGap);
         var tagline = new Label { Text = TitleModel.Tagline };
         tagline.AddThemeFontSizeOverride("font_size", 13);
         tagline.AddThemeFontOverride("font", ChromeTheme.Bold);
         tagline.AddThemeColorOverride("font_color", new Color(0.45f, 0.8f, 0.75f));
-        column.AddChild(tagline);
+        _head.AddChild(tagline);
         var name = new Label { Text = TitleModel.Name };
         name.AddThemeFontSizeOverride("font_size", 56);
         name.AddThemeFontOverride("font", ChromeTheme.Bold);
-        column.AddChild(name);
-        column.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 14f) });
+        _head.AddChild(name);
+        _head.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 14f) });
+        column.AddChild(_head);
+        _scroll.AddChild(_entries);
+        column.AddChild(_scroll);
         _column = column;
         AddEntries(Entries);
         AddChild(column);
         var footer = ChromeLabels.Muted(TitleModel.Footer(ClientVersion.Informational));
-        var footerLine = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        footerLine.AddThemeConstantOverride("separation", 8);
-        footerLine.AddChild(footer);
+        _footer.AddThemeConstantOverride("separation", 8);
+        _footer.AddChild(footer);
         _backdropWork.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        footerLine.AddChild(_backdropWork);
-        footerLine.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
-        footerLine.OffsetLeft = 96f;
-        footerLine.OffsetTop = -44f;
-        AddChild(footerLine);
+        _footer.AddChild(_backdropWork);
+        _footer.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
+        _footer.OffsetLeft = 96f;
+        _footer.OffsetTop = -TitleLayout.FooterRise;
+        AddChild(_footer);
+        Resized += Arrange;
         VisibilityChanged += FocusFirst;
+        Arrange();
         FocusFirst();
     }
 
@@ -136,12 +153,13 @@ internal sealed partial class TitleScreen : Control
         bool keepFocus = focused is null || ReferenceEquals(focused, _first) || !_buttons.Contains(focused);
         foreach (Button old in _buttons)
         {
-            _column.RemoveChild(old);
+            _entries.RemoveChild(old);
             old.QueueFree();
         }
 
         _buttons.Clear();
         AddEntries(entries);
+        Arrange();
         if (keepFocus)
         {
             FocusFirst();
@@ -152,7 +170,7 @@ internal sealed partial class TitleScreen : Control
     /// <remarks>
     /// <para>Purpose: Builds the buttons in order and remembers the first.</para>
     /// <para>When to use: When the screen is built and when its entries change.</para>
-    /// <para>Expected outcome: One button for each entry at the end of the column.</para>
+    /// <para>Expected outcome: One button for each entry at the end of the entries' box.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="entries">The entries.</param>
@@ -162,10 +180,43 @@ internal sealed partial class TitleScreen : Control
         {
             Button button = EntryButton(entry);
             _buttons.Add(button);
-            _column!.AddChild(button);
+            _entries.AddChild(button);
         }
 
         _first = _buttons.Count > 0 ? _buttons[0] : null;
+    }
+
+    /// <summary>Places the column so that it never meets the footer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies <see cref="TitleLayout"/> to the column and its buttons.</para>
+    /// <para>When to use: When the screen is built, resized or gets new entries.</para>
+    /// <para>Expected outcome: The column's top, the buttons' height and gap, and the scroll's height follow the rule. The buttons scroll only
+    /// below the smallest window.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Arrange()
+    {
+        if (_column is null)
+        {
+            return;
+        }
+
+        float head = _head.GetCombinedMinimumSize().Y + TitleLayout.FullGap;
+        float footer = _footer.GetCombinedMinimumSize().Y;
+        TitleLayout layout = TitleLayout.For(Size.Y, head, _buttons.Count, footer);
+        _column.Position = new Vector2(_column.Position.X, layout.ColumnTop);
+        _entries.AddThemeConstantOverride("separation", (int)layout.EntryGap);
+        foreach (Button button in _buttons)
+        {
+            button.CustomMinimumSize = new Vector2(0f, layout.EntryHeight);
+        }
+
+        _scroll.VerticalScrollMode = layout.Scrolls ? ScrollContainer.ScrollMode.Auto : ScrollContainer.ScrollMode.Disabled;
+        float room = TitleLayout.EntriesEnd(Size.Y, footer) - layout.ColumnTop - head;
+        _scroll.CustomMinimumSize = new Vector2(0f, layout.Scrolls ? Math.Max(layout.EntryHeight, room) : 0f);
+
+        // The column is not in a container, so it keeps its old height until it is told to shrink.
+        _column.ResetSize();
     }
 
     /// <summary>Gives the first button focus while the screen shows.</summary>
@@ -193,7 +244,7 @@ internal sealed partial class TitleScreen : Control
     /// <param name="entry">The entry.</param>
     private Button EntryButton(TitleEntry entry)
     {
-        var button = new Button { Name = entry.Action.ToString(), Text = entry.Label, Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0f, 48f) };
+        var button = new Button { Name = entry.Action.ToString(), Text = entry.Label, Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0f, TitleLayout.FullEntry) };
         button.AddThemeFontSizeOverride("font_size", 17);
         StyleBoxFlat Box(RgbColor fill, RgbColor border)
         {

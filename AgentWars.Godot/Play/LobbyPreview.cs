@@ -4,6 +4,7 @@ using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Progress;
 using AgentWars.Presentation.Surface;
 using Godot;
 
@@ -38,6 +39,9 @@ internal sealed partial class LobbyPreview : Node3D
 
     /// <summary>The map that the picture shows, or none.</summary>
     private LoadedMap? _loaded;
+
+    /// <summary>The scene's build while it runs, or none.</summary>
+    private PreviewBuild? _build;
 
     /// <summary>The node that holds the picture's scene.</summary>
     private Node3D? _root;
@@ -90,7 +94,7 @@ internal sealed partial class LobbyPreview : Node3D
     /// <remarks>
     /// <para>Purpose: The startup splash moves its bar by it.</para>
     /// <para>When to use: Read on the main thread. The load writes it from its worker.</para>
-    /// <para>Expected outcome: A step text of the map load. Null before the first step, after the load and after a cancel.</para>
+    /// <para>Expected outcome: A step text of the map load, then of the scene's build. Null before the first step, after the build and after a cancel.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string? LoadStep => Volatile.Read(ref _step);
@@ -108,7 +112,7 @@ internal sealed partial class LobbyPreview : Node3D
     /// <remarks>
     /// <para>Purpose: The screen's ground is clear only while the map is drawn.</para>
     /// <para>When to use: Read by the client.</para>
-    /// <para>Expected outcome: True while the scene exists.</para>
+    /// <para>Expected outcome: True while the scene exists. False while it is still being built.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsDrawn => _scene is not null && _active;
@@ -227,7 +231,7 @@ internal sealed partial class LobbyPreview : Node3D
     /// <remarks>
     /// <para>Purpose: Start reuses the loaded map or the running load, so no map is loaded twice and the elevation pack has one owner.</para>
     /// <para>When to use: When Start is pressed, before the match's own scene exists.</para>
-    /// <para>Expected outcome: The preview's scene is gone. Null when nothing fits and the start loads for itself.</para>
+    /// <para>Expected outcome: The preview's scene is gone, also one still being built. Null when nothing fits and the start loads for itself.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="mapId">The map the start is for.</param>
@@ -260,7 +264,7 @@ internal sealed partial class LobbyPreview : Node3D
 
     /// <summary>Starts a load after the choice has settled, and shows a load that finished.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs the settle rule against the clock, moves a finished map into a scene, and gives the shown scene the effects and hints of its camera distance.</para>
+    /// <para>Purpose: Runs the settle rule against the clock, moves a finished map into a scene a step a frame, and gives the shown scene the effects and hints of its camera distance.</para>
     /// <para>When to use: Each frame, by the engine.</para>
     /// <para>Expected outcome: At most one load runs.</para>
     /// <para>Exceptions: None.</para>
@@ -271,6 +275,10 @@ internal sealed partial class LobbyPreview : Node3D
         if (_load is { IsCompleted: true } done)
         {
             FinishLoad(done);
+        }
+        else if (_build is { } build)
+        {
+            Advance(build);
         }
 
         if (_active && _load is null && _choice.Tick(_clock()).Load is string mapId)
@@ -332,7 +340,7 @@ internal sealed partial class LobbyPreview : Node3D
     /// <remarks>
     /// <para>Purpose: Replaces the old scene with the new map's, on the main thread.</para>
     /// <para>When to use: From <see cref="_Process"/>.</para>
-    /// <para>Expected outcome: The map is drawn when it is still the chosen one. A map that is no longer wanted is disposed.</para>
+    /// <para>Expected outcome: The scene's build starts when the map is still the chosen one. A map that is no longer wanted is disposed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="done">The finished task.</param>
@@ -340,7 +348,6 @@ internal sealed partial class LobbyPreview : Node3D
     {
         _load = null;
         _cancel = null;
-        Volatile.Write(ref _step, null);
         string? id = _loadingId;
         _loadingId = null;
         if (done.IsCanceled || done.IsFaulted || done.Result is not { } loaded)
@@ -350,6 +357,7 @@ internal sealed partial class LobbyPreview : Node3D
                 GameLog.Error(TaskFaults.CauseOf(done, "The preview failed"), "The map preview could not be loaded");
             }
 
+            ClearStep();
             _choice.Released();
             Failed?.Invoke();
             return;
@@ -357,36 +365,42 @@ internal sealed partial class LobbyPreview : Node3D
 
         if (!_active || id is null)
         {
+            ClearStep();
             loaded.Pack.Dispose();
             return;
         }
 
         FreeScene();
         _loaded = loaded;
-        Build(loaded);
+
+        // The map counts as loaded from here, so a start that comes while the scene is built takes it and does not load it again.
         _choice.Finished(id);
-        ApplyLooks();
-        Announce();
+        Volatile.Write(ref _step, LoadSteps.DrawingTheMap);
+        _build = new PreviewBuild(this, id, loaded);
     }
 
-    /// <summary>Builds the scene of a loaded map.</summary>
+    /// <summary>Runs one step of the scene's build, and shows the scene after the last one.</summary>
     /// <remarks>
-    /// <para>Purpose: Lighting, a camera and the terrain, as the match has, without units or labels.</para>
-    /// <para>When to use: When a load finishes.</para>
-    /// <para>Expected outcome: A scene that fits the whole map in the window.</para>
+    /// <para>Purpose: The scene is built over several frames, so the splash bar keeps moving. Until the last step the map counts as not drawn, and
+    /// nothing reads the half-built scene.</para>
+    /// <para>When to use: From <see cref="_Process"/>, while a build runs.</para>
+    /// <para>Expected outcome: After the last step the scene takes the current relief, the looks and the announcement of the drawn map.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="loaded">The loaded map.</param>
-    private void Build(LoadedMap loaded)
+    /// <param name="build">The build.</param>
+    private void Advance(PreviewBuild build)
     {
-        _root = new Node3D { Name = "PreviewScene" };
-        AddChild(_root);
-        _bands = new LookBands(MapLighting.AddTo(_root));
-        _rig = new CameraRig { Name = "CameraRig" };
-        _root.AddChild(_rig);
-        _scene = new MapScene { Name = "Preview" };
-        _root.AddChild(_scene);
-        _scene.Build(loaded.Content);
+        build.RunNext();
+        if (!build.IsDone)
+        {
+            return;
+        }
+
+        _root = build.Root;
+        _scene = build.Scene;
+        _rig = build.Rig;
+        _bands = build.Bands;
+        _build = null;
         _relief = _loadingRelief;
 
         // The relief may have changed in Settings while the map loaded, and the scene was built with the old one.
@@ -397,8 +411,18 @@ internal sealed partial class LobbyPreview : Node3D
             ApplyLooks();
         };
         _weather = new PreviewWeatherLayer(_root, _scene);
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, "wide", (0.0, 0.0), 0.0);
+        ClearStep();
+        ApplyLooks();
+        Announce();
+    }
+
+    /// <summary>Forgets the step, unless a newer load is writing it.</summary>
+    private void ClearStep()
+    {
+        if (_load is null)
+        {
+            Volatile.Write(ref _step, null);
+        }
     }
 
     /// <summary>The relief setting that the drawn scene shows, or null before a scene exists.</summary>
@@ -472,7 +496,7 @@ internal sealed partial class LobbyPreview : Node3D
     {
         string? chosen = _model?.Map?.DisplayName;
         string? wanted = _model is null ? _titleMap : _model.Map?.Id;
-        bool shown = wanted is not null && string.Equals(_choice.Loaded, wanted, StringComparison.Ordinal);
+        bool shown = _build is null && wanted is not null && string.Equals(_choice.Loaded, wanted, StringComparison.Ordinal);
         StatusChanged?.Invoke(shown ? null : chosen, shown);
         if (_root is not null)
         {
@@ -504,18 +528,28 @@ internal sealed partial class LobbyPreview : Node3D
         _load = null;
         _cancel = null;
         _loadingId = null;
-        Volatile.Write(ref _step, null);
+        if (_build is null)
+        {
+            Volatile.Write(ref _step, null);
+        }
     }
 
     /// <summary>Frees the scene and disposes the loaded map.</summary>
     /// <remarks>
     /// <para>Purpose: The preview is the pack's owner until a start takes the map.</para>
     /// <para>When to use: When a map replaces another, and on close.</para>
-    /// <para>Expected outcome: The scene is freed at once, so its textures do not stay beside the next ones.</para>
+    /// <para>Expected outcome: The scene is freed at once, so its textures do not stay beside the next ones. A build still running is dropped.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void FreeScene()
     {
+        if (_build is not null)
+        {
+            _build.Drop();
+            _build = null;
+            ClearStep();
+        }
+
         if (_root is not null)
         {
             _root.GetParent()?.RemoveChild(_root);

@@ -6,7 +6,7 @@ namespace AgentWars.Core.Battles;
 /// <remarks>
 /// <para>Purpose: Ported from the reference's <c>src/shared/aiOnlyBattles.ts</c>: the request default, the stored default, the stored text and the label. The choice of the hex is ported with the battle offers.</para>
 /// <para>When to use: When a match opens, when the option changes and when a match file is read or written.</para>
-/// <para>Expected outcome: A request that names no mode gives Balanced, as the reference's does, and a stored value that is missing or unknown gives None. The port's new match starts with None, because only an observer answers an offer between AI sides, and that default is set where the match settings are made, not here.</para>
+/// <para>Expected outcome: A request that names no mode gives Balanced, as the reference's does, and a stored value that is missing or unknown gives None. The port's new game starts with Balanced too, and a match started with a launch option keeps None unless the option names a mode. Those defaults are set where the match settings are made, not here.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class AiOnlyBattleModes

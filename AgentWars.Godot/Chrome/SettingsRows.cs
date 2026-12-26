@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The group titles and rows that the pages of Settings share.</summary>
 /// <remarks>
-/// <para>Purpose: The rows of board 13 are built in one place, so the This computer tab and the About tab look the same (rule 06).</para>
+/// <para>Purpose: The rows of board 13 are built in one place, so the Settings tab and the About tab look the same (rule 06).</para>
 /// <para>When to use: A page of Settings calls them while it builds.</para>
 /// <para>Expected outcome: A muted title, and rows 34 px high with a rule under each.</para>
 /// <para>Exceptions: None.</para>

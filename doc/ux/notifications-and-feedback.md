@@ -28,7 +28,7 @@ The map toast, the Reports tab and the stack callout are built. A turn's summary
 
 ### Commander Message Window
 
-An AI commander's words show in a window at the top of the map, left of the console, as Electron's AI strategy toast does (`commanderMessageTabsUi.ts`). It has one tab for each AI side in side order, each with the side's number flag and name. A tab is off until its commander says something or the reason that it said nothing is known. The chosen tab shows Messages, then Strategy. Messages holds the broadcast in italics after the megaphone, then one line for each message the commander wrote, with an arrow, the recipient's flag and name, in side order. Strategy holds the note. A silent tab shows one line, such as "Knocked out on turn 5.", "No reply in time on turn 4, so its standing orders ran instead." or "No new consult was required, so its standing orders still apply."
+An AI commander's words show in a window at the top of the map, left of the console, as Electron's AI strategy toast does (`commanderMessageTabsUi.ts`). It has one tab for each AI side in side order, each with the side's number flag and name. A tab is off until its commander says something or the reason that it said nothing is known. The chosen tab shows Messages, then Strategy. Messages holds the broadcast in italics after the megaphone, then one line for each message the commander wrote, with a bold arrow, the recipient's flag and name, in side order. The arrow, the flag and the first line of text are centred on one another, as are the megaphone and the broadcast's first line. Strategy holds the note. A silent tab shows one line, such as "Knocked out on turn 5.", "No reply in time on turn 4, so its standing orders ran instead." or "No new consult was required, so its standing orders still apply."
 
 - The window opens when words arrive, stays 24 seconds from the newest words, and each new words restart that time and choose their tab. A click on an enabled tab does the same. The close button, or the time, shuts it, and the next words build the tabs again.
 - It never opens while a turn is played back, and waits for the end. A replay has none.
@@ -61,7 +61,7 @@ Machine work that can reasonably take 10 seconds or more shows a progress bar wh
 
 The loading screen's indicator is a bar with no delay, because the screen is given over to the wait. It moves through the steps of the load with weights taken from the times that the client's log records (`LoadSteps`), and flows when a step takes longer than 5 seconds, because the steps report no amounts inside themselves. A step that the weights do not know leaves the bar flowing.
 
-The [startup splash](title-screen.md)'s bar is also shown from the first frame, without the 2 second rule, because the splash is itself the waiting screen. It is determinate: it moves through the steps of the startup work by the expected time of each (`SplashProgress`), stops at nine tenths of a step that runs long, and never turns into a stripe.
+The [startup splash](title-screen.md)'s bar is also shown from the first frame, without the 2 second rule, because the splash is itself the waiting screen. It is determinate: it moves through the steps of the startup work by the expected time of each (`SplashProgress`), slows but keeps moving toward nine tenths of a step that runs long, and never turns into a stripe.
 
 #### Inventory of Machine Work
 
@@ -90,7 +90,7 @@ The times are estimates from the code, the sizes of what is read, and the times 
 ### Mouse
 
 - A click on the dismiss control hides the toast and cancels its timer. The dismiss control of the map toast and of the commanders' message window is the 20 px square, filled and outlined close button of the unit and build pop-ups (`MapToast.PopupClose`), at the owner's request (December 24, 2026).
-- A report toast lays out its sections as the reference's `appendMapToastMessageBody` does: each title in bold and ending with a colon, a blank line before every section but the first, and each line as a `•` bullet, indented under its title. The Reports tab keeps its plain layout, as the reference's does.
+- A report toast lays out its sections as the reference's `appendMapToastMessageBody` does: each title in bold and ending with a colon, and each line as a `•` bullet, indented under its title. Its titles and lines take the message window's type, 13 px and 12 px, and its sections are as far apart as the window's, 4 px (`MessageTypeLook`). The Reports tab keeps its plain layout, as the reference's does.
 - A click on the toast stays on the toast. The wheel still zooms the map, unless the toast can scroll in that direction.
 - The commanders' message window and the map toast close together, as the reference's `hidePlanningChromeToasts` does, when the selected units change, when aiming with a ranged, air or missile order begins, when the build popup or the hire panel opens, and when a battle opens. A new line still opens the window later.
 
@@ -140,6 +140,8 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
+- **A report toast is spaced and sized as the message window is.** The reference leaves a blank line before each section and gives the toast sizes of its own, and the port matches the message window, by the owner's request of December 25, 2026.
+- **The arrow of a message line is bold.** The reference writes it as plain text before the flag, and the port draws it bold, by the owner's request of December 25, 2026.
 - **The problem notice has no counterpart in the reference.** The reference shows no notice of its own for an error, and a player of the port is sent to a log file instead.
 - **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on. The log has the details." and two buttons. "Open log folder" shows the folder of the log in the system's file manager and leaves the dialog open, and "New game" returns to the new-game screen. A solo player, and the player who hosts a network match, read it also when the error came from the host's own session, because the match runs in the player's process and the log is theirs. A guest of a network match reads the sentence of the goodbye instead ("An error on the host ended the match.", [match-banners.md](match-banners.md), Connection Ends). The reference has no such dialog and no log button.
 - **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
@@ -162,4 +164,4 @@ None.
 
 ## Code Entry Points
 
-`MapToast`, `ReportBody`, `MessageWindow` and `ProblemNotice` in `AgentWars.Godot/Chrome`, `FailureTexts` and `UnexpectedErrors` in `AgentWars.Presentation/Diagnostics`, `MatchReports` and `MatchMessages` in `AgentWars.Godot/Play`, and `MessageWindowModel`, `MessageTabs`, `CommanderSpeech`, `MessageSections`, `AbsenceText` and `SideCodeText` in `AgentWars.Presentation/Messages`.
+`MapToast`, `ReportBody`, `MarkRow`, `MessageWindow` and `ProblemNotice` in `AgentWars.Godot/Chrome`, `FailureTexts` and `UnexpectedErrors` in `AgentWars.Presentation/Diagnostics`, `MatchReports` and `MatchMessages` in `AgentWars.Godot/Play`, and `MessageWindowModel`, `MessageTabs`, `CommanderSpeech`, `MessageSections`, `AbsenceText`, `SideCodeText`, `InlineMarks` and `MessageTypeLook` in `AgentWars.Presentation/Messages`.

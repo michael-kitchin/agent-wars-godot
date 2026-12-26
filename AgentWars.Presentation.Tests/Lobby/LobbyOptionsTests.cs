@@ -65,7 +65,7 @@ public sealed class LobbyOptionsTests
     [Fact]
     public void AModeOfNoneGivesTheBattlesOffWhateverTheLimit()
     {
-        Assert.Equal(BattleSettings.Off, (LobbyOptions.Default with { BeatLimit = 50 }).ToMatchSettings(true).Battles);
+        Assert.Equal(BattleSettings.Off, (LobbyOptions.Default with { AiOnlyBattles = AiOnlyBattles.None, BeatLimit = 50 }).ToMatchSettings(true).Battles);
     }
 
     /// <summary>A match with a human seat gets no AI-only battles, and the choice stays.</summary>

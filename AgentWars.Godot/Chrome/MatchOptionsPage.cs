@@ -140,7 +140,7 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
             AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f) });
         }
 
-        var body = new FormColumns { PairsPerRow = 2, RowGap = 6f, Rules = FormLayoutRules.NarrowLists, WrapChecks = true };
+        var body = new FormColumns { PairsPerRow = 2, RowGap = OptionFormLook.RowGap, Rules = FormLayoutRules.NarrowLists, WrapChecks = true };
         foreach (MatchTabSection section in model.Sections)
         {
             Part(body, section);
@@ -149,6 +149,7 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
         var scroll = new FormScroll(body) { Name = "MatchOptionsScroll" };
         AddChild(scroll);
         Callable.From(() => FitScroll(scroll, body, kept)).CallDeferred();
+        AddChild(new Control { CustomMinimumSize = new Vector2(0f, OptionFormLook.GapAboveFooter) });
         AddChild(Footer(model));
     }
 
@@ -225,13 +226,7 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
     /// <param name="section">The section.</param>
     private void Part(FormColumns form, MatchTabSection section)
     {
-        form.AddWide(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider) });
-        form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 4f) });
-        var title = new Label { Text = section.Title };
-        title.AddThemeFontSizeOverride("font_size", 11);
-        title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        title.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        form.AddWide(title);
+        FormSections.AddHead(form, section.Title);
         foreach (MatchTabRow row in section.Rows.Where(row => !row.IsCheck))
         {
             var label = new Label { Text = row.Label };
@@ -247,8 +242,6 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
         {
             form.AddSelfLabelled(CheckOf(row));
         }
-
-        form.AddWide(new Control { CustomMinimumSize = new Vector2(0f, 4f) });
     }
 
     /// <summary>Builds the control of a list row.</summary>

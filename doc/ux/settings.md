@@ -1,18 +1,18 @@
 # Settings
 
-The dialog with three tabs: Match, with the options of the match in play, This computer, with the player's own display, camera and sound choices, kept on this computer, and About, with the version and the folder of the log.
+The dialog with three tabs: Match, with the options of the match in play, Settings, with the player's own display, camera and sound choices, kept on this computer, and About, with the version and the folder of the log.
 
 ## Purpose
 
-Let each player set how the client looks, turns the camera and sounds. Nothing on This computer changes a match or what a seat can see. Let the host seat change the options of the match while it plans a turn ([The Match Tab](#the-match-tab)).
+Let each player set how the client looks, turns the camera and sounds. Nothing on the Settings tab changes a match or what a seat can see. Let the host seat change the options of the match while it plans a turn ([The Match Tab](#the-match-tab)).
 
 ## Availability
 
-The Settings button of the top bar opens the dialog, in a match and in a replay. The Match tab shows only while a match or a replay supplies values and the tab has at least one row. Without one the dialog has two tabs, This computer and About, and opens on This computer. Otherwise it opens on the Match tab. A match that ends with the Match tab on screen switches the dialog to This computer ([The Match Tab](#the-match-tab)).
+The Settings button of the top bar opens the dialog, in a match and in a replay. The Match tab shows only while a match or a replay supplies values and the tab has at least one row. Without one the dialog has two tabs, Settings and About, and opens on Settings. Otherwise it opens on the Match tab. A match that ends with the Match tab on screen switches the dialog to the Settings tab ([The Match Tab](#the-match-tab)).
 
 ## Information Displayed
 
-This computer has four groups, the first three in the rows of board 13, each row with its label at the left, its control in one column and a rule under it:
+The Settings tab has four groups, the first three in the rows of board 13, each row with its label at the left, its control in one column and a rule under it:
 
 - **CAMERA:** Rotation speed, Slow, Default or Fast; Rotation (Q / E), a box that carries its own label.
 - **SOUND:** Volume, a slider from 0 to 100 with its number; Chime when Ready is available and Double chime when the match ends, each a box that carries its own label.
@@ -50,7 +50,7 @@ The values come from the match's settings in the latest view, so an observer see
 
 ## The About Tab
 
-The last tab holds two groups, ABOUT and MAP DATA, in the style of the groups of This computer, with the values left-aligned in the control column:
+The last tab holds two groups, ABOUT and MAP DATA, in the style of the groups of the Settings tab, with the values left-aligned in the control column:
 
 - **Version** shows the build's version, such as "0.1.0-preview.1", or "Development build" for a build with none. It is the rule of the title screen's footer.
 - **Godot** shows the engine's version, such as "4.7.2-stable (official)".
@@ -74,7 +74,7 @@ Closed and open. The values last in `user://settings.cfg`: `[display] relief, wi
 
 ## Invariants
 
-- The settings of This computer never reach a host, a match file or another player.
+- The settings of the Settings tab never reach a host, a match file or another player.
 - An unknown word in the file gives that choice's default and one log line.
 - A missing file, as on a first start, gives the defaults and one plain log line, not an error. A file that cannot be read gives the defaults and one line with the error, and a file that cannot be saved logs one line. The client goes on in each case.
 
@@ -92,10 +92,10 @@ Every player has their own file. Nothing is shared.
 
 ## Known Deviations
 
-- **The Match tab's columns line up across its groups, and its checks stand two to a row.** The reference's Game Options grid has columns that differ by section, and puts four checks in a row (`.new-game-checks`). Here one form holds every group, and the checks of a group follow its lists in the form's two columns, each carrying its own label (the user's rules for label and control columns and for paired check boxes, [../ui-style-guide.md](../ui-style-guide.md)). A long check label wraps inside its column and does not widen the dialog, so that both margins are equal, at the owner's request of December 25, 2026.
-- **The controls start in one column.** The reference puts a control at the right edge of its row. Here the controls of This computer and About start at one x, and controls of one kind share one width, so that consecutive rows line up (the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md)).
+- **The Match tab's columns line up across its groups, and its checks stand two to a row.** The reference's Game Options grid has columns that differ by section, and puts four checks in a row (`.new-game-checks`). Here one form holds every group, each opening with a line and its title as in the new-game screen's Game Options, and the checks of a group follow its lists in the form's two columns, each carrying its own label (the user's rules for label and control columns and for paired check boxes, [../ui-style-guide.md](../ui-style-guide.md)). A long check label wraps inside its column and does not widen the dialog, so that both margins are equal, at the owner's request of December 25, 2026.
+- **The controls start in one column.** The reference puts a control at the right edge of its row. Here the controls of the Settings and About tabs start at one x, and controls of one kind share one width, so that consecutive rows line up (the user's rule for label and control columns, [../ui-style-guide.md](../ui-style-guide.md)).
 - **The Electron game has no About tab.** Board 13 shows one, and its rows are the user's choice.
-- **The Electron game has no This computer tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
+- **The Electron game has no tabbed Settings dialog,** so the second tab's name, Settings, follows the owner's request of December 25, 2026. Board 13 decides what the tab holds, without tilt (the user's decision) and without hex codes.
 - **Only the host seat changes options.** The reference has one human, who does. With several humans the options hold for everyone, so every other player sees them locked, with a note that names the host seat ([../multiplayer-v1.md](../multiplayer-v1.md)). The observer of a match with no human counts as the host.
 - **Knocked-out players can message and Reveal direct messages are read-only.** The reference has neither. Nothing changes them during a match, and the new-game screen does not offer them, because they concern several humans. The multiplayer lobby does ([network-lobby.md](network-lobby.md)).
 - **No nickname row.** The nickname is the seat's own, kept by the new-game screen and shown in the seat's name. Auto-start AI is a locked row, as in the reference.

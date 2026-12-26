@@ -13,11 +13,11 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal static class OrderLineLook
 {
-    /// <summary>Half the width of the colored line, in world units.</summary>
-    public const double CoreHalfWidth = 0.45;
+    /// <summary>Half the width of the colored line, in world units: 0.045 of a hex, so that the lines hide little of a busy map.</summary>
+    public const double CoreHalfWidth = 0.225;
 
-    /// <summary>Half the width of the casing under it.</summary>
-    public const double CasingHalfWidth = 0.8;
+    /// <summary>Half the width of the casing under it, which shows 0.175 on each side of the line.</summary>
+    public const double CasingHalfWidth = 0.4;
 
     /// <summary>How far above the casing the colored line lies.</summary>
     public const double CoreLift = 0.05;
@@ -31,11 +31,11 @@ internal static class OrderLineLook
     /// <summary>How fast moving dashes run, in world units a second.</summary>
     public const float FlowSpeed = 3f;
 
-    /// <summary>The length of an arrowhead.</summary>
-    private const double ArrowLength = 2.2;
+    /// <summary>The length of an arrowhead. Three quarters of what a line twice as wide had, so that a head still reads as a head.</summary>
+    private const double ArrowLength = 1.65;
 
-    /// <summary>Half the width of an arrowhead.</summary>
-    private const double ArrowHalfWidth = 1.2;
+    /// <summary>Half the width of an arrowhead, in the same share as its length.</summary>
+    private const double ArrowHalfWidth = 0.9;
 
     /// <summary>The white of the casing.</summary>
     public static readonly RgbColor Casing = new(255, 255, 255);

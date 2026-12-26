@@ -6,9 +6,9 @@ namespace AgentWars.Presentation.Splash;
 /// <remarks>
 /// <para>Purpose: The work reports only its steps, so the bar moves by the weight of the step and by how long the step has run.</para>
 /// <para>When to use: By the startup splash, each frame.</para>
-/// <para>Expected outcome: A fraction from 0 to 1 that does not fall while a stage runs and never reaches the next stage's start.</para>
+/// <para>Expected outcome: A fraction from 0 to 1 that keeps rising while a stage runs, ever more slowly, and never reaches the next stage's start.</para>
 /// <para>Exceptions: None.</para>
-/// <para>Basis of the numbers: on the development machine the global map's preview load takes about 11 s, of which the map data takes 4.5 s, the surface 5.4 s and the ground and images 0.8 s. The read of the installed maps is about 1 s.</para>
+/// <para>Basis of the numbers: on the development machine the global map's preview load takes about 12 s, of which the map data takes 4.5 s, the surface 5.3 s, the ground and images 0.8 s and drawing the scene 1 s. The read of the installed maps is about 1 s.</para>
 /// </remarks>
 public static class SplashProgress
 {
@@ -16,10 +16,13 @@ public static class SplashProgress
     public const double ReadingMapsWeight = 0.08;
 
     /// <summary>The share of the bar for reading the map data.</summary>
-    public const double ReadingMapDataWeight = 0.40;
+    public const double ReadingMapDataWeight = 0.37;
 
     /// <summary>The share of the bar for building the terrain.</summary>
-    public const double BuildingTerrainWeight = 0.52;
+    public const double BuildingTerrainWeight = 0.47;
+
+    /// <summary>The share of the bar for drawing the scene.</summary>
+    public const double DrawingTheMapWeight = 0.08;
 
     /// <summary>The expected milliseconds of reading the installed maps.</summary>
     public const long ReadingMapsMilliseconds = 1000;
@@ -28,7 +31,10 @@ public static class SplashProgress
     public const long ReadingMapDataMilliseconds = 4500;
 
     /// <summary>The expected milliseconds of building the terrain.</summary>
-    public const long BuildingTerrainMilliseconds = 6200;
+    public const long BuildingTerrainMilliseconds = 6100;
+
+    /// <summary>The expected milliseconds of drawing the scene.</summary>
+    public const long DrawingTheMapMilliseconds = 1000;
 
     /// <summary>The most of a stage that time alone may fill, so a slow stage never looks finished.</summary>
     public const double MostOfStage = 0.9;
@@ -37,7 +43,8 @@ public static class SplashProgress
     /// <remarks>
     /// <para>Purpose: The bar's position for a stage and the time spent in it.</para>
     /// <para>When to use: Each frame by the splash.</para>
-    /// <para>Expected outcome: The earlier stages' weights plus this stage's weight times the share of its expected time, capped at <see cref="MostOfStage"/>. 1 at <see cref="SplashStage.Done"/>.</para>
+    /// <para>Expected outcome: The earlier stages' weights plus this stage's weight times <see cref="MostOfStage"/> times 1 − e^(−time ÷ expected
+    /// time), so the bar never stops, even in a stage that runs long. 1 at <see cref="SplashStage.Done"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="stage">The stage.</param>
@@ -50,15 +57,16 @@ public static class SplashProgress
             SplashStage.ReadingMaps => (0.0, ReadingMapsWeight, ReadingMapsMilliseconds),
             SplashStage.ReadingMapData => (ReadingMapsWeight, ReadingMapDataWeight, ReadingMapDataMilliseconds),
             SplashStage.BuildingTerrain => (ReadingMapsWeight + ReadingMapDataWeight, BuildingTerrainWeight, BuildingTerrainMilliseconds),
+            SplashStage.DrawingTheMap => (ReadingMapsWeight + ReadingMapDataWeight + BuildingTerrainWeight, DrawingTheMapWeight, DrawingTheMapMilliseconds),
             _ => (1.0, 0.0, 1L),
         };
-        double share = Math.Clamp((double)millisecondsInStage / expected, 0.0, MostOfStage);
+        double share = MostOfStage * (1.0 - Math.Exp(-Math.Max(0L, millisecondsInStage) / (double)expected));
         return before + (weight * share);
     }
 
     /// <summary>Gets the stage from what the client knows.</summary>
     /// <remarks>
-    /// <para>Purpose: The maps are read first, then the backdrop map loads in two steps.</para>
+    /// <para>Purpose: The maps are read first, then the backdrop map loads in two steps and is drawn.</para>
     /// <para>When to use: Each frame by the splash.</para>
     /// <para>Expected outcome: A stage. A backdrop that is settled, drawn or not, ends the work.</para>
     /// <para>Exceptions: None.</para>
@@ -77,6 +85,11 @@ public static class SplashProgress
         if (backdropSettled)
         {
             return SplashStage.Done;
+        }
+
+        if (string.Equals(mapStep, LoadSteps.DrawingTheMap, StringComparison.Ordinal))
+        {
+            return SplashStage.DrawingTheMap;
         }
 
         return string.Equals(mapStep, LoadSteps.BuildingTerrain, StringComparison.Ordinal) ? SplashStage.BuildingTerrain : SplashStage.ReadingMapData;

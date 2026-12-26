@@ -24,7 +24,7 @@ public static class MapPalettes
 
     /// <summary>The palette that the map had before the calmer default.</summary>
     /// <remarks>
-    /// <para>Purpose: The colors the map always had, kept as a choice on This computer and as the reference of a comparison.</para>
+    /// <para>Purpose: The colors the map always had, kept as a choice on the Settings tab and as the reference of a comparison.</para>
     /// <para>When to use: When the player picks Classic, and in tests that pin the old numbers.</para>
     /// <para>Expected outcome: The same colors as before palettes existed.</para>
     /// <para>Exceptions: None.</para>

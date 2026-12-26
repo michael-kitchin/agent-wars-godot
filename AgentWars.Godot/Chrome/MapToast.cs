@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Messages;
 using AgentWars.Presentation.Reports;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -18,6 +19,12 @@ internal sealed partial class MapToast : PanelContainer
 
     /// <summary>The text.</summary>
     private readonly ReportBody _text = new() { CustomMinimumSize = new Vector2(220f, 0f) };
+
+    /// <summary>The sections of a report, one body each.</summary>
+    private readonly VBoxContainer _sections = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+
+    /// <summary>What scrolls: the plain message or the sections.</summary>
+    private readonly VBoxContainer _box = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
     /// <summary>The control that dismisses the toast.</summary>
     private readonly Button _close = PopupClose("ToastClose");
@@ -47,7 +54,10 @@ internal sealed partial class MapToast : PanelContainer
         _frame = box;
         AddThemeStyleboxOverride("panel", box);
         CustomMinimumSize = new Vector2(0f, 62f);
-        _scroll.AddChild(_text);
+        _sections.AddThemeConstantOverride("separation", MessageTypeLook.SectionGap);
+        _box.AddChild(_text);
+        _box.AddChild(_sections);
+        _scroll.AddChild(_box);
         _row.AddChild(_scroll);
         _row.AddChild(_close);
         _close.Pressed += () => Visible = false;
@@ -67,6 +77,9 @@ internal sealed partial class MapToast : PanelContainer
     public void Show(string message, bool error = true)
     {
         _frame.BorderColor = ChromeTheme.ToColor(error ? ChromeColors.ErrorText : ChromeColors.Border);
+        _sections.FreeChildren();
+        _sections.Visible = false;
+        _text.Visible = true;
         _text.ShowPlain(message);
         _left = LifetimeSeconds;
         Visible = true;
@@ -84,7 +97,16 @@ internal sealed partial class MapToast : PanelContainer
     public void ShowReport(ReportText report, FlagAtlas atlas)
     {
         _frame.BorderColor = ChromeTheme.ToColor(ChromeColors.Border);
-        _text.ShowReport(report, atlas, bulleted: true);
+        _sections.FreeChildren();
+        foreach (ReportSection section in report.Sections)
+        {
+            var body = new ReportBody { CustomMinimumSize = new Vector2(220f, 0f) };
+            _sections.AddChild(body);
+            body.ShowToastSection(section, atlas);
+        }
+
+        _text.Visible = false;
+        _sections.Visible = true;
         _left = LifetimeSeconds;
         Visible = true;
     }
@@ -128,10 +150,14 @@ internal sealed partial class MapToast : PanelContainer
         float width = Math.Max(240f, rightEdge / 3f);
         // The text is wrapped in what the margins, the dismiss control and the scroll bar leave, so a long text does not widen the toast.
         float beside = _frame.GetMinimumSize().X + _row.GetThemeConstant("separation") + _close.GetCombinedMinimumSize().X + _scroll.GetVScrollBar().GetCombinedMinimumSize().X;
-        _text.CustomMinimumSize = new Vector2(width - beside, 0f);
+        foreach (ReportBody body in _sections.GetChildren().OfType<ReportBody>().Append(_text))
+        {
+            body.CustomMinimumSize = new Vector2(width - beside, 0f);
+        }
+
         // The toast is at most 40% of the window high. A longer text scrolls inside it, and the 16 px of margins stay outside the scroll.
         float room = (area.Y * 0.4f) - 16f;
-        _scroll.CustomMinimumSize = new Vector2(0f, Math.Min(Math.Max(_text.GetCombinedMinimumSize().Y, 46f), Math.Max(room, 46f)));
+        _scroll.CustomMinimumSize = new Vector2(0f, Math.Min(Math.Max(_box.GetCombinedMinimumSize().Y, 46f), Math.Max(room, 46f)));
         Size = new Vector2(width, 0f);
         Position = new Vector2(rightEdge - 12f - Size.X, area.Y - 12f - Size.Y);
     }

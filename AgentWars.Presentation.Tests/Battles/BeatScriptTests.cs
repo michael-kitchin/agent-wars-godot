@@ -87,6 +87,35 @@ public sealed class BeatScriptTests
         Assert.All(turn.Shots, shot => Assert.Null(shot.Owner));
     }
 
+    /// <summary>An air unit that is shot down on its flight is lost on the hex it flew to, with what it carried.</summary>
+    /// <remarks>
+    /// <para>Purpose: The result names the base as the hex of both, and the loss mark would play there.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The target for the carrier and its passenger, listed or not. A unit lost on its base by ranged fire keeps its hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AUnitShotDownOnAFlightIsLostAtTheTarget()
+    {
+        SubUnitId rider = BattleSamples.Sub(1, UnitType.Infantry, 2, 1);
+        SubUnitId unlisted = BattleSamples.Sub(1, UnitType.Infantry, 3, 1);
+        BattleUnitBoard board = BoardOf(BattleSamples.Row(Jet, Cell(0)), BattleSamples.Row(rider, Cell(0), Jet.ToString()), BattleSamples.Row(unlisted, Cell(0), Jet.ToString()), BattleSamples.Row(Foot, Cell(0)));
+        var playback = new BeatPlayback
+        {
+            DropMoves = [new AirDropMove(Jet, BattleSamples.Lead, Cell(0), Cell(3), false, [rider])],
+            AirRemoved = [BattleSamples.Unit(Jet, Cell(0)), BattleSamples.Unit(rider, Cell(0))],
+            RangedRemoved = [BattleSamples.Unit(Foot, Cell(0))],
+        };
+
+        TurnPlayback turn = BeatScript.ToTurn(playback, 1, board);
+
+        Dictionary<UnitId, HexCell> cells = turn.Losses.ToDictionary(loss => loss.Unit, loss => loss.Cell);
+        Assert.Equal(Cell(3), cells[TacticalLossIds.Encode(Jet)]);
+        Assert.Equal(Cell(3), cells[TacticalLossIds.Encode(rider)]);
+        Assert.Equal(Cell(3), cells[TacticalLossIds.Encode(unlisted)]);
+        Assert.Equal(Cell(0), cells[TacticalLossIds.Encode(Foot)]);
+    }
+
     /// <summary>Removed sub-units become losses at the stage of their list, with their cargo, and the dice are kept.</summary>
     [Fact]
     public void RemovedSubUnitsBecomeLossesByStage()

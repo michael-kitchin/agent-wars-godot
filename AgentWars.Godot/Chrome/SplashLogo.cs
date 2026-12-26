@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Logging;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Splash;
 using AgentWars.Presentation.Style;
@@ -26,6 +28,24 @@ internal sealed partial class SplashLogo : SubViewport
 
     /// <summary>The ring's thickness.</summary>
     private const double RingDepth = 0.18;
+
+    /// <summary>The width and depth of the 45° bevel on the front edges.</summary>
+    private const double ChamferWidth = 0.025;
+
+    /// <summary>The letters.</summary>
+    private const string Letters = "AW";
+
+    /// <summary>The size that the letters' outlines are read at.</summary>
+    private const int LetterFontSize = 64;
+
+    /// <summary>The world units of one pixel of the letters.</summary>
+    private const float LetterPixelSize = 0.0105f;
+
+    /// <summary>The letters' thickness.</summary>
+    private const double LetterDepth = 0.14;
+
+    /// <summary>How far a straight segment may lie from a curve of a letter, in world units, which is a fraction of a pixel at the splash's size.</summary>
+    private const double FlatteningTolerance = 0.002;
 
     /// <summary>Builds the mark, its lights and its camera.</summary>
     /// <remarks>
@@ -58,39 +78,79 @@ internal sealed partial class SplashLogo : SubViewport
     {
         var material = new StandardMaterial3D { AlbedoColor = ChromeTheme.ToColor(RgbColor.FromHex(SplashModel.LogoHex)), Metallic = 0.25f, Roughness = 0.32f, MetallicSpecular = 0.6f };
         var mark = new Node3D { Name = "Mark", RotationDegrees = new Vector3(6f, -18f, 0f) };
-        mark.AddChild(new MeshInstance3D { Name = "Ring", Mesh = Ring(), MaterialOverride = material });
-        var letters = new TextMesh
-        {
-            Text = "AW",
-            Font = GD.Load<FontFile>(FontPath),
-            FontSize = 64,
-            PixelSize = 0.0105f,
-            Depth = 0.14f,
-            CurveStep = 0.5f,
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
+        mark.AddChild(new MeshInstance3D { Name = "Ring", Mesh = ToMesh(HexRingGeometry.Build(OuterRadius, BandWidth, RingDepth, ChamferWidth)), MaterialOverride = material });
+        Mesh letters = LetterMesh();
 
         // The line box is centered and the capitals sit low in it, so the letters move by the middle of their own shape.
         mark.AddChild(new MeshInstance3D { Name = "Letters", Mesh = letters, MaterialOverride = material, Position = new Vector3(0f, -letters.GetAabb().GetCenter().Y, 0f) });
         return mark;
     }
 
-    /// <summary>Makes the mesh of the ring.</summary>
+    /// <summary>Makes the mesh of the letters, with the ring's bevel on their front edges.</summary>
     /// <remarks>
-    /// <para>Purpose: Turns the plain numbers into an engine mesh.</para>
+    /// <para>Purpose: The engine's text mesh has no bevel, so the letters are built from the font's outlines. A font that gives no outline, or one
+    /// that cannot be beveled, leaves flat-cut letters, which is better than a broken mesh.</para>
+    /// <para>When to use: While the mark is built.</para>
+    /// <para>Expected outcome: A beveled mesh, or one Info line and the text mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The mesh.</returns>
+    private static Mesh LetterMesh()
+    {
+        ImmutableArray<GlyphContour> contours = LogoGlyphs.Read(GD.Load<FontFile>(FontPath), Letters, LetterFontSize, LetterPixelSize);
+        if (contours.IsEmpty)
+        {
+            GameLog.Info("The splash letters could not be beveled, so they are drawn flat: {0}", "the font gives no outline");
+            return FlatLetters();
+        }
+
+        try
+        {
+            ImmutableArray<ImmutableArray<(double X, double Y)>> rings = [.. contours.Select(contour => GlyphFlattening.Flatten(contour, FlatteningTolerance))];
+            return ToMesh(ChamferedLetters.Build(rings, LetterDepth, ChamferWidth));
+        }
+        catch (InvalidOperationException exception)
+        {
+            GameLog.Info("The splash letters could not be beveled, so they are drawn flat: {0}", exception.Message);
+            return FlatLetters();
+        }
+    }
+
+    /// <summary>Makes the letters as the engine's flat-cut text mesh.</summary>
+    /// <remarks>
+    /// <para>Purpose: The fallback when the beveled letters cannot be made.</para>
+    /// <para>When to use: By <see cref="LetterMesh"/>.</para>
+    /// <para>Expected outcome: A text mesh of the same font, size and depth.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The mesh.</returns>
+    private static TextMesh FlatLetters() => new()
+    {
+        Text = Letters,
+        Font = GD.Load<FontFile>(FontPath),
+        FontSize = LetterFontSize,
+        PixelSize = LetterPixelSize,
+        Depth = (float)LetterDepth,
+        CurveStep = 0.5f,
+        HorizontalAlignment = HorizontalAlignment.Center,
+    };
+
+    /// <summary>Makes the engine mesh of a part of the logo.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns the plain numbers of the ring or the letters into an engine mesh.</para>
     /// <para>When to use: While the mark is built.</para>
     /// <para>Expected outcome: A mesh with one surface.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="part">The part.</param>
     /// <returns>The mesh.</returns>
-    private static ArrayMesh Ring()
+    private static ArrayMesh ToMesh(LogoMesh part)
     {
-        HexRingMesh ring = HexRingGeometry.Build(OuterRadius, BandWidth, RingDepth);
         using var arrays = new global::Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = ring.Vertices.Select(ToVector).ToArray();
-        arrays[(int)Mesh.ArrayType.Normal] = ring.Normals.Select(ToVector).ToArray();
-        arrays[(int)Mesh.ArrayType.Index] = ring.Indices.ToArray();
+        arrays[(int)Mesh.ArrayType.Vertex] = part.Vertices.Select(ToVector).ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = part.Normals.Select(ToVector).ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = part.Indices.ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
@@ -99,7 +159,7 @@ internal sealed partial class SplashLogo : SubViewport
     /// <summary>Turns a plain point into an engine vector.</summary>
     /// <remarks>
     /// <para>Purpose: The geometry has no engine types.</para>
-    /// <para>When to use: By <see cref="Ring"/>.</para>
+    /// <para>When to use: By <see cref="ToMesh"/>.</para>
     /// <para>Expected outcome: The same point.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

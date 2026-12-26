@@ -28,6 +28,8 @@ In this order, skipping any stage with nothing to show:
 4. Movement: every resolved march and ferry of every side glides along its path, and so does a unit that goes ashore by its move. This seat's cargo travels inside its carrier, so only the carrier glides, also when the cargo boarded this turn. The same holds for every side's cargo when an observer watches every side. Another side's cargo glides on the same path as its carrier, because this seat is not told who is aboard.
 5. Melee combat, then melee casualties. In a replay, melee combat also marks the hexes that a person lost without a fight. A loss after the last combat step, such as an air unit that lost its base, is shown with melee.
 
+A loss shows on the hex where the unit was destroyed, on the world map and on a battle's map. An air unit shot down on its flight gets its mark and its wreck on the hex it flew to, not on the one it took off from, and so does what it carried. One destroyed by return fire where it stands keeps its own hex.
+
 Each stage lasts 1,500 ms. Units appear, change and go at these times:
 
 - A unit that moves stands on its start hex until the movement stage.
@@ -106,6 +108,7 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 
 ## Known Deviations
 
+- **A battle's air unit shot down on its flight is marked on its target.** The reference places it, with its casualty mark, on the hex of its base (`resolutionCasualtyDraw.ts`). The port shows the loss where it happened, as the strategic map does, by the owner's request of December 25, 2026.
 - **Sight lines** look the same in a live match and in a replay. How they differ from the reference's is in [replay-panel.md](replay-panel.md), Readability on the Tilted, Lit Map.
 - **The ranged stages show only ranged fire and ranged losses.** The reference marks the ranged lightning with `rangedCombatHexes ?? combatHexes` and the ranged casualties with `rangedCasualtyHexes ?? casualtyHexes`, so a turn with melee but no ranged fire, or with an air or melee loss but no ranged loss, plays an empty ranged stage that marks the other fight early and adds 1.5 s. The port leaves that out, in a live match and in a replay of an Electron recording, so such a turn is 1.5 or 3 seconds shorter. In the two recordings it happens on six turns (turns 3, 4 and 6 of fog-off and 3, 4 and 5 of fog-on), all in the casualty stage ([../combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Fixed in the Port, item 8).
 - **Hexes lost without a fight** are marked in the melee combat stage (`controlLossLightningHexes`) as in the reference, but the host names them for each seat, and an observer of every side gets the union over sides, where the reference had one human. A hex goes to the list only when its new controller is named and the seat has no unit on it at the end of the turn.

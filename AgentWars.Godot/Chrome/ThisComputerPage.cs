@@ -10,7 +10,7 @@ using Godot;
 
 namespace AgentWars.Godot.Chrome;
 
-/// <summary>The This computer tab of Settings.</summary>
+/// <summary>The Settings tab of Settings.</summary>
 /// <remarks>
 /// <para>Purpose: Holds the player's own choices in the four groups, the first three of board 13: CAMERA (Rotation, Rotation speed), SOUND (the two chimes and Volume), DISPLAY (Window, Relief exaggeration, Map palette, Reduce motion) and MAP EFFECTS (one On box for each visual effect of the map). There is no tilt row, because the tilt is fixed. Each control saves when it changes, and the volume slider when it is let go.</para>
 /// <para>When to use: <see cref="SettingsDialog"/> adds one.</para>

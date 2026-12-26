@@ -712,7 +712,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 **What G4.2 leaves over, and where it went:**
 
 - **How to play** in the game menu and **the Help** of the top bar, to G8.3, which writes the port's own play documents that they would open. Done: both open [how-to-play.md](how-to-play.md) on GitHub in the web browser, and the page shows "not found" until the repository is public.
-- **The legend's theme list,** left out. Since December 22, 2026 the port has several map palettes, and This computer's Map palette setting chooses one, so the legend shows the chips of the palette in force and lists no themes ([ux/terrain-legend.md](ux/terrain-legend.md)).
+- **The legend's theme list,** left out. Since December 22, 2026 the port has several map palettes, and the Map palette setting of the Settings tab chooses one, so the legend shows the chips of the palette in force and lists no themes ([ux/terrain-legend.md](ux/terrain-legend.md)).
 - **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
 - **Sight cues and loading,** built in G3.8: the option and its lines, and `load=`. The screens for loading are built since ([ux/save-and-load.md](ux/save-and-load.md)).
 - **The console's Build and Forces tabs** were left to G4.4 and are built. Its **Players tab,** built with G6.1 for a match between computers, stays shown disabled in solo play ([ux/console.md](ux/console.md)).
@@ -863,7 +863,7 @@ People on different computers play one match. One hosts from the game, or from `
 
 G7.4 left the map's color palette as it was. Earlier changes to the palette touched only some colors, such as the darker seas. G7.1 then rebalanced it by the user's decision, with ground materials (see [ux/map-surface.md](ux/map-surface.md), Known Deviations).
 
-On December 22, 2026, after the user called the map noisy, side-by-side pictures of whole palettes were made, and the user chose Fewer, with fewer color families, as the default. The palette the map had before stays as Classic, beside Calm and Standard, in This computer's Map palette setting ([ux/settings.md](ux/settings.md)). On December 23, 2026 the reference's Topographic, Nautical and Night themes joined them as palettes, and a pick now applies at once.
+On December 22, 2026, after the user called the map noisy, side-by-side pictures of whole palettes were made, and the user chose Fewer, with fewer color families, as the default. The palette the map had before stays as Classic, beside Calm and Standard, in the Map palette setting of what was then the This computer tab ([ux/settings.md](ux/settings.md)). On December 23, 2026 the reference's Topographic, Nautical and Night themes joined them as palettes, and a pick now applies at once.
 
 The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 

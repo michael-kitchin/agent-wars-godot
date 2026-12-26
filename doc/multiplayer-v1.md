@@ -600,7 +600,7 @@ The messages about battles say no more than that:
 
 - **With no human playing,** a local observer readies the beats of an AI-only battle one by one and may exit. An observer who views as a seat that cannot see the battle's hex is changed to All sides while the battle shows, and goes back to that seat when it closes.
 - **While a human plays,** AI-only battles are off whatever the option says, because only an observer answers an offer between AI seats. A battle that is already open becomes one between AI sides when a load hands its last human party to the AI, or when stand-ins take over. Its beats then play by themselves, and a human who sees the hex watches it with Ready and Exit Battle disabled.
-- **In the client,** a match has no AI-only battle unless the observer's new-game screen or `ai-only-battles=` turns them on.
+- **In the client,** only an observed match has AI-only battles. From the new-game screen it starts with them on Default, and None switches them off. A `match=` start has none unless `ai-only-battles=` turns them on.
 
 The rules of the battles themselves are in [combat-rules-v4.md](combat-rules-v4.md), Tactical Battles in the Port, and the messages in [architecture-v1.md](architecture-v1.md), The Protocol as Built.
 
@@ -616,7 +616,7 @@ All of these are stored in the match file. The last column says whether the host
 | Five agreement allowances | Limited (shown as Default), off, exclusive, unlimited | Yes |
 | Knocked-out players can message | Off, on | No |
 | Reveal direct messages after the match | Off, on | No |
-| AI-only battles | None, Balanced, Unbalanced, Random | Yes |
+| AI-only battles | None, Balanced (shown as Default), Unbalanced, Random, and a new game in the client starts on Default | Yes |
 | Beat limit of an AI-only battle | 30, or 20, 40, 50, 100, no limit | Yes |
 | Battles with humans | See Which Battles Are Offered | Yes |
 | Beat limit between humans | 50, or 20, 30, 40, 100, no limit | Yes |
@@ -630,7 +630,7 @@ All of these are stored in the match file. The last column says whether the host
 
 **Where they are set.** The lobby of a hosted match carries all of them, so every guest reads them before taking a seat. The new-game screen offers the ones that matter to one person, and [AGENTS.md](../AGENTS.md) lists the console's options. During a match the client sends the messages, allowances, sight cues, timer, drop and pause options, the four battle options and the rules from the Match tab of Settings. It shows Knocked-out players can message and Reveal direct messages read-only (decided December 14, 2026).
 
-**Defaults that differ.** **Decided (December 15, 2026), changed when a human could fight (G5.2):** the defaults of `BattleSettings` and of the console offer no battle at all, because a console run has no player to answer an offer. The Godot client's new match with a human seat asks for human against AI. The reference's new match has Balanced AI-only battles, and the client's default of none is a known difference. A stored value follows the reference: a missing AI-only mode reads as None, and a missing or unlisted limit reads as no limit.
+**Defaults that differ.** **Decided (December 15, 2026), changed when a human could fight (G5.2):** the defaults of `BattleSettings` and of the console offer no battle at all, because a console run has no player to answer an offer. The Godot client's new match with a human seat asks for human against AI. The client's new game starts with AI-only battles on Default (`balanced`), as the reference's new match does. A `match=` start keeps none unless `ai-only-battles=` names a mode, and the console keeps `none`. A stored value follows the reference: a missing AI-only mode reads as None, and a missing or unlisted limit reads as no limit.
 
 **Whether one player is offered battles.** The client's launch option `battles=on|off` and the game menu's Offer tactical battles tick decide whether a player is offered battles. The tick is the seat's own `offerBattles` request and not a match option.
 

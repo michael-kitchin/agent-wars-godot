@@ -1,6 +1,6 @@
 namespace AgentWars.Presentation.Settings;
 
-/// <summary>Decides which tabs of the Settings dialog show.</summary>
+/// <summary>Names the tabs of the Settings dialog and decides which of them show.</summary>
 /// <remarks>
 /// <para>Purpose: The Match tab shows only when a match or a replay supplies values and the tab would hold at least one row, so Settings never opens on an empty page.</para>
 /// <para>When to use: By the Settings dialog each time the match's options change.</para>
@@ -9,6 +9,15 @@ namespace AgentWars.Presentation.Settings;
 /// </remarks>
 public static class SettingsTabs
 {
+    /// <summary>The tab of the options of the match in play.</summary>
+    public const string Match = "Match";
+
+    /// <summary>The tab of the player's own choices for this computer.</summary>
+    public const string Computer = "Settings";
+
+    /// <summary>The tab of the version and the map data credits.</summary>
+    public const string About = AboutTexts.Tab;
+
     /// <summary>Tells whether the Match tab shows.</summary>
     /// <remarks>
     /// <para>Purpose: A replay of a recording has the recording's own values, so it keeps the tab. No match, or a model with no rows, hides it.</para>

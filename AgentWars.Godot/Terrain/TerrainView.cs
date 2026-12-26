@@ -369,16 +369,16 @@ public sealed partial class TerrainView : Node3D
         return ImageTexture.CreateFromImage(image);
     }
 
-    /// <summary>Builds the columns, chunks and textures.</summary>
+    /// <summary>Makes the terrain's material and its textures from the worker's images, the first half of the build.</summary>
     /// <remarks>
-    /// <para>Purpose: Makes the textures on the main thread from the worker's images, and the 256 chunk meshes.</para>
-    /// <para>When to use: Once, on the main thread, after the load.</para>
-    /// <para>Expected outcome: Sixteen column nodes under this node.</para>
+    /// <para>Purpose: The build is cut in two, so that a caller that draws frames between its steps, such as the preview behind the splash, runs the halves apart.</para>
+    /// <para>When to use: Once, on the main thread, after the load, before <see cref="BuildChunks"/>.</para>
+    /// <para>Expected outcome: The textures are uploaded and the images released.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="images">The images from the worker.</param>
     /// <param name="ground">The drawn ground.</param>
-    internal void Build(TerrainImages images, DrawnGround ground)
+    internal void BuildMaterial(TerrainImages images, DrawnGround ground)
     {
         Ground = ground;
         SurfaceFrame frame = ground.Surface.Frame;
@@ -410,7 +410,18 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("cell_geometry", ImageTexture.CreateFromImage(Image.CreateFromData(geometry.Length / 4, 1, false, Image.Format.Rgbaf, geometryBytes)));
         _material.SetShaderParameter("height_scale", (float)(frame.UnitsPerMeter * ground.Exaggeration));
         _material.SetShaderParameter("ripple_noise", RippleNoise());
-        SurfaceMesh mesh = ground.Mesh;
+    }
+
+    /// <summary>Makes the columns and their chunk meshes, the second half of the build.</summary>
+    /// <remarks>
+    /// <para>Purpose: The 256 chunk meshes of the ground.</para>
+    /// <para>When to use: Once, after <see cref="BuildMaterial"/>.</para>
+    /// <para>Expected outcome: Sixteen column nodes under this node.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal void BuildChunks()
+    {
+        SurfaceMesh mesh = Ground!.Mesh;
         int cellsAcross = mesh.Columns / Split;
         int cellsDown = mesh.Rows / Split;
         for (int column = 0; column < Split; column++)

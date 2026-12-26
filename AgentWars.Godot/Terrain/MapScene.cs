@@ -113,10 +113,46 @@ internal sealed partial class MapScene : Node3D
     /// <param name="content">The content from the worker.</param>
     public void Build(SceneContent content)
     {
-        _content = content;
-        _terrain = new TerrainView { Name = "Terrain" };
-        AddChild(_terrain);
-        _terrain.Build(content.Images, content.Ground);
+        foreach (Action step in BuildSteps(content))
+        {
+            step();
+        }
+    }
+
+    /// <summary>Gives the steps of <see cref="Build"/>, in order, so a caller can draw a frame between them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The global map's terrain takes most of a second to build. The preview behind the splash runs one step a frame, so the splash
+    /// bar keeps moving. The inside of one upload or mesh build is never split.</para>
+    /// <para>When to use: Run every step, once and in order, on the main thread. The scene must not be shown before the last one has run.</para>
+    /// <para>Expected outcome: The ground's textures, then its meshes, then its looks and layers. A palette or effect change that arrives between
+    /// steps is applied by the last one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="content">The content from the worker.</param>
+    /// <returns>The steps.</returns>
+    public IReadOnlyList<Action> BuildSteps(SceneContent content) =>
+    [
+        () =>
+        {
+            _content = content;
+            _terrain = new TerrainView { Name = "Terrain" };
+            AddChild(_terrain);
+            _terrain.BuildMaterial(content.Images, content.Ground);
+        },
+        () => _terrain.BuildChunks(),
+        () => FinishBuild(content),
+    ];
+
+    /// <summary>Adds the looks and layers to the built ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: The last step of <see cref="BuildSteps"/>.</para>
+    /// <para>When to use: After the ground's meshes exist.</para>
+    /// <para>Expected outcome: The scene is complete, and <see cref="Repaint"/> and <see cref="ApplySwitches"/> work from here on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="content">The content from the worker.</param>
+    private void FinishBuild(SceneContent content)
+    {
         _terrain.ShowCoastline(!content.Battle);
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
@@ -130,7 +166,27 @@ internal sealed partial class MapScene : Node3D
             AddChild(layer);
             _layers.Add(layer);
         }
+
+        _built = true;
+        if (_repaintWanted)
+        {
+            Repaint();
+        }
+
+        if (_switchesWanted)
+        {
+            ApplySwitches();
+        }
     }
+
+    /// <summary>Whether the last step of the build has run.</summary>
+    private bool _built;
+
+    /// <summary>Whether the palette changed while the scene was being built.</summary>
+    private bool _repaintWanted;
+
+    /// <summary>Whether an effect row changed while the scene was being built.</summary>
+    private bool _switchesWanted;
 
     /// <summary>Adds a layer that follows the relief.</summary>
     /// <remarks>
@@ -163,11 +219,13 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     public void Repaint()
     {
-        if (_content is null)
+        if (!_built)
         {
+            _repaintWanted = true;
             return;
         }
 
+        _repaintWanted = false;
         _terrain.Repaint();
         _looks.Repaint();
         foreach (IPaletteLayer layer in _palettes)
@@ -187,11 +245,13 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     public void ApplySwitches()
     {
-        if (_content is null)
+        if (!_built)
         {
+            _switchesWanted = true;
             return;
         }
 
+        _switchesWanted = false;
         _terrain.ApplySwitches();
         foreach (ILookSwitchLayer layer in _switches)
         {

@@ -16,6 +16,12 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class SightLayer : IGroundLayer, IDisposable
 {
+    /// <summary>Half the width of a sight line. A sight line keeps the width that order lines had before they were halved.</summary>
+    private const double CoreHalfWidth = 0.45;
+
+    /// <summary>Half the width of the casing under a sight line.</summary>
+    private const double CasingHalfWidth = 0.8;
+
     /// <summary>The shaders' name for how far the lines are drawn. One object, because a text would make a new name in every frame.</summary>
     private static readonly StringName Progress = new("progress");
 
@@ -204,7 +210,7 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
             return;
         }
 
-        _task = Task.Run(() => SightMesh.Build(lines, ground, OrderLineLook.CoreHalfWidth, OrderLineLook.CasingHalfWidth, TokenPlacement.Radius));
+        _task = Task.Run(() => SightMesh.Build(lines, ground, CoreHalfWidth, CasingHalfWidth, TokenPlacement.Radius));
     }
 
     /// <summary>Makes the meshes of a geometry.</summary>

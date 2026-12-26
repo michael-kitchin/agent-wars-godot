@@ -12,7 +12,7 @@ public enum LaunchPanel
     /// <summary>No panel.</summary>
     None,
 
-    /// <summary>Settings, the This computer tab, over the new-game screen.</summary>
+    /// <summary>Settings, its Settings tab, over the new-game screen.</summary>
     SettingsComputer,
 
     /// <summary>Settings, the About tab, over the new-game screen.</summary>

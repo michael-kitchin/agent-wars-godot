@@ -106,7 +106,7 @@ internal sealed partial class MatchChrome : Control
 
     /// <summary>The player's saved choices for this computer.</summary>
     /// <remarks>
-    /// <para>Purpose: The Settings dialog's This computer tab changes and saves them.</para>
+    /// <para>Purpose: The Settings dialog's Settings tab changes and saves them.</para>
     /// <para>When to use: Set before the chrome enters the tree.</para>
     /// <para>Expected outcome: Required.</para>
     /// <para>Exceptions: None.</para>

@@ -15,7 +15,7 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class SettingsDialog : Control
 {
-    /// <summary>The This computer tab's controls, once built.</summary>
+    /// <summary>The Settings tab's controls, once built.</summary>
     private ThisComputerPage? _page;
 
     /// <summary>The Match tab's rows of match options.</summary>
@@ -24,13 +24,13 @@ internal sealed partial class SettingsDialog : Control
     /// <summary>The Match tab's page, which holds the match options.</summary>
     private VBoxContainer _matchPage = null!;
 
-    /// <summary>The This computer tab's page.</summary>
+    /// <summary>The Settings tab's page.</summary>
     private VBoxContainer _computerPage = null!;
 
     /// <summary>The button of the Match tab.</summary>
     private Button _matchTab = null!;
 
-    /// <summary>The button of the This computer tab.</summary>
+    /// <summary>The button of the Settings tab.</summary>
     private Button _computerTab = null!;
 
     /// <summary>The About tab's page.</summary>
@@ -55,7 +55,7 @@ internal sealed partial class SettingsDialog : Control
     /// <summary>Whether a match is shown, which makes the dialog open on the Match tab.</summary>
     private bool _hasMatch;
 
-    /// <summary>The saved choices that the This computer tab changes.</summary>
+    /// <summary>The saved choices that the Settings tab changes.</summary>
     /// <remarks>
     /// <para>Purpose: Each control of the tab saves through it.</para>
     /// <para>When to use: Set before the dialog enters the tree.</para>
@@ -147,10 +147,10 @@ internal sealed partial class SettingsDialog : Control
         _matchOptions.Chosen += (field, value) => MatchChosen?.Invoke(field, value);
         _matchOptions.ApplyRequested += () => MatchApplied?.Invoke();
         _computerPage = new VBoxContainer();
-        _matchTab = TabButton("Match");
+        _matchTab = TabButton(SettingsTabs.Match);
         _matchTab.Visible = false;
-        _computerTab = TabButton("This computer");
-        _aboutTab = TabButton(AboutTexts.Tab);
+        _computerTab = TabButton(SettingsTabs.Computer);
+        _aboutTab = TabButton(SettingsTabs.About);
         _aboutPage = new VBoxContainer { Visible = false };
         _aboutPage.AddChild(new AboutPage());
         _matchTab.Pressed += () => Choose(SettingsPage.Match);
@@ -192,7 +192,7 @@ internal sealed partial class SettingsDialog : Control
 
     /// <summary>Opens the dialog on the tab that fits, or closes it.</summary>
     /// <remarks>
-    /// <para>Purpose: In a match Settings opens on the Match tab, and without one on This computer.</para>
+    /// <para>Purpose: In a match Settings opens on the Match tab, and without one on the Settings tab.</para>
     /// <para>When to use: When Settings is pressed.</para>
     /// <para>Expected outcome: The dialog toggles. An opening picks the tab.</para>
     /// <para>Exceptions: None.</para>

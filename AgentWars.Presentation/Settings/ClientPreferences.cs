@@ -72,7 +72,7 @@ public sealed record ClientPreferences
     /// <summary>The height scale of the terrain.</summary>
     /// <remarks>
     /// <para>Purpose: Sets how strongly the map raises the terrain when no relief launch option is given.</para>
-    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. The map, battle and lobby preview loaders read it through <c>ClientSettings.Relief</c>.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the Settings tab of the Settings dialog (<c>ThisComputerPage</c>) changes it. The map, battle and lobby preview loaders read it through <c>ClientSettings.Relief</c>.</para>
     /// <para>Expected outcome: <see cref="ReliefExaggeration.Off"/> flattens the map, <see cref="ReliefExaggeration.High"/> raises it more, and <see cref="ReliefExaggeration.Default"/>, the default, is the usual scale.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -81,7 +81,7 @@ public sealed record ClientPreferences
     /// <summary>Whether Q and E turn the camera.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a player switch off turning the camera from the keyboard.</para>
-    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>PreferenceEffects</c> passes it to the camera rig.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the Settings tab of the Settings dialog (<c>ThisComputerPage</c>) changes it. <c>PreferenceEffects</c> passes it to the camera rig.</para>
     /// <para>Expected outcome: True, the default, lets Q and E turn the camera; false ignores them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -90,7 +90,7 @@ public sealed record ClientPreferences
     /// <summary>How fast Q and E turn the camera.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a player choose a slower or faster camera turn.</para>
-    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>PreferenceEffects</c> gives the camera rig <see cref="RotationSteps.DegreesPerSecond"/> of it.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the Settings tab of the Settings dialog (<c>ThisComputerPage</c>) changes it. <c>PreferenceEffects</c> gives the camera rig <see cref="RotationSteps.DegreesPerSecond"/> of it.</para>
     /// <para>Expected outcome: <see cref="AgentWars.Presentation.Settings.RotationSpeed.Normal"/>, the default, turns 60 degrees a second; Slow turns half as fast and Fast twice as fast.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -99,7 +99,7 @@ public sealed record ClientPreferences
     /// <summary>Whether a chime plays when Ready becomes usable.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a player hear that the turn is ready to be ended without watching the button.</para>
-    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>ChimePlayer</c> reads it.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the Settings tab of the Settings dialog (<c>ThisComputerPage</c>) changes it. <c>ChimePlayer</c> reads it.</para>
     /// <para>Expected outcome: True, the default, plays the chime; false keeps it silent.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -108,7 +108,7 @@ public sealed record ClientPreferences
     /// <summary>Whether a double chime plays when the match ends.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a player hear that the match is over.</para>
-    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>ChimePlayer</c> reads it.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the Settings tab of the Settings dialog (<c>ThisComputerPage</c>) changes it. <c>ChimePlayer</c> reads it.</para>
     /// <para>Expected outcome: True, the default, plays the double chime; false keeps it silent.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -117,7 +117,7 @@ public sealed record ClientPreferences
     /// <summary>The volume of the chimes.</summary>
     /// <remarks>
     /// <para>Purpose: Sets how loud the Ready and end chimes play.</para>
-    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>ClientSettings</c> keeps it inside 0 to 100 when it saves, and <c>ChimePlayer</c> plays at that fraction of full volume.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the Settings tab of the Settings dialog (<c>ThisComputerPage</c>) changes it. <c>ClientSettings</c> keeps it inside 0 to 100 when it saves, and <c>ChimePlayer</c> plays at that fraction of full volume.</para>
     /// <para>Expected outcome: A percentage from 0 to 100, 70 by default; 0 plays no chime. Read <see cref="ClampedVolume"/> where a value outside that range could arrive.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -126,7 +126,7 @@ public sealed record ClientPreferences
     /// <summary>How the game's window is shown.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a player choose between a window, a borderless window and full screen.</para>
-    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the This computer page of Settings (<c>ThisComputerPage</c>) changes it. <c>WindowModes</c> applies it at start and whenever it changes.</para>
+    /// <para>When to use: <c>ClientSettings</c> loads it from the settings file and saves it there; the Settings tab of the Settings dialog (<c>ThisComputerPage</c>) changes it. <c>WindowModes</c> applies it at start and whenever it changes.</para>
     /// <para>Expected outcome: <see cref="WindowChoice.Windowed"/>, the default, is an ordinary window; <see cref="WindowChoice.Borderless"/> covers the screen with no border; <see cref="WindowChoice.FullScreen"/> is exclusive full screen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -161,7 +161,7 @@ public sealed record ClientPreferences
 
     /// <summary>The name of the map palette.</summary>
     /// <remarks>
-    /// <para>Purpose: The Map palette setting of This computer, kept for the next run. A change takes force at once on every map on screen, or when a running load ends.</para>
+    /// <para>Purpose: The Map palette setting of the Settings tab, kept for the next run. A change takes force at once on every map on screen, or when a running load ends.</para>
     /// <para>When to use: Read when the client starts and when the setting changes.</para>
     /// <para>Expected outcome: The default palette's name unless the player chose another. A <c>palette=</c> launch option wins for that run.</para>
     /// <para>Exceptions: None.</para>
@@ -170,7 +170,7 @@ public sealed record ClientPreferences
 
     /// <summary>Whether motion is reduced.</summary>
     /// <remarks>
-    /// <para>Purpose: The Reduce motion setting of This computer. It applies at once.</para>
+    /// <para>Purpose: The Reduce motion setting of the Settings tab. It applies at once.</para>
     /// <para>When to use: Read through <see cref="ReducedMotion.IsOn"/> whenever a slide or a frame needs it.</para>
     /// <para>Expected outcome: System unless the player chose otherwise.</para>
     /// <para>Exceptions: None.</para>

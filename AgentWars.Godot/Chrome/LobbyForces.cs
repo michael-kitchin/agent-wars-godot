@@ -17,6 +17,9 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal static class LobbyForces
 {
+    /// <summary>The name of the button that opens the Game Options popover.</summary>
+    public const string OptionsButtonName = "GameOptionsButton";
+
     /// <summary>Builds the section.</summary>
     /// <remarks>
     /// <para>Purpose: Draws the title with the Advanced line, the two lists with the random month button, and the unit row.</para>
@@ -83,7 +86,7 @@ internal static class LobbyForces
         box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
         box.AddChild(Units(forces));
         Button opener = Action("Game Options", true, () => { });
-        opener.Name = "GameOptionsButton";
+        opener.Name = OptionsButtonName;
         opener.CustomMinimumSize = new Vector2(0f, 28f);
         opener.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         opener.SetTip(LobbyOptionTexts.OptionsTip);
