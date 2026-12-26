@@ -380,6 +380,21 @@ public sealed partial class TerrainView : Node3D
     /// <param name="ground">The drawn ground.</param>
     internal void Build(TerrainImages images, DrawnGround ground)
     {
+        BuildMaterial(images, ground);
+        BuildChunks();
+    }
+
+    /// <summary>Makes the terrain's material and its textures, the first half of <see cref="Build"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: A caller that draws frames between its steps, such as the preview behind the splash, runs the two halves apart.</para>
+    /// <para>When to use: Once, before <see cref="BuildChunks"/>.</para>
+    /// <para>Expected outcome: The textures are uploaded and the images released.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="images">The images from the worker.</param>
+    /// <param name="ground">The drawn ground.</param>
+    internal void BuildMaterial(TerrainImages images, DrawnGround ground)
+    {
         Ground = ground;
         SurfaceFrame frame = ground.Surface.Frame;
         _material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
@@ -410,7 +425,18 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("cell_geometry", ImageTexture.CreateFromImage(Image.CreateFromData(geometry.Length / 4, 1, false, Image.Format.Rgbaf, geometryBytes)));
         _material.SetShaderParameter("height_scale", (float)(frame.UnitsPerMeter * ground.Exaggeration));
         _material.SetShaderParameter("ripple_noise", RippleNoise());
-        SurfaceMesh mesh = ground.Mesh;
+    }
+
+    /// <summary>Makes the columns and their chunk meshes, the second half of <see cref="Build"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: The meshes of the ground.</para>
+    /// <para>When to use: Once, after <see cref="BuildMaterial"/>.</para>
+    /// <para>Expected outcome: Sixteen column nodes under this node.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal void BuildChunks()
+    {
+        SurfaceMesh mesh = Ground!.Mesh;
         int cellsAcross = mesh.Columns / Split;
         int cellsDown = mesh.Rows / Split;
         for (int column = 0; column < Split; column++)

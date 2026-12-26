@@ -61,7 +61,7 @@ Machine work that can reasonably take 10 seconds or more shows a progress bar wh
 
 The loading screen's indicator is a bar with no delay, because the screen is given over to the wait. It moves through the steps of the load with weights taken from the times that the client's log records (`LoadSteps`), and flows when a step takes longer than 5 seconds, because the steps report no amounts inside themselves. A step that the weights do not know leaves the bar flowing.
 
-The [startup splash](title-screen.md)'s bar is also shown from the first frame, without the 2 second rule, because the splash is itself the waiting screen. It is determinate: it moves through the steps of the startup work by the expected time of each (`SplashProgress`), stops at nine tenths of a step that runs long, and never turns into a stripe.
+The [startup splash](title-screen.md)'s bar is also shown from the first frame, without the 2 second rule, because the splash is itself the waiting screen. It is determinate: it moves through the steps of the startup work by the expected time of each (`SplashProgress`), slows but keeps moving toward nine tenths of a step that runs long, and never turns into a stripe.
 
 #### Inventory of Machine Work
 

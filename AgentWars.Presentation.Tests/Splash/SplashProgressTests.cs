@@ -25,6 +25,8 @@ public sealed class SplashProgressTests
         Assert.Equal(0.0, SplashProgress.Fraction(SplashStage.ReadingMaps, 0), 9);
         Assert.Equal(SplashProgress.ReadingMapsWeight, SplashProgress.Fraction(SplashStage.ReadingMapData, 0), 9);
         Assert.Equal(SplashProgress.ReadingMapsWeight + SplashProgress.ReadingMapDataWeight, SplashProgress.Fraction(SplashStage.BuildingTerrain, 0), 9);
+        Assert.Equal(SplashProgress.ReadingMapsWeight + SplashProgress.ReadingMapDataWeight + SplashProgress.BuildingTerrainWeight, SplashProgress.Fraction(SplashStage.DrawingTheMap, 0), 9);
+        Assert.Equal(1.0, SplashProgress.ReadingMapsWeight + SplashProgress.ReadingMapDataWeight + SplashProgress.BuildingTerrainWeight + SplashProgress.DrawingTheMapWeight, 9);
         Assert.Equal(1.0, SplashProgress.Fraction(SplashStage.Done, 0), 9);
     }
 
@@ -38,7 +40,8 @@ public sealed class SplashProgressTests
     [Theory]
     [InlineData(SplashStage.ReadingMaps, SplashStage.ReadingMapData)]
     [InlineData(SplashStage.ReadingMapData, SplashStage.BuildingTerrain)]
-    [InlineData(SplashStage.BuildingTerrain, SplashStage.Done)]
+    [InlineData(SplashStage.BuildingTerrain, SplashStage.DrawingTheMap)]
+    [InlineData(SplashStage.DrawingTheMap, SplashStage.Done)]
     public void AStageStaysBelowTheNextOne(SplashStage stage, SplashStage next)
     {
         double last = SplashProgress.Fraction(stage, -5);
@@ -47,6 +50,29 @@ public sealed class SplashProgressTests
             double fraction = SplashProgress.Fraction(stage, milliseconds);
             Assert.True(fraction >= last, $"Fell at {milliseconds} ms");
             Assert.True(fraction < SplashProgress.Fraction(next, 0), $"Reached the next stage at {milliseconds} ms");
+            last = fraction;
+        }
+    }
+
+    /// <summary>A stage that runs long keeps moving.</summary>
+    /// <remarks>
+    /// <para>Purpose: A bar that stops looks like a hang.</para>
+    /// <para>When to use: Run after a change to the curve.</para>
+    /// <para>Expected outcome: The fraction rises at every later time, well past the expected time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData(SplashStage.ReadingMaps, SplashProgress.ReadingMapsMilliseconds)]
+    [InlineData(SplashStage.ReadingMapData, SplashProgress.ReadingMapDataMilliseconds)]
+    [InlineData(SplashStage.BuildingTerrain, SplashProgress.BuildingTerrainMilliseconds)]
+    [InlineData(SplashStage.DrawingTheMap, SplashProgress.DrawingTheMapMilliseconds)]
+    public void AStageKeepsMovingPastItsExpectedTime(SplashStage stage, long expected)
+    {
+        double last = SplashProgress.Fraction(stage, 0);
+        for (long milliseconds = 100; milliseconds <= expected * 4; milliseconds += 100)
+        {
+            double fraction = SplashProgress.Fraction(stage, milliseconds);
+            Assert.True(fraction > last, $"Stood still at {milliseconds} ms");
             last = fraction;
         }
     }
@@ -66,5 +92,6 @@ public sealed class SplashProgressTests
     [InlineData(true, false, null, SplashStage.ReadingMapData)]
     [InlineData(true, false, LoadSteps.ReadingMapData, SplashStage.ReadingMapData)]
     [InlineData(true, false, LoadSteps.BuildingTerrain, SplashStage.BuildingTerrain)]
+    [InlineData(true, false, LoadSteps.DrawingTheMap, SplashStage.DrawingTheMap)]
     public void TheStageFollowsTheWork(bool mapsRead, bool settled, string? step, SplashStage stage) => Assert.Equal(stage, SplashProgress.StageOf(mapsRead, settled, step));
 }

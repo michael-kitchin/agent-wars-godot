@@ -40,6 +40,10 @@ public static class LoadSteps
     /// <summary>The step text while a map's terrain is built.</summary>
     public const string BuildingTerrain = "Building the terrain";
 
+    /// <summary>The step text while the preview behind the screen turns the loaded terrain into a scene, a part each frame. Only the startup
+    /// splash reads it, so no kind of load lists it.</summary>
+    public const string DrawingTheMap = "Drawing the map";
+
     private static readonly ImmutableArray<(string Step, double Weight)> Match =
     [
         (ReadingMapData, 0.30),
