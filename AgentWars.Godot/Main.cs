@@ -21,15 +21,38 @@ public sealed partial class Main : Node3D
     private ClientDiagnostics? _diagnostics;
 
     /// <summary>Sets up the log, logs the ready line and adds the screens and the notice.</summary>
-    public override void _Ready()
+    /// <remarks>
+    /// <para>Purpose: When the window was resized, one frame is drawn at the new size before the screen is added. The screen's start keeps the main
+    /// thread busy, and until then the grown part of the window would stay black.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The screens and, outside picture and measuring runs, the problem notice are under this node.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override async void _Ready()
     {
         _diagnostics = ClientDiagnostics.Start();
         GameLog.Info("Agent Wars client ready with {0}", typeof(ConsoleLogSink).Assembly.GetName().Name);
         MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         ChoosePalette(options);
-        PlaceWindow(options);
+        bool resized = PlaceWindow(options);
         ButtonFloor.Install(GetTree());
         Node screen = options.OpensMapProof ? GD.Load<PackedScene>("res://MapView.tscn").Instantiate() : new GameClient { Name = "GameClient" };
+
+        // The saved Borderless or Full screen choice must be in force before the frame, or the client would resize the window again after it.
+        if (screen is GameClient && !HasFixedSize(options))
+        {
+            resized |= ApplySavedMode();
+        }
+
+        if (resized)
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            if (!IsInstanceValid(this))
+            {
+                return;
+            }
+        }
+
         AddChild(new ProgramExit(screen));
         AddChild(screen);
 
@@ -68,25 +91,46 @@ public sealed partial class Main : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="options">The launch options.</param>
-    private void PlaceWindow(MapLaunchOptions options)
+    /// <returns>Whether the window was given a new size.</returns>
+    private bool PlaceWindow(MapLaunchOptions options)
     {
         if (DisplayServer.GetName() == "headless")
         {
-            return;
+            return false;
         }
 
         Window window = GetWindow();
         window.MinSize = new Vector2I(OpeningWindow.MinimumWidth, OpeningWindow.MinimumHeight);
         var standard = new Vector2I(ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(), ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32());
-        if (options.Screenshot is not null || options.Measure is not null || options.BuildTime is not null || window.Mode != Window.ModeEnum.Windowed || window.Size != standard)
+        if (HasFixedSize(options) || window.Mode != Window.ModeEnum.Windowed || window.Size != standard)
         {
-            return;
+            return false;
         }
 
         Rect2I area = DisplayServer.ScreenGetUsableRect(DisplayServer.GetPrimaryScreen());
         var opening = OpeningWindow.For(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y);
         window.Size = new Vector2I(opening.Width, opening.Height);
         window.Position = new Vector2I(opening.X, opening.Y);
+        return true;
+    }
+
+    /// <summary>Tells whether the run keeps the window's own size, as pictures and measurements do.</summary>
+    private static bool HasFixedSize(MapLaunchOptions options) => options.Screenshot is not null || options.Measure is not null || options.BuildTime is not null;
+
+    /// <summary>Puts the window in the saved Window mode.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client applies the same choice when it starts, and finds the window already right.</para>
+    /// <para>When to use: Before the first frame that the client waits for.</para>
+    /// <para>Expected outcome: The window has the saved mode. Nothing happens without a display.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>Whether the mode changed.</returns>
+    private bool ApplySavedMode()
+    {
+        Window window = GetWindow();
+        Window.ModeEnum before = window.Mode;
+        WindowModes.Apply(window, ClientSettings.Load().Current.Window);
+        return window.Mode != before;
     }
 
     /// <summary>Silences the log when the client closes.</summary>
