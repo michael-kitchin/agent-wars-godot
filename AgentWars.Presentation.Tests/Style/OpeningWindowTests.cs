@@ -32,4 +32,18 @@ public sealed class OpeningWindowTests
         ArgumentNullException.ThrowIfNull(expected);
         Assert.Equal(new OpeningWindow(expected[0], expected[1], expected[2], expected[3]), OpeningWindow.For(left, 0, width, height));
     }
+
+    /// <summary>A window of a given size is centered, and stays on the work area's near edges when it is too large.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks a window that fits, on an offset work area, and one larger than it.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The middle of the area, or its top left corner.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AGivenSizeIsCentered()
+    {
+        Assert.Equal(new OpeningWindow(484, 236, 1152, 648), OpeningWindow.Centered(100, 40, 1920, 1040, 1152, 648));
+        Assert.Equal(new OpeningWindow(100, 40, 1152, 648), OpeningWindow.Centered(100, 40, 800, 600, 1152, 648));
+    }
 }

@@ -11,6 +11,13 @@ boot_splash/show_image=false
 config/icon="res://Assets/Icon/icon.png"
 config/windows_native_icon="res://Assets/Icon/icon.ico"
 
+[display]
+
+; The window starts as a 1 by 1 borderless one, so nothing shows until Main gives it its frame at its real size.
+window/size/window_width_override=1
+window/size/window_height_override=1
+window/size/borderless=true
+
 [dotnet]
 
 project/assembly_name="AgentWars.Godot"

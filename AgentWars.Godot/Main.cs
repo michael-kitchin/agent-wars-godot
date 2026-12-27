@@ -83,36 +83,66 @@ public sealed partial class Main : Node3D
         GameLog.Info("Map palette: {0}", options.Palette.Name);
     }
 
-    /// <summary>Gives the window its opening size and its smallest size.</summary>
+    /// <summary>Gives the window its frame, its opening size and its smallest size.</summary>
     /// <remarks>
-    /// <para>Purpose: Opens the window like the reference's. A size that the engine's own options gave is kept, and so is the fixed size of a picture or a measurement, so those stay comparable between machines.</para>
+    /// <para>Purpose: The project starts the window as a 1 by 1 borderless one, so it first shows at its real size. A size that the engine's own options gave is kept, and a picture or a measurement gets the project's viewport size, so those stay comparable between machines.</para>
     /// <para>When to use: Once, when the client starts.</para>
-    /// <para>Expected outcome: A centered window at three quarters of the work area. Nothing happens without a display.</para>
+    /// <para>Expected outcome: A framed window, centered at three quarters of the work area unless its size was given. Without a display it only takes the viewport size.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="options">The launch options.</param>
     /// <returns>Whether the window was given a new size.</returns>
     private bool PlaceWindow(MapLaunchOptions options)
     {
+        Window window = GetWindow();
+        var standard = new Vector2I(Setting("viewport_width"), Setting("viewport_height"));
         if (DisplayServer.GetName() == "headless")
         {
+            // The scenes still lay out in the project's size, not in the hidden starting one.
+            window.Size = standard;
             return false;
         }
 
-        Window window = GetWindow();
-        window.MinSize = new Vector2I(OpeningWindow.MinimumWidth, OpeningWindow.MinimumHeight);
-        var standard = new Vector2I(ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(), ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32());
-        if (HasFixedSize(options) || window.Mode != Window.ModeEnum.Windowed || window.Size != standard)
-        {
-            return false;
-        }
-
+        // The engine's own --maximized and --fullscreen options must keep a sized window to go back to.
+        Window.ModeEnum mode = window.Mode;
+        window.Mode = Window.ModeEnum.Windowed;
         Rect2I area = DisplayServer.ScreenGetUsableRect(DisplayServer.GetPrimaryScreen());
-        var opening = OpeningWindow.For(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y);
-        window.Size = new Vector2I(opening.Width, opening.Height);
-        window.Position = new Vector2I(opening.X, opening.Y);
-        return true;
+
+        // A borderless window as large as the screen, as --resolution can ask for, reads as exclusive full screen. It is only a size.
+        if (mode == Window.ModeEnum.ExclusiveFullscreen)
+        {
+            mode = Window.ModeEnum.Windowed;
+        }
+
+        // A hidden window that --maximized has filled the work area with reports the windowed mode, a row or two short of the area.
+        if (mode == Window.ModeEnum.Windowed && window.Size.X == area.Size.X && Math.Abs(window.Size.Y - area.Size.Y) <= 2)
+        {
+            mode = Window.ModeEnum.Maximized;
+        }
+
+        bool unsized = OpeningWindow.IsStartingSize(window.Size.X, window.Size.Y) || mode == Window.ModeEnum.Maximized;
+        Vector2I size = window.Size;
+        Vector2I position = window.Position;
+        if (unsized)
+        {
+            OpeningWindow opening = HasFixedSize(options)
+                ? OpeningWindow.Centered(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y, standard.X, standard.Y)
+                : OpeningWindow.For(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y);
+            size = new Vector2I(opening.Width, opening.Height);
+            position = new Vector2I(opening.X, opening.Y);
+        }
+
+        // The frame goes on first, because the engine takes it out of whatever size the window already has.
+        window.Borderless = false;
+        window.Mode = Window.ModeEnum.Windowed;
+        window.Size = size;
+        window.Position = position;
+        window.MinSize = new Vector2I(OpeningWindow.MinimumWidth, OpeningWindow.MinimumHeight);
+        window.Mode = mode;
+        return unsized;
     }
+
+    private static int Setting(string name) => ProjectSettings.GetSetting("display/window/size/" + name).AsInt32();
 
     /// <summary>Tells whether the run keeps the window's own size, as pictures and measurements do.</summary>
     private static bool HasFixedSize(MapLaunchOptions options) => options.Screenshot is not null || options.Measure is not null || options.BuildTime is not null;
