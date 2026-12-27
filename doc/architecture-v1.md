@@ -542,7 +542,7 @@ The raw data behind the packs is kept on the owner's machine in `F:\Data`, outsi
 
 *The terrain was built in G2.4 and accepted by the user on December 12, 2026. A match draws on it since G4.1. What the user accepted is listed in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2. The look is in [ux-specification.md](ux-specification.md), Map Look and Camera.*
 
-Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws. The code is in `AgentWars.Presentation/Surface`, `Elevation`, `Map`, `Lines`, `Names` and `Symbols` (the unit symbols' SVG reader, filled region and extruded mesh data, which the coins raise from their faces), which hold the math and no Godot types, and `AgentWars.Godot/Terrain`, which holds the nodes, the shader and the camera.
+Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws. The code is in `AgentWars.Presentation/Surface`, `Elevation`, `Map`, `Lines`, `Names` and `Symbols` (the outline, filled region and winding helpers that the splash screen's letters use), which hold the math and no Godot types, and `AgentWars.Godot/Terrain`, which holds the nodes, the shader and the camera.
 
 ### Elevation Tiles
 

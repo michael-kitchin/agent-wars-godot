@@ -529,7 +529,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <param name="cell">The cell.</param>
     public Vector2? ScreenOf(HexCell cell) => MapScreenPoints.GroundOf(_scene, _rig, cell);
 
-    /// <summary>Gives the screen point under the coin of a cell.</summary>
+    /// <summary>Gives the screen point under the piece of a cell.</summary>
     /// <remarks>
     /// <para>Purpose: Part of <see cref="IPlaybackMap"/>.</para>
     /// <para>When to use: Each frame of a playback.</para>

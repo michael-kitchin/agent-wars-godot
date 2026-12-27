@@ -47,10 +47,22 @@ public static class PanelPick
         return u >= 0.0 && v >= 0.0 && u + v <= 1.0 && distance >= 0.0 ? distance : null;
     }
 
+    /// <summary>Subtracts one vector from another.</summary>
+    /// <param name="a">The first vector.</param>
+    /// <param name="b">The vector taken away.</param>
+    /// <returns>The difference.</returns>
     private static (double X, double Y, double Z) Minus((double X, double Y, double Z) a, (double X, double Y, double Z) b) => (a.X - b.X, a.Y - b.Y, a.Z - b.Z);
 
+    /// <summary>Gives the dot product of two vectors.</summary>
+    /// <param name="a">The first vector.</param>
+    /// <param name="b">The second vector.</param>
+    /// <returns>The product.</returns>
     private static double Dot((double X, double Y, double Z) a, (double X, double Y, double Z) b) => (a.X * b.X) + (a.Y * b.Y) + (a.Z * b.Z);
 
+    /// <summary>Gives the cross product of two vectors.</summary>
+    /// <param name="a">The first vector.</param>
+    /// <param name="b">The second vector.</param>
+    /// <returns>The product.</returns>
     private static (double X, double Y, double Z) Cross((double X, double Y, double Z) a, (double X, double Y, double Z) b) =>
         ((a.Y * b.Z) - (a.Z * b.Y), (a.Z * b.X) - (a.X * b.Z), (a.X * b.Y) - (a.Y * b.X));
 }

@@ -452,11 +452,15 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <param name="ray">The ray from the camera.</param>
     public double? PieceDistance(GroundRayStart ray) => _units.PickPiece(ray)?.Distance;
 
-    /// <summary>Gives where the lower rim of a hex's coin is on the screen.</summary>
+    /// <summary>Gives how far along a ray the ground is, or null.</summary>
+    /// <param name="ray">The ray from the camera.</param>
+    public double? GroundDistance(GroundRayStart ray) => _scene.GroundDistance(ray);
+
+    /// <summary>Gives where the near edge of the underside of a hex's piece is on the screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Dice chips hang just below the stack they belong to. A coin rises on a stem, so the hex's center on the ground is not under it on the screen. The coin's height and size come from the coin code.</para>
+    /// <para>Purpose: Dice chips hang just below the stack they belong to. A piece hovers on a stalk, so the hex's center on the ground is not under it on the screen. The piece's height and size come from <see cref="PieceGeometry"/>.</para>
     /// <para>When to use: Each frame that a chip shows.</para>
-    /// <para>Expected outcome: A viewport position, or null when the coin is behind the camera. The point is the same whether or not the hex holds a coin.</para>
+    /// <para>Expected outcome: A viewport position, or null when the piece is behind the camera. The point is the same whether or not the hex holds a piece.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>

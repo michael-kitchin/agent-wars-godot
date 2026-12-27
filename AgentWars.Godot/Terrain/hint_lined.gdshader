@@ -18,6 +18,9 @@ uniform float line_width = 0.6;
 uniform float fade_from = 6.0;
 uniform float fade_to = 12.0;
 
+// The kind's height as a share of its main size (HintKinds.HeightShare), so that the height scale of a level measures the real height.
+instance uniform float height_share = 1.0;
+
 // 1 on a side, 0 on a top: from the model's own normal, which only turns about the up axis.
 varying float side;
 varying vec3 corner;
@@ -28,7 +31,7 @@ void vertex() {
 	side = 1.0 - smoothstep(0.45, 0.65, abs(NORMAL.y));
 	corner = CUSTOM0.xyz;
 	edge_share = CUSTOM1.xyz;
-	model_size = max(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
+	model_size = max(max(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz)), length(MODEL_MATRIX[1].xyz) * height_share);
 }
 
 void fragment() {

@@ -117,10 +117,32 @@ internal sealed partial class BuildMarkerLayer : Control
         }
     }
 
+    /// <summary>How far, in world units, the ground may lie in front of a panel's face and still let it take the press, for a panel whose foot is on a slope.</summary>
+    private const double GroundSlack = 0.05;
+
+    /// <summary>Gives a hex's panel box on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The buttons cover the projected panel faces.</para>
+    /// <para>When to use: Each frame that a button follows its panel.</para>
+    /// <para>Expected outcome: The box, or null when the panel does not stand or no camera is current.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stage">The map's parts.</param>
+    /// <param name="cell">The hex.</param>
+    /// <returns>The box, or null.</returns>
     private static Rect2? Box(BuildStage stage, HexCell cell) =>
         stage.Rig.GetViewport().GetCamera3D() is { } camera ? stage.Panels.ScreenBox(cell, camera) : null;
 
     /// <summary>Tells whether a point is on a hex's panel face with nothing nearer.</summary>
+    /// <remarks>
+    /// <para>Purpose: A nearer piece, a nearer panel or ground in front, such as a ridge, takes the press instead.</para>
+    /// <para>When to use: By the buttons and <see cref="HoldsPoint"/>.</para>
+    /// <para>Expected outcome: True when the panel of the hex is the first thing under the point.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex of the button.</param>
+    /// <param name="point">The point in the window.</param>
+    /// <returns>Whether the button takes the press.</returns>
     private bool Takes(HexCell cell, Vector2 point)
     {
         if (Stage is not { } stage)
@@ -129,7 +151,7 @@ internal sealed partial class BuildMarkerLayer : Control
         }
 
         GroundRayStart ray = stage.Rig.RayAt(point);
-        return stage.Panels.Pick(ray) is { } hit && hit.Cell == cell && !(stage.PieceDistance(ray) < hit.Distance);
+        return stage.Panels.Pick(ray) is { } hit && hit.Cell == cell && !(stage.PieceDistance(ray) < hit.Distance) && !(stage.GroundDistance(ray) < hit.Distance - GroundSlack);
     }
 
     /// <summary>Puts each button over its panel, and hides it under the console or off the window.</summary>
@@ -162,7 +184,7 @@ internal sealed partial class BuildMarkerLayer : Control
     /// <summary>Makes a button with no face that takes clicks and has no focus.</summary>
     private BuildMarkerButton NewButton()
     {
-        var button = new BuildMarkerButton { FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BuildMarker", ClipText = true, Takes = Takes };
+        var button = new BuildMarkerButton { FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, MouseForcePassScrollEvents = false, Visible = false, Name = "BuildMarker", ClipText = true, Takes = Takes };
         button.AddToGroup(ButtonFloor.FreeGroup);
         button.AddThemeFontSizeOverride("font_size", 1);
         foreach (string state in new[] { "normal", "pressed", "focus", "hover", "hover_pressed", "disabled" })

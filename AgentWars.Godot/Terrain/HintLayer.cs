@@ -274,6 +274,11 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
 
         var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = HintKinds.ShadesSides(key.Kind) ? _material.Value : _flatMaterial.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
+        if (HintKinds.ShadesSides(key.Kind))
+        {
+            // The lines fade by the model's real size on screen, and a level's height scale alone is not its height.
+            node.SetInstanceShaderParameter("height_share", HintKinds.HeightShare(key.Kind));
+        }
         _terrain!.ColumnAt(key.Column).AddChild(node);
         Place(node, key.Kind, visible, _terrain.Ground!, BlockWidth * _blockWidthScale);
         _groups[key] = (node, visible);

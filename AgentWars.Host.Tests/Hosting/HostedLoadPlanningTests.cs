@@ -28,6 +28,7 @@ public sealed class HostedLoadPlanningTests(MapFixture maps) : IClassFixture<Map
     /// <summary>An empty model list.</summary>
     private const string ModelList = """{"data":[]}""";
 
+    /// <summary>A scripted model reply that holds every unit, with a cost so that the commander card has one.</summary>
     private const string Reply = """
         {"provider":"Scripted","choices":[{"finish_reason":"stop","message":{"content":"{\"strategy\":\"Hold.\",\"propaganda\":\"\",\"orders\":[]}"}}],
          "usage":{"cost":0.002,"prompt_tokens":150,"completion_tokens":20}}

@@ -30,32 +30,53 @@ internal sealed class BuildPanelLayer : IGroundLayer
     /// <summary>The grid that box positions are rounded to, in pixels, so a slow drift is not a change.</summary>
     private const float BoxGrid = 4f;
 
+    /// <summary>The built terrain, whose columns hold the panels.</summary>
     private readonly TerrainView _terrain;
 
+    /// <summary>The meshes and materials that every panel shares.</summary>
     private readonly BuildPanelKit _kit = new();
 
+    /// <summary>Every panel node made so far, standing or hidden for reuse.</summary>
     private readonly List<BuildPanel3D> _pool = [];
 
     /// <summary>The panels on show, by hex.</summary>
     private readonly Dictionary<HexCell, Standing> _standing = [];
 
+    /// <summary>The overlays of the view on screen, which give the labels.</summary>
     private ImmutableArray<HexOverlay> _overlays = [];
 
+    /// <summary>The hexes that offer a build or a hire.</summary>
     private ImmutableArray<BuildMarker> _markers = [];
 
+    /// <summary>The panels of the labels and markers joined, at every zoom.</summary>
     private ImmutableArray<BuildPanel> _panels = [];
 
+    /// <summary>The viewer's side color, which fills an offering panel.</summary>
     private Color _side = Colors.Black;
 
+    /// <summary>Counts the changes of panels, color and ground, so that the panels are stood again.</summary>
     private int _version;
 
+    /// <summary>The pose, window size and version that the panels were last stood for.</summary>
     private (CameraPose Pose, Vector2 Window, int Version) _last;
 
+    /// <summary>Whether every wanted panel stood last time, which is false while new nodes are still being made.</summary>
     private bool _laid;
 
+    /// <summary>The boxes last sent to the place names.</summary>
     private PlaceNameBox[] _sentBoxes = [];
 
+    /// <summary>The frames since the boxes were last sent.</summary>
     private int _framesSinceSent = BoxGapFrames;
+
+    /// <summary>The hexes whose panel offers something, which show at every zoom.</summary>
+    private HashSet<HexCell> _offered = [];
+
+    /// <summary>The hexes last told to the glyphs.</summary>
+    private HashSet<HexCell> _laidCells = [];
+
+    /// <summary>The camera's turn last told to the glyphs, or null before the first time.</summary>
+    private double? _laidYaw;
 
     /// <summary>Creates the layer.</summary>
     /// <param name="terrain">The built terrain.</param>
@@ -141,6 +162,16 @@ internal sealed class BuildPanelLayer : IGroundLayer
     public Rect2? ScreenBox(HexCell cell, Camera3D camera) =>
         _standing.TryGetValue(cell, out Standing standing) ? BoxOf(standing, camera) : null;
 
+    /// <summary>Gives the box that a standing panel's face covers on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The buttons and the place names use the projected face.</para>
+    /// <para>When to use: For a panel that stands.</para>
+    /// <para>Expected outcome: The box round the face's corners, or null when a corner is behind the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="standing">The panel.</param>
+    /// <param name="camera">The camera.</param>
+    /// <returns>The box, or null.</returns>
     private static Rect2? BoxOf(Standing standing, Camera3D camera)
     {
         Rect2? box = null;
@@ -166,12 +197,20 @@ internal sealed class BuildPanelLayer : IGroundLayer
         return shift == 0.0 ? standing.Face : [.. standing.Face.Select(corner => (corner.X + shift, corner.Y, corner.Z))];
     }
 
+    /// <summary>Joins the labels and the markers into the panels, and counts a change.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panels are made again only when the labels or the offers changed.</para>
+    /// <para>When to use: When the overlays or the markers are set.</para>
+    /// <para>Expected outcome: The panels and the hexes that offer something are current, and a change raises the version.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Join()
     {
         ImmutableArray<BuildPanel> joined = BuildPanels.Of(_overlays, _markers);
         if (!joined.SequenceEqual(_panels))
         {
             _panels = joined;
+            _offered = [.. joined.Where(panel => panel.Offered).Select(panel => panel.Cell)];
             _version++;
         }
     }
@@ -216,6 +255,16 @@ internal sealed class BuildPanelLayer : IGroundLayer
         return wanted;
     }
 
+    /// <summary>Stands the panels in view and hides the others.</summary>
+    /// <remarks>
+    /// <para>Purpose: A node stays with its hex, free nodes are reused, and at most a few are made in one frame.</para>
+    /// <para>When to use: When the pose, the window or the panels changed.</para>
+    /// <para>Expected outcome: The panels in view stand, with their faces kept for presses and boxes, and the glyphs are told.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="camera">The camera.</param>
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="aspect">The view's width over its height.</param>
     private void Stand(Camera3D camera, CameraPose pose, double aspect)
     {
         DrawnGround ground = _terrain.Ground!;
@@ -262,7 +311,43 @@ internal sealed class BuildPanelLayer : IGroundLayer
             node.Root.Visible = false;
         }
 
-        Laid?.Invoke(_panels.Select(panel => panel.Cell).ToHashSet(), pose.RotationDegrees);
+        TellLaid(pose.RotationDegrees);
+    }
+
+    /// <summary>Tells the glyphs which hexes have a panel, when that or the camera's turn changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A pan or a zoom changes neither in most frames, so no set is made and no glyph moves then. A hex counts when its panel offers something, which shows at every zoom, or when its panel stands now.</para>
+    /// <para>When to use: After the panels are stood.</para>
+    /// <para>Expected outcome: <see cref="Laid"/> is raised with a new set only on a change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="yaw">The camera's turn in degrees.</param>
+    private void TellLaid(double yaw)
+    {
+        if (Laid is null)
+        {
+            return;
+        }
+
+        int count = _offered.Count;
+        bool same = _laidYaw == yaw && _offered.IsSubsetOf(_laidCells);
+        foreach (HexCell cell in _standing.Keys)
+        {
+            if (!_offered.Contains(cell))
+            {
+                count++;
+                same &= _laidCells.Contains(cell);
+            }
+        }
+
+        if (same && count == _laidCells.Count)
+        {
+            return;
+        }
+
+        _laidYaw = yaw;
+        _laidCells = [.. _offered, .. _standing.Keys];
+        Laid(_laidCells, yaw);
     }
 
     /// <summary>Sends the panels' boxes when they changed and the gap has passed, black panels included.</summary>

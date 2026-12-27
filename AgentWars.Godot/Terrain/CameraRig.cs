@@ -445,7 +445,7 @@ public sealed partial class CameraRig : Node3D
 
     /// <summary>The distance of the opening view.</summary>
     /// <remarks>
-    /// <para>Purpose: The build markers show once the camera is a zoom level closer than the opening view.</para>
+    /// <para>Purpose: The battle markers on contested hexes show once the camera is a zoom level closer than the opening view.</para>
     /// <para>When to use: Each frame that the markers are placed.</para>
     /// <para>Expected outcome: The opening distance, or the largest number before the map is set.</para>
     /// <para>Exceptions: None.</para>

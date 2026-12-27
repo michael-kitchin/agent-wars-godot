@@ -72,6 +72,8 @@ public sealed class PieceGeometryTests
             }
         }
     }
+
+    /// <summary>A tab's text keeps its size until it would leave the tab's ring, and then shrinks.</summary>
     [Fact]
     public void TabTextShrinksOnlyWhenItWouldLeaveTheRing()
     {

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.State;
+using AgentWars.Core.Units;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Playback;
@@ -80,7 +81,11 @@ internal sealed class UnitLayer : IGroundLayer
     /// </remarks>
     private IReadOnlySet<HexCell> _selected = new HashSet<HexCell>();
 
+    /// <summary>The selected units, whose layers show a gold band.</summary>
     private UnitSelection _selectedUnits = UnitSelection.Empty;
+
+    /// <summary>Tells whether a unit is selected, made once for each selection so that a frame of playback makes no delegate for each piece.</summary>
+    private Func<UnitId, bool> _isSelected = _ => false;
 
     /// <summary>Joins the layer to a terrain.</summary>
     /// <remarks>
@@ -124,7 +129,7 @@ internal sealed class UnitLayer : IGroundLayer
 
     /// <summary>Pulses the rings and moves the pieces that lift or drop.</summary>
     /// <remarks>
-    /// <para>Purpose: A selected pieces lifts 0.6 world units over 0.15 seconds and its gold ring pulses slowly. Nothing is written while no ring shows and no stack moves.</para>
+    /// <para>Purpose: A selected piece lifts 0.6 world units over 0.15 seconds and its gold ring pulses slowly. Nothing is written while no ring shows and no stack moves.</para>
     /// <para>When to use: Each frame.</para>
     /// <para>Expected outcome: The rings pulse and the lifts reach their heights.</para>
     /// <para>Exceptions: None.</para>
@@ -236,6 +241,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="next">The index of the next free node.</param>
+    /// <param name="board">The board, which gives the piece's look.</param>
     /// <param name="pile">The pile.</param>
     /// <param name="frame">The surface frame.</param>
     private void PlacePile(ref int next, IUnitBoard board, UnitPile pile, SurfaceFrame frame)
@@ -254,6 +260,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="next">The index of the next free node.</param>
+    /// <param name="board">The board, which gives the piece's look.</param>
     /// <param name="group">The group.</param>
     /// <param name="frame">The surface frame.</param>
     private void PlaceMover(ref int next, IUnitBoard board, MoverGroup group, SurfaceFrame frame)
@@ -365,14 +372,20 @@ internal sealed class UnitLayer : IGroundLayer
     /// <remarks>
     /// <para>Purpose: The selection model asks for a ring on the ground under every selected stack, not only a color.</para>
     /// <para>When to use: When the selection or the board changes.</para>
-    /// <para>Expected outcome: The ring shows under the stacks in the given hexes and nowhere else. A selected pieces lifts, except a piece in flight, which keeps the height of its arc.</para>
+    /// <para>Expected outcome: The ring shows under the stacks in the given hexes and nowhere else. A selected piece lifts, except a piece in flight, which keeps the height of its arc.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The hexes that hold a selected unit.</param>
+    /// <param name="units">The selected units, whose layers are lit.</param>
     public void ShowSelection(IReadOnlySet<HexCell> cells, UnitSelection units)
     {
         _selected = cells;
-        _selectedUnits = units;
+        if (!ReferenceEquals(units, _selectedUnits))
+        {
+            _selectedUnits = units;
+            _isSelected = units.Contains;
+        }
+
         _rings.Clear();
         for (int index = 0; index < _used; index++)
         {
@@ -380,7 +393,7 @@ internal sealed class UnitLayer : IGroundLayer
             bool selected = !stack.IsGhost && cells.Contains(stack.Cell);
             stack.Ring.Visible = selected;
             stack.SetSelected(selected);
-            stack.SetLit(stack.IsGhost ? 0 : LitLayers.Of(stack.Units, _selectedUnits.Contains));
+            stack.SetLit(stack.IsGhost ? 0 : LitLayers.Of(stack.Units, _isSelected));
             _lifts.Retarget(stack, selected && !stack.Flying);
             if (selected)
             {

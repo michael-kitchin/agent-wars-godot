@@ -25,10 +25,13 @@ internal sealed class BuildPanel3D
     /// <summary>The space at the face's sides and between the icon and the text, as a share of the width.</summary>
     private const float Margin = 0.06f;
 
+    /// <summary>The leaning board, whose face takes the side color or black.</summary>
     private readonly MeshInstance3D _board;
 
+    /// <summary>The hammer or hire sign at the face's left.</summary>
     private readonly Label3D _icon;
 
+    /// <summary>The bold text of the production or the queue.</summary>
     private readonly Label3D _text;
 
     /// <summary>The viewer's color that the face of an offered panel was painted with.</summary>
@@ -98,6 +101,14 @@ internal sealed class BuildPanel3D
         Rotation = new Vector3(-Mathf.DegToRad((float)PanelGeometry.LeanDegrees), 0f, 0f),
     };
 
+    /// <summary>Makes one of the face's labels.</summary>
+    /// <remarks>
+    /// <para>Purpose: The icon and the text share their font, shading and draw order.</para>
+    /// <para>When to use: Twice, when the panel is made.</para>
+    /// <para>Expected outcome: A bold, unshaded label that lies on the face.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The label.</returns>
     private static Label3D Label() => new()
     {
         Font = BuildPanelKit.TextFont,

@@ -63,6 +63,16 @@ public static class PieceMesh
         return builder.Done();
     }
 
+    /// <summary>Builds a stack of chamfered, grooved disks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The layers of a piece and its round tabs share one shape.</para>
+    /// <para>When to use: By <see cref="Layers"/> and <see cref="Tab"/>.</para>
+    /// <para>Expected outcome: The mesh data of the disks, one on top of the other from the underside up.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="radius">The radius of each disk.</param>
+    /// <param name="count">How many disks.</param>
+    /// <returns>The mesh data.</returns>
     private static PieceMeshData Disks(double radius, int count)
     {
         var builder = new Builder();

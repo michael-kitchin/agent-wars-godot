@@ -399,6 +399,17 @@ internal sealed partial class MapScene : Node3D
     /// <param name="ray">The ray in world space.</param>
     public HexCell? PickAt(GroundRayStart ray) => _picker.CellAt(_terrain.Ground!, ray);
 
+    /// <summary>Gives how far along a ray the ground is.</summary>
+    /// <remarks>
+    /// <para>Purpose: A build panel behind a ridge must not take a press on the ridge in front of it.</para>
+    /// <para>When to use: When a press is tested against the panels.</para>
+    /// <para>Expected outcome: The distance to the first ground hit, or null when the ray misses the ground or no ground is drawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ray">The ray in world space.</param>
+    /// <returns>The distance along the ray's unit direction, or null.</returns>
+    public double? GroundDistance(GroundRayStart ray) => _terrain.Ground is { } ground ? GroundRay.Cast(ground, ray)?.Distance : null;
+
     /// <summary>The selected cell.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the panel open a battle on it. A cell of the strategic map is a strategic hex, and of a battle a tactical cell.</para>

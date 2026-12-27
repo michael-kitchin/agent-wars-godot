@@ -82,7 +82,7 @@ Each hex with units shows one hovering game piece (`UnitPiece`, `PieceGeometry`)
 - **Marker tab.** A hired unit puts a second tab at the bottom center, on the near rim, with `¤`. It is the only marker a piece carries.
 - **Turning.** The whole piece turns about its upright axis with the camera, so the symbol stays upright, the count tab stays at the upper right and the marker tab at the bottom. It never tilts.
 - **The symbol.** A pile shows the symbol of its top unit. A pile of two or more unit types shows the mixed symbol.
-- **The order of a pile.** Units are ordered by owner (this seat, then the other seats in seat order, then Neutral), then by type (naval, air, armor, infantry, missile), then by name. The first unit is on top.
+- **The order of a pile.** Units are ordered by owner (this seat, then the other seats in seat order, then Neutral), then by type (naval, air, armor, infantry, missile), then by name. The first unit in this order gives the symbol. The layers follow the stack callout's order instead (Selected layers above).
 - **Hired units.** A pile that holds a hired unit also shows the marker tab. A view tells a seat only about its own hired units. A replay of an Electron recording marks those of every side, as the reference does for an observer.
 - **Units aboard.** A unit aboard a carrier counts in its hex, its layers and its count tab, and has no piece of its own.
 - **Last seen.** An enemy that this seat saw earlier and cannot see now is a see-through piece at its last known hex: 50% opaque one turn after it was seen, 30% after two turns, and gone after that. It also goes when the hex is seen again.
@@ -95,7 +95,7 @@ The symbols are the owner's own set of December 26, 2026 (`AgentWars.Godot/Asset
 
 **Close view.** When the hex in the middle of the view fills 80% of the view, until it falls to 70%, the marks move to their own cells at 1.2 times the area. An airplane or anchor stands on its cell, a yellow disk (`#F5CC00`, translucent black rim) on each other cell that has a city name, urban or not, and rubble on the cells that were lost. Where the camera cannot zoom in that far, the limits are 90% and 79% of the largest fill that it reaches (`CloseViewGate`). On a regional map a hex fills at most about 43%. The gate measures the hex in the middle of the view, as the reference does, and uses a span of at most 26.5 units for it, because the map stretches hexes near the poles up to 30 times. For an ordinary hex this means on at camera distance 22.2 or nearer and off at 25.3 or farther, so the wheel always ends in the close view. `view=closest` opens the camera at its nearest distance. The same switch shows state borders, roads, railways and city names.
 
-A hex with a build panel moves its airplane and anchor to the far side of the hex, away from the panel, and they move with the camera's turn.
+A hex whose build panel stands, or offers the popup, moves its airplane and anchor to the far side of the hex, away from the panel, and they move with the camera's turn. A black panel that is too small to show leaves them in place.
 
 ### Hex Codes, Build Panels and Status Icons
 
@@ -183,7 +183,7 @@ The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zo
 
 - A press is tested against the solids of the pieces first, their layers and tabs, then the ground, because pieces hover. A press on a piece counts as a press on its hex, and the nearest piece along the ray wins. Last-seen pieces are not picked.
 - The press goes to the selection rules in [selection-model.md](selection-model.md) and the order rules in [order-lifecycle.md](order-lifecycle.md). The keys and the wheel are in [input-map.md](input-map.md).
-- Panels take their own clicks. A click on a panel never picks a hex.
+- A panel that offers the popup takes its own clicks, and a click on it never picks a hex. It takes a click only where no piece, no other panel and no ground, such as a ridge, is nearer along the ray. The other mouse buttons and the wheel act as on the map. A click on a black panel acts on the map as if the panel were not there.
 
 ## States
 

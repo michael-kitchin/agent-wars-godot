@@ -38,10 +38,10 @@ internal sealed class UnitPieceKit
     /// <summary>The ring near a tab's edge.</summary>
     public ArrayMesh TabRing { get; } = RingMesh(PieceGeometry.TabRingCenter);
 
-    /// <summary>The flat quad that carries a symbol.</summary>
     /// <summary>The gold band of one selected layer.</summary>
     public ArrayMesh Band { get; } = ToMesh(PieceMesh.Band());
 
+    /// <summary>The flat quad that carries a symbol.</summary>
     public QuadMesh Symbol { get; } = new() { Size = new Vector2((float)PieceGeometry.SymbolSquare, (float)PieceGeometry.SymbolSquare), Orientation = PlaneMesh.OrientationEnum.Y };
 
     /// <summary>The stalk, one unit tall, which a piece stretches to its height over the ground.</summary>

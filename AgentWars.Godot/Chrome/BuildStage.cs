@@ -16,4 +16,5 @@ namespace AgentWars.Godot.Chrome;
 /// <param name="Rig">The map's camera.</param>
 /// <param name="GroundOf">Where a hex's ground is on the screen, or null behind the camera.</param>
 /// <param name="PieceDistance">How far along a ray the nearest unit piece is, or null.</param>
-internal sealed record BuildStage(BuildPanelLayer Panels, CameraRig Rig, Func<HexCell, Vector2?> GroundOf, Func<GroundRayStart, double?> PieceDistance);
+/// <param name="GroundDistance">How far along a ray the ground is, or null.</param>
+internal sealed record BuildStage(BuildPanelLayer Panels, CameraRig Rig, Func<HexCell, Vector2?> GroundOf, Func<GroundRayStart, double?> PieceDistance, Func<GroundRayStart, double?> GroundDistance);

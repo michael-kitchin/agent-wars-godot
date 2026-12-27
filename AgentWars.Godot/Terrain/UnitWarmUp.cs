@@ -62,5 +62,15 @@ internal static class UnitWarmUp
                 probe.Set(kit, new PieceLook { Body = color, Trim = PieceColors.Cream, Symbol = UnitPictureNames.Of(type), Mirror = false, Alpha = 1f, Count = 2, Hired = true }, false);
             }
         }
+
+        // AI seats and Neutral show mirrored symbols, and Neutral's are in its light gray, so those materials are made now too.
+        RgbColor neutralTrim = SeatPalettes.Of(AgentWars.Core.State.Owner.Neutral).Text;
+        foreach (AgentWars.Core.Units.UnitType type in Types)
+        {
+            string name = UnitPictureNames.Of(type);
+            kit.SymbolOf(name, PieceColors.Cream, 1f, true);
+            kit.SymbolOf(name, neutralTrim, 1f, true);
+            kit.SymbolOf(name, neutralTrim, 1f, false);
+        }
     }
 }

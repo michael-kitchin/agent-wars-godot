@@ -50,15 +50,6 @@ public static class BonusesTip
         return new TipText(lines.ToImmutable());
     }
 
-    /// <summary>Writes the lines above the bonuses.</summary>
-    /// <remarks>
-    /// <para>Purpose: Unit, DOB and Mercenary, each only when it has a value.</para>
-    /// <para>When to use: By <see cref="Describe"/>.</para>
-    /// <para>Expected outcome: Zero to three lines.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="birth">The birth, for the flag.</param>
-    /// <param name="identity">The identity, or null.</param>
     /// <summary>The icons of a unit's bonuses, for a place that has no room for the tip's words.</summary>
     /// <remarks>
     /// <para>Purpose: The stack callout shows them after each name, so units can be compared without hovering.</para>
@@ -95,6 +86,15 @@ public static class BonusesTip
         return icons.ToImmutable();
     }
 
+    /// <summary>Writes the lines above the bonuses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Unit, DOB and Mercenary, each only when it has a value.</para>
+    /// <para>When to use: By <see cref="Describe"/>.</para>
+    /// <para>Expected outcome: Zero to three lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="birth">The birth, for the flag.</param>
+    /// <param name="identity">The identity, or null.</param>
     private static List<ImmutableArray<TipRun>> IdentityLines(BirthFacts birth, UnitIdentity? identity)
     {
         List<ImmutableArray<TipRun>> lines = [];

@@ -385,7 +385,7 @@ internal sealed partial class PlayedMatch : Node
         _forcesTab = new ForcesTabHost(_chrome, _map, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible || _charts.IsOpen || _charts.MenuOpen?.Invoke() == true || _charts.ConfirmOpen?.Invoke() == true);
         _chrome.AddChild(_forcesTab);
         _chrome.Attach(_map.Input, _matchBattles.Theater);
-        _chrome.Builds.Attach(new BuildStage(_map.Inspection.Panels, _map.Rig, _map.ScreenOf, _map.PieceDistance));
+        _chrome.Builds.Attach(new BuildStage(_map.Inspection.Panels, _map.Rig, _map.ScreenOf, _map.PieceDistance, _map.GroundDistance));
         _buildTab = new BuildTabHost(_chrome, _map, (edit, turn) => _session?.Edit(turn, edit));
         _tips = new HexTips(() => _battles?.Active == true ? null : _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LonePiece);
         if (Tips is not null)

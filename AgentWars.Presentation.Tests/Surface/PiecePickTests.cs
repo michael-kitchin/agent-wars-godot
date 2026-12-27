@@ -12,7 +12,7 @@ namespace AgentWars.Presentation.Tests.Surface;
 public sealed class PiecePickTests
 {
     /// <summary>A plain piece of four layers with both tabs, not turned.</summary>
-    private static readonly PieceShape Piece = new(0.0, 3.2, 0.0, 4, 0.0, true, 1);
+    private static readonly PieceShape Piece = new() { X = 0.0, Y = 3.2, Z = 0.0, Layers = 4, YawDegrees = 0.0, CountTab = true, MarkerTabs = 1 };
 
     /// <summary>A level ray from the near side.</summary>
     private static GroundRayStart Level(double x, double y) => new(x, y, 100.0, 0.0, 0.0, -1.0);

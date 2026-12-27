@@ -47,6 +47,7 @@ internal sealed class UnitPiece
     /// <summary>The gold bands, made as they are first needed.</summary>
     private readonly List<MeshInstance3D> _bands = [];
 
+    /// <summary>The lit layers, one bit for each layer from the bottom, so that an unchanged selection writes nothing.</summary>
     private int _lit;
 
     /// <summary>Whether the rings are gold.</summary>
@@ -136,10 +137,10 @@ internal sealed class UnitPiece
     /// <summary>The world Z of the hex's center.</summary>
     public double Z { get; set; }
 
-    /// <summary>The layers of the look that shows.</summary>
     /// <summary>The units that the piece stands for, or default for a ghost.</summary>
     public ImmutableArray<BoardUnit> Units { get; set; }
 
+    /// <summary>The layers of the look that shows, one for each unit up to the most a stack shows.</summary>
     public int Layers => PieceGeometry.LayersOf(_look?.Count ?? 1);
 
     /// <summary>The solid that a press hits, in the world.</summary>
@@ -148,7 +149,7 @@ internal sealed class UnitPiece
         get
         {
             Vector3 at = Root.GlobalPosition;
-            return new PieceShape(at.X, at.Y, at.Z, Layers, Mathf.RadToDeg(Root.Rotation.Y), _tabs.HasCount, _tabs.Markers);
+            return new PieceShape { X = at.X, Y = at.Y, Z = at.Z, Layers = Layers, YawDegrees = Mathf.RadToDeg(Root.Rotation.Y), CountTab = _tabs.HasCount, MarkerTabs = _tabs.Markers };
         }
     }
 
@@ -204,7 +205,6 @@ internal sealed class UnitPiece
         }
     }
 
-    /// <summary>Paints every ring of the piece in the trim, or in selection gold.</summary>
     /// <summary>Puts a gold band on each lit layer and takes it off every other.</summary>
     /// <param name="lit">One bit for each layer, bit 0 for the bottom one (<see cref="LitLayers"/>).</param>
     public void SetLit(int lit)
@@ -243,6 +243,13 @@ internal sealed class UnitPiece
         }
     }
 
+    /// <summary>Paints every ring of the piece in the trim, or in selection gold.</summary>
+    /// <remarks>
+    /// <para>Purpose: The top face's ring and the tabs' rings turn gold while the piece holds a selected unit.</para>
+    /// <para>When to use: When the selection or the look changes.</para>
+    /// <para>Expected outcome: One shared material on the rings. Nothing happens before the first look.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void PaintRings()
     {
         if (_look is not { } look || _kit is null)

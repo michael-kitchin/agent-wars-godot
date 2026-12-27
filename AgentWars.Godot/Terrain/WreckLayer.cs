@@ -71,7 +71,7 @@ internal sealed class WreckLayer
 
     /// <summary>Joins the layer to a terrain and the coins' kit.</summary>
     /// <remarks>
-    /// <para>Purpose: The wrecks share the unit layer's meshes and materials,.</para>
+    /// <para>Purpose: The wrecks share the unit layer's meshes and materials.</para>
     /// <para>When to use: Once, by the match map.</para>
     /// <para>Expected outcome: An empty layer.</para>
     /// <para>Exceptions: None.</para>

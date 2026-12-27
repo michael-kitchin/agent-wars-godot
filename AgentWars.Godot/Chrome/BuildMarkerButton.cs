@@ -40,11 +40,24 @@ internal sealed partial class BuildMarkerButton : Button
     public override bool _HasPoint(Vector2 point) => Takes?.Invoke(Cell, GetGlobalTransform() * point) == true;
 
     /// <summary>Pans the map with a drag of the left button, so that the ground that was grabbed stays under the pointer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The other mouse buttons and the wheel go on to the camera, so a right-click over a panel still clears the selection and the wheel still zooms.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A drag pans, and other buttons act as on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="event">The input.</param>
     public override void _GuiInput(InputEvent @event)
     {
         switch (@event)
         {
+            case InputEventMouseButton { ButtonIndex: not MouseButton.Left } other when Rig is { } rig:
+                // The camera reads window positions, and a control's events carry its own.
+                var copy = (InputEventMouseButton)other.Duplicate();
+                copy.Position = other.GlobalPosition;
+                AcceptEvent();
+                rig._UnhandledInput(copy);
+                break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press:
                 _from = press.GlobalPosition;
                 _grabbed = GroundUnder(press.GlobalPosition);

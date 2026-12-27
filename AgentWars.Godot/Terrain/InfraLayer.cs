@@ -231,10 +231,11 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
             return;
         }
 
-        HexCell[] changed = [.. _byCell.Keys.Where(cell => panels.Contains(cell) != _panels.Contains(cell) || (turned && panels.Contains(cell)))];
+        HexCell[] changed = [.. _byCell.Keys.Where(cell => panels.Contains(cell) != _panels.Contains(cell))];
+        HexCell[] turnedOnly = turned ? [.. _byCell.Keys.Where(cell => panels.Contains(cell) && _panels.Contains(cell))] : [];
         _panels = panels;
         _yaw = yawDegrees;
-        if (changed.Length == 0)
+        if (changed.Length == 0 && turnedOnly.Length == 0)
         {
             return;
         }
@@ -246,6 +247,40 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
         {
             RemoveStrategic(cell);
             AddStrategic(ground, frame, glyphs[cell]);
+        }
+
+        // A turn moves the glyphs every frame while Q or E is held, so the nodes are moved and not made again.
+        foreach (HexCell cell in turnedOnly)
+        {
+            MoveStrategic(ground, frame, glyphs[cell]);
+        }
+    }
+
+    /// <summary>Moves the existing glyph nodes of one hex to the layout of the current turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turning the camera moves a panel hex's glyphs to the new far side without freeing and making nodes.</para>
+    /// <para>When to use: By <see cref="SetPanels"/> for a hex that kept its panel while the camera turned.</para>
+    /// <para>Expected outcome: The nodes stand where <see cref="AddStrategic"/> would put them. A hex whose layout has another number of glyphs is made again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The drawn ground.</param>
+    /// <param name="frame">The surface's frame.</param>
+    /// <param name="glyph">The hex's glyph.</param>
+    private void MoveStrategic(DrawnGround ground, SurfaceFrame frame, StrategicInfra glyph)
+    {
+        (WorldPoint center, double span) = HexSpan.Of(frame, glyph.Cell);
+        ImmutableArray<GlyphPlace> places = [.. InfraGlyphs.Layout(span, glyph.Airport, glyph.Seaport, false, _yaw, true)];
+        List<MeshInstance3D> nodes = _byCell[glyph.Cell];
+        if (nodes.Count != places.Length)
+        {
+            RemoveStrategic(glyph.Cell);
+            AddStrategic(ground, frame, glyph);
+            return;
+        }
+
+        for (int index = 0; index < places.Length; index++)
+        {
+            nodes[index].Position = GlyphPosition(ground, center, places[index]);
         }
     }
 
@@ -411,18 +446,34 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
         bool airplane = place.Kind == InfraKind.Airport;
         double width = place.Size * (airplane ? InfraGlyphs.AirplaneWidth : 1.0);
         double height = place.Size * (airplane ? InfraGlyphs.AirplaneHeight : 1.0);
-        double x = center.X + place.Right;
-        double z = center.Z - place.Up;
         var node = new MeshInstance3D
         {
             Mesh = Quad,
             Scale = new Vector3((float)(width * 1.1), (float)(height * 1.1), 1f),
             MaterialOverride = GlyphMaterial(airplane),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Position = new Vector3((float)x, (float)(ground.HeightAt(x, z) + (place.Size * 0.9)), (float)z),
+            Position = GlyphPosition(ground, center, place),
         };
         _terrain.ColumnAt(TerrainColumns.IndexOf(frame, center.X)).AddChild(node);
         return node;
+    }
+
+    /// <summary>Gives where a glyph's billboard stands.</summary>
+    /// <remarks>
+    /// <para>Purpose: One place rule for a new glyph and a moved one.</para>
+    /// <para>When to use: By <see cref="Glyph"/> and <see cref="MoveStrategic"/>.</para>
+    /// <para>Expected outcome: A point in the column's own space, above the ground by most of the glyph's size.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The ground.</param>
+    /// <param name="center">The center of the hex or cell.</param>
+    /// <param name="place">Where and how big.</param>
+    /// <returns>The position.</returns>
+    private static Vector3 GlyphPosition(DrawnGround ground, WorldPoint center, GlyphPlace place)
+    {
+        double x = center.X + place.Right;
+        double z = center.Z - place.Up;
+        return new Vector3((float)x, (float)(ground.HeightAt(x, z) + (place.Size * 0.9)), (float)z);
     }
 
     /// <summary>Makes a flat disk for a city cell or rubble.</summary>

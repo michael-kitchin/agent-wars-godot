@@ -142,6 +142,15 @@ public sealed partial class Main : Node3D
         return unsized;
     }
 
+    /// <summary>Reads a whole-number window size setting of the project.</summary>
+    /// <remarks>
+    /// <para>Purpose: The viewport size that headless runs, pictures and measurements take.</para>
+    /// <para>When to use: By <see cref="PlaceWindow"/>, with a name under <c>display/window/size/</c>.</para>
+    /// <para>Expected outcome: The setting's value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The setting's name under <c>display/window/size/</c>.</param>
+    /// <returns>The value.</returns>
     private static int Setting(string name) => ProjectSettings.GetSetting("display/window/size/" + name).AsInt32();
 
     /// <summary>Tells whether the run keeps the window's own size, as pictures and measurements do.</summary>

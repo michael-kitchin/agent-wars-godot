@@ -22,13 +22,16 @@ internal sealed class TokenDocShots : IDocShotScene
 {
     private const int DrawnSize = 192;
     private const int TokenSize = 48;
+    /// <summary>Half the width, in world units, that the orthogonal camera frames around a piece, a little more than the piece's radius with its tabs.</summary>
     private const float PieceRadius = 3f;
     private const float HexRadius = 4.4f;
     private const int SettleFrames = 20;
 
     private readonly DocShot _shot;
+    /// <summary>The meshes and materials of the piece in the picture.</summary>
     private readonly UnitPieceKit _kit = new();
     private SubViewport? _viewport;
+    /// <summary>The piece in the picture, or null for the fortification picture.</summary>
     private UnitPiece? _piece;
     private int _frames;
 
@@ -99,6 +102,14 @@ internal sealed class TokenDocShots : IDocShotScene
         return viewport;
     }
 
+    /// <summary>Adds one piece of seat 1, of the type that the picture names, without a stalk.</summary>
+    /// <remarks>
+    /// <para>Purpose: The token pictures of the guide show each unit symbol on a piece.</para>
+    /// <para>When to use: When the picture's viewport is made, for every token picture but the fortification.</para>
+    /// <para>Expected outcome: A lit piece of one layer, with the marker tab for the mercenary picture.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewport">The picture's viewport.</param>
     private void AddPiece(SubViewport viewport)
     {
         (UnitType type, bool hired) = _shot switch

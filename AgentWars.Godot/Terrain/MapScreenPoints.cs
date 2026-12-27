@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Terrain;
 /// <summary>Turns places on a drawn map into points on the screen.</summary>
 /// <remarks>
 /// <para>Purpose: The world map and the battle map both hang dice chips under a piece, and both need the same screen point for it.</para>
-/// <para>When to use: By the map that owns a <see cref="MapScene"/> and a <see cref="CameraRig"/>, when a playback asks where a coin is.</para>
+/// <para>When to use: By the map that owns a <see cref="MapScene"/> and a <see cref="CameraRig"/>, when a playback asks where a piece is.</para>
 /// <para>Expected outcome: A viewport position, or null when the point is behind the camera.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
