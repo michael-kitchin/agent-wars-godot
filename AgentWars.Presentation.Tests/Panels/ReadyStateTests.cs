@@ -75,7 +75,7 @@ public sealed class ReadyStateTests
     [Fact]
     public void ThinkingAiDisablesReady()
     {
-        ReadyInput input = Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai)) with { AiWaitSeconds = 75 };
+        ReadyInput input = Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai)) with { Planning = new PlanningClock(2, 75) };
         ReadyState state = ReadyState.Of(input);
         Assert.Equal(ReadyMode.AiThinking, state.Mode);
         Assert.Equal("AI: 01:15 (x2)", state.Label);
@@ -97,7 +97,7 @@ public sealed class ReadyStateTests
         Assert.Equal(ReadyMode.Unready, humans.Mode);
         Assert.Equal("Waiting on 2", humans.SecondLine);
         Assert.Equal(ReadyPress.TakeBack, humans.Press);
-        ReadyState ai = ReadyState.Of(Input(Seat(1, SeatKind.Human, true), Seat(2, SeatKind.Ai)) with { AiWaitSeconds = 5 });
+        ReadyState ai = ReadyState.Of(Input(Seat(1, SeatKind.Human, true), Seat(2, SeatKind.Ai)) with { Planning = new PlanningClock(1, 5) });
         Assert.Equal("AI: 00:05 (x1)", ai.SecondLine);
     }
 
@@ -125,10 +125,10 @@ public sealed class ReadyStateTests
     [Fact]
     public void ObserversSeeTheAiWait()
     {
-        ReadyInput planning = new() { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai)], AiWaitSeconds = 7 };
+        ReadyInput planning = new() { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai)], Planning = new PlanningClock(2, 7) };
         ReadyState state = ReadyState.Of(planning);
         Assert.Equal(new ReadyState(ReadyMode.AiThinking, "AI: 00:07 (x2)", null, false, ReadyPress.None), state);
-        Assert.Equal(ReadyMode.NextTurn, ReadyState.Of(planning with { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai, true)] }).Mode);
+        Assert.Equal(ReadyMode.NextTurn, ReadyState.Of(planning with { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai, true)], Planning = PlanningClock.None }).Mode);
     }
 
     /// <summary>Resolving and playback disable the button and win over the rest.</summary>
@@ -159,10 +159,24 @@ public sealed class ReadyStateTests
     [Fact]
     public void ObserversGetNextTurn()
     {
-        ReadyInput waiting = new() { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai, false, true)] };
+        ReadyInput waiting = new() { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai, false, true)], Planning = new PlanningClock(1, 0) };
         Assert.False(ReadyState.Of(waiting).IsEnabled);
-        ReadyState done = ReadyState.Of(waiting with { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai, true), Seat(3, SeatKind.Ai, false, true)] });
+        ReadyState done = ReadyState.Of(waiting with { Planning = PlanningClock.None, Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai, true), Seat(3, SeatKind.Ai, false, true)] });
         Assert.Equal(new ReadyState(ReadyMode.NextTurn, "Ready", null, true, ReadyPress.NextTurn), done);
+    }
+
+    /// <summary>A commander that has not committed but is not planning holds nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference disables Ready only while a commander is planning.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A plain, enabled Ready, and no wait after it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnIdleCommanderDoesNotHoldReady()
+    {
+        Assert.Equal(new ReadyState(ReadyMode.Ready, "Ready", null, true, ReadyPress.SendReady), ReadyState.Of(Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Ai))));
+        Assert.Equal("Waiting on 1", ReadyState.Of(Input(Seat(1, SeatKind.Human, true), Seat(2, SeatKind.Ai))).SecondLine);
     }
 
     /// <summary>A popup opens beside the click and slides back inside the window.</summary>

@@ -358,7 +358,7 @@ internal sealed partial class PlayedMatch : Node
             settings = new MatchCommanderSettings(controls, Desk, popover, (last, key) => RememberCommanders?.Invoke(last, key));
         }
 
-        _commanders = new MatchCommanders(_session, _chrome.Console, settings);
+        _commanders = new MatchCommanders(_session, _chrome, settings);
         if (_session is HostingMatchSession or JoinedMatchSession)
         {
             _players = new MatchPlayers(_chrome, (SeatRequestSession)_session, Network);

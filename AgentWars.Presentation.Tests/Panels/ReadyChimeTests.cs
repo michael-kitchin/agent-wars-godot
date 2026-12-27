@@ -98,6 +98,43 @@ public sealed class ReadyChimeTests
         Assert.Equal(ChimeKind.Ready, chime.OnReady(State(ReadyMode.Ready)));
     }
 
+    /// <summary>A Ready that can be pressed before the commanders commit waits for them to chime.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ready is enabled between a view and the start of a consultation, which would otherwise chime twice a turn.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: One chime, when the last commander has committed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheChimeWaitsForTheCommanders()
+    {
+        var chime = new ReadyChime(false);
+        chime.OnReady(State(ReadyMode.Resolving));
+        Assert.Null(chime.OnReady(State(ReadyMode.Ready), true));
+        Assert.Null(chime.OnReady(State(ReadyMode.AiThinking), true));
+        Assert.Null(chime.OnReady(State(ReadyMode.Ready), true));
+        Assert.Equal(ChimeKind.Ready, chime.OnReady(State(ReadyMode.Ready)));
+        Assert.Null(chime.OnReady(State(ReadyMode.Ready)));
+    }
+
+    /// <summary>A match that waits from its first state chimes when the commanders commit, and taking Ready back stays quiet.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same chimes as when the first state was the AI wait.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A chime after the first wait, and none after Un-ready.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AWaitFromTheStartChimesOnceAndUnreadyStaysQuiet()
+    {
+        var chime = new ReadyChime(false);
+        Assert.Null(chime.OnReady(State(ReadyMode.Ready), true));
+        Assert.Equal(ChimeKind.Ready, chime.OnReady(State(ReadyMode.Ready)));
+        chime.OnReady(State(ReadyMode.Unready), true);
+        Assert.Null(chime.OnReady(State(ReadyMode.Ready), true));
+        Assert.Null(chime.OnReady(State(ReadyMode.Ready)));
+    }
+
     /// <summary>The double chime plays once.</summary>
     /// <remarks>
     /// <para>Purpose: When the result is first shown, and never again.</para>

@@ -108,7 +108,7 @@ public sealed class ReplayFramesSampleTests
         ReplayFrame last = frames.Read(4);
 
         MatchResultText result = MatchResults.Build(Map.Value, last.View, null, []);
-        TopBarModel bar = TopBarModel.Create(Map.Value, last.View, [], null, 0);
+        TopBarModel bar = TopBarModel.Create(Map.Value, last.View, [], null, null);
 
         Assert.Equal(5, last.View.TurnNumber);
         Assert.StartsWith("Turn 4 · ", result.DateLine, StringComparison.Ordinal);

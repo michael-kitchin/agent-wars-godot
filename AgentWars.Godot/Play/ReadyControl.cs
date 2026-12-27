@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>The state, the clock and the automatic press of the Ready button.</summary>
 /// <remarks>
-/// <para>Purpose: Holds what <see cref="MatchChrome"/> kept for the button: the state as last drawn, the seconds since the last view, the whole second last shown and the turn that the automatic press last asked for. While a battle is on screen, <see cref="Battle"/> gives the state instead, the automatic press for the turn stays quiet and the map takes no input.</para>
+/// <para>Purpose: Holds what <see cref="MatchChrome"/> kept for the button: the state as last drawn, the seconds since the last view (the tick that redraws once a second), the whole second last shown and the turn that the automatic press last asked for. While a battle is on screen, <see cref="Battle"/> gives the state instead, the automatic press for the turn stays quiet and the map takes no input.</para>
 /// <para>When to use: One for each match chrome. The chrome calls <see cref="Resolve"/> whenever it redraws and <see cref="Advance"/> each frame.</para>
 /// <para>Expected outcome: With no battle on screen, the same state and presses that the chrome had before it was moved here.</para>
 /// <para>Exceptions: None.</para>
@@ -61,7 +61,7 @@ internal sealed class ReadyControl
 
     /// <summary>The whole second that the state was last resolved for.</summary>
     /// <remarks>
-    /// <para>Purpose: The top bar shows it as the wait.</para>
+    /// <para>Purpose: Tells a redraw apart from the next one.</para>
     /// <para>When to use: After <see cref="Resolve"/>.</para>
     /// <para>Expected outcome: A whole number of seconds, or -1 before the first resolve.</para>
     /// <para>Exceptions: None.</para>
@@ -79,7 +79,7 @@ internal sealed class ReadyControl
 
     /// <summary>Counts the time since the last view.</summary>
     /// <remarks>
-    /// <para>Purpose: The clock of the button.</para>
+    /// <para>Purpose: The tick that redraws the button once a second.</para>
     /// <para>When to use: Each frame.</para>
     /// <para>Expected outcome: The time grows.</para>
     /// <para>Exceptions: None.</para>
@@ -89,7 +89,7 @@ internal sealed class ReadyControl
 
     /// <summary>Starts the clock again, because a new view arrived.</summary>
     /// <remarks>
-    /// <para>Purpose: The wait counts from the view.</para>
+    /// <para>Purpose: A new view starts a new tick.</para>
     /// <para>When to use: When a view is shown.</para>
     /// <para>Expected outcome: The time is 0.</para>
     /// <para>Exceptions: None.</para>
@@ -107,10 +107,11 @@ internal sealed class ReadyControl
     /// <param name="viewer">The seat that plays, or null for an observer.</param>
     /// <param name="playing">Whether a playback runs.</param>
     /// <param name="playingTurn">The turn of the playback.</param>
-    public ReadyState Resolve(ImmutableArray<SeatReadiness> readiness, SeatId? viewer, bool playing, int playingTurn)
+    /// <param name="planning">The commanders that are planning now.</param>
+    public ReadyState Resolve(ImmutableArray<SeatReadiness> readiness, SeatId? viewer, PlanningClock planning, bool playing, int playingTurn)
     {
         Touch();
-        State = Battle?.Invoke() ?? MatchReadiness.StateOf(readiness, viewer, _shown, playing, playingTurn);
+        State = Battle?.Invoke() ?? MatchReadiness.StateOf(readiness, viewer, planning, playing, playingTurn);
         return State;
     }
 

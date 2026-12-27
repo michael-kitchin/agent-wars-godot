@@ -57,12 +57,12 @@ public sealed record ReadyInput
     /// </remarks>
     public int PlaybackTurn { get; init; }
 
-    /// <summary>The longest time that an AI seat has been planning, in seconds.</summary>
+    /// <summary>The commanders that are planning now.</summary>
     /// <remarks>
-    /// <para>Purpose: Shows "AI: m:ss". The caller counts it once a second.</para>
-    /// <para>When to use: Every second while an AI seat plans.</para>
-    /// <para>Expected outcome: Whole seconds.</para>
+    /// <para>Purpose: Shows "AI: mm:ss (xn)" while a commander plans, and only then.</para>
+    /// <para>When to use: Built again at least once a second while a commander plans.</para>
+    /// <para>Expected outcome: <see cref="PlanningClock.None"/> by default.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public int AiWaitSeconds { get; init; }
+    public PlanningClock Planning { get; init; }
 }

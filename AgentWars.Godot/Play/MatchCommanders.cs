@@ -30,6 +30,12 @@ internal sealed class MatchCommanders
     /// <summary>The console that shows the commanders.</summary>
     private readonly ConsoleFrame _console;
 
+    /// <summary>The match's interface.</summary>
+    private readonly MatchChrome _chrome;
+
+    /// <summary>The seats that were planning when the Ready button was last told.</summary>
+    private ImmutableDictionary<SeatId, DateTimeOffset> _planning = ImmutableDictionary<SeatId, DateTimeOffset>.Empty;
+
     /// <summary>What the commanders are doing.</summary>
     private CommandersModel _model = CommandersModel.Empty;
 
@@ -65,11 +71,14 @@ internal sealed class MatchCommanders
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="session">The match's session.</param>
-    /// <param name="console">The console.</param>
+    /// <param name="chrome">The match's interface, whose console shows the commanders and whose Ready button reads their planning time.</param>
     /// <param name="settings">The settings of the commanders during the match, or null.</param>
-    public MatchCommanders(IMatchSession session, ConsoleFrame console, MatchCommanderSettings? settings = null)
+    public MatchCommanders(IMatchSession session, MatchChrome chrome, MatchCommanderSettings? settings = null)
     {
         _session = session;
+        _chrome = chrome;
+        chrome.PlanningSince = PlanningSince;
+        ConsoleFrame console = chrome.Console;
         _console = console;
         _settings = settings;
         console.SetCommanderControls(session.Commanders is not null);
@@ -114,6 +123,17 @@ internal sealed class MatchCommanders
         return name.Length > 0 ? name : null;
     }
 
+    /// <summary>When a seat's commander started to plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: The clock of the Ready button. A stand-in's seat has one, though it has no card.</para>
+    /// <para>When to use: By the match's interface.</para>
+    /// <para>Expected outcome: The moment, or null when the seat is not planning.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <returns>The moment, or null.</returns>
+    private DateTimeOffset? PlanningSince(SeatId seat) => _model.PlanningStarts.TryGetValue(seat, out DateTimeOffset since) ? since : null;
+
     /// <summary>Takes the AI seats of a view.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the names and order of the cards, and marks a seat that was knocked out.</para>
@@ -148,6 +168,7 @@ internal sealed class MatchCommanders
     public void Process(double delta)
     {
         TakeWaitingNews();
+        TellPlanning();
         if (_toolsChanged)
         {
             _toolsChanged = false;
@@ -296,6 +317,25 @@ internal sealed class MatchCommanders
         }
 
         _changed = true;
+        TellPlanning();
+    }
+
+    /// <summary>Tells the Ready button when the set of planning seats changes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A joined player's status messages move a start by a little each time, which the once-a-second tick covers, so only the set of seats counts.</para>
+    /// <para>When to use: After news is applied.</para>
+    /// <para>Expected outcome: The button is drawn again only when a seat started or stopped planning.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void TellPlanning()
+    {
+        ImmutableDictionary<SeatId, DateTimeOffset> now = _model.PlanningStarts;
+        bool same = now.Count == _planning.Count && now.Keys.All(_planning.ContainsKey);
+        _planning = now;
+        if (!same)
+        {
+            _chrome.PlanningChanged();
+        }
     }
 
     /// <summary>Copies a host status into the client's own report type.</summary>

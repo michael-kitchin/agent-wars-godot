@@ -59,6 +59,22 @@ public sealed class CommandersModelTests
         Assert.Null(text.Detail);
     }
 
+    /// <summary>A planning start outlives the view that clears what waits for a card.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stand-in's seat has no card, and its clock must not be lost at the next order edit.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The start stays through a view and goes when the seat stops planning.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStandInsPlanningStartSurvivesAView()
+    {
+        CommandersModel model = CommandersModel.Empty.Report(Led(2, CommanderPhase.Planning) with { PlanningSince = Now });
+        model = model.Seated([], false, 4);
+        Assert.Equal(Now, model.PlanningStarts[new SeatId(2)]);
+        Assert.Empty(model.Report(Led(2, CommanderPhase.Ready)).PlanningStarts);
+    }
+
     /// <summary>Each state of a card has its chip.</summary>
     /// <remarks>
     /// <para>Purpose: Ready, Standing orders and the new Built-in chip.</para>

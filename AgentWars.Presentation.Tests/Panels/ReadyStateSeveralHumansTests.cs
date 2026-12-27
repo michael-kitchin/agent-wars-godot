@@ -40,8 +40,9 @@ public sealed class ReadyStateSeveralHumansTests
     [Fact]
     public void AStandInSeatCountsAsACommanderThatPlansAndNotAHumanWhoHasYetToPressReady()
     {
-        ReadyState state = ReadyState.Of(Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Human) with { IsStandIn = true }));
+        ReadyState state = ReadyState.Of(Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Human) with { IsStandIn = true }) with { Planning = new PlanningClock(1, 3) });
         Assert.Equal(ReadyMode.AiThinking, state.Mode);
+        Assert.Equal("AI: 00:03 (x1)", state.Label);
         Assert.False(state.IsEnabled);
     }
 
@@ -87,7 +88,7 @@ public sealed class ReadyStateSeveralHumansTests
     [Fact]
     public void AnObserverWaitsForAStandInAndNotForAnAbsentPerson()
     {
-        ReadyInput waiting = new() { Seats = [Seat(1, SeatKind.Human) with { IsStandIn = true }, Seat(2, SeatKind.Human) with { Presence = SeatPresence.Vacant }] };
+        ReadyInput waiting = new() { Seats = [Seat(1, SeatKind.Human) with { IsStandIn = true }, Seat(2, SeatKind.Human) with { Presence = SeatPresence.Vacant }], Planning = new PlanningClock(1, 0) };
         Assert.Equal(ReadyMode.AiThinking, ReadyState.Of(waiting).Mode);
         ReadyInput done = new() { Seats = [Seat(1, SeatKind.Human, true) with { IsStandIn = true }, Seat(2, SeatKind.Human) with { Presence = SeatPresence.Vacant }] };
         Assert.Equal(ReadyMode.NextTurn, ReadyState.Of(done).Mode);
@@ -104,7 +105,7 @@ public sealed class ReadyStateSeveralHumansTests
     [Fact]
     public void ASoloMatchReadsAsBefore()
     {
-        ReadyState state = ReadyState.Of(Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai, true)));
+        ReadyState state = ReadyState.Of(Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai, true)) with { Planning = new PlanningClock(1, 0) });
         Assert.Equal(ReadyMode.AiThinking, state.Mode);
         ReadyState ready = ReadyState.Of(Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Ai, true)));
         Assert.Equal(ReadyMode.Ready, ready.Mode);

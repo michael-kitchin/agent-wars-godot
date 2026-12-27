@@ -18,7 +18,7 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
 {
     /// <summary>Works out the button for the current facts.</summary>
     /// <remarks>
-    /// <para>Purpose: Playback and Resolving win over everything. An observer gets the reference's Ready label, enabled when every commander that is still in is ready, or the AI wait while an AI seat still plans. A seat that is ready and has seats to wait on gets Un-ready with their number, or the AI wait when only AI seats are left. When no seat is left to wait on, the host is resolving the turn and the button reads Resolving, never Un-ready. A seat that is not ready gets Ready, with "{ready} of {humans} ready" when the match has more than one human, or the AI wait while an AI seat still plans.</para>
+    /// <para>Purpose: Playback and Resolving win over everything. An observer gets the reference's Ready label, enabled when every commander that is still in is ready, or the AI wait while a commander is planning. A seat that is ready and has seats to wait on gets Un-ready with their number, or the AI wait when only seats that plan themselves are left and a commander is planning. When no seat is left to wait on, the host is resolving the turn and the button reads Resolving, never Un-ready. A seat that is not ready gets Ready, with "{ready} of {humans} ready" when the match has more than one human, or the AI wait while a commander is planning. A commander that has not committed but is not planning holds nothing.</para>
     /// <para>When to use: Each time the inputs change.</para>
     /// <para>Expected outcome: The state.</para>
     /// <para>Exceptions: None.</para>
@@ -40,10 +40,9 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
         SeatReadiness[] active = [.. input.Seats.Where(seat => !seat.IsKnockedOut)];
         if (input.Viewer is not { } viewer)
         {
-            SeatReadiness[] planning = [.. active.Where(seat => !seat.IsReady && seat.PlansItself)];
-            if (planning.Length > 0)
+            if (input.Planning.Count > 0)
             {
-                return new ReadyState(ReadyMode.AiThinking, AiWait(input.AiWaitSeconds, planning.Length), null, false, ReadyPress.None);
+                return new ReadyState(ReadyMode.AiThinking, AiWait(input.Planning.LongestSeconds, input.Planning.Count), null, false, ReadyPress.None);
             }
 
             bool allReady = active.All(seat => seat.IsReady || (!seat.PlansItself && !seat.IsPerson));
@@ -60,16 +59,15 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
 
         if (isReady)
         {
-            string second = others.Length > 0 && others.All(seat => seat.PlansItself)
-                ? AiWait(input.AiWaitSeconds, others.Length)
+            string second = input.Planning.Count > 0 && others.All(seat => seat.PlansItself)
+                ? AiWait(input.Planning.LongestSeconds, input.Planning.Count)
                 : string.Create(CultureInfo.InvariantCulture, $"Waiting on {others.Length}");
             return new ReadyState(ReadyMode.Unready, "Un-ready", second, true, ReadyPress.TakeBack);
         }
 
-        SeatReadiness[] thinking = [.. others.Where(seat => seat.PlansItself)];
-        if (thinking.Length > 0)
+        if (input.Planning.Count > 0)
         {
-            return new ReadyState(ReadyMode.AiThinking, AiWait(input.AiWaitSeconds, thinking.Length), null, false, ReadyPress.None);
+            return new ReadyState(ReadyMode.AiThinking, AiWait(input.Planning.LongestSeconds, input.Planning.Count), null, false, ReadyPress.None);
         }
 
         SeatReadiness[] humans = [.. active.Where(seat => seat.IsPerson)];
@@ -79,7 +77,7 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
 
     /// <summary>Formats the wait of the AI seats.</summary>
     /// <remarks>
-    /// <para>Purpose: The text "AI: m:ss (xn)".</para>
+    /// <para>Purpose: The text "AI: mm:ss (xn)".</para>
     /// <para>When to use: By <see cref="Of"/>.</para>
     /// <para>Expected outcome: Minutes, two-digit seconds and the number of AI seats still planning.</para>
     /// <para>Exceptions: None.</para>

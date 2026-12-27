@@ -30,16 +30,16 @@ internal static class MatchReadiness
 
     /// <summary>Works out the state of the Ready button.</summary>
     /// <remarks>
-    /// <para>Purpose: Joins the readiness, the viewer, the time since the view arrived and the playback.</para>
+    /// <para>Purpose: Joins the readiness, the viewer, the planning commanders and the playback.</para>
     /// <para>When to use: With each view and each second.</para>
     /// <para>Expected outcome: The state. A turn that every seat has declared ready reads Resolving, never Un-ready.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="readiness">The readiness records.</param>
     /// <param name="viewer">The viewer, or null when every side is watched.</param>
-    /// <param name="waitSeconds">The whole seconds since the view arrived.</param>
+    /// <param name="planning">The commanders that are planning now.</param>
     /// <param name="playing">Whether a playback is running.</param>
     /// <param name="playingTurn">The turn that plays.</param>
-    public static ReadyState StateOf(ImmutableArray<SeatReadiness> readiness, SeatId? viewer, int waitSeconds, bool playing, int playingTurn) =>
-        ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = viewer, AiWaitSeconds = waitSeconds, PlaybackRunning = playing, PlaybackTurn = playingTurn });
+    public static ReadyState StateOf(ImmutableArray<SeatReadiness> readiness, SeatId? viewer, PlanningClock planning, bool playing, int playingTurn) =>
+        ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = viewer, Planning = planning, PlaybackRunning = playing, PlaybackTurn = playingTurn });
 }

@@ -152,16 +152,16 @@ public sealed class TopBarModel
     /// <remarks>
     /// <para>Purpose: Joins the view's seat summaries, the readiness of each seat and the calendar.</para>
     /// <para>When to use: When a view arrives or a seat's readiness changes.</para>
-    /// <para>Expected outcome: A model. An AI seat that is not ready reads Thinking with the wait time.</para>
+    /// <para>Expected outcome: A model. An AI seat that is not ready reads Thinking with its own planning time.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The view that is on the screen.</param>
     /// <param name="seats">The readiness of every seat.</param>
     /// <param name="viewer">The seat that this client plays, or null while observing.</param>
-    /// <param name="aiWaitSeconds">The longest wait of an AI seat.</param>
+    /// <param name="thinkingSeconds">The whole seconds that a seat's commander has been planning, or null when no commander's time is known.</param>
     /// <param name="viewAs">The seat that an observer looks as, or null for every side.</param>
-    public static TopBarModel Create(GameMap map, MatchView view, IReadOnlyCollection<SeatReadiness> seats, SeatId? viewer, int aiWaitSeconds, SeatId? viewAs = null)
+    public static TopBarModel Create(GameMap map, MatchView view, IReadOnlyCollection<SeatReadiness> seats, SeatId? viewer, Func<SeatId, int>? thinkingSeconds, SeatId? viewAs = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
@@ -170,7 +170,7 @@ public sealed class TopBarModel
             .. view.Seats
                 .OrderBy(summary => summary.Id == viewer ? 0 : 1)
                 .ThenBy(summary => summary.Id.Number)
-                .Select(summary => ChipOf(map, view, summary, seats.FirstOrDefault(seat => seat.Seat == summary.Id), viewer, aiWaitSeconds)),
+                .Select(summary => ChipOf(map, view, summary, seats.FirstOrDefault(seat => seat.Seat == summary.Id), viewer, thinkingSeconds?.Invoke(summary.Id) ?? 0)),
         ];
         ImmutableArray<ViewAsChoice> choices = viewer is null
             ? [new ViewAsChoice(null, "All sides, no fog", true) { IsCurrent = viewAs is null }, .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null) { IsCurrent = summary.Id == viewAs })]
@@ -235,8 +235,8 @@ public sealed class TopBarModel
     /// <param name="summary">The seat's summary.</param>
     /// <param name="readiness">The seat's readiness, or the default when unknown.</param>
     /// <param name="viewer">The viewer.</param>
-    /// <param name="aiWaitSeconds">The AI wait.</param>
-    private static TopBarChip ChipOf(GameMap map, MatchView view, SeatSummary summary, SeatReadiness readiness, SeatId? viewer, int aiWaitSeconds)
+    /// <param name="thinking">The seat's own planning time in whole seconds.</param>
+    private static TopBarChip ChipOf(GameMap map, MatchView view, SeatSummary summary, SeatReadiness readiness, SeatId? viewer, int thinking)
     {
         SeatStatusKind status = StatusOf(summary, readiness);
         string text = status switch
@@ -246,7 +246,7 @@ public sealed class TopBarModel
             SeatStatusKind.Away => "Away · standing orders",
             SeatStatusKind.StandIn => "Stand-in playing",
             SeatStatusKind.Vacant => "Vacant seat",
-            SeatStatusKind.Thinking => string.Create(CultureInfo.InvariantCulture, $"Thinking {Math.Max(0, aiWaitSeconds) / 60}:{Math.Max(0, aiWaitSeconds) % 60:00}"),
+            SeatStatusKind.Thinking => string.Create(CultureInfo.InvariantCulture, $"Thinking {Math.Max(0, thinking) / 60}:{Math.Max(0, thinking) % 60:00}"),
             _ => "Planning",
         };
         bool counted = viewer is null ? summary.Kind == SeatKind.Ai : summary.Id == viewer;
