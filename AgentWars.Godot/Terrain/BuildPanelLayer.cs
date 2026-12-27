@@ -34,7 +34,7 @@ internal sealed class BuildPanelLayer : IGroundLayer
     private readonly TerrainView _terrain;
 
     /// <summary>The meshes and materials that every panel shares.</summary>
-    private readonly BuildPanelKit _kit = new();
+    private readonly BuildPanelKit _kit;
 
     /// <summary>Every panel node made so far, standing or hidden for reuse.</summary>
     private readonly List<BuildPanel3D> _pool = [];
@@ -80,7 +80,11 @@ internal sealed class BuildPanelLayer : IGroundLayer
 
     /// <summary>Creates the layer.</summary>
     /// <param name="terrain">The built terrain.</param>
-    public BuildPanelLayer(TerrainView terrain) => _terrain = terrain;
+    public BuildPanelLayer(TerrainView terrain)
+    {
+        _terrain = terrain;
+        _kit = new BuildPanelKit(terrain.Weather);
+    }
 
     /// <summary>A panel that stands on a hex, with the face that presses and boxes use.</summary>
     private readonly record struct Standing(BuildPanel3D Node, ImmutableArray<(double X, double Y, double Z)> Face);

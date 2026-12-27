@@ -7,6 +7,8 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "res://Terrain/haze.gdshaderinc"
+#include "res://Terrain/weather_look.gdshaderinc"
+#include "res://Terrain/model_weather.gdshaderinc"
 
 // How dark a side is against the model's color.
 uniform float side_shade = 0.5;
@@ -26,8 +28,10 @@ varying float side;
 varying vec3 corner;
 varying vec3 edge_share;
 varying float model_size;
+varying vec3 world;
 
 void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	side = 1.0 - smoothstep(0.45, 0.65, abs(NORMAL.y));
 	corner = CUSTOM0.xyz;
 	edge_share = CUSTOM1.xyz;
@@ -44,8 +48,11 @@ void fragment() {
 	line *= smoothstep(fade_from, fade_to, pixels);
 
 	float haze = haze_amount(VERTEX);
-	ALBEDO = COLOR.rgb * mix(mix(1.0, side_shade, side), share, line) * (1.0 - haze);
-	EMISSION = haze_color * haze;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
+	ModelSurface surface = ModelSurface(COLOR.rgb, 1.0, 0.0);
+	vec3 sheen = model_weather(world, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, vec2(0.0), wet_sheen(NORMAL, normalize(VIEW)), surface);
+	ALBEDO = surface.albedo * mix(mix(1.0, side_shade, side), share, line) * (1.0 - haze);
+	// The sheen and the snow haze like the ground.
+	EMISSION = haze_color * haze + sheen * (1.0 - haze);
+	ROUGHNESS = surface.roughness;
+	SPECULAR = surface.specular;
 }

@@ -125,7 +125,9 @@ The map draws each hex's weather, as the weather layer and the hex tips know it:
 
 **The ground.** A rain hex is darker (66% of its color) and glossy, with a pale sheen that grows toward grazing angles. A snow hex is covered in snow on ground that is flat or nearly so: none on a slope of 37 degrees or more, all of it up to 20 degrees, with a ragged edge between, at 85% of full white. A heat hex takes a warm cast. Water takes the rain and heat treatments and no snow. A treatment stops at its hex border, two neighbors of the same weather join with no seam, and the hex edges, borders, home dashes and selection ring are drawn over it unchanged.
 
-**The zoom.** The ground treatment is at 75% from the farthest view and full once no more than 7 hexes lie across the view. A change of weather is not animated.
+**The models.** The pieces' bodies, rings, tabs, stalks and feet, the build panels' boards and posts, and the trees, blocks and other terrain hints are darker (80%) and glossy in rain, with the same sheen as the ground. In snow, patches lie on the faces that look up. On a face with a symbol or a number, the top of a piece and of a tab, snow lies only at the rim and leaves the middle clear, and the leaning face of a panel gets none. Symbols, digits, panel text, flights, wrecks, marks and the gold of a selection are unchanged, and heat does not touch models.
+
+**The zoom.** The treatment of the ground and models is at 75% from the farthest view and full once no more than 7 hexes lie across the view. A change of weather is not animated.
 
 ### Selection, Scale, Names and Lines
 

@@ -24,7 +24,15 @@ internal sealed class UnitPieceKit
     private readonly ArrayMesh?[] _layers = new ArrayMesh?[PieceGeometry.MaxLayers];
 
     /// <summary>The lit materials by color, opacity and draw priority.</summary>
-    private readonly Dictionary<(Color, float, int), StandardMaterial3D> _paints = [];
+    private readonly Dictionary<ModelPaint, ShaderMaterial> _paints = [];
+
+    private readonly Dictionary<float, ShaderMaterial> _selectionPaints = [];
+
+    private readonly WeatherUniforms? _weather;
+
+    /// <summary>Makes a kit whose paints take the given weather.</summary>
+    /// <param name="weather">The map's weather, or null for pieces that take none, such as wrecks.</param>
+    public UnitPieceKit(WeatherUniforms? weather = null) => _weather = weather;
 
     /// <summary>The symbol materials by picture, color, opacity and direction.</summary>
     private readonly Dictionary<(string, Color, float, bool), StandardMaterial3D> _symbols = [];
@@ -96,21 +104,30 @@ internal sealed class UnitPieceKit
     /// <param name="layers">From 1 to <see cref="PieceGeometry.MaxLayers"/>.</param>
     public ArrayMesh Layers(int layers) => _layers[layers - 1] ??= ToMesh(PieceMesh.Layers(layers));
 
-    /// <summary>Gives the matte paint of a body, stalk, foot or tab.</summary>
-    /// <remarks>
-    /// <para>Purpose: A lit, slightly satin surface, so the sun and the sky shade the sides darker than the top.</para>
-    /// <para>When to use: When a piece takes its look.</para>
-    /// <para>Expected outcome: A solid color goes through the transparent pass with a depth pre-pass, so place names lie under the pieces. A see-through one blends and writes depth.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
+    /// <summary>Gives the cached paint of a body, a tab, a stalk or a foot.</summary>
     /// <param name="color">The color.</param>
-    /// <param name="alpha">How opaque it is.</param>
-    public StandardMaterial3D Paint(RgbColor color, float alpha) => Paint(TokenLayer.ToColor(color), alpha, MapDrawOrder.PieceBodies);
+    /// <param name="alpha">The opacity.</param>
+    /// <param name="rim">Where snow may lie on its top.</param>
+    public ShaderMaterial Paint(RgbColor color, float alpha, PieceRim rim) => Paint(color, alpha, MapDrawOrder.PieceBodies, rim);
 
-    /// <summary>Gives the paint of a ring on a top face, which draws after the body it lies on.</summary>
+    /// <summary>Gives the cached paint of a ring on a top face.</summary>
     /// <param name="color">The color.</param>
-    /// <param name="alpha">How opaque it is.</param>
-    public StandardMaterial3D RingPaint(RgbColor color, float alpha) => Paint(TokenLayer.ToColor(color), alpha, MapDrawOrder.PieceSymbols);
+    /// <param name="alpha">The opacity.</param>
+    /// <param name="rim">Where snow may lie on it.</param>
+    public ShaderMaterial RingPaint(RgbColor color, float alpha, PieceRim rim) => Paint(color, alpha, MapDrawOrder.PieceSymbols, rim);
+
+    /// <summary>Gives the cached gold paint of a selection, which takes no weather so that snow never covers it.</summary>
+    /// <param name="alpha">The opacity.</param>
+    public ShaderMaterial SelectionRingPaint(float alpha)
+    {
+        if (!_selectionPaints.TryGetValue(alpha, out ShaderMaterial? material))
+        {
+            material = new ModelPaint(new Color(TokenLayer.ToColor(ChromeColors.Selection), alpha), Roughness, Metallic, MapDrawOrder.PieceSymbols, PieceRim.None).Make(null);
+            _selectionPaints[alpha] = material;
+        }
+
+        return material;
+    }
 
     /// <summary>Gives the lit material of a unit symbol.</summary>
     /// <remarks>
@@ -146,21 +163,17 @@ internal sealed class UnitPieceKit
         return material;
     }
 
-    /// <summary>Finds or makes a lit paint.</summary>
-    private StandardMaterial3D Paint(Color color, float alpha, int priority)
+    /// <summary>Gives the cached paint for a color, an opacity, a priority and a rim.</summary>
+    /// <param name="color">The color.</param>
+    /// <param name="alpha">The opacity.</param>
+    /// <param name="priority">The draw priority.</param>
+    /// <param name="rim">Where snow may lie.</param>
+    private ShaderMaterial Paint(RgbColor color, float alpha, int priority, PieceRim rim)
     {
-        var key = (color, alpha, priority);
-        if (!_paints.TryGetValue(key, out StandardMaterial3D? material))
+        var key = new ModelPaint(new Color(TokenLayer.ToColor(color), alpha), Roughness, Metallic, priority, rim);
+        if (!_paints.TryGetValue(key, out ShaderMaterial? material))
         {
-            material = new StandardMaterial3D
-            {
-                AlbedoColor = new Color(color, alpha),
-                Roughness = Roughness,
-                Metallic = Metallic,
-                Transparency = alpha < 1f ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass,
-                DepthDrawMode = alpha < 1f ? BaseMaterial3D.DepthDrawModeEnum.Always : BaseMaterial3D.DepthDrawModeEnum.OpaqueOnly,
-                RenderPriority = priority,
-            };
+            material = key.Make(_weather);
             _paints[key] = material;
         }
 

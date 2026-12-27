@@ -24,7 +24,13 @@ internal sealed class BuildPanelKit
     private const float PostDepth = 3f;
 
     /// <summary>The materials by color.</summary>
-    private readonly Dictionary<Color, StandardMaterial3D> _materials = [];
+    private readonly Dictionary<Color, ShaderMaterial> _materials = [];
+
+    private readonly WeatherUniforms? _weather;
+
+    /// <summary>Makes a kit whose paints take the given weather.</summary>
+    /// <param name="weather">The map's weather, or null for none.</param>
+    public BuildPanelKit(WeatherUniforms? weather = null) => _weather = weather;
 
     /// <summary>The height of the middle of the board above the ground.</summary>
     public static float BoardHeight => (float)(PanelGeometry.Clearance + (PanelGeometry.Height * Math.Cos(PanelGeometry.LeanDegrees * Math.PI / 180.0) / 2.0));
@@ -50,19 +56,12 @@ internal sealed class BuildPanelKit
 
     /// <summary>Gives the lit material of a color, which casts the sun's shadow and lies over the place names.</summary>
     /// <param name="color">The color.</param>
-    public StandardMaterial3D Paint(Color color)
+    public ShaderMaterial Paint(Color color)
     {
-        if (!_materials.TryGetValue(color, out StandardMaterial3D? material))
+        if (!_materials.TryGetValue(color, out ShaderMaterial? material))
         {
-            material = new StandardMaterial3D
-            {
-                AlbedoColor = color,
-                Roughness = 0.6f,
-
-                // Drawn with the transparent parts, as the pieces are, so that names and the selection ring, which have no depth test, lie under it.
-                Transparency = BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass,
-                RenderPriority = MapDrawOrder.PieceBodies,
-            };
+            // Drawn with the transparent parts, as the pieces are, so that names and the selection ring, which have no depth test, lie under it.
+            material = new ModelPaint(color, 0.6f, 0f, MapDrawOrder.PieceBodies, PieceRim.None).Make(_weather);
             _materials[color] = material;
         }
 
