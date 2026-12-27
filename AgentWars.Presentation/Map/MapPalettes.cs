@@ -99,7 +99,7 @@ public static class MapPalettes
         UnexploredSea = RgbColor.FromHex("2C4F78"),
         ShallowStrength = 0.35,
         Railway = Line("FFF3C8", 1.0, 1.3, "15171A", 1.0, 3.0, 5.0, 6.0),
-        Hints = Hints("2C4A2C", "9C8460", "84796A", "5F7A3C", "B3C7D8", "4F6E42", "9A948A"),
+        Hints = Hints("2C4A2C", "C4A06A", "84796A", "5F7A3C", "B3C7D8", "4F6E42", "9A948A"),
         HazeNear = 0.03,
         HazeFar = 0.10,
         HexEdge = (0.10, 0.12, 0.15),
