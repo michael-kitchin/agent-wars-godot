@@ -76,6 +76,7 @@ internal static class DedicatedLobby
         ArgumentNullException.ThrowIfNull(opened);
         DedicatedSettings settings = (options.Dedicated ?? throw new ArgumentException("The options hold no dedicated settings.", nameof(options))).Settings;
         ApiKey? key = RunnerOptions.TryReadKey(options.EnvironmentReader, out _);
+        // Planning stays on: nobody on a dedicated host has commander controls, so nobody could press Start.
         HostedMatchPlan plan = HostedMatchPlan.ForLoaded(opened, _ => key, models) with
         {
             TurnLimit = settings.Turns == int.MaxValue ? int.MaxValue : opened.State.TurnNumber + settings.Turns - 1,
