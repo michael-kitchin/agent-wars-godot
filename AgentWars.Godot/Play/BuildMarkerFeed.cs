@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Godot.Chrome;
+using AgentWars.Presentation.Battles.Entry;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Build;
 using AgentWars.Presentation.Tooltips;
@@ -63,7 +64,7 @@ internal sealed class BuildMarkerFeed(BuildMarkerLayer markers, Func<bool> chips
         }
 
         (double distance, double opening) = _camera();
-        bool hidden = !BuildMarkers.ZoomShown(distance, opening) || chipsShowing();
+        bool hidden = !BattleMarkers.ZoomShown(distance, opening) || chipsShowing();
         if (!force && hidden == _hidden)
         {
             return;

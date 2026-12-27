@@ -10,29 +10,15 @@ namespace AgentWars.Presentation.Build;
 
 /// <summary>Decides which hexes have a build marker and what it says.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the build part of <c>syncBuildEntryButton</c>. A marker shows on each hex that the seat controls, has explored and that has production, once the camera is at least one zoom level closer than the opening view (<see cref="ZoomShown"/>). The reference's level is a factor of two, so the distance halves. A marker replaces the hex's production label.</para>
+/// <para>Purpose: Ports the build part of <c>syncBuildEntryButton</c>. A marker stands for each hex that the seat controls, has explored and that has production.</para>
 /// <para>When to use: Each time the view, the selection or the zoom changes.</para>
 /// <para>Expected outcome: Markers for the seat's own build hexes, or none for an observer, a knocked-out seat, a zoom that is too far, or while dice chips show.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class BuildMarkers
 {
-    /// <summary>The share of the opening distance at which the markers appear.</summary>
-    public const double ZoomShare = 0.5;
-
     /// <summary>The tip of a marker.</summary>
     public const string BuildTip = "Build Units";
-
-    /// <summary>Tells whether the camera is close enough to show markers.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference shows them at its default zoom plus two wheel steps of half a level, which is a factor of two.</para>
-    /// <para>When to use: Each frame that the camera moves.</para>
-    /// <para>Expected outcome: True when the distance is at most half the opening distance.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="distance">The camera's distance.</param>
-    /// <param name="openingDistance">The distance of the opening view.</param>
-    public static bool ZoomShown(double distance, double openingDistance) => distance <= openingDistance * ZoomShare + 1e-9;
 
     /// <summary>Lists the markers.</summary>
     /// <remarks>

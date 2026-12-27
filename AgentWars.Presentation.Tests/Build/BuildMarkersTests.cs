@@ -15,7 +15,7 @@ namespace AgentWars.Presentation.Tests.Build;
 
 /// <summary>Checks which hexes have a build marker.</summary>
 /// <remarks>
-/// <para>Purpose: The reference shows a marker on each explored hex that the seat controls and that has production, once the map is zoomed in.</para>
+/// <para>Purpose: The reference shows a marker on each explored hex that the seat controls and that has production.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
 /// <para>Expected outcome: Markers show for the seat s own hexes only, never for an observer, and never while hidden.</para>
 /// <para>Exceptions: None.</para>
@@ -51,22 +51,6 @@ public sealed class BuildMarkersTests
         MatchView view = OpeningMatch.ViewOf(map, state, 1);
         MatchState planned = PlanningState.From(map, view);
         return (new HexTooltipContext(map, planned, new SeatId(1), HexCodes.For(map)), MapBoard.Create(map, view, new SeatId(1)));
-    }
-
-    /// <summary>The markers appear one zoom level closer than the opening view.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference shows them two half-steps past its default zoom, which is a factor of two.</para>
-    /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: True at half the opening distance and closer, false at the opening distance.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void MarkersShowOnlyFromHalfTheOpeningDistance()
-    {
-        Assert.False(BuildMarkers.ZoomShown(100.0, 100.0));
-        Assert.False(BuildMarkers.ZoomShown(51.0, 100.0));
-        Assert.True(BuildMarkers.ZoomShown(50.0, 100.0));
-        Assert.True(BuildMarkers.ZoomShown(20.0, 100.0));
     }
 
     /// <summary>Markers sit on the seat s own hexes that produce.</summary>
