@@ -129,6 +129,8 @@ The map draws each hex's weather, as the weather layer and the hex tips know it:
 
 **The cloud.** Over rain and snow hexes hang two patchy, see-through sheets of unlit cloud, 1.15 and 1.45 piece radii above the ground: dark gray for rain, pale for snow and thinner there. The sheets fade out before the border of their weather, join across rain and snow with no seam, drift slowly (and hold still under Reduce motion), and are at 15% from the farthest view and full once no more than 7 hexes lie across it. The cloud hazes the ground, the lines on it, the hex edges, the territory border and the fortification ticks. Pieces, build panels, symbols, the airport, seaport and city marks, names, order lines, the gold selection ring and the playback draw over it, and the selected hex is kept clear of it. A disk's fill is drawn over the cloud with its rim and picture, so it also covers a road or other ground line under it, as they already did. The Clouds switch hides it ([settings.md](settings.md)).
 
+**Falling rain and snow.** At the closest views rain streaks and snowflakes fall in their own hexes, from 3.5 piece radii to the ground: thin pale streaks at a slight slant, and soft white flakes that sway. They fall past and in front of pieces and panels and under order lines and the playback. They begin to show when the camera is about 86% of the way from the farthest view to 7 hexes across, and are full at 7. Reduce motion hides them, and so does the Falling rain and snow switch.
+
 **The zoom.** The treatment of the ground and models is at 75% from the farthest view and full once no more than 7 hexes lie across the view. A change of weather is not animated.
 
 ### Selection, Scale, Names and Lines

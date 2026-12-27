@@ -197,7 +197,7 @@ public static class HintPlacement
     /// <param name="text">The cell's text.</param>
     /// <param name="index">The hint's number.</param>
     /// <param name="axis">0 for latitude, 1 for longitude, 2 for the turn, 3 for the size and 4 for the shade.</param>
-    private static double Unit(string text, int index, int axis)
+    internal static double Unit(string text, int index, int axis)
     {
         ulong hash = 14695981039346656037UL;
         foreach (byte value in Encoding.UTF8.GetBytes($"{text}:{index}:{axis}"))

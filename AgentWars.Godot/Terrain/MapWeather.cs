@@ -33,6 +33,8 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
 
     private readonly CloudDecks _clouds;
 
+    private readonly WeatherParticles _particles;
+
     private ImageTexture? _gridTexture;
 
     private Task<WeatherGridImage>? _build;
@@ -62,13 +64,15 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         uniforms.SetCells(_cellsTexture);
         uniforms.Register(terrain.Material!);
         _clouds = new CloudDecks(terrain);
+        _particles = new WeatherParticles(terrain);
+        AddChild(_particles);
     }
 
     /// <inheritdoc/>
-    public void ApplySwitches() => _clouds.Refresh();
+    public void ApplySwitches() => Refit();
 
     /// <inheritdoc/>
-    public void Refresh(DrawnGround ground) => _clouds.Refresh();
+    public void Refresh(DrawnGround ground) => Refit();
 
     /// <summary>Shows the weather of every cell.</summary>
     /// <remarks>
@@ -109,6 +113,7 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         double closeness = WeatherZoom.Closeness(pose.Distance, _limits.Of(_surface.Frame, aspect).MaxDistance, aspect);
         _motion = Chrome.MotionSetting.Reduced ? 0.0 : WeatherZoom.MotionStrength(closeness);
         _terrain.Weather.SetStrengths((float)WeatherZoom.GroundStrength(closeness), (float)WeatherZoom.CloudStrength(closeness), (float)_motion);
+        _particles.Follow(pose, _motion);
     }
 
     /// <inheritdoc/>
@@ -122,6 +127,13 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         }
 
         Upload();
+    }
+
+    /// <summary>Fits the sheets and the tiles to the relief and the switches.</summary>
+    private void Refit()
+    {
+        _clouds.Refresh();
+        _particles.Refresh();
     }
 
     /// <summary>Uploads a finished grid and leaves the loading group a little later.</summary>
@@ -173,5 +185,6 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
 
         _terrain.Weather.SetGrid(_gridTexture);
         _clouds.Show(built.CloudChunks);
+        _particles.Show(built.CloudChunks);
     }
 }
