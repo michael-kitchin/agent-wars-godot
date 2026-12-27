@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Builds the low models of the terrain hints in code.</summary>
 /// <remarks>
-/// <para>Purpose: Each <see cref="HintKind"/> gets one mesh with flat normals, its main size as 1 and its base on y = 0, so a multimesh scales it to the size of each instance. No asset file is needed. A tree is a short trunk of 5 sides under two stacked cones of 6 sides, a dune a low two-sided ridge, a rock a squashed uneven double pyramid, a grass tuft three thin leaning blades, an ice floe a flat six-sided slab with an uneven top, a reed five thin blades and a block a plain box. The kinds with sides are built in Presentation (<see cref="HintMeshData"/>) and carry the data of their lines.</para>
+/// <para>Purpose: Each <see cref="HintKind"/> gets one mesh with flat normals, its main size as 1 and its base on y = 0, so a multimesh scales it to the size of each instance. No asset file is needed. An evergreen tree is a short trunk of 5 sides under two stacked cones of 6 sides, a deciduous tree a round crown on a darker trunk (<see cref="DeciduousTreeMesh"/>), a dune a low two-sided ridge, a rock a squashed uneven double pyramid, a grass tuft three thin leaning blades, an ice floe a flat six-sided slab with an uneven top, a reed five thin blades and a block a plain box. The kinds with sides are built in Presentation (<see cref="HintMeshData"/>) and carry the data of their lines.</para>
 /// <para>When to use: Ask for the mesh of a kind once when the hint layer is built.</para>
 /// <para>Expected outcome: A mesh of triangles with outward flat normals. The blades are flat and are drawn from both sides by the shader.</para>
 /// <para>Exceptions: None.</para>
@@ -28,6 +28,11 @@ internal static class HintMeshes
             return Lined(HintMeshData.Of(kind));
         }
 
+        if (kind == HintKind.DeciduousTree)
+        {
+            return Deciduous();
+        }
+
         List<Vector3> triangles = [];
         switch (kind)
         {
@@ -47,6 +52,21 @@ internal static class HintMeshes
         return ToMesh(triangles);
     }
 
+    /// <summary>Makes the deciduous tree's mesh, whose vertex colors darken the trunk.</summary>
+    /// <remarks>
+    /// <para>Purpose: The instance color tints the whole model, and the vertex color scales it, so the trunk stays darker than the crown.</para>
+    /// <para>When to use: By <see cref="Of"/>.</para>
+    /// <para>Expected outcome: A mesh with flat normals and a color for each corner.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The mesh.</returns>
+    private static ArrayMesh Deciduous()
+    {
+        ImmutableArray<(HintPoint Point, double Share)> corners = DeciduousTreeMesh.Corners();
+        List<Vector3> triangles = [.. corners.Select(corner => new Vector3((float)corner.Point.X, (float)corner.Point.Y, (float)corner.Point.Z))];
+        return ToMesh(triangles, [.. corners.Select(corner => new Color((float)corner.Share, (float)corner.Share, (float)corner.Share))]);
+    }
+
     /// <summary>Makes a mesh of flat triangles.</summary>
     /// <remarks>
     /// <para>Purpose: Gives every triangle its own normal, which is what flat shading is. A triangle that winds clockwise seen from its normal's side is a front face.</para>
@@ -55,7 +75,8 @@ internal static class HintMeshes
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="triangles">The corners, three for each triangle.</param>
-    private static ArrayMesh ToMesh(List<Vector3> triangles)
+    /// <param name="colors">A color for each corner, or null for none.</param>
+    private static ArrayMesh ToMesh(List<Vector3> triangles, Color[]? colors = null)
     {
         var normals = new Vector3[triangles.Count];
         for (int index = 0; index < triangles.Count; index += 3)
@@ -71,6 +92,11 @@ internal static class HintMeshes
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = triangles.ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = normals;
+        if (colors is not null)
+        {
+            arrays[(int)Mesh.ArrayType.Color] = colors;
+        }
+
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;

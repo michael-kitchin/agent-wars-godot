@@ -20,7 +20,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private TerrainView? _terrain;
 
     /// <summary>The cells that have hints, and the cells whose center keeps no hint.</summary>
-    private HintGround _ground = new([], [], new Dictionary<HexCell, HintLevel>());
+    private HintGround _ground = new([], [], new Dictionary<HexCell, HintLevel>(), new HashSet<HexCell>());
 
     /// <summary>The cells whose hints are left out now.</summary>
     private HashSet<HexCell> _hidden = [];
@@ -109,20 +109,22 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             foreach ((HintKind kind, int _) in HintKinds.For(terrain).Where(entry => !LookSwitches.LaunchedOff(LookEffect.Hints) || entry.Kind == HintKind.Tree))
             {
-                if (!_spots.TryGetValue((cell, kind), out ImmutableArray<HintSpot> spots))
+                // A tropical forest's trees stand in the same places as evergreens, and only their model differs.
+                HintKind drawn = kind == HintKind.Tree && _ground.Deciduous.Contains(cell) ? HintKind.DeciduousTree : kind;
+                if (!_spots.TryGetValue((cell, drawn), out ImmutableArray<HintSpot> spots))
                 {
                     WorldPoint? coin = coinCells.Contains(cell) ? frame.WorldAt(HexGrid.Center(cell)) : null;
                     spots = HintPlacement.Place(surface, cell, coin, kind, _ground.Levels.GetValueOrDefault(cell, HintLevel.Medium));
-                    _spots[(cell, kind)] = spots;
+                    _spots[(cell, drawn)] = spots;
                     foreach (HintSpot spot in spots)
                     {
-                        AddMember(frame, cell, kind, spot);
+                        AddMember(frame, cell, drawn, spot);
                     }
                 }
 
                 foreach (HintSpot spot in spots)
                 {
-                    touched.Add(GroupOf(frame, kind, spot));
+                    touched.Add(GroupOf(frame, drawn, spot));
                 }
             }
         }
@@ -415,7 +417,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="kind">The kind.</param>
     private static bool Allowed(HintKind kind) => kind switch
     {
-        HintKind.Tree => true,
+        HintKind.Tree or HintKind.DeciduousTree => true,
         HintKind.Block or HintKind.Rubble => LookSwitches.IsOn(LookEffect.Blocks),
         _ => LookSwitches.IsOn(LookEffect.Hints),
     };

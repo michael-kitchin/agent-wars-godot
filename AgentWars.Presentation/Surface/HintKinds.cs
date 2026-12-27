@@ -58,7 +58,7 @@ public static class HintKinds
         _ => [],
     };
 
-    /// <summary>How many models of a kind a hex of its terrain holds at the medium level, or zero for a kind that no terrain has.</summary>
+    /// <summary>How many models of a kind a hex of its terrain holds at the medium level, or zero for a kind that no terrain lists. A deciduous tree stands in a tree's places (<see cref="ForestTrees"/>).</summary>
     /// <param name="kind">The kind.</param>
     public static int PerHex(HintKind kind) => kind switch
     {
@@ -73,13 +73,13 @@ public static class HintKinds
 
     /// <summary>Tells whether a hint draws its sides darker than its top.</summary>
     /// <remarks>
-    /// <para>Purpose: Blocks, rubble, rocks, dunes and floes read as shapes with dark sides. Grass and reed blades have no top, and a tree's cones are steep enough to count as sides, so those keep their full color, by the owner's decision of December 24, 2026.</para>
+    /// <para>Purpose: Blocks, rubble, rocks, dunes and floes read as shapes with dark sides. Grass and reed blades have no top, and a tree's cones are steep enough to count as sides, so those keep their full color, as the round crowns of deciduous trees do, by the owner's decision of December 24, 2026.</para>
     /// <para>When to use: When the models' materials are chosen.</para>
-    /// <para>Expected outcome: False for trees, grass and reeds.</para>
+    /// <para>Expected outcome: False for both trees, grass and reeds.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kind">The hint.</param>
-    public static bool ShadesSides(HintKind kind) => kind is not (HintKind.Tree or HintKind.GrassTuft or HintKind.Reed);
+    public static bool ShadesSides(HintKind kind) => kind is not (HintKind.Tree or HintKind.DeciduousTree or HintKind.GrassTuft or HintKind.Reed);
 
     /// <summary>Gives a hint's color.</summary>
     /// <remarks>
@@ -151,7 +151,7 @@ public static class HintKinds
     /// <param name="kind">The hint.</param>
     public static (double Low, double High) SizeOf(HintKind kind) => kind switch
     {
-        HintKind.Tree => (0.45, 0.65),
+        HintKind.Tree or HintKind.DeciduousTree => (0.45, 0.65),
         HintKind.Dune => (1.4, 1.8),
         HintKind.Rock => (0.2, 0.3),
         HintKind.GrassTuft => (0.15, 0.2),

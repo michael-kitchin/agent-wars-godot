@@ -120,6 +120,18 @@ public sealed class HintKindsTests
         Assert.True(HintKinds.BattleBlockStep(HintLevel.Medium).HeightShare < HintKinds.BattleBlockStep(HintLevel.High).HeightShare);
     }
 
+    /// <summary>A deciduous tree is as large as an evergreen and takes the same color.</summary>
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void ADeciduousTreeMatchesAnEvergreen(string name)
+    {
+        MapPalette palette = PaletteTheory.Of(name);
+
+        Assert.Equal(HintKinds.SizeOf(HintKind.Tree), HintKinds.SizeOf(HintKind.DeciduousTree));
+        Assert.Equal(HintKinds.ColorOf(palette, HintKind.Tree), HintKinds.ColorOf(palette, HintKind.DeciduousTree));
+        Assert.All(Enum.GetValues<HintLevel>(), level => Assert.Equal(HintKinds.StepOf(HintKind.Tree, level), HintKinds.StepOf(HintKind.DeciduousTree, level)));
+    }
+
     /// <summary>Trees, grass and reeds keep their full color, and the other kinds darken their sides.</summary>
     /// <remarks>
     /// <para>Purpose: Blades and steep tree cones are nearly all side, so darkening them dimmed the whole model.</para>
