@@ -38,7 +38,7 @@ public static class HexIconLines
 
         if (layers.WeatherShown && bonuses.Weather != BonusLevel.Off && context.IsExplored(cell))
         {
-            icons.Add(HexTooltipTerrain.WeatherIcon(WeatherRules.StateAt(context.Map, cell, context.State.TurnNumber, bonuses.StartMonth)));
+            icons.Add(HexTooltipTerrain.WeatherIcon(ShownWeather.At(context.Map, bonuses, context.State.TurnNumber, cell)));
         }
 
         return icons.ToImmutable();

@@ -54,3 +54,5 @@
 | Review the plan | Agent (sonnet) | The cloud clears the selected hex together with a narrow band around it. | The terrain's selection ring also lies on the neighboring hexes' side of the border. |
 | Implement the plan | Agent (sonnet) | A world-map urban spot is kept only when both its widest block and its heap of rubble would stand on land. | The heap's slabs can reach farther than the block, and both are drawn at the same spot. |
 | Implement the plan | Agent (sonnet) | The pinned first tree of one global forest hex moves to the next dry spot in the placement test, and four counts drop. | That first tree reached over water, so keeping its old position in the test would contradict the rule. |
+| Implement the plan | Agent (sonnet) | The wet sheen is the sRGB word BCC8D7, not the 808C9F that the plan names. | BCC8D7 is the sRGB form of the study's linear sheen 0.50, 0.58, 0.68, as the other color words are of its linear colors, and 808C9F would give less than half that light. |
+| Implement the plan | Agent (sonnet) | The rain streak color is E7F0FA, the sRGB form of the study's streak color. | The spec only says pale blue-white. |
