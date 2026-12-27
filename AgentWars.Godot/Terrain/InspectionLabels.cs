@@ -1,4 +1,3 @@
-using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Map;
 using Godot;
 
@@ -36,20 +35,11 @@ internal sealed class InspectionLabels(Node3D parent, Func<bool> takeNode)
     /// <summary>The white edge of a label, in font pixels. The reference strokes its labels 1.25 px wide on a 10 to 11 px font, so its edge outside the glyph is about a twentieth of the text's height, and a thicker edge washes the black fill out to grey on snow.</summary>
     private const int OutlineFontPx = 2;
 
-    /// <summary>The bold face of the labels of hexes that the viewer holds: a light bold, so the hammer glyph keeps its shape at the larger size.</summary>
-    private static readonly FontVariation BoldFont = new() { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 0.35f };
-
     /// <summary>The size of each text at <see cref="FontPx"/>, by text, face and edge.</summary>
     private readonly Dictionary<(string Text, Font? Face, int Outline), Vector2> _sizes = [];
 
     /// <summary>Black text with a white edge, as the reference strokes its labels.</summary>
     public static LabelStyle Plain { get; } = new(null, Colors.Black, OutlineFontPx);
-
-    /// <summary>The bold labels of the hexes the viewer holds.</summary>
-    public static LabelStyle Bold { get; } = new(BoldFont, Colors.Black, OutlineFontPx);
-
-    /// <summary>The production sign, in the interface's colors and with no edge, so its shape stays clear beside the number, as on a build marker.</summary>
-    public static LabelStyle Sign { get; } = new(ChromeTheme.Bold, Colors.White, 0);
 
     /// <summary>The nodes, by slot.</summary>
     /// <remarks>

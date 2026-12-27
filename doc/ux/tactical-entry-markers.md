@@ -14,7 +14,7 @@ They do not depend on "Offer tactical battles": the markers show with the tick o
 
 ## Information Displayed
 
-A small magnifier button in the lower band of the hex, in the shared button colors, like the build markers. Its tip is "Click to start or resume the battle in this hex. That also stops world-map playback, and the click does nothing while you are aiming an order." ([control-tooltips.md](control-tooltips.md)).
+A small magnifier button in the lower band of the hex, in the shared button colors. Its tip is "Click to start or resume the battle in this hex. That also stops world-map playback, and the click does nothing while you are aiming an order." ([control-tooltips.md](control-tooltips.md)).
 
 ## Inputs and Responses
 

@@ -120,20 +120,9 @@ internal sealed class BuildHost
     /// </remarks>
     public event Action<ImmutableArray<SeatEdit>, int>? EditsChosen;
 
-    /// <summary>Tells the host where the camera is and where hexes are on the screen.</summary>
-    /// <remarks>
-    /// <para>Purpose: Markers show from a zoom, and follow their hexes.</para>
-    /// <para>When to use: Once, after the map is built.</para>
-    /// <para>Expected outcome: The markers can be placed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="screenOf">Where a hex is on the screen.</param>
-    /// <param name="camera">The camera's distance and the opening distance.</param>
-    public void Attach(Func<HexCell, Vector2?> screenOf, Func<(double Distance, double Opening)> camera)
-    {
-        _markers.ScreenOf = screenOf;
-        _feed.Attach(camera);
-    }
+    /// <summary>Gives the buttons the map that their panels stand on.</summary>
+    /// <param name="stage">The map's parts.</param>
+    public void Attach(BuildStage stage) => _markers.Stage = stage;
 
     /// <summary>Takes a new view.</summary>
     /// <remarks>
@@ -250,7 +239,7 @@ internal sealed class BuildHost
             return;
         }
 
-        Vector2? at = _markers.ScreenOf?.Invoke(anchor);
+        Vector2? at = _markers.ScreenOf(anchor);
         if (_wait.Poll(at is { } point ? (point.X, point.Y) : null, delta) is not { } step || at is not { } where)
         {
             return;
@@ -296,7 +285,7 @@ internal sealed class BuildHost
             return;
         }
 
-        _at = step.Anchor is { } anchor ? _markers.ScreenOf?.Invoke(anchor) ?? _at : _at;
+        _at = step.Anchor is { } anchor ? _markers.ScreenOf(anchor) ?? _at : _at;
         SeedTemplate(step);
         Show(step, _at);
         Refresh(true);
@@ -584,13 +573,4 @@ internal sealed class BuildHost
     /// </remarks>
     /// <param name="force">Whether to set them even when the visibility did not change.</param>
     private void Refresh(bool force) => _feed.Refresh(_context, _board, _selection.Hexes, _hires.Hexes, force);
-
-    /// <summary>The hexes whose production text a marker replaces.</summary>
-    /// <remarks>
-    /// <para>Purpose: The map hides the text under a marker.</para>
-    /// <para>When to use: By the chrome after each refresh.</para>
-    /// <para>Expected outcome: The hexes of the shown markers.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public IReadOnlySet<HexCell> Covered => _feed.Covered;
 }

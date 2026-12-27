@@ -10,11 +10,11 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>Writes the hex codes, production labels and status icons on the map.</summary>
+/// <summary>Writes the hex codes and status icons on the map.</summary>
 /// <remarks>
 /// <para>Purpose: Draws what <see cref="HexOverlays"/> lists for the hexes that the camera sees, as text and pictures that keep their size on the screen, as the reference's canvas text does. A pool of nodes serves every view, so the global map never gets a node for each hex. Everything is drawn above the ground, the grid and the place names and below the coins, the order lines and the playback (<see cref="MapDrawOrder"/>), and the screen boxes of what it draws go to <see cref="Reserved"/> so that place names keep clear of them.</para>
 /// <para>When to use: The match map adds one, gives it the overlays with <see cref="SetOverlays"/>, and calls <see cref="Update"/> every frame. It lays the nodes out again only when the camera, the overlays or the relief change.</para>
-/// <para>Expected outcome: Each visible hex shows its code, its label and its icons. A hex that is too small on the screen to hold them shows nothing, and a code under the size that the reference skips is not drawn.</para>
+/// <para>Expected outcome: Each visible hex shows its code and its icons. A hex that is too small on the screen to hold them shows nothing, and a code under the size that the reference skips is not drawn.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class InspectionLayer : Node3D, IGroundLayer
@@ -54,9 +54,6 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 
     /// <summary>The pooled text nodes.</summary>
     private readonly InspectionLabels _texts;
-
-    /// <summary>The hexes whose production label a build marker replaces.</summary>
-    private HashSet<HexCell> _covered = [];
 
     /// <summary>The pooled picture nodes.</summary>
     private readonly List<Sprite3D> _icons = [];
@@ -210,25 +207,6 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <param name="ground">The ground.</param>
     public void Refresh(DrawnGround ground) => _version++;
 
-    /// <summary>Sets the hexes whose production text a build marker replaces.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference draws no text under a marker.</para>
-    /// <para>When to use: When the markers change.</para>
-    /// <para>Expected outcome: Those hexes show no production label, and the layer lays out again.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="cells">The hexes with a marker.</param>
-    public void SetCoveredLabels(IReadOnlySet<HexCell> cells)
-    {
-        if (_covered.SetEquals(cells))
-        {
-            return;
-        }
-
-        _covered = [.. cells];
-        _version++;
-    }
-
     /// <summary>Lays the nodes out for the camera.</summary>
     /// <remarks>
     /// <para>Purpose: Gives each hex that the camera sees a node for each thing it shows, and hides the rest.</para>
@@ -343,23 +321,6 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         {
             double px = Math.Clamp(spanPx * CodeSpanFraction, CodeMinPx, CodeMaxPx) * CodeShare;
             SetLabel(SlotFor(_labelSlots, _labelsUsed, index * 4), code, px, InspectionLabels.Plain, at, view);
-        }
-
-        if (overlay.Label is { } label && !_covered.Contains(overlay.Cell))
-        {
-            Vector3 place = label.Lowered ? at - (view.Up * band) : at;
-            LabelStyle style = label.Bold ? InspectionLabels.Bold : InspectionLabels.Plain;
-            if (ProductionLabels.AfterSign(label.Text) is { } number)
-            {
-                double numberPx = _texts.TextSize(number, style).X * (overlay.LabelPx / InspectionLabels.FontPx);
-                (double sign, double rest) = ProductionLabels.Centers(overlay.LabelPx, numberPx);
-                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 2), ProductionLabels.Sign, overlay.LabelPx, InspectionLabels.Sign, place + (view.Right * (float)(sign * perPixel)), view);
-                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), number, overlay.LabelPx, style, place + (view.Right * (float)(rest * perPixel)), view);
-            }
-            else
-            {
-                SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), label.Text, overlay.LabelPx, style, place, view);
-            }
         }
 
         ImmutableArray<double> centers = overlay.IconCenters();

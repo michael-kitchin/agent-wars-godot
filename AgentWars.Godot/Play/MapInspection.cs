@@ -5,12 +5,14 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Orders;
+using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using AgentWars.Presentation.Tooltips;
 using Godot;
@@ -66,13 +68,18 @@ internal sealed class MapInspection
     /// <para>Expected outcome: An inspection with the default layers.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="panels">The layer that stands the build panels.</param>
     /// <param name="layer">The layer.</param>
     /// <param name="cityNamesShown">Shows the city names on true and hides them on false.</param>
-    public MapInspection(InspectionLayer layer, Action<bool> cityNamesShown)
+    public MapInspection(InspectionLayer layer, BuildPanelLayer panels, Action<bool> cityNamesShown)
     {
         _layer = layer;
+        Panels = panels;
         _cityNamesShown = cityNamesShown;
     }
+
+    /// <summary>The build panels, which show the production labels of the view and the offers of the seat.</summary>
+    public BuildPanelLayer Panels { get; }
 
     /// <summary>The layers that show now: the tabs and the held key.</summary>
     /// <remarks>
@@ -124,19 +131,14 @@ internal sealed class MapInspection
         _map = map;
         _view = view;
         _viewer = viewer;
+        if (viewer is { } seat)
+        {
+            Panels.SetSide(TokenLayer.ToColor(SeatPalettes.Of(Owner.Of(seat)).Map));
+        }
+
         _context = null;
         _overlays.Clear();
     }
-
-    /// <summary>Sets the hexes whose production text a build marker replaces.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference draws no production text under a marker.</para>
-    /// <para>When to use: When the markers change.</para>
-    /// <para>Expected outcome: Those hexes show no production label.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="cells">The hexes with a marker.</param>
-    public void CoverLabels(IReadOnlySet<HexCell> cells) => _layer.SetCoveredLabels(cells);
 
     /// <summary>Follows the held key and keeps the layer current.</summary>
     /// <remarks>
@@ -179,9 +181,11 @@ internal sealed class MapInspection
             }
 
             _layer.SetOverlays(made);
+            Panels.SetOverlays(made);
         }
 
         _layer.Update(viewport.GetCamera3D(), pose, aspect);
+        Panels.Update(viewport.GetCamera3D(), pose, aspect);
         return fill;
     }
 

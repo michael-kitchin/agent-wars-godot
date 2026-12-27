@@ -70,7 +70,6 @@ internal sealed class UnitPiece
         _ring.Mesh = kit.TopRing;
         _symbol = Solid();
         _symbol.Mesh = kit.Symbol;
-        _symbol.Name = CoinNodes.Symbol;
         _outline = Solid();
         _outline.Mesh = kit.HoverRing;
         _outline.MaterialOverride = kit.HoverMaterial;
@@ -88,7 +87,6 @@ internal sealed class UnitPiece
             _stalk.Mesh = kit.Stalk;
             _foot = Solid();
             _foot.Mesh = kit.Foot;
-            _foot.Name = CoinNodes.Foot;
             Root.AddChild(_stalk);
             Root.AddChild(_foot);
         }
@@ -99,8 +97,6 @@ internal sealed class UnitPiece
         Ring.Scale = new Vector3(1f, 0.25f, 1f);
         Ring.Visible = false;
         Root.AddChild(Ring);
-        // The build markers cut the pieces in this group out of themselves, so the pieces look drawn over them.
-        Root.AddToGroup(CoinNodes.Group);
         Root.Visible = false;
     }
 

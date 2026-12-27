@@ -65,15 +65,6 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <summary>The merge of the boxes that place names keep clear of.</summary>
     private AgentWars.Presentation.Names.ReservedBoxes? _reserved;
 
-    /// <summary>Takes the build markers' screen boxes, which place names keep clear of.</summary>
-    /// <remarks>
-    /// <para>Purpose: The names layer takes one list, so the markers' boxes are merged with the inspection layer's.</para>
-    /// <para>When to use: Wired to the build markers when the match screen is built.</para>
-    /// <para>Expected outcome: Names move off the markers at the next update.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public Action<IReadOnlyList<AgentWars.Presentation.Names.PlaceNameBox>> ReserveMarkers => boxes => _reserved?.SetMarkers(boxes);
-
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
@@ -219,7 +210,9 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = (_reserved = new AgentWars.Presentation.Names.ReservedBoxes(_details.SetReserved)).SetInspection };
         AddChild(inspection);
         _scene.AddLayer(inspection);
-        Inspection = new MapInspection(inspection, _details.SetCityNamesShown);
+        var panels = new BuildPanelLayer(_scene.Terrain) { Reserved = _reserved.SetMarkers, Laid = _infra.SetPanels };
+        _scene.AddLayer(panels);
+        Inspection = new MapInspection(inspection, panels, _details.SetCityNamesShown);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "start" : view;
@@ -454,6 +447,10 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     /// <param name="cell">The hex.</param>
     public Vector2? ScreenOf(HexCell cell) => MapScreenPoints.GroundOf(_scene, _rig, cell);
+
+    /// <summary>Gives how far along a ray the nearest unit piece is, or null.</summary>
+    /// <param name="ray">The ray from the camera.</param>
+    public double? PieceDistance(GroundRayStart ray) => _units.PickPiece(ray)?.Distance;
 
     /// <summary>Gives where the lower rim of a hex's coin is on the screen.</summary>
     /// <remarks>

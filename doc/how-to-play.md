@@ -104,7 +104,7 @@ In a match between computers only the host seat can change these options, and ev
 | # | Area | Where | What it's for |
 | --- | --- | --- | --- |
 | 1 | Top bar | Top | The game menu (top left), the sides, View as, your production (`⚒N/turn`), credits (`¤N`), forces against caps, your home and enemy homes held (or, with a turn limit, your city hexes and your place), the date and turn, Settings, and Help. Rest the pointer on your own name to count your units. |
-| 2 | Map | Center | Strategic hexes drawn as raised terrain. Your units show in your side's color. Zoom in for build markers, battle markers, and finer place names. |
+| 2 | Map | Center | Strategic hexes drawn as raised terrain. Your units show in your side's color. Build panels stand on the hexes that produce. Zoom in for battle markers and finer place names. |
 | 3 | Minimap | Top left | Where you're looking. The button on its upper-left corner tucks the whole minimap away (and brings it back), and the one on its lower-left corner shows the map-mode buttons (see [Reading the Game](#tooltips-map-modes-and-the-legend)). |
 | 4 | Commanders' words | Top, left of the console | What each AI commander said and planned this turn, one tab per commander. It opens when words arrive and closes after 24 seconds. |
 | 5 | Selection panel | Bottom left | The selected units, a hint for your next double-click, and the reticle for attacks. The chevron shows details. |
@@ -122,7 +122,7 @@ The map is a 3D view that you can move and turn.
 - **Turn:** press Q or E. The Settings dialog, on its Settings tab, turns this off or changes its speed.
 - **Reset:** Home glides the camera back to the view that the match opened with.
 - **Zoom to a box:** Shift-drag draws a box, and the camera glides to it when you let go. Escape cancels the box.
-- **Hex codes:** hold T to hide the terrain's fill and show the hex codes, the tech icons, and every production label.
+- **Hex codes:** hold T to hide the terrain's fill and show the hex codes, the tech icons, and the production panel of every hex.
 
 The tilt is fixed. The camera glides, so a key or a wheel step takes a moment to arrive.
 
@@ -133,7 +133,7 @@ You can play all you want with the AI off, and it's a great way to get used to t
 1. **Find your units.** Your home is outlined, and your units are the pieces in it. Your own home hexes are always visible through fog.
 2. **Select one.** Click a lone unit's piece to select it. A stack opens a list where you pick units, or **+ All**.
 3. **Move it.** Point at a hex. A line shows the fastest path, solid for this turn and dashed beyond. Double-click to order the move. It's listed on the console's Orders tab.
-4. **Queue a build.** Zoom in until build markers appear on your cities. Click one, add a row with **+**, and pick Infantry.
+4. **Queue a build.** Click the panel on one of your cities, add a row with **+**, and pick Infantry.
 5. **Press Ready.** The turn plays back: missiles, air, fire, movement, then combat. You can pan, zoom, and read tooltips while it plays.
 6. **Read the report.** The map toast at the lower right says what was lost, taken, built, and hired. The Reports tab keeps a copy.
 
@@ -254,9 +254,9 @@ Zoom in until the production capacity (⚒︎) becomes a button, then click it t
 ![The build popup of an Advanced city, with a missile and a Credits item queued. Production is spent a turn at a time, so this queue takes four turns.](media/unit-building.png)
 
 - **Income:** each hex earns one production point a turn for each intact city cell in it.
-- **Build markers:** zoom in about five wheel steps, or press `+` five times, to see build markers on hexes that can build, and Hire markers on hexes where you can hire but can't build. Click one to open its Build Queue or hiring. The console's Build tab lists the same hexes, and its cards open the same popup after the camera glides there.
+- **Build panels:** each hex that produces has a panel showing its points. A panel in your color opens the Build Queue or hiring when you click it, at any zoom; a black one only informs. The console's Build tab lists the same hexes, and its cards open the same popup after the camera glides there.
 - **Queueing:** use **+** to add a row (a unit, a fortification, or Credits), then set a count. **Keep building** repeats the last row once the queue is done.
-- **Several hexes:** Shift-click more build markers to give them all one queue. A hex that can't build a type skips it.
+- **Several hexes:** Shift-click more build panels to give them all one queue. A hex that can't build a type skips it.
 - **Spawning:** points build up toward the next item, and a unit appears at its hex once the points cover its cost.
 - **Idle hexes save nothing:** points build up only in hexes with a queue or Keep building on.
 - **Where you can build:** in your home, or on a hex that holds one of your units or fortifications at the end of the turn. Elsewhere the queue pauses and its points are discarded. A paused queue says why in the popup.
@@ -309,7 +309,7 @@ When your units and those of one AI side end a turn in the same hex, the **Tacti
 
 ![The Tactical Battles dialog: pick a battle and click Fight to run it by hand, or Ignore to leave the outcome to the dice.](media/tactical-battle-dialog.png)
 
-You can also start a battle while you plan. Zoom in until the build markers show, and a magnifier marker shows on each hex that holds your units and those of exactly one other side. Click it to start or resume a battle there. A marker works whether or not Offer tactical battles is ticked, and you can start one battle this way each turn. While you fight it, the AI commanders' orders for the turn are withdrawn, and they plan again after the battle.
+You can also start a battle while you plan. Zoom in about five wheel steps, and a magnifier marker shows on each hex that holds your units and those of exactly one other side. Click it to start or resume a battle there. A marker works whether or not Offer tactical battles is ticked, and you can start one battle this way each turn. While you fight it, the AI commanders' orders for the turn are withdrawn, and they plan again after the battle.
 
 A battle you fight takes place inside one strategic turn. Every side sets the strategic game aside for that turn, and units elsewhere keep following their existing orders. So you have to choose where to focus your attention.
 
@@ -416,7 +416,7 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 - **Hex tooltips:** rest the pointer on a hex for its place name, control, production, tech, features, terrain, weather, and effects.
 - **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with.
 - **Hold T** to hide terrain fill and show hex codes and tech icons.
-- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production label on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
+- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production panel on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
 - **An enemy you lose sight of** stays at its last known hex as a faded piece for two turns, then it's gone.
 
 ### Charts

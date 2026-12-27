@@ -1,6 +1,6 @@
 # Build Popup
 
-The queue of one hex, the hiring of mercenaries on it, and the markers that open them.
+The queue of one hex, the hiring of mercenaries on it, and the build panels that open them.
 
 ## Purpose
 
@@ -8,17 +8,17 @@ Let a player queue unit production on a hex that they control, and raise or rehi
 
 ## Availability
 
-Build markers show in planning on each hex that the seat controls, has explored and that has production. They appear once the camera is at least one zoom level closer than the opening view, which is half the opening distance (about five wheel steps), and they hide again when it moves away. They hide while a fight's dice chips show. During playback they stay, and clicks on them and edits in an open popup are ignored. An observer and a knocked-out seat have none. A marker replaces the production text of its hex. The popup also opens from a card of the Build tab, and the hire popup from a hire-only card there, after the camera glides to the hex ([build-tab.md](build-tab.md)).
+Every hex that shows a production figure has a build panel standing on it (see [map-surface.md](map-surface.md), Build Panels). A panel offers the popup, and is filled with the seat's side color, on each hex that the seat controls, has explored and that has production, and on each hex where the seat can only hire. Every other panel is black and takes no press. Panels show and take presses at every zoom. While a fight's dice chips show, a press is not taken and the panels keep their color. During playback clicks on them and edits in an open popup are ignored. An observer and a knocked-out seat have only black panels. The popup opens at the panel's face, also from a card of the Build tab, and the hire popup from a hire-only card there, after the camera glides to the hex ([build-tab.md](build-tab.md)).
 
-A Hire marker shows on each explored hex that the seat cannot build on but where hiring is open: nothing blocks it, and the hex can raise a unit or holds a Neutral unit in sight, or the seat already has an order there. A hex that the seat can build on and hire from keeps its Build marker, whose tip says so.
+A hire-only panel stands on each explored hex that the seat cannot build on but where hiring is open: nothing blocks it, and the hex can raise a unit or holds a Neutral unit in sight, or the seat already has an order there. A hex that the seat can build on and hire from keeps its build panel, whose tip says so.
 
-The popup closes on its close control, on Escape, on a press outside it and outside a marker, when the stack callout opens, when the hex is lost and when the seat can no longer play. A second press on the open hex's marker closes it too.
+The popup closes on its close control, on Escape, on a press outside it and outside a panel, when the stack callout opens, when the hex is lost and when the seat can no longer play. A second press on the open hex's panel closes it too.
 
 ## Information Displayed
 
 - The popup's first line, and the hire panel's, is the hex's code in bold and its place name, with the flag of each country before its heading, as the hex tooltip names it.
-- A marker is a teal button of 15 px bold text, one and a half times the reference's size and padding at the owner's request (December 24, 2026), with the hex's production text, such as `⚒14 / 5t`. It sits at the hex's center, or lower on a hex with a unit or a port glyph or while T is held. The open popup's marker is brighter with a white edge. Its tip is "Build Units", or "Build/Hire Units" on a hex that can also hire.
-- A Hire marker has the same shape with its face and border swapped (light face, teal text), so it reads apart from a Build marker, and its text is the production points of the hex. Its tip is "Hire Units". It sits lower on a hex with a unit or a glyph, and T does not move it. A press selects no hex, so it has no brighter state.
+- A panel shows the hammer sign as its icon and the production text beside it in bold cream, such as `14 / 5t`, shrunk when it is long. The face of a selected hex is lighter and has a cream border. Its tip is "Build Units", or "Build/Hire Units" on a hex that can also hire.
+- A hire-only panel's icon is cream, and its text is the production points of the hex. Its tip is "Hire Units". A press selects no hex, so it has no selected look.
 - The popup is 200 px wide: a close control in its upper-right corner, level with the Build and Hire tabs when it has them, the hex's code and name, the tech tier with its icon when the match awards one, `Production (Build):` with the hex's points and "/ turn" (or "(none)"), and `Queue:` with the cost of the whole queue and the turns to finish it ("(none)" when empty, "?" when it can never finish).
 - A paused queue says why in one muted line: `Queue paused: occupying units or fortifications required, every city cell fortified, and unit cap reached.`, with only the reasons that apply.
 - Under the title Build Queue, an add control, one row for each entry (a type list, a count of 1 to 99, a remove control as small and square as the add and close controls, in the middle of its row) and Keep building. A row whose type the hex can no longer build keeps that type first in its list. A hex that cannot build shows its reason, and a hex that the seat does not control shows the summary only.
@@ -28,16 +28,16 @@ The popup closes on its close control, on Escape, on a press outside it and outs
 
 ## Inputs and Responses
 
-- A click on a marker opens the popup and selects that hex. Shift-click toggles hexes in the selection and uses [multi-hex-build-popup.md](multi-hex-build-popup.md) for two or more.
+- A click on a panel's face opens the popup and selects that hex. A piece or a nearer panel in front of the face takes the point instead, and a drag that starts on a panel pans the map. Shift-click toggles hexes in the selection and uses [multi-hex-build-popup.md](multi-hex-build-popup.md) for two or more.
 - Add appends a row of the first item the hex can build, with a count of 1. A type or count change replaces that row, and remove drops it. The count is sent when Enter is pressed or the field loses focus, and it is corrected to 1 to 99 first. A field also loses focus when its popup is drawn again, after another change or a new view, and its count then goes to the newest queue. It is dropped when that row may be another one now: when it holds another item or count, or a row was removed (`StaleCount`).
 - Each change is a whole new queue sent to the host at once, outside the drafts. The host's answer draws the popup again in place, and a refusal shows as the toast of any other edit.
 - Keep building sends its own edit. It cannot be ticked while the queue is empty.
-- A press on a Hire button sends one order, a raise or a rehire, and a raise that does not fit the credits or the capacity shows its shortage under the type list without a request (`Not enough credits.`, `Not enough production capacity.` or both). A remove button on an order sends its removal, and the host gives the credits back. Shift on a Hire marker acts as a plain click, since several hexes do not hire together.
+- A press on a Hire button sends one order, a raise or a rehire, and a raise that does not fit the credits or the capacity shows its shortage under the type list without a request (`Not enough credits.`, `Not enough production capacity.` or both). A remove button on an order sends its removal, and the host gives the credits back. Shift on a hire-only panel acts as a plain click, since several hexes do not hire together.
 - The hire orders are read through the seat's own view, so a unit or a fortification the seat cannot see changes nothing in the panel.
 
 ## States
 
-Markers hidden or shown. Popup closed or open for one hex.
+Panels offering or black, selected or not. Popup closed or open for one hex.
 
 ## Invariants
 
@@ -51,7 +51,7 @@ Strategic only.
 
 ## Several Humans
 
-Each seat sees the markers and popups of its own view only: Build on the hexes it controls, Hire where hiring is open to it, and its own queues, hire orders and credits. It edits only its own queues and orders, and the host checks every edit.
+Each seat sees the panels and popups of its own view only: Build on the hexes it controls, Hire where hiring is open to it, and its own queues, hire orders and credits. It edits only its own queues and orders, and the host checks every edit.
 
 ## Related Documents
 
@@ -64,7 +64,7 @@ Each seat sees the markers and popups of its own view only: Build on the hexes i
 ## Known Deviations
 
 - **The count is sent on Enter or on losing focus.** The reference sends a request for each key, which redraws the popup and drops the focus. The popup does not show a draft, because the host's answer comes back at once.
-- **The marker is a Godot control** that follows its hex on the screen, so it reads at every camera angle. The reference's is a page button.
+- **Build panels in the world.** The reference writes the production on the hex and opens the popup from a page button that shows from a zoom. Here each hex with a figure has a 3D panel at every zoom, filled with the side color where it offers the popup and black where it does not (the owner's decision of December 26, 2026). A button with no face covers each offering panel, so tips and presses work as a button's.
 
 ## Open Questions
 
@@ -72,4 +72,4 @@ None.
 
 ## Code Entry Points
 
-`BuildMarkers`, `BuildMarker`, `BuildPopupModel`, `BuildPopupTabMemory`, `BuildPopupTexts`, `BuildQueueChange`, `StaleCount`, `QueueMath`, `HirePanelModel`, `HireEntries`, `HireChange` and `HireTexts` in `AgentWars.Presentation/Build`, `BuildMarkerLayer`, `BuildMarkerButton`, `CoinMask`, `BuildPopup`, `BuildPopupParts`, `HirePanel` and `HirePopup` in `AgentWars.Godot/Chrome`, and `BuildHost`, `BuildMarkerFeed` and `BuildPopupWiring` in `AgentWars.Godot/Play`.
+`BuildPanels`, `BuildPanel`, `PanelGeometry`, `PanelPick`, `BuildMarkers`, `BuildMarker`, `BuildPopupModel`, `BuildPopupTabMemory`, `BuildPopupTexts`, `BuildQueueChange`, `StaleCount`, `QueueMath`, `HirePanelModel`, `HireEntries`, `HireChange` and `HireTexts` in `AgentWars.Presentation/Build`, `BuildStage`, `BuildMarkerLayer`, `BuildMarkerButton`, `BuildPopup`, `BuildPopupParts`, `HirePanel` and `HirePopup` in `AgentWars.Godot/Chrome`, and `BuildHost`, `BuildMarkerFeed` and `BuildPopupWiring` in `AgentWars.Godot/Play`, and `BuildPanelLayer`, `BuildPanel3D` and `BuildPanelKit` in `AgentWars.Godot/Terrain`.

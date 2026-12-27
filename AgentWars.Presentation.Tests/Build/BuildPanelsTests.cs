@@ -31,7 +31,7 @@ public sealed class BuildPanelsTests
 
     /// <summary>Makes a marker.</summary>
     private static BuildMarker Marker(HexCell cell, string number, bool selected = false, bool hire = false) =>
-        new(cell, ProductionLabels.Sign + number, "tip", selected, false, hire);
+        new(cell, ProductionLabels.Sign + number, "tip", selected, hire);
 
     /// <summary>A marker and a label of one hex make one offered panel.</summary>
     /// <remarks>

@@ -328,12 +328,12 @@ public sealed class HirePanelModelTests
         MatchView matchView = OpeningMatch.ViewOf(map, state, 1);
         MapBoard board = MapBoard.Create(map, matchView, One);
         var context = new HexTooltipContext(map, state, One, HexCodes.For(map));
-        BuildMarker hire = Assert.Single(BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell> { hex }), marker => marker.Cell == hex);
+        BuildMarker hire = Assert.Single(BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell> { hex }), marker => marker.Cell == hex);
         Assert.True(hire.IsHire);
         Assert.Equal(HireTexts.MarkerTip, hire.Tip);
         Assert.StartsWith(BuildPopupTexts.ProductionSign, hire.Text, StringComparison.Ordinal);
-        HexCell own = BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell>())[0].Cell;
-        BuildMarker both = BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell> { own }).First(marker => marker.Cell == own);
+        HexCell own = BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell>())[0].Cell;
+        BuildMarker both = BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell> { own }).First(marker => marker.Cell == own);
         Assert.False(both.IsHire);
         Assert.Equal(HireTexts.BuildAndHireTip, both.Tip);
     }

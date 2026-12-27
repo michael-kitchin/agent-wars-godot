@@ -67,6 +67,12 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     /// <summary>The disk that every city disk and rubble mark shares, with a radius of one.</summary>
     private static readonly CylinderMesh DiskMesh = new() { TopRadius = 1f, BottomRadius = 1f, Height = 0.05f, RadialSegments = 24, Rings = 1 };
 
+    /// <summary>The hexes that show a build panel, whose glyphs stand on the far side of the hex.</summary>
+    private IReadOnlySet<HexCell> _panels = new HashSet<HexCell>();
+
+    /// <summary>The camera's turn that the moved glyphs were placed for.</summary>
+    private double _yaw;
+
     /// <summary>Whether the close view is on.</summary>
     private bool _closeOn;
 
@@ -190,13 +196,7 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
         Dictionary<HexCell, StrategicInfra> now = glyphs.ToDictionary(glyph => glyph.Cell);
         foreach (HexCell cell in before.Keys.Where(cell => !now.TryGetValue(cell, out StrategicInfra same) || !same.Equals(before[cell])).ToList())
         {
-            foreach (MeshInstance3D node in _byCell[cell])
-            {
-                node.QueueFree();
-                _strategic.Remove(node);
-            }
-
-            _byCell.Remove(cell);
+            RemoveStrategic(cell);
         }
 
         foreach (StrategicInfra glyph in glyphs.Where(glyph => !_byCell.ContainsKey(glyph.Cell)))
@@ -220,6 +220,47 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
         Apply();
     }
 
+    /// <summary>Moves the glyphs of hexes with a build panel to the far side, so the panel does not cover them.</summary>
+    /// <param name="panels">The hexes that show a panel.</param>
+    /// <param name="yawDegrees">The camera's turn, which says where the far side is.</param>
+    public void SetPanels(IReadOnlySet<HexCell> panels, double yawDegrees)
+    {
+        bool turned = yawDegrees != _yaw;
+        if (!turned && _panels.SetEquals(panels))
+        {
+            return;
+        }
+
+        HexCell[] changed = [.. _byCell.Keys.Where(cell => panels.Contains(cell) != _panels.Contains(cell) || (turned && panels.Contains(cell)))];
+        _panels = panels;
+        _yaw = yawDegrees;
+        if (changed.Length == 0)
+        {
+            return;
+        }
+
+        DrawnGround ground = _terrain.Ground!;
+        SurfaceFrame frame = ground.Surface.Frame;
+        Dictionary<HexCell, StrategicInfra> glyphs = _glyphs.ToDictionary(glyph => glyph.Cell);
+        foreach (HexCell cell in changed)
+        {
+            RemoveStrategic(cell);
+            AddStrategic(ground, frame, glyphs[cell]);
+        }
+    }
+
+    /// <summary>Frees the strategic glyphs of one hex.</summary>
+    private void RemoveStrategic(HexCell cell)
+    {
+        foreach (MeshInstance3D node in _byCell[cell])
+        {
+            node.QueueFree();
+            _strategic.Remove(node);
+        }
+
+        _byCell.Remove(cell);
+    }
+
     /// <summary>Makes the nodes of one hex's glyphs in the normal view.</summary>
     /// <remarks>
     /// <para>Purpose: Shared by <see cref="Show"/> and <see cref="Refresh"/>.</para>
@@ -234,7 +275,7 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     {
         (WorldPoint center, double span) = HexSpan.Of(frame, glyph.Cell);
         List<MeshInstance3D> nodes = [];
-        foreach (GlyphPlace place in InfraGlyphs.Layout(span, glyph.Airport, glyph.Seaport, close: false))
+        foreach (GlyphPlace place in InfraGlyphs.Layout(span, glyph.Airport, glyph.Seaport, false, _yaw, _panels.Contains(glyph.Cell)))
         {
             MeshInstance3D node = Glyph(ground, frame, center, place);
             node.Visible = !_closeOn;

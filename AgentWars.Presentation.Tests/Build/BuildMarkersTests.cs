@@ -17,7 +17,7 @@ namespace AgentWars.Presentation.Tests.Build;
 /// <remarks>
 /// <para>Purpose: The reference shows a marker on each explored hex that the seat controls and that has production.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
-/// <para>Expected outcome: Markers show for the seat s own hexes only, never for an observer, and never while hidden.</para>
+/// <para>Expected outcome: Markers show for the seat s own hexes only, and never for an observer.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 [Collection(LoadedMapsGroup.Name)]
@@ -64,7 +64,7 @@ public sealed class BuildMarkersTests
     public void EveryMarkerIsAnOwnExploredHexWithProduction()
     {
         (HexTooltipContext context, MapBoard board) = Start(false);
-        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell>());
+        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell>());
         Assert.NotEmpty(markers);
         Assert.All(markers, marker =>
         {
@@ -86,7 +86,7 @@ public sealed class BuildMarkersTests
     public void HiddenMarkersAreNone()
     {
         (HexTooltipContext context, MapBoard board) = Start(false);
-        Assert.Empty(BuildMarkers.Of(context, board, new HashSet<HexCell>(), true, new HashSet<HexCell>()));
+        Assert.Empty(BuildMarkers.Of(context with { Viewer = null }, new HashSet<HexCell>(), new HashSet<HexCell>()));
     }
 
     /// <summary>An observer or a knocked-out seat has no markers.</summary>
@@ -100,9 +100,9 @@ public sealed class BuildMarkersTests
     public void ObserversAndKnockedOutSeatsHaveNoMarkers()
     {
         (HexTooltipContext context, MapBoard board) = Start(false);
-        Assert.Empty(BuildMarkers.Of(context with { Viewer = null }, board, new HashSet<HexCell>(), false, new HashSet<HexCell>()));
+        Assert.Empty(BuildMarkers.Of(context with { Viewer = null }, new HashSet<HexCell>(), new HashSet<HexCell>()));
         MatchState out1 = context.State with { Seats = [.. context.State.Seats.Select(seat => seat.Id == new SeatId(1) ? seat with { Knockout = new AgentWars.Core.Outcomes.SeatKnockout(1, null, []) } : seat)] };
-        Assert.Empty(BuildMarkers.Of(context with { State = out1 }, board, new HashSet<HexCell>(), false, new HashSet<HexCell>()));
+        Assert.Empty(BuildMarkers.Of(context with { State = out1 }, new HashSet<HexCell>(), new HashSet<HexCell>()));
     }
 
     /// <summary>A hex in the build selection reads as selected.</summary>
@@ -116,8 +116,8 @@ public sealed class BuildMarkersTests
     public void TheSelectedHexIsMarkedSelected()
     {
         (HexTooltipContext context, MapBoard board) = Start(false);
-        HexCell chosen = BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell>())[0].Cell;
-        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(context, board, new HashSet<HexCell> { chosen }, false, new HashSet<HexCell>());
+        HexCell chosen = BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell>())[0].Cell;
+        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(context, new HashSet<HexCell> { chosen }, new HashSet<HexCell>());
         Assert.Equal(chosen, Assert.Single(markers, marker => marker.Selected).Cell);
     }
 
@@ -132,7 +132,7 @@ public sealed class BuildMarkersTests
     public void UnexploredHexesHaveNoMarker()
     {
         (HexTooltipContext context, MapBoard board) = Start(true);
-        Assert.All(BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell>()), marker => Assert.True(context.IsExplored(marker.Cell)));
+        Assert.All(BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell>()), marker => Assert.True(context.IsExplored(marker.Cell)));
         Assert.All(context.State.Control.Where(pair => pair.Value == Owner.Of(new SeatId(1)) && !context.IsExplored(pair.Key)), pair => Assert.False(BuildMarkers.IsBuildHex(context, pair.Key)));
     }
 }
