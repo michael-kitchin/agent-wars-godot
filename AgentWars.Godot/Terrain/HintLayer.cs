@@ -9,7 +9,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Draws the terrain hints.</summary>
 /// <remarks>
-/// <para>Purpose: One <c>MultiMesh</c> for each terrain chunk and hint kind that has instances, as a child of its column, drawn by <c>hint.gdshader</c> with each instance's own value in its color. Hints cast no shadows and take no click. They stand on the drawn ground, so they move when the relief changes, and each group has a custom box because the engine cannot see that the ground raises its instances. A hex that the seat has not explored has none, and a change of the explored hexes rebuilds only the groups of the hexes that changed. A kind shows only up to its camera distance.</para>
+/// <para>Purpose: One <c>MultiMesh</c> for each terrain chunk and hint kind that has instances, as a child of its column, drawn by <c>hint.gdshader</c> or <c>hint_lined.gdshader</c> with each instance's own value in its color. Hints cast no shadows and take no click. They stand on the drawn ground, so they move when the relief changes, and each group has a custom box because the engine cannot see that the ground raises its instances. A hex that the seat has not explored has none, and a change of the explored hexes rebuilds only the groups of the hexes that changed. A kind shows only up to its camera distance.</para>
 /// <para>When to use: Make one after the terrain is built, call <see cref="Build"/> once, <see cref="Hide"/> when the explored hexes change, <see cref="Refresh"/> after the relief changes and <see cref="ShowFor"/> each frame.</para>
 /// <para>Expected outcome: The hints of <see cref="HintKinds"/> on every explored hex that has them.</para>
 /// <para>Exceptions: None.</para>
@@ -37,16 +37,11 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>The meshes, one for each kind.</summary>
     private readonly Dictionary<HintKind, ArrayMesh> _meshes = [];
 
-    /// <summary>The material of every hint.</summary>
-    private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") });
+    /// <summary>The material of the kinds with sides, which draws their lines.</summary>
+    private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint_lined.gdshader") });
 
-    /// <summary>The same material with sides at the full color, for the kinds that <see cref="HintKinds.ShadesSides"/> leaves out.</summary>
-    private readonly Lazy<ShaderMaterial> _flatMaterial = new(() =>
-    {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") };
-        material.SetShaderParameter("side_shade", 1.0f);
-        return material;
-    });
+    /// <summary>The material of the kinds that <see cref="HintKinds.ShadesSides"/> leaves out, at the full color all over.</summary>
+    private readonly Lazy<ShaderMaterial> _flatMaterial = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") });
 
     /// <summary>Whether each kind is shown now.</summary>
     private readonly Dictionary<HintKind, bool> _shown = [];
