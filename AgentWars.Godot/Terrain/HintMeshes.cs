@@ -37,15 +37,17 @@ internal static class HintMeshes
         switch (kind)
         {
             case HintKind.Tree:
-                Frustum(triangles, 5, 0f, 0.06f, 0.3f, 0.05f);
-                Frustum(triangles, 6, 0.15f, 0.36f, 0.75f, 0f);
-                Frustum(triangles, 6, 0.45f, 0.26f, 1f, 0f);
+                foreach ((int sides, float low, float lowRadius, float high, float highRadius) in HintPlantShapes.Evergreen)
+                {
+                    Frustum(triangles, sides, low, lowRadius, high, highRadius);
+                }
+
                 break;
             case HintKind.GrassTuft:
-                Blades(triangles, 3, 0.1f, 0.09f, 0.25f);
+                Blades(triangles, HintPlantShapes.Grass);
                 break;
             default:
-                Blades(triangles, 5, 0.12f, 0.07f, 0.1f);
+                Blades(triangles, HintPlantShapes.Reed);
                 break;
         }
 
@@ -163,12 +165,10 @@ internal static class HintMeshes
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="triangles">Receives the corners.</param>
-    /// <param name="count">The number of blades.</param>
-    /// <param name="ring">The radius of the ring that the bases stand on.</param>
-    /// <param name="width">The width of a base.</param>
-    /// <param name="lean">How far the tip leans outward.</param>
-    private static void Blades(List<Vector3> triangles, int count, float ring, float width, float lean)
+    /// <param name="blades">The count, the ring's radius, a base's width and the lean of a tip.</param>
+    private static void Blades(List<Vector3> triangles, (int Count, float Ring, float Width, float Lean) blades)
     {
+        (int count, float ring, float width, float lean) = blades;
         for (int blade = 0; blade < count; blade++)
         {
             float angle = blade * Mathf.Tau / count;

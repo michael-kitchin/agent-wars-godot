@@ -168,6 +168,18 @@ public sealed record SurfaceFrame
         return new WorldPoint((plane.X - MiddleX) * UnitsPerPlane, -(plane.Y - MiddleY) * UnitsPerPlane);
     }
 
+    /// <summary>Gives the frame position under a world position.</summary>
+    /// <remarks>
+    /// <para>Purpose: World and texel positions are both affine in the plane position, so this needs no latitude and longitude on the way.</para>
+    /// <para>When to use: To read a raster at many places on the ground.</para>
+    /// <para>Expected outcome: The fractional texel position, which may lie outside the frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="x">The world X.</param>
+    /// <param name="z">The world Z.</param>
+    public TexelPoint TexelAtWorld(double x, double z) =>
+        new((x / (TexelSize * UnitsPerPlane)) + (Columns / 2.0), (z / (TexelSize * UnitsPerPlane)) + (Rows / 2.0));
+
     /// <summary>Gives the latitude and longitude under a world position.</summary>
     /// <remarks>
     /// <para>Purpose: The inverse of <see cref="WorldAt"/>. A wrapping frame accepts any X and returns the longitude that the world shows there.</para>

@@ -1,5 +1,7 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Terrain;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Tests.Surface;
@@ -27,9 +29,9 @@ public sealed class HintPlacementTests
     /// <param name="maps">The shared maps.</param>
     public HintPlacementTests(MapFixture maps) => _maps = maps;
 
-    /// <summary>The first tree of five forest hexes on each map is where the first version put it.</summary>
+    /// <summary>The first tree of five forest hexes on each map is where the first version put it, or the next dry one.</summary>
     /// <remarks>
-    /// <para>Purpose: The numbers were taken from a run of the first version of the placement, before it was replaced.</para>
+    /// <para>Purpose: The numbers were taken from a run of the first version of the placement, before it was replaced. Trees that reach over water are left out, so some counts are lower, and one hex lost its first tree.</para>
     /// <para>When to use: Runs with the tests.</para>
     /// <para>Expected outcome: Equal within 1e-9, with the same count.</para>
     /// <para>Exceptions: None.</para>
@@ -39,16 +41,16 @@ public sealed class HintPlacementTests
     {
         (string Map, string Cell, double X, double Z, int Count)[] expected =
         [
-            ("western_europe", "831849fffffffff", -35.201527740873686, 40.14799516767201, 25),
+            ("western_europe", "831849fffffffff", -35.201527740873686, 40.14799516767201, 24),
             ("western_europe", "83184bfffffffff", -44.117910475363956, 46.36236039367766, 17),
-            ("western_europe", "83184dfffffffff", -33.76154935398261, 33.72880965920054, 22),
+            ("western_europe", "83184dfffffffff", -33.76154935398261, 33.72880965920054, 20),
             ("western_europe", "831e10fffffffff", 70.44160457393723, 17.404327997701905, 24),
             ("western_europe", "831e12fffffffff", 57.82626093304601, 27.099126225852448, 32),
             ("global", "8104bffffffffff", 193.25594662980006, -108.99343253835879, 30),
-            ("global", "8105bffffffffff", 156.78886268884435, -104.70657632220997, 25),
-            ("global", "8108fffffffffff", 36.42708683758601, -103.86198048416135, 25),
+            ("global", "8105bffffffffff", 156.78886268884435, -104.70657632220997, 24),
+            ("global", "8108fffffffffff", 29.572530082182481, -107.02091521696168, 21),
             ("global", "810a3ffffffffff", 111.89085463208318, -107.292324258835, 26),
-            ("global", "810abffffffffff", 138.06593065391147, -89.90488417376802, 25),
+            ("global", "810abffffffffff", 138.06593065391147, -89.90488417376802, 24),
         ];
         foreach ((string map, string cell, double x, double z, int count) in expected)
         {
@@ -126,4 +128,132 @@ public sealed class HintPlacementTests
             Assert.Equal(medium, high[..medium.Length]);
         }
     }
+
+    /// <summary>A world position and its latitude and longitude name the same texel.</summary>
+    /// <remarks>
+    /// <para>Purpose: The water test reads texels from world offsets without a latitude and longitude on the way.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Equal on a world frame and on a battle frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AWorldPositionNamesTheSameTexelAsItsLatitudeAndLongitude()
+    {
+        HexCell hex = HexCell.Parse("831849fffffffff");
+        SurfaceFrame battle = SurfaceFrames.ForBattle([.. HexGrid.Disk(hex, 1)], HexGrid.Center(hex), 3);
+        foreach (SurfaceFrame frame in new[] { _maps.MillerSurface("global").Frame, battle })
+        {
+            foreach ((double x, double z) in new[] { (0.0, 0.0), (7.3, -4.1), (-11.0, 9.5) })
+            {
+                TexelPoint direct = frame.TexelAtWorld(x, z);
+                TexelPoint around = frame.TexelAt(frame.LatLngAtWorld(x, z));
+                Assert.Equal(around.Column, direct.Column, 6);
+                Assert.Equal(around.Row, direct.Row, 6);
+            }
+        }
+    }
+
+    /// <summary>A dune reaches half its size along itself and 0.19 of it across.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reaches come from the mesh.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: 0.5 and 0.19.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ADuneReachesFartherAlongThanAcross()
+    {
+        ImmutableArray<double> reaches = HintFootprint.Reaches(HintKind.Dune);
+
+        Assert.Equal(HintFootprint.Directions, reaches.Length);
+        Assert.Equal(0.5, reaches[0], 9);
+        Assert.Equal(0.19, reaches[2], 9);
+    }
+
+    /// <summary>A model whose end lies on water is not dry, although its middle is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn is the client's, counterclockwise seen from above.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: A dune reaching a strip of water is wet and the same dune turned along the strip is dry. A dune turned toward the north-east reaches water there, and one turned toward the south-east does not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AModelReachingWaterIsNotDry()
+    {
+        // A frame whose texels are one world unit wide, with the origin between texels 31 and 32 across and 23 and 24 down.
+        var frame = new SurfaceFrame
+        {
+            Projection = new MillerProjection(),
+            West = -Math.PI,
+            North = 1.0,
+            TexelSize = 2.0 * Math.PI / 64.0,
+            Columns = 64,
+            Rows = 48,
+            UnitsPerPlane = 64.0 / (2.0 * Math.PI),
+            UnitsPerMeter = 0.5,
+            Wraps = false,
+        };
+        MapSurface strip = GroundFactory.Surface(frame, (_, _) => 0.0, water: (column, _) => column >= 40);
+        MapSurface corner = GroundFactory.Surface(frame, (_, _) => 0.0, water: (column, row) => column >= 40 && row < 24);
+        var near = new WorldPoint(4.0, 0.0);
+        var south = new WorldPoint(4.0, 0.5);
+
+        Assert.False(HintPlacement.IsDry(strip, near, 0.0, 6.0, HintKind.Dune));
+        Assert.True(HintPlacement.IsDry(strip, near, Math.PI / 2.0, 6.0, HintKind.Dune));
+        Assert.False(HintPlacement.IsDry(corner, south, Math.PI / 4.0, 10.0, HintKind.Dune));
+        Assert.True(HintPlacement.IsDry(corner, south, -Math.PI / 4.0, 10.0, HintKind.Dune));
+        Assert.False(HintPlacement.IsDry(strip, new WorldPoint(31.5, 0.0), 0.0, 6.0, HintKind.Dune));
+    }
+
+    /// <summary>No part of a placed model stands on water.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map that showed dunes lying on a lake. Each corner of each model's mesh, turned, scaled and placed as the client does it, lies on land.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: No wet corner on any hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NoModelStandsOnWater()
+    {
+        const string mapId = "libya_egypt_sudan";
+        MapSurface surface = _maps.MillerSurface(mapId);
+        SurfaceFrame frame = surface.Frame;
+        int spots = 0;
+        List<string> wet = [];
+        foreach (var hex in _maps.Map(mapId).Hexes.Values.OrderBy(hex => hex.Cell))
+        {
+            foreach ((HintKind kind, _) in HintKinds.For(hex.Terrain))
+            {
+                foreach (HintSpot spot in HintPlacement.Place(surface, hex.Cell, null, kind, HintLevel.High))
+                {
+                    spots++;
+                    foreach (HintPoint corner in Corners(kind))
+                    {
+                        double x = spot.Point.X + (spot.Scale * ((corner.X * Math.Cos(spot.Yaw)) + (corner.Z * Math.Sin(spot.Yaw))));
+                        double z = spot.Point.Z + (spot.Scale * ((corner.Z * Math.Cos(spot.Yaw)) - (corner.X * Math.Sin(spot.Yaw))));
+                        TexelPoint texel = frame.TexelAt(frame.LatLngAtWorld(x, z));
+                        if (surface.WaterAt((int)Math.Floor(texel.Column), (int)Math.Floor(texel.Row)) >= 128)
+                        {
+                            wet.Add($"{hex.Cell} {kind}");
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.True(spots > 0);
+        Assert.Empty(wet);
+    }
+
+    /// <summary>Gives the corners of a kind's mesh, or a ring as wide as it for a plant.</summary>
+    /// <remarks>
+    /// <para>Purpose: The outline that the test above checks.</para>
+    /// <para>When to use: By the test above.</para>
+    /// <para>Expected outcome: Points in the mesh's own units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind.</param>
+    private static IEnumerable<HintPoint> Corners(HintKind kind) => HintKinds.ShadesSides(kind)
+        ? HintMeshData.Of(kind)
+        : Enumerable.Range(0, 16).Select(step => new HintPoint(Math.Cos(step * Math.Tau / 16) * HintFootprint.Reaches(kind)[0], 0, Math.Sin(step * Math.Tau / 16) * HintFootprint.Reaches(kind)[0]));
 }
