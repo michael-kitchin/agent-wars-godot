@@ -45,11 +45,23 @@ public static class TerrainLevels
         return HintLevels.Of<HexCell>(map.TacticalCells.Where(entry => entry.Value.IsUrban).Select(entry => entry.Key).ToHashSet(), Around);
     }
 
+    /// <summary>Gives the levels of cells grouped by their terrain.</summary>
+    /// <remarks>
+    /// <para>Purpose: A neighbor counts only when it has the same terrain, and a terrain with no hints takes no level.</para>
+    /// <para>When to use: By <see cref="OfHexes"/> and <see cref="OfBattle"/>.</para>
+    /// <para>Expected outcome: One level for each cell whose terrain has hints.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The cells with their terrain.</param>
+    /// <returns>The levels.</returns>
     private static FrozenDictionary<HexCell, HintLevel> ByTerrain(IEnumerable<(HexCell Cell, TerrainKind Terrain)> cells) =>
         cells.Where(entry => !HintKinds.For(entry.Terrain).IsEmpty)
             .GroupBy(entry => entry.Terrain)
             .SelectMany(group => HintLevels.Of<HexCell>(group.Select(entry => entry.Cell).ToHashSet(), Around))
             .ToFrozenDictionary();
 
+    /// <summary>Gives the cells next to a cell, whether or not they are on the map.</summary>
+    /// <param name="cell">The cell.</param>
+    /// <returns>Six cells, or five next to a pentagon.</returns>
     private static IEnumerable<HexCell> Around(HexCell cell) => HexGrid.Disk(cell, 1).Where(other => other != cell);
 }

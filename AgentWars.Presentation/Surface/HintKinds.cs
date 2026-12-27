@@ -130,7 +130,7 @@ public static class HintKinds
     /// <remarks>
     /// <para>Purpose: A battle's block is <see cref="BattleBlockScale"/> times as large, so the world map's heights would reach the pieces. Its levels rise less.</para>
     /// <para>When to use: When a battle's city is placed.</para>
-    /// <para>Expected outcome: The factors. The tallest block at the high level ends under a hovering piece.</para>
+    /// <para>Expected outcome: The factors. The tallest block at the high level ends about three quarters of a unit under a hovering piece on flat ground, which leaves room for a slope under high relief.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="level">The level of the cell.</param>
@@ -138,7 +138,7 @@ public static class HintKinds
     {
         HintLevel.Low => new(1.0, 0.65, 0.85),
         HintLevel.Medium => new(1.0, 0.95, 1.0),
-        _ => new(1.0, 1.3, 1.2),
+        _ => new(1.0, 1.15, 1.2),
     };
 
     /// <summary>Gives the range of a hint's main size in world units.</summary>

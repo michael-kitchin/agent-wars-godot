@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Tests.Surface;
 
 /// <summary>Tests the levels of the hexes and cells of one kind.</summary>
 /// <remarks>
-/// <para>Purpose: Middles must rise above edges, and a line or a lone hex must stay low.</para>
+/// <para>Purpose: Middles must rise above edges, and a rim, a line or a lone hex must stay low.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
@@ -47,48 +47,46 @@ public sealed class HintLevelsTests
         return walk;
     }
 
-    /// <summary>A cell with three lone neighbors is medium, and they stay low.</summary>
+    /// <summary>Four neighbors of the kind make a cell medium, and three do not.</summary>
     [Fact]
-    public void ThreeLowNeighborsMakeACellMedium()
+    public void FourNeighborsMakeACellMedium()
     {
         List<HexCell> walk = Walk(Middle);
-        IReadOnlyDictionary<HexCell, HintLevel> levels = Levels([Middle, walk[0], walk[2], walk[4]]);
+
+        Assert.Equal(HintLevel.Low, Levels([Middle, walk[0], walk[2], walk[4]])[Middle]);
+        IReadOnlyDictionary<HexCell, HintLevel> levels = Levels([Middle, walk[0], walk[1], walk[3], walk[4]]);
+        Assert.Equal(HintLevel.Medium, levels[Middle]);
+        Assert.All(walk.Where(levels.ContainsKey), cell => Assert.Equal(HintLevel.Low, levels[cell]));
+    }
+
+    /// <summary>A full ring makes the middle medium but not high, because its ring stays low.</summary>
+    [Fact]
+    public void AFullRingAloneStaysMedium()
+    {
+        IReadOnlyDictionary<HexCell, HintLevel> levels = Levels(HexGrid.Disk(Middle, 1));
 
         Assert.Equal(HintLevel.Medium, levels[Middle]);
-        Assert.All([walk[0], walk[2], walk[4]], cell => Assert.Equal(HintLevel.Low, levels[cell]));
+        Assert.All(Ring(Middle, 1), cell => Assert.Equal(HintLevel.Low, levels[cell]));
     }
 
-    /// <summary>A disk with one cell of its ring missing shows all three levels.</summary>
+    /// <summary>A compact region is high in its middle, and its rim stays lower.</summary>
     /// <remarks>
-    /// <para>Purpose: Pins the two passes to exact answers, with a hole and with the edge of the set.</para>
+    /// <para>Purpose: Pins the threshold of four: the middle of a region rises above its edge.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: The middle and the far cell of the arc are high, its neighbors in the arc medium, and its two ends low.</para>
+    /// <para>Expected outcome: In a disk of radius 2 the middle and its ring are high, and the outer ring has medium cells along its sides and low cells at its corners.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ADiskWithAGapShowsThreeLevels()
+    public void ACompactRegionRisesTowardItsMiddle()
     {
-        List<HexCell> arc = Walk(Middle)[..5];
-        IReadOnlyDictionary<HexCell, HintLevel> levels = Levels([Middle, .. arc]);
+        IReadOnlyDictionary<HexCell, HintLevel> levels = Levels(HexGrid.Disk(Middle, 2));
 
         Assert.Equal(HintLevel.High, levels[Middle]);
-        Assert.Equal([HintLevel.Low, HintLevel.Medium, HintLevel.High, HintLevel.Medium, HintLevel.Low], arc.Select(cell => levels[cell]));
-    }
-
-    /// <summary>A filled disk of radius 2 is high everywhere, its rim included.</summary>
-    /// <remarks>
-    /// <para>Purpose: Records what the owner's rule gives for a compact region: a rim cell has three or more neighbors, which are all medium.</para>
-    /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: Nineteen high cells, and a line that leaves the disk ends low.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void ACompactRegionIsHighToItsRim()
-    {
-        Assert.All(Levels(HexGrid.Disk(Middle, 2)).Values, level => Assert.Equal(HintLevel.High, level));
-
-        HexCell tip = Ring(Middle, 3).First(cell => HexGrid.Disk(cell, 1).Intersect(HexGrid.Disk(Middle, 2)).Count() == 1);
-        Assert.Equal(HintLevel.Low, Levels([.. HexGrid.Disk(Middle, 2), tip])[tip]);
+        Assert.All(Ring(Middle, 1), cell => Assert.Equal(HintLevel.High, levels[cell]));
+        HintLevel[] rim = [.. Ring(Middle, 2).Select(cell => levels[cell])];
+        Assert.DoesNotContain(HintLevel.High, rim);
+        Assert.Contains(HintLevel.Medium, rim);
+        Assert.Contains(HintLevel.Low, rim);
     }
 
     /// <summary>A hole takes a neighbor from the cells around it.</summary>
@@ -104,7 +102,8 @@ public sealed class HintLevelsTests
         HexCell[] disk = [.. HexGrid.Disk(pentagon, 1)];
 
         Assert.Equal(6, disk.Length);
-        Assert.Equal(HintLevel.High, Levels(disk)[pentagon]);
+        Assert.Equal(HintLevel.Medium, Levels(disk)[pentagon]);
+        Assert.Equal(HintLevel.High, Levels(HexGrid.Disk(pentagon, 2))[pentagon]);
     }
 
     /// <summary>The fine cells of a city inside and across a strategic hex count each other.</summary>

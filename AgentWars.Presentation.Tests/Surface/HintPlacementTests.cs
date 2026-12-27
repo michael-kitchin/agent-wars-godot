@@ -99,4 +99,31 @@ public sealed class HintPlacementTests
 
         Assert.True(checkedHexes > 5);
     }
+
+    /// <summary>A level only adds trees after the lower level's, at the counts of the hint table.</summary>
+    /// <remarks>
+    /// <para>Purpose: The trees of a forest keep their places when its level changes, so a level adds or drops spots from the end of one sequence.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: At most 28, 40 and 52 trees, and the low spots start the medium ones, which start the high ones.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALevelAddsTreesAfterTheLowerLevels()
+    {
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        foreach (string id in new[] { "831849fffffffff", "831e12fffffffff" })
+        {
+            HexCell cell = HexCell.Parse(id);
+            WorldPoint[] low = [.. HintPlacement.Place(surface, cell, null, HintKind.Tree, HintLevel.Low).Select(spot => spot.Point)];
+            WorldPoint[] medium = [.. HintPlacement.Place(surface, cell, null, HintKind.Tree, HintLevel.Medium).Select(spot => spot.Point)];
+            WorldPoint[] high = [.. HintPlacement.Place(surface, cell, null, HintKind.Tree, HintLevel.High).Select(spot => spot.Point)];
+
+            Assert.InRange(low.Length, 1, 28);
+            Assert.InRange(medium.Length, low.Length, 40);
+            Assert.InRange(high.Length, medium.Length, 52);
+            Assert.True(high.Length > low.Length);
+            Assert.Equal(low, medium[..low.Length]);
+            Assert.Equal(medium, high[..medium.Length]);
+        }
+    }
 }

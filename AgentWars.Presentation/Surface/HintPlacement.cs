@@ -32,14 +32,14 @@ public static class HintPlacement
     /// <remarks>
     /// <para>Purpose: Applies the rules in the class comment.</para>
     /// <para>When to use: For each hex and each of its kinds.</para>
-    /// <para>Expected outcome: Up to <paramref name="count"/> spots in column-home coordinates.</para>
+    /// <para>Expected outcome: Up to the kind's count at the hex's level (<see cref="HintKinds.PerHex"/> times <see cref="HintStep.CountShare"/>) spots in column-home coordinates. A lower level's spots are the first spots of a higher one.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="surface">The surface, for cell numbers and water.</param>
     /// <param name="cell">The hex.</param>
     /// <param name="coin">The world position of the hex's coin, or null.</param>
     /// <param name="kind">The hint.</param>
-    /// <param name="count">How many to try to place.</param>
+    /// <param name="level">The hex's level (<see cref="TerrainLevels"/>), which sets how many to try to place and how large.</param>
     public static ImmutableArray<HintSpot> Place(MapSurface surface, HexCell cell, WorldPoint? coin, HintKind kind, HintLevel level)
     {
         SurfaceFrame frame = surface.Frame;

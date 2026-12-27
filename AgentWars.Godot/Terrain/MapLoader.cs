@@ -78,6 +78,7 @@ internal static class MapLoader
             ImmutableArray<(HexCell Cell, TerrainKind Terrain)> hinted = [.. map.Hexes.Values.Where(hex => !HintKinds.For(hex.Terrain).IsEmpty).Select(hex => (hex.Cell, hex.Terrain))];
             var levelClock = Stopwatch.StartNew();
             IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfHexes(map);
+            long levelMilliseconds = levelClock.ElapsedMilliseconds;
             SceneContent content;
             if (proof)
             {
@@ -89,7 +90,7 @@ internal static class MapLoader
                 content = new SceneContent { Ground = ground, Images = images, Looks = selected => UnknownLooks(surface.Cells, selected), Proof = null, Hints = new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)], levels), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map), Urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
             }
 
-            GameLog.Info("Terrain and city levels worked out in {0} ms", levelClock.ElapsedMilliseconds);
+            GameLog.Info("Terrain levels worked out in {0} ms, then the hints' content and the urban spots with their levels in {1} ms", levelMilliseconds, levelClock.ElapsedMilliseconds - levelMilliseconds);
             return new LoadedMap(map, pack, content);
         }
         catch

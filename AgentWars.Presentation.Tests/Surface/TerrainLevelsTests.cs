@@ -16,7 +16,7 @@ namespace AgentWars.Presentation.Tests.Surface;
 [Collection(LoadedMapsGroup.Name)]
 public sealed class TerrainLevelsTests(MapFixture maps)
 {
-    /// <summary>Every hinted hex and every urban cell has a level, and all three show on the map.</summary>
+    /// <summary>Every hinted hex and every urban cell has a level, and both the hexes and the urban cells show all three levels.</summary>
     [Fact]
     public void EveryHintedHexAndUrbanCellHasALevel()
     {
@@ -27,8 +27,12 @@ public sealed class TerrainLevelsTests(MapFixture maps)
         Assert.Equal(map.Hexes.Values.Count(hex => !HintKinds.For(hex.Terrain).IsEmpty), hexes.Count);
         Assert.Equal(map.TacticalCells.Values.Count(cell => cell.IsUrban), urban.Count);
         Assert.Equal(Enum.GetValues<HintLevel>(), urban.Values.Distinct().Order());
-        Assert.Contains(HintLevel.Low, hexes.Values);
-        Assert.Contains(HintLevel.High, hexes.Values);
+        Assert.Equal(Enum.GetValues<HintLevel>(), hexes.Values.Distinct().Order());
+
+        // The common forest and desert regions of the global map reach high.
+        IReadOnlyDictionary<HexCell, HintLevel> global = TerrainLevels.OfHexes(maps.Map("global"));
+        Assert.All(new[] { AgentWars.Core.Terrain.TerrainKind.Forest, AgentWars.Core.Terrain.TerrainKind.Desert }, terrain =>
+            Assert.Contains(maps.Map("global").Hexes.Values.Where(hex => hex.Terrain == terrain), hex => global[hex.Cell] == HintLevel.High));
     }
 
     /// <summary>A battle's cells stand as they would if the whole map's cells were counted.</summary>

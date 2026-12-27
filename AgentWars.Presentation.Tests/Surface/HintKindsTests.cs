@@ -107,7 +107,7 @@ public sealed class HintKindsTests
     /// <remarks>
     /// <para>Purpose: A battle's blocks are larger than the world map's.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: The tallest block of a cluster at the high level ends under the lift, and the levels rise.</para>
+    /// <para>Expected outcome: The tallest block of a cluster at the high level ends at least 0.7 units under the lift, so a slope under high relief still leaves room, and the levels rise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -115,7 +115,7 @@ public sealed class HintKindsTests
     {
         Assert.Equal(1.2, HintKinds.BlockWidth * HintKinds.BattleBlockScale, 9);
         double tallest = HintKinds.SizeOf(HintKind.Block).High * HintKinds.BattleBlockScale * HintKinds.BattleBlockStep(HintLevel.High).HeightShare;
-        Assert.True(tallest < PieceGeometry.Lift - 0.4);
+        Assert.True(tallest < PieceGeometry.Lift - 0.7);
         Assert.True(HintKinds.BattleBlockStep(HintLevel.Low).HeightShare < HintKinds.BattleBlockStep(HintLevel.Medium).HeightShare);
         Assert.True(HintKinds.BattleBlockStep(HintLevel.Medium).HeightShare < HintKinds.BattleBlockStep(HintLevel.High).HeightShare);
     }
