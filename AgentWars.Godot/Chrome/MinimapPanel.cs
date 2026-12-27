@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Chrome;
 /// <remarks>
 /// <para>Purpose: Shows where the camera is on the whole map. It takes no input except its collapse button. The picture is painted on the thread pool and the texture is made here on the main thread.</para>
 /// <para>When to use: The match chrome adds one, gives it the map's surface, and calls <see cref="ShowBoard"/> when a view is shown.</para>
-/// <para>Expected outcome: The panel sits in the lower right, left of the console, and folds to its button.</para>
+/// <para>Expected outcome: The panel sits in the top left under the bar, with its layer popup below it, and folds to its button.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class MinimapPanel : Control
@@ -24,9 +24,6 @@ internal sealed partial class MinimapPanel : Control
 
     /// <summary>The height of the top bar, which the panel sits under.</summary>
     private const float TopInset = TopBar.BarHeight;
-
-    /// <summary>The padding inside the frame.</summary>
-    private const float Pad = 4f;
 
     /// <summary>The border and the navy inset around the picture, as the reference's 1 px border and 2 px of panel color.</summary>
     private const float Frame = 3f;
@@ -40,8 +37,8 @@ internal sealed partial class MinimapPanel : Control
     /// <summary>The panel's height.</summary>
     private const float PanelHeight = 200f;
 
-    /// <summary>The width of the panel when collapsed to its button.</summary>
-    private const float CollapsedWidth = 34f;
+    /// <summary>The side of the panel when collapsed to its button, which is the button's.</summary>
+    private const float CollapsedSide = ButtonSize;
 
     /// <summary>How long the slide takes, in seconds.</summary>
     private const float SlideSeconds = 0.15f;
@@ -61,8 +58,11 @@ internal sealed partial class MinimapPanel : Control
     /// <summary>The painting that runs, or null.</summary>
     private Task<MinimapImage>? _painting;
 
+    /// <summary>The picture and the camera's outline, clipped inside the frame.</summary>
+    private readonly Control _picture = new() { Name = "Overview", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+
     /// <summary>The collapse button.</summary>
-    private readonly Button _toggle = new() { Name = "Collapse", FocusMode = FocusModeEnum.None, Flat = false };
+    private readonly Button _toggle = new() { Name = "Collapse", FocusMode = FocusModeEnum.None, Flat = false, IconAlignment = HorizontalAlignment.Center };
 
     /// <summary>Whether the panel is folded.</summary>
     private bool _collapsed;
@@ -90,7 +90,7 @@ internal sealed partial class MinimapPanel : Control
         Layout();
     }
 
-    /// <summary>Starts the button and the clipping.</summary>
+    /// <summary>Starts the picture and the buttons.</summary>
     /// <remarks>
     /// <para>Purpose: The panel ignores the mouse except for its button.</para>
     /// <para>When to use: Called by the engine.</para>
@@ -101,7 +101,8 @@ internal sealed partial class MinimapPanel : Control
     {
         _paletteWatch = new Terrain.PaletteWatch("Minimap", Repaint);
         MouseFilter = MouseFilterEnum.Ignore;
-        ClipContents = true;
+        _picture.Draw += DrawPicture;
+        AddChild(_picture);
         _toggle.CustomMinimumSize = new Vector2(ButtonSize, ButtonSize);
         _toggle.Size = new Vector2(ButtonSize, ButtonSize);
         _toggle.Icon = ChromeIcons.ChevronUp;
@@ -109,7 +110,10 @@ internal sealed partial class MinimapPanel : Control
         {
             _collapsed = !_collapsed;
             _toggle.Icon = _collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp;
+            Dress(_toggle, MinimapCorners.CollapseButton(_collapsed));
         };
+        Dress(_toggle, MinimapCorners.CollapseButton(_collapsed));
+        Dress(_tabsToggle, MinimapCorners.LayerButton());
         _toggle.SetTip(() => ControlTips.Text(_collapsed ? ControlTipKind.MinimapExpand : ControlTipKind.MinimapCollapse));
         AddChild(_toggle);
         _tabsToggle.CustomMinimumSize = new Vector2(ButtonSize, ButtonSize);
@@ -133,7 +137,7 @@ internal sealed partial class MinimapPanel : Control
         set
         {
             _modes = value;
-            _row = new MinimapTabRow(value) { Position = new Vector2(0f, PanelHeight) };
+            _row = new MinimapTabRow(value, PanelWidth);
             AddChild(_row);
             value.Changed += Sync;
             Sync();
@@ -159,9 +163,9 @@ internal sealed partial class MinimapPanel : Control
 
     /// <summary>Shows the row, the toggle and the legend as the model says.</summary>
     /// <remarks>
-    /// <para>Purpose: The row adds 59 px under the overview, the toggle's chevron follows the row, and the legend shows beside the panel only while it is open, the row shows and the panel is not folded.</para>
+    /// <para>Purpose: The row is a popup 6 px under the panel, the toggle's chevron follows the row, and the legend shows beside the panel only while it is open, the row shows and the panel is not folded.</para>
     /// <para>When to use: When the model changes and when the panel is laid out.</para>
-    /// <para>Expected outcome: The panel's height, the row and the legend are current.</para>
+    /// <para>Expected outcome: The row and the legend are current.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void Sync()
@@ -176,7 +180,7 @@ internal sealed partial class MinimapPanel : Control
 
         Layout();
         PlaceLegend();
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Whether the open legend stands beside the panel and not under it.</summary>
@@ -191,9 +195,43 @@ internal sealed partial class MinimapPanel : Control
     /// </remarks>
     public float ObstacleRight => _legend.Visible && _legendBeside ? _legend.Position.X + _legend.GetCombinedMinimumSize().X : Position.X + Size.X;
 
+    /// <summary>The bottom edge of the panel, or of its layer popup while that shows.</summary>
+    private float Bottom => Position.Y + (_row is { Visible: true } row ? row.Position.Y + row.Size.Y : Size.Y);
+
+    /// <summary>Draws the frame and the picture again.</summary>
+    private void Redraw()
+    {
+        QueueRedraw();
+        _picture.QueueRedraw();
+    }
+
+    /// <summary>Gives a button the panel's look, rounded on the corners that are also the panel's.</summary>
+    /// <remarks>
+    /// <para>Purpose: The buttons are dark, with a 1 px border that lies on the panel's own.</para>
+    /// <para>When to use: When the button is made and when its corners change.</para>
+    /// <para>Expected outcome: A box for each state, and icons in the text color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button.</param>
+    /// <param name="corners">The rounded corners.</param>
+    private static void Dress(Button button, PanelCorners corners)
+    {
+        var none = PanelMargins.All(0f);
+        button.AddThemeStyleboxOverride("normal", ChromeTheme.PanelBox(none, corners: corners));
+        button.AddThemeStyleboxOverride("hover", ChromeTheme.PanelBox(none, background: ChromeColors.Raised, corners: corners));
+        button.AddThemeStyleboxOverride("pressed", ChromeTheme.PanelBox(none, background: ChromeColors.Divider, corners: corners));
+        StyleBoxFlat focus = ChromeTheme.PanelBox(none, border: ChromeColors.Accent, corners: corners);
+        focus.DrawCenter = false;
+        button.AddThemeStyleboxOverride("focus", focus);
+        foreach (string state in new[] { "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color" })
+        {
+            button.AddThemeColorOverride(state, ChromeTheme.ToColor(ChromeColors.Text));
+        }
+    }
+
     /// <summary>Places the legend and shows it while it is open.</summary>
     /// <remarks>
-    /// <para>Purpose: It opens 8 px to the right of the panel, level with the panel's top, or under the panel on a narrow map.</para>
+    /// <para>Purpose: It opens 6 px to the right of the panel, level with the panel's top, or under the panel and its popup on a narrow map.</para>
     /// <para>When to use: When the model changes, the panel slides or the window changes size.</para>
     /// <para>Expected outcome: The legend is where the reference puts it.</para>
     /// <para>Exceptions: None.</para>
@@ -208,7 +246,7 @@ internal sealed partial class MinimapPanel : Control
         }
 
         float mapRight = MapRight?.Invoke() ?? GetViewportRect().Size.X;
-        (double left, double top, bool beside) = LegendPlacement.Of(mapRight, Position.X + Size.X, Position.Y + Size.Y - TopInset, _legend.GetCombinedMinimumSize().X);
+        (double left, double top, bool beside) = LegendPlacement.Of(mapRight, Position.X + Size.X, Bottom - TopInset, _legend.GetCombinedMinimumSize().X);
         _legendBeside = beside;
         _legend.Position = new Vector2((float)left, TopInset + (float)top);
     }
@@ -270,7 +308,7 @@ internal sealed partial class MinimapPanel : Control
             {
                 MinimapImage image = done.Result;
                 _texture = ImageTexture.CreateFromImage(Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Rgba));
-                QueueRedraw();
+                Redraw();
             }
             else
             {
@@ -292,39 +330,46 @@ internal sealed partial class MinimapPanel : Control
             if (_drawnFootprint.IsDefaultOrEmpty || !corners.SequenceEqual(_drawnFootprint))
             {
                 _drawnFootprint = corners;
-                QueueRedraw();
+                Redraw();
             }
+        }
+    }
+
+    /// <summary>Draws the frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rounded panel behind the picture, which is its own control so that the outline is clipped inside the frame.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The panel's box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Draw()
+    {
+        if (_surface is not null)
+        {
+            DrawStyleBox(ChromeTheme.PanelBox(), new Rect2(Vector2.Zero, Size));
         }
     }
 
     /// <summary>Draws the picture and the camera's outline.</summary>
     /// <remarks>
-    /// <para>Purpose: A frame with the picture inside. The outline is drawn once more a map width to each side where the global map wraps.</para>
-    /// <para>When to use: Called by the engine.</para>
-    /// <para>Expected outcome: The panel, or only its button when folded.</para>
+    /// <para>Purpose: The picture sits inside the frame, far enough in that its square corners stay within the rounded ones. The outline is drawn once more a map width to each side where the global map wraps.</para>
+    /// <para>When to use: When the picture control is drawn.</para>
+    /// <para>Expected outcome: Nothing while the panel is folded.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _Draw()
+    private void DrawPicture()
     {
-        if (_surface is null)
+        if (_surface is null || _slide >= 1f)
         {
             return;
         }
 
-        Color edge = ChromeTheme.ToColor(ChromeColors.Border);
-        DrawRect(new Rect2(Vector2.Zero, Size), ChromeTheme.ToColor(ChromeColors.Panel));
-        DrawRect(new Rect2(Vector2.Zero, Size), edge, false, 1f);
-        if (_slide >= 1f)
-        {
-            return;
-        }
-
-        var picture = new Rect2(new Vector2(Frame, Frame), new Vector2(PanelWidth - (2f * Frame), PanelHeight - (2f * Frame)));
-        DrawRect(picture, ChromeTheme.ToColor(TerrainPalette.UnexploredSea));
+        var picture = new Rect2(Vector2.Zero, new Vector2(PanelWidth - (2f * Frame), PanelHeight - (2f * Frame)));
+        _picture.DrawRect(picture, ChromeTheme.ToColor(TerrainPalette.UnexploredSea));
         Vector2 origin = PictureOrigin();
         if (_texture is not null)
         {
-            DrawTextureRect(_texture, new Rect2(origin, new Vector2(_size.Width, _size.Height) * _fit), false);
+            _picture.DrawTextureRect(_texture, new Rect2(origin, new Vector2(_size.Width, _size.Height) * _fit), false);
         }
 
         DrawFootprint(origin);
@@ -340,7 +385,7 @@ internal sealed partial class MinimapPanel : Control
     private readonly LegendPanel _legend = new();
 
     /// <summary>The button on the overview's lower-left corner that shows and hides the row.</summary>
-    private readonly Button _tabsToggle = new() { Name = "ShowModes", FocusMode = FocusModeEnum.None, Flat = false };
+    private readonly Button _tabsToggle = new() { Name = "ShowModes", FocusMode = FocusModeEnum.None, Flat = false, IconAlignment = HorizontalAlignment.Center };
 
     /// <summary>Gives the right edge of the map, which is the left edge of the console.</summary>
     /// <remarks>
@@ -354,7 +399,7 @@ internal sealed partial class MinimapPanel : Control
     /// <summary>The scale that fits the picture inside the panel.</summary>
     private float _fit = 1f;
 
-    /// <summary>Gives the top left of the picture inside the panel.</summary>
+    /// <summary>Gives the top left of the map inside the picture control.</summary>
     /// <remarks>
     /// <para>Purpose: The picture is centered with 2 px of panel color around it.</para>
     /// <para>When to use: When drawing.</para>
@@ -364,7 +409,7 @@ internal sealed partial class MinimapPanel : Control
     private Vector2 PictureOrigin()
     {
         _fit = Math.Min((PanelWidth - (2f * Frame)) / Math.Max(1, _size.Width), (PanelHeight - (2f * Frame)) / Math.Max(1, _size.Height));
-        return new Vector2((PanelWidth - (_size.Width * _fit)) / 2f, (PanelHeight - (_size.Height * _fit)) / 2f);
+        return new Vector2((PanelWidth - (_size.Width * _fit)) / 2f, (PanelHeight - (_size.Height * _fit)) / 2f) - new Vector2(Frame, Frame);
     }
 
     /// <summary>Draws the outline of what the camera shows.</summary>
@@ -413,7 +458,7 @@ internal sealed partial class MinimapPanel : Control
                 moved[index] = points[index] + new Vector2(offset, 0f);
             }
 
-            DrawPolyline(moved, ChromeTheme.ToColor(ChromeColors.Border), 2f);
+            _picture.DrawPolyline(moved, ChromeTheme.ToColor(ChromeColors.Border), 2f);
         }
     }
 
@@ -421,19 +466,25 @@ internal sealed partial class MinimapPanel : Control
     /// <remarks>
     /// <para>Purpose: The panel keeps 12 px from the window's left edge and from the top bar. Folded, only the button remains.</para>
     /// <para>When to use: When the panel is joined to a map and while it slides.</para>
-    /// <para>Expected outcome: The panel's size and place are set.</para>
+    /// <para>Expected outcome: The panel, the picture, the buttons and the popup are in place.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void Layout()
     {
         float eased = 1f - ((1f - _slide) * (1f - _slide));
-        float width = PanelWidth + ((CollapsedWidth - PanelWidth) * eased);
-        float full = PanelHeight + (_modes?.RowShown == true ? MinimapTabRow.RowHeight : 0f);
-        float height = full + ((ButtonSize + 2f - full) * eased);
+        float width = PanelWidth + ((CollapsedSide - PanelWidth) * eased);
+        float height = PanelHeight + ((CollapsedSide - PanelHeight) * eased);
         Size = new Vector2(width, height);
         Position = new Vector2(Gap, TopInset + Gap);
-        _toggle.Position = new Vector2(1f, 1f);
-        _tabsToggle.Position = new Vector2(1f, PanelHeight - ButtonSize - 1f);
+        _picture.Position = new Vector2(Frame, Frame);
+        _picture.Size = new Vector2(Math.Max(0f, width - (2f * Frame)), Math.Max(0f, height - (2f * Frame)));
+        _toggle.Position = Vector2.Zero;
+        _tabsToggle.Position = new Vector2(0f, PanelHeight - ButtonSize);
         _tabsToggle.Visible = _slide < 1f;
+        if (_row is not null)
+        {
+            _row.Position = new Vector2(0f, height + (float)MinimapCorners.PopupGap);
+            _row.Size = new Vector2(width, MinimapTabRow.PopupHeight);
+        }
     }
 }

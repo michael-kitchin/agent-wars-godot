@@ -19,7 +19,7 @@ Eleven rows in this order, each a chip of 18 by 12 px with a 1 px pale edge and 
 - Rubble, the urban fill with a dark red crosshatch.
 - Fortified, the urban fill with the fortification ticks, in seat 1's map color.
 
-The legend opens 8 px to the right of the minimap panel, level with the map's top inset. When it would come within 12 px of the map's right edge it opens at the left inset, 8 px under the panel.
+The legend opens 6 px to the right of the minimap panel, level with the map's top inset. When it would come within 12 px of the map's right edge it opens at the left inset, 6 px under the layer popup.
 
 ## Inputs and Responses
 

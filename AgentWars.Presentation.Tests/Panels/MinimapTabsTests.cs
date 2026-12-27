@@ -126,7 +126,7 @@ public sealed class MinimapTabsTests
         }
     }
 
-    /// <summary>The legend opens 8 px to the right of the panel, or under it when there is no room.</summary>
+    /// <summary>The legend opens 6 px to the right of the panel, or under it when there is no room.</summary>
     /// <remarks>
     /// <para>Purpose: The reference keeps 12 px to spare at the map edge.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
@@ -136,9 +136,9 @@ public sealed class MinimapTabsTests
     [Fact]
     public void TheLegendOpensBesideThePanelOrUnderItOnANarrowMap()
     {
-        Assert.Equal((300.0, 12.0, true), LegendPlacement.Of(1000, 292, 270, 150));
-        Assert.Equal((12.0, 278.0, false), LegendPlacement.Of(450, 292, 270, 150));
-        Assert.True(LegendPlacement.Of(300 + 150 + 12, 292, 270, 150).Beside);
-        Assert.False(LegendPlacement.Of(300 + 150 + 11, 292, 270, 150).Beside);
+        Assert.Equal((298.0, 12.0, true), LegendPlacement.Of(1000, 292, 270, 150));
+        Assert.Equal((12.0, 276.0, false), LegendPlacement.Of(450, 292, 270, 150));
+        Assert.True(LegendPlacement.Of(298 + 150 + 12, 292, 270, 150).Beside);
+        Assert.False(LegendPlacement.Of(298 + 150 + 11, 292, 270, 150).Beside);
     }
 }
