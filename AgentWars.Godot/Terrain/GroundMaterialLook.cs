@@ -102,7 +102,7 @@ internal sealed class GroundMaterialLook(ShaderMaterial material)
     private void ApplyShallow()
     {
         material.SetShaderParameter("shore_width", LookSwitches.IsOn(LookEffect.Shallow) ? (float)SeaLook.ShallowWidth : 0f);
-        material.SetShaderParameter("shallow_tint", TerrainView.SourceColorOf(SeaLook.ShallowTint));
+        material.SetShaderParameter("shallow_tint", TerrainUniforms.SourceColorOf(SeaLook.ShallowTint));
         material.SetShaderParameter("shallow_strength", (float)SeaLook.ShallowStrength);
     }
 }

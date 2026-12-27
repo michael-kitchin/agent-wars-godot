@@ -69,9 +69,9 @@ internal static class GroundLineMaterials
     public static void Style(ShaderMaterial material, GroundLineKind kind)
     {
         GroundLineStyle style = GroundLineStyles.Of(kind);
-        TerrainView.ApplyHexGrid(material);
-        material.SetShaderParameter("core_color", TerrainView.ShaderColor(style.Core, style.CoreOpacity));
-        material.SetShaderParameter("outline_color", TerrainView.ShaderColor(style.Outline, style.OutlineOpacity));
+        TerrainUniforms.ApplyHexGrid(material);
+        material.SetShaderParameter("core_color", TerrainUniforms.ShaderColor(style.Core, style.CoreOpacity));
+        material.SetShaderParameter("outline_color", TerrainUniforms.ShaderColor(style.Outline, style.OutlineOpacity));
         material.SetShaderParameter("widths", new Vector2((float)style.CoreWidth, (float)style.FullWidth));
         material.SetShaderParameter("dash_px", new Vector2((float)style.DashOn, (float)style.DashOff));
     }

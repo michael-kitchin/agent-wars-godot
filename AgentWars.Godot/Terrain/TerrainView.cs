@@ -164,7 +164,7 @@ public sealed partial class TerrainView : Node3D
     /// <param name="material">The material, or null before the build.</param>
     private void ApplyHaze(ShaderMaterial? material)
     {
-        material?.SetShaderParameter("haze_color", SourceColorOf(MapHaze.Color));
+        material?.SetShaderParameter("haze_color", TerrainUniforms.SourceColorOf(MapHaze.Color));
         material?.SetShaderParameter("haze_strength", _haze.Strength);
         material?.SetShaderParameter("haze_pose_distance", _haze.PoseDistance);
     }
@@ -243,10 +243,10 @@ public sealed partial class TerrainView : Node3D
             return;
         }
 
-        ApplyHexGrid(_material);
+        TerrainUniforms.ApplyHexGrid(_material);
         foreach (ShaderMaterial line in _lineMaterials)
         {
-            ApplyHexGrid(line);
+            TerrainUniforms.ApplyHexGrid(line);
         }
 
         SetHaze(_haze.Strength, _haze.PoseDistance);
@@ -284,33 +284,6 @@ public sealed partial class TerrainView : Node3D
     /// <param name="towardSun">The unit direction from the ground toward the sun.</param>
     public void SetSunDirection(Vector3 towardSun) => _material?.SetShaderParameter("sun_direction", towardSun);
 
-    /// <summary>Gives a material the palette's hex edge colors and opacities.</summary>
-    /// <remarks>
-    /// <para>Purpose: The thin hex edge is painted by the terrain and by the lines that lie over it, so both must hold the same numbers. The colors are plain shader numbers and not source colors, so they are given as they are.</para>
-    /// <para>When to use: For the terrain's material in <see cref="Build"/>, and for each line material when it is made.</para>
-    /// <para>Expected outcome: The material holds the four hex grid uniforms of the palette in force.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="material">The material.</param>
-    internal static void ApplyHexGrid(ShaderMaterial material)
-    {
-        MapPalette palette = MapPaletteChoice.Process.Palette;
-        material.SetShaderParameter("grid_opacity", (float)palette.GridOpacity);
-        material.SetShaderParameter("grid_opacity_unexplored", (float)palette.GridOpacityUnexplored);
-        material.SetShaderParameter("hex_edge_explored", new Vector3((float)palette.HexEdge.R, (float)palette.HexEdge.G, (float)palette.HexEdge.B));
-        material.SetShaderParameter("hex_edge_unexplored", new Vector3((float)palette.HexEdgeUnexplored.R, (float)palette.HexEdgeUnexplored.G, (float)palette.HexEdgeUnexplored.B));
-    }
-
-    /// <summary>Gives an sRGB color as an engine color for a source color uniform.</summary>
-    /// <remarks>
-    /// <para>Purpose: A color uniform marked as a source color is converted by the engine, so the value is given in sRGB.</para>
-    /// <para>When to use: By <see cref="Build"/>.</para>
-    /// <para>Expected outcome: The same color as an engine color, still in sRGB.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="color">The sRGB color.</param>
-    internal static Color SourceColorOf(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
-
     /// <summary>Sets how strong the ripples on the sea are.</summary>
     /// <remarks>
     /// <para>Purpose: The ripples fade out as the camera goes far away.</para>
@@ -339,21 +312,10 @@ public sealed partial class TerrainView : Node3D
         _coastShown = shown;
         GroundLineStyle style = GroundLineStyles.Of(GroundLineKind.Coastline);
         _material.SetShaderParameter("coast_on", shown ? 1.0f : 0.0f);
-        _material.SetShaderParameter("coast_core", ShaderColor(style.Core, style.CoreOpacity));
-        _material.SetShaderParameter("coast_outline", ShaderColor(style.Outline, style.OutlineOpacity));
+        _material.SetShaderParameter("coast_core", TerrainUniforms.ShaderColor(style.Core, style.CoreOpacity));
+        _material.SetShaderParameter("coast_outline", TerrainUniforms.ShaderColor(style.Outline, style.OutlineOpacity));
         _material.SetShaderParameter("coast_widths", new Vector2((float)style.CoreWidth, (float)style.FullWidth));
     }
-
-    /// <summary>Makes a color with an opacity for the shader.</summary>
-    /// <remarks>
-    /// <para>Purpose: The shader reads the color's bytes as sRGB and the opacity in alpha.</para>
-    /// <para>When to use: By <see cref="ShowCoastline"/> and the line materials.</para>
-    /// <para>Expected outcome: A color with each channel from 0 to 1.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="color">The color.</param>
-    /// <param name="opacity">The opacity.</param>
-    internal static Color ShaderColor(RgbColor color, double opacity) => new(color.R / 255f, color.G / 255f, color.B / 255f, (float)opacity);
 
     /// <summary>Makes the texture of the sea's ripples.</summary>
     /// <remarks>
@@ -386,7 +348,7 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("heights", ImageTexture.CreateFromImage(images.Heights));
         _material.SetShaderParameter("cover", ImageTexture.CreateFromImage(images.Cover));
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
-        ApplyHexGrid(_material);
+        TerrainUniforms.ApplyHexGrid(_material);
         _material.SetShaderParameter("shore", ImageTexture.CreateFromImage(images.Shore));
         _groundLook = new GroundMaterialLook(_material);
         _groundLook.Build(frame, _materialsBand);
