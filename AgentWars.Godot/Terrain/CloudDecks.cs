@@ -20,9 +20,6 @@ internal sealed class CloudDecks
     /// <summary>The margin of a sheet's box for the ground around its chunk that its vertices rise with.</summary>
     private const float BoxMargin = 4f;
 
-    /// <summary>The least distance around a vertex that is searched for high ground.</summary>
-    private const float LeastRing = 1.2f;
-
     private readonly TerrainView _terrain;
 
     private readonly ShaderMaterial[] _materials;
@@ -41,7 +38,7 @@ internal sealed class CloudDecks
         SurfaceMesh mesh = terrain.Ground!.Mesh;
         double spacing = Math.Max(mesh.WorldWidth / mesh.Columns, mesh.WorldDepth / mesh.Rows);
         _step = Math.Max(1, (int)Math.Ceiling(1.0 / spacing));
-        float ring = Math.Max(LeastRing, (float)(_step * spacing));
+        float ring = Math.Max((float)WeatherLook.CloudSmoothing, (float)(_step * spacing));
         _materials =
         [
             MakeMaterial(ring, (MapDrawOrder.LowerCloudSheet, WeatherLook.LowerCloudHeight, WeatherLook.LowerCloudOpacity), Vector2.Zero),
@@ -50,6 +47,12 @@ internal sealed class CloudDecks
     }
 
     /// <summary>Shows sheets over the chunks that hold cloud.</summary>
+    /// <remarks>
+    /// <para>Purpose: A chunk's sheets are made the first time it holds cloud and kept, and only the new ones are fitted to the ground, because a scan of a chunk's heights takes milliseconds.</para>
+    /// <para>When to use: With each new grid.</para>
+    /// <para>Expected outcome: The sheets over cloudy chunks show, unless the Clouds switch is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="cloudy">Whether each chunk holds rain or snow, by column times the split plus row.</param>
     public void Show(ImmutableArray<bool> cloudy)
     {
@@ -58,42 +61,63 @@ internal sealed class CloudDecks
         {
             if (cloudy[index] && !_chunks.ContainsKey(index))
             {
-                _chunks[index] = MakeChunk(index);
+                MeshInstance3D[] sheets = MakeChunk(index);
+                Fit(index, sheets);
+                _chunks[index] = sheets;
             }
         }
 
-        Refresh();
+        ApplySwitches();
         int vertices = _chunks.Where(chunk => _cloudy[chunk.Key]).Sum(chunk => chunk.Value.Sum(sheet => ((ArrayMesh)sheet.Mesh).SurfaceGetArrayLen(0)));
         GameLog.Debug("Cloud sheets hold {0} vertices", vertices);
     }
 
-    /// <summary>Shows or hides the sheets and fits their boxes to the ground.</summary>
+    /// <summary>Shows or hides the sheets for the Clouds switch.</summary>
+    public void ApplySwitches()
+    {
+        bool on = LookSwitches.IsOn(LookEffect.Clouds);
+        foreach ((int index, MeshInstance3D[] sheets) in _chunks)
+        {
+            foreach (MeshInstance3D sheet in sheets)
+            {
+                sheet.Visible = on && _cloudy[index];
+            }
+        }
+    }
+
+    /// <summary>Fits every sheet's box to the ground again.</summary>
     /// <remarks>
-    /// <para>Purpose: The boxes follow the relief, and the Clouds switch hides everything.</para>
-    /// <para>When to use: After a grid, a relief change or a switch.</para>
-    /// <para>Expected outcome: The sheets match.</para>
+    /// <para>Purpose: The vertex shader lifts the sheets over the ground, so their boxes follow the relief.</para>
+    /// <para>When to use: After a relief change.</para>
+    /// <para>Expected outcome: The boxes hold the sheets.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Refresh()
     {
-        bool on = LookSwitches.IsOn(LookEffect.Clouds);
-        SurfaceMesh mesh = _terrain.Ground!.Mesh;
         foreach ((int index, MeshInstance3D[] sheets) in _chunks)
         {
-            (int column, int row) = Math.DivRem(index, TerrainView.Split);
-            int across = mesh.Columns / TerrainView.Split;
-            int down = mesh.Rows / TerrainView.Split;
-            (double low, double high) = _terrain.Ground.HeightRange(column * across, (column + 1) * across, row * down, (row + 1) * down);
-            float x = (float)mesh.XAt(column * across);
-            float z = (float)mesh.ZAt(row * down);
-            var box = new Aabb(
-                new Vector3(x, (float)low - BoxMargin, z),
-                new Vector3((float)mesh.XAt((column + 1) * across) - x, (float)(high - low + WeatherLook.UpperCloudHeight) + (2f * BoxMargin), (float)mesh.ZAt((row + 1) * down) - z));
-            foreach (MeshInstance3D sheet in sheets)
-            {
-                sheet.Visible = on && _cloudy[index];
-                sheet.CustomAabb = box;
-            }
+            Fit(index, sheets);
+        }
+    }
+
+    /// <summary>Fits a chunk's sheets' box to the ground under the chunk.</summary>
+    /// <param name="index">The chunk, by column times the split plus row.</param>
+    /// <param name="sheets">Its sheets.</param>
+    private void Fit(int index, MeshInstance3D[] sheets)
+    {
+        SurfaceMesh mesh = _terrain.Ground!.Mesh;
+        (int column, int row) = Math.DivRem(index, TerrainView.Split);
+        int across = mesh.Columns / TerrainView.Split;
+        int down = mesh.Rows / TerrainView.Split;
+        (double low, double high) = _terrain.Ground.HeightRange(column * across, (column + 1) * across, row * down, (row + 1) * down);
+        float x = (float)mesh.XAt(column * across);
+        float z = (float)mesh.ZAt(row * down);
+        var box = new Aabb(
+            new Vector3(x, (float)low - BoxMargin, z),
+            new Vector3((float)mesh.XAt((column + 1) * across) - x, (float)(high - low + WeatherLook.UpperCloudHeight) + (2f * BoxMargin), (float)mesh.ZAt((row + 1) * down) - z));
+        foreach (MeshInstance3D sheet in sheets)
+        {
+            sheet.CustomAabb = box;
         }
     }
 

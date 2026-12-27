@@ -39,7 +39,8 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
 
     private ImageTexture? _gridTexture;
 
-    private Task<WeatherGridImage>? _build;
+    /// <summary>The grid being built, with its picture, which is made on the worker too because a copy of it takes milliseconds.</summary>
+    private Task<(WeatherGridImage Grid, Image Picture)>? _build;
 
     private int _settle;
 
@@ -73,10 +74,20 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
     }
 
     /// <inheritdoc/>
-    public void ApplySwitches() => Refit();
+    public void ApplySwitches()
+    {
+        _clouds.ApplySwitches();
+        _particles.ApplySwitches();
+        _shimmer.Refresh();
+    }
 
     /// <inheritdoc/>
-    public void Refresh(DrawnGround ground) => Refit();
+    public void Refresh(DrawnGround ground)
+    {
+        _clouds.Refresh();
+        _particles.Refresh();
+        _shimmer.Refresh();
+    }
 
     /// <summary>Shows the weather of every cell.</summary>
     /// <remarks>
@@ -98,7 +109,11 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         _cellsImage.SetData(cells.Length / 4, 1, false, Image.Format.Rgba8, cells);
         _cellsTexture.Update(_cellsImage);
         MapSurface surface = _surface;
-        _build = Task.Run(() => WeatherGrid.Build(surface, byCell, TerrainView.Split));
+        _build = Task.Run(() =>
+        {
+            WeatherGridImage built = WeatherGrid.Build(surface, byCell, TerrainView.Split);
+            return (built, Image.CreateFromData(built.Columns, built.Rows, false, Image.Format.Rgba8, built.Rgba));
+        });
         _settle = SettleFrames;
         AddToGroup(MapMeasurement.LoadingGroup);
     }
@@ -134,14 +149,6 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         Upload();
     }
 
-    /// <summary>Fits the sheets and the tiles to the relief and the switches.</summary>
-    private void Refit()
-    {
-        _clouds.Refresh();
-        _particles.Refresh();
-        _shimmer.Refresh();
-    }
-
     /// <summary>Uploads a finished grid and leaves the loading group a little later.</summary>
     /// <remarks>
     /// <para>Purpose: Polled here and not in <see cref="Follow"/>, because a map that a battle covers is not followed.</para>
@@ -160,7 +167,7 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
             }
             else
             {
-                Apply(finished.Result);
+                Apply(finished.Result.Grid, finished.Result.Picture);
             }
         }
 
@@ -177,9 +184,9 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
 
     /// <summary>Uploads a grid.</summary>
     /// <param name="built">The grid.</param>
-    private void Apply(WeatherGridImage built)
+    /// <param name="image">Its picture.</param>
+    private void Apply(WeatherGridImage built, Image image)
     {
-        var image = Image.CreateFromData(built.Columns, built.Rows, false, Image.Format.Rgba8, built.Rgba);
         if (_gridTexture is null)
         {
             _gridTexture = ImageTexture.CreateFromImage(image);
@@ -189,6 +196,8 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
             _gridTexture.Update(image);
         }
 
+        // The texture holds its own copy, so the picture, many megabytes on a large map, goes now and not at a later collection.
+        image.Dispose();
         _terrain.Weather.SetGrid(_gridTexture);
         _clouds.Show(built.CloudChunks);
         _particles.Show(built.CloudChunks);

@@ -1,5 +1,5 @@
-using AgentWars.Core.Bonuses;
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.State;
 using AgentWars.Core.Views;

@@ -69,7 +69,10 @@ internal sealed partial class WeatherParticles : Node3D
         }
     }
 
-    /// <summary>Fits the tiles' boxes to the ground's heights and applies the switch.</summary>
+    /// <summary>Shows or hides the tiles for the Falling rain and snow switch.</summary>
+    public void ApplySwitches() => Reveal();
+
+    /// <summary>Fits the tiles' boxes to the ground's heights, which takes a scan of every height, and applies the switch.</summary>
     public void Refresh()
     {
         DrawnGround ground = _terrain.Ground!;
