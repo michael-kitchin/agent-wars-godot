@@ -22,7 +22,7 @@ Shown in a match, at the map's top left, 12 px in from the edges, as in the refe
 - Click, drag and wheel on the overview do nothing. The minimap only shows the camera.
 - The collapse button slides the panel into its corner over 150 ms, until only the button is left, and back.
 - The tabs button shows and hides the tabs. Hiding them also closes the legend, and leaves the layers as they were. Its chevron points up while the row shows.
-- Weather and Tech show each hex's weather or tech tier icon while the bonus is on. Production shows production on every hex, as holding T does. Control shows the territory borders and the home outlines, and off hides them. Each is a flip of its own layer. What the icons and labels look like is in [map-surface.md](map-surface.md), Hex Codes, Production Labels and Status Icons.
+- Weather and Tech show each hex's weather or tech tier icon while the bonus is on. Production shows a production panel on every explored hex, as holding T does. Control shows the territory borders and the home outlines, and off hides them. Each is a flip of its own layer. What the icons and labels look like is in [map-surface.md](map-surface.md), Hex Codes, Production Labels and Status Icons.
 - Legend opens and closes the terrain legend ([terrain-legend.md](terrain-legend.md)).
 - Each tab has a tip of its own.
 

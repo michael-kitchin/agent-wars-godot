@@ -105,7 +105,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
     /// <summary>The wrecks of lost coins.</summary>
     /// <remarks>
-    /// <para>Purpose: Lost coins sink during a beat.</para>
+    /// <para>Purpose: Lost pieces sink during a beat.</para>
     /// <para>When to use: By <see cref="IPlaybackMap"/>.</para>
     /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
     /// <para>Exceptions: None.</para>

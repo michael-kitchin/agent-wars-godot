@@ -45,7 +45,14 @@ internal sealed class MatchDocShots : IDocShotScene
         {
             case DocShot.CommandTab:
             case DocShot.ReadyDoneOpen:
-                return PressOnce(DocShotParts.Shown<Button>(tree, "Command")) && DocShotParts.Shown<Control>(tree, "CommandersTab") is not null;
+                // A saved match that is opened again shows the Command tab by itself, and the rail button would close it.
+                if (DocShotParts.Shown<Control>(tree, "CommandersTab") is not null)
+                {
+                    return true;
+                }
+
+                PressOnce(DocShotParts.Shown<Button>(tree, "Command"));
+                return false;
             case DocShot.SaveLoadMenu:
                 return PressOnce(DocShotParts.Shown<Button>(tree, "GameMenuButton")) && DocShotParts.Shown<Control>(tree, "GameMenu") is not null;
             default:

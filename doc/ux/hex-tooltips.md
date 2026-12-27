@@ -66,7 +66,7 @@ The tips serve the strategic map and the cells of a battle that the player fight
 - **Weather,** while the weather bonus is on;
 - **Effects:** what the cell's ground does to movement and range, such as `All Movement` and `Infantry Range`, with an up arrow for a help and a down arrow for a hindrance, then the ground and naval cover and the air cover.
 
-It has no Control, Production or Tech line. With no units selected, the pointer on the coin of a cell that holds one unit shows that unit's own tip, its Unit, DOB and Mercenary lines and its Bonuses, as on the world map (`BattleHexTooltip.UnitTip`), in a battle that the player fights. A battle that an observer watches shows the same tips on hover, with no order tips, because the observer holds no units to order. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
+It has no Control, Production or Tech line. With no units selected, the pointer on the piece of a cell that holds one unit shows that unit's own tip, its Unit, DOB and Mercenary lines and its Bonuses, as on the world map (`BattleHexTooltip.UnitTip`), in a battle that the player fights. A battle that an observer watches shows the same tips on hover, with no order tips, because the observer holds no units to order. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
 
 ## Several Humans
 
@@ -80,11 +80,11 @@ Each client describes hexes from its own seat's view. An observer of every side 
 
 - **A finished match** names the last turn played in its result and top bar, while this tooltip, the weather icons and the selection panel still use the date of the turn after it. This is the user's decision.
 - An opponent line starts with the side's numbered flag and the bold side name with a colon, and a named unit shows its origin flag. The list names every other seat, including another human, where Electron has one human only, and not Neutral, as in the reference.
-- The group token of an opponent line, such as `4x Infantry`, shows the type's picture and not the reference's coin in the side's colors, because a tip run carries no seat color and the picture reads on the tip's dark ground.
+- The group token of an opponent line, such as `4x Infantry`, shows the type's picture and not the reference's token in the side's colors, because a tip run carries no seat color and the picture reads on the tip's dark ground.
 - A press hides an effects tip as well as a blocked one, where Electron keeps the effects tip up.
 - Electron's strategic tooltip has no production queue line, and this one has none.
 - Terrain chips use the map's ground colors, so a chip always matches the map. Electron's chips use its own legend colors.
-- The coin of a hex with one unit shows the Bonuses tip in place of the hex tip ([stack-callout.md](stack-callout.md)).
+- The piece of a hex with one unit shows the Bonuses tip in place of the hex tip ([stack-callout.md](stack-callout.md)).
 - The tooltip in a replay uses the same code with every side visible, and the automated driver could not open a recording to try it.
 - The Shift key could not be tried with the automated driver. Holding it while a unit is selected is covered by reading the code only.
 

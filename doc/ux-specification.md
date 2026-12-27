@@ -116,7 +116,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
-| Map surface ([map-surface.md](ux/map-surface.md)) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below). Territory is drawn as borders | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
+| Map surface ([map-surface.md](ux/map-surface.md)) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering unit pieces (see Map Look and Camera below). Territory is drawn as borders | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
 | Map overlays ([map-overlays.md](ux/map-overlays.md)) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
 | Hex tooltips ([hex-tooltips.md](ux/hex-tooltips.md)) | Shared tooltip layer | Control line names seats by name; "Unknown" for a hex out of sight that is in no home region, as in the reference; an explored hex out of sight shows its last known fortifications |
 | Stack callout ([stack-callout.md](ux/stack-callout.md)) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
@@ -171,9 +171,9 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders and territory borders lie on the raised ground.
 
-**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. Each terrain class has a ground material, a pattern around its palette color, and the classes stay easy to tell apart. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. Each terrain class has a ground material, a pattern around its palette color, and the classes stay easy to tell apart. A seat's map color shows on the screen as it is on its borders, home dashes and pieces, whatever the lighting.
 
-**Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a dark blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
+**Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a dark blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen pieces fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
 
 **Territory.** Thick borders in the controlling seat's map color follow the raised ground, with a dashed inner line around home hexes, as in the reference. Hexes are not tinted, so the terrain keeps its own colors. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Territory.
 

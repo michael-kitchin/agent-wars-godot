@@ -249,7 +249,7 @@ A missile is built at an Advanced city. It never moves, sees nothing, and launch
 
 ### Production
 
-Zoom in until the production capacity (⚒︎) becomes a button, then click it to open the build popup. The choices depend on the hex's city cells, airports, and seaports.
+Click the production panel (⚒︎) of one of your hexes to open the build popup. The choices depend on the hex's city cells, airports, and seaports.
 
 ![The build popup of an Advanced city, with a missile and a Credits item queued. Production is spent a turn at a time, so this queue takes four turns.](media/unit-building.png)
 

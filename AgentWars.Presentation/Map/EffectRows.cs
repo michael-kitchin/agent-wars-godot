@@ -36,7 +36,7 @@ public static class EffectRows
         new(LookEffect.Materials, "Ground materials", "Gives each kind of ground its own pattern instead of one flat color."),
         new(LookEffect.Haze, "Haze", "Fades the far part of the map toward a pale blue."),
         new(LookEffect.MarkMotion, "Mark motion", "Moves the combat and loss marks." + MotionNote),
-        new(LookEffect.LostCoins, "Lost coins", "Shows a lost piece flashing, shrinking and sinking."),
+        new(LookEffect.LostCoins, "Lost pieces", "Shows a lost piece flashing, shrinking and sinking."),
         new(LookEffect.RouteFlow, "Route flow", "Makes the march and ferry lines flow toward their targets." + MotionNote),
     ];
 }

@@ -44,7 +44,7 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 | N | Selects the next idle unit and glides the camera to it, on any console tab, unless text is being typed, a modifier is held, or the charts, the game menu, Settings or an end dialog is open | [forces-tab.md](forces-tab.md) |
 | Home | Glides the camera back to the view that the match opened with | [map-surface.md](map-surface.md) |
 | `=`, `+`, `-`, numpad plus and minus | Zoom one step on the middle of the view, easing over 0.18 seconds | [map-surface.md](map-surface.md) |
-| T, held | Hides the terrain's fill, and shows the hex codes, the tech icons and every production label. Letting go, a lost window focus, a modifier key or a text field that has focus ends it | [map-surface.md](map-surface.md) |
+| T, held | Hides the terrain's fill, and shows the hex codes, the tech icons and the production panel of every hex. Letting go, a lost window focus, a modifier key or a text field that has focus ends it | [map-surface.md](map-surface.md) |
 | Escape | Closes one thing per press, in the order below | below |
 | Enter | In the chat panel's field: stages the text. A blank field stages nothing | [chat-panel.md](chat-panel.md) |
 | Shift+Enter | In the chat panel's field: starts a new line | [chat-panel.md](chat-panel.md) |
