@@ -586,7 +586,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     private void OnSelectionChanged()
     {
-        _units.ShowSelection(_input.SelectedCells());
+        _units.ShowSelection(_input.SelectedCells(), _input.Selection);
         ApplyLooks();
     }
 }

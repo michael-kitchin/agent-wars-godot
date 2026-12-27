@@ -103,10 +103,7 @@ public sealed class StackCalloutModel
         ArgumentNullException.ThrowIfNull(selection);
         ImmutableArray<CalloutRow> rows =
         [
-            .. pile.Units
-                .OrderBy(unit => unit.Owner.Seat?.Number ?? int.MaxValue)
-                .ThenBy(unit => unit.Type.ToString(), StringComparer.Ordinal)
-                .ThenBy(unit => unit.Name, StringComparer.Ordinal)
+            .. CalloutOrder.Of(pile.Units)
                 .Select(unit =>
             {
                 bool own = viewer is { } seat && unit.Owner.Seat == seat;

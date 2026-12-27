@@ -21,6 +21,15 @@ public static class PieceGeometry
     /// <summary>The most layers a piece shows. Its count tab still reads the true number.</summary>
     public const int MaxLayers = 20;
 
+    /// <summary>The radius of the gold band of a selected layer, just outside the rim so the two do not fight.</summary>
+    public const double BandRadius = Radius * 1.01;
+
+    /// <summary>The bottom of the gold band, from the layer's foot.</summary>
+    public const double BandBottom = LayerThickness * 0.3;
+
+    /// <summary>The top of the gold band, from the layer's foot.</summary>
+    public const double BandTop = LayerThickness * 0.75;
+
     /// <summary>The height of the underside above the ground at the hex center.</summary>
     public const double Lift = 1.6 * Radius;
 

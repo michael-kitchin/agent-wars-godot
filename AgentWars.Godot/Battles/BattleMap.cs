@@ -245,7 +245,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         {
             _input = new MapInput(_rig, _scene, _units) { Name = "BattleInput" };
             AddChild(_input);
-            _input.Changed += () => _units.ShowSelection(_input.SelectedCells());
+            _input.Changed += () => _units.ShowSelection(_input.SelectedCells(), _input.Selection);
             if (_board is not null)
             {
                 _input.SetBoard(_board);

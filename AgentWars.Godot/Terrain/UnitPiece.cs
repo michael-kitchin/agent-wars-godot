@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
@@ -42,6 +43,11 @@ internal sealed class UnitPiece
 
     /// <summary>The kit of the last look, which a selection change paints the rings with.</summary>
     private UnitPieceKit? _kit;
+
+    /// <summary>The gold bands, made as they are first needed.</summary>
+    private readonly List<MeshInstance3D> _bands = [];
+
+    private int _lit;
 
     /// <summary>Whether the rings are gold.</summary>
     private bool _selected;
@@ -131,6 +137,9 @@ internal sealed class UnitPiece
     public double Z { get; set; }
 
     /// <summary>The layers of the look that shows.</summary>
+    /// <summary>The units that the piece stands for, or default for a ghost.</summary>
+    public ImmutableArray<BoardUnit> Units { get; set; }
+
     public int Layers => PieceGeometry.LayersOf(_look?.Count ?? 1);
 
     /// <summary>The solid that a press hits, in the world.</summary>
@@ -196,6 +205,44 @@ internal sealed class UnitPiece
     }
 
     /// <summary>Paints every ring of the piece in the trim, or in selection gold.</summary>
+    /// <summary>Puts a gold band on each lit layer and takes it off every other.</summary>
+    /// <param name="lit">One bit for each layer, bit 0 for the bottom one (<see cref="LitLayers"/>).</param>
+    public void SetLit(int lit)
+    {
+        if (lit == _lit || _kit is null)
+        {
+            return;
+        }
+
+        _lit = lit;
+        int used = 0;
+        for (int layer = 0; layer < PieceGeometry.MaxLayers; layer++)
+        {
+            if ((lit & (1 << layer)) == 0)
+            {
+                continue;
+            }
+
+            if (used == _bands.Count)
+            {
+                MeshInstance3D made = Solid();
+                made.Mesh = _kit.Band;
+                made.MaterialOverride = _kit.RingPaint(ChromeColors.Selection, 1f);
+                _bands.Add(made);
+                Root.AddChild(made);
+            }
+
+            MeshInstance3D band = _bands[used++];
+            band.Position = new Vector3(0f, (float)(layer * PieceGeometry.LayerThickness), 0f);
+            band.Visible = true;
+        }
+
+        for (; used < _bands.Count; used++)
+        {
+            _bands[used].Visible = false;
+        }
+    }
+
     private void PaintRings()
     {
         if (_look is not { } look || _kit is null)

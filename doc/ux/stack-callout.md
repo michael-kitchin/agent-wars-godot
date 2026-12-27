@@ -15,6 +15,7 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 ## Information Displayed
 
 - One row per unit in the hex, sorted by side, then type, then name. Each row shows the unit's origin flag, then its name.
+- The rows are also the layers of the hex's piece, the first row on top, and a selected unit's layer shows a gold band ([map-surface.md](map-surface.md)).
 - In a match of three or more seats, another seat's unit reads "{side} · {unit}" with the numbered seat flag before the side name. A two-seat match keeps the plain name. A Neutral unit uses its plain name.
 - Rows of this seat's units end with a toggle at the right edge: "+" when the unit is not selected, "-" when it is. Enemy rows have none.
 - A "+ All" control selects this seat's selectable units in the hex. While Shift is held, "- All" and "+ All" show side by side. "+ All" adds the units and "- All" removes them.

@@ -13,6 +13,7 @@ Selection works in Strategic planning only, with no popup that needs a choice op
 ## Information Displayed
 
 - A gold ring (`#f2c14e`) lies on the ground under every stack that holds a selected unit. It is a ring, not only a color, so it stays readable on seat 6's gold.
+- The piece's top ring and tab rings turn gold too, and the layer of each selected unit has a gold band, in the order of the stack callout's rows ([map-surface.md](map-surface.md)).
 - The selection panel names the first selected unit's hex and lists the selected units. It is hidden when nothing is selected.
 - The aim buttons of the panel show which kind of order the selection can aim.
 
@@ -83,6 +84,7 @@ The strategic map and the battle map of a battle that the player fights use thes
 - **The selection ring** lies on the ground under the stack, for the reason in [map-surface.md](map-surface.md).
 - **The ring pulses.** Electron's ring is static. Here the gold ring's opacity runs from 0.55 to 1.0 and its size from 1.00 to 1.08 on one slow clock of 1.6 seconds. It is the user's decision (December 15, 2026). The pulse is the only motion of the ring and writes nothing while no ring shows.
 - **A selected stack lifts.** Electron's selected marker does not move. Here a stack that holds a selected unit rises 0.6 world units over 0.15 seconds with an ease-out and falls back when it is deselected, carrying its stalk with it, while its ground ring and shadow stay on the ground and the rings on the piece are gold. A change in the middle starts from the current height. A piece in flight during a playback keeps its arc and is not lifted, even while the hex it is nearest to is selected. The user's decision (December 15, 2026).
+- **Selected layers are banded.** Electron's marker has no layers. Here each selected unit's layer has a gold band (the owner's decision of December 26, 2026).
 - **Reduce motion** ([settings.md](settings.md)) stills both: the ring does not pulse and a selected stack lifts at once.
 - **The player's own piece under the pointer has an outline.** Electron has no hover cue on a marker. Here the top face of the piece gets a gold band at its rim (`#FFC83D`) with a thin dark hairline just inside it (`#1A1F28` at 70 percent), so the piece keeps its size, at the owner's request (December 24, 2026) over earlier rings outside the marker. It shows on a pile that holds at least one unit of the seat that plays. Enemy piles, last-seen markers and an observer's view get none, and it is hidden during a playback and while the pointer is over the interface. The user's decision (December 15, 2026).
 - **Build selection** follows the reference's click rules in `BuildSelection`: a plain click selects one build hex and opens its popup, and a second click closes it. Shift toggles hexes only while every selected hex and the clicked one are build hexes. Two or more selected hexes use [multi-hex-build-popup.md](multi-hex-build-popup.md), and one hex left or a lost hex returns to the single popup ([build-popup.md](build-popup.md)).

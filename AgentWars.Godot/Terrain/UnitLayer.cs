@@ -4,6 +4,7 @@ using AgentWars.Core.State;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Playback;
+using AgentWars.Presentation.Selection;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -78,6 +79,8 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private IReadOnlySet<HexCell> _selected = new HashSet<HexCell>();
+
+    private UnitSelection _selectedUnits = UnitSelection.Empty;
 
     /// <summary>Joins the layer to a terrain.</summary>
     /// <remarks>
@@ -240,6 +243,7 @@ internal sealed class UnitLayer : IGroundLayer
         WorldPoint at = frame.WorldAt(HexGrid.Center(pile.Cell));
         UnitPiece stack = Take(ref next, pile.Cell, at.X, at.Z, frame);
         stack.Set(_kit, PieceLooks.OfPile(board, pile, 1f), false);
+        stack.Units = pile.Units;
     }
 
     /// <summary>Places a group of movers between two hexes.</summary>
@@ -258,6 +262,7 @@ internal sealed class UnitLayer : IGroundLayer
         WorldPoint at = RouteLine.PointBetween(frame, from, to, fraction);
         UnitPiece stack = Take(ref next, fraction < 0.5 ? from : to, at.X, at.Z, frame);
         stack.Set(_kit, PieceLooks.OfPile(board, group.Pile, FadeStep(group.Opacity)), false);
+        stack.Units = group.Pile.Units;
         if (group.Flies)
         {
             stack.Lift = (float)FlightArc.HeightAt(fraction, FlightArc.ChordBetween(frame, from, to));
@@ -286,6 +291,7 @@ internal sealed class UnitLayer : IGroundLayer
             WorldPoint at = frame.WorldAt(HexGrid.Center(group.Cell));
             UnitPiece stack = Take(ref next, group.Cell, at.X, at.Z, frame);
             stack.Set(_kit, PieceLooks.OfGroup(board, group), true);
+            stack.Units = default;
         }
     }
 
@@ -307,7 +313,7 @@ internal sealed class UnitLayer : IGroundLayer
 
         _used = next;
         PutOnGround(_terrain.Ground!, kept);
-        ShowSelection(_selected);
+        ShowSelection(_selected, _selectedUnits);
         _hover.Apply(_pool, _used, _board);
     }
 
@@ -363,9 +369,10 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The hexes that hold a selected unit.</param>
-    public void ShowSelection(IReadOnlySet<HexCell> cells)
+    public void ShowSelection(IReadOnlySet<HexCell> cells, UnitSelection units)
     {
         _selected = cells;
+        _selectedUnits = units;
         _rings.Clear();
         for (int index = 0; index < _used; index++)
         {
@@ -373,6 +380,7 @@ internal sealed class UnitLayer : IGroundLayer
             bool selected = !stack.IsGhost && cells.Contains(stack.Cell);
             stack.Ring.Visible = selected;
             stack.SetSelected(selected);
+            stack.SetLit(stack.IsGhost ? 0 : LitLayers.Of(stack.Units, _selectedUnits.Contains));
             _lifts.Retarget(stack, selected && !stack.Flying);
             if (selected)
             {

@@ -45,6 +45,24 @@ public static class PieceMesh
     }
 
     /// <summary>Stacks layers of one radius.</summary>
+    /// <summary>The band that marks one selected layer: a short open cylinder just outside the rim, from the layer's foot.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows which layer of a stack stands for a selected unit while the side's color stays above and below it.</para>
+    /// <para>When to use: Once, by the client, which places one band at the foot of each lit layer.</para>
+    /// <para>Expected outcome: Outward faces from <see cref="PieceGeometry.BandBottom"/> to <see cref="PieceGeometry.BandTop"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static PieceMeshData Band()
+    {
+        var builder = new Builder();
+        for (int segment = 0; segment < Segments; segment++)
+        {
+            builder.Quad((PieceGeometry.BandRadius, PieceGeometry.BandBottom), (PieceGeometry.BandRadius, PieceGeometry.BandTop), segment, (1.0, 0.0), true);
+        }
+
+        return builder.Done();
+    }
+
     private static PieceMeshData Disks(double radius, int count)
     {
         var builder = new Builder();
