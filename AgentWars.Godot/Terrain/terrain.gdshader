@@ -26,6 +26,10 @@ uniform float coast_on = 0.0;
 uniform vec4 coast_core : source_color = vec4(0.66, 0.83, 0.92, 1.0);
 uniform vec4 coast_outline : source_color = vec4(0.05, 0.15, 0.25, 0.95);
 uniform vec2 coast_widths = vec2(1.5, 3.4);
+// The fine dots on unexplored land: their spacing and radius in world units, and the share of the ground color they keep.
+const float DOT_SPACING = 0.8;
+const float DOT_RADIUS = 0.14;
+const float DOT_INK = 0.3;
 varying vec2 map_uv;
 
 void vertex() {
@@ -36,6 +40,21 @@ void vertex() {
 		float share = textureLod(cover, on_map(UV), 0.0).r;
 		VERTEX.y += wave_height(UV * world_size, TIME) * wave_strength * smoothstep(0.5, 0.6, share);
 	}
+}
+
+// The share of a pixel that a dot of the unexplored pattern covers. Staggered rows, a whole number of dots across the
+// map's width so a wrapping map shows no seam, and the pattern's mean once the dots are too fine to draw.
+float unexplored_dots(vec2 uv) {
+	vec2 count = floor(world_size / vec2(DOT_SPACING, DOT_SPACING * 0.866) + 0.5);
+	vec2 place = uv * count;
+	place.x += mod(floor(place.y), 2.0) * 0.5;
+	vec2 cell = world_size / count;
+	float off = length((fract(place) - 0.5) * cell);
+	vec2 pixel = fwidth(uv * world_size);
+	float soft = max(max(pixel.x, pixel.y), 1e-4);
+	float dot_cover = 1.0 - smoothstep(DOT_RADIUS - soft * 0.5, DOT_RADIUS + soft * 0.5, off);
+	float mean = PI * DOT_RADIUS * DOT_RADIUS / (cell.x * cell.y);
+	return mix(mean, dot_cover, smoothstep(3.0, 6.0, DOT_SPACING / soft));
 }
 
 void fragment() {
@@ -61,7 +80,8 @@ void fragment() {
 	// The cell's own weather, so a treatment stops at the hex border and hexes of one weather join with no seam.
 	vec4 weather = texelFetch(weather_cells, ivec2(number, 0), 0) * weather_ground;
 	float rain = weather.r;
-	float snow = weather.g;
+	// Snow lies only a quarter as thick on unexplored land, so its gray and dots still say that nothing is known there.
+	float snow = weather.g * mix(1.0, 0.25, marks.neutral);
 	float heat = weather.b;
 	if (snow > 0.0) {
 		float cover_share = snow_cover_ground(up.y, weather_fbm(map_uv * world_size * 1.7));
@@ -71,7 +91,7 @@ void fragment() {
 	vec4 home = marks.home;
 
 	// Order: ground or water, the thin hex edge, the territory border, the home line, then the selection.
-	// An unexplored cell, and the ground off the map, has a neutral land and a sea lighter than the explored one, as the reference's base map shows.
+	// An unexplored cell, and the ground off the map, has a neutral gray land with fine dots and a sea lighter than the explored one.
 	float neutral = marks.neutral;
 	vec3 sea = mix(explored_sea, unexplored_sea, neutral);
 	if (ripple_strength > 0.0 && water > 0.0) {
@@ -85,6 +105,10 @@ void fragment() {
 	}
 	vec3 color = mix(ground, sea, water);
 	color = heat_cast(wet_color(color, rain, rain_terrain_brightness), heat);
+	// Over the weather, so snow never hides the pattern that marks unexplored land.
+	if (neutral > 0.0 && water < 1.0) {
+		color *= mix(1.0, DOT_INK, unexplored_dots(map_uv) * neutral * (1.0 - water));
+	}
 	// The coastline lies over ground and water and under every hex mark. Where the share of water is near 0 or 1 the
 	// contour is far away or a speck, so the line fades out there and small waters do not turn into blots.
 	if (coast_on > 0.0) {
