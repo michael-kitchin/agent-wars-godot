@@ -45,6 +45,7 @@ public sealed class UrbanSpots
         ArgumentNullException.ThrowIfNull(surface);
         var cells = new Dictionary<HexCell, ImmutableArray<(HexCell Cell, HintSpot? Spot)>>();
         double free = HintPlacement.FreeRadius;
+        IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfUrban(map);
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             WorldPoint coin = surface.Frame.WorldAt(HexGrid.Center(hex.Cell));
@@ -56,7 +57,9 @@ public sealed class UrbanSpots
                     continue;
                 }
 
-                list.Add((cell, Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free)));
+                HintStep step = HintKinds.StepOf(HintKind.Block, levels[cell]);
+                HintSpot? spot = Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free);
+                list.Add((cell, spot is null ? null : spot with { Height = step.HeightShare, Width = step.WidthShare }));
             }
 
             if (list.Count > 0)
@@ -120,7 +123,7 @@ public sealed class UrbanSpots
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<HintSpot> Fallen(HexCell hex, int lost) =>
-        [.. LostEntries(hex, lost).Select(entry => entry.Spot).OfType<HintSpot>().Take(MostPerHex).Select(spot => spot with { Scale = spot.Scale * HintKinds.RubbleHeightShare })];
+        [.. LostEntries(hex, lost).Select(entry => entry.Spot).OfType<HintSpot>().Take(MostPerHex).Select(spot => spot with { Scale = spot.Scale * HintKinds.RubbleHeightShare, Height = 1.0, Width = 1.0 })];
 
     /// <summary>Gives the cells that carry a piece of rubble in a hex.</summary>
     /// <remarks>

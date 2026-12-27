@@ -169,7 +169,7 @@ public sealed class BattleGroundTests
             (_, _) => 0.0);
 
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> pieces = BattleGround.RubbleSpots(view, surface, named);
-        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, surface, named, new Dictionary<HexCell, HintLevel>());
 
         Assert.Equal([BattleSamples.Cells[0]], pieces.Keys);
         Assert.Equal([BattleSamples.Cells[3]], blocks.Keys);

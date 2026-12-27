@@ -118,17 +118,20 @@ public static class BattleGround
     /// <param name="view">The battle.</param>
     /// <param name="surface">The surface that the blocks stand on.</param>
     /// <param name="named">The cells that have a place name.</param>
-    public static ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> UrbanSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
+    /// <param name="levels">The level of each urban cell of the whole map (<see cref="TerrainLevels.OfUrban"/>).</param>
+    public static ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> UrbanSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named, IReadOnlyDictionary<HexCell, HintLevel> levels)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(named);
+        ArgumentNullException.ThrowIfNull(levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
         foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = BattleCityCluster.Of(spot, HintKinds.BattleBlockScale);
+                HintStep step = HintKinds.BattleBlockStep(levels.GetValueOrDefault(cell.Cell));
+                spots[cell.Cell] = BattleCityCluster.Of(spot with { Height = step.HeightShare, Width = step.WidthShare }, HintKinds.BattleBlockScale);
             }
         }
 

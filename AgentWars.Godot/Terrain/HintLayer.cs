@@ -20,7 +20,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private TerrainView? _terrain;
 
     /// <summary>The cells that have hints, and the cells whose center keeps no hint.</summary>
-    private HintGround _ground = new([], []);
+    private HintGround _ground = new([], [], new Dictionary<HexCell, HintLevel>());
 
     /// <summary>The cells whose hints are left out now.</summary>
     private HashSet<HexCell> _hidden = [];
@@ -112,12 +112,12 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         HashSet<(int, int, HintKind)> touched = [];
         foreach ((HexCell cell, AgentWars.Core.Terrain.TerrainKind terrain) in _ground.Cells.Where(entry => changed.Contains(entry.Cell)))
         {
-            foreach ((HintKind kind, int count) in HintKinds.For(terrain).Where(entry => !LookSwitches.LaunchedOff(LookEffect.Hints) || entry.Kind == HintKind.Tree))
+            foreach ((HintKind kind, int _) in HintKinds.For(terrain).Where(entry => !LookSwitches.LaunchedOff(LookEffect.Hints) || entry.Kind == HintKind.Tree))
             {
                 if (!_spots.TryGetValue((cell, kind), out ImmutableArray<HintSpot> spots))
                 {
                     WorldPoint? coin = coinCells.Contains(cell) ? frame.WorldAt(HexGrid.Center(cell)) : null;
-                    spots = HintPlacement.Place(surface, cell, coin, kind, count);
+                    spots = HintPlacement.Place(surface, cell, coin, kind, _ground.Levels.GetValueOrDefault(cell, HintLevel.Medium));
                     _spots[(cell, kind)] = spots;
                     foreach (HintSpot spot in spots)
                     {
@@ -339,9 +339,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             HintSpot spot = spots[index];
             var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth, (float)spot.Scale, blockWidth) : Vector3.One * (float)spot.Scale), origin));
+            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)spot.Width, (float)(spot.Scale * spot.Height), blockWidth * (float)spot.Width) : new Vector3((float)spot.Scale, (float)(spot.Scale * spot.Height), (float)spot.Scale)), origin));
             // A block or a heap can be wider than it is high, as in a battle, so its turned footprint's half diagonal bounds it too.
-            float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max((float)spot.Scale, blockWidth * 0.71f) : (float)spot.Scale;
+            float tall = (float)(spot.Scale * spot.Height);
+            float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max(tall, blockWidth * (float)spot.Width * 0.71f) : Math.Max(tall, (float)spot.Scale);
             minX = Math.Min(minX, origin.X - reach);
             minY = Math.Min(minY, origin.Y);
             minZ = Math.Min(minZ, origin.Z - reach);

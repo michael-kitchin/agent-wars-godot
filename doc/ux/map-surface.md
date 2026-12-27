@@ -16,19 +16,25 @@ The map shows from the moment the first view of a match arrives until the match 
 
 The ground is raised from the elevation packs, with the terrain colors, dark hex edges and terrain hints that [../ux-specification.md](../ux-specification.md) describes under Map Look.
 
-| Terrain | Hint | In a hex | Shows up to camera distance |
+| Terrain | Hint | In a hex, low, medium, high | Shows up to camera distance |
 |---|---|---|---|
-| Forest | Trees: a short trunk and two stacked cones, 0.45 to 0.65 units high | 40 | Every distance |
-| Desert | Dunes: a low ridge 1.4 to 1.8 units long, all of a hex facing one wind direction within 15 degrees | 6 | Every distance |
-| Desert | Rocks: a squashed, uneven double pyramid 0.2 to 0.3 units across | 5 | 140 |
-| Plains | Grass tufts: three thin, leaning blades 0.15 to 0.2 units high | 30 | 90 |
-| Arctic | Ice floes: a flat six-sided slab 0.5 to 0.9 units across | 10 | Every distance |
-| Wetlands | Reeds: five thin blades 0.25 to 0.35 units high | 24 | 90 |
+| Forest | Trees: a short trunk and two stacked cones, 0.45 to 0.65 units high | 28, 40, 52 | Every distance |
+| Desert | Dunes: a low ridge 1.4 to 1.8 units long, all of a hex facing one wind direction within 15 degrees | 4, 6, 8 | Every distance |
+| Desert | Rocks: a squashed, uneven double pyramid 0.2 to 0.3 units across | 4, 5, 6 | 140 |
+| Plains | Grass tufts: three thin, leaning blades 0.15 to 0.2 units high | 21, 30, 39 | 90 |
+| Arctic | Ice floes: a flat six-sided slab 0.5 to 0.9 units across | 7, 10, 13 | Every distance |
+| Wetlands | Reeds: five thin blades 0.25 to 0.35 units high | 17, 24, 31 | 90 |
 | Urban cells of a match | Blocks: a plain box 0.28 units across and 0.25 to 0.5 units high, on each standing urban cell of an explored hex | At most 24 | Every distance |
-| Lost urban cells of a match | Rubble: a heap of five tilted, broken slabs as wide as a block and 0.3 times as high, in a brown that no palette changes | At most 24 | Every distance |
+| Lost urban cells of a match | Rubble: a heap of eight tilted, broken slabs as wide as a block and 0.3 times as high, in a brown that no palette changes | At most 24 | Every distance |
 | Coastal, Mountain, land in a Water hex | None | 0 | |
 
-Blocks stand on a match's map and on the urban cells of a battle, never in the map proof, and never on a cell with a city name, an airport or a seaport, on rubble, or, on the world map, inside a piece's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is, and a heap of rubble lies on that cell instead, under the same rules. A cell with a city name, an airport or a seaport has no heap, and keeps its disk. The Urban blocks and rubble effect switches both, and a cell that shows a heap shows no rubble disk. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent and its sides darker (see Known Deviations), cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
+**Levels.** Every kind but rubble stands in three levels, so that a large forest, desert or city rises above its thin parts (`HintLevels`). Every cell of a kind starts low. A cell with three or more neighbors of its kind is medium, and a cell with three or more medium neighbors is high. On a hex grid a rim cell of a compact region already has three such neighbors, so a compact region is high to its rim, and lines, spurs, gaps and lone cells stand lower. The world map counts strategic hexes of one terrain, a battle counts tactical cells of one terrain, and a block counts every urban tactical cell of the map, across the strategic hexes. All of them are counted from the whole map once, when it loads, so a level never changes during a match, not when fog lifts and not when a city cell is lost.
+
+- A low, medium and high model is 0.8, 1.25 and 1.7 times the height given above.
+- A block is one for each cell, so it widens instead, 0.85, 1.0 and 1.2 times, and is 0.8, 1.5 and 2.4 times as high. A battle's blocks are far larger, so they are 0.65, 0.95 and 1.3 times as high.
+- The tallest model still ends well under a hovering piece.
+
+Blocks stand on a match's map and on the urban cells of a battle, never in the map proof, and never on a cell with a city name, an airport or a seaport, on rubble, or, on the world map, inside a piece's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is, and a heap of rubble lies on that cell instead, under the same rules. A cell with a city name, an airport or a seaport has no heap, and keeps its disk. The Urban blocks and rubble effect switches both, and a cell that shows a heap shows no rubble disk. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent and its sides darker (see Known Deviations), cast no shadow, take no click, never stand where a piece hovers, and show only on explored hexes.
 
 As in the reference, only an explored hex has its terrain color. A hex is unexplored when fog is on and this seat has never seen it.
 
@@ -224,6 +230,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - **Urban cells are 3D blocks at every distance,** where the reference fills the cell with a hatch at its detail view only. The blocks are the 3D map's own look, and a city's standing and lost cells read together at any zoom.
 - **Rubble is a heap of pieces,** where the reference fills the cell with cross-hatching. A cell with a heap shows no disk. The heaps show at every distance, as the blocks do. A cell that cannot hold a heap (a named cell, an airport, a seaport, or on the world map a cell inside a piece's free circle) keeps the brown disk, the size of a city's yellow disk at the owner's request (December 24, 2026), which shows at the close view with the other marks, and so does every lost cell while the Urban blocks and rubble effect is off.
+- **Terrain models have levels.** The reference draws every hex of a kind the same. Here the models rise in three levels (the owner's decision of December 26, 2026). Because the levels come from the whole map, an explored hex at the edge of what a seat has seen can show by its height that unexplored neighbors share its kind. The owner accepts that, because terrain is fixed, is in every map pack, and the relief and water of unexplored hexes already show.
 - **Fortification ticks stay on the hex edges at the close view,** where the reference moves them to the fortified cells, because the world view does not say which cells are fortified.
 
 ### The User's Decisions
@@ -304,4 +311,4 @@ None.
 - `AgentWars.Presentation/Map`: `MapPalette`, `MapPalettes` and `MapPaletteChoice`: every color of the ground, sea, lines, hints, names, haze and hex grid in one record, the palette in force, a pick held back while a map loads, and the event that recolors every map on screen. `TerrainPalette`, `TerrainMaterials`, `MapHaze`, `GroundLineStyles`, `HintKinds`, `SeaLook` and `PlaceNameColors` read the palette in force.
 - `AgentWars.Godot/Play`: `MatchMap` and `MapInput`.
 - `AgentWars.Godot/Terrain`: `CameraRig` with `CameraGlider`, `TerrainView` with `terrain.gdshader` (which draws the coastline) and the shared `hex_marks.gdshaderinc`, `sea_look.gdshaderinc`, `ground_materials.gdshaderinc` and `haze.gdshaderinc`, `HintLayer` with `HintMeshes` and `hint.gdshader`, `LookBands`, `LookSwitches`, `MapLighting`, `CellLookLayer`, `UnitLayer`, `UnitPiece` with `PieceTabs` and `UnitPieceKit`, `MarkLayer`, `InfraLayer` and `InspectionLayer`, and `MapDetails` with `GroundLineLayer` (`ground_line.gdshader`) and `PlaceNameLayer` for the lines and names.
-- `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `UrbanSpots`, `UrbanBlockChanges`, `InfraMarks`, `InfraGlyphs`, `InspectionLayers`, `HexOverlays`, `BuildPanels` and `PanelGeometry` in `Build`, `HexIconLines` and `ProductionLabels` in `Board`, `TerrainPalette`, `TerrainMaterials`, `MapHaze`, `MapLookBands`, `MapZoom`, `MapDetailLevel`, `MapDrawOrder` and `GroundLineStyles` in `Map`, `DetailView`, `CloseViewGate`, `CameraPose`, `PieceGeometry`, `PieceMesh`, `PiecePick`, `SeaRipples`, `SeaLook`, `ShoreDistanceGrid`, `HintKinds`, `HintPlacement`, `GroundDetail`, `TileableNoise` and `CameraGlide` in `Surface`, the line tiles in `Lines` and the names in `Names`.
+- `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `UrbanSpots`, `UrbanBlockChanges`, `InfraMarks`, `InfraGlyphs`, `InspectionLayers`, `HexOverlays`, `BuildPanels` and `PanelGeometry` in `Build`, `HexIconLines` and `ProductionLabels` in `Board`, `TerrainPalette`, `TerrainMaterials`, `MapHaze`, `MapLookBands`, `MapZoom`, `MapDetailLevel`, `MapDrawOrder` and `GroundLineStyles` in `Map`, `DetailView`, `CloseViewGate`, `CameraPose`, `PieceGeometry`, `PieceMesh`, `PiecePick`, `SeaRipples`, `SeaLook`, `ShoreDistanceGrid`, `HintKinds`, `HintLevels`, `TerrainLevels`, `HintPlacement`, `GroundDetail`, `TileableNoise` and `CameraGlide` in `Surface`, the line tiles in `Lines` and the names in `Names`.

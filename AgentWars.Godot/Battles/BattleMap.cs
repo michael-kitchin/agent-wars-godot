@@ -121,6 +121,9 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     private IReadOnlySet<HexCell> _named = new HashSet<HexCell>();
 
+    /// <summary>The level of each urban cell of the map.</summary>
+    private IReadOnlyDictionary<HexCell, HintLevel> _urbanLevels = new Dictionary<HexCell, HintLevel>();
+
     /// <summary>What stands and what lies on the urban cells, which sends only the changes.</summary>
     private readonly BattleBlocks _urban = new();
 
@@ -297,6 +300,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     {
         _bands = bands;
         _named = content.Details?.Map.CityNames.Keys.ToHashSet() ?? [];
+        _urbanLevels = content.UrbanLevels;
         _rig = new CameraRig { Name = "CameraRig" };
         _pan = new ConsolePan(_rig);
         AddChild(_rig);
@@ -373,7 +377,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _input?.SetBoard(board);
         _marks.Show(_held ? [] : BattleGround.Ticks(view));
         _infra.ShowClose(BattleGround.Infrastructure(view, _named));
-        _urban.Show(_scene, _infra, view, _named);
+        _urban.Show(_scene, _infra, view, _named, _urbanLevels);
     }
 
     /// <summary>Fits the camera to the living units.</summary>

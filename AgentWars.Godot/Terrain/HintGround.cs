@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Terrain;
+using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Godot.Terrain;
 
@@ -13,4 +14,4 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 /// <param name="Cells">The cells whose terrain has hints, with that terrain.</param>
 /// <param name="KeepFree">The cells whose center keeps no hint, because a coin may stand there.</param>
-internal sealed record HintGround(ImmutableArray<(HexCell Cell, TerrainKind Terrain)> Cells, ImmutableArray<HexCell> KeepFree);
+internal sealed record HintGround(ImmutableArray<(HexCell Cell, TerrainKind Terrain)> Cells, ImmutableArray<HexCell> KeepFree, IReadOnlyDictionary<HexCell, HintLevel> Levels);

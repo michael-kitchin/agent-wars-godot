@@ -40,7 +40,7 @@ public static class HintPlacement
     /// <param name="coin">The world position of the hex's coin, or null.</param>
     /// <param name="kind">The hint.</param>
     /// <param name="count">How many to try to place.</param>
-    public static ImmutableArray<HintSpot> Place(MapSurface surface, HexCell cell, WorldPoint? coin, HintKind kind, int count)
+    public static ImmutableArray<HintSpot> Place(MapSurface surface, HexCell cell, WorldPoint? coin, HintKind kind, HintLevel level)
     {
         SurfaceFrame frame = surface.Frame;
         LatLng center = HexGrid.Center(cell);
@@ -50,6 +50,8 @@ public static class HintPlacement
         string text = kind == HintKind.Tree ? cell.ToString() : $"{cell}:{kind}";
         double wind = Unit($"{cell}:wind", 0, 0) * Math.PI;
         (double low, double high) = HintKinds.SizeOf(kind);
+        HintStep step = HintKinds.StepOf(kind, level);
+        int count = (int)Math.Round(HintKinds.PerHex(kind) * step.CountShare);
         ImmutableArray<HintSpot>.Builder spots = ImmutableArray.CreateBuilder<HintSpot>();
         for (int index = 0; index < count; index++)
         {
@@ -75,7 +77,7 @@ public static class HintPlacement
             }
 
             double yaw = kind == HintKind.Dune ? wind + (((2.0 * Unit(text, index, 2)) - 1.0) * WindSpread) : Unit(text, index, 2) * 2.0 * Math.PI;
-            spots.Add(new HintSpot(world, yaw, low + (Unit(text, index, 3) * (high - low)), ((2.0 * Unit(text, index, 4)) - 1.0) * 0.08));
+            spots.Add(new HintSpot(world, yaw, low + (Unit(text, index, 3) * (high - low)), ((2.0 * Unit(text, index, 4)) - 1.0) * 0.08) { Height = step.HeightShare, Width = step.WidthShare });
         }
 
         return spots.ToImmutable();

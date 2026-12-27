@@ -52,7 +52,7 @@ public sealed class HintPlacementTests
         ];
         foreach ((string map, string cell, double x, double z, int count) in expected)
         {
-            var spots = HintPlacement.Place(_maps.MillerSurface(map), HexCell.Parse(cell), null, HintKind.Tree, 40);
+            var spots = HintPlacement.Place(_maps.MillerSurface(map), HexCell.Parse(cell), null, HintKind.Tree, HintLevel.Medium);
             Assert.Equal(count, spots.Length);
             Assert.Equal(x, spots[0].Point.X, 9);
             Assert.Equal(z, spots[0].Point.Z, 9);
@@ -76,9 +76,9 @@ public sealed class HintPlacementTests
         foreach (HexCell cell in map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Desert).Select(hex => hex.Cell).Take(25))
         {
             WorldPoint coin = frame.WorldAt(HexGrid.Center(cell));
-            var dunes = HintPlacement.Place(surface, cell, coin, HintKind.Dune, 6);
-            var rocks = HintPlacement.Place(surface, cell, coin, HintKind.Rock, 5);
-            Assert.Equal(dunes, HintPlacement.Place(surface, cell, coin, HintKind.Dune, 6));
+            var dunes = HintPlacement.Place(surface, cell, coin, HintKind.Dune, HintLevel.Medium);
+            var rocks = HintPlacement.Place(surface, cell, coin, HintKind.Rock, HintLevel.Medium);
+            Assert.Equal(dunes, HintPlacement.Place(surface, cell, coin, HintKind.Dune, HintLevel.Medium));
             Assert.InRange(dunes.Length, 0, 6);
             Assert.InRange(rocks.Length, 0, 5);
             Assert.DoesNotContain(dunes, dune => rocks.Any(rock => rock.Point == dune.Point));

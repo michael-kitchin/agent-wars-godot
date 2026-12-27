@@ -50,12 +50,25 @@ public static class HintKinds
     /// <param name="terrain">The terrain class.</param>
     public static ImmutableArray<(HintKind Kind, int PerHex)> For(TerrainKind terrain) => terrain switch
     {
-        TerrainKind.Forest => [(HintKind.Tree, 40)],
-        TerrainKind.Desert => [(HintKind.Dune, 6), (HintKind.Rock, 5)],
-        TerrainKind.Plains => [(HintKind.GrassTuft, 30)],
-        TerrainKind.Arctic => [(HintKind.IceFloe, 10)],
-        TerrainKind.Wetlands => [(HintKind.Reed, 24)],
+        TerrainKind.Forest => [(HintKind.Tree, PerHex(HintKind.Tree))],
+        TerrainKind.Desert => [(HintKind.Dune, PerHex(HintKind.Dune)), (HintKind.Rock, PerHex(HintKind.Rock))],
+        TerrainKind.Plains => [(HintKind.GrassTuft, PerHex(HintKind.GrassTuft))],
+        TerrainKind.Arctic => [(HintKind.IceFloe, PerHex(HintKind.IceFloe))],
+        TerrainKind.Wetlands => [(HintKind.Reed, PerHex(HintKind.Reed))],
         _ => [],
+    };
+
+    /// <summary>How many models of a kind a hex of its terrain holds at the medium level, or zero for a kind that no terrain has.</summary>
+    /// <param name="kind">The kind.</param>
+    public static int PerHex(HintKind kind) => kind switch
+    {
+        HintKind.Tree => 40,
+        HintKind.Dune => 6,
+        HintKind.Rock => 5,
+        HintKind.GrassTuft => 30,
+        HintKind.IceFloe => 10,
+        HintKind.Reed => 24,
+        _ => 0,
     };
 
     /// <summary>Tells whether a hint draws its sides darker than its top.</summary>

@@ -31,9 +31,9 @@ internal sealed class BattleBlocks
     /// <param name="infra">The layer that draws the disks.</param>
     /// <param name="view">The view.</param>
     /// <param name="named">The cells that have a city name.</param>
-    public void Show(MapScene scene, InfraLayer infra, BattleView view, IReadOnlySet<HexCell> named)
+    public void Show(MapScene scene, InfraLayer infra, BattleView view, IReadOnlySet<HexCell> named, IReadOnlyDictionary<HexCell, HintLevel> levels)
     {
-        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> standing = BattleGround.UrbanSpots(view, scene.Ground.Surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> standing = BattleGround.UrbanSpots(view, scene.Ground.Surface, named, levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> fallen = BattleGround.RubbleSpots(view, scene.Ground.Surface, named);
         Dictionary<HexCell, UrbanBlocks> wanted = [];
         foreach (HexCell cell in standing.Keys.Concat(fallen.Keys))
