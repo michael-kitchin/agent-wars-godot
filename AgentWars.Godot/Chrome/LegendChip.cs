@@ -60,10 +60,9 @@ internal sealed partial class LegendChip : Control
         if (_row.Swatch == TipIcon.SwatchRubble)
         {
             var hatch = new Color(110f / 255f, 22f / 255f, 18f / 255f);
-            for (float offset = -ChipHeight; offset < ChipWidth; offset += 4f)
+            foreach (TickSegment line in LegendHatch.Lines(ChipWidth, ChipHeight, 4.0))
             {
-                DrawLine(new Vector2(offset, ChipHeight), new Vector2(offset + ChipHeight, 0f), hatch, 1f);
-                DrawLine(new Vector2(offset, 0f), new Vector2(offset + ChipHeight, ChipHeight), hatch, 1f);
+                DrawLine(new Vector2((float)line.From.X, (float)line.From.Y), new Vector2((float)line.To.X, (float)line.To.Y), hatch, 1f);
             }
         }
 

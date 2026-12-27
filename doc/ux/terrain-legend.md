@@ -16,7 +16,7 @@ Eleven rows in this order, each a chip of 18 by 12 px with a 1 px pale edge and 
 
 - Water, Coastal, Wetlands, Plains, Forest, Mountain, Desert and Arctic, each in the color that the map paints that kind with. The chips read the same palette as the map, so they cannot disagree with it. They show each class's mean color, and the map shows a pattern around it.
 - Urban, in the urban fill.
-- Rubble, the urban fill with a dark red crosshatch.
+- Rubble, the urban fill with a dark red crosshatch at 45 degrees, its lines 4 px apart and cut at the chip's edge (`LegendHatch`).
 - Fortified, the urban fill with the fortification ticks, in seat 1's map color.
 
 The legend opens 6 px to the right of the minimap panel, level with the map's top inset. When it would come within 12 px of the map's right edge it opens at the left inset, 6 px under the layer popup.
