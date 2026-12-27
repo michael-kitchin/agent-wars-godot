@@ -23,9 +23,9 @@ public static class TerrainPalette
 
     /// <summary>The color of open water and inland water that the seat has not explored, and of the sea off the map.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's base map has a mid blue sea. On the lit, tilted 3D map that blue reads too close to the pale land, so the user asked for a deeper one, still lighter than the explored sea so that the three stay apart.</para>
+    /// <para>Purpose: The reference's base map has a mid blue sea. On the lit, tilted 3D map that blue read too close to the pale land of the time, so the user asked for a deeper one, still lighter than the explored sea so that the three stay apart.</para>
     /// <para>When to use: For water of the neutral base-map look, in the shader and on the minimap.</para>
-    /// <para>Expected outcome: A dark blue whose contrast against <see cref="Unexplored"/> is at least 3 to 1.</para>
+    /// <para>Expected outcome: A dark blue whose contrast against <see cref="Unexplored"/> is at least 2 to 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static RgbColor UnexploredSea => MapPaletteChoice.Process.Palette.UnexploredSea;
@@ -41,9 +41,9 @@ public static class TerrainPalette
 
     /// <summary>The ground color of a hex that the seat has not explored.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference fills only explored hexes, so an unexplored hex shows the pale land of its base map. This is that land, a little darker so the 3D light does not wash it out.</para>
+    /// <para>Purpose: The reference fills only explored hexes, so an unexplored hex shows the pale land of its base map. A pale land read as snow once the map drew weather, so this is a gray, which the terrain shader covers with fine dots.</para>
     /// <para>When to use: As the ground of an unexplored hex.</para>
-    /// <para>Expected outcome: A pale warm gray with no terrain class in it.</para>
+    /// <para>Expected outcome: A gray with no terrain class in it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static RgbColor Unexplored => MapPaletteChoice.Process.Palette.UnexploredLand;

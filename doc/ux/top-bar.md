@@ -57,7 +57,7 @@ While a battle is on screen, the bar shows the battle header in place of the sid
 - **The force bar,** centered and 320 px wide, or 160 px without the sides' names and the caption in a window of 1,099 px or less. It shows each side's count of sub-units and the lead's share, in the seats' bar colors, with a light edge where they meet. It keeps the counts from before a beat until the beat has played.
 - **Exit Battle,** beside Settings ([tactical-battle-controls.md](tactical-battle-controls.md)). For a player who fights, it has a tip of its own, and it is disabled from the press of Ready until the beat has played or the host refuses it.
 
-Everything but the date comes from the newest battle view, and the date, the weather and the names from the newest world view.
+Everything but the date, the weather and the names comes from the newest battle view, and the date and the names from the newest world view. The weather is that of the battle's hex for the battle view's own strategic turn, because the engine fixes a battle's weather from the turn on which it starts, and the battle's map draws the same weather ([map-surface.md](map-surface.md), Weather).
 
 ## Several Humans
 

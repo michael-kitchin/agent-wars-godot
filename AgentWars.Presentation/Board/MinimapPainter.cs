@@ -8,7 +8,7 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>Paints the minimap's picture.</summary>
 /// <remarks>
-/// <para>Purpose: Draws the whole map from straight above as the reference's minimap does: the neutral base map, pale land and a dark blue sea with soft relief, and no terrain class, territory or fog, so it never shows what a seat has not explored. The sea is the neutral sea of the main map, deeper than the reference's by the user's decision. It holds no engine type, so it can run on any thread.</para>
+/// <para>Purpose: Draws the whole map from straight above as the reference's minimap does: the neutral base map, gray land and a dark blue sea with soft relief, and no terrain class, territory or fog, so it never shows what a seat has not explored. The sea is the neutral sea of the main map, deeper than the reference's by the user's decision. It holds no engine type, so it can run on any thread.</para>
 /// <para>When to use: Once when a map loads.</para>
 /// <para>Expected outcome: A picture whose longer side is at most <see cref="LongSide"/> pixels.</para>
 /// <para>Exceptions: None.</para>
