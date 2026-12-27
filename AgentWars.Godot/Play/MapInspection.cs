@@ -34,6 +34,8 @@ internal sealed class MapInspection
     /// <summary>Shows or hides the city names, which give way to the hex codes while T is held.</summary>
     private readonly Action<bool> _cityNamesShown;
 
+    private readonly MapScene _scene;
+
     /// <summary>The overlays made for the board and view, by the layers that made them.</summary>
     private readonly Dictionary<InspectionLayers, ImmutableArray<HexOverlay>> _overlays = [];
 
@@ -71,8 +73,10 @@ internal sealed class MapInspection
     /// <param name="panels">The layer that stands the build panels.</param>
     /// <param name="layer">The layer.</param>
     /// <param name="cityNamesShown">Shows the city names on true and hides them on false.</param>
-    public MapInspection(InspectionLayer layer, BuildPanelLayer panels, Action<bool> cityNamesShown)
+    /// <param name="scene">The map's scene, whose weather follows each view.</param>
+    public MapInspection(InspectionLayer layer, BuildPanelLayer panels, Action<bool> cityNamesShown, MapScene scene)
     {
+        _scene = scene;
         _layer = layer;
         Panels = panels;
         _cityNamesShown = cityNamesShown;
@@ -131,6 +135,7 @@ internal sealed class MapInspection
         _map = map;
         _view = view;
         _viewer = viewer;
+        _scene.Weather.Show(ShownWeather.ForCells(map, view, _scene.Cells));
         if (viewer is { } seat)
         {
             Panels.SetSide(TokenLayer.ToColor(SeatPalettes.Of(Owner.Of(seat)).Map));

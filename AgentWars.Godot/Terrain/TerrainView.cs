@@ -22,7 +22,7 @@ public sealed partial class TerrainView : Node3D
     /// <para>Expected outcome: 16.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const int Split = SurfaceMesh.Chunks;
+    internal const int Split = SurfaceMesh.Chunks;
 
     /// <summary>The path of the terrain shader.</summary>
     /// <remarks>
@@ -86,6 +86,9 @@ public sealed partial class TerrainView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ShaderMaterial? Material => _material;
+
+    /// <summary>The values of every material over this terrain that shows the weather.</summary>
+    internal WeatherUniforms Weather { get; } = new();
 
     /// <summary>The materials of the lines that lie on the ground, which share the terrain's numbers.</summary>
     /// <remarks>

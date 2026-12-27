@@ -82,6 +82,9 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     public TerrainView Terrain => _terrain;
 
+    /// <summary>The weather drawn on this map, mild until it is shown.</summary>
+    public MapWeather Weather { get; private set; } = null!;
+
     /// <summary>The drawn ground at the current relief.</summary>
     /// <remarks>
     /// <para>Purpose: Frame sizes for the camera and ground heights.</para>
@@ -157,6 +160,9 @@ internal sealed partial class MapScene : Node3D
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
+        Weather = new MapWeather(_terrain) { Name = "Weather" };
+        AddChild(Weather);
+        _switches.Add(Weather);
         _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
         AddLayer(_hints);
         if (content.Proof is ProofContent proof)

@@ -9,6 +9,7 @@ shader_type spatial;
 #include "res://Terrain/sea_look.gdshaderinc"
 #include "res://Terrain/ground_materials.gdshaderinc"
 #include "res://Terrain/haze.gdshaderinc"
+#include "res://Terrain/weather_look.gdshaderinc"
 
 // The selected hex's outline, in the viewing seat's map color.
 uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
@@ -57,6 +58,15 @@ void fragment() {
 	if (water < 0.99) {
 		ground = ground_material(int(cell_ground.a * 255.0 + 0.5), ground, map_uv * world_size, 1.0 - up.y);
 	}
+	// The cell's own weather, so a treatment stops at the hex border and hexes of one weather join with no seam.
+	vec4 weather = texelFetch(weather_cells, ivec2(number, 0), 0) * weather_ground;
+	float rain = weather.r;
+	float snow = weather.g;
+	float heat = weather.b;
+	if (snow > 0.0) {
+		float cover_share = snow_cover_ground(up.y, weather_fbm(map_uv * world_size * 1.7));
+		ground = mix(ground, snow_color, cover_share * snow_cover * snow * (1.0 - water));
+	}
 	vec4 side = marks.side;
 	vec4 home = marks.home;
 
@@ -74,6 +84,7 @@ void fragment() {
 		sea = shallow_sea(sea, texture(shore, on_map(map_uv)).r * shore_width);
 	}
 	vec3 color = mix(ground, sea, water);
+	color = heat_cast(wet_color(color, rain, rain_terrain_brightness), heat);
 	// The coastline lies over ground and water and under every hex mark. Where the share of water is near 0 or 1 the
 	// contour is far away or a speck, so the line fades out there and small waters do not turn into blots.
 	if (coast_on > 0.0) {
@@ -111,6 +122,11 @@ void fragment() {
 		vec3 tilted_view = normalize((VIEW_MATRIX * vec4(tilted, 0.0)).xyz);
 		EMISSION += sun_glint(tilted_view, normalize(VIEW), VIEW_MATRIX) * water * (1.0 - mark_alpha);
 	}
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
+	// Wet ground is glossy, but the marks that tell a seat's color stay flat.
+	float wet = rain * (1.0 - mark_alpha);
+	ROUGHNESS = mix(1.0, rain_roughness, wet);
+	SPECULAR = 0.5 * wet;
+	if (wet > 0.0) {
+		EMISSION += wet_sheen(NORMAL, normalize(VIEW)) * wet * (1.0 - haze);
+	}
 }

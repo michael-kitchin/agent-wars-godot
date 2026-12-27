@@ -212,7 +212,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.AddLayer(inspection);
         var panels = new BuildPanelLayer(_scene.Terrain) { Reserved = _reserved.SetMarkers, Laid = _infra.SetPanels };
         _scene.AddLayer(panels);
-        Inspection = new MapInspection(inspection, panels, _details.SetCityNamesShown);
+        Inspection = new MapInspection(inspection, panels, _details.SetCityNamesShown, _scene);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "start" : view;
@@ -264,6 +264,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
         _scene.ShowHintsFor(_rig.Pose.Distance);
+        _scene.Weather.Follow(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
         _units.Tick(delta);

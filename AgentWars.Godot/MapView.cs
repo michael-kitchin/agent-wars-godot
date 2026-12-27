@@ -241,6 +241,7 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
         _scene.ShowHintsFor(_rig.Pose.Distance);
+        _scene.Weather.Follow(_rig.Pose, _rig.Aspect);
         _scene.TurnSamples(_rig.Pose);
     }
 
@@ -327,6 +328,11 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
         }
 
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _options.View, target, _options.Turn);
+        if (_options.Weather is { } weather)
+        {
+            scene.Weather.Show(ProofWeatherField.For(scene.Cells, HexCell.TryParse(_options.Look ?? string.Empty), weather));
+        }
+
         _message.Text = string.Empty;
         GameLog.Info("Map {0} ready", _options.MapId);
         if (_options.Battle is string battle)
@@ -468,6 +474,11 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
         var battle = new MapScene { Name = "Battle" };
         AddChild(battle);
         battle.Build(content);
+        if (_options.Weather is { } weather)
+        {
+            battle.Weather.Show([.. Enumerable.Repeat(ProofWeatherField.ForBattle(weather), battle.Cells.Length)]);
+        }
+
         _battle = battle;
         _scene = battle;
         _info.Text = string.Empty;

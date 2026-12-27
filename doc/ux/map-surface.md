@@ -119,6 +119,14 @@ Hex codes and status icons are written on the hexes as text and pictures that ke
 
 A fortified hex shows inward ticks on every edge, in the controller's map color, `#1F1F1F` for Neutral, or gray (`#b0b0b0`) when this seat does not know the controller. There is one tick at 1 to 25% of the intact city, two at 26 to 50%, three at 51 to 75% and four at 76 to 100%.
 
+### Weather
+
+The map draws each hex's weather, as the weather layer and the hex tips know it: rain, snow, heat or mild. Every hex draws it, explored or not, although the weather icon shows only on explored hexes. A battle's whole map takes the weather of the battle's hex for its strategic turn. The new-game screen's preview draws none.
+
+**The ground.** A rain hex is darker (66% of its color) and glossy, with a pale sheen that grows toward grazing angles. A snow hex is covered in snow on ground that is flat or nearly so: none on a slope of 37 degrees or more, all of it up to 20 degrees, with a ragged edge between, at 85% of full white. A heat hex takes a warm cast. Water takes the rain and heat treatments and no snow. A treatment stops at its hex border, two neighbors of the same weather join with no seam, and the hex edges, borders, home dashes and selection ring are drawn over it unchanged.
+
+**The zoom.** The ground treatment is at 75% from the farthest view and full once no more than 7 hexes lie across the view. A change of weather is not animated.
+
 ### Selection, Scale, Names and Lines
 
 - **Hex edges.** A thin line of about 1.6 px, equally wide everywhere on the screen and at every zoom but the closest, where it grows with the hexes.
@@ -270,6 +278,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Lines under the hex marks, names over the lines.** Coastlines, state borders, roads and railways lie under the hex edges and territory borders. National borders lie over the territory border where the two meet and under the hex edge, because on the Rhine the national border was hard to see under a crimson territory border. Every name lies over every line. Each kind of line has a light and a dark part of its own, with the reference's styles only as a guide (see Readability below).
 - **A thin anchor outline, and an airplane of the same size.** The anchor's pale outline lies outside its blue fill and is thin, because a thick one made the anchor look white. Its picture has a smaller margin, so that the anchor shows at about the airplane's apparent size. The airplane keeps its own thin dark outline.
 - **What shows depends on the size of a hex, not on the window.** The reference's zoom table is used for a map 1,000 px high (`MapZoom.ReferenceHeightPixels`), and the close view switches by the size of the hex in the middle of the view (see Airports, Seaports and Cities), so the same camera distance shows the same lines and names in any window.
+- **Weather on the map.** The reference shows weather only as icons, in the weather layer and in tips. The owner asked for weather on the map itself: the ground treatment and the effects of the Weather section above.
 - **Known controllers.** Every seat knows the current controller of each hex that it has explored, so borders also show out of sight. The reference shows its human only the hexes in sight and the homes ([../multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views).
 
 ### Readability on the Tilted, Lit Map

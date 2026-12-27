@@ -17,7 +17,7 @@ internal sealed class LookBands
     private readonly MapLights _lights;
 
     /// <summary>The camera limits of the last frame, kept so that a still map and window build none per frame.</summary>
-    private CameraLimits? _limits;
+    private readonly CameraLimitsCache _limits = new();
 
     /// <summary>The window's shape when the fade-out was last set, or 0.</summary>
     private double _fadeAspect;
@@ -140,12 +140,7 @@ internal sealed class LookBands
             _lights.Sun.DirectionalShadowMaxDistance = reach;
         }
 
-        if (_limits is null || _limits.WorldWidth != frame.WorldWidth || _limits.WorldDepth != frame.WorldDepth || _limits.Wraps != frame.Wraps || _limits.Aspect != aspect)
-        {
-            _limits = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, aspect);
-        }
-
-        double max = _limits.MaxDistance;
+        double max = _limits.Of(frame, aspect).MaxDistance;
         SetShaderBands(pose.Distance, max, terrain);
         if (!_lights.OcclusionAvailable)
         {
