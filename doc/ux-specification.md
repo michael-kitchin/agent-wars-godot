@@ -189,11 +189,11 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Haze.** A faint haze, `#B9C8D6` at 3 to 10 percent (5 to 16 in the Classic palette), grows toward the far edge of the view on the ground, the sea, the lines and the hints, and never on unit pieces, names, marks or seat colors (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration). It is not the fog of war, which keeps the reference's look.
 
-**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built, and blocks on a match's urban cells (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
+**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built, and blocks on a match's urban cells. Each kind but rubble stands in three levels, low at a region's edge and taller and denser toward its middle, and forests draw conical evergreens outside the tropics and round-crowned deciduous trees between them (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
 
 | Terrain | Hint |
 |---|---|
-| Forest | Scattered trees |
+| Forest | Scattered trees, evergreen outside the tropics and deciduous between them |
 | Desert | Dunes and rocks |
 | Plains | Sparse grass tufts |
 | Arctic | Ice |
@@ -338,6 +338,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **New-game screen.** Added December 13, 2026: no key starts a match.
 - **Relief exaggeration setting.** Three values in Settings, on the Settings tab: Off, Default and High. Default is about what the boards show, and High is twice that.
 - **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.
+- **Terrain levels and trees.** Added December 26, 2026: terrain models and urban blocks stand in three levels that grow with the neighbors of their kind, and forests between the tropics draw deciduous trees where the rest keep the conical evergreens (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration and Known Deviations).
 - **Charts, the relationship graph and replay.** During the match every human gets all the AI sides' numbers and relations (agreements, stances and postures), and another human's units, production and credits only once the match ends, then everything (changed December 14, 2026). Replay of a live match keeps its first rule.
 - **Tactical battles with several humans.** A match option, with human against AI only as the default, or every battle when all seats are human (added December 12, 2026). Battles are offered one at a time and everyone else waits. A seated player who watches a battle sees only what their own seat can see.
 - **Turn timer.** When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline.

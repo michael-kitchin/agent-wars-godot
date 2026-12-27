@@ -58,4 +58,4 @@ None.
 
 ## Code Entry Points
 
-`LegendPanel` and `LegendChip` in `AgentWars.Godot/Chrome`, `TerrainLegend` and `LegendPlacement` in `AgentWars.Presentation/Panels`.
+`LegendPanel` and `LegendChip` in `AgentWars.Godot/Chrome`, `TerrainLegend`, `LegendPlacement` and `LegendHatch` in `AgentWars.Presentation/Panels`.
