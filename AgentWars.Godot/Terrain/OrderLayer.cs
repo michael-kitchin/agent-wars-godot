@@ -124,7 +124,7 @@ internal sealed class OrderLayer : IGroundLayer, ILookSwitchLayer
                 parts = FlightArc.Raise(parts, ground.Surface.Frame.WorldWidth);
             }
 
-            Add(parts, line.Style, line.Preview || IsAttack(line.Style) ? FaintAlpha : 1f, line.Arrow, MotionOf(line));
+            Add(parts, new LineStroke(line.Style, OrderLineWidths.For(line.Style)), line.Preview || IsAttack(line.Style) ? FaintAlpha : 1f, line.Arrow, MotionOf(line));
         }
 
         if (_invalid is { } invalid && _seat is not null)
@@ -132,13 +132,14 @@ internal sealed class OrderLayer : IGroundLayer, ILookSwitchLayer
             // The X is a plain stroke in the seat's map color, with no casing and no arrow, as in the reference.
             foreach (ImmutableArray<LatLng> stroke in InvalidCross.Strokes(invalid))
             {
-                Add(RouteLine.Build(ground, stroke), OrderLineStyle.MovementSolid, 1f, false, default, withCasing: false);
+                Add(RouteLine.Build(ground, stroke), new LineStroke(OrderLineStyle.MovementSolid, OrderLineWidths.Movement), 1f, false, default, withCasing: false);
             }
         }
 
         foreach (ImmutableArray<LatLng> loop in _reach)
         {
-            Add(RouteLine.Build(ground, loop), OrderLineStyle.AttackDashed, ReachAlpha, false, new LineMotion(OrderLineLook.FlowSpeed));
+            // The reach outline is not an order line, so it keeps the movement width under its attack stroke.
+            Add(RouteLine.Build(ground, loop), new LineStroke(OrderLineStyle.AttackDashed, OrderLineWidths.Movement), ReachAlpha, false, new LineMotion(OrderLineLook.FlowSpeed));
         }
     }
 
@@ -150,16 +151,16 @@ internal sealed class OrderLayer : IGroundLayer, ILookSwitchLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="parts">The parts of the line.</param>
-    /// <param name="style">The stroke.</param>
+    /// <param name="stroke">The stroke and its widths.</param>
     /// <param name="alpha">How solid the line is.</param>
     /// <param name="arrow">Whether the line ends in an arrowhead.</param>
     /// <param name="motion">How the dashes or the band move. The casing takes its speed without the band.</param>
     /// <param name="withCasing">Whether the white casing is drawn under the core.</param>
-    private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, float alpha, bool arrow, LineMotion motion, bool withCasing = true)
+    private void Add(ImmutableArray<RoutePart> parts, LineStroke stroke, float alpha, bool arrow, LineMotion motion, bool withCasing = true)
     {
         // Only a seat that plays has march lines, and a view without a seat has no lines at all.
-        RgbColor core = IsAttack(style) || _seat is not { } seat ? ChromeColors.Attack : SeatPalettes.Of(seat).Map;
-        (float Dash, float Gap) pattern = style switch
+        RgbColor core = IsAttack(stroke.Style) || _seat is not { } seat ? ChromeColors.Attack : SeatPalettes.Of(seat).Map;
+        (float Dash, float Gap) pattern = stroke.Style switch
         {
             OrderLineStyle.MovementDashed or OrderLineStyle.AttackDashed => OrderLineLook.Dashed,
             OrderLineStyle.AttackDotted => OrderLineLook.Dotted,
@@ -172,16 +173,27 @@ internal sealed class OrderLayer : IGroundLayer, ILookSwitchLayer
             RoutePart part = parts[index];
             if (withCasing)
             {
-                _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CasingHalfWidth), casing, 0.0));
+                _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, stroke.Widths.CasingHalf), casing, 0.0));
             }
 
-            _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CoreHalfWidth), body, OrderLineLook.CoreLift));
+            _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, stroke.Widths.CoreHalf), body, OrderLineLook.CoreLift));
             if (arrow && index == parts.Length - 1)
             {
-                _nodes.Add(OrderLineLook.Attach(_terrain, part, OrderLineLook.Arrow(part), MaterialOf(core, alpha, OrderLineLook.Solid, default), OrderLineLook.ArrowLift));
+                _nodes.Add(OrderLineLook.Attach(_terrain, part, OrderLineLook.Arrow(part, stroke.Widths), MaterialOf(core, alpha, OrderLineLook.Solid, default), OrderLineLook.ArrowLift));
             }
         }
     }
+
+    /// <summary>A line's stroke and widths.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reach outline is dashed like an attack and as wide as a march, so the two are set apart.</para>
+    /// <para>When to use: With <see cref="Add"/>.</para>
+    /// <para>Expected outcome: A value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Style">The stroke.</param>
+    /// <param name="Widths">The widths.</param>
+    private readonly record struct LineStroke(OrderLineStyle Style, OrderLineWidths Widths);
 
     /// <summary>Gives how a line's pattern moves.</summary>
     /// <remarks>

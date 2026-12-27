@@ -1,4 +1,5 @@
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Surface;
 using Godot;
 
@@ -6,19 +7,13 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>How every order line is drawn, queued or played back.</summary>
 /// <remarks>
-/// <para>Purpose: The reference draws queued orders, previews and playback attacks with one stroke, so the widths, the casing, the dash patterns and the arrowhead have one home here.</para>
+/// <para>Purpose: The reference draws queued orders, previews and playback attacks with one stroke, so the casing, the dash patterns and the arrowhead have one home here, and the widths in <see cref="OrderLineWidths"/>.</para>
 /// <para>When to use: By <see cref="OrderLayer"/> and <see cref="PlaybackLayer"/>.</para>
 /// <para>Expected outcome: Ribbons that look alike in both layers.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal static class OrderLineLook
 {
-    /// <summary>Half the width of the colored line, in world units: 0.045 of a hex, so that the lines hide little of a busy map.</summary>
-    public const double CoreHalfWidth = 0.225;
-
-    /// <summary>Half the width of the casing under it, which shows 0.175 on each side of the line.</summary>
-    public const double CasingHalfWidth = 0.4;
-
     /// <summary>How far above the casing the colored line lies.</summary>
     public const double CoreLift = 0.05;
 
@@ -30,12 +25,6 @@ internal static class OrderLineLook
 
     /// <summary>How fast moving dashes run, in world units a second.</summary>
     public const float FlowSpeed = 3f;
-
-    /// <summary>The length of an arrowhead. Three quarters of what a line twice as wide had, so that a head still reads as a head.</summary>
-    private const double ArrowLength = 1.65;
-
-    /// <summary>Half the width of an arrowhead, in the same share as its length.</summary>
-    private const double ArrowHalfWidth = 0.9;
 
     /// <summary>The white of the casing.</summary>
     public static readonly RgbColor Casing = new(255, 255, 255);
@@ -90,13 +79,14 @@ internal static class OrderLineLook
 
     /// <summary>Makes the arrowhead at the end of a part.</summary>
     /// <remarks>
-    /// <para>Purpose: Every arrowhead has the same size.</para>
+    /// <para>Purpose: An arrowhead grows with its line.</para>
     /// <para>When to use: For the last part of a line.</para>
     /// <para>Expected outcome: A mesh.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="part">The part.</param>
-    public static ArrayMesh Arrow(RoutePart part) => RibbonMeshes.Arrow(part.Points, ArrowLength, ArrowHalfWidth);
+    /// <param name="widths">The line's widths.</param>
+    public static ArrayMesh Arrow(RoutePart part, OrderLineWidths widths) => RibbonMeshes.Arrow(part.Points, widths.ArrowLength, widths.ArrowHalf);
 
     /// <summary>Puts a mesh of a line on the ground.</summary>
     /// <remarks>
