@@ -18,7 +18,7 @@ namespace AgentWars.Godot.Terrain;
 internal sealed class TokenLayer
 {
     /// <summary>The shared meshes and materials.</summary>
-    private readonly UnitPieceKit _kit = new();
+    private UnitPieceKit _kit = new();
 
     /// <summary>The pieces and their home world positions.</summary>
     private readonly List<(UnitPiece Piece, double X, double Z)> _pieces = [];
@@ -38,6 +38,7 @@ internal sealed class TokenLayer
     /// <param name="colors">The color of each side.</param>
     public void Build(TerrainView terrain, ImmutableArray<SampleCoin> samples, ImmutableArray<RgbColor> colors)
     {
+        _kit = new UnitPieceKit(terrain.Weather);
         SurfaceFrame frame = terrain.Ground!.Surface.Frame;
         foreach (SampleCoin sample in samples)
         {

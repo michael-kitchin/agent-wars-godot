@@ -41,7 +41,7 @@ public readonly record struct SampleCoin(HexCell Cell, int Count, int Side, Unit
 
 /// <summary>Made-up board content for trying the map.</summary>
 /// <remarks>
-/// <para>Purpose: This is sample content for trying the map, and seat views replace it. It is the same every time and uses no random numbers. Territory is the hexes of the first four home regions, one color each: #115E59, #C2410C, #2563EB and #9D174D, with fewer sides when the map has fewer homes. Other land has no side. Every hex more than three steps from a hex of the first side is unexplored.</para>
+/// <para>Purpose: This is sample content for trying the map, and seat views replace it. It is the same every time and uses no random numbers. Territory is the hexes of the first four home regions, one color each: #115E59, #C2410C, #2563EB and #9D174D, with fewer sides when the map has fewer homes. Other land has no side. Every hex more than three steps from a hex of the first side is unexplored, unless <see cref="Explored"/> clears them.</para>
 /// <para>When to use: Until real views drive the map.</para>
 /// <para>Expected outcome: Two calls for the same map give equal boards.</para>
 /// <para>Exceptions: None.</para>
@@ -175,6 +175,15 @@ public sealed class SampleBoard
 
         return new SampleBoard(map, sides.ToImmutable(), unexplored, CoinsFor(map), RouteFor(map));
     }
+
+    /// <summary>Gives the same board with every hex explored.</summary>
+    /// <remarks>
+    /// <para>Purpose: The weather pictures of the map proof show the full effect, which an unexplored hex's dots and thinner snow would hide.</para>
+    /// <para>When to use: When the proof paints sample weather.</para>
+    /// <para>Expected outcome: A board with the same sides, coins and route and no unexplored hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SampleBoard Explored() => new(Map, Sides, [], Coins, Route);
 
     /// <summary>Gives the steep and flat test hexes of a map.</summary>
     /// <remarks>

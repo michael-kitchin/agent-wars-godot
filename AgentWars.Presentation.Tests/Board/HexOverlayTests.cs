@@ -110,15 +110,15 @@ public sealed class HexOverlayTests
         Assert.True((InspectionLayers.Default with { Weather = true }).WeatherShown);
     }
 
-    /// <summary>The weather icon follows the weather, and only an explored hex shows it.</summary>
+    /// <summary>The weather icon follows the weather, also on an unexplored hex.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference passes no weather word for an unexplored hex, and the Weather tab must be on.</para>
+    /// <para>Purpose: The Weather tab must be on, and then the whole map shows its weather, which follows from the map and the month.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Rain, snow, heat and mild map to their icons, and a fogged hex shows none.</para>
+    /// <para>Expected outcome: Rain, snow, heat and mild map to their icons, a fogged hex shows its icon too, and its production label still tells nothing of the queue.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void EveryWeatherHasItsIconAndAnUnexploredHexHasNone()
+    public void EveryWeatherHasItsIconOnExploredAndUnexploredHexes()
     {
         (HexTooltipContext context, _) = Open(false);
         InspectionLayers layers = InspectionLayers.Default with { Weather = true };
@@ -131,9 +131,12 @@ public sealed class HexOverlayTests
 
         Assert.True(seen.Count >= 2);
         Assert.Empty(HexIconLines.Of(context, context.Map.Weather.Keys.First(), InspectionLayers.Default));
-        (HexTooltipContext fogged, _) = Open(true);
-        HexCell unseen = fogged.Map.Hexes.Keys.First(cell => !fogged.IsExplored(cell));
-        Assert.DoesNotContain(HexIconLines.Of(fogged, unseen, layers), icon => icon is TipIcon.WeatherRain or TipIcon.WeatherSnow or TipIcon.WeatherHeat or TipIcon.WeatherMild);
+        (HexTooltipContext fogged, MapBoard board) = Open(true);
+        HexCell unseen = fogged.Map.Hexes.Values.First(hex => hex.Infrastructure.UrbanCells > 0 && !fogged.IsExplored(hex.Cell)).Cell;
+        Assert.Contains(Assert.Single(HexIconLines.Of(fogged, unseen, layers)), new[] { TipIcon.WeatherRain, TipIcon.WeatherSnow, TipIcon.WeatherHeat, TipIcon.WeatherMild });
+        Assert.Empty(HexIconLines.Of(fogged, unseen, InspectionLayers.Default));
+        HexOverlay detail = Overlay(fogged, board, layers with { Production = true }, unseen)!;
+        Assert.DoesNotContain("/", detail.Label!.Text, StringComparison.Ordinal);
     }
 
     /// <summary>The tech icon follows the printed urban count, also on an unexplored hex.</summary>

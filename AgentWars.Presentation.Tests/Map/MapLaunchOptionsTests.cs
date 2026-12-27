@@ -374,6 +374,7 @@ public sealed class MapLaunchOptionsTests
         Assert.Equal([LookEffect.MarkMotion, LookEffect.LostCoins], MapLaunchOptions.Parse(["effects-off=markmotion,lostcoins"]).EffectsOff);
         Assert.Equal([LookEffect.RouteFlow], MapLaunchOptions.Parse(["effects-off=routeflow"]).EffectsOff);
         Assert.Equal([LookEffect.Warmup], MapLaunchOptions.Parse(["effects-off=warmup"]).EffectsOff);
+        Assert.Equal([LookEffect.Clouds, LookEffect.Precipitation, LookEffect.Shimmer], MapLaunchOptions.Parse(["effects-off=clouds,precipitation,shimmer"]).EffectsOff.Order());
     }
 
     /// <summary>An unknown effect is a problem and the known ones still count.</summary>
@@ -541,6 +542,10 @@ public sealed class MapLaunchOptionsTests
         MapLaunchOptions clash = MapLaunchOptions.Parse(["panel=game-options", "screenshot=a.png", "match=western_europe"]);
         Assert.Equal(LaunchPanel.None, clash.Panel);
         Assert.Equal(["Bad option 'panel=game-options'. It cannot be used with match=. It is ignored."], clash.Problems);
+
+        MapLaunchOptions painted = MapLaunchOptions.Parse(["panel=game-options", "screenshot=a.png", "weather=rain"]);
+        Assert.Equal(LaunchPanel.None, painted.Panel);
+        Assert.Equal(["Bad option 'panel=game-options'. It cannot be used with weather=. It is ignored."], painted.Problems);
 
         MapLaunchOptions needsHost = MapLaunchOptions.Parse(["panel=lobby-options", "screenshot=a.png"]);
         Assert.Equal(LaunchPanel.None, needsHost.Panel);

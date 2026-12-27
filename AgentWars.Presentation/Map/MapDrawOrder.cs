@@ -2,30 +2,42 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The render priorities of everything the map draws over its terrain.</summary>
 /// <remarks>
-/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Place names lie over lines and marks, and coins over names.</para>
+/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
 /// <para>When to use: Whenever a material or a label needs a render priority.</para>
 /// <para>Expected outcome: Constants that rise strictly in the order that <see cref="All"/> lists.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class MapDrawOrder
 {
+    /// <summary>The heat shimmer, first of all, so that it moves only the opaque ground and everything drawn after it stays crisp.</summary>
+    public const int HeatShimmer = -30;
+
     /// <summary>State borders.</summary>
-    public const int StateBorders = -20;
+    public const int StateBorders = -21;
 
     /// <summary>Disputed state borders.</summary>
-    public const int DisputedStateBorders = -19;
+    public const int DisputedStateBorders = -20;
 
     /// <summary>National borders.</summary>
-    public const int NationalBorders = -18;
+    public const int NationalBorders = -19;
 
     /// <summary>Disputed national borders.</summary>
-    public const int DisputedNationalBorders = -17;
+    public const int DisputedNationalBorders = -18;
 
     /// <summary>Roads.</summary>
-    public const int Roads = -16;
+    public const int Roads = -17;
 
     /// <summary>Railways.</summary>
-    public const int Railways = -15;
+    public const int Railways = -16;
+
+    /// <summary>The lower cloud sheet, over the ground lines, which the cloud hazes with the ground.</summary>
+    public const int LowerCloudSheet = -15;
+
+    /// <summary>The upper cloud sheet.</summary>
+    public const int UpperCloudSheet = -14;
+
+    /// <summary>The fill of the airport, seaport and city disks, over the cloud and under the selection ring.</summary>
+    public const int InfraDisks = -13;
 
     /// <summary>The gold selection ring on the ground under a selected stack.</summary>
     /// <remarks>
@@ -34,7 +46,7 @@ public static class MapDrawOrder
     /// <para>Expected outcome: The ring shows around a piece and never across it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int SelectionRings = -13;
+    public const int SelectionRings = -12;
 
     /// <summary>The glyphs and the rims of the airport, seaport and city marks.</summary>
     public const int InfraMarks = -11;
@@ -63,17 +75,20 @@ public static class MapDrawOrder
     /// <summary>The counts and credit signs on the tabs of pieces.</summary>
     public const int PieceBadges = 4;
 
+    /// <summary>Falling rain and snow, which test depth against the pieces and panels and fall past and in front of them.</summary>
+    public const int WeatherParticles = 5;
+
     /// <summary>Order lines.</summary>
-    public const int OrderLines = 5;
+    public const int OrderLines = 6;
 
     /// <summary>The colored sight line.</summary>
-    public const int SightLines = 6;
+    public const int SightLines = 7;
 
     /// <summary>The soft glow behind a playback's marks, just under them.</summary>
-    public const int PlaybackGlow = 7;
+    public const int PlaybackGlow = 8;
 
     /// <summary>The sprites and rings of a playback.</summary>
-    public const int Playback = 8;
+    public const int Playback = 9;
 
     /// <summary>Gives the priority of a kind of ground line.</summary>
     /// <remarks>
@@ -114,8 +129,8 @@ public static class MapDrawOrder
     /// </remarks>
     public static IReadOnlyList<int> All { get; } =
     [
-        StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
-        SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
-        PieceBodies, PieceSymbols, PieceBadgeHalos, PieceBadges, OrderLines, SightLines, PlaybackGlow, Playback,
+        HeatShimmer, StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
+        LowerCloudSheet, UpperCloudSheet, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
+        PieceBodies, PieceSymbols, PieceBadgeHalos, PieceBadges, WeatherParticles, OrderLines, SightLines, PlaybackGlow, Playback,
     ];
 }

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.State;
 using AgentWars.Core.Views;
@@ -325,7 +326,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _details = MapDetails.AddTo(this, _scene, content.Details, () => ViewShift?.Invoke() ?? 0f, double.PositiveInfinity);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
-        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit);
+        _wrecks = new WreckLayer(_scene.Terrain);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, false, "wide", (0.0, 0.0), turn);
     }
@@ -351,6 +352,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene.Terrain.PlaceColumns(0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
         _scene.ShowHintsFor(_rig.Pose.Distance);
+        _scene.Weather.Follow(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(height));
         _units.Face(_rig.Pose.RotationDegrees);
         _units.Tick(delta);
@@ -359,6 +361,10 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _infra.SetClose(true);
         _details.Update(new MapDetailLevel(_detail.Level.Zoom, true), _rig.Pose, _rig.Aspect);
     }
+
+    /// <summary>Covers the battle's map with its hex's weather.</summary>
+    /// <param name="state">The weather of the battle.</param>
+    public void ShowWeather(WeatherState state) => _scene.Weather.Show([.. Enumerable.Repeat(state, _scene.Cells.Length)]);
 
     /// <summary>Draws a battle view.</summary>
     /// <remarks>

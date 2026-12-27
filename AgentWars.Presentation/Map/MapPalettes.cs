@@ -34,7 +34,7 @@ public static class MapPalettes
         Name = "classic",
         Purpose = "The colors the map had before the calmer default, kept as a choice.",
         Terrain = Terrains("D4E3F0", "B9C49A", "D9B77A", "3E6B3A", "8E8376", "A4B46C", "A9BCCD", "5E8F7A"),
-        UnexploredLand = RgbColor.FromHex("E8E4D8"),
+        UnexploredLand = RgbColor.FromHex("BAB8B4"),
         ExploredSea = RgbColor.FromHex("15335A"),
         UnexploredSea = RgbColor.FromHex("234870"),
         MaterialStrength = Strengths(0.08, 0.12, 0.16, 0.30, 0.20, 0.18, 0.08, 0.28),
@@ -53,7 +53,7 @@ public static class MapPalettes
         HazeNear = 0.05,
         HazeFar = 0.16,
         HexEdge = (0.04, 0.05, 0.07),
-        HexEdgeUnexplored = (0.4, 0.43, 0.48),
+        HexEdgeUnexplored = (0.22, 0.24, 0.27),
         GridOpacity = 0.85,
         GridOpacityUnexplored = 0.7,
     };
@@ -77,7 +77,7 @@ public static class MapPalettes
         HazeNear = 0.03,
         HazeFar = 0.10,
         HexEdge = (0.10, 0.12, 0.15),
-        HexEdgeUnexplored = (0.5, 0.53, 0.57),
+        HexEdgeUnexplored = (0.25, 0.27, 0.3),
         GridOpacity = 0.5,
         GridOpacityUnexplored = 0.4,
     };
@@ -99,11 +99,11 @@ public static class MapPalettes
         UnexploredSea = RgbColor.FromHex("2C4F78"),
         ShallowStrength = 0.35,
         Railway = Line("FFF3C8", 1.0, 1.3, "15171A", 1.0, 3.0, 5.0, 6.0),
-        Hints = Hints("2C4A2C", "9C8460", "84796A", "5F7A3C", "B3C7D8", "4F6E42", "9A948A"),
+        Hints = Hints("2C4A2C", "C4A06A", "84796A", "5F7A3C", "B3C7D8", "4F6E42", "9A948A"),
         HazeNear = 0.03,
         HazeFar = 0.10,
         HexEdge = (0.10, 0.12, 0.15),
-        HexEdgeUnexplored = (0.5, 0.53, 0.57),
+        HexEdgeUnexplored = (0.25, 0.27, 0.3),
         GridOpacity = 0.55,
         GridOpacityUnexplored = 0.45,
     };
@@ -130,7 +130,7 @@ public static class MapPalettes
         HazeNear = 0.03,
         HazeFar = 0.10,
         HexEdge = (0.19, 0.22, 0.25),
-        HexEdgeUnexplored = (0.45, 0.5, 0.55),
+        HexEdgeUnexplored = (0.23, 0.26, 0.29),
         GridOpacity = 0.5,
         GridOpacityUnexplored = 0.4,
     };
@@ -160,7 +160,7 @@ public static class MapPalettes
         HazeNear = 0.03,
         HazeFar = 0.10,
         HexEdge = (0.19, 0.22, 0.25),
-        HexEdgeUnexplored = (0.45, 0.5, 0.55),
+        HexEdgeUnexplored = (0.23, 0.26, 0.29),
         GridOpacity = 0.5,
         GridOpacityUnexplored = 0.4,
     };
@@ -190,7 +190,7 @@ public static class MapPalettes
         HazeNear = 0.03,
         HazeFar = 0.10,
         HexEdge = (0.19, 0.22, 0.25),
-        HexEdgeUnexplored = (0.45, 0.5, 0.55),
+        HexEdgeUnexplored = (0.23, 0.26, 0.29),
         GridOpacity = 0.5,
         GridOpacityUnexplored = 0.4,
     };

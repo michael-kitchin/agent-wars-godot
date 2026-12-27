@@ -98,4 +98,20 @@ public sealed class MapDrawOrderTests
 
         Assert.Equal([GroundLineKind.NationalBorder, GroundLineKind.DisputedNationalBorder], over.Order());
     }
+
+    /// <summary>The weather's places keep the cloud under everything a player reads.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shimmer lowest, the clouds over the ground lines and under the disks and the selection ring, and the particles over the pieces and under the orders.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Each in its place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheWeatherLiesInItsPlaces()
+    {
+        Assert.Equal(MapDrawOrder.HeatShimmer, MapDrawOrder.All.Min());
+        Assert.True(MapDrawOrder.Railways < MapDrawOrder.LowerCloudSheet && MapDrawOrder.LowerCloudSheet < MapDrawOrder.UpperCloudSheet);
+        Assert.True(MapDrawOrder.UpperCloudSheet < MapDrawOrder.InfraDisks && MapDrawOrder.InfraDisks < MapDrawOrder.SelectionRings);
+        Assert.True(MapDrawOrder.PieceBadges < MapDrawOrder.WeatherParticles && MapDrawOrder.WeatherParticles < MapDrawOrder.OrderLines);
+    }
 }

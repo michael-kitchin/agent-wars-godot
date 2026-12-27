@@ -18,6 +18,9 @@ public static class BuildPanels
     /// <summary>How much lighter the face of a selected offered panel is.</summary>
     public const float SelectedLighten = 0.2f;
 
+    /// <summary>How far the face of a hire-only panel is mixed from the side color toward white.</summary>
+    public const float HireLighten = 0.5f;
+
     /// <summary>The color of the production sign on the panels of a hex that produces.</summary>
     private static readonly RgbColor ProductionIcon = new(0xFF, 0xFF, 0xFF);
 
@@ -53,16 +56,30 @@ public static class BuildPanels
 
     /// <summary>Gives the color of a panel's production icon.</summary>
     /// <remarks>
-    /// <para>Purpose: The sign is white, as on the labels and markers, except on a hex that only hires, whose teal sign would vanish on the teal face.</para>
+    /// <para>Purpose: The sign is white, as on the labels and markers, except on a hex that only hires, whose face is a pale side color on which the near-black ink reads for any side.</para>
     /// <para>When to use: When a panel is drawn.</para>
-    /// <para>Expected outcome: Cream for a hire panel, white for any other.</para>
+    /// <para>Expected outcome: The near-black panel ink for a hire panel, white for any other.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="panel">The panel.</param>
     public static RgbColor IconColor(BuildPanel panel)
     {
         ArgumentNullException.ThrowIfNull(panel);
-        return panel.IsHire ? PieceColors.Cream : ProductionIcon;
+        return panel.IsHire ? PieceColors.OffFill : ProductionIcon;
+    }
+
+    /// <summary>Gives the color of a panel's figure.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cream would almost vanish on the pale face of a hire panel.</para>
+    /// <para>When to use: When a panel is drawn.</para>
+    /// <para>Expected outcome: The near-black panel ink for a hire panel, cream for any other.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="panel">The panel.</param>
+    public static RgbColor TextColor(BuildPanel panel)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        return panel.IsHire ? PieceColors.OffFill : PieceColors.Cream;
     }
 
     /// <summary>Takes the hammer sign off a text, or keeps a text without one.</summary>

@@ -16,12 +16,14 @@ namespace AgentWars.Host.Tests.Sessions.Battles;
 /// <remarks>
 /// <para>Purpose: A trial of battles between computers needs matches that start with two sides on one hex. This test writes them into the folder that <c>AGENT_WARS_SAMPLE_BATTLES</c> names. Without the variable it is skipped, so no test run writes outside its own temporary folders.</para>
 /// <para>When to use: Set the variable to a scratch folder and run the test by name. Open a file with the client's <c>load=</c> option.</para>
-/// <para>Expected outcome: Three files on the Western Europe map. In the first, seat 2 and the AI side of seat 3 share a hex. In the second, seats 1 and 2 share one, and seat 3 has a unit on the next hex, so it sees the battle. In the third, seat 3 is too far away to see it.</para>
+/// <para>Expected outcome: Match files on the Western Europe map that start in April, when the battle hex has no snow, so a picture of a battle shows its terrain. In the first, seat 2 and the AI side of seat 3 share a hex. In the second, seats 1 and 2 share one, and seat 3 has a unit on the next hex, so it sees the battle. In the third, seat 3 is too far away to see it.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapFixture>
 {
-    /// <summary>Writes the three sample files.</summary>
+    private const int April = 4;
+
+    /// <summary>Writes the sample files.</summary>
     /// <remarks>
     /// <para>Purpose: See the class.</para>
     /// <para>When to use: By hand with the variable set.</para>
@@ -103,7 +105,8 @@ public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapF
 
     private async Task WriteAsync(string folder, string name, string seatCode, Func<MatchState, MatchState> contest)
     {
-        MatchState opening = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor(seatCode), 1, new SeededRandomSources()).State;
+        MatchState dealt = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor(seatCode), 1, new SeededRandomSources()).State;
+        MatchState opening = dealt with { Settings = dealt.Settings with { Bonuses = dealt.Settings.Bonuses with { StartMonth = April } } };
         MatchDatabase database = await MatchDatabase.CreateAsync(folder, maps.Map, TestContext.Current.CancellationToken);
         database.Store(contest(opening));
         await database.DisposeAsync();

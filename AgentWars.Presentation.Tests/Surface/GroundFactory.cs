@@ -23,7 +23,8 @@ internal static class GroundFactory
     /// <param name="frame">The frame.</param>
     /// <param name="meters">Gives the height in meters of a texel.</param>
     /// <param name="cells">The cells, which may be empty.</param>
-    public static MapSurface Surface(SurfaceFrame frame, Func<int, int, double> meters, ImmutableArray<HexCell> cells = default)
+    /// <param name="water">Says whether a texel is water, or null for a surface with none.</param>
+    public static MapSurface Surface(SurfaceFrame frame, Func<int, int, double> meters, ImmutableArray<HexCell> cells = default, Func<int, int, bool>? water = null)
     {
         ushort[] heights = new ushort[frame.Columns * frame.Rows];
         for (int row = 0; row < frame.Rows; row++)
@@ -34,6 +35,12 @@ internal static class GroundFactory
             }
         }
 
-        return new MapSurface(frame, heights, new byte[heights.Length * 2], new byte[heights.Length * 2], cells.IsDefault ? [] : cells);
+        byte[] cover = new byte[heights.Length * 2];
+        for (int index = 0; water is not null && index < heights.Length; index++)
+        {
+            cover[index * 2] = water(index % frame.Columns, index / frame.Columns) ? byte.MaxValue : (byte)0;
+        }
+
+        return new MapSurface(frame, heights, cover, new byte[heights.Length * 2], cells.IsDefault ? [] : cells);
     }
 }

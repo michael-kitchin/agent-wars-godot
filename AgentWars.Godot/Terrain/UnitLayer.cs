@@ -21,14 +21,11 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class UnitLayer : IGroundLayer
 {
-    /// <summary>The shared meshes and materials, which the lost pieces use too.</summary>
-    public UnitPieceKit Kit => _kit;
-
     /// <summary>The terrain that pieces stand over.</summary>
     private readonly TerrainView _terrain;
 
     /// <summary>The shared meshes and materials.</summary>
-    private readonly UnitPieceKit _kit = new();
+    private readonly UnitPieceKit _kit;
 
     /// <summary>Makes the pool's stacks and their materials before the first view arrives.</summary>
     /// <remarks>
@@ -98,6 +95,7 @@ internal sealed class UnitLayer : IGroundLayer
     public UnitLayer(TerrainView terrain)
     {
         _terrain = terrain;
+        _kit = new UnitPieceKit(terrain.Weather);
         _pulse = new SelectionPulse(_kit.SelectionMaterial);
         _placeLifted = PlaceLifted;
     }

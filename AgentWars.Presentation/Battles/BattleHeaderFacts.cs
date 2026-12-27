@@ -55,7 +55,7 @@ public static class BattleHeaderFacts
         string? icon = null;
         if (bonuses.Weather != BonusLevel.Off)
         {
-            WeatherState weather = WeatherRules.StateAt(map, view.Hex, world.TurnNumber, bonuses.StartMonth);
+            WeatherState weather = ShownWeather.ForBattle(map, world, view);
             word = weather.ToString();
             icon = HexTooltipTerrain.WeatherIcon(weather).ToString();
         }

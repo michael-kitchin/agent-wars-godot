@@ -83,12 +83,12 @@ internal sealed class BuildPanel3D
 
         Shown = panel;
         _side = side;
-        Color face = panel.Offered ? side : TokenLayer.ToColor(PieceColors.OffFill);
+        Color face = panel.IsHire ? side.Lightened(BuildPanels.HireLighten) : panel.Offered ? side : TokenLayer.ToColor(PieceColors.OffFill);
         bool picked = panel.Offered && panel.Selected;
         _board.SetSurfaceOverrideMaterial(0, kit.Paint(picked ? face.Lightened(BuildPanels.SelectedLighten) : face));
         _board.SetSurfaceOverrideMaterial(1, kit.Paint(TokenLayer.ToColor(picked ? PieceColors.Cream : PieceColors.Border)));
         _icon.Modulate = TokenLayer.ToColor(BuildPanels.IconColor(panel));
-        _text.Modulate = TokenLayer.ToColor(PieceColors.Cream);
+        _text.Modulate = TokenLayer.ToColor(BuildPanels.TextColor(panel));
         _text.Text = panel.Text;
         LayOut();
     }

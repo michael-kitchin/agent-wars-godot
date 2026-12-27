@@ -162,6 +162,7 @@ public sealed class NetworkLaunchOptionsTests
     [InlineData("seed=4", "seed")]
     [InlineData("battles=off", "battles")]
     [InlineData("ai-only-battles=balanced", "ai-only-battles")]
+    [InlineData("weather=rain", "weather")]
     public void EverySoloOptionClashesWithAJoin(string clash, string name)
     {
         MapLaunchOptions options = MapLaunchOptions.Parse(["join=host.test", clash]);
@@ -246,6 +247,7 @@ public sealed class NetworkLaunchOptionsTests
     [InlineData("sides=3", "sides")]
     [InlineData("battles=off", "battles")]
     [InlineData("ai-seats=2", "ai-seats")]
+    [InlineData("weather=rain", "weather")]
     public void EverySoloOptionClashesWithHostOn(string clash, string name)
     {
         MapLaunchOptions options = MapLaunchOptions.Parse(["host=on", clash]);

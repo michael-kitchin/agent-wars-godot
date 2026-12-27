@@ -184,6 +184,27 @@ public sealed class BattleGroundTests
         Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.Equal((low.HeightShare, low.WidthShare), (block.Height, block.Width)));
     }
 
+    /// <summary>A city on a shore keeps only the blocks of its cluster that stand on land.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cluster spreads beyond its cell's middle.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Some of the blocks, every one of them dry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABattleCityOnAShoreKeepsItsDryBlocks()
+    {
+        BattleView view = With(Cell(0) with { Urban = true });
+        SurfaceFrame frame = FlatSurface().Frame;
+        int shore = (int)Math.Floor(frame.TexelAt(HexGrid.Center(BattleSamples.Cells[0])).Column) + 3;
+        MapSurface surface = GroundFactory.Surface(frame, (_, _) => 0.0, water: (column, _) => column >= shore);
+
+        ImmutableArray<HintSpot> blocks = BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>())[BattleSamples.Cells[0]];
+
+        Assert.InRange(blocks.Length, 1, BattleCityCluster.Count - 1);
+        Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
+    }
+
     /// <summary>Makes a flat, wrapping surface of the whole world.</summary>
     /// <returns>The surface.</returns>
     private static MapSurface FlatSurface() => GroundFactory.Surface(

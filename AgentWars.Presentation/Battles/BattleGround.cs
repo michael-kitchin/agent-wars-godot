@@ -110,7 +110,7 @@ public static class BattleGround
 
     /// <summary>Places the urban blocks of a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: Urban cells that are not rubble, not ports and not named stand as a cluster of small blocks around where the world map places its block (<see cref="BattleCityCluster"/>).</para>
+    /// <para>Purpose: Urban cells that are not rubble, not ports and not named stand as a cluster of small blocks around where the world map places its block (<see cref="BattleCityCluster"/>). A block of a cluster that would reach over water is left out.</para>
     /// <para>When to use: When the battle opens and when a view changes a cell.</para>
     /// <para>Expected outcome: The blocks of each urban cell that has a spot, by cell.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
@@ -131,7 +131,7 @@ public static class BattleGround
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
                 HintStep step = HintKinds.BattleBlockStep(levels.GetValueOrDefault(cell.Cell));
-                spots[cell.Cell] = BattleCityCluster.Of(spot with { Height = step.HeightShare, Width = step.WidthShare }, HintKinds.BattleBlockScale);
+                spots[cell.Cell] = Dry(surface, BattleCityCluster.Of(spot with { Height = step.HeightShare, Width = step.WidthShare }, HintKinds.BattleBlockScale), HintKind.Block);
             }
         }
 
@@ -158,10 +158,23 @@ public static class BattleGround
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = BattleCityCluster.Of(spot, HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare);
+                spots[cell.Cell] = Dry(surface, BattleCityCluster.Of(spot, HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare), HintKind.Rubble);
             }
         }
 
         return spots.ToImmutable();
     }
+
+    /// <summary>Leaves out the blocks of a cluster that would reach over water.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cluster spreads well beyond its cell's middle, which the test of the middle does not cover.</para>
+    /// <para>When to use: For each cluster.</para>
+    /// <para>Expected outcome: The dry blocks in their order, each drawn as wide as the client draws it in a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface, for water.</param>
+    /// <param name="cluster">The blocks of one cell.</param>
+    /// <param name="kind">A block or a heap of rubble.</param>
+    private static ImmutableArray<HintSpot> Dry(MapSurface surface, ImmutableArray<HintSpot> cluster, HintKind kind) =>
+        [.. cluster.Where(spot => HintPlacement.IsDry(surface, spot.Point, spot.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * spot.Width, kind))];
 }

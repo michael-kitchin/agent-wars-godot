@@ -45,6 +45,15 @@ public enum LookEffect
     /// <summary>The slow flow of march and ferry lines.</summary>
     RouteFlow,
 
+    /// <summary>The cloud decks over rain and snow.</summary>
+    Clouds,
+
+    /// <summary>The falling rain and snow of the closest views.</summary>
+    Precipitation,
+
+    /// <summary>The shimmer of the air over heat at the closest views.</summary>
+    Shimmer,
+
     /// <summary>The warm-up of the coins behind the loading screen.</summary>
     Warmup,
 }

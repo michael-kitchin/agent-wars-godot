@@ -416,7 +416,7 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 - **Hex tooltips:** rest the pointer on a hex for its place name, control, production, tech, features, terrain, weather, and effects.
 - **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with.
 - **Hold T** to hide terrain fill and show hex codes and tech icons.
-- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production panel on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
+- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icon of every hex (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production panel on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
 - **An enemy you lose sight of** stays at its last known hex as a faded piece for two turns, then it's gone.
 
 ### Charts
@@ -658,7 +658,7 @@ Rest the pointer on a unit's flag to see the bonuses it was born with: its date 
 
 ### Weather
 
-Each hex has a monthly climate of mild, rain, snow, or heat, and the map's weather icons show this month's. A unit gets up to two weather tags, for conditions its birth hex has at least 3 months a year. Mild is never a tag. While the weather bonus is on, a unit without the matching tag pays these penalties. Each attack cut shows Default, with High in parentheses.
+Each hex has a monthly climate of mild, rain, snow, or heat, and the map's weather icons show this month's. The map shows it too: ground under rain darkens and shines, snow settles on flat and gently sloped ground, and heat bleaches it. Clouds hang over rain and snow and thicken as you come closer, and at the closest views rain and snow fall and hot ground shimmers. Each of those moving effects has its own box under MAP EFFECTS on the Settings tab. A unit gets up to two weather tags, for conditions its birth hex has at least 3 months a year. Mild is never a tag. While the weather bonus is on, a unit without the matching tag pays these penalties. Each attack cut shows Default, with High in parentheses.
 
 | Unit type | Rain | Snow | Heat |
 | --- | --- | --- | --- |

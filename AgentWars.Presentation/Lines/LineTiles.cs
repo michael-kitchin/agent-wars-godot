@@ -183,13 +183,12 @@ public sealed class LineTiles
         /// <remarks>
         /// <para>Purpose: Walks the segments of the line, splits each where it crosses a tile edge, and adds each part to its tile.</para>
         /// <para>When to use: For every line.</para>
-        /// <para>Expected outcome: The pieces of the line in their tiles.</para>
+        /// <para>Expected outcome: The pieces of the line in their tiles, with the distance counting on across a break of the path.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         /// <param name="line">The line.</param>
         public void Add(GroundLine line)
         {
-            List<(double X, double Z)> path = Unwrapped(line);
             double distance = 0.0;
             (GroundLineKind, int, int)? currentTile = null;
             List<WorldPoint>? current = null;
@@ -214,48 +213,51 @@ public sealed class LineTiles
                 currentTile = null;
             }
 
-            for (int index = 1; index < path.Count; index++)
+            foreach (List<(double X, double Z)> path in Unwrapped(line))
             {
-                (double ax, double az) = path[index - 1];
-                (double bx, double bz) = path[index];
-                double length = Math.Sqrt(((bx - ax) * (bx - ax)) + ((bz - az) * (bz - az)));
-                if (length <= 0.0)
+                for (int index = 1; index < path.Count; index++)
                 {
-                    continue;
-                }
-
-                foreach ((double t0, double t1) in Splits(ax, az, bx, bz))
-                {
-                    double mx = ax + ((bx - ax) * (t0 + t1) / 2.0);
-                    double mz = az + ((bz - az) * (t0 + t1) / 2.0);
-                    int widths = _frame.Wraps ? (int)Math.Floor((mx / _frame.WorldWidth) + 0.5) : 0;
-                    double homeX = mx - (widths * _frame.WorldWidth);
-                    if ((!_frame.Wraps && (homeX < -halfWidth || homeX > halfWidth)) || mz < -halfDepth || mz > halfDepth)
+                    (double ax, double az) = path[index - 1];
+                    (double bx, double bz) = path[index];
+                    double length = Math.Sqrt(((bx - ax) * (bx - ax)) + ((bz - az) * (bz - az)));
+                    if (length <= 0.0)
                     {
-                        Flush();
                         continue;
                     }
 
-                    int column = Math.Clamp((int)Math.Floor((homeX + halfWidth) / _tileWidth), 0, TerrainColumns.Count - 1);
-                    int row = Math.Clamp((int)Math.Floor((mz + halfDepth) / _tileDepth), 0, _rows - 1);
-                    var tile = (line.Kind, column, row);
-                    var from = new WorldPoint(Lerp(ax, bx, t0) - (widths * _frame.WorldWidth), Lerp(az, bz, t0));
-                    var to = new WorldPoint(Lerp(ax, bx, t1) - (widths * _frame.WorldWidth), Lerp(az, bz, t1));
-                    if (currentTile != tile || current is null || current[^1] != from)
+                    foreach ((double t0, double t1) in Splits(ax, az, bx, bz))
                     {
-                        Flush();
-                        current = [from];
-                        currentTile = tile;
-                        currentStart = distance + (t0 * length);
+                        double mx = ax + ((bx - ax) * (t0 + t1) / 2.0);
+                        double mz = az + ((bz - az) * (t0 + t1) / 2.0);
+                        int widths = _frame.Wraps ? (int)Math.Floor((mx / _frame.WorldWidth) + 0.5) : 0;
+                        double homeX = mx - (widths * _frame.WorldWidth);
+                        if ((!_frame.Wraps && (homeX < -halfWidth || homeX > halfWidth)) || mz < -halfDepth || mz > halfDepth)
+                        {
+                            Flush();
+                            continue;
+                        }
+
+                        int column = Math.Clamp((int)Math.Floor((homeX + halfWidth) / _tileWidth), 0, TerrainColumns.Count - 1);
+                        int row = Math.Clamp((int)Math.Floor((mz + halfDepth) / _tileDepth), 0, _rows - 1);
+                        var tile = (line.Kind, column, row);
+                        var from = new WorldPoint(Lerp(ax, bx, t0) - (widths * _frame.WorldWidth), Lerp(az, bz, t0));
+                        var to = new WorldPoint(Lerp(ax, bx, t1) - (widths * _frame.WorldWidth), Lerp(az, bz, t1));
+                        if (currentTile != tile || current is null || current[^1] != from)
+                        {
+                            Flush();
+                            current = [from];
+                            currentTile = tile;
+                            currentStart = distance + (t0 * length);
+                        }
+
+                        current.Add(to);
                     }
 
-                    current.Add(to);
+                    distance += length;
                 }
 
-                distance += length;
+                Flush();
             }
-
-            Flush();
         }
 
         /// <summary>Gives the point at a fraction of a segment.</summary>
@@ -294,15 +296,19 @@ public sealed class LineTiles
 
         /// <summary>Places a line's points on the world, keeping each one beside the one before it.</summary>
         /// <remarks>
-        /// <para>Purpose: On a map that wraps a line that crosses 180 degrees would jump a world's width, so each point takes the copy nearest the one before it.</para>
+        /// <para>Purpose: On a map that wraps a line that crosses 180 degrees would jump a world's width, so each point takes the copy nearest the one before it. A cylindrical map that does not wrap, such as a region, aligns every longitude to within half a circle of its middle, so a line that crosses the meridian opposite the middle jumps by nearly a whole circle from one point to the next. A straight piece drawn across that jump would cross the whole map, so the path breaks there instead: that is where the line leaves through the far side of the world. An azimuthal frame, as a battle has, has no such circle and is never broken.</para>
         /// <para>When to use: By <see cref="Add"/>.</para>
-        /// <para>Expected outcome: A continuous path in world X and Z.</para>
+        /// <para>Expected outcome: One continuous path in world X and Z, or several for a line that goes round the back of a region.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         /// <param name="line">The line.</param>
-        private List<(double X, double Z)> Unwrapped(GroundLine line)
+        private List<List<(double X, double Z)>> Unwrapped(GroundLine line)
         {
+            // The plane X of a cylindrical projection is the longitude in radians, so this is the whole circle in world units.
+            double circle = 2.0 * Math.PI * _frame.UnitsPerPlane;
+            double breakBeyond = !_frame.Wraps && _frame.Projection.IsCylindrical ? circle / 2.0 : double.PositiveInfinity;
             List<(double X, double Z)> path = new(line.Points.Length);
+            List<List<(double X, double Z)>> paths = [path];
             foreach (Core.Geometry.LatLng point in line.Points)
             {
                 WorldPoint place = _frame.WorldAt(point);
@@ -311,11 +317,16 @@ public sealed class LineTiles
                 {
                     x -= Math.Round((x - path[^1].X) / _frame.WorldWidth) * _frame.WorldWidth;
                 }
+                else if (path.Count > 0 && Math.Abs(x - path[^1].X) > breakBeyond)
+                {
+                    path = [];
+                    paths.Add(path);
+                }
 
                 path.Add((x, place.Z));
             }
 
-            return path;
+            return paths;
         }
 
         /// <summary>Splits a segment at the edges of the tiles it crosses.</summary>

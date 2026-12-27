@@ -110,4 +110,52 @@ public sealed class MapPalettesTests
         Assert.Equal("Night", MapPalettes.ShownName(MapPalettes.Night));
         Assert.Single(MapPalettes.All, palette => MapPalettes.ShownName(palette) == "Default");
     }
+
+    /// <summary>Every palette's dunes are a somewhat darker tone of its desert's sand.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dune of another hue, or a dull one, reads as a grey shape on the desert and not as part of it.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A hue within 8 degrees of the desert ground's, at least 0.55 of its saturation, and a lightness 0.06 to 0.25 below it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The palette.</param>
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void TheDunesAreADarkerToneOfTheDesert(string name)
+    {
+        MapPalette palette = PaletteTheory.Of(name);
+
+        (double sandHue, double sandSaturation, double sandLightness) = Hsl(palette.ColorOf(TerrainKind.Desert));
+        (double hue, double saturation, double lightness) = Hsl(palette.HintOf(HintKind.Dune));
+
+        Assert.InRange(Math.Abs(hue - sandHue), 0.0, 8.0);
+        Assert.InRange(saturation / sandSaturation, 0.55, double.MaxValue);
+        Assert.InRange(sandLightness - lightness, 0.06, 0.25);
+    }
+
+    /// <summary>Gives a color's hue in degrees and its saturation and lightness from 0 to 1.</summary>
+    /// <remarks>
+    /// <para>Purpose: The measures of the dune rule.</para>
+    /// <para>When to use: By the test above.</para>
+    /// <para>Expected outcome: The HSL values, with a hue of 0 for a grey.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The color.</param>
+    private static (double Hue, double Saturation, double Lightness) Hsl(RgbColor color)
+    {
+        double red = color.R / 255.0;
+        double green = color.G / 255.0;
+        double blue = color.B / 255.0;
+        double high = Math.Max(red, Math.Max(green, blue));
+        double low = Math.Min(red, Math.Min(green, blue));
+        double span = high - low;
+        double lightness = (high + low) / 2.0;
+        if (span == 0.0)
+        {
+            return (0.0, 0.0, lightness);
+        }
+
+        double sixths = high == red ? (green - blue) / span : high == green ? ((blue - red) / span) + 2.0 : ((red - green) / span) + 4.0;
+        return (((sixths * 60.0) + 360.0) % 360.0, span / (1.0 - Math.Abs((2.0 * lightness) - 1.0)), lightness);
+    }
 }

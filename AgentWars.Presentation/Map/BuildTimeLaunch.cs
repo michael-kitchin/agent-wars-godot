@@ -9,7 +9,7 @@ namespace AgentWars.Presentation.Map;
 /// </remarks>
 public static class BuildTimeLaunch
 {
-    private static readonly string[] Clashing = ["match", "map", "select", "battle", "busy", "measure", "recording", "join", "host", "panel", "docshot"];
+    private static readonly string[] Clashing = ["match", "map", "select", "battle", "busy", "weather", "measure", "recording", "join", "host", "panel", "docshot"];
 
     /// <summary>Checks the option against the others.</summary>
     /// <remarks>

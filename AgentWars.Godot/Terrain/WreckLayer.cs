@@ -28,7 +28,7 @@ internal sealed class WreckLayer
     private const float TowardCamera = 0.5f;
 
     /// <summary>The shared meshes and materials.</summary>
-    private readonly UnitPieceKit _kit;
+    private readonly UnitPieceKit _kit = new();
 
     /// <summary>The terrain that the coins stand on.</summary>
     private readonly TerrainView _terrain;
@@ -77,11 +77,9 @@ internal sealed class WreckLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="terrain">The terrain.</param>
-    /// <param name="kit">The shared meshes and materials.</param>
-    public WreckLayer(TerrainView terrain, UnitPieceKit kit)
+    public WreckLayer(TerrainView terrain)
     {
         _terrain = terrain;
-        _kit = kit;
     }
 
     /// <summary>Draws the wrecks of a moment.</summary>

@@ -70,6 +70,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="hidden">The cells whose hints are left out from the start, because the seat has not explored them.</param>
     public void Build(TerrainView terrain, HintGround ground, HashSet<HexCell> hidden)
     {
+        terrain.Weather.Register(_material.Value);
+        terrain.Weather.Register(_flatMaterial.Value);
         _terrain = terrain;
         terrain.RegisterHazeMaterial(_material.Value);
         terrain.RegisterHazeMaterial(_flatMaterial.Value);

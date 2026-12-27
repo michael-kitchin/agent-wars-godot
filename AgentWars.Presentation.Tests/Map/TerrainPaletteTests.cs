@@ -12,11 +12,11 @@ namespace AgentWars.Presentation.Tests.Map;
 /// </remarks>
 public sealed class TerrainPaletteTests
 {
-    /// <summary>The unexplored sea contrasts with the unexplored land at 3 to 1 or more.</summary>
+    /// <summary>The unexplored sea contrasts with the unexplored land at 2 to 1 or more.</summary>
     /// <remarks>
     /// <para>Purpose: Land and sea must read apart at a glance.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: A ratio of at least 3.</para>
+    /// <para>Expected outcome: A ratio of at least 2. The land is a gray against a blue sea, so hue keeps them apart as well.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
@@ -24,7 +24,7 @@ public sealed class TerrainPaletteTests
     public void UnexploredSeaContrastsWithUnexploredLand(string name)
     {
         MapPalette palette = PaletteTheory.Of(name);
-        Assert.True(RgbColor.Contrast(palette.UnexploredLand, palette.UnexploredSea) >= 3.0);
+        Assert.True(RgbColor.Contrast(palette.UnexploredLand, palette.UnexploredSea) >= 2.0);
     }
 
     /// <summary>Unexplored sea is lighter than explored sea and the two are not the same color.</summary>
@@ -59,6 +59,18 @@ public sealed class TerrainPaletteTests
         Assert.True(RgbColor.Contrast(land, palette.ExploredSea) >= 3.0);
         Assert.NotEqual(RgbColor.FromHex("2F73B3"), land);
     }
+
+    /// <summary>Unexplored land cannot be taken for snow: it is far darker, and on every light palette a plain gray.</summary>
+    /// <remarks>
+    /// <para>Purpose: A pale unexplored hex read as snow once the map drew weather.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: A contrast of at least 1.5 with the snow color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(PaletteTheory.Names), MemberType = typeof(PaletteTheory))]
+    public void UnexploredLandIsNotTheColorOfSnow(string name) =>
+        Assert.True(RgbColor.Contrast(PaletteTheory.Of(name).UnexploredLand, WeatherLook.SnowColor) >= 1.5);
 
     /// <summary>The ground off the map is the neutral land.</summary>
     /// <remarks>

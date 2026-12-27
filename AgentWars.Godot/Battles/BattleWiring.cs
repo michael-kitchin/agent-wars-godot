@@ -163,6 +163,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         UnitBonusTips bonuses = new(parts.Map, strategic, world.Births);
         _tips!.IdentityOf = unit => bonuses.FactsFor(unit.Parent) is { } facts ? (facts.Identity, facts.Birth) : (null, null);
+        map.ShowWeather(ShownWeather.ForBattle(parts.Map, strategic, view));
         _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
         ShowWatchTips(map, view, (world, strategic));
     }

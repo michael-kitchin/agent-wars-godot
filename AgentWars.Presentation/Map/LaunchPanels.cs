@@ -23,7 +23,7 @@ public static class LaunchPanels
         ("load-seats", LaunchPanel.LoadSeats),
     ];
 
-    private static readonly string[] ProofOptions = ["map", "relief", "view", "look", "turn", "select", "battle", "measure", "busy"];
+    private static readonly string[] ProofOptions = ["map", "relief", "view", "look", "turn", "select", "battle", "measure", "busy", "weather"];
 
     /// <summary>The seats that the seat dialog shows in a picture.</summary>
     /// <remarks>

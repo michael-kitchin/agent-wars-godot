@@ -176,7 +176,7 @@ internal sealed class UnitPiece
         int layers = PieceGeometry.LayersOf(look.Count);
         float top = (float)PieceGeometry.StackHeight(layers);
         _body.Mesh = kit.Layers(layers);
-        _body.MaterialOverride = kit.Paint(look.Body, look.Alpha);
+        _body.MaterialOverride = kit.Paint(look.Body, look.Alpha, PieceRim.Disc);
         _ring.Position = new Vector3(0f, top + (float)PieceGeometry.RingGap, 0f);
         _symbol.Position = new Vector3(0f, top + (float)PieceGeometry.SymbolGap, 0f);
         _symbol.MaterialOverride = kit.SymbolOf(look.Symbol, look.Trim, look.Alpha, look.Mirror);
@@ -190,7 +190,7 @@ internal sealed class UnitPiece
 
         if (_stalk is not null && _foot is not null)
         {
-            _stalk.MaterialOverride = _foot.MaterialOverride = kit.Paint(look.Body, look.Alpha);
+            _stalk.MaterialOverride = _foot.MaterialOverride = kit.Paint(look.Body, look.Alpha, PieceRim.None);
         }
     }
 
@@ -227,7 +227,7 @@ internal sealed class UnitPiece
             {
                 MeshInstance3D made = Solid();
                 made.Mesh = _kit.Band;
-                made.MaterialOverride = _kit.RingPaint(ChromeColors.Selection, 1f);
+                made.MaterialOverride = _kit.SelectionRingPaint(1f);
                 _bands.Add(made);
                 Root.AddChild(made);
             }
@@ -257,10 +257,16 @@ internal sealed class UnitPiece
             return;
         }
 
-        RgbColor color = _selected ? ChromeColors.Selection : look.Trim;
-        StandardMaterial3D paint = _kit.RingPaint(color, look.Alpha);
-        _ring.MaterialOverride = paint;
-        _tabs.PaintRings(paint);
+        if (_selected)
+        {
+            ShaderMaterial gold = _kit.SelectionRingPaint(look.Alpha);
+            _ring.MaterialOverride = gold;
+            _tabs.PaintRings(gold);
+            return;
+        }
+
+        _ring.MaterialOverride = _kit.RingPaint(look.Trim, look.Alpha, PieceRim.Disc);
+        _tabs.PaintRings(_kit.RingPaint(look.Trim, look.Alpha, PieceRim.Tab));
     }
 
     /// <summary>Turns the piece about its upright axis so that its symbol is upright for the camera.</summary>

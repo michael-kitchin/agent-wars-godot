@@ -110,4 +110,26 @@ public sealed class CellLookTests
         Assert.Single(looks, look => look.Selected);
         Assert.True(looks[5].Selected);
     }
+
+    /// <summary>The explored copy of a board keeps everything but the fog.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks <see cref="SampleBoard.Explored"/>, which the map proof uses for its weather pictures.</para>
+    /// <para>When to use: Run after a change to the board.</para>
+    /// <para>Expected outcome: No hex is unexplored, every look is explored, and the sides, coins and route are unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ExploredBoardHasNoFog()
+    {
+        GameMap map = _maps.Map("western_europe");
+        SampleBoard fogged = SampleBoard.Create(map);
+        SampleBoard explored = fogged.Explored();
+        Assert.NotEmpty(fogged.Unexplored);
+        Assert.Empty(explored.Unexplored);
+        Assert.Same(fogged.Sides, explored.Sides);
+        Assert.Equal(fogged.Coins, explored.Coins);
+        Assert.Equal(fogged.Route, explored.Route);
+        var cells = map.Hexes.Keys.ToImmutableArray();
+        Assert.All(explored.Looks(cells, null), look => Assert.True(look.Explored));
+    }
 }

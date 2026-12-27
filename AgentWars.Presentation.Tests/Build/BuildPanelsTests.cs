@@ -53,7 +53,7 @@ public sealed class BuildPanelsTests
     /// <remarks>
     /// <para>Purpose: A hire marker needs no label.</para>
     /// <para>When to use: Run after a change to the panels.</para>
-    /// <para>Expected outcome: An offered hire panel with a cream icon, and white for the others.</para>
+    /// <para>Expected outcome: An offered hire panel with a near-black icon and figure on a half-lightened face, and a white icon and cream figure for the others.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -62,8 +62,11 @@ public sealed class BuildPanelsTests
         BuildPanel hire = Assert.Single(BuildPanels.Of([], [Marker(HireOnly, "9", hire: true)]));
         Assert.True(hire.Offered);
         Assert.True(hire.IsHire);
-        Assert.Equal(PieceColors.Cream, BuildPanels.IconColor(hire));
+        Assert.Equal(PieceColors.OffFill, BuildPanels.IconColor(hire));
+        Assert.Equal(PieceColors.OffFill, BuildPanels.TextColor(hire));
         Assert.Equal(new RgbColor(0xFF, 0xFF, 0xFF), BuildPanels.IconColor(hire with { IsHire = false }));
+        Assert.Equal(PieceColors.Cream, BuildPanels.TextColor(hire with { IsHire = false }));
+        Assert.Equal(0.5f, BuildPanels.HireLighten);
     }
 
     /// <summary>With no markers, as for a watcher or a recording, every label makes a black panel.</summary>
