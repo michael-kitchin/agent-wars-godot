@@ -178,6 +178,85 @@ public sealed class LineTilesTests(MapFixture maps)
         Assert.InRange(held / expected, 0.999, 1.001);
     }
 
+    /// <summary>A line that goes round the back of a region draws nothing across it.</summary>
+    /// <remarks>
+    /// <para>Purpose: On a map that does not wrap, two neighboring points on either side of the meridian opposite the middle land at opposite edges, and no straight piece may join them.</para>
+    /// <para>When to use: Run it after changing the cutting.</para>
+    /// <para>Expected outcome: No tile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALineThroughTheFarSideDoesNotCrossARegion()
+    {
+        SurfaceFrame frame = Frame(wraps: false);
+        double latitude = frame.LatLngAtWorld(0.0, 0.0).Latitude;
+        var line = new GroundLine(GroundLineKind.NationalBorder, [new(latitude, 179.0), new(latitude, -179.0)]);
+
+        Assert.Empty(LineTiles.Build(frame, [line]).All);
+    }
+
+    /// <summary>A region keeps a line that lies inside it whole.</summary>
+    /// <remarks>
+    /// <para>Purpose: The break is only for the far side of the world.</para>
+    /// <para>When to use: Run it after changing the cutting.</para>
+    /// <para>Expected outcome: The tiles hold the length of the line, and its pieces join end to end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARegionKeepsALineInsideItWhole()
+    {
+        SurfaceFrame frame = Frame(wraps: false);
+        GroundLine line = Line(frame, (-15.0, 2.0), (15.0, 2.0));
+
+        LinePiece[] pieces = [.. LineTiles.Build(frame, [line]).All.SelectMany(tile => tile.Pieces).OrderBy(piece => piece.StartDistance)];
+
+        Assert.Equal(30.0, pieces.Sum(piece => Length(piece.Points)), 6);
+        Assert.All(pieces.Zip(pieces.Skip(1)), pair => Assert.Equal(pair.First.Points[^1], pair.Second.Points[0]));
+    }
+
+    /// <summary>The borders on the far side of the world stay off the North America map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The border pack holds the whole world, and the borders in Asia cross the meridian opposite that map's middle.</para>
+    /// <para>When to use: Run it after changing the cutting or the border pack.</para>
+    /// <para>Expected outcome: Every point of a piece of such a border lies within one of its real segments' lengths of one of its points.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheNorthAmericaMapHasNoBorderDrawnAcrossIt()
+    {
+        SurfaceFrame frame = SurfaceFrames.ForMap(_maps.Map("northern_america"), new MillerProjection(), 5);
+        double halfCircle = Math.PI * frame.UnitsPerPlane;
+        int crossing = 0;
+        foreach (GroundLine line in GroundLineData.Load(PackFolder.Root(), "northern_america").Of(GroundLineKind.NationalBorder))
+        {
+            WorldPoint[] places = [.. line.Points.Select(frame.WorldAt)];
+            if (!places.Zip(places.Skip(1)).Any(pair => Math.Abs(pair.Second.X - pair.First.X) > halfCircle))
+            {
+                continue;
+            }
+
+            crossing++;
+            double longest = places.Zip(places.Skip(1), Distance).Where(step => step < halfCircle).DefaultIfEmpty().Max();
+            foreach (WorldPoint point in LineTiles.Build(frame, [line]).All.SelectMany(tile => tile.Pieces).SelectMany(piece => piece.Points))
+            {
+                Assert.InRange(places.Min(place => Distance(place, point)), 0.0, longest + Slack);
+            }
+        }
+
+        Assert.True(crossing > 0, "no national border crosses the far side of this map");
+    }
+
+    /// <summary>Gives the distance between two places.</summary>
+    /// <remarks>
+    /// <para>Purpose: The step lengths of the test above.</para>
+    /// <para>When to use: By the test above.</para>
+    /// <para>Expected outcome: World units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="a">The first place.</param>
+    /// <param name="b">The second place.</param>
+    private static double Distance(WorldPoint a, WorldPoint b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2));
+
     /// <summary>A line over the 180th meridian ends at one edge and goes on at the other.</summary>
     /// <remarks>
     /// <para>Purpose: On a map that wraps, a line that leaves at the east edge comes back at the west edge with its distance along the line unbroken.</para>
