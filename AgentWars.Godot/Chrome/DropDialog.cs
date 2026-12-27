@@ -52,7 +52,7 @@ internal sealed partial class DropDialog : PanelContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         GrowHorizontal = GrowDirection.Both;
         GrowVertical = GrowDirection.Both;
-        var box = ChromeTheme.PanelBox(6, margins: PanelMargins.All(ChromeMetrics.FrameInset), border: ChromeColors.Loss);
+        var box = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.FrameInset), border: ChromeColors.Loss);
         AddThemeStyleboxOverride("panel", box);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);

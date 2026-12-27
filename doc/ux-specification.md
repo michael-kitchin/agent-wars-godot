@@ -372,6 +372,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Audio.** A single chime when the Ready button becomes enabled, and a double chime when the match is over (see Audio above).
 
 ---
+- **Panel corners.** Added December 26, 2026: every panel, popup and dialog rounds its corners by 6 px, the selection panel's own radius, where the reference uses 2 to 6 px by place ([ui-style-guide.md](ui-style-guide.md), Building the Chrome in Godot).
 
 ## Open Questions
 

@@ -96,4 +96,8 @@ public sealed class ChromeMetricsTests
         Assert.Equal((30d, 30d), ChromeMetrics.ButtonFloor(0, 0));
         Assert.Equal((30d, 30d), ChromeMetrics.ButtonFloor(-5, double.NaN));
     }
+
+    /// <summary>Panels round their corners as the selection panel does.</summary>
+    [Fact]
+    public void EveryPanelHasTheSelectionPanelsRadius() => Assert.Equal(6, ChromeMetrics.PanelRadius);
 }

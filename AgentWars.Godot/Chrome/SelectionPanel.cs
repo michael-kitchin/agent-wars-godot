@@ -489,7 +489,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     {
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = aimBorder ?? ChromeTheme.ToColor(ChromeColors.Border) };
         box.SetContentMarginAll(0f);
-        box.SetCornerRadiusAll(6);
+        box.SetCornerRadiusAll(ChromeMetrics.PanelRadius);
         box.SetBorderWidthAll(1);
         return box;
     }

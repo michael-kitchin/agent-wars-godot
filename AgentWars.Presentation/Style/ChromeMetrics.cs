@@ -15,6 +15,9 @@ public static class ChromeMetrics
     /// <summary>The least side of a button in the unit and build pop-ups: two thirds of <see cref="ButtonSide"/>, at the owner's request.</summary>
     public const double PopupButtonSide = ButtonSide * 2.0 / 3.0;
 
+    /// <summary>The corner radius of every panel, popup and dialog, in pixels: the selection panel's, from the reference's <c>static/selectionChrome.css</c>, on the owner's decision of December 26, 2026.</summary>
+    public const int PanelRadius = 6;
+
     /// <summary>The padding inside every dialog, popover and panel frame, on all four sides, in pixels.</summary>
     public const int FrameInset = 12;
 

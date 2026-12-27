@@ -93,8 +93,8 @@ internal static class ChromeTheme
         theme.SetIcon("unchecked_disabled", "CheckBox", ChromeIcons.CheckBoxOff);
         theme.SetIcon("checked_disabled", "CheckBox", ChromeIcons.CheckBoxOn);
         theme.SetConstant("h_separation", "CheckBox", 10);
-        theme.SetStylebox("panel", "PanelContainer", Box(ChromeColors.Panel, ChromeColors.Border, 6, 1));
-        theme.SetStylebox("panel", "PopupMenu", Box(ChromeColors.Panel, ChromeColors.Border, 2, 1));
+        theme.SetStylebox("panel", "PanelContainer", Box(ChromeColors.Panel, ChromeColors.Border, ChromeMetrics.PanelRadius, 1));
+        theme.SetStylebox("panel", "PopupMenu", Box(ChromeColors.Panel, ChromeColors.Border, ChromeMetrics.PanelRadius, 1));
         theme.SetColor("font_color", "PopupMenu", ToColor(ChromeColors.Text));
         theme.SetColor("font_hover_color", "PopupMenu", ToColor(ChromeColors.Text));
         foreach (string icon in new[] { "radio_checked", "radio_unchecked", "radio_checked_disabled", "radio_unchecked_disabled" })
@@ -165,12 +165,12 @@ internal static class ChromeTheme
     /// <para>Expected outcome: A new box that the caller may change further.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="radius">The corner radius on every corner.</param>
     /// <param name="margins">The room inside the border, or null to leave the box's default.</param>
     /// <param name="shadow">The drop shadow, or null for none.</param>
     /// <param name="border">The border color, or null for the usual one.</param>
     /// <param name="background">The fill color, or null for the panel color.</param>
-    public static StyleBoxFlat PanelBox(int radius, PanelMargins? margins = null, PanelShadow? shadow = null, RgbColor? border = null, RgbColor? background = null)
+    /// <param name="corners">The corners that are rounded, by <see cref="ChromeMetrics.PanelRadius"/>.</param>
+    public static StyleBoxFlat PanelBox(PanelMargins? margins = null, PanelShadow? shadow = null, RgbColor? border = null, RgbColor? background = null, PanelCorners corners = PanelCorners.All)
     {
         var box = new StyleBoxFlat { BgColor = ToColor(background ?? ChromeColors.Panel), BorderColor = ToColor(border ?? ChromeColors.Border) };
         if (margins is { } room)
@@ -189,8 +189,13 @@ internal static class ChromeTheme
         }
 
         box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(radius);
+        box.CornerRadiusTopLeft = Radius(PanelCorners.TopLeft);
+        box.CornerRadiusTopRight = Radius(PanelCorners.TopRight);
+        box.CornerRadiusBottomRight = Radius(PanelCorners.BottomRight);
+        box.CornerRadiusBottomLeft = Radius(PanelCorners.BottomLeft);
         return box;
+
+        int Radius(PanelCorners corner) => corners.HasFlag(corner) ? ChromeMetrics.PanelRadius : 0;
     }
 
     /// <summary>Gives one style box to several states of a control.</summary>

@@ -108,7 +108,7 @@ internal static class NetworkFrame
     /// </remarks>
     public static StyleBoxFlat PanelBox()
     {
-        return ChromeTheme.PanelBox(6);
+        return ChromeTheme.PanelBox();
     }
 
     /// <summary>Wraps a control in the panel's padding.</summary>
