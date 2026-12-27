@@ -28,6 +28,9 @@ public sealed class EffectSetTests
         Assert.Equal(set, EffectSet.Parse(set.ToText(), out ImmutableArray<string> unknown));
         Assert.Empty(unknown);
         Assert.Equal(string.Empty, default(EffectSet).ToText());
+        EffectSet weather = EffectSet.Of([LookEffect.Shimmer, LookEffect.Clouds, LookEffect.Precipitation]);
+        Assert.Equal("clouds,precipitation,shimmer", weather.ToText());
+        Assert.Equal(weather, EffectSet.Parse(weather.ToText(), out _));
     }
 
     /// <summary>A word with no row is ignored and reported.</summary>
@@ -82,7 +85,7 @@ public sealed class EffectSetTests
 
     /// <summary>Every effect but the warm-up has a row with a label and a tip.</summary>
     /// <remarks>
-    /// <para>Purpose: Fourteen rows, in the enum's order, with words the player can read.</para>
+    /// <para>Purpose: Fifteen rows, in the enum's order, with words the player can read.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: The rows list every effect once except the warm-up, and the moving ones say that Reduce motion stops them.</para>
     /// <para>Exceptions: None.</para>

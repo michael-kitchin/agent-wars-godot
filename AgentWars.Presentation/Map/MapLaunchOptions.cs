@@ -309,6 +309,9 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public string? BuildTime { get; init; }
 
+    /// <summary>The sample weather of <c>weather=</c>, which the map proof paints, or null.</summary>
+    public ProofWeather? Weather { get; init; }
+
     /// <summary>Whether <c>palette=</c> named the palette.</summary>
     /// <remarks>
     /// <para>Purpose: A palette that the launch gave wins over the Map palette setting for this run, as a given relief does.</para>
@@ -367,7 +370,7 @@ public sealed record MapLaunchOptions
                 problems.Add($"Bad option '{clash}'. It cannot be used with recording=. The recording is opened and it is ignored.");
             }
 
-            options = options with { Match = null, Select = null, Battle = null, Busy = null, Load = null, AiSeats = [], HumanSeats = [] };
+            options = options with { Match = null, Select = null, Battle = null, Busy = null, Weather = null, Load = null, AiSeats = [], HumanSeats = [] };
         }
         else if (options.Load is not null)
         {
@@ -376,7 +379,7 @@ public sealed record MapLaunchOptions
                 problems.Add($"Bad option '{clash}'. It cannot be used with load=. The saved match is loaded and it is ignored.");
             }
 
-            options = options with { Match = null, Select = null, Battle = null, Busy = null, Sides = 2, Observe = false, Seed = null, MapId = "global", ProofRequested = options.ProofRequested && !given.Overlaps(["map", "select", "battle", "busy"]) };
+            options = options with { Match = null, Select = null, Battle = null, Busy = null, Weather = null, Sides = 2, Observe = false, Seed = null, MapId = "global", ProofRequested = options.ProofRequested && !given.Overlaps(["map", "select", "battle", "busy", "weather"]) };
         }
         else if (options.Match is not null)
         {
@@ -384,6 +387,8 @@ public sealed record MapLaunchOptions
             {
                 problems.Add($"Bad option '{clash}'. It cannot be used with match=. The match is started and it is ignored.");
             }
+
+            options = options with { Weather = null };
         }
 
         foreach (string seats in SeatListOptions.Where(name => given.Contains(name) && options.Load is null && options.Recording is null))
@@ -417,19 +422,19 @@ public sealed record MapLaunchOptions
     }
 
     /// <summary>The options that always mean the map proof, whatever else is given.</summary>
-    private static readonly string[] ProofOnly = ["map", "relief", "view", "look", "turn", "select", "battle", "measure", "busy"];
+    private static readonly string[] ProofOnly = ["map", "relief", "view", "look", "turn", "select", "battle", "measure", "busy", "weather"];
 
     /// <summary>The options that cannot be given with <c>match=</c>.</summary>
-    private static readonly string[] MatchClashes = ["map", "select", "battle", "busy"];
+    private static readonly string[] MatchClashes = ["map", "select", "battle", "busy", "weather"];
 
     /// <summary>The options that cannot be given with <c>recording=</c>.</summary>
-    private static readonly string[] RecordingClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches", "full-detail", "load", "ai-seats", "human-seats"];
+    private static readonly string[] RecordingClashes = ["match", "map", "select", "battle", "busy", "weather", "sides", "observe", "seed", "matches", "full-detail", "load", "ai-seats", "human-seats"];
 
     /// <summary>The options that only mean something with <c>load=</c>.</summary>
     private static readonly string[] SeatListOptions = ["ai-seats", "human-seats"];
 
     /// <summary>The options that a saved match already decides, or that open something else.</summary>
-    private static readonly string[] LoadClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed"];
+    private static readonly string[] LoadClashes = ["match", "map", "select", "battle", "busy", "weather", "sides", "observe", "seed"];
 
     /// <summary>Lists the given options that clash with a mode.</summary>
     /// <remarks>
@@ -536,6 +541,8 @@ public sealed record MapLaunchOptions
                 return options with { MapId = value, ProofRequested = true };
             case "relief" when value is "off" or "default" or "high":
                 return options with { Relief = value, ReliefGiven = true, ProofRequested = true };
+            case "weather" when ProofWeatherField.TryParse(value, out ProofWeather weather):
+                return options with { Weather = weather, ProofRequested = true };
             case "view" when value is "wide" or "middle" or "close" or "closest":
                 return options with { View = value, ProofRequested = true };
             case "look" when value.Length > 0:
