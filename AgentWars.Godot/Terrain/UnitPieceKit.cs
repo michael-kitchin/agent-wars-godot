@@ -73,6 +73,22 @@ internal sealed class UnitPieceKit
         RenderPriority = MapDrawOrder.SelectionRings,
     };
 
+    /// <summary>The soft round shadow of a piece, darkest at its middle and clear at its edge.</summary>
+    public GradientTexture2D Shadow { get; } = new()
+    {
+        Width = 128,
+        Height = 128,
+        Fill = GradientTexture2D.FillEnum.Radial,
+        FillFrom = new Vector2(0.5f, 0.5f),
+        FillTo = new Vector2(1f, 0.5f),
+        Gradient = new Gradient
+        {
+            InterpolationMode = Gradient.InterpolationModeEnum.Cubic,
+            Offsets = [0f, 0.55f, 1f],
+            Colors = [new Color(0f, 0f, 0f, (float)PieceGeometry.ShadowDarkness), new Color(0f, 0f, 0f, (float)(PieceGeometry.ShadowDarkness * 0.6)), new Color(0f, 0f, 0f, 0f)],
+        },
+    };
+
     /// <summary>Gives the body of a piece of a number of layers.</summary>
     /// <param name="layers">From 1 to <see cref="PieceGeometry.MaxLayers"/>.</param>
     public ArrayMesh Layers(int layers) => _layers[layers - 1] ??= ToMesh(PieceMesh.Layers(layers));

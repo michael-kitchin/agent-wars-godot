@@ -103,7 +103,7 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
         bool ordering = !face.Playing && !theater.Selection.IsEmpty && !Input.IsKeyPressed(Key.Shift);
 
         // The pointer on a lone unit's coin shows that unit's own tip, as on the world map, when no order is being aimed.
-        if (!ordering && input.LoneCoin is { } lone && BattleHexTooltip.HasUnitTip(face.Planning, lone.Cell, IdentityOf))
+        if (!ordering && input.LonePiece is { } lone && BattleHexTooltip.HasUnitTip(face.Planning, lone.Cell, IdentityOf))
         {
             return new HexTipTarget(lone.Cell, false, lone.Unit);
         }

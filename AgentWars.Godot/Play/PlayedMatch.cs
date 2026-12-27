@@ -388,7 +388,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
         _chrome.Markers.BoxesChanged += _map.ReserveMarkers;
         _buildTab = new BuildTabHost(_chrome, _map, (edit, turn) => _session?.Edit(turn, edit));
-        _tips = new HexTips(() => _battles?.Active == true ? null : _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
+        _tips = new HexTips(() => _battles?.Active == true ? null : _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LonePiece);
         if (Tips is not null)
         {
             Tips.Hex = _tips;

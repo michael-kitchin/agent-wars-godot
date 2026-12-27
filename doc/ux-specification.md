@@ -34,7 +34,7 @@ The port reproduces the look, feel, visual language and features of the referenc
 
 When sources disagree about a screen, the first of these that covers the point decides:
 
-1. **The user's own decisions,** such as the tilted 3D map with its relief and terrain hints, the hovering coins, the camera, the terrain colors and dark hex edges, the numbered flag and the colors of six seats, and one human seat for each client. They are under Decisions below and in the element documents.
+1. **The user's own decisions,** such as the tilted 3D map with its relief and terrain hints, the hovering unit pieces, the camera, the terrain colors and dark hex edges, the numbered flag and the colors of six seats, and one human seat for each client. They are under Decisions below and in the element documents.
 2. **The reference at tag `v3.10.3`.** Its code wins over its documents, and both win over older pictures of it.
 3. **The mockups,** only for what the reference does not have: the title screen, the surfaces for several humans, and the Build and Forces tabs. When a board also shows an element that the reference has, that element's layout comes from the reference. Ready, for example, sits at the foot of the console.
 
@@ -187,7 +187,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Default | About what boards 3 and 4 show |
 | High | Twice the Default |
 
-**Haze.** A faint haze, `#B9C8D6` at 3 to 10 percent (5 to 16 in the Classic palette), grows toward the far edge of the view on the ground, the sea, the lines and the hints, and never on coins, names, marks or seat colors (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration). It is not the fog of war, which keeps the reference's look.
+**Haze.** A faint haze, `#B9C8D6` at 3 to 10 percent (5 to 16 in the Classic palette), grows toward the far edge of the view on the ground, the sea, the lines and the hints, and never on unit pieces, names, marks or seat colors (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration). It is not the fog of war, which keeps the reference's look.
 
 **Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built, and blocks on a match's urban cells (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
 
@@ -202,11 +202,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Coast | None |
 | Mountain | None: the relief shows it |
 
-**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The coin's rim is rounded and lit and its count badge stays 13 to 20 px on the screen. The face is clean, with no texture or shine, and the white symbol stands raised on it at the nearer views and lies flat at the far ones, so nothing competes with it.
-
-Two or more units in a hex show as two overlapping coins with the top unit's symbol and a count. A gold ring marks a selected stack on the ground below it. The details are in [ux/map-surface.md](ux/map-surface.md), Units.
-
-The short visual pass (G7.4) makes the coins solid pieces: a visible edge with shading, and a short stem from the coin down to the ground of its hex, so that a hovering coin can't be taken for one on the hex behind it. A pile has one stem. Both are built: the edge is a crescent below the coin and the stem starts at the coin's lower rim, with a small disk at its foot. A coin hovers 6.6 units above the ground, up from 1.7 and then 3.3, so that the stem has room and city blocks stay under it.
+**Tokens and stacks.** Each hex with units shows one game piece in its owner's color, with a layer for each unit, the top unit's symbol flat on its top face and the count on a small tab (the owner's decision of December 26, 2026, which replaces the coins of the earlier visual passes). The piece is level, turns with the camera and hovers on a stalk above its hex, with a soft shadow on the ground below, so it can't be taken for one on the hex behind it and it keeps a sense of height. A selected piece has gold rings on it and on the ground under it. The details are in [ux/map-surface.md](ux/map-surface.md), Units.
 
 Nothing on the map relies on relief or hints alone. The terrain legend and the hex tooltip still name the terrain.
 
@@ -335,8 +331,8 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 
 - **Map palette.** Added December 22, 2026: from side-by-side pictures of whole palettes the user chose Fewer, the palette with fewer color families, as the default, and kept the others (Classic, Calm and Standard) as a Map palette setting on the Settings tab that applies at the next match (see [ux/map-surface.md](ux/map-surface.md), Known Deviations). Added December 23, 2026: the reference's other map themes, Topographic, Nautical and Night, joined the list as palettes, and a pick, like the relief and the other visual settings, applies at once, during a match included.
 - **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
-- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). Added December 13, 2026: the coins face the camera with no further lean, a hex with two or more units shows two of them, and the short visual pass gives them a solid edge and a stem down to their hex.
-- **Raised symbols and a rounded rim.** Added December 15, 2026: the unit symbols are raised 3D shapes, extruded from the reference's SVG paths, on coins that are big enough on the screen, and flat pictures on smaller ones. The coin's rim is rounded and lit while its face stays unlit, and the count badge is held to 13 to 20 px.
+- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and unit pieces that hover above both (see Map Look above). Changed December 26, 2026: each hex shows one level game piece with a layer for each unit, in place of the coins that faced the camera.
+- **Flat unit symbols.** Changed December 26, 2026: the unit symbols are the owner's own set, printed flat on the pieces. The raised symbols and rounded rim of December 15, 2026 went with the coins.
 - **Unit symbols.** Added December 13, 2026: human seats' symbols are unmirrored, and those of AI seats and Neutral are mirrored.
 - **Exploration and water.** Added December 13, 2026: only explored hexes have terrain colors, there is no gray fog, and the sea is darker than the reference's.
 - **New-game screen.** Added December 13, 2026: no key starts a match.

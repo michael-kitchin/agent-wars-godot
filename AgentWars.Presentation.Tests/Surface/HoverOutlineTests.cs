@@ -57,16 +57,16 @@ public sealed class HoverOutlineTests
 
     /// <summary>The radii rise and the colors are the user's.</summary>
     /// <remarks>
-    /// <para>Purpose: The hairline lies inside the band, and both stay outside the coin.</para>
+    /// <para>Purpose: The hairline lies inside the band, and both stay at the rim of the piece.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: 1.00 below 1.05 below 1.13, and the two colors.</para>
+    /// <para>Expected outcome: Radii that rise to 1, and the two colors.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void TheRadiiAndColorsAreFixed()
     {
         Assert.True(HoverOutline.DarkInner < HoverOutline.DarkOuter && HoverOutline.DarkOuter < HoverOutline.LightOuter && HoverOutline.LightOuter <= 1.0);
-        Assert.Equal(CoinRim.InnerShare, HoverOutline.DarkOuter);
+        Assert.Equal(0.895, HoverOutline.DarkOuter);
         Assert.Equal("1A1F28", $"{HoverOutline.Dark.R:X2}{HoverOutline.Dark.G:X2}{HoverOutline.Dark.B:X2}");
         Assert.Equal("FFC83D", $"{HoverOutline.Light.R:X2}{HoverOutline.Light.G:X2}{HoverOutline.Light.B:X2}");
         Assert.Equal(0.70, HoverOutline.DarkAlpha);

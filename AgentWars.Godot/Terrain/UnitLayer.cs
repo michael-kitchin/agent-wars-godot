@@ -19,14 +19,14 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class UnitLayer : IGroundLayer
 {
+    /// <summary>The shared meshes and materials, which the lost pieces use too.</summary>
+    public UnitPieceKit Kit => _kit;
+
     /// <summary>The terrain that pieces stand over.</summary>
     private readonly TerrainView _terrain;
 
     /// <summary>The shared meshes and materials.</summary>
     private readonly UnitPieceKit _kit = new();
-
-    /// <summary>The pieces' meshes and materials, which only the lost pieces use now.</summary>
-    public UnitCoinKit CoinKit { get; } = new();
 
     /// <summary>Makes the pool's stacks and their materials before the first view arrives.</summary>
     /// <remarks>
@@ -372,6 +372,7 @@ internal sealed class UnitLayer : IGroundLayer
             UnitPiece stack = _pool[index];
             bool selected = !stack.IsGhost && cells.Contains(stack.Cell);
             stack.Ring.Visible = selected;
+            stack.SetSelected(selected);
             _lifts.Retarget(stack, selected && !stack.Flying);
             if (selected)
             {

@@ -437,6 +437,7 @@ public sealed partial class TerrainView : Node3D
                     Mesh = BuildChunk(mesh, column * cellsAcross, row * cellsDown, cellsAcross, cellsDown),
                     MaterialOverride = _material,
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    Layers = MapLayers.Drawn | MapLayers.Ground,
                 };
                 node.AddChild(chunk);
                 _chunks.Add((chunk, column * cellsAcross, (column + 1) * cellsAcross, row * cellsDown, (row + 1) * cellsDown));

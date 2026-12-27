@@ -3,6 +3,7 @@ using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Build;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
 using Godot;
 using static AgentWars.Godot.Chrome.LobbyParts;
 
@@ -141,7 +142,7 @@ internal static class LobbyForces
         coin.AddThemeStyleboxOverride("panel", disc);
         coin.AddChild(new TextureRect
         {
-            Texture = GD.Load<Texture2D>($"res://Assets/Units/{UnitCoinKit.NameOf(type)}.svg"),
+            Texture = GD.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"),
             CustomMinimumSize = new Vector2(12f, 12f),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,

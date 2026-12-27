@@ -46,7 +46,7 @@ public sealed class HintKindsTests
         {
             (double low, double high) = HintKinds.SizeOf(kind);
             Assert.InRange(low, 1e-6, high);
-            Assert.True(high * HintKinds.HeightShare(kind) < TokenPlacement.Hover - TokenPlacement.Radius);
+            Assert.True(high * HintKinds.HeightShare(kind) < PieceGeometry.Lift - 1.0);
             Assert.True(HintKinds.ShownUntil(kind) > 0.0);
         }
     }
@@ -83,7 +83,7 @@ public sealed class HintKindsTests
     public void ABattlesBlockStaysUnderTheCoins()
     {
         Assert.Equal(1.2, HintKinds.BlockWidth * HintKinds.BattleBlockScale, 9);
-        Assert.True(HintKinds.SizeOf(HintKind.Block).High * HintKinds.BattleBlockScale < TokenPlacement.Hover - 1.0);
+        Assert.True(HintKinds.SizeOf(HintKind.Block).High * HintKinds.BattleBlockScale < PieceGeometry.Lift - 0.4);
     }
 
     /// <summary>Trees, grass and reeds keep their full color, and the other kinds darken their sides.</summary>

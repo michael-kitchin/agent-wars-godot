@@ -57,5 +57,5 @@ public sealed record PlanRequest
     /// <para>Expected outcome: False by default.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool OnCoin { get; init; }
+    public bool OnPiece { get; init; }
 }

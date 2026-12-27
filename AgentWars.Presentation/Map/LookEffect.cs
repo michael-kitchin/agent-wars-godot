@@ -36,9 +36,6 @@ public enum LookEffect
     /// <summary>The haze toward the far edge of the view.</summary>
     Haze,
 
-    /// <summary>The coins' rounded, lit rim.</summary>
-    Rims,
-
     /// <summary>The motion of the combat and loss marks.</summary>
     MarkMotion,
 

@@ -4,10 +4,11 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Orders;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
+using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Playback;
 using AgentWars.Presentation.Style;
-using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -133,7 +134,7 @@ internal sealed partial class DiceChipLayer : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="type">The type.</param>
-    private static string PictureOf(UnitType type) => UnitCoinKit.NameOf(type);
+    private static string PictureOf(UnitType type) => UnitPictureNames.Of(type);
 
     /// <summary>One piece of a chip line: colored text or a mini token.</summary>
     /// <param name="Text">The text, or null for a token.</param>

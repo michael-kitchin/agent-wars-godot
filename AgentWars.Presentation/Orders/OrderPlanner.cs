@@ -99,13 +99,13 @@ public sealed class OrderPlanner
         bool anyGround = units.Any(unit => unit.Type is not (UnitType.Air or UnitType.Missile));
         if (allThere)
         {
-            return new OrderPlan(request.OnCoin ? PlanKind.Ignore : PlanKind.Deselect);
+            return new OrderPlan(request.OnPiece ? PlanKind.Ignore : PlanKind.Deselect);
         }
 
         if (anyMissile)
         {
             return units.All(unit => unit.Type == UnitType.Missile)
-                ? new OrderPlan(request.OnCoin ? PlanKind.Ignore : PlanKind.Deselect)
+                ? new OrderPlan(request.OnPiece ? PlanKind.Ignore : PlanKind.Deselect)
                 : Refuse(MissileMarchRefusal);
         }
 
@@ -172,11 +172,11 @@ public sealed class OrderPlanner
             }
             else
             {
-                return request.OnCoin ? Refuse(Named(unit, problem)) : new OrderPlan(PlanKind.Deselect);
+                return request.OnPiece ? Refuse(Named(unit, problem)) : new OrderPlan(PlanKind.Deselect);
             }
         }
 
-        return valid > 0 ? new OrderPlan(PlanKind.Drafts) { Drafts = drafts } : request.OnCoin ? Refuse(ignored ?? "No selected units for ferry targeting") : new OrderPlan(PlanKind.Deselect);
+        return valid > 0 ? new OrderPlan(PlanKind.Drafts) { Drafts = drafts } : request.OnPiece ? Refuse(ignored ?? "No selected units for ferry targeting") : new OrderPlan(PlanKind.Deselect);
     }
 
     /// <summary>Plans a ranged attack, strike, drop or launch.</summary>

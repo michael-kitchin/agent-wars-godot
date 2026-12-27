@@ -20,7 +20,7 @@ namespace AgentWars.Presentation.Tests.Replay;
 public sealed class SightMeshTests
 {
     /// <summary>The coin radius that the ends are inset by.</summary>
-    private const double Radius = TokenPlacement.Radius;
+    private const double Radius = PieceGeometry.Radius;
 
     /// <summary>A wrapping frame 64 world units wide.</summary>
     private static readonly SurfaceFrame Frame = new()

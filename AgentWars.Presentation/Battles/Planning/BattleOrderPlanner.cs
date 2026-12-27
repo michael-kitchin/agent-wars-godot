@@ -94,13 +94,13 @@ public static class BattleOrderPlanner
     {
         if (units.All(unit => unit.Cell == request.Target))
         {
-            return new BattlePlanResult(request.OnCoin ? PlanKind.Ignore : PlanKind.Deselect);
+            return new BattlePlanResult(request.OnPiece ? PlanKind.Ignore : PlanKind.Deselect);
         }
 
         if (units.Any(unit => unit.Type == UnitType.Missile))
         {
             return units.All(unit => unit.Type == UnitType.Missile)
-                ? new BattlePlanResult(request.OnCoin ? PlanKind.Ignore : PlanKind.Deselect)
+                ? new BattlePlanResult(request.OnPiece ? PlanKind.Ignore : PlanKind.Deselect)
                 : Refuse(BattleOrderTexts.MissileMarch);
         }
 
@@ -124,7 +124,7 @@ public static class BattleOrderPlanner
         BattleCheck check = FerryAirportRules.ValidateGroup(planning.Battle, planning.Context.Cells, moving.Select(unit => unit.Id), request.Target, planning.Player);
         if (!check.IsValid)
         {
-            return request.OnCoin ? Refuse(check.Reason!) : new BattlePlanResult(PlanKind.Deselect);
+            return request.OnPiece ? Refuse(check.Reason!) : new BattlePlanResult(PlanKind.Deselect);
         }
 
         BattleDrafts drafts = current;

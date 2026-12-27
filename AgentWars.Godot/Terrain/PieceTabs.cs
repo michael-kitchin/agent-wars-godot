@@ -72,13 +72,16 @@ internal sealed class PieceTabs
         }
     }
 
+    /// <summary>Paints the rings of both tabs.</summary>
+    /// <param name="paint">The paint of the piece's rings.</param>
+    public void PaintRings(StandardMaterial3D paint) => _count.Ring.MaterialOverride = _marker.Ring.MaterialOverride = paint;
+
     /// <summary>Puts one tab at its place, with the look's colors.</summary>
     private static void Apply(Tab tab, UnitPieceKit kit, PieceLook look, (double X, double Y, double Z) center)
     {
         // The center is the middle of the tab's thickness, and the tab's mesh starts at its underside.
         tab.Root.Position = new Vector3((float)center.X, (float)(center.Y - (PieceGeometry.TabThickness / 2.0)), (float)center.Z);
         tab.Body.MaterialOverride = kit.Paint(look.Body, look.Alpha);
-        tab.Ring.MaterialOverride = kit.RingPaint(look.Trim, look.Alpha);
         tab.Text.Modulate = new Color(TokenLayer.ToColor(look.Trim), look.Alpha);
     }
 

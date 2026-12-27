@@ -18,4 +18,6 @@ project/assembly_name="AgentWars.Godot"
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true
+; Each piece's ground shadow is a decal, which shares this budget with lights. A large six-side match can show over 600 piles, above the default of 512.
+limits/cluster_builder/max_clustered_elements=1024
 environment/defaults/default_clear_color=Color(0.0784314, 0.0784314, 0.109804, 1)

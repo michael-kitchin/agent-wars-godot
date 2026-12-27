@@ -20,8 +20,8 @@ internal sealed class MapHover
     /// <summary>The terrain scene, for picking the ground.</summary>
     private readonly MapScene _scene;
 
-    /// <summary>Picks the coin under a ray, or null.</summary>
-    private readonly Func<GroundRayStart, HexCell?>? _coin;
+    /// <summary>Picks the piece under a ray, or null.</summary>
+    private readonly Func<GroundRayStart, HexCell?>? _piece;
 
     /// <summary>The mouse position that was last tested.</summary>
     private Vector2 _lastMouse = new(-1f, -1f);
@@ -38,12 +38,12 @@ internal sealed class MapHover
     /// </remarks>
     /// <param name="rig">The camera rig.</param>
     /// <param name="scene">The terrain scene.</param>
-    /// <param name="coin">Picks the coin under a ray, or null when the hover has no use for coins.</param>
-    public MapHover(CameraRig rig, MapScene scene, Func<GroundRayStart, HexCell?>? coin = null)
+    /// <param name="piece">Picks the piece under a ray, or null when the hover has no use for pieces.</param>
+    public MapHover(CameraRig rig, MapScene scene, Func<GroundRayStart, HexCell?>? piece = null)
     {
         _rig = rig;
         _scene = scene;
-        _coin = coin;
+        _piece = piece;
     }
 
     /// <summary>Raised when the hex under the pointer changes.</summary>
@@ -64,14 +64,14 @@ internal sealed class MapHover
     /// </remarks>
     public HexCell? Hex { get; private set; }
 
-    /// <summary>The hex whose coin is under the pointer, or null.</summary>
+    /// <summary>The hex whose piece is under the pointer, or null.</summary>
     /// <remarks>
-    /// <para>Purpose: A coin floats above the ground, so the hex under it may be another hex than the coin's.</para>
+    /// <para>Purpose: A piece floats above the ground, so the hex under it may be another hex than the piece's.</para>
     /// <para>When to use: Read at any time.</para>
-    /// <para>Expected outcome: Null while the pointer is off every coin or over a panel.</para>
+    /// <para>Expected outcome: Null while the pointer is off every piece or over a panel.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public HexCell? Coin { get; private set; }
+    public HexCell? Piece { get; private set; }
 
     /// <summary>Follows the pointer for one frame.</summary>
     /// <remarks>
@@ -90,7 +90,7 @@ internal sealed class MapHover
         if (!active)
         {
             hex = null;
-            Coin = null;
+            Piece = null;
             _lastMouse = new Vector2(-1f, -1f);
         }
         else if (mouse != _lastMouse || free != _lastFree)
@@ -99,7 +99,7 @@ internal sealed class MapHover
             _lastMouse = mouse;
             _lastFree = free;
             hex = free ? _scene.PickAt(_rig.RayAt(mouse)) : null;
-            Coin = free && _coin is not null ? _coin(_rig.RayAt(mouse)) : null;
+            Piece = free && _piece is not null ? _piece(_rig.RayAt(mouse)) : null;
         }
 
         if (hex != Hex)

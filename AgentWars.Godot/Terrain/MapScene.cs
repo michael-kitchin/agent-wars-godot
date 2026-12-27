@@ -322,16 +322,9 @@ internal sealed partial class MapScene : Node3D
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
 
-    /// <summary>Turns the proof's coins to the camera.</summary>
-    /// <remarks>
-    /// <para>Purpose: The sample coins face the camera and size their badges and symbols as a match's coins do.</para>
-    /// <para>When to use: Each frame, by the map proof screen.</para>
-    /// <para>Expected outcome: Nothing happens in a scene with no proof content.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
+    /// <summary>Turns the sample pieces of a map proof to the camera.</summary>
     /// <param name="pose">The camera's pose.</param>
-    /// <param name="viewportHeight">The viewport's height in pixels.</param>
-    public void UpdateCoins(CameraPose pose, double viewportHeight) => _proofLayer?.Update(pose.RotationDegrees, pose.Distance, viewportHeight);
+    public void TurnSamples(CameraPose pose) => _proofLayer?.Update(pose.RotationDegrees);
 
     /// <summary>Shows the hint kinds that belong to a camera distance.</summary>
     /// <remarks>

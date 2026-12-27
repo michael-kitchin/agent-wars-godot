@@ -24,6 +24,9 @@ public static class PieceGeometry
     /// <summary>The height of the underside above the ground at the hex center.</summary>
     public const double Lift = 1.6 * Radius;
 
+    /// <summary>The height of the sample pieces of the map proof above the highest ground under them, which have no stalk.</summary>
+    public const double SampleHover = 1.7;
+
     /// <summary>The radius of the stalk.</summary>
     public const double StalkRadius = 0.05 * Radius;
 

@@ -4,15 +4,15 @@ using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Tests.Surface;
 
-/// <summary>Checks that a coin on any hex stays visible over the ground.</summary>
+/// <summary>Checks that a piece on any hex stays visible over the ground.</summary>
 /// <remarks>
-/// <para>Purpose: For each hex of both maps, puts a coin there and looks at it from 12 rotations at a tilt of 55 degrees and a distance of 60 units, at Default and High. The coin's center and at least three of six rim points must be visible, which is tested with <see cref="GroundRay"/>. Hexes whose center lies beyond 84 degrees are left out.</para>
+/// <para>Purpose: For each hex of both maps, puts a one-layer piece there, at the lift above the ground at the hex center, and looks at it from 12 rotations at a tilt of 55 degrees and a distance of 60 units, at Default and High. The piece's middle and at least three of six rim points must be visible, which is tested with <see cref="GroundRay"/>. Hexes whose center lies beyond 84 degrees are left out.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
-/// <para>Expected outcome: No hex fails. If one does, the hover height is raised, up to 2.5 units.</para>
+/// <para>Expected outcome: No hex fails. A failure means the lift or the relief changed.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 [Collection(LoadedMapsGroup.Name)]
-public sealed class TokenVisibilityTests
+public sealed class PieceVisibilityTests
 {
     /// <summary>The shared loader of maps and surfaces.</summary>
     /// <remarks>
@@ -41,12 +41,12 @@ public sealed class TokenVisibilityTests
     /// </remarks>
     /// <param name="maps">The fixture.</param>
     /// <param name="output">The test output.</param>
-    public TokenVisibilityTests(MapFixture maps, ITestOutputHelper output) => (_maps, _output) = (maps, output);
+    public PieceVisibilityTests(MapFixture maps, ITestOutputHelper output) => (_maps, _output) = (maps, output);
 
     /// <summary>Checks every hex of a map at both exaggerations.</summary>
     /// <remarks>
     /// <para>Purpose: The rule in the class comment.</para>
-    /// <para>When to use: Run after a change to the hover or the ground.</para>
+    /// <para>When to use: Run after a change to the lift or the ground.</para>
     /// <para>Expected outcome: No failing hex and a diagnostic line with the counts.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -54,7 +54,7 @@ public sealed class TokenVisibilityTests
     [Theory]
     [InlineData("western_europe")]
     [InlineData("global")]
-    public void CoinsStayVisible(string mapId)
+    public void PiecesStayVisible(string mapId)
     {
         GameMap map = _maps.Map(mapId);
         MapSurface surface = _maps.MillerSurface(mapId);
@@ -88,24 +88,24 @@ public sealed class TokenVisibilityTests
             }
         }
 
-        _output.WriteLine($"token visibility {mapId}: {checkedHexes} hex checks at 12 rotations, {skipped} left out beyond 84 degrees, {failures.Count} failures");
+        _output.WriteLine($"piece visibility {mapId}: {checkedHexes} hex checks at 12 rotations, {skipped} left out beyond 84 degrees, {failures.Count} failures");
         Assert.Empty(failures.Take(10));
     }
 
-    /// <summary>Tells what is hidden for one coin and one camera, or an empty string.</summary>
+    /// <summary>Tells what is hidden for one piece and one camera, or an empty string.</summary>
     /// <remarks>
-    /// <para>Purpose: The coin's center must be visible, and at least three of six rim points.</para>
-    /// <para>When to use: By <see cref="CoinsStayVisible"/>.</para>
-    /// <para>Expected outcome: An empty string when the coin is visible enough.</para>
+    /// <para>Purpose: The piece's middle must be visible, and at least three of six rim points.</para>
+    /// <para>When to use: By <see cref="PiecesStayVisible"/>.</para>
+    /// <para>Expected outcome: An empty string when the piece is visible enough.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ground">The drawn ground.</param>
-    /// <param name="at">The coin's world position.</param>
+    /// <param name="at">The hex center in the world.</param>
     /// <param name="turn">The camera's rotation in degrees.</param>
     private static string Problem(DrawnGround ground, WorldPoint at, double turn)
     {
         (double cx, double cy, double cz) = new CameraPose(at.X, at.Z, 60.0, turn).Position();
-        double height = TokenPlacement.CenterHeight(ground, at.X, at.Z);
+        double height = PieceGeometry.UndersideHeight(ground.HeightAt(at.X, at.Z)) + (PieceGeometry.LayerThickness / 2.0);
         if (!Visible(ground, (cx, cy, cz), (at.X, height, at.Z)))
         {
             return "center hidden";
@@ -115,7 +115,7 @@ public sealed class TokenVisibilityTests
         for (int index = 0; index < 6; index++)
         {
             double angle = index * Math.PI / 3.0;
-            visibleRim += Visible(ground, (cx, cy, cz), (at.X + (TokenPlacement.Radius * Math.Cos(angle)), height, at.Z + (TokenPlacement.Radius * Math.Sin(angle)))) ? 1 : 0;
+            visibleRim += Visible(ground, (cx, cy, cz), (at.X + (PieceGeometry.Radius * Math.Cos(angle)), height, at.Z + (PieceGeometry.Radius * Math.Sin(angle)))) ? 1 : 0;
         }
 
         return visibleRim >= 3 ? string.Empty : $"only {visibleRim} rim points visible";

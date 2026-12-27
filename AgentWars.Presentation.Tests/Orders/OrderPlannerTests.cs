@@ -101,7 +101,7 @@ public sealed class OrderPlannerTests
         OwnUnit unit = view.Own.Units[0];
         var request = new PlanRequest { Selection = [unit.Id], Target = unit.Cell };
         Assert.Equal(PlanKind.Deselect, planner.Plan(OrderDrafts.Empty, request).Kind);
-        Assert.Equal(PlanKind.Ignore, planner.Plan(OrderDrafts.Empty, request with { OnCoin = true }).Kind);
+        Assert.Equal(PlanKind.Ignore, planner.Plan(OrderDrafts.Empty, request with { OnPiece = true }).Kind);
         Assert.Equal(PlanKind.Ignore, planner.Plan(OrderDrafts.Empty, request with { Selection = [] }).Kind);
     }
 

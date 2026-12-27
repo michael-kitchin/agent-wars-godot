@@ -8,9 +8,9 @@ Let the player see the units in a hex, with where each was born, and change whic
 
 ## Availability
 
-Opens in Strategic planning, after a plain click on a coin once the double-click delay passes. A click on an enemy-only coin, an embarked-only coin or a pile of two or more units opens it.
+Opens in Strategic planning, after a plain click on a piece once the double-click delay passes. A click on an enemy-only piece, an embarked-only piece or a pile of two or more units opens it.
 
-It stays closed for a click on a hex with exactly one stationary selectable unit of this seat, which selects that unit, and for a Shift-click on a coin whose hex has one selectable unit. While this seat is Ready, during playback and while observing, no click opens it.
+It stays closed for a click on a hex with exactly one stationary selectable unit of this seat, which selects that unit, and for a Shift-click on a piece whose hex has one selectable unit. While this seat is Ready, during playback and while observing, no click opens it.
 
 ## Information Displayed
 
@@ -23,7 +23,7 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 
 The origin flag of an enemy unit comes from the code that the host sent with the sighting. The host also sends the birth records of the units a human sees ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views), so the Bonuses tip below is the same for every unit, as in Electron.
 
-The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the coin of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". A unit that the host sent no record for has no tip. The tip on a coin takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
+The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the piece of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". A unit that the host sent no record for has no tip. The tip on a coin takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
 
 ## Inputs and Responses
 

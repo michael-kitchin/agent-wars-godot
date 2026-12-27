@@ -84,7 +84,7 @@ public sealed class HintPlacementTests
             Assert.DoesNotContain(dunes, dune => rocks.Any(rock => rock.Point == dune.Point));
             foreach (HintSpot spot in dunes.Concat(rocks))
             {
-                Assert.True(Math.Sqrt(Math.Pow(spot.Point.X - coin.X, 2) + Math.Pow(spot.Point.Z - coin.Z, 2)) >= TokenPlacement.Radius + 0.3);
+                Assert.True(Math.Sqrt(Math.Pow(spot.Point.X - coin.X, 2) + Math.Pow(spot.Point.Z - coin.Z, 2)) >= HintPlacement.FreeRadius);
                 Assert.InRange(spot.Shade, -0.08, 0.08);
             }
 

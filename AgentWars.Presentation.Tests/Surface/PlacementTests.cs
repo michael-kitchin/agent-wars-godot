@@ -158,7 +158,7 @@ public sealed class PlacementTests
                 int row = (int)Math.Floor(texel.Row);
                 Assert.Equal(cell, surface.CellAt(column, row));
                 Assert.True(surface.WaterAt(column, row) < 128);
-                Assert.True(Math.Sqrt(Math.Pow(tree.X - coin.X, 2) + Math.Pow(tree.Z - coin.Z, 2)) >= TokenPlacement.Radius + 0.3);
+                Assert.True(Math.Sqrt(Math.Pow(tree.X - coin.X, 2) + Math.Pow(tree.Z - coin.Z, 2)) >= HintPlacement.FreeRadius);
             }
         }
 

@@ -32,7 +32,7 @@ public sealed class BattleOrderPlannerTests(MapFixture maps)
     private static ImmutableArray<UnitId> Standing(params SubUnit[] units) => [.. units.Select(unit => TacticalLossIds.Encode(unit.Id))];
 
     private static PlanRequest At(HexCell target, AimMode mode = AimMode.None, bool onCoin = false, params SubUnit[] units) =>
-        new() { Selection = Standing(units), Target = target, Mode = mode, OnCoin = onCoin };
+        new() { Selection = Standing(units), Target = target, Mode = mode, OnPiece = onCoin };
 
     private static HexCell OtherCell(BattlePlanning planning, SubUnit unit) =>
         planning.Context.Cells.First(cell => cell != unit.Cell && LegalDestinationsOf(planning, unit).Contains(cell));

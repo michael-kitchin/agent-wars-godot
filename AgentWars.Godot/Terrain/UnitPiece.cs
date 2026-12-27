@@ -1,11 +1,13 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>One reusable hovering piece: its layers, top face, tabs, stalk, foot and selection ring.</summary>
+/// <summary>One reusable hovering piece: its layers, top face, tabs, stalk, foot, ground shadow and selection rings.</summary>
 /// <remarks>
 /// <para>Purpose: A solid, lit game piece that hovers level over its hex and turns about its own upright axis with the camera. Created once and set again for every view.</para>
 /// <para>When to use: By <see cref="UnitLayer"/>.</para>
@@ -35,6 +37,15 @@ internal sealed class UnitPiece
     /// <summary>The outline at the rim of the top face, shown while the pointer is over the player's own piece.</summary>
     private readonly MeshInstance3D _outline;
 
+    /// <summary>The soft shadow on the ground under the piece, a decal that only the ground and water receive.</summary>
+    private readonly Decal? _shadow;
+
+    /// <summary>The kit of the last look, which a selection change paints the rings with.</summary>
+    private UnitPieceKit? _kit;
+
+    /// <summary>Whether the rings are gold.</summary>
+    private bool _selected;
+
     /// <summary>The look that the parts show, so a frame that changes nothing writes nothing.</summary>
     private PieceLook? _look;
 
@@ -52,8 +63,8 @@ internal sealed class UnitPiece
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kit">The shared meshes.</param>
-    /// <param name="stalk">Whether the stalk and its foot are made. A lost piece and a sample piece have none.</param>
-    public UnitPiece(UnitPieceKit kit, bool stalk = true)
+    /// <param name="grounded">Whether the stalk, its foot and the ground shadow are made. A lost piece and a sample piece have none.</param>
+    public UnitPiece(UnitPieceKit kit, bool grounded = true)
     {
         _ring = Solid();
         _ring.Mesh = kit.TopRing;
@@ -69,8 +80,10 @@ internal sealed class UnitPiece
         Root.AddChild(_symbol);
         Root.AddChild(_outline);
         _tabs = new PieceTabs(Root, kit);
-        if (stalk)
+        if (grounded)
         {
+            _shadow = GroundShadow(kit);
+            Root.AddChild(_shadow);
             _stalk = Solid();
             _stalk.Mesh = kit.Stalk;
             _foot = Solid();
@@ -90,6 +103,9 @@ internal sealed class UnitPiece
         Root.AddToGroup(CoinNodes.Group);
         Root.Visible = false;
     }
+
+    /// <summary>How far up and down from the ground at the center the shadow's box reaches, in all.</summary>
+    private const float ShadowDepth = 10f;
 
     /// <summary>The node that goes under a terrain column.</summary>
     public Node3D Root { get; } = new();
@@ -150,20 +166,51 @@ internal sealed class UnitPiece
         }
 
         _look = look;
+        _kit = kit;
         int layers = PieceGeometry.LayersOf(look.Count);
         float top = (float)PieceGeometry.StackHeight(layers);
         _body.Mesh = kit.Layers(layers);
         _body.MaterialOverride = kit.Paint(look.Body, look.Alpha);
         _ring.Position = new Vector3(0f, top + (float)PieceGeometry.RingGap, 0f);
-        _ring.MaterialOverride = kit.RingPaint(look.Trim, look.Alpha);
         _symbol.Position = new Vector3(0f, top + (float)PieceGeometry.SymbolGap, 0f);
         _symbol.MaterialOverride = kit.SymbolOf(look.Symbol, look.Trim, look.Alpha, look.Mirror);
         _outline.Position = new Vector3(0f, top + (float)(2.0 * PieceGeometry.SymbolGap), 0f);
         _tabs.Set(kit, look);
+        PaintRings();
+        if (_shadow is not null)
+        {
+            _shadow.Modulate = new Color(1f, 1f, 1f, look.Alpha);
+        }
+
         if (_stalk is not null && _foot is not null)
         {
             _stalk.MaterialOverride = _foot.MaterialOverride = kit.Paint(look.Body, look.Alpha);
         }
+    }
+
+    /// <summary>Draws the rings of the top face and the tabs gold, or back in the piece's trim.</summary>
+    /// <param name="selected">Whether the piece holds a selected unit.</param>
+    public void SetSelected(bool selected)
+    {
+        if (_selected != selected)
+        {
+            _selected = selected;
+            PaintRings();
+        }
+    }
+
+    /// <summary>Paints every ring of the piece in the trim, or in selection gold.</summary>
+    private void PaintRings()
+    {
+        if (_look is not { } look || _kit is null)
+        {
+            return;
+        }
+
+        RgbColor color = _selected ? ChromeColors.Selection : look.Trim;
+        StandardMaterial3D paint = _kit.RingPaint(color, look.Alpha);
+        _ring.MaterialOverride = paint;
+        _tabs.PaintRings(paint);
     }
 
     /// <summary>Turns the piece about its upright axis so that its symbol is upright for the camera.</summary>
@@ -199,6 +246,10 @@ internal sealed class UnitPiece
         }
 
         Ring.Position = new Vector3(0f, 0.2f - _height, 0f);
+        if (_shadow is not null)
+        {
+            _shadow.Position = new Vector3(0f, -_height, 0f);
+        }
     }
 
     /// <summary>Scales the ground ring for the pulse.</summary>
@@ -220,6 +271,22 @@ internal sealed class UnitPiece
         {
             _outline.Visible = hover;
         }
+    }
+
+    /// <summary>Makes the decal of the soft shadow under a piece.</summary>
+    private static Decal GroundShadow(UnitPieceKit kit)
+    {
+        float wide = (float)PieceGeometry.ShadowDiameter;
+        return new Decal
+        {
+            // Tall enough to reach the ground on a steep slope under the whole disk.
+            Size = new Vector3(wide, ShadowDepth, wide),
+            TextureAlbedo = kit.Shadow,
+            CullMask = MapLayers.Ground,
+            NormalFade = 0f,
+            UpperFade = 1e-3f,
+            LowerFade = 1e-3f,
+        };
     }
 
     /// <summary>A part that casts no shadow: the sun's shadow and the ground shadow would fall in two places.</summary>

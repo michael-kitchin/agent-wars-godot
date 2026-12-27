@@ -9,15 +9,18 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>Draws the coins that were lost in a playback while they flash, shrink and sink, with a burst of sparks.</summary>
+/// <summary>Draws the pieces that were lost in a playback while they flash, shrink and sink, with a burst of sparks.</summary>
 /// <remarks>
-/// <para>Purpose: A lost unit leaves its pile when its stage's casualty time ends, which the reference shows as a coin that is gone. Here its coin plays on as a wreck for 0.7 s. The coins and the sparks are pooled, so a frame makes nothing once the pools have grown. With <see cref="LookEffect.LostCoins"/> off nothing is drawn.</para>
+/// <para>Purpose: A lost unit leaves its pile when its stage's casualty time ends, which the reference shows as a marker that is gone. Here its piece plays on as a wreck for 0.7 s. The pieces and the sparks are pooled, so a frame makes nothing once the pools have grown. With <see cref="LookEffect.LostCoins"/> off nothing is drawn.</para>
 /// <para>When to use: One for the match map. It calls <see cref="Show"/> each frame of a playback and <see cref="Clear"/> when it ends or the viewer changes.</para>
-/// <para>Expected outcome: Each wreck is a plain coin without stem, a little nearer the camera than its hex so a pile that remains does not hide it.</para>
+/// <para>Expected outcome: Each wreck is a plain piece without stalk or shadow, a little nearer the camera than its hex so a pile that remains does not hide it.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class WreckLayer
 {
+    /// <summary>The lean of a lost piece toward the camera, which looks down at its tilt.</summary>
+    private static readonly float Tilt = Mathf.DegToRad(90f - (float)CameraPose.TiltDegrees);
+
     /// <summary>The sparks that the pool holds.</summary>
     private const int BurstPool = 12;
 
@@ -25,13 +28,13 @@ internal sealed class WreckLayer
     private const float TowardCamera = 0.5f;
 
     /// <summary>The shared meshes and materials.</summary>
-    private readonly UnitCoinKit _kit;
+    private readonly UnitPieceKit _kit;
 
     /// <summary>The terrain that the coins stand on.</summary>
     private readonly TerrainView _terrain;
 
     /// <summary>The coins, made when first needed.</summary>
-    private readonly List<CoinStack> _coins = [];
+    private readonly List<UnitPiece> _coins = [];
 
     /// <summary>The bursts of sparks, made when first needed.</summary>
     private readonly List<CpuParticles3D> _bursts = [];
@@ -48,19 +51,18 @@ internal sealed class WreckLayer
     /// <summary>Whether the lost coins are drawn.</summary>
     private static bool Enabled => LookSwitches.IsOn(LookEffect.LostCoins);
 
-    /// <summary>Follows the MAP EFFECTS rows of the lost coins and the coin rims.</summary>
+    /// <summary>Follows the MAP EFFECTS row of the lost pieces.</summary>
     /// <remarks>
-    /// <para>Purpose: Switching the row off hides the coins that show now, and a rims change reaches the pooled coins.</para>
+    /// <para>Purpose: Switching the row off hides the pieces that show now.</para>
     /// <para>When to use: By the owner, after a row changed.</para>
     /// <para>Expected outcome: No lost coin shows with the row off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void ApplySwitches()
     {
-        foreach (CoinStack coin in _coins)
+        if (!Enabled)
         {
-            coin.ApplyRims(_kit);
-            if (!Enabled)
+            foreach (UnitPiece coin in _coins)
             {
                 coin.Root.Visible = false;
             }
@@ -76,7 +78,7 @@ internal sealed class WreckLayer
     /// </remarks>
     /// <param name="terrain">The terrain.</param>
     /// <param name="kit">The shared meshes and materials.</param>
-    public WreckLayer(TerrainView terrain, UnitCoinKit kit)
+    public WreckLayer(TerrainView terrain, UnitPieceKit kit)
     {
         _terrain = terrain;
         _kit = kit;
@@ -103,7 +105,7 @@ internal sealed class WreckLayer
         for (int index = 0; index < wrecks.Length; index++)
         {
             PlaybackWreck wreck = wrecks[index];
-            CoinStack coin = CoinAt(index);
+            UnitPiece coin = CoinAt(index);
             Place(coin, ground, board, wreck, yawDegrees);
             _now[wreck.Unit.Id] = wreck.Progress;
             double? previous = _before.TryGetValue(wreck.Unit.Id, out double known) ? known : null;
@@ -138,7 +140,7 @@ internal sealed class WreckLayer
         Node3D column = _terrain.ColumnAt(0);
         while (_coins.Count < 4)
         {
-            CoinStack coin = new(_kit, stem: false);
+            UnitPiece coin = new(_kit, grounded: false);
             coin.Root.Visible = false;
             column.AddChild(coin.Root);
             _coins.Add(coin);
@@ -161,7 +163,7 @@ internal sealed class WreckLayer
     /// </remarks>
     public void Clear()
     {
-        foreach (CoinStack coin in _coins)
+        foreach (UnitPiece coin in _coins)
         {
             coin.Root.Visible = false;
         }
@@ -183,11 +185,11 @@ internal sealed class WreckLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="index">The place in the list.</param>
-    private CoinStack CoinAt(int index)
+    private UnitPiece CoinAt(int index)
     {
         while (_coins.Count <= index)
         {
-            _coins.Add(new CoinStack(_kit, stem: false));
+            _coins.Add(new UnitPiece(_kit, grounded: false));
         }
 
         return _coins[index];
@@ -205,20 +207,22 @@ internal sealed class WreckLayer
     /// <param name="board">The board.</param>
     /// <param name="wreck">The wreck.</param>
     /// <param name="yawDegrees">The camera's turn.</param>
-    private void Place(CoinStack coin, DrawnGround ground, IUnitBoard board, PlaybackWreck wreck, double yawDegrees)
+    private void Place(UnitPiece coin, DrawnGround ground, IUnitBoard board, PlaybackWreck wreck, double yawDegrees)
     {
         SurfaceFrame frame = ground.Surface.Frame;
         WorldPoint at = frame.WorldAt(HexGrid.Center(wreck.Cell));
         float mix = Quantize((float)WreckMotion.FlashMix(wreck.Progress));
         float alpha = Quantize((float)WreckMotion.Alpha(wreck.Progress));
-        CoinLook look = CoinLooks.OfOwner(board, wreck.Unit.Owner, UnitCoinKit.NameOf(wreck.Unit.Type), alpha, 1, 1, false);
+        PieceLook look = PieceLooks.OfOwner(board, wreck.Unit.Owner, UnitPictureNames.Of(wreck.Unit.Type), alpha, 1, false);
         coin.Set(_kit, look with { Body = Whiten(look.Body, mix) }, false);
-        coin.Face(CoinStack.FacingFor(yawDegrees));
-        coin.SetSize((float)WreckMotion.Scale(wreck.Progress));
+        // A lost piece keeps the lean toward the camera that lost units have always fallen with.
+        coin.Root.Rotation = new Vector3(Tilt, Mathf.DegToRad((float)PieceGeometry.Yaw(yawDegrees)), 0f);
+        float size = (float)WreckMotion.Scale(wreck.Progress);
+        coin.Root.Scale = new Vector3(size, size, size);
         float yaw = Mathf.DegToRad((float)yawDegrees);
         coin.Root.Position = new Vector3(
             (float)at.X + (Mathf.Sin(yaw) * TowardCamera),
-            (float)TokenPlacement.UndersideHeight(ground, at.X, at.Z) - (float)WreckMotion.Sink(wreck.Progress),
+            (float)PieceGeometry.UndersideHeight(ground.HeightAt(at.X, at.Z)) - (float)WreckMotion.Sink(wreck.Progress),
             (float)at.Z + (Mathf.Cos(yaw) * TowardCamera));
         Node3D column = _terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
         if (coin.Root.GetParent() != column)
