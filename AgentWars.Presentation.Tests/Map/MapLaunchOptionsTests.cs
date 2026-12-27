@@ -543,6 +543,10 @@ public sealed class MapLaunchOptionsTests
         Assert.Equal(LaunchPanel.None, clash.Panel);
         Assert.Equal(["Bad option 'panel=game-options'. It cannot be used with match=. It is ignored."], clash.Problems);
 
+        MapLaunchOptions painted = MapLaunchOptions.Parse(["panel=game-options", "screenshot=a.png", "weather=rain"]);
+        Assert.Equal(LaunchPanel.None, painted.Panel);
+        Assert.Equal(["Bad option 'panel=game-options'. It cannot be used with weather=. It is ignored."], painted.Problems);
+
         MapLaunchOptions needsHost = MapLaunchOptions.Parse(["panel=lobby-options", "screenshot=a.png"]);
         Assert.Equal(LaunchPanel.None, needsHost.Panel);
         Assert.Equal(["Bad option 'panel=lobby-options'. It needs host=on. It is ignored."], needsHost.Problems);

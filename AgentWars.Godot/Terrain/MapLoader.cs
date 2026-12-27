@@ -83,7 +83,8 @@ internal static class MapLoader
             SceneContent content;
             if (proof)
             {
-                var board = SampleBoard.Create(map);
+                // Sample weather shows in full only on explored hexes.
+                SampleBoard board = options.Weather is null ? SampleBoard.Create(map) : SampleBoard.Create(map).Explored();
                 content = new SceneContent { Ground = ground, Images = images, Looks = selected => board.Looks(surface.Cells, selected), Proof = new ProofContent(board.Coins, board.SideColors, board.Route), Hints = new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)], levels, deciduous), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map) };
             }
             else

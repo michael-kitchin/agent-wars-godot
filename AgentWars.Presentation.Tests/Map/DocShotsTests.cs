@@ -78,6 +78,7 @@ public sealed class DocShotsTests
     [InlineData("recording=r.agentwars", "recording")]
     [InlineData("join=localhost", "join")]
     [InlineData("host=on", "host")]
+    [InlineData("weather=rain", "weather")]
     public void AShotClashesWithOtherScreens(string other, string name)
     {
         MapLaunchOptions options = MapLaunchOptions.Parse(["docshot=title-screen", "screenshot=a.png", other]);

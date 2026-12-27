@@ -36,7 +36,7 @@ public sealed record NetworkLaunchOptions
     /// <remarks><c>ai-seats=</c> and <c>human-seats=</c> are in the list but are let through when <c>load=</c> is given, because they say who sits where in the saved match.</remarks>
     private static readonly string[] HostClashes =
     [
-        "match", "map", "select", "battle", "busy", "recording", "recording-turn", "ai-seats", "human-seats",
+        "match", "map", "select", "battle", "busy", "weather", "recording", "recording-turn", "ai-seats", "human-seats",
         "sides", "observe", "seed", "ai-only-battles", "beat-limit", "battles",
     ];
 
@@ -46,7 +46,7 @@ public sealed record NetworkLaunchOptions
     /// <summary>The options that a join cannot share, because each starts or opens something else.</summary>
     private static readonly string[] JoinClashes =
     [
-        "match", "map", "select", "battle", "busy", "recording", "recording-turn", "load", "ai-seats", "human-seats",
+        "match", "map", "select", "battle", "busy", "weather", "recording", "recording-turn", "load", "ai-seats", "human-seats",
         "sides", "observe", "seed", "full-detail", "ai-only-battles", "beat-limit", "battles",
     ];
 

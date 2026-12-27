@@ -69,7 +69,7 @@ public static class DocShots
     ];
 
     /// <summary>The options that no shot goes with, because they open the map proof, a measurement or a dialog of their own.</summary>
-    private static readonly string[] AlwaysClash = ["panel", "measure", "busy", "map", "select", "battle"];
+    private static readonly string[] AlwaysClash = ["panel", "measure", "busy", "map", "select", "battle", "weather"];
 
     /// <summary>Finds a shot by its name, in any case.</summary>
     /// <remarks>

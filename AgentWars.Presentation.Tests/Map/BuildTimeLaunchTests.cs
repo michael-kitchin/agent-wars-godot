@@ -55,6 +55,7 @@ public sealed class BuildTimeLaunchTests
     [InlineData("host=on")]
     [InlineData("panel=settings-match")]
     [InlineData("docshot=title")]
+    [InlineData("weather=rain")]
     public void AClashRefusesIt(string other)
     {
         MapLaunchOptions options = MapLaunchOptions.Parse(["load=a.sqlite", "buildtime=t.json", other]);
