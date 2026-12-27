@@ -56,6 +56,15 @@ internal sealed class JoinedLobby(NetworkLobbyScreen screen, LobbyPreview previe
     /// <summary>The newest lobby state, or null.</summary>
     private LobbyStateUpdate? _state;
 
+    /// <summary>Whether the match that the lobby starts is a saved one, which every seat then opens on Command.</summary>
+    /// <remarks>
+    /// <para>Purpose: The start of a match does not say whether it was loaded, and the lobby does.</para>
+    /// <para>When to use: When the started match is handed to the client.</para>
+    /// <para>Expected outcome: False with no lobby state, so a guest who rejoins a running match keeps the console folded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ResumesSavedMatch => _state?.Loaded == true;
+
     /// <summary>Raised after the lobby is drawn, with what the host's own controls need.</summary>
     /// <remarks>
     /// <para>Purpose: The host's controls follow the lobby's flags and read its settings, without a second reader of the updates.</para>

@@ -85,7 +85,7 @@ internal static class SavedMatchStarter
             ImmutableArray<CommanderSeed> seeds = SeedsOf(opened.State, plan.Key);
             step("Starting the match");
             MatchSession session = await MatchSession.LoadAsync(new LocalMatchLoad(opened, _ => plan.Key, plan.Models, false) { FullDetail = plan.Options.FullDetail }, token).ConfigureAwait(false);
-            return new Started(loaded, session, gate) { Seeds = seeds };
+            return new Started(loaded, session, gate) { Seeds = seeds, Resumed = true };
         }
         catch
         {

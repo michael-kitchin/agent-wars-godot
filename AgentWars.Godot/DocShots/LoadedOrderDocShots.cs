@@ -58,6 +58,7 @@ internal sealed class LoadedOrderDocShots : IDocShotScene
     /// <inheritdoc />
     public bool TryStage(SceneTree tree)
     {
+        DocShotParts.FoldConsole(tree);
         // The toast that names the loaded file is no part of any picture.
         foreach (MapToast toast in tree.Root.FindChildren("*", string.Empty, true, false).OfType<MapToast>())
         {

@@ -30,6 +30,9 @@ internal sealed class MatchCommanders
     /// <summary>The console that shows the commanders.</summary>
     private readonly ConsoleFrame _console;
 
+    /// <summary>Whether the first view of a saved match is still to open the console.</summary>
+    private bool _resumed;
+
     /// <summary>The match's interface.</summary>
     private readonly MatchChrome _chrome;
 
@@ -73,8 +76,10 @@ internal sealed class MatchCommanders
     /// <param name="session">The match's session.</param>
     /// <param name="chrome">The match's interface, whose console shows the commanders and whose Ready button reads their planning time.</param>
     /// <param name="settings">The settings of the commanders during the match, or null.</param>
-    public MatchCommanders(IMatchSession session, MatchChrome chrome, MatchCommanderSettings? settings = null)
+    /// <param name="resumed">Whether a saved match is played on, which opens the console on Command with the first view.</param>
+    public MatchCommanders(IMatchSession session, MatchChrome chrome, MatchCommanderSettings? settings = null, bool resumed = false)
     {
+        _resumed = resumed;
         _session = session;
         _chrome = chrome;
         chrome.PlanningSince = PlanningSince;
@@ -146,6 +151,15 @@ internal sealed class MatchCommanders
     /// <param name="observing">Whether no human plays.</param>
     public void OnView(GameMap map, MatchView view, bool observing)
     {
+        if (_resumed)
+        {
+            _resumed = false;
+            if (ConsoleLaunch.TabFor(true, view.Result is not null, map.Hexes.Count > 0) is { } tab)
+            {
+                _console.Open(tab);
+            }
+        }
+
         _turn = view.TurnNumber;
         _sides = [.. view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => (seat.Id, SideNames.Of(map, seat)))];
         _toolsChanged = true;

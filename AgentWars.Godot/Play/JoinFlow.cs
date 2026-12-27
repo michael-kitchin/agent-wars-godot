@@ -461,7 +461,7 @@ internal sealed partial class JoinFlow : Node
         }
 
         _starting = false;
-        Started started = _session is HostingMatchSession ? load.Result with { Seeds = _hosting.Setup.Seeds() } : load.Result;
+        Started started = (_session is HostingMatchSession ? load.Result with { Seeds = _hosting.Setup.Seeds() } : load.Result) with { Resumed = _lobby.ResumesSavedMatch };
         _session = null;
         DropAttemptOnly();
         MatchReady?.Invoke(started);

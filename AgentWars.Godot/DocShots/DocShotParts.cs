@@ -1,3 +1,4 @@
+using AgentWars.Godot.Chrome;
 using Godot;
 
 namespace AgentWars.Godot.DocShots;
@@ -22,6 +23,16 @@ internal static class DocShotParts
     /// <param name="name">The node name.</param>
     public static T? Shown<T>(SceneTree tree, string name)
         where T : Control => tree.Root.FindChildren(name, string.Empty, true, false).OfType<T>().FirstOrDefault(found => found.IsVisibleInTree());
+
+    /// <summary>Folds the console of a match, so that it does not cover the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loaded match opens with the console unfolded on Command, over the part of the map that a shot aims and clicks.</para>
+    /// <para>When to use: While a shot of a loaded match is staged, unless the console is what it shows.</para>
+    /// <para>Expected outcome: The console is folded and keeps its tab.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tree">The scene tree.</param>
+    public static void FoldConsole(SceneTree tree) => Shown<ConsoleFrame>(tree, "Console")?.FoldKeepingTab();
 
     /// <summary>Finds a visible button by its text under a named screen.</summary>
     /// <remarks>

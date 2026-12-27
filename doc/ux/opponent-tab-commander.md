@@ -10,7 +10,7 @@ Let the player give each AI side a model and a key, and a nickname and a doctrin
 
 The popover is on the [new-game screen](new-game-dialog.md), under the commander button of every AI row. A human row has no commander button. Over a running match the same screen opens, and so does the popover. During a match no popover edits a commander yet.
 
-The tab is shown while the console's Command tab is selected and the console is open, in every match. Under it sit the [tool groups](opponent-tab-tool-groups.md) and the [activity log](ai-activity-log.md). While observing it is the tab that the console opens on, because Orders is off.
+The tab is shown while the console's Command tab is selected and the console is open, in every match. Under it sit the [tool groups](opponent-tab-tool-groups.md) and the [activity log](ai-activity-log.md). While observing it is the tab that is selected while the console is folded, because Orders is off.
 
 ## Information Displayed
 
@@ -40,7 +40,7 @@ The tab is shown while the console's Command tab is selected and the console is 
 
 - Start turns planning on for every model-led seat, so that each plans from its next consultation, and folds the console with the Command tab still selected. Stop turns planning off, cancels every running model call and leaves the console as it is. The turn still resolves, and a cancelled call stores no orders. Both ask the host, which owns the switch, and the tab reads the host's answer on the next frame, so a press never blocks a frame.
 - A match that starts with a model-led seat and planning on shows the button as Stop at once, with the console folded, because the console starts folded.
-- **A loaded match starts with planning off,** as in the reference, so a remembered key calls no model by itself. The cards show the stored models, and the button reads Start. Without a remembered key, the built-in commander plays the AI sides ([../save-files.md](../save-files.md), Who Leads the AI Seats After a Load).
+- **A loaded match starts with planning off and opens on this tab,** as in the reference, so a remembered key calls no model by itself. The cards show the stored models, and the button reads Start. Without a remembered key, the built-in commander plays the AI sides ([../save-files.md](../save-files.md), Who Leads the AI Seats After a Load).
 
 ### The Popover, Mouse
 
@@ -59,7 +59,7 @@ The tab is shown while the console's Command tab is selected and the console is 
 - **Start off:** no seat that plays has a model. The button reads Start and the sentence "Planning is off."
 - **Planning off:** a model could plan. Start is on and the sentence reads "Planning is off." Every led seat shows "Standing orders".
 - **Planning on:** the button reads Stop. A seat that plans shows its clock, and one that has answered shows "Ready".
-- **Observing:** the subtitle reads "{n} sides, observing" and the tab is the one the console opens on.
+- **Observing:** the subtitle reads "{n} sides, observing" and the tab is selected while the console is folded.
 
 - **No key:** the field is empty, the note is empty, and the model list loads only after a key is given.
 - **Key:** the field shows dots and the note says where it is kept.
