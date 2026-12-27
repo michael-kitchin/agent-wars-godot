@@ -53,7 +53,8 @@ void fragment() {
 	if (cover_share * weather_cloud < 0.01) {
 		discard;
 	}
-	float n = weather_fbm(place * patch_frequency + patch_shift + cloud_drift);
+	// The drift is in world units, so it moves the place before the pattern is scaled.
+	float n = weather_fbm((place + cloud_drift) * patch_frequency + patch_shift);
 	float snow_share = grid.g / max(grid.r + grid.g, 0.0001);
 	float alpha = smoothstep(0.30, 0.70, n) * cover_share * weather_cloud * greatest_opacity * mix(1.0, 1.0 - snow_thinning, snow_share);
 	// The ground behind this pixel says which hex the pixel is seen over.

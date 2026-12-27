@@ -60,7 +60,7 @@ public sealed class WeatherLookTests
     {
         Assert.Equal(RgbColor.FromHex("BCC8D7"), WeatherLook.SheenColor);
         Assert.Equal(RgbColor.FromHex("F1F6FC"), WeatherLook.SnowColor);
-        Assert.Equal(RgbColor.FromHex("7C818E"), WeatherLook.RainCloudColor);
+        Assert.Equal(RgbColor.FromHex("4A505D"), WeatherLook.RainCloudColor);
         Assert.Equal(RgbColor.FromHex("F7F9FD"), WeatherLook.SnowCloudColor);
         Assert.Equal(RgbColor.FromHex("E7F0FA"), WeatherLook.RainStreakColor);
     }

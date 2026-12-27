@@ -78,8 +78,8 @@ public static class WeatherLook
     /// <summary>How much thinner snow clouds are than rain clouds.</summary>
     public const double SnowCloudThinning = 0.30;
 
-    /// <summary>The color of rain cloud.</summary>
-    public static readonly RgbColor RainCloudColor = new(0x7C, 0x81, 0x8E);
+    /// <summary>The color of rain cloud, darker than the wet ground so that its patches read as shade.</summary>
+    public static readonly RgbColor RainCloudColor = new(0x4A, 0x50, 0x5D);
 
     /// <summary>The color of snow cloud.</summary>
     public static readonly RgbColor SnowCloudColor = new(0xF7, 0xF9, 0xFD);
