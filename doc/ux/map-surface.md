@@ -131,6 +131,8 @@ The map draws each hex's weather, as the weather layer and the hex tips know it:
 
 **Falling rain and snow.** At the closest views rain streaks and snowflakes fall in their own hexes, from 3.5 piece radii to the ground: thin pale streaks at a slight slant, and soft white flakes that sway. They fall past and in front of pieces and panels and under order lines and the playback. They begin to show when the camera is about 86% of the way from the farthest view to 7 hexes across, and are full at 7. Reduce motion hides them, and so does the Falling rain and snow switch.
 
+**Heat shimmer.** At the same closest views the picture of hot ground wobbles a little, with waves that rise, at most a quarter of a percent of the view's height, and fading toward the heat area's border. Pieces, panels, names, lines, icons and the interface stay still. Reduce motion hides it, and so does the Heat shimmer switch.
+
 **The zoom.** The treatment of the ground and models is at 75% from the farthest view and full once no more than 7 hexes lie across the view. A change of weather is not animated.
 
 ### Selection, Scale, Names and Lines

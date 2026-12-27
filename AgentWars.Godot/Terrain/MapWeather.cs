@@ -35,6 +35,8 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
 
     private readonly WeatherParticles _particles;
 
+    private readonly HeatShimmer _shimmer;
+
     private ImageTexture? _gridTexture;
 
     private Task<WeatherGridImage>? _build;
@@ -66,6 +68,8 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         _clouds = new CloudDecks(terrain);
         _particles = new WeatherParticles(terrain);
         AddChild(_particles);
+        _shimmer = new HeatShimmer(terrain);
+        AddChild(_shimmer);
     }
 
     /// <inheritdoc/>
@@ -114,6 +118,7 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         _motion = Chrome.MotionSetting.Reduced ? 0.0 : WeatherZoom.MotionStrength(closeness);
         _terrain.Weather.SetStrengths((float)WeatherZoom.GroundStrength(closeness), (float)WeatherZoom.CloudStrength(closeness), (float)_motion);
         _particles.Follow(pose, _motion);
+        _shimmer.Follow(_motion);
     }
 
     /// <inheritdoc/>
@@ -134,6 +139,7 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
     {
         _clouds.Refresh();
         _particles.Refresh();
+        _shimmer.Refresh();
     }
 
     /// <summary>Uploads a finished grid and leaves the loading group a little later.</summary>
@@ -186,5 +192,6 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         _terrain.Weather.SetGrid(_gridTexture);
         _clouds.Show(built.CloudChunks);
         _particles.Show(built.CloudChunks);
+        _shimmer.Show(_shown.Contains(WeatherState.Heat));
     }
 }
