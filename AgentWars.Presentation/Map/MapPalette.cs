@@ -132,9 +132,13 @@ public sealed record MapPalette
     /// <remarks>
     /// <para>Purpose: One lookup for every reader.</para>
     /// <para>When to use: When a hint is drawn.</para>
-    /// <para>Expected outcome: The color. Rubble has the one color of <see cref="MapColors.Rubble"/> on every palette.</para>
+    /// <para>Expected outcome: The color. Rubble has the one color of <see cref="MapColors.Rubble"/> on every palette, and a deciduous tree takes a tree's color.</para>
     /// <para>Exceptions: An argument out of range exception for a kind that has none.</para>
     /// </remarks>
     /// <param name="kind">The kind.</param>
-    public RgbColor HintOf(HintKind kind) => kind == HintKind.Rubble ? MapColors.Rubble : Hints.TryGetValue(kind, out RgbColor color) ? color : throw new ArgumentOutOfRangeException(nameof(kind));
+    public RgbColor HintOf(HintKind kind)
+    {
+        HintKind listed = kind == HintKind.DeciduousTree ? HintKind.Tree : kind;
+        return listed == HintKind.Rubble ? MapColors.Rubble : Hints.TryGetValue(listed, out RgbColor color) ? color : throw new ArgumentOutOfRangeException(nameof(kind));
+    }
 }

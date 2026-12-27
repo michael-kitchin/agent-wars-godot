@@ -291,7 +291,7 @@ internal sealed class BattleOrderInput(BattleMap map, PlayTheater theater, Battl
             return true;
         }
 
-        BattlePlanResult plan = BattleOrderPlanner.Plan(planning, Drafts, new PlanRequest { Selection = click.Selection, Target = click.Cell, Mode = _input.Aim, StrikeTarget = hooks.StrikeTarget(), OnCoin = click.OnCoin });
+        BattlePlanResult plan = BattleOrderPlanner.Plan(planning, Drafts, new PlanRequest { Selection = click.Selection, Target = click.Cell, Mode = _input.Aim, StrikeTarget = hooks.StrikeTarget(), OnPiece = click.OnPiece });
         switch (plan.Kind)
         {
             case PlanKind.Refused:

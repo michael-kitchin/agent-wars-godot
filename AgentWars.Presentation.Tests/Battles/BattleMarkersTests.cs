@@ -100,4 +100,20 @@ public sealed class BattleMarkersTests
         Assert.Empty(BattleMarkers.Of(Facts(twoHumans)));
         Assert.Equal([Here], BattleMarkers.Of(Facts(twoHumans) with { Allowed = HumanBattles.Every }));
     }
+
+    /// <summary>The battle markers appear one zoom level closer than the opening view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows them two half-steps past its default zoom, which is a factor of two.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: True at half the opening distance and closer, false at the opening distance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BattleMarkersShowOnlyFromHalfTheOpeningDistance()
+    {
+        Assert.False(BattleMarkers.ZoomShown(100.0, 100.0));
+        Assert.False(BattleMarkers.ZoomShown(51.0, 100.0));
+        Assert.True(BattleMarkers.ZoomShown(50.0, 100.0));
+        Assert.True(BattleMarkers.ZoomShown(20.0, 100.0));
+    }
 }

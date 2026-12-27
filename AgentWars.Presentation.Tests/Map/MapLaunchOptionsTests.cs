@@ -365,10 +365,12 @@ public sealed class MapLaunchOptionsTests
     [Fact]
     public void TheUnitEffectsHaveNames()
     {
-        MapLaunchOptions options = MapLaunchOptions.Parse(["effects-off=Rims"]);
+        MapLaunchOptions options = MapLaunchOptions.Parse(["effects-off=LostCoins"]);
         Assert.Empty(options.Problems);
-        Assert.Equal([LookEffect.Rims], options.EffectsOff);
-        Assert.Equal([LookEffect.Symbols], MapLaunchOptions.Parse(["effects-off=symbols"]).EffectsOff);
+        Assert.Equal([LookEffect.LostCoins], options.EffectsOff);
+
+        // The coins' rim switch went with the coins, so its name is reported and ignored.
+        Assert.Single(MapLaunchOptions.Parse(["effects-off=rims"]).Problems);
         Assert.Equal([LookEffect.MarkMotion, LookEffect.LostCoins], MapLaunchOptions.Parse(["effects-off=markmotion,lostcoins"]).EffectsOff);
         Assert.Equal([LookEffect.RouteFlow], MapLaunchOptions.Parse(["effects-off=routeflow"]).EffectsOff);
         Assert.Equal([LookEffect.Warmup], MapLaunchOptions.Parse(["effects-off=warmup"]).EffectsOff);

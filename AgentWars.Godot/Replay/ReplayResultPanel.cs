@@ -66,7 +66,7 @@ internal sealed partial class ReplayResultPanel : PanelContainer
         Name = "ReplayResult";
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
-        var box = ChromeTheme.PanelBox(4, margins: PanelMargins.All(ChromeMetrics.FrameInset));
+        var box = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.FrameInset));
         AddThemeStyleboxOverride("panel", box);
         var body = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(BodyWidth, 0f) };
         body.AddThemeConstantOverride("separation", 8);

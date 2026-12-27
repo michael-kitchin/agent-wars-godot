@@ -5,30 +5,34 @@ using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
 using Godot;
 using Environment = Godot.Environment;
 
 namespace AgentWars.Godot.DocShots;
 
-/// <summary>The documentation pictures of the unit tokens: one coin, or the fortification mark, on a transparent background.</summary>
+/// <summary>The documentation pictures of the unit tokens: one piece, or the fortification mark, on a transparent background.</summary>
 /// <remarks>
-/// <para>Purpose: Renders one of the client's own coins from straight above in a viewport of its own, in the color of seat 1, with the same meshes, materials and raised symbols that the map uses. A mercenary coin carries its credits sign. The fortification token is a hex outline with the ticks that the map draws along a fortified hex's edges, from the same rule. The viewport is drawn large and shrunk to 48 by 48 pixels, so the edges are smooth.</para>
+/// <para>Purpose: Renders one of the client's own pieces from straight above in a viewport of its own, in the color of seat 1, with the same meshes and materials that the map uses. A mercenary piece carries its marker tab. The fortification token is a hex outline with the ticks that the map draws along a fortified hex's edges, from the same rule. The viewport is drawn large and shrunk to 48 by 48 pixels, so the edges are smooth.</para>
 /// <para>When to use: <see cref="DocShotScenes"/> makes one for each token shot.</para>
-/// <para>Expected outcome: <see cref="Picture"/> returns the transparent image once the raised symbol is ready and the viewport has drawn.</para>
+/// <para>Expected outcome: <see cref="Picture"/> returns the transparent image once the viewport has drawn.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class TokenDocShots : IDocShotScene
 {
     private const int DrawnSize = 192;
     private const int TokenSize = 48;
-    private const float CoinRadius = 3f;
+    /// <summary>Half the width, in world units, that the orthogonal camera frames around a piece, a little more than the piece's radius with its tabs.</summary>
+    private const float PieceRadius = 3f;
     private const float HexRadius = 4.4f;
     private const int SettleFrames = 20;
 
     private readonly DocShot _shot;
-    private readonly UnitCoinKit _kit = new();
+    /// <summary>The meshes and materials of the piece in the picture.</summary>
+    private readonly UnitPieceKit _kit = new();
     private SubViewport? _viewport;
-    private CoinStack? _stack;
+    /// <summary>The piece in the picture, or null for the fortification picture.</summary>
+    private UnitPiece? _piece;
     private int _frames;
 
     /// <summary>Makes the staging for one shot.</summary>
@@ -54,16 +58,6 @@ internal sealed class TokenDocShots : IDocShotScene
         {
             _viewport = Build();
             tree.Root.AddChild(_viewport);
-        }
-
-        if (_stack is not null && !_kit.ReliefReady)
-        {
-            return false;
-        }
-
-        if (_stack is not null && _frames == 0)
-        {
-            _stack.SetRaised(_kit, true);
         }
 
         return ++_frames > SettleFrames;
@@ -93,7 +87,7 @@ internal sealed class TokenDocShots : IDocShotScene
         MapLights lights = MapLighting.AddTo(viewport);
         lights.Environment.BackgroundMode = Environment.BGMode.ClearColor;
         lights.Sun.ShadowEnabled = false;
-        var camera = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = (_shot == DocShot.TokenFortification ? HexRadius : CoinRadius) * 2f * 1.08f, Current = true };
+        var camera = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = (_shot == DocShot.TokenFortification ? HexRadius : PieceRadius) * 2f * 1.08f, Current = true };
         viewport.AddChild(camera);
         camera.LookAtFromPosition(new Vector3(0f, 30f, 0f), Vector3.Zero, new Vector3(0f, 0f, -1f));
         if (_shot == DocShot.TokenFortification)
@@ -102,31 +96,36 @@ internal sealed class TokenDocShots : IDocShotScene
         }
         else
         {
-            AddCoin(viewport);
+            AddPiece(viewport);
         }
 
         return viewport;
     }
 
-    private void AddCoin(SubViewport viewport)
+    /// <summary>Adds one piece of seat 1, of the type that the picture names, without a stalk.</summary>
+    /// <remarks>
+    /// <para>Purpose: The token pictures of the guide show each unit symbol on a piece.</para>
+    /// <para>When to use: When the picture's viewport is made, for every token picture but the fortification.</para>
+    /// <para>Expected outcome: A lit piece of one layer, with the marker tab for the mercenary picture.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewport">The picture's viewport.</param>
+    private void AddPiece(SubViewport viewport)
     {
-        (string symbol, bool hired) = _shot switch
+        (UnitType type, bool hired) = _shot switch
         {
-            DocShot.TokenArmor => (UnitCoinKit.NameOf(UnitType.Armor), false),
-            DocShot.TokenNaval => (UnitCoinKit.NameOf(UnitType.Naval), false),
-            DocShot.TokenAir => (UnitCoinKit.NameOf(UnitType.Air), false),
-            DocShot.TokenMissile => (UnitCoinKit.NameOf(UnitType.Missile), false),
-            DocShot.TokenMercenary => (UnitCoinKit.NameOf(UnitType.Infantry), true),
-            _ => (UnitCoinKit.NameOf(UnitType.Infantry), false),
+            DocShot.TokenArmor => (UnitType.Armor, false),
+            DocShot.TokenNaval => (UnitType.Naval, false),
+            DocShot.TokenAir => (UnitType.Air, false),
+            DocShot.TokenMissile => (UnitType.Missile, false),
+            DocShot.TokenMercenary => (UnitType.Infantry, true),
+            _ => (UnitType.Infantry, false),
         };
         SeatColors colors = SeatPalettes.Of(Owner.Of(new SeatId(1)));
-        var white = new RgbColor(255, 255, 255);
-        _stack = new CoinStack(_kit, stem: false);
-        _stack.Set(_kit, new CoinLook { Body = colors.Map, Rim = white, Symbol = symbol, Glyph = white, Mirror = false, Alpha = 1f, Coins = 1, Count = 1, Hired = hired }, false);
-        _stack.SetLabelPixelSize(new BadgeSizer().PixelSize * 1080f / DrawnSize * 10f);
-        _stack.Face(Vector3.Zero);
-        _stack.Root.Visible = true;
-        viewport.AddChild(_stack.Root);
+        _piece = new UnitPiece(_kit, grounded: false);
+        _piece.Set(_kit, new PieceLook { Body = colors.Map, Trim = PieceColors.Cream, Symbol = UnitPictureNames.Of(type), Mirror = false, Alpha = 1f, Count = 1, Hired = hired }, false);
+        _piece.Root.Visible = true;
+        viewport.AddChild(_piece.Root);
     }
 
     // The hex outline and the ticks along its edges, in the seat's color, from the rule that the map's fortification marks follow.

@@ -98,7 +98,7 @@ internal sealed class BattleEntry : IDisposable
     /// </remarks>
     public void Process()
     {
-        bool zoomed = BuildMarkers.ZoomShown(_parts.World.Rig.Pose.Distance, _parts.World.Rig.OpeningDistance);
+        bool zoomed = BattleMarkers.ZoomShown(_parts.World.Rig.Pose.Distance, _parts.World.Rig.OpeningDistance);
         bool blocked = _world.Observing || _world.InBattle || _active() || _parts.WorldBusy() || !zoomed;
         ImmutableArray<HexCell> wanted = blocked || _world.View is not { } view ? [] : _contested ??= MarkersOf(view);
         if (_shown && wanted.SequenceEqual(_hexes))

@@ -104,6 +104,9 @@ internal sealed record SceneContent
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public UrbanSpots? Urban { get; init; }
+
+    /// <summary>For a battle, the level of each urban cell of the whole map, so a city's blocks stand as on the world map.</summary>
+    public IReadOnlyDictionary<HexCell, HintLevel> UrbanLevels { get; init; } = System.Collections.Frozen.FrozenDictionary<HexCell, HintLevel>.Empty;
 }
 
 /// <summary>The made-up coins and route that only the map proof draws.</summary>

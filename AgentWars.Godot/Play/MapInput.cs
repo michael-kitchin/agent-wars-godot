@@ -12,7 +12,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>What a click on the map does to the selection, and the delays that it waits for.</summary>
 /// <remarks>
-/// <para>Purpose: Joins the camera rig's presses, the coin and ground picking, <see cref="MapGesture"/> and <see cref="UnitSelection"/>. It decides nothing itself: the rules are in the presentation project, and this class holds the selection, the picked hex, the gesture's snapshot and the 250 ms timer of a single click.</para>
+/// <para>Purpose: Joins the camera rig's presses, the piece and ground picking, <see cref="MapGesture"/> and <see cref="UnitSelection"/>. It decides nothing itself: the rules are in the presentation project, and this class holds the selection, the picked hex, the gesture's snapshot and the 250 ms timer of a single click.</para>
 /// <para>When to use: The match map adds one and gives it each board. The chrome listens to <see cref="Changed"/> and <see cref="CalloutRequested"/>.</para>
 /// <para>Expected outcome: The selection holds only this seat's units, and changes only through clicks, the panels and new views.</para>
 /// <para>Exceptions: None.</para>
@@ -35,15 +35,15 @@ internal sealed partial class MapInput : Node
 
     /// <summary>A double-click, with what the order input needs to plan from it.</summary>
     /// <remarks>
-    /// <para>Purpose: Carries the hex that was double-clicked, whether a coin was hit, and the selection from the start of the gesture.</para>
+    /// <para>Purpose: Carries the hex that was double-clicked, whether a piece was hit, and the selection from the start of the gesture.</para>
     /// <para>When to use: Passed to <see cref="DoubleClickHandler"/>.</para>
     /// <para>Expected outcome: An immutable record.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="Cell">The hex of the double-click.</param>
-    /// <param name="OnCoin">Whether the click hit a coin.</param>
+    /// <param name="OnPiece">Whether the click hit a piece.</param>
     /// <param name="Selection">The units selected when the gesture began.</param>
-    public sealed record DoubleClick(HexCell Cell, bool OnCoin, ImmutableArray<UnitId> Selection);
+    public sealed record DoubleClick(HexCell Cell, bool OnPiece, ImmutableArray<UnitId> Selection);
 
     /// <summary>The camera rig that reports the presses.</summary>
     private readonly CameraRig _rig;
@@ -51,7 +51,7 @@ internal sealed partial class MapInput : Node
     /// <summary>The terrain scene, for picking the ground.</summary>
     private readonly MapScene _scene;
 
-    /// <summary>The unit layer, for picking coins and drawing the rings.</summary>
+    /// <summary>The unit layer, for picking pieces and drawing the rings.</summary>
     private readonly UnitLayer _units;
 
     /// <summary>The board on screen, or null before the first view.</summary>
@@ -63,8 +63,8 @@ internal sealed partial class MapInput : Node
     /// <summary>Follows the pointer over the ground for the hex tooltip, with or without a selection.</summary>
     private readonly MapHover _pointer;
 
-    /// <summary>The coin that the unit layer outlines, or null.</summary>
-    private HexCell? _outlinedCoin;
+    /// <summary>The piece that the unit layer outlines, or null.</summary>
+    private HexCell? _outlinedPiece;
 
     /// <summary>The click that waits for its delay, or null.</summary>
     private PendingClick? _pending;
@@ -94,7 +94,7 @@ internal sealed partial class MapInput : Node
         _scene = scene;
         _units = units;
         _hover = new MapHover(rig, scene);
-        _pointer = new MapHover(rig, scene, units.PickCoin);
+        _pointer = new MapHover(rig, scene, ray => units.PickPiece(ray)?.Cell);
         _hover.Changed += (hex, _) => HoverChanged?.Invoke(hex);
         _rig.Pressed += OnPressed;
         _rig.ClickedWith += OnClicked;
@@ -164,15 +164,15 @@ internal sealed partial class MapInput : Node
     /// </remarks>
     public HexCell? PointerHex => _pointer.Hex;
 
-    /// <summary>The hex and the unit of the coin under the pointer, when that hex holds only that unit.</summary>
+    /// <summary>The hex and the unit of the piece under the pointer, when that hex holds only that unit.</summary>
     /// <remarks>
     /// <para>Purpose: The reference shows a unit's Bonuses tip instead of the hex tip on the token of a lone unit.</para>
     /// <para>When to use: Read by the hex tips.</para>
-    /// <para>Expected outcome: Null when the pointer is off coins or the hex holds more than one unit.</para>
+    /// <para>Expected outcome: Null when the pointer is off pieces or the hex holds more than one unit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public (HexCell Cell, UnitId Unit)? LoneCoin =>
-        _pointer.Coin is { } cell && _board?.PileAt(cell) is { Units.Length: 1 } pile ? (cell, pile.Units[0].Id) : null;
+    public (HexCell Cell, UnitId Unit)? LonePiece =>
+        _pointer.Piece is { } cell && _board?.PileAt(cell) is { Units.Length: 1 } pile ? (cell, pile.Units[0].Id) : null;
 
     /// <summary>This seat's selected units.</summary>
     /// <remarks>
@@ -228,11 +228,11 @@ internal sealed partial class MapInput : Node
 
         _hover.Update(GetViewport(), Enabled && !Selection.IsEmpty);
         _pointer.Update(GetViewport(), true);
-        HexCell? coin = Enabled ? _pointer.Coin : null;
-        if (coin != _outlinedCoin)
+        HexCell? piece = Enabled ? _pointer.Piece : null;
+        if (piece != _outlinedPiece)
         {
-            _outlinedCoin = coin;
-            _units.ShowHover(coin);
+            _outlinedPiece = piece;
+            _units.ShowHover(piece);
         }
     }
 
@@ -436,7 +436,7 @@ internal sealed partial class MapInput : Node
 
     /// <summary>Applies a click that was not a drag.</summary>
     /// <remarks>
-    /// <para>Purpose: Picks the coin under the pointer before the ground, asks <see cref="MapGesture.Click"/> what the click means, and acts at once or after the delay.</para>
+    /// <para>Purpose: Picks the piece under the pointer before the ground, asks <see cref="MapGesture.Click"/> what the click means, and acts at once or after the delay.</para>
     /// <para>When to use: When the camera rig reports a click.</para>
     /// <para>Expected outcome: A hex is picked, a unit is selected or toggled, or a callout is scheduled. A second click of a double-click acts on a pending single select at once and drops a scheduled callout.</para>
     /// <para>Exceptions: None.</para>
@@ -445,8 +445,8 @@ internal sealed partial class MapInput : Node
     private void OnClicked(MapPress press)
     {
         GroundRayStart ray = _rig.RayAt(press.Position);
-        HexCell? coin = _units.PickCoin(ray);
-        if ((coin ?? _scene.PickAt(ray)) is not HexCell cell || _board is null)
+        HexCell? piece = _units.PickPiece(ray)?.Cell;
+        if ((piece ?? _scene.PickAt(ray)) is not HexCell cell || _board is null)
         {
             return;
         }
@@ -463,7 +463,7 @@ internal sealed partial class MapInput : Node
             return;
         }
 
-        UnitPile? pile = coin is null ? null : _board.PileAt(cell);
+        UnitPile? pile = piece is null ? null : _board.PileAt(cell);
         if (press.DoubleClick && Enabled)
         {
             FinishDoubleClick(cell, pile is not null);
@@ -503,12 +503,12 @@ internal sealed partial class MapInput : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex of the second click.</param>
-    /// <param name="onCoin">Whether the click hit a coin.</param>
-    private void FinishDoubleClick(HexCell cell, bool onCoin)
+    /// <param name="onPiece">Whether the click hit a piece.</param>
+    private void FinishDoubleClick(HexCell cell, bool onPiece)
     {
         PendingClick? pending = _pending;
         _pending = null;
-        if (DoubleClickHandler?.Invoke(new DoubleClick(cell, onCoin, Selection.Units.IsDefault ? [] : Selection.Units)) == true)
+        if (DoubleClickHandler?.Invoke(new DoubleClick(cell, onPiece, Selection.Units.IsDefault ? [] : Selection.Units)) == true)
         {
             if (pending is { Action: ClickAction.OpenCallout })
             {

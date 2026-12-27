@@ -35,10 +35,8 @@ public static class EffectRows
         new(LookEffect.Ssao, "Ambient occlusion", "Darkens the ground where it meets other ground, as in valleys and at the feet of trees. It needs the Forward+ renderer."),
         new(LookEffect.Materials, "Ground materials", "Gives each kind of ground its own pattern instead of one flat color."),
         new(LookEffect.Haze, "Haze", "Fades the far part of the map toward a pale blue."),
-        new(LookEffect.Rims, "Coin rims", "Draws the coins with a rounded, lit rim."),
-        new(LookEffect.Symbols, "Unit symbols", "Raises the symbols on the coins from the face. Off, they are flat pictures."),
         new(LookEffect.MarkMotion, "Mark motion", "Moves the combat and loss marks." + MotionNote),
-        new(LookEffect.LostCoins, "Lost coins", "Shows a coin that is lost flashing, shrinking and sinking."),
+        new(LookEffect.LostCoins, "Lost pieces", "Shows a lost piece flashing, shrinking and sinking."),
         new(LookEffect.RouteFlow, "Route flow", "Makes the march and ferry lines flow toward their targets." + MotionNote),
     ];
 }

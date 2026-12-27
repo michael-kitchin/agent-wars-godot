@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 // The quad is flat on the ground. Distances are world units from its middle.
 uniform float ring_progress = 0.0;
 uniform float fade = 1.0;
-uniform float coin_radius = 1.6;
+uniform float piece_radius = 2.0;
 uniform float half_size = 4.8;
 uniform float core = 0.2;
 uniform float casing = 0.18;
@@ -16,7 +16,7 @@ vec3 to_linear(vec3 c) {
 
 void fragment() {
 	float r = length((UV - vec2(0.5)) * 2.0 * half_size);
-	float d = abs(r - coin_radius * (1.0 + ring_progress));
+	float d = abs(r - piece_radius * (1.0 + ring_progress));
 	float alpha = mix(0.85, 0.15, ring_progress) * fade;
 	if (d < core) {
 		ALBEDO = to_linear(COLOR.rgb);

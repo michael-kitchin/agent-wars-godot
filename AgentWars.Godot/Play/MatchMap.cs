@@ -65,15 +65,6 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <summary>The merge of the boxes that place names keep clear of.</summary>
     private AgentWars.Presentation.Names.ReservedBoxes? _reserved;
 
-    /// <summary>Takes the build markers' screen boxes, which place names keep clear of.</summary>
-    /// <remarks>
-    /// <para>Purpose: The names layer takes one list, so the markers' boxes are merged with the inspection layer's.</para>
-    /// <para>When to use: Wired to the build markers when the match screen is built.</para>
-    /// <para>Expected outcome: Names move off the markers at the next update.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public Action<IReadOnlyList<AgentWars.Presentation.Names.PlaceNameBox>> ReserveMarkers => boxes => _reserved?.SetMarkers(boxes);
-
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
@@ -213,13 +204,15 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
-        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = (_reserved = new AgentWars.Presentation.Names.ReservedBoxes(_details.SetReserved)).SetInspection };
         AddChild(inspection);
         _scene.AddLayer(inspection);
-        Inspection = new MapInspection(inspection, _details.SetCityNamesShown);
+        var panels = new BuildPanelLayer(_scene.Terrain) { Reserved = _reserved.SetMarkers, Laid = _infra.SetPanels };
+        _scene.AddLayer(panels);
+        Inspection = new MapInspection(inspection, panels, _details.SetCityNamesShown);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "start" : view;
@@ -274,7 +267,6 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
         _units.Tick(delta);
-        _units.SetScreenScale(_rig.Pose.Distance, Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
         _detail.Update(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetRippleStrength(_detail.RippleStrength);
         _infra.SetClose(_detail.Level.IsDetail);
@@ -456,15 +448,26 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <param name="cell">The hex.</param>
     public Vector2? ScreenOf(HexCell cell) => MapScreenPoints.GroundOf(_scene, _rig, cell);
 
-    /// <summary>Gives where the lower rim of a hex's coin is on the screen.</summary>
+    /// <summary>Gives how far along a ray the nearest unit piece is, or null.</summary>
+    /// <param name="ray">The ray from the camera.</param>
+    public double? PieceDistance(GroundRayStart ray) => _units.PickPiece(ray)?.Distance;
+
+    /// <summary>Gives how far along a ray the ground is, or null.</summary>
+    /// <param name="ray">The ray from the camera.</param>
+    public double? GroundDistance(GroundRayStart ray) => _scene.GroundDistance(ray);
+
+    /// <summary>Gives where the near edge of the underside of a hex's piece is on the screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Dice chips hang just below the stack they belong to. A coin rises on a stem, so the hex's center on the ground is not under it on the screen. The coin's height and size come from the coin code.</para>
+    /// <para>Purpose: Dice chips hang just below the stack they belong to. A piece hovers on a stalk, so the hex's center on the ground is not under it on the screen. The piece's height and size come from <see cref="PieceGeometry"/>.</para>
     /// <para>When to use: Each frame that a chip shows.</para>
-    /// <para>Expected outcome: A viewport position, or null when the coin is behind the camera. The point is the same whether or not the hex holds a coin.</para>
+    /// <para>Expected outcome: A viewport position, or null when the piece is behind the camera. The point is the same whether or not the hex holds a piece.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public Vector2? CoinBottomOf(HexCell cell) => MapScreenPoints.CoinBottomOf(_scene, _rig, cell);
+    public Vector2? PieceBottomOf(HexCell cell) => MapScreenPoints.PieceBottomOf(_scene, _rig, cell);
+
+    /// <summary>Gives a screen point inside the piece of a cell, for a staged click.</summary>
+    public Vector2? PieceMiddleOf(HexCell cell) => MapScreenPoints.PieceMiddleOf(_scene, _rig, cell);
 
     /// <summary>The camera rig.</summary>
     /// <remarks>
@@ -587,7 +590,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// </remarks>
     private void OnSelectionChanged()
     {
-        _units.ShowSelection(_input.SelectedCells());
+        _units.ShowSelection(_input.SelectedCells(), _input.Selection);
         ApplyLooks();
     }
 }

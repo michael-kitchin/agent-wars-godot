@@ -50,6 +50,42 @@ public static class BonusesTip
         return new TipText(lines.ToImmutable());
     }
 
+    /// <summary>The icons of a unit's bonuses, for a place that has no room for the tip's words.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stack callout shows them after each name, so units can be compared without hovering.</para>
+    /// <para>When to use: For a row that names a unit. The origin has no icon here, because the row's flag shows it.</para>
+    /// <para>Expected outcome: Tech, then terrain, then one icon for each weather tag, each only for a bonus that the match has on and the birth has a fact for, as the tip's rows are.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when <paramref name="bonuses"/> is null.</para>
+    /// </remarks>
+    /// <param name="birth">The birth facts, or null.</param>
+    /// <param name="bonuses">The bonuses of the match.</param>
+    public static ImmutableArray<TipIcon> Icons(BirthFacts? birth, MatchBonuses bonuses)
+    {
+        ArgumentNullException.ThrowIfNull(bonuses);
+        if (birth is null)
+        {
+            return [];
+        }
+
+        ImmutableArray<TipIcon>.Builder icons = ImmutableArray.CreateBuilder<TipIcon>();
+        if (bonuses.Tech != BonusLevel.Off && birth.Advanced is { } advanced)
+        {
+            icons.Add(advanced ? TipIcon.TechAdvanced : TipIcon.TechBasic);
+        }
+
+        if (bonuses.Terrain != BonusLevel.Off && birth.Terrain is { } terrain)
+        {
+            icons.Add(HexTooltipTerrain.Swatch(terrain));
+        }
+
+        if (bonuses.Weather != BonusLevel.Off && !birth.WeatherTags.IsDefaultOrEmpty)
+        {
+            icons.AddRange(birth.WeatherTags.Select(HexTooltipTerrain.WeatherIcon));
+        }
+
+        return icons.ToImmutable();
+    }
+
     /// <summary>Writes the lines above the bonuses.</summary>
     /// <remarks>
     /// <para>Purpose: Unit, DOB and Mercenary, each only when it has a value.</para>

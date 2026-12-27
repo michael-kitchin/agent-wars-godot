@@ -48,6 +48,7 @@ internal sealed class BattleMoveDocShots : IDocShotScene
     /// <inheritdoc />
     public bool TryStage(SceneTree tree)
     {
+        DocShotParts.FoldConsole(tree);
         foreach (MapToast toast in tree.Root.FindChildren("*", string.Empty, true, false).OfType<MapToast>())
         {
             toast.Visible = false;

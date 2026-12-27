@@ -13,6 +13,9 @@ namespace AgentWars.Presentation.Surface;
 /// </remarks>
 public static class HintPlacement
 {
+    /// <summary>How far from a hex's piece a hint must stay: the circle that kept hints out from under the coins, kept so that no tree moves.</summary>
+    public const double FreeRadius = 1.9;
+
     /// <summary>The spread of a hex's dunes around its wind direction, in radians.</summary>
     private const double WindSpread = 15.0 * Math.PI / 180.0;
 
@@ -29,15 +32,15 @@ public static class HintPlacement
     /// <remarks>
     /// <para>Purpose: Applies the rules in the class comment.</para>
     /// <para>When to use: For each hex and each of its kinds.</para>
-    /// <para>Expected outcome: Up to <paramref name="count"/> spots in column-home coordinates.</para>
+    /// <para>Expected outcome: Up to the kind's count at the hex's level (<see cref="HintKinds.PerHex"/> times <see cref="HintStep.CountShare"/>) spots in column-home coordinates. A lower level's spots are the first spots of a higher one.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="surface">The surface, for cell numbers and water.</param>
     /// <param name="cell">The hex.</param>
     /// <param name="coin">The world position of the hex's coin, or null.</param>
     /// <param name="kind">The hint.</param>
-    /// <param name="count">How many to try to place.</param>
-    public static ImmutableArray<HintSpot> Place(MapSurface surface, HexCell cell, WorldPoint? coin, HintKind kind, int count)
+    /// <param name="level">The hex's level (<see cref="TerrainLevels"/>), which sets how many to try to place and how large.</param>
+    public static ImmutableArray<HintSpot> Place(MapSurface surface, HexCell cell, WorldPoint? coin, HintKind kind, HintLevel level)
     {
         SurfaceFrame frame = surface.Frame;
         LatLng center = HexGrid.Center(cell);
@@ -47,6 +50,8 @@ public static class HintPlacement
         string text = kind == HintKind.Tree ? cell.ToString() : $"{cell}:{kind}";
         double wind = Unit($"{cell}:wind", 0, 0) * Math.PI;
         (double low, double high) = HintKinds.SizeOf(kind);
+        HintStep step = HintKinds.StepOf(kind, level);
+        int count = (int)Math.Round(HintKinds.PerHex(kind) * step.CountShare);
         ImmutableArray<HintSpot>.Builder spots = ImmutableArray.CreateBuilder<HintSpot>();
         for (int index = 0; index < count; index++)
         {
@@ -66,13 +71,13 @@ public static class HintPlacement
             }
 
             WorldPoint world = frame.WorldAt(point);
-            if (coin is WorldPoint under && Math.Sqrt(Math.Pow(world.X - under.X, 2) + Math.Pow(world.Z - under.Z, 2)) < TokenPlacement.Radius + 0.3)
+            if (coin is WorldPoint under && Math.Sqrt(Math.Pow(world.X - under.X, 2) + Math.Pow(world.Z - under.Z, 2)) < FreeRadius)
             {
                 continue;
             }
 
             double yaw = kind == HintKind.Dune ? wind + (((2.0 * Unit(text, index, 2)) - 1.0) * WindSpread) : Unit(text, index, 2) * 2.0 * Math.PI;
-            spots.Add(new HintSpot(world, yaw, low + (Unit(text, index, 3) * (high - low)), ((2.0 * Unit(text, index, 4)) - 1.0) * 0.08));
+            spots.Add(new HintSpot(world, yaw, low + (Unit(text, index, 3) * (high - low)), ((2.0 * Unit(text, index, 4)) - 1.0) * 0.08) { Height = step.HeightShare, Width = step.WidthShare });
         }
 
         return spots.ToImmutable();

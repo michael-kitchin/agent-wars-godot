@@ -52,7 +52,8 @@ internal sealed partial class ChimePlayer : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The button's state.</param>
-    public void Feed(ReadyState state) => Play(_decider.OnReady(state));
+    /// <param name="awaitingCommanders">Whether a seat that plays itself has yet to commit.</param>
+    public void Feed(ReadyState state, bool awaitingCommanders = false) => Play(_decider.OnReady(state, awaitingCommanders));
 
     /// <summary>Takes the news that a view is shown.</summary>
     /// <remarks>

@@ -34,12 +34,20 @@ public sealed class ReadyChime
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null state.</para>
     /// </remarks>
     /// <param name="state">The button's state.</param>
-    public ChimeKind? OnReady(ReadyState state)
+    /// <param name="awaitingCommanders">Whether a seat that plays itself has not committed yet. Ready can be pressed then, but the chime waits for the last of them, so that it plays once a turn.</param>
+    public ChimeKind? OnReady(ReadyState state, bool awaitingCommanders = false)
     {
         ArgumentNullException.ThrowIfNull(state);
         ReadyMode? before = _previous;
-        _previous = state.Mode;
         bool usable = state.Mode == ReadyMode.Ready && state.IsEnabled;
+        if (usable && awaitingCommanders)
+        {
+            // Kept as the AI wait, so that the last commit chimes, except after the player's own Ready or Un-ready.
+            _previous = before is ReadyMode.Ready or ReadyMode.Unready ? before : ReadyMode.AiThinking;
+            return null;
+        }
+
+        _previous = state.Mode;
         bool wasQuiet = before is null or ReadyMode.Ready or ReadyMode.Unready or ReadyMode.NextTurn;
         return usable && !wasQuiet && !_isReplay ? ChimeKind.Ready : null;
     }

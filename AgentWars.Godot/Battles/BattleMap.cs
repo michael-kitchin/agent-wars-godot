@@ -105,7 +105,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
     /// <summary>The wrecks of lost coins.</summary>
     /// <remarks>
-    /// <para>Purpose: Lost coins sink during a beat.</para>
+    /// <para>Purpose: Lost pieces sink during a beat.</para>
     /// <para>When to use: By <see cref="IPlaybackMap"/>.</para>
     /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
     /// <para>Exceptions: None.</para>
@@ -120,6 +120,9 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private IReadOnlySet<HexCell> _named = new HashSet<HexCell>();
+
+    /// <summary>The level of each urban cell of the map.</summary>
+    private IReadOnlyDictionary<HexCell, HintLevel> _urbanLevels = new Dictionary<HexCell, HintLevel>();
 
     /// <summary>What stands and what lies on the urban cells, which sends only the changes.</summary>
     private readonly BattleBlocks _urban = new();
@@ -245,7 +248,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         {
             _input = new MapInput(_rig, _scene, _units) { Name = "BattleInput" };
             AddChild(_input);
-            _input.Changed += () => _units.ShowSelection(_input.SelectedCells());
+            _input.Changed += () => _units.ShowSelection(_input.SelectedCells(), _input.Selection);
             if (_board is not null)
             {
                 _input.SetBoard(_board);
@@ -297,6 +300,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     {
         _bands = bands;
         _named = content.Details?.Map.CityNames.Keys.ToHashSet() ?? [];
+        _urbanLevels = content.UrbanLevels;
         _rig = new CameraRig { Name = "CameraRig" };
         _pan = new ConsolePan(_rig);
         AddChild(_rig);
@@ -321,7 +325,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _details = MapDetails.AddTo(this, _scene, content.Details, () => ViewShift?.Invoke() ?? 0f, double.PositiveInfinity);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
-        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, false, "wide", (0.0, 0.0), turn);
     }
@@ -350,7 +354,6 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(height));
         _units.Face(_rig.Pose.RotationDegrees);
         _units.Tick(delta);
-        _units.SetScreenScale(_rig.Pose.Distance, height);
         _detail.Update(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetRippleStrength(_detail.RippleStrength);
         _infra.SetClose(true);
@@ -374,7 +377,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _input?.SetBoard(board);
         _marks.Show(_held ? [] : BattleGround.Ticks(view));
         _infra.ShowClose(BattleGround.Infrastructure(view, _named));
-        _urban.Show(_scene, _infra, view, _named);
+        _urban.Show(_scene, _infra, view, _named, _urbanLevels);
     }
 
     /// <summary>Fits the camera to the living units.</summary>
@@ -526,7 +529,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <param name="cell">The cell.</param>
     public Vector2? ScreenOf(HexCell cell) => MapScreenPoints.GroundOf(_scene, _rig, cell);
 
-    /// <summary>Gives the screen point under the coin of a cell.</summary>
+    /// <summary>Gives the screen point under the piece of a cell.</summary>
     /// <remarks>
     /// <para>Purpose: Part of <see cref="IPlaybackMap"/>.</para>
     /// <para>When to use: Each frame of a playback.</para>
@@ -534,7 +537,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The cell.</param>
-    public Vector2? CoinBottomOf(HexCell cell) => MapScreenPoints.CoinBottomOf(_scene, _rig, cell);
+    public Vector2? PieceBottomOf(HexCell cell) => MapScreenPoints.PieceBottomOf(_scene, _rig, cell);
 
     /// <summary>Tells whether a side's coins are drawn mirrored.</summary>
     /// <remarks>

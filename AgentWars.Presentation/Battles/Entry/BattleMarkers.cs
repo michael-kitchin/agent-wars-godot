@@ -98,6 +98,20 @@ public sealed record BattleMarkerFacts
 /// </remarks>
 public static class BattleMarkers
 {
+    /// <summary>The share of the opening distance at which the battle markers appear.</summary>
+    public const double ZoomShare = 0.5;
+
+    /// <summary>Tells whether the camera is close enough to show battle markers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows its map buttons at its default zoom plus two wheel steps of half a level, which is a factor of two.</para>
+    /// <para>When to use: Each frame that the camera moves.</para>
+    /// <para>Expected outcome: True when the distance is at most half the opening distance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="distance">The camera's distance.</param>
+    /// <param name="openingDistance">The distance of the opening view.</param>
+    public static bool ZoomShown(double distance, double openingDistance) => distance <= openingDistance * ZoomShare + 1e-9;
+
     /// <summary>Gives the hexes with a marker.</summary>
     /// <remarks>
     /// <para>Purpose: Applies each condition in turn.</para>

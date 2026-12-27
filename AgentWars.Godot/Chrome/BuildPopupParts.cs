@@ -36,7 +36,7 @@ internal static class BuildPopupParts
     {
         popup.CustomMinimumSize = new Vector2(width, 0f);
         popup.AddToGroup(ButtonFloor.PopupGroup);
-        var frame = ChromeTheme.PanelBox(2, margins: PanelMargins.All(ChromeMetrics.CompactInset), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
+        var frame = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.CompactInset), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
         popup.AddThemeStyleboxOverride("panel", frame);
     }
 

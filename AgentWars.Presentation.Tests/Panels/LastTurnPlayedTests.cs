@@ -88,7 +88,7 @@ public sealed class LastTurnPlayedTests(MapFixture maps)
 
         MatchView view = OpeningMatch.ViewOf(map, state, 1);
         MatchResultText result = MatchResults.Build(map, view, null, []);
-        TopBarModel bar = TopBarModel.Create(map, view, [], null, 0);
+        TopBarModel bar = TopBarModel.Create(map, view, [], null, null);
 
         Assert.Equal(3, view.TurnNumber);
         Assert.StartsWith("Turn 2 · ", result.DateLine, StringComparison.Ordinal);

@@ -55,15 +55,15 @@ internal interface IPlaybackMap
     /// </remarks>
     void EndPlayback();
 
-    /// <summary>Gives the screen point under the coin of a cell.</summary>
+    /// <summary>Gives the screen point under the piece of a cell.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the dice chips sit over the coins.</para>
+    /// <para>Purpose: Lets the dice chips hang under the pieces.</para>
     /// <para>When to use: Each frame of a playback.</para>
     /// <para>Expected outcome: The point, or null when the cell is off screen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The cell.</param>
-    Vector2? CoinBottomOf(HexCell cell);
+    Vector2? PieceBottomOf(HexCell cell);
 
     /// <summary>Tells whether a side's coins are drawn mirrored.</summary>
     /// <remarks>

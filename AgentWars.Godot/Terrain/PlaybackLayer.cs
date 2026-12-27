@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Playback;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
@@ -197,6 +198,7 @@ internal sealed class PlaybackLayer : IGroundLayer
             parts = FlightArc.Raise(parts, _terrain.Ground!.Surface.Frame.WorldWidth);
         }
 
+        OrderLineWidths widths = OrderLineWidths.For(line.Kind);
         var nodes = new LineNodes();
         double offset = 0.0;
         for (int index = 0; index < parts.Length; index++)
@@ -204,12 +206,12 @@ internal sealed class PlaybackLayer : IGroundLayer
             RoutePart part = parts[index];
             ShaderMaterial casing = OrderLineLook.MaterialOf(OrderLineLook.Casing, OrderLineLook.CasingAlpha, pattern, speed);
             ShaderMaterial body = OrderLineLook.MaterialOf(core, 1f, pattern, speed);
-            MeshInstance3D casingNode = OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CasingHalfWidth), casing, 0.0);
-            MeshInstance3D bodyNode = OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CoreHalfWidth), body, OrderLineLook.CoreLift);
+            MeshInstance3D casingNode = OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, widths.CasingHalf), casing, 0.0);
+            MeshInstance3D bodyNode = OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, widths.CoreHalf), body, OrderLineLook.CoreLift);
             MeshInstance3D? head = null;
             if (index == parts.Length - 1)
             {
-                head = OrderLineLook.Attach(_terrain, part, OrderLineLook.Arrow(part), OrderLineLook.MaterialOf(core, 1f, OrderLineLook.Solid, 0f), OrderLineLook.ArrowLift);
+                head = OrderLineLook.Attach(_terrain, part, OrderLineLook.Arrow(part, widths), OrderLineLook.MaterialOf(core, 1f, OrderLineLook.Solid, 0f), OrderLineLook.ArrowLift);
             }
 
             nodes.Add(new LinePart(casing, body, [casingNode, bodyNode], head, offset));

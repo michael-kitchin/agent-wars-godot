@@ -52,7 +52,7 @@ public sealed class HintPlacementTests
         ];
         foreach ((string map, string cell, double x, double z, int count) in expected)
         {
-            var spots = HintPlacement.Place(_maps.MillerSurface(map), HexCell.Parse(cell), null, HintKind.Tree, 40);
+            var spots = HintPlacement.Place(_maps.MillerSurface(map), HexCell.Parse(cell), null, HintKind.Tree, HintLevel.Medium);
             Assert.Equal(count, spots.Length);
             Assert.Equal(x, spots[0].Point.X, 9);
             Assert.Equal(z, spots[0].Point.Z, 9);
@@ -76,15 +76,15 @@ public sealed class HintPlacementTests
         foreach (HexCell cell in map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Desert).Select(hex => hex.Cell).Take(25))
         {
             WorldPoint coin = frame.WorldAt(HexGrid.Center(cell));
-            var dunes = HintPlacement.Place(surface, cell, coin, HintKind.Dune, 6);
-            var rocks = HintPlacement.Place(surface, cell, coin, HintKind.Rock, 5);
-            Assert.Equal(dunes, HintPlacement.Place(surface, cell, coin, HintKind.Dune, 6));
+            var dunes = HintPlacement.Place(surface, cell, coin, HintKind.Dune, HintLevel.Medium);
+            var rocks = HintPlacement.Place(surface, cell, coin, HintKind.Rock, HintLevel.Medium);
+            Assert.Equal(dunes, HintPlacement.Place(surface, cell, coin, HintKind.Dune, HintLevel.Medium));
             Assert.InRange(dunes.Length, 0, 6);
             Assert.InRange(rocks.Length, 0, 5);
             Assert.DoesNotContain(dunes, dune => rocks.Any(rock => rock.Point == dune.Point));
             foreach (HintSpot spot in dunes.Concat(rocks))
             {
-                Assert.True(Math.Sqrt(Math.Pow(spot.Point.X - coin.X, 2) + Math.Pow(spot.Point.Z - coin.Z, 2)) >= TokenPlacement.Radius + 0.3);
+                Assert.True(Math.Sqrt(Math.Pow(spot.Point.X - coin.X, 2) + Math.Pow(spot.Point.Z - coin.Z, 2)) >= HintPlacement.FreeRadius);
                 Assert.InRange(spot.Shade, -0.08, 0.08);
             }
 
@@ -98,5 +98,32 @@ public sealed class HintPlacementTests
         }
 
         Assert.True(checkedHexes > 5);
+    }
+
+    /// <summary>A level only adds trees after the lower level's, at the counts of the hint table.</summary>
+    /// <remarks>
+    /// <para>Purpose: The trees of a forest keep their places when its level changes, so a level adds or drops spots from the end of one sequence.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: At most 28, 40 and 52 trees, and the low spots start the medium ones, which start the high ones.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALevelAddsTreesAfterTheLowerLevels()
+    {
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        foreach (string id in new[] { "831849fffffffff", "831e12fffffffff" })
+        {
+            HexCell cell = HexCell.Parse(id);
+            WorldPoint[] low = [.. HintPlacement.Place(surface, cell, null, HintKind.Tree, HintLevel.Low).Select(spot => spot.Point)];
+            WorldPoint[] medium = [.. HintPlacement.Place(surface, cell, null, HintKind.Tree, HintLevel.Medium).Select(spot => spot.Point)];
+            WorldPoint[] high = [.. HintPlacement.Place(surface, cell, null, HintKind.Tree, HintLevel.High).Select(spot => spot.Point)];
+
+            Assert.InRange(low.Length, 1, 28);
+            Assert.InRange(medium.Length, low.Length, 40);
+            Assert.InRange(high.Length, medium.Length, 52);
+            Assert.True(high.Length > low.Length);
+            Assert.Equal(low, medium[..low.Length]);
+            Assert.Equal(medium, high[..medium.Length]);
+        }
     }
 }

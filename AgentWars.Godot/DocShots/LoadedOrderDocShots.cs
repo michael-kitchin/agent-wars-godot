@@ -58,6 +58,7 @@ internal sealed class LoadedOrderDocShots : IDocShotScene
     /// <inheritdoc />
     public bool TryStage(SceneTree tree)
     {
+        DocShotParts.FoldConsole(tree);
         // The toast that names the loaded file is no part of any picture.
         foreach (MapToast toast in tree.Root.FindChildren("*", string.Empty, true, false).OfType<MapToast>())
         {
@@ -141,17 +142,17 @@ internal sealed class LoadedOrderDocShots : IDocShotScene
         return (null, null);
     }
 
-    // Clicks the pile's coin, which opens its callout, then its Transport tab.
+    // Clicks the pile's piece, which opens its callout, then its Transport tab.
     private bool StageTransport(SceneTree tree, MatchMap map)
     {
         if (_step == 1)
         {
-            if (map.CoinBottomOf(_pile!.Cell) is not { } point)
+            if (map.PieceMiddleOf(_pile!.Cell) is not { } point)
             {
                 return false;
             }
 
-            DocShotParts.Click(tree.Root, point - new Vector2(0f, 24f));
+            DocShotParts.Click(tree.Root, point);
             return Next(SettleFrames / 3);
         }
 
@@ -203,7 +204,7 @@ internal sealed class LoadedOrderDocShots : IDocShotScene
     {
         StackCallout? callout = Callout(tree);
         MatchMap? map = MapOf(tree);
-        if (callout is null || map is null || _pile is null || map.CoinBottomOf(_pile.Cell) is not { } coin)
+        if (callout is null || map is null || _pile is null || map.PieceBottomOf(_pile.Cell) is not { } coin)
         {
             return null;
         }

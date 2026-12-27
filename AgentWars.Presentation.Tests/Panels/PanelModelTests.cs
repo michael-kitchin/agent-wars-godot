@@ -49,7 +49,7 @@ public sealed class PanelModelTests
     {
         GameMap map = _maps.Map("western_europe");
         MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Human, SeatKind.Ai), 2);
-        TopBarModel bar = TopBarModel.Create(map, view, [new(new SeatId(1), SeatKind.Ai, false, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, true, false)], new SeatId(2), 65);
+        TopBarModel bar = TopBarModel.Create(map, view, [new(new SeatId(1), SeatKind.Ai, false, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, true, false)], new SeatId(2), _ => 65);
         Assert.Equal([2, 1, 3], bar.Chips.Select(chip => chip.Seat.Number));
         Assert.True(bar.Chips[0].IsYou);
         Assert.Equal(["Planning", "Thinking 1:05", "Ready"], bar.Chips.Select(chip => chip.StatusText));
@@ -60,7 +60,7 @@ public sealed class PanelModelTests
         Assert.StartsWith("\u2692", bar.Readouts[0].Value, StringComparison.Ordinal);
         Assert.Equal("/turn", bar.Readouts[0].Suffix);
         MatchView finished = view with { CityCounts = [new(new SeatId(1), 2), new(new SeatId(2), 3), new(new SeatId(3), 0)] };
-        Assert.Equal("Enemy homes", TopBarModel.Create(map, finished, [new(new SeatId(1), SeatKind.Ai, false, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, true, false)], new SeatId(2), 65).Readouts[^1].Caption);
+        Assert.Equal("Enemy homes", TopBarModel.Create(map, finished, [new(new SeatId(1), SeatKind.Ai, false, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, true, false)], new SeatId(2), _ => 65).Readouts[^1].Caption);
     }
 
     /// <summary>A waiting time does not change the look of the bar, but a status does.</summary>
@@ -77,9 +77,9 @@ public sealed class PanelModelTests
         MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Human, SeatKind.Ai), 2);
         SeatReadiness[] waiting = [new(new SeatId(1), SeatKind.Ai, false, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, false, false)];
         SeatReadiness[] oneReady = [new(new SeatId(1), SeatKind.Ai, true, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, false, false)];
-        TopBarModel first = TopBarModel.Create(map, view, waiting, new SeatId(2), 5);
-        Assert.True(first.HasSameLook(TopBarModel.Create(map, view, waiting, new SeatId(2), 6)));
-        Assert.False(first.HasSameLook(TopBarModel.Create(map, view, oneReady, new SeatId(2), 5)));
+        TopBarModel first = TopBarModel.Create(map, view, waiting, new SeatId(2), _ => 5);
+        Assert.True(first.HasSameLook(TopBarModel.Create(map, view, waiting, new SeatId(2), _ => 6)));
+        Assert.False(first.HasSameLook(TopBarModel.Create(map, view, oneReady, new SeatId(2), _ => 5)));
         Assert.False(first.HasSameLook(null));
     }
 
@@ -95,7 +95,7 @@ public sealed class PanelModelTests
     {
         GameMap map = _maps.Map("western_europe");
         MatchView view = AllSidesView.For(map, OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Ai));
-        TopBarModel bar = TopBarModel.Create(map, view, [], null, 0);
+        TopBarModel bar = TopBarModel.Create(map, view, [], null, null);
         Assert.Equal(["Production", "Forces"], bar.Readouts.Select(readout => readout.Caption));
         Assert.Equal("/72", bar.Readouts[1].Suffix);
     }
@@ -112,7 +112,7 @@ public sealed class PanelModelTests
     {
         GameMap map = _maps.Map("western_europe");
         MatchView view = AllSidesView.For(map, OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Ai));
-        TopBarModel bar = TopBarModel.Create(map, view, [], null, 0);
+        TopBarModel bar = TopBarModel.Create(map, view, [], null, null);
         Assert.Equal(3, bar.ViewAs.Length);
         Assert.Null(bar.ViewAs[0].Seat);
         Assert.DoesNotContain(bar.Chips, chip => chip.IsYou);

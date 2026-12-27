@@ -24,13 +24,13 @@ The `load=` launch option, Load game… and the title screen's Continue use the 
 
 ### Strategic Planning
 
-The top bar, the map and the console. The top bar shows "Turn N · Planning" with the date. This seat can pan and zoom, select, give orders, and press Ready once every commander has committed. The status line of the console footer names the commander state.
+The top bar, the map and the console. The top bar shows "Turn N · Planning" with the date. This seat can pan and zoom, select, give orders, and press Ready while no commander is planning. The status line of the console footer names the commander state.
 
-While a commander is thinking, Ready is disabled and reads "AI: {mm:ss} (x{n})", where mm:ss is the longest current wait and n counts commanders still planning.
+While a commander is planning, Ready is disabled and reads "AI: {mm:ss} (x{n})", where mm:ss is the longest current planning time of the planning commanders and n counts them. A commander that has not committed but is not planning holds nothing.
 
 ### Waiting
 
-Ready was pressed. The button reads Un-ready, with "Waiting on {n}" below it, where n counts every seat still in the match that isn't ready, or "AI: {mm:ss} (x{n})" when only AI seats are left. In a match with more than one human, Ready reads "{ready} of {humans} ready" before it is pressed, where a person who is away and an empty seat do not count. The map is usable. Orders and selection are frozen. Un-ready takes Ready back and returns to Strategic planning, with the drafts as they were.
+Ready was pressed. The button reads Un-ready, with "Waiting on {n}" below it, where n counts every seat still in the match that isn't ready, or "AI: {mm:ss} (x{n})" when only seats that plan themselves are left and a commander is planning. In a match with more than one human, Ready reads "{ready} of {humans} ready" before it is pressed, where a person who is away and an empty seat do not count. The map is usable. Orders and selection are frozen. Un-ready takes Ready back and returns to Strategic planning, with the drafts as they were.
 
 ### Resolving
 

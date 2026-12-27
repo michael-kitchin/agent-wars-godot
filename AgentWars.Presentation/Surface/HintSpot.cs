@@ -11,4 +11,11 @@ namespace AgentWars.Presentation.Surface;
 /// <param name="Yaw">The turn around the vertical axis, in radians.</param>
 /// <param name="Scale">The main size of the model in world units, from the kind's size range.</param>
 /// <param name="Shade">The change of the model's value, from -0.08 to 0.08.</param>
-public sealed record HintSpot(WorldPoint Point, double Yaw, double Scale, double Shade);
+public sealed record HintSpot(WorldPoint Point, double Yaw, double Scale, double Shade)
+{
+    /// <summary>The level's factor on the model's height (<see cref="HintStep.HeightShare"/>).</summary>
+    public double Height { get; init; } = 1.0;
+
+    /// <summary>The level's factor on the model's footprint (<see cref="HintStep.WidthShare"/>).</summary>
+    public double Width { get; init; } = 1.0;
+}

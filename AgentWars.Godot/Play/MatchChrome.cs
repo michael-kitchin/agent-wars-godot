@@ -486,9 +486,8 @@ internal sealed partial class MatchChrome : Control
         }
 
         ImmutableArray<SeatReadiness> readiness = MatchReadiness.Of(_seats, _view, Presence);
-        ReadyState ready = ReadyDriver.Resolve(readiness, _viewer, _playing, _playingTurn);
-        _chimes.Feed(ready);
-        TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, ReadyDriver.Shown, _viewAs);
+        ReadyState ready = ResolveReady(readiness);
+        TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, ThinkingSeconds, _viewAs);
         Bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, _viewer ?? _viewAs, Mercenaries));
         Options.Show(_view, _playing);
         Console.ReadyControl.Show(ready);
@@ -522,10 +521,48 @@ internal sealed partial class MatchChrome : Control
             return;
         }
 
-        ReadyState ready = ReadyDriver.Resolve(MatchReadiness.Of(_seats, _view, Presence), _viewer, _playing, _playingTurn);
+        ReadyState ready = ResolveReady(MatchReadiness.Of(_seats, _view, Presence));
         Console.ReadyControl.Show(ready);
-        _chimes.Feed(ready);
     }
+
+    /// <summary>When a seat's commander started to plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: The clock of Ready and of the seat chips. The commanders' feed sets it.</para>
+    /// <para>When to use: Set once, when the commanders are wired.</para>
+    /// <para>Expected outcome: Without it, no commander is planning.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal Func<SeatId, DateTimeOffset?> PlanningSince { get; set; } = _ => null;
+
+    /// <summary>Draws the Ready button again at once, because a commander started or stopped planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: The button does not stay disabled, or enabled, until the next whole second.</para>
+    /// <para>When to use: When the set of planning seats changes.</para>
+    /// <para>Expected outcome: The button shows the new state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal void PlanningChanged() => TickReady();
+
+    /// <summary>Works out the Ready button and tells the chimes.</summary>
+    /// <remarks>
+    /// <para>Purpose: One path for the redraw and the once-a-second tick.</para>
+    /// <para>When to use: With a view on screen.</para>
+    /// <para>Expected outcome: The state. The chime waits while a seat that plays itself has not committed, except in a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="readiness">The readiness of each seat.</param>
+    private ReadyState ResolveReady(ImmutableArray<SeatReadiness> readiness)
+    {
+        PlanningClock planning = PlanningClock.ForSeats(readiness, PlanningSince, DateTimeOffset.UtcNow);
+        ReadyState ready = ReadyDriver.Resolve(readiness, _viewer, planning, _playing, _playingTurn);
+        _chimes.Feed(ready, !ReadyDriver.InBattle && readiness.Any(seat => !seat.IsKnockedOut && seat.PlansItself && !seat.IsReady));
+        return ready;
+    }
+
+    /// <summary>Gives how long a seat's commander has been planning.</summary>
+    /// <param name="seat">The seat.</param>
+    /// <returns>Whole seconds, or 0 when it is not planning.</returns>
+    private int ThinkingSeconds(SeatId seat) => PlanningSince(seat) is { } since ? PlanningClock.SecondsSince(since, DateTimeOffset.UtcNow) : 0;
 
     /// <summary>Tells the chimes that a view is shown for good.</summary>
     /// <remarks>

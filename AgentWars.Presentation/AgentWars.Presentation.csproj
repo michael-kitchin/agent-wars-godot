@@ -13,7 +13,6 @@
     <!-- The index of the flag picture. tools/flag_atlas writes it. -->
     <EmbeddedResource Include="Style\flags.json" LogicalName="flags.json" />
     <!-- The reference's unit symbols, read from where the client keeps them. The meshes of the raised symbols are built from them. -->
-    <EmbeddedResource Include="..\AgentWars.Godot\Assets\Units\*.svg" LogicalName="units/%(Filename)%(Extension)" Link="Style\Units\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

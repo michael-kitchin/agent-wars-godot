@@ -9,7 +9,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Draws the terrain hints.</summary>
 /// <remarks>
-/// <para>Purpose: One <c>MultiMesh</c> for each terrain chunk and hint kind that has instances, as a child of its column, drawn by <c>hint.gdshader</c> with each instance's own value in its color. Hints cast no shadows and take no click. They stand on the drawn ground, so they move when the relief changes, and each group has a custom box because the engine cannot see that the ground raises its instances. A hex that the seat has not explored has none, and a change of the explored hexes rebuilds only the groups of the hexes that changed. A kind shows only up to its camera distance.</para>
+/// <para>Purpose: One <c>MultiMesh</c> for each terrain chunk and hint kind that has instances, as a child of its column, drawn by <c>hint.gdshader</c> or <c>hint_lined.gdshader</c> with each instance's own value in its color. Hints cast no shadows and take no click. They stand on the drawn ground, so they move when the relief changes, and each group has a custom box because the engine cannot see that the ground raises its instances. A hex that the seat has not explored has none, and a change of the explored hexes rebuilds only the groups of the hexes that changed. A kind shows only up to its camera distance.</para>
 /// <para>When to use: Make one after the terrain is built, call <see cref="Build"/> once, <see cref="Hide"/> when the explored hexes change, <see cref="Refresh"/> after the relief changes and <see cref="ShowFor"/> each frame.</para>
 /// <para>Expected outcome: The hints of <see cref="HintKinds"/> on every explored hex that has them.</para>
 /// <para>Exceptions: None.</para>
@@ -20,7 +20,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private TerrainView? _terrain;
 
     /// <summary>The cells that have hints, and the cells whose center keeps no hint.</summary>
-    private HintGround _ground = new([], []);
+    private HintGround _ground = new([], [], new Dictionary<HexCell, HintLevel>(), new HashSet<HexCell>());
 
     /// <summary>The cells whose hints are left out now.</summary>
     private HashSet<HexCell> _hidden = [];
@@ -37,16 +37,11 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>The meshes, one for each kind.</summary>
     private readonly Dictionary<HintKind, ArrayMesh> _meshes = [];
 
-    /// <summary>The material of every hint.</summary>
-    private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") });
+    /// <summary>The material of the kinds with sides, which draws their lines.</summary>
+    private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint_lined.gdshader") });
 
-    /// <summary>The same material with sides at the full color, for the kinds that <see cref="HintKinds.ShadesSides"/> leaves out.</summary>
-    private readonly Lazy<ShaderMaterial> _flatMaterial = new(() =>
-    {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") };
-        material.SetShaderParameter("side_shade", 1.0f);
-        return material;
-    });
+    /// <summary>The material of the kinds that <see cref="HintKinds.ShadesSides"/> leaves out, at the full color all over.</summary>
+    private readonly Lazy<ShaderMaterial> _flatMaterial = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") });
 
     /// <summary>Whether each kind is shown now.</summary>
     private readonly Dictionary<HintKind, bool> _shown = [];
@@ -112,22 +107,24 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         HashSet<(int, int, HintKind)> touched = [];
         foreach ((HexCell cell, AgentWars.Core.Terrain.TerrainKind terrain) in _ground.Cells.Where(entry => changed.Contains(entry.Cell)))
         {
-            foreach ((HintKind kind, int count) in HintKinds.For(terrain).Where(entry => !LookSwitches.LaunchedOff(LookEffect.Hints) || entry.Kind == HintKind.Tree))
+            foreach ((HintKind kind, int _) in HintKinds.For(terrain).Where(entry => !LookSwitches.LaunchedOff(LookEffect.Hints) || entry.Kind == HintKind.Tree))
             {
-                if (!_spots.TryGetValue((cell, kind), out ImmutableArray<HintSpot> spots))
+                // A tropical forest's trees stand in the same places as evergreens, and only their model differs.
+                HintKind drawn = kind == HintKind.Tree && _ground.Deciduous.Contains(cell) ? HintKind.DeciduousTree : kind;
+                if (!_spots.TryGetValue((cell, drawn), out ImmutableArray<HintSpot> spots))
                 {
                     WorldPoint? coin = coinCells.Contains(cell) ? frame.WorldAt(HexGrid.Center(cell)) : null;
-                    spots = HintPlacement.Place(surface, cell, coin, kind, count);
-                    _spots[(cell, kind)] = spots;
+                    spots = HintPlacement.Place(surface, cell, coin, kind, _ground.Levels.GetValueOrDefault(cell, HintLevel.Medium));
+                    _spots[(cell, drawn)] = spots;
                     foreach (HintSpot spot in spots)
                     {
-                        AddMember(frame, cell, kind, spot);
+                        AddMember(frame, cell, drawn, spot);
                     }
                 }
 
                 foreach (HintSpot spot in spots)
                 {
-                    touched.Add(GroupOf(frame, kind, spot));
+                    touched.Add(GroupOf(frame, drawn, spot));
                 }
             }
         }
@@ -279,6 +276,11 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
 
         var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = HintKinds.ShadesSides(key.Kind) ? _material.Value : _flatMaterial.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
+        if (HintKinds.ShadesSides(key.Kind))
+        {
+            // The lines fade by the model's real size on screen, and a level's height scale alone is not its height.
+            node.SetInstanceShaderParameter("height_share", HintKinds.HeightShare(key.Kind));
+        }
         _terrain!.ColumnAt(key.Column).AddChild(node);
         Place(node, key.Kind, visible, _terrain.Ground!, BlockWidth * _blockWidthScale);
         _groups[key] = (node, visible);
@@ -339,9 +341,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             HintSpot spot = spots[index];
             var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth, (float)spot.Scale, blockWidth) : Vector3.One * (float)spot.Scale), origin));
+            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)spot.Width, (float)(spot.Scale * spot.Height), blockWidth * (float)spot.Width) : new Vector3((float)spot.Scale, (float)(spot.Scale * spot.Height), (float)spot.Scale)), origin));
             // A block or a heap can be wider than it is high, as in a battle, so its turned footprint's half diagonal bounds it too.
-            float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max((float)spot.Scale, blockWidth * 0.71f) : (float)spot.Scale;
+            float tall = (float)(spot.Scale * spot.Height);
+            float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max(tall, blockWidth * (float)spot.Width * 0.71f) : Math.Max(tall, (float)spot.Scale);
             minX = Math.Min(minX, origin.X - reach);
             minY = Math.Min(minY, origin.Y);
             minZ = Math.Min(minZ, origin.Z - reach);
@@ -414,7 +417,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="kind">The kind.</param>
     private static bool Allowed(HintKind kind) => kind switch
     {
-        HintKind.Tree => true,
+        HintKind.Tree or HintKind.DeciduousTree => true,
         HintKind.Block or HintKind.Rubble => LookSwitches.IsOn(LookEffect.Blocks),
         _ => LookSwitches.IsOn(LookEffect.Hints),
     };

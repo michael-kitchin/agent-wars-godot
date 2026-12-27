@@ -153,26 +153,51 @@ public sealed class BattleGroundTests
             Cell(2) with { Urban = true, Rubble = true, Airport = true },
             Cell(3) with { Urban = true });
         HashSet<HexCell> named = [BattleSamples.Cells[1]];
-        MapSurface surface = GroundFactory.Surface(
-            new SurfaceFrame
-            {
-                Projection = new MillerProjection(),
-                West = -Math.PI,
-                North = 1.5,
-                TexelSize = 2.0 * Math.PI / 256.0,
-                Columns = 256,
-                Rows = 192,
-                UnitsPerPlane = 256.0 / (2.0 * Math.PI),
-                UnitsPerMeter = 0.5,
-                Wraps = true,
-            },
-            (_, _) => 0.0);
+        MapSurface surface = FlatSurface();
 
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> pieces = BattleGround.RubbleSpots(view, surface, named);
-        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, surface, named, new Dictionary<HexCell, HintLevel>());
 
         Assert.Equal([BattleSamples.Cells[0]], pieces.Keys);
         Assert.Equal([BattleSamples.Cells[3]], blocks.Keys);
         Assert.True(pieces[BattleSamples.Cells[0]].Max(spot => spot.Scale) < blocks[BattleSamples.Cells[3]].Max(spot => spot.Scale));
     }
+
+    /// <summary>A battle's blocks take the step of their cell's level, and a cell with no level is low.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's city rises toward its middle as on the world map, with the battle's own smaller steps.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Every block of a high cell has the high step's factors, and every block of a cell that the levels leave out has the low step's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BattleBlocksTakeTheirCellsLevel()
+    {
+        BattleView view = With(Cell(0) with { Urban = true }, Cell(3) with { Urban = true });
+        var levels = new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[3]] = HintLevel.High };
+
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, FlatSurface(), new HashSet<HexCell>(), levels);
+
+        HintStep high = HintKinds.BattleBlockStep(HintLevel.High);
+        HintStep low = HintKinds.BattleBlockStep(HintLevel.Low);
+        Assert.All(blocks[BattleSamples.Cells[3]], block => Assert.Equal((high.HeightShare, high.WidthShare), (block.Height, block.Width)));
+        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.Equal((low.HeightShare, low.WidthShare), (block.Height, block.Width)));
+    }
+
+    /// <summary>Makes a flat, wrapping surface of the whole world.</summary>
+    /// <returns>The surface.</returns>
+    private static MapSurface FlatSurface() => GroundFactory.Surface(
+        new SurfaceFrame
+        {
+            Projection = new MillerProjection(),
+            West = -Math.PI,
+            North = 1.5,
+            TexelSize = 2.0 * Math.PI / 256.0,
+            Columns = 256,
+            Rows = 192,
+            UnitsPerPlane = 256.0 / (2.0 * Math.PI),
+            UnitsPerMeter = 0.5,
+            Wraps = true,
+        },
+        (_, _) => 0.0);
 }

@@ -221,8 +221,8 @@ public sealed class DrawnGround
 
     /// <summary>Gives the highest ground within a circle.</summary>
     /// <remarks>
-    /// <para>Purpose: A coin must hover above the highest ground under it, so that relief cannot hide its center. This is the highest vertex inside the circle, or <see cref="HeightAt"/> the center when that is higher.</para>
-    /// <para>When to use: For token placement.</para>
+    /// <para>Purpose: A sample piece of the map proof hovers above the highest ground under it, so that relief cannot hide it. This is the highest vertex inside the circle, or <see cref="HeightAt"/> the center when that is higher.</para>
+    /// <para>When to use: For the proof's sample pieces.</para>
     /// <para>Expected outcome: The height in world units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

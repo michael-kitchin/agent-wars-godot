@@ -445,7 +445,7 @@ public sealed partial class CameraRig : Node3D
 
     /// <summary>The distance of the opening view.</summary>
     /// <remarks>
-    /// <para>Purpose: The build markers show once the camera is a zoom level closer than the opening view.</para>
+    /// <para>Purpose: The battle markers on contested hexes show once the camera is a zoom level closer than the opening view.</para>
     /// <para>When to use: Each frame that the markers are placed.</para>
     /// <para>Expected outcome: The opening distance, or the largest number before the map is set.</para>
     /// <para>Exceptions: None.</para>
@@ -464,8 +464,8 @@ public sealed partial class CameraRig : Node3D
 
     /// <summary>The camera's up direction in world space.</summary>
     /// <remarks>
-    /// <para>Purpose: A coin faces the camera, so its lower rim on the screen lies one radius from its middle along this direction.</para>
-    /// <para>When to use: When something is placed under a coin.</para>
+    /// <para>Purpose: Its level part, turned back, points from the ground toward the camera, which gives the near edge of a piece's underside.</para>
+    /// <para>When to use: When something is placed under a piece.</para>
     /// <para>Expected outcome: A unit vector.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class LobbyFrame : Control
 {
     /// <summary>The box that clips the content to the frame's height during a slide.</summary>
-    private readonly Control _clip = new() { ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+    private readonly Panel _clip = new() { ClipContents = true, ClipChildren = CanvasItem.ClipChildrenMode.Only, MouseFilter = MouseFilterEnum.Ignore };
 
     /// <summary>The corner grip that moves the panel.</summary>
     private readonly Control _grip = new() { Name = "LobbyGrip", MouseDefaultCursorShape = CursorShape.Move };
@@ -52,11 +52,15 @@ internal sealed partial class LobbyFrame : Control
     {
         _content = content;
         Name = "LobbyFrame";
-        var box = ChromeTheme.PanelBox(6);
+        var box = ChromeTheme.PanelBox();
         var back = new Panel { MouseFilter = MouseFilterEnum.Ignore };
         back.AddThemeStyleboxOverride("panel", box);
         back.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(back);
+        // The content's own backgrounds are square, so they are cut to the inside of the rounded border.
+        var mask = new StyleBoxFlat { BgColor = Colors.White };
+        mask.SetCornerRadiusAll(ChromeMetrics.PanelRadius - 1);
+        _clip.AddThemeStyleboxOverride("panel", mask);
         _clip.Position = new Vector2(1f, 1f);
         AddChild(_clip);
         _content.Position = Vector2.Zero;

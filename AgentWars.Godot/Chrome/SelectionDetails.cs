@@ -2,6 +2,7 @@ using AgentWars.Core.Units;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
 using AgentWars.Presentation.Tooltips;
 using Godot;
 
@@ -65,7 +66,7 @@ internal static class SelectionDetails
         mark.AddThemeStyleboxOverride("panel", box);
         mark.AddChild(new TextureRect
         {
-            Texture = GD.Load<Texture2D>($"res://Assets/Units/{UnitCoinKit.NameOf(type)}.svg"),
+            Texture = GD.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
         });

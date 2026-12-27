@@ -19,13 +19,13 @@ One button across the width of the footer, 46 px high, under the commander statu
 | State | Label | Second line | Pressed means |
 |---|---|---|---|
 | Ready | A check mark and "Ready" | "{ready} of {humans} ready" under the word, in smaller muted type, when more than one person is present in the match, otherwise none. The check, the word and the line are centered on each other, and the button is 46 px high | Send the drafts and mark this seat ready |
-| A commander is planning | "AI: {mm:ss} (x{n})" with no check mark, where mm:ss is the longest current wait, with two digits for the minutes as in the reference, and n counts the commanders still planning | none | Nothing. The button is disabled |
-| Un-ready | "Un-ready" | "Waiting on {n}", where n counts every seat still in the match that isn't ready, or "AI: {mm:ss} (x{n})" when only AI seats are left | Take Ready back. The drafts stay |
+| A commander is planning | "AI: {mm:ss} (x{n})" with no check mark, where mm:ss is the longest current planning time of the commanders that are planning, as the host counts it, with two digits for the minutes as in the reference, and n counts only those commanders, stand-ins included | none | Nothing. The button is disabled |
+| Un-ready | "Un-ready" | "Waiting on {n}", where n counts every seat still in the match that isn't ready, or "AI: {mm:ss} (x{n})" when only seats that plan themselves are left and a commander is planning | Take Ready back. The drafts stay |
 | Resolving and Playback | A check mark and "Ready" | none | Nothing. The button is disabled |
 
 Counts leave out seats that the view lists as knocked out. The seconds count once a second, not each frame, and only the button's label is redrawn when they change. When every seat in the match is ready and the turn has not yet played back, the button reads Resolving, which is "Ready" and disabled, and never "Un-ready".
 
-While observing, the button reads "Ready" as well, or "AI: {mm:ss} (x{n})" while a commander is planning, the same wait that a player sees. It is enabled when every commander still in the match is ready and playback is over. Pressing it asks the host to resolve the turn.
+While observing, the button reads "Ready" as well, or "AI: {mm:ss} (x{n})" while a commander is planning, the same planning time that a player sees. It is enabled when every commander still in the match is ready and playback is over. Pressing it asks the host to resolve the turn.
 
 The checkbox "Start the next turn when every commander is ready", above the button, does the same by itself when it is ticked.
 
@@ -84,8 +84,8 @@ On the world map Ready ends the turn. In a battle it readies the next beat, as a
 ## Known Deviations
 
 - **Un-ready and the two counts** are new. Several humans can be in one match, and each may take Ready back until the turn resolves.
-- **Start and Stop are not in the footer.** As in the reference, they are only on the Commanders tab ([opponent-tab-commander.md](opponent-tab-commander.md)). Ready reads "AI: {m:ss} (x{n})" and waits for the commanders only as [modes-and-transitions.md](modes-and-transitions.md) says.
-- **The consultation is not deferred.** The reference starts the commanders' planning after the player's playback. The host here starts it at once, so Ready can show "AI: {m:ss} (x{n})" with a clock that counted from the true start ([opponent-tab-commander.md](opponent-tab-commander.md)).
+- **Start and Stop are not in the footer.** As in the reference, they are only on the Commanders tab ([opponent-tab-commander.md](opponent-tab-commander.md)). Ready reads "AI: {mm:ss} (x{n})" and waits for the commanders only as [modes-and-transitions.md](modes-and-transitions.md) says.
+- **The consultation is not deferred.** The reference starts the commanders' planning after the player's playback. The host here starts it at once, so Ready can show "AI: {mm:ss} (x{n})" with a clock that counted from the true start ([opponent-tab-commander.md](opponent-tab-commander.md)).
 
 ## Open Questions
 

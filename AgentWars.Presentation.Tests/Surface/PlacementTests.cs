@@ -146,8 +146,8 @@ public sealed class PlacementTests
         {
             forests++;
             WorldPoint coin = frame.WorldAt(HexGrid.Center(cell));
-            ImmutableArray<WorldPoint> placed = [.. HintPlacement.Place(surface, cell, coin, HintKind.Tree, 40).Select(spot => spot.Point)];
-            Assert.Equal(placed, HintPlacement.Place(surface, cell, coin, HintKind.Tree, 40).Select(spot => spot.Point));
+            ImmutableArray<WorldPoint> placed = [.. HintPlacement.Place(surface, cell, coin, HintKind.Tree, HintLevel.Medium).Select(spot => spot.Point)];
+            Assert.Equal(placed, HintPlacement.Place(surface, cell, coin, HintKind.Tree, HintLevel.Medium).Select(spot => spot.Point));
             Assert.InRange(placed.Length, 0, 40);
             trees += placed.Length;
             foreach (WorldPoint tree in placed)
@@ -158,7 +158,7 @@ public sealed class PlacementTests
                 int row = (int)Math.Floor(texel.Row);
                 Assert.Equal(cell, surface.CellAt(column, row));
                 Assert.True(surface.WaterAt(column, row) < 128);
-                Assert.True(Math.Sqrt(Math.Pow(tree.X - coin.X, 2) + Math.Pow(tree.Z - coin.Z, 2)) >= TokenPlacement.Radius + 0.3);
+                Assert.True(Math.Sqrt(Math.Pow(tree.X - coin.X, 2) + Math.Pow(tree.Z - coin.Z, 2)) >= HintPlacement.FreeRadius);
             }
         }
 

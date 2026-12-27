@@ -2,6 +2,7 @@ using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Messages;
 using AgentWars.Presentation.Reports;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -194,7 +195,7 @@ internal sealed partial class ReportBody : RichTextLabel
                 AddText(run.Text);
                 break;
             case ReportRunKind.Group when run.Type is { } type:
-                AddImage(GD.Load<Texture2D>($"res://Assets/Units/{UnitCoinKit.NameOf(type)}.svg"), PictureHeight, PictureHeight);
+                AddImage(GD.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"), PictureHeight, PictureHeight);
                 AddText(" ");
                 AddText(run.Text);
                 break;

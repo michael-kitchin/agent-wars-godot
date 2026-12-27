@@ -34,6 +34,15 @@ public sealed record CommandersModel
     /// </remarks>
     public ImmutableDictionary<SeatId, CommanderReport> Waiting { get; init; } = ImmutableDictionary<SeatId, CommanderReport>.Empty;
 
+    /// <summary>When each planning commander started.</summary>
+    /// <remarks>
+    /// <para>Purpose: The clock of the Ready button and the seat chips. It is kept apart from the cards and <see cref="Waiting"/>, which each view rebuilds or clears, so that a stand-in's clock is not lost at the next order edit.</para>
+    /// <para>When to use: Read by seat.</para>
+    /// <para>Expected outcome: An entry for each seat whose last report said that it is planning.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableDictionary<SeatId, DateTimeOffset> PlanningStarts { get; init; } = ImmutableDictionary<SeatId, DateTimeOffset>.Empty;
+
     /// <summary>Whether planning is on for the models.</summary>
     /// <remarks>
     /// <para>Purpose: The button reads Stop while it is on.</para>
@@ -260,6 +269,9 @@ public sealed record CommandersModel
     public CommandersModel Report(CommanderReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
+        ImmutableDictionary<SeatId, DateTimeOffset> starts = report is { Phase: CommanderPhase.Planning, PlanningSince: { } since }
+            ? PlanningStarts.SetItem(report.Seat, since)
+            : PlanningStarts.Remove(report.Seat);
         int index = -1;
         for (int at = 0; at < Cards.Length && index < 0; at++)
         {
@@ -268,7 +280,7 @@ public sealed record CommandersModel
 
         if (index < 0)
         {
-            return this with { Waiting = Waiting.SetItem(report.Seat, report) };
+            return this with { Waiting = Waiting.SetItem(report.Seat, report), PlanningStarts = starts };
         }
 
         CommanderCard old = Cards[index];
@@ -278,7 +290,7 @@ public sealed record CommandersModel
             card = Out(card with { OutTurn = old.OutTurn }, Turn);
         }
 
-        return this with { Cards = Cards.SetItem(index, card) };
+        return this with { Cards = Cards.SetItem(index, card), PlanningStarts = starts };
     }
 
     /// <summary>Copies a report onto a card.</summary>

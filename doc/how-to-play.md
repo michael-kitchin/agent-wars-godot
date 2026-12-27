@@ -104,7 +104,7 @@ In a match between computers only the host seat can change these options, and ev
 | # | Area | Where | What it's for |
 | --- | --- | --- | --- |
 | 1 | Top bar | Top | The game menu (top left), the sides, View as, your production (`⚒N/turn`), credits (`¤N`), forces against caps, your home and enemy homes held (or, with a turn limit, your city hexes and your place), the date and turn, Settings, and Help. Rest the pointer on your own name to count your units. |
-| 2 | Map | Center | Strategic hexes drawn as raised terrain. Your units show in your side's color. Zoom in for build markers, battle markers, and finer place names. |
+| 2 | Map | Center | Strategic hexes drawn as raised terrain. Your units show in your side's color. Build panels stand on the hexes that produce. Zoom in for battle markers and finer place names. |
 | 3 | Minimap | Top left | Where you're looking. The button on its upper-left corner tucks the whole minimap away (and brings it back), and the one on its lower-left corner shows the map-mode buttons (see [Reading the Game](#tooltips-map-modes-and-the-legend)). |
 | 4 | Commanders' words | Top, left of the console | What each AI commander said and planned this turn, one tab per commander. It opens when words arrive and closes after 24 seconds. |
 | 5 | Selection panel | Bottom left | The selected units, a hint for your next double-click, and the reticle for attacks. The chevron shows details. |
@@ -122,7 +122,7 @@ The map is a 3D view that you can move and turn.
 - **Turn:** press Q or E. The Settings dialog, on its Settings tab, turns this off or changes its speed.
 - **Reset:** Home glides the camera back to the view that the match opened with.
 - **Zoom to a box:** Shift-drag draws a box, and the camera glides to it when you let go. Escape cancels the box.
-- **Hex codes:** hold T to hide the terrain's fill and show the hex codes, the tech icons, and every production label.
+- **Hex codes:** hold T to hide the terrain's fill and show the hex codes, the tech icons, and the production panel of every hex.
 
 The tilt is fixed. The camera glides, so a key or a wheel step takes a moment to arrive.
 
@@ -130,10 +130,10 @@ The tilt is fixed. The camera glides, so a key or a wheel step takes a moment to
 
 You can play all you want with the AI off, and it's a great way to get used to the controls without burning tokens. On the new-game screen, pick **Regional** with two sides, and give the opponent no model. In Game Options, untick **Auto-start AI**, then click **Start game**. The opponent won't make model calls, so you can try everything for free. **Start** on the [Command tab](#managing-commanders) turns planning on whenever you like, and it needs a model and a key on at least one side.
 
-1. **Find your units.** Your home is outlined, and your units are the tokens in it. Your own home hexes are always visible through fog.
-2. **Select one.** Click a lone unit's token to select it. A stack opens a list where you pick units, or **+ All**.
+1. **Find your units.** Your home is outlined, and your units are the pieces in it. Your own home hexes are always visible through fog.
+2. **Select one.** Click a lone unit's piece to select it. A stack opens a list where you pick units, or **+ All**.
 3. **Move it.** Point at a hex. A line shows the fastest path, solid for this turn and dashed beyond. Double-click to order the move. It's listed on the console's Orders tab.
-4. **Queue a build.** Zoom in until build markers appear on your cities. Click one, add a row with **+**, and pick Infantry.
+4. **Queue a build.** Click the panel on one of your cities, add a row with **+**, and pick Infantry.
 5. **Press Ready.** The turn plays back: missiles, air, fire, movement, then combat. You can pan, zoom, and read tooltips while it plays.
 6. **Read the report.** The map toast at the lower right says what was lost, taken, built, and hired. The Reports tab keeps a copy.
 
@@ -145,7 +145,7 @@ Once you've got the hang of it, start a real match with a model on each opponent
 
 ### Selecting Units
 
-- **Click** a lone unit's token to select it. A click on a stack opens a list of its units: click **+** to select a unit, or **+ All** to select all of yours.
+- **Click** a lone unit's piece to select it. A click on a stack opens a list of its units: click **+** to select a unit, or **+ All** to select all of yours.
 - **Shift-click** selects several. It toggles one unit, and in the list it adds or removes units and keeps the list open. While Shift is held the list shows **- All** beside **+ All**.
 - **Selected units** get a gold ring.
 - **The selection panel** at the map's bottom-left names the hex and the selection, with a hint for what a double-click does next. Its **×** clears the selection, and so does a right-click on the map. Click the chevron at its left edge to show the hex's terrain and each selected unit's orders.
@@ -249,14 +249,14 @@ A missile is built at an Advanced city. It never moves, sees nothing, and launch
 
 ### Production
 
-Zoom in until the production capacity (⚒︎) becomes a button, then click it to open the build popup. The choices depend on the hex's city cells, airports, and seaports.
+Click the production panel (⚒︎) of one of your hexes to open the build popup. The choices depend on the hex's city cells, airports, and seaports.
 
 ![The build popup of an Advanced city, with a missile and a Credits item queued. Production is spent a turn at a time, so this queue takes four turns.](media/unit-building.png)
 
 - **Income:** each hex earns one production point a turn for each intact city cell in it.
-- **Build markers:** zoom in about five wheel steps, or press `+` five times, to see build markers on hexes that can build, and Hire markers on hexes where you can hire but can't build. Click one to open its Build Queue or hiring. The console's Build tab lists the same hexes, and its cards open the same popup after the camera glides there.
+- **Build panels:** each hex that produces has a panel showing its points. A panel in your color opens the Build Queue or hiring when you click it, at any zoom; a black one only informs. The console's Build tab lists the same hexes, and its cards open the same popup after the camera glides there.
 - **Queueing:** use **+** to add a row (a unit, a fortification, or Credits), then set a count. **Keep building** repeats the last row once the queue is done.
-- **Several hexes:** Shift-click more build markers to give them all one queue. A hex that can't build a type skips it.
+- **Several hexes:** Shift-click more build panels to give them all one queue. A hex that can't build a type skips it.
 - **Spawning:** points build up toward the next item, and a unit appears at its hex once the points cover its cost.
 - **Idle hexes save nothing:** points build up only in hexes with a queue or Keep building on.
 - **Where you can build:** in your home, or on a hex that holds one of your units or fortifications at the end of the turn. Elsewhere the queue pauses and its points are discarded. A paused queue says why in the popup.
@@ -299,7 +299,7 @@ Credits (¤) sit beside Production (⚒︎) in the top bar. With mercenaries, up
 - **Upkeep** is charged every turn and shows in the top bar as `¤N + ¤M/turn`. The readout changes color when the balance is below this turn's upkeep.
 - **Desertion:** if this turn's upkeep is more than the treasury holds, after production adds any Credits, random mercenaries desert to Neutral. A mercenary aboard a ship that isn't a mercenary doesn't desert, and its upkeep is forgiven. A mercenary ship that deserts takes its whole cargo with it.
 - **Dismiss:** click **Dismiss** on your mercenary, in the expanded selection panel, then **Confirm**. It becomes Neutral at once and drops out of this turn's upkeep. The fee isn't returned, but you can rehire it later. A loaded mercenary ship takes its cargo with it. Dismiss is refused for a mercenary aboard a ship, and when it'd let Neutral take enough of your home or cities to knock you out.
-- **On the map:** a mercenary token shows `¤` at its center.
+- **On the map:** a piece that holds a mercenary shows `¤` on a small tab at its bottom.
 
 ## Battles
 
@@ -309,7 +309,7 @@ When your units and those of one AI side end a turn in the same hex, the **Tacti
 
 ![The Tactical Battles dialog: pick a battle and click Fight to run it by hand, or Ignore to leave the outcome to the dice.](media/tactical-battle-dialog.png)
 
-You can also start a battle while you plan. Zoom in until the build markers show, and a magnifier marker shows on each hex that holds your units and those of exactly one other side. Click it to start or resume a battle there. A marker works whether or not Offer tactical battles is ticked, and you can start one battle this way each turn. While you fight it, the AI commanders' orders for the turn are withdrawn, and they plan again after the battle.
+You can also start a battle while you plan. Zoom in about five wheel steps, and a magnifier marker shows on each hex that holds your units and those of exactly one other side. Click it to start or resume a battle there. A marker works whether or not Offer tactical battles is ticked, and you can start one battle this way each turn. While you fight it, the AI commanders' orders for the turn are withdrawn, and they plan again after the battle.
 
 A battle you fight takes place inside one strategic turn. Every side sets the strategic game aside for that turn, and units elsewhere keep following their existing orders. So you have to choose where to focus your attention.
 
@@ -416,8 +416,8 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 - **Hex tooltips:** rest the pointer on a hex for its place name, control, production, tech, features, terrain, weather, and effects.
 - **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with.
 - **Hold T** to hide terrain fill and show hex codes and tech icons.
-- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production label on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
-- **An enemy you lose sight of** stays at its last known hex as a faded coin for two turns, then it's gone.
+- **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production panel on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
+- **An enemy you lose sight of** stays at its last known hex as a faded piece for two turns, then it's gone.
 
 ### Charts
 
@@ -516,7 +516,7 @@ Save game… and Load game… are in the game menu, under the button at the top 
 
 
 - **Saving:** Save game… copies the running match to a file of your choosing, with the suggested name "Western Europe turn 5.agentwars" (the map and turn, and "battle turn T" added in a battle). You can save whenever you're giving orders, including in a battle, but not while a turn or beat resolves. A finished match can be saved too, to load and replay later. In a match between computers only the host can save.
-- **Loading:** Load game… lists the eight newest saved matches, with the map, the turn, when it was saved and who played. **Browse…** opens a file from anywhere. If a match is still going, the game asks before replacing it.
+- **Loading:** Load game… lists the eight newest saved matches, with the map, the turn, when it was saved and who played. **Browse…** opens a file from anywhere. If a match is still going, the game asks before replacing it. A loaded match opens with the console on its Command tab, and the AI commanders wait until you press Start.
 - **Who plays:** a saved match with more than one human seat asks which seat you play, and the AI plays the other human seats. A load starts with planning off, and Start on the Command tab turns the commanders back on. The multiplayer lobby's Load saved match opens one for several people.
 - **Autosaves:** the game saves at the start of every turn, and every beat in a battle, and keeps the last five in an `autosaves` folder inside the matches folder. Open one with Load game….
 - **Where the files are:** the matches folder is `AgentWars/matches` under your local application data folder, which is `%LOCALAPPDATA%\AgentWars\matches` on Windows and `~/.local/share/AgentWars/matches` on Linux. The first file of a match is the match itself, and a file you save with Save game… is a copy.

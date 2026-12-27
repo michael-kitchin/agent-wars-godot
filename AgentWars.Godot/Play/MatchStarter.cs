@@ -19,6 +19,9 @@ internal sealed record Started(LoadedMap Loaded, IMatchSession Session, EngineGa
 {
     /// <summary>The commanders of a loaded match for the cards, or none for a new one, whose seeds come from the new-game screen.</summary>
     public System.Collections.Immutable.ImmutableArray<CommanderSeed> Seeds { get; init; }
+
+    /// <summary>Whether a saved match is being played on, which opens its console on Command.</summary>
+    public bool Resumed { get; init; }
 }
 
 /// <summary>What a start needs.</summary>

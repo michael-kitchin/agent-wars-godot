@@ -23,20 +23,25 @@ Drawn in Strategic planning, Waiting and Playback whenever their condition is tr
 | Air strike | A draft | Crimson, dashed, with an arrowhead, rising in an arc |
 | Missile launch | A draft | Crimson, dotted, with an arrowhead, rising in an arc |
 | Air drop | A draft | Drawn as an air strike. The infantry stays on the target during playback |
-| Flights, shots, launches | Playback | Same strokes as the drafts. Return fire of air units is dashed. A launch flies to its target and does not return. Outbound and return flights and launches rise in an arc, and the flying coin follows it. Shots lie on the ground |
+| Flights, shots, launches | Playback | Same strokes as the drafts. Return fire of air units is dashed. A launch flies to its target and does not return. Outbound and return flights and launches rise in an arc, and the flying piece follows it. Shots lie on the ground |
 | Combat mark | Playback | A lightning bolt, `#F5C400` with a `#8A6D00` outline, on each hex where a fight is shown |
 | Loss mark | Playback | An X, `#E53935` with an `#8E1C1A` outline and a little larger than the bolt, on each hex where a unit was lost |
 | Dice chips | Playback | See [resolution-playback.md](resolution-playback.md) |
 
 Every movement, ranged, strike and launch line has a white casing on both sides, 80% opaque, so it reads on any terrain. Attack drafts, the aim line and the hover route are 55% opaque, the reach outline 75%, and every other line is solid color. Movement uses the moving seat's map color. A line never relies on color alone: attack lines differ by dash pattern and arrowhead, so seat 3's orange stays distinct from crimson.
 
-Ground routes (marches, ranged attacks, shots and the reach outline) lie on the ground and follow the relief. Flights, strikes, air drops, missile launches and ferries rise in an arc over the straight line between their ends: a parabola whose peak is 0.22 of that distance, between 4 and 24 world units (`FlightArc`), never under the ground. Their sizes are parts of a hex's width and not pixels, so they scale with the zoom (`OrderLineLook`):
+Ground routes (marches, ranged attacks, shots and the reach outline) lie on the ground and follow the relief. Flights, strikes, air drops, missile launches and ferries rise in an arc over the straight line between their ends: a parabola whose peak is 0.22 of that distance, between 4 and 24 world units (`FlightArc`), never under the ground. Their sizes are parts of a hex's width and not pixels, so they scale with the zoom (`OrderLineWidths` and `OrderLineLook`):
 
-| Part | Share of a hex's width |
+| Part | March, ferry, reach outline | Ranged attack, air strike, air drop, missile strike |
+|---|---|---|
+| Line | 0.045 | 0.05625 |
+| Casing, on each side of the line | 0.0175 | 0.021875 |
+| Arrowhead | 0.165 long and 0.18 wide | 0.20625 long and 0.225 wide |
+
+The attack lines are a quarter wider than the movement lines, in planning and in playback, the air strike's return leg included (`OrderLineWidths`). The patterns are the same for both:
+
+| Pattern | Share of a hex's width |
 |---|---|
-| Line | 0.045 |
-| Casing, on each side of the line | 0.0175 |
-| Arrowhead | 0.165 long and 0.18 wide |
 | Dashed | 0.24 on, 0.18 off |
 | Dotted | 0.07 on, 0.13 off |
 
@@ -80,11 +85,11 @@ Only this seat's drafts and orders are drawn. Enemy fire from a hidden hex draws
 
 ## Known Deviations
 
-- **Widths follow the zoom,** because the lines lie on the ground as ribbons. The reference draws them at 2.5 px (`ORDER_LINE_WIDTH`) at every zoom, with 1.5 px of casing on each side. The port's lines are half as wide as they were, by the owner's request of December 25, 2026, so they hide less of a busy map. The colored line is now 0.14 of a coin's width (0.45 world units on a coin of radius 1.6), where the reference's 2.5 px line on a coin of radius 18 px (`UNIT_RADIUS`) is 0.07, so it is still about twice the reference's share of a coin. The sight lines keep their widths.
+- **Widths follow the zoom,** because the lines lie on the ground as ribbons. The reference draws them at 2.5 px (`ORDER_LINE_WIDTH`) at every zoom, with 1.5 px of casing on each side. The port's movement lines are half as wide as they were, by the owner's request of December 25, 2026, so they hide less of a busy map. The ranged attack, air strike, air drop and missile lines are a quarter wider than that again, a partial return of the halving for these kinds by the owner's request of December 26, 2026, because they read too thin. A piece is 4 world units wide (radius 2.0), so a movement line is 0.11 of its width and an attack line 0.14, against the reference's 2.5 px line on a unit circle of radius 18 px (`UNIT_RADIUS`), which is 0.07. The reach outline keeps the movement width, and the sight lines keep theirs.
 - **A ferry is one straight line** from its start to its target. The stops on the way are not drawn.
 - **Marks move.** The reference's bolt and X are still pictures. Here each one pops in (scale 0 to 1.18 in 0.12 s, back to 1.0 at 0.24 s), flashes a soft white glow that fades by 0.25 s, then pulses by 5 percent every 0.8 s. A mark keeps its own clock from when it first showed, so it does not pop in again when another mark comes or goes. The lit 3D map needs a sign of where a fight happened that the eye catches at a distance, and a still picture does not stand out on raised ground. `effects-off=markmotion` restores the still marks, and so does Reduce motion ([settings.md](settings.md)).
 - **Flowing lines.** The reference's lines are still. A march line's dashes flow toward the target at 1.5 world units a second, half the reach outline's speed, and its solid part and a ferry's carry a pale band, 1.2 units long every 6, that flows the same way. Electron shows each order as one static stroke, and the flow shows at a glance which lines are live orders and which direction they run. Hover previews, ranged attacks and playback shots stay still. `effects-off=routeflow` stops the new flow, and so does Reduce motion.
-- **Arcs.** Electron draws flights, strikes and missiles as flat lines on a flat map. On the raised map a line along the ground would hide behind hills and look like a march, so these lines rise in an arc, and their coins follow it during playback. An air unit's glide in the movement stage stays on the ground, because playback draws no line for it.
+- **Arcs.** Electron draws flights, strikes and missiles as flat lines on a flat map. On the raised map a line along the ground would hide behind hills and look like a march, so these lines rise in an arc, and their pieces follow it during playback. An air unit's glide in the movement stage stays on the ground, because playback draws no line for it.
 - **Marks.** The lightning bolt and the X are pictures that face the camera, 0.36 and 0.42 of a hex wide, where the reference's are 35.2 and 41.6 px at every zoom.
 - **Later milestones.** The city, airport and seaport marks and the city names are drawn with the map surface ([map-surface.md](map-surface.md)). Sight cue lines are the first stage of a turn's playback ([resolution-playback.md](resolution-playback.md)).
 

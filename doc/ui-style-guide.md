@@ -24,7 +24,7 @@ The client reads as a professional operations view, not a toy.
 - One `Theme` resource, built in code by `ChromeTheme` from the values in this guide. No control sets its own colors, fonts or margins, except a seat badge, which takes its seat's color.
 - Build a panel box with `ChromeTheme.PanelBox`, give one box to several states of a control with `ChromeTheme.SetBoxes`, and give a dialog button its padded face and hover boxes with `ChromeTheme.PaddedButton`. Make a label with its own size, color or semibold face with `ChromeLabels.Make`, or `ChromeLabels.Muted` for a caption or note. A screen does not write its own `StyleBoxFlat` or label overrides for a case they cover.
 - A popover anchored to a control, such as the commander popover and the game options popover, takes its frame, title bar, place and closing test from `PopoverChrome`. The rules behind the place and the closing test are `PopoverPlacement` and `PopoverClosing` in `AgentWars.Presentation/Panels`: centered under the anchor, above it when there is no room below, 12 px inside the window, and closed by Escape or by a press outside both the popover and its anchor.
-- Panels are `PanelContainer` nodes with a `StyleBoxFlat`. Borders are 1 px, in the steel blue below. Corners are 2 px on buttons, fields, popups, toasts and the minimap, 4 px on dialogs and on Ready, 6 px on the selection panel, the new-game panel, Settings and the commander popover, and 10 px on chips.
+- Panels are `PanelContainer` nodes with a `StyleBoxFlat`. Borders are 1 px, in the steel blue below. Every panel, popup, dialog, menu, toast and tooltip has 6 px corners (`ChromeMetrics.PanelRadius`). Small parts inside them keep their own: 2 px on buttons and fields, 4 px on Ready and 10 px on chips. Docked bars are square.
 - All interface sits on `CanvasLayer` nodes above the map. Popups share one popup layer. The map is its own viewport and draws nothing of the interface.
 - A panel stops mouse input (`MouseFilter.Stop`), so a click on it never reaches the map. A label or an icon that only shows something ignores the mouse.
 - Type is the operating system's own interface font, as `system-ui` is in the reference: Segoe UI on Windows, and Godot's `SystemFont` finds it. Nothing is bundled for it. Monospace is only for technical text, such as the AI activity log. Map names use Noto Sans, which ships with the client ([licensing-and-data-v1.md](licensing-and-data-v1.md)).
@@ -101,7 +101,7 @@ Every button looks the same, whatever it does. A disabled control keeps its plac
 
 ## Seat Colors
 
-Six seats, each with three shades: **Map** colors territory borders, coins and lines. **Bar** colors the seat's chip and force bars, and is brighter so it reads on the dark bar. **Text** colors the seat's name on a navy surface.
+Six seats, each with three shades: **Map** colors territory borders, pieces and lines. **Bar** colors the seat's chip and force bars, and is brighter so it reads on the dark bar. **Text** colors the seat's name on a navy surface.
 
 | Seat | Map | Bar | Text |
 |---|---|---|---|
@@ -153,7 +153,7 @@ Origin flags come from one generated picture (built by `tools/flag_atlas`). A co
 
 ## Map Colors
 
-The terrain palette (the default is Fewer, with Classic, Calm, Standard, Topographic, Nautical and Night as the Map palette setting), hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
+The terrain palette (the default is Fewer, with Classic, Calm, Standard, Topographic, Nautical and Night as the Map palette setting), hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, pieces, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
 
 A color that tells something about a seat or a selection is never lit by the sun, so it shows on the screen as it is in this guide.
 

@@ -276,4 +276,42 @@ public sealed class UrbanSpotsTests
         Assert.Equal(spots.FallenCells(hex.Cell, all).Length, changes.PieceCells.Count);
         Assert.All(spots.FallenCells(hex.Cell, all), cell => Assert.Contains(cell, changes.PieceCells));
     }
+
+    /// <summary>A standing block takes its cell's level, and rubble takes none.</summary>
+    /// <remarks>
+    /// <para>Purpose: The height and width of a block come from the level of its urban cell, counted over the whole map, while every heap of rubble is the same.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Each block's factors are those of its cell's level, Western Europe has blocks at every level, and every heap has factors of 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BlocksTakeTheirCellsLevelAndRubbleDoesNot()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, surface);
+        IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfUrban(map);
+        HashSet<HintLevel> seen = [];
+        foreach (HexCell hex in map.Hexes.Keys.Where(spots.Has))
+        {
+            ImmutableArray<HintSpot> standing = spots.Standing(hex, 0);
+            ImmutableArray<HexCell> cells = spots.FallenCells(hex, int.MaxValue);
+            for (int index = 0; index < standing.Length; index++)
+            {
+                HintLevel level = levels[cells[index]];
+                HintStep step = HintKinds.StepOf(HintKind.Block, level);
+                Assert.Equal(step.HeightShare, standing[index].Height);
+                Assert.Equal(step.WidthShare, standing[index].Width);
+                seen.Add(level);
+            }
+
+            Assert.All(spots.Fallen(hex, int.MaxValue), heap =>
+            {
+                Assert.Equal(1.0, heap.Height);
+                Assert.Equal(1.0, heap.Width);
+            });
+        }
+
+        Assert.Equal([HintLevel.Low, HintLevel.Medium, HintLevel.High], seen.Order());
+    }
 }

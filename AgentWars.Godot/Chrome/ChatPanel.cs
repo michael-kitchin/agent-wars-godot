@@ -533,6 +533,6 @@ internal sealed partial class ChatPanel : PanelContainer
     /// </remarks>
     private static StyleBoxFlat PanelBox()
     {
-        return ChromeTheme.PanelBox(6, margins: PanelMargins.All(0f));
+        return ChromeTheme.PanelBox(margins: PanelMargins.All(0f));
     }
 }

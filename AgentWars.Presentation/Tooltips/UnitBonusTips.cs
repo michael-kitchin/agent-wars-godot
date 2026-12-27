@@ -61,6 +61,10 @@ public sealed class UnitBonusTips
     /// <param name="unit">The unit.</param>
     public TipText? For(UnitId unit) => FactsFor(unit) is { } facts ? BonusesTip.Describe(facts.Birth, _view.Settings.Bonuses, facts.Identity) : null;
 
+    /// <summary>The bonus icons of a unit, empty when the seat has no birth record of it (<see cref="BonusesTip.Icons"/>).</summary>
+    /// <param name="unit">The unit.</param>
+    public System.Collections.Immutable.ImmutableArray<TipIcon> IconsFor(UnitId unit) => BonusesTip.Icons(FactsFor(unit)?.Birth, _view.Settings.Bonuses);
+
     /// <summary>Gives the facts that a unit's tip is made of.</summary>
     /// <remarks>
     /// <para>Purpose: A battle's hex tip writes the Bonuses of a single sub-unit from its parent's identity and birth.</para>

@@ -76,17 +76,22 @@ internal static class MapLoader
 
             GameLog.Info("Map {0} loaded: map data {1} ms, surface {2} ms, ground and images {3} ms, {4} by {5} texels", options.MapId, mapMilliseconds, surfaceMilliseconds - mapMilliseconds, clock.ElapsedMilliseconds - surfaceMilliseconds, frame.Columns, frame.Rows);
             ImmutableArray<(HexCell Cell, TerrainKind Terrain)> hinted = [.. map.Hexes.Values.Where(hex => !HintKinds.For(hex.Terrain).IsEmpty).Select(hex => (hex.Cell, hex.Terrain))];
+            var levelClock = Stopwatch.StartNew();
+            IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfHexes(map);
+            long levelMilliseconds = levelClock.ElapsedMilliseconds;
+            IReadOnlySet<HexCell> deciduous = ForestTrees.DeciduousHexes(map);
             SceneContent content;
             if (proof)
             {
                 var board = SampleBoard.Create(map);
-                content = new SceneContent { Ground = ground, Images = images, Looks = selected => board.Looks(surface.Cells, selected), Proof = new ProofContent(board.Coins, board.SideColors, board.Route), Hints = new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)]), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map) };
+                content = new SceneContent { Ground = ground, Images = images, Looks = selected => board.Looks(surface.Cells, selected), Proof = new ProofContent(board.Coins, board.SideColors, board.Route), Hints = new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)], levels, deciduous), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map) };
             }
             else
             {
-                content = new SceneContent { Ground = ground, Images = images, Looks = selected => UnknownLooks(surface.Cells, selected), Proof = null, Hints = new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)]), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map), Urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
+                content = new SceneContent { Ground = ground, Images = images, Looks = selected => UnknownLooks(surface.Cells, selected), Proof = null, Hints = new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)], levels, deciduous), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map), Urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
             }
 
+            GameLog.Info("Terrain levels worked out in {0} ms, then the tree kinds, the hints' content and the urban spots with their levels in {1} ms", levelMilliseconds, levelClock.ElapsedMilliseconds - levelMilliseconds);
             return new LoadedMap(map, pack, content);
         }
         catch

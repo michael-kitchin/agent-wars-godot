@@ -47,7 +47,7 @@ public sealed class GameMenuAndReadoutTipsTests
         MatchState state = OpeningMatch.Start(map, false, SeatKind.Human, SeatKind.Ai, SeatKind.Ai);
         MatchView view = OpeningMatch.ViewOf(map, state, viewer ?? 1);
         ImmutableArray<SeatReadiness> seats = [new(new SeatId(1), SeatKind.Human, false, false), new(new SeatId(2), SeatKind.Ai, false, false), new(new SeatId(3), SeatKind.Ai, false, false)];
-        return (map, view, TopBarModel.Create(map, view, seats, viewer is { } seat ? new SeatId(seat) : null, 0));
+        return (map, view, TopBarModel.Create(map, view, seats, viewer is { } seat ? new SeatId(seat) : null, null));
     }
 
     /// <summary>The menu lists its entries in the reference order, with Leave match before Quit.</summary>

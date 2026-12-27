@@ -4,10 +4,11 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Orders;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
+using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Playback;
 using AgentWars.Presentation.Style;
-using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -36,7 +37,7 @@ internal sealed partial class DiceChipLayer : Control
     /// <summary>The highest place of a chip, just under the top bar.</summary>
     private const float Top = TopBar.BarHeight + Margin;
 
-    /// <summary>The gap between a coin's lower rim and the top of its chip, as the reference's chip sits 6 px under its 36 px marker.</summary>
+    /// <summary>The gap between the near edge of a piece's underside and the top of its chip, as the reference's chip sits 6 px under its 36 px marker.</summary>
     private const float Below = 6f;
 
     /// <summary>The chip panels, made on demand.</summary>
@@ -63,7 +64,7 @@ internal sealed partial class DiceChipLayer : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="chips">The chips that are showing.</param>
-    /// <param name="screenOf">Gives where the lower rim of a hex's coin is on the screen, or null when it is behind the camera.</param>
+    /// <param name="screenOf">Gives where the near edge of the underside of a hex's piece is on the screen, or null when it is behind the camera.</param>
     /// <param name="mirrored">Tells whether an owner's symbols are drawn mirrored.</param>
     public void Show(ImmutableArray<DiceChipMoment> chips, Func<HexCell, Vector2?> screenOf, Func<Owner, bool> mirrored)
     {
@@ -127,13 +128,13 @@ internal sealed partial class DiceChipLayer : Control
 
     /// <summary>Gives the short name of a unit type's picture.</summary>
     /// <remarks>
-    /// <para>Purpose: The mini token shows the type's symbol from the same pictures as the coins.</para>
+    /// <para>Purpose: The mini token shows the type's symbol from the same pictures as the pieces.</para>
     /// <para>When to use: When a token is drawn.</para>
     /// <para>Expected outcome: A picture name.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="type">The type.</param>
-    private static string PictureOf(UnitType type) => UnitCoinKit.NameOf(type);
+    private static string PictureOf(UnitType type) => UnitPictureNames.Of(type);
 
     /// <summary>One piece of a chip line: colored text or a mini token.</summary>
     /// <param name="Text">The text, or null for a token.</param>

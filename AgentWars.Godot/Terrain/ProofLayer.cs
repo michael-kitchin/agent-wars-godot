@@ -44,17 +44,9 @@ internal sealed partial class ProofLayer : Node3D, IGroundLayer
         _route.Build(terrain, RouteLine.Build(terrain.Ground!, proof.Route));
     }
 
-    /// <summary>Turns the coins to the camera and sizes their badges and symbols for it.</summary>
-    /// <remarks>
-    /// <para>Purpose: The coins follow the same camera rules as a match's coins.</para>
-    /// <para>When to use: Each frame, from <see cref="MapScene"/>.</para>
-    /// <para>Expected outcome: Nothing is written when nothing changed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
+    /// <summary>Turns the sample pieces to the camera.</summary>
     /// <param name="yawDegrees">The camera's turn.</param>
-    /// <param name="distance">The camera's distance from its target.</param>
-    /// <param name="viewportHeight">The viewport's height in pixels.</param>
-    public void Update(double yawDegrees, double distance, double viewportHeight) => _tokens.Update(yawDegrees, distance, viewportHeight);
+    public void Update(double yawDegrees) => _tokens.Update(yawDegrees);
 
     /// <summary>Puts the coins and the route on the new ground.</summary>
     /// <remarks>

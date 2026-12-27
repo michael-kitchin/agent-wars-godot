@@ -2,10 +2,10 @@ using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Symbols;
 
-/// <summary>The outline of one unit symbol, read from its SVG file.</summary>
+/// <summary>The outline of one flat shape, such as the splash screen's letters.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the closed, flattened contours of the symbol's shapes in the file's own coordinates, with the view box that maps them to the coin.</para>
-/// <para>When to use: Made by <see cref="SymbolSvgReader"/> and read by <see cref="SymbolRegion"/>.</para>
+/// <para>Purpose: Holds the closed, flattened contours of the shape in its own coordinates, with its view box.</para>
+/// <para>When to use: Made by <see cref="Splash.ChamferedLetters"/> and read by <see cref="SymbolRegion"/>.</para>
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>

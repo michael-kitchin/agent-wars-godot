@@ -178,11 +178,11 @@ public sealed class EndDialogsTests
         MatchView view = KnockedOutView(map, new SeatId(2), null);
         SeatReadiness[] seats = [.. view.Seats.Select(seat => new SeatReadiness(seat.Id, seat.Kind, false, seat.Knockout is not null))];
 
-        TopBarModel model = TopBarModel.Create(map, view, seats, null, 0, new SeatId(2));
+        TopBarModel model = TopBarModel.Create(map, view, seats, null, null, new SeatId(2));
 
         Assert.Equal("Turn 1 \u00b7 Observing", model.Turn);
         Assert.Equal(new SeatId(2), Assert.Single(model.ViewAs, choice => choice.IsCurrent).Seat);
         Assert.False(model.ViewAs.First(choice => choice.Seat == new SeatId(1)).IsEnabled);
-        Assert.Empty(TopBarModel.Create(map, view, seats, new SeatId(2), 0).ViewAs);
+        Assert.Empty(TopBarModel.Create(map, view, seats, new SeatId(2), null).ViewAs);
     }
 }

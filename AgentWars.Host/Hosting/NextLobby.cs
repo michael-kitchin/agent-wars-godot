@@ -47,7 +47,8 @@ internal static class NextLobby
         var next = new HostedMatchPlan(plan.LoadMap, plan.Settings, unchecked((plan.Seed * 1664525u) + 1013904223u), plan.MatchesFolder)
         {
             Models = plan.Models,
-            AutoStartAi = plan.AutoStartAi,
+            // A loaded match starts with planning off, which the match after it, a new one, does not inherit.
+            AutoStartAi = plan.Loaded is not null || plan.AutoStartAi,
             TurnLimit = plan.TurnLimit,
             StandIn = plan.StandIn,
             StandInFor = plan.StandInFor,

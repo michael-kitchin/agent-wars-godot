@@ -8,7 +8,7 @@ Give the player one place for the lists that go with the map, and the controls t
 
 ## Availability
 
-Shown in a match, docked on the right, with 320 px of content and a 56 px tab rail. A match starts with it folded. It is absent in the lobby and while loading.
+Shown in a match, docked on the right, with 320 px of content and a 56 px tab rail. A match starts with it folded, except a saved match that is played on, which opens on Command so that Start is in view. A finished saved match stays folded, and a guest who rejoins a running match does too. It is absent in the lobby and while loading.
 
 ## Information Displayed
 
@@ -31,7 +31,7 @@ Shown in a match, docked on the right, with 320 px of content and a 56 px tab ra
 
 ## States
 
-Folded and open. The state lasts until the client closes and is not saved. A match starts folded.
+Folded and open. The state lasts until the client closes and is not saved. A match starts folded, except a reopened live match, which opens on Command.
 
 ## Invariants
 

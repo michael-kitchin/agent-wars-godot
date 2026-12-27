@@ -40,7 +40,7 @@ public sealed class TopBarSeveralHumansTests : IClassFixture<MapFixture>
     {
         GameMap map = _maps.Map("western_europe");
         MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, [.. seats.Select(seat => seat.Kind)]), 1);
-        return TopBarModel.Create(map, view, seats, new SeatId(1), 65);
+        return TopBarModel.Create(map, view, seats, new SeatId(1), _ => 65);
     }
 
     /// <summary>A stand-in seat reads as playing, marked, and not as a human yet to press Ready.</summary>

@@ -158,6 +158,16 @@ public sealed record ConsoleState
         return tab == Selected ? this with { IsFolded = true } : this with { Selected = tab };
     }
 
+    /// <summary>Gives the console unfolded on a tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>expandedConsoleTabState</c>. Unlike <see cref="Click"/> it never folds the console.</para>
+    /// <para>When to use: When the console is opened on a tab by the program and not by a click.</para>
+    /// <para>Expected outcome: Unfolded on the tab. A disabled tab leaves the state as it is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tab">The tab.</param>
+    public ConsoleState OpenedOn(ConsoleTab tab) => IsEnabled(tab, IsObserving, HasPlayers, IsReplaying) && (IsFolded || Selected != tab) ? this with { Selected = tab, IsFolded = false } : this;
+
     /// <summary>Gives the header's subtitle for the Orders tab.</summary>
     /// <remarks>
     /// <para>Purpose: "N queued for turn T", where N counts every row of the four order groups.</para>

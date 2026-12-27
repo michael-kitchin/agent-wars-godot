@@ -15,9 +15,9 @@ namespace AgentWars.Presentation.Tests.Build;
 
 /// <summary>Checks which hexes have a build marker.</summary>
 /// <remarks>
-/// <para>Purpose: The reference shows a marker on each explored hex that the seat controls and that has production, once the map is zoomed in.</para>
+/// <para>Purpose: The reference shows a marker on each explored hex that the seat controls and that has production.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
-/// <para>Expected outcome: Markers show for the seat s own hexes only, never for an observer, and never while hidden.</para>
+/// <para>Expected outcome: Markers show for the seat s own hexes only, and never for an observer.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 [Collection(LoadedMapsGroup.Name)]
@@ -53,22 +53,6 @@ public sealed class BuildMarkersTests
         return (new HexTooltipContext(map, planned, new SeatId(1), HexCodes.For(map)), MapBoard.Create(map, view, new SeatId(1)));
     }
 
-    /// <summary>The markers appear one zoom level closer than the opening view.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference shows them two half-steps past its default zoom, which is a factor of two.</para>
-    /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: True at half the opening distance and closer, false at the opening distance.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void MarkersShowOnlyFromHalfTheOpeningDistance()
-    {
-        Assert.False(BuildMarkers.ZoomShown(100.0, 100.0));
-        Assert.False(BuildMarkers.ZoomShown(51.0, 100.0));
-        Assert.True(BuildMarkers.ZoomShown(50.0, 100.0));
-        Assert.True(BuildMarkers.ZoomShown(20.0, 100.0));
-    }
-
     /// <summary>Markers sit on the seat s own hexes that produce.</summary>
     /// <remarks>
     /// <para>Purpose: Another side s hex has no marker.</para>
@@ -80,7 +64,7 @@ public sealed class BuildMarkersTests
     public void EveryMarkerIsAnOwnExploredHexWithProduction()
     {
         (HexTooltipContext context, MapBoard board) = Start(false);
-        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell>());
+        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell>());
         Assert.NotEmpty(markers);
         Assert.All(markers, marker =>
         {
@@ -102,7 +86,7 @@ public sealed class BuildMarkersTests
     public void HiddenMarkersAreNone()
     {
         (HexTooltipContext context, MapBoard board) = Start(false);
-        Assert.Empty(BuildMarkers.Of(context, board, new HashSet<HexCell>(), true, new HashSet<HexCell>()));
+        Assert.Empty(BuildMarkers.Of(context with { Viewer = null }, new HashSet<HexCell>(), new HashSet<HexCell>()));
     }
 
     /// <summary>An observer or a knocked-out seat has no markers.</summary>
@@ -116,9 +100,9 @@ public sealed class BuildMarkersTests
     public void ObserversAndKnockedOutSeatsHaveNoMarkers()
     {
         (HexTooltipContext context, MapBoard board) = Start(false);
-        Assert.Empty(BuildMarkers.Of(context with { Viewer = null }, board, new HashSet<HexCell>(), false, new HashSet<HexCell>()));
+        Assert.Empty(BuildMarkers.Of(context with { Viewer = null }, new HashSet<HexCell>(), new HashSet<HexCell>()));
         MatchState out1 = context.State with { Seats = [.. context.State.Seats.Select(seat => seat.Id == new SeatId(1) ? seat with { Knockout = new AgentWars.Core.Outcomes.SeatKnockout(1, null, []) } : seat)] };
-        Assert.Empty(BuildMarkers.Of(context with { State = out1 }, board, new HashSet<HexCell>(), false, new HashSet<HexCell>()));
+        Assert.Empty(BuildMarkers.Of(context with { State = out1 }, new HashSet<HexCell>(), new HashSet<HexCell>()));
     }
 
     /// <summary>A hex in the build selection reads as selected.</summary>
@@ -132,8 +116,8 @@ public sealed class BuildMarkersTests
     public void TheSelectedHexIsMarkedSelected()
     {
         (HexTooltipContext context, MapBoard board) = Start(false);
-        HexCell chosen = BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell>())[0].Cell;
-        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(context, board, new HashSet<HexCell> { chosen }, false, new HashSet<HexCell>());
+        HexCell chosen = BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell>())[0].Cell;
+        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(context, new HashSet<HexCell> { chosen }, new HashSet<HexCell>());
         Assert.Equal(chosen, Assert.Single(markers, marker => marker.Selected).Cell);
     }
 
@@ -148,7 +132,7 @@ public sealed class BuildMarkersTests
     public void UnexploredHexesHaveNoMarker()
     {
         (HexTooltipContext context, MapBoard board) = Start(true);
-        Assert.All(BuildMarkers.Of(context, board, new HashSet<HexCell>(), false, new HashSet<HexCell>()), marker => Assert.True(context.IsExplored(marker.Cell)));
+        Assert.All(BuildMarkers.Of(context, new HashSet<HexCell>(), new HashSet<HexCell>()), marker => Assert.True(context.IsExplored(marker.Cell)));
         Assert.All(context.State.Control.Where(pair => pair.Value == Owner.Of(new SeatId(1)) && !context.IsExplored(pair.Key)), pair => Assert.False(BuildMarkers.IsBuildHex(context, pair.Key)));
     }
 }

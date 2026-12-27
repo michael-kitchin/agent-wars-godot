@@ -142,6 +142,8 @@ public sealed class RelationsFeedTests(MapFixture maps) : IClassFixture<MapFixtu
         TestClient late = await harness.ConnectSeatedClientAsync(2);
         await late.WaitForViewAsync(_ => true);
         await early.DisposeAsync();
+        // The claim is refused while the host still holds the seat for the old connection, so wait until another seat sees it vacant.
+        await late.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
         TestClient again = await harness.ConnectSeatedClientAsync(1);
         await again.WaitForViewAsync(_ => true);
         await late.BarrierAsync(3);

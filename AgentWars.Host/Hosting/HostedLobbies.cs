@@ -170,7 +170,7 @@ public static class HostedLobbies
 
     /// <summary>Opens the lobby of a saved match that was opened.</summary>
     /// <remarks>
-    /// <para>Purpose: The saved match's map, options and seats are fixed, its active human seats are open to anyone, and the host player may hand one to an AI.</para>
+    /// <para>Purpose: The saved match's map, options and seats are fixed, its active human seats are open to anyone, and the host player may hand one to an AI. Planning starts off until the host player presses Start.</para>
     /// <para>When to use: When the host player loads a saved match from the multiplayer lobby.</para>
     /// <para>Expected outcome: The lobby is open. A finished match is refused with a sentence.</para>
     /// <para>Exceptions: <see cref="LobbyRefusedException"/> for a finished match. <see cref="InvalidOperationException"/> when a lobby or a match exists already.</para>
@@ -186,7 +186,8 @@ public static class HostedLobbies
         ArgumentNullException.ThrowIfNull(opened);
         ArgumentNullException.ThrowIfNull(summary);
         LobbyContent content = LobbyContents.ForLoaded(opened.State, summary, false) with { FindMap = hostChoices?.FindMap };
-        HostedMatchPlan plan = HostedMatchPlan.ForLoaded(opened, keyOf, hostChoices?.Models);
+        // A load starts with planning off, as a solo load does, because the host player can press Start.
+        HostedMatchPlan plan = HostedMatchPlan.ForLoaded(opened, keyOf, hostChoices?.Models) with { AutoStartAi = false };
         if (hostChoices is not null)
         {
             plan = plan with

@@ -5,7 +5,7 @@ using Godot;
 
 namespace AgentWars.Godot.Chrome;
 
-/// <summary>The row of five tabs under the minimap's overview.</summary>
+/// <summary>The popup of five tabs under the minimap panel.</summary>
 /// <remarks>
 /// <para>Purpose: Weather, Tech, Control, Production and Legend, in the console rail's tab size and colors: an 18 px icon above a 9 px label, 58 px high, with a divider between tabs. A tab that is on reads lighter, with a teal mark on its top edge, next to the overview.</para>
 /// <para>When to use: The minimap panel adds one under its overview and calls <see cref="Refresh"/> when <see cref="MinimapTabs"/> changes.</para>
@@ -19,6 +19,9 @@ internal sealed partial class MinimapTabRow : Control
 
     /// <summary>The height of the row with the divider on its top edge.</summary>
     public const float RowHeight = TabHeight + 1f;
+
+    /// <summary>The height of the popup: the row inside its 1 px border.</summary>
+    public const float PopupHeight = RowHeight + 2f;
 
     /// <summary>The bold face of the labels.</summary>
     private static readonly FontVariation SemiBold = new() { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 0.3f };
@@ -37,29 +40,42 @@ internal sealed partial class MinimapTabRow : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tabs">The model.</param>
-    public MinimapTabRow(MinimapTabs tabs)
+    /// <param name="width">The width of the popup, which is the panel's.</param>
+    public MinimapTabRow(MinimapTabs tabs, float width)
     {
         _tabs = tabs;
         Name = "MapModes";
         MouseFilter = MouseFilterEnum.Ignore;
+        ClipContents = true;
+        float inner = width - 2f;
+        var frame = new Panel { MouseFilter = MouseFilterEnum.Ignore, Size = new Vector2(width, PopupHeight) };
+        frame.AddThemeStyleboxOverride("panel", ChromeTheme.PanelBox());
+        AddChild(frame);
+
+        // The tabs' own backgrounds are square, so they are cut to the inside of the rounded border.
+        var mask = new Panel { ClipChildren = CanvasItem.ClipChildrenMode.Only, MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(1f, 1f), Size = new Vector2(inner, RowHeight) };
+        var inside = new StyleBoxFlat { BgColor = Colors.White };
+        inside.SetCornerRadiusAll(ChromeMetrics.PanelRadius - 1);
+        mask.AddThemeStyleboxOverride("panel", inside);
+        AddChild(mask);
         var background = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Rail), MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsPreset(LayoutPreset.FullRect);
-        AddChild(background);
-        var line = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore, Size = new Vector2(280f, 1f) };
-        AddChild(line);
+        mask.AddChild(background);
+        var line = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore, Size = new Vector2(inner, 1f) };
+        mask.AddChild(line);
         MinimapTab[] order = Enum.GetValues<MinimapTab>();
-        float width = 280f / order.Length;
+        float share = inner / order.Length;
         for (int index = 0; index < order.Length; index++)
         {
             MinimapTab tab = order[index];
             Button button = MakeButton(tab);
-            button.Position = new Vector2(index * width, 1f);
-            button.Size = new Vector2(width, TabHeight);
-            AddChild(button);
+            button.Position = new Vector2(index * share, 1f);
+            button.Size = new Vector2(share, TabHeight);
+            mask.AddChild(button);
             _buttons[tab] = button;
             if (index < order.Length - 1)
             {
-                AddChild(new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(((index + 1) * width) - 1f, 1f), Size = new Vector2(1f, TabHeight) });
+                mask.AddChild(new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(((index + 1) * share) - 1f, 1f), Size = new Vector2(1f, TabHeight) });
             }
         }
 

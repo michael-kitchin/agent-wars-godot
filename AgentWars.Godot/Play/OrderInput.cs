@@ -181,7 +181,7 @@ internal sealed class OrderInput
         }
 
         Gestured?.Invoke();
-        OrderPlan plan = _planner.Plan(Drafts, new PlanRequest { Selection = click.Selection, Target = click.Cell, Mode = _input.Aim, StrikeTarget = _strikeTarget(), OnCoin = click.OnCoin });
+        OrderPlan plan = _planner.Plan(Drafts, new PlanRequest { Selection = click.Selection, Target = click.Cell, Mode = _input.Aim, StrikeTarget = _strikeTarget(), OnPiece = click.OnPiece });
         switch (plan.Kind)
         {
             case PlanKind.Refused:

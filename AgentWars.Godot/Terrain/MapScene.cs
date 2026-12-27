@@ -322,16 +322,9 @@ internal sealed partial class MapScene : Node3D
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
 
-    /// <summary>Turns the proof's coins to the camera.</summary>
-    /// <remarks>
-    /// <para>Purpose: The sample coins face the camera and size their badges and symbols as a match's coins do.</para>
-    /// <para>When to use: Each frame, by the map proof screen.</para>
-    /// <para>Expected outcome: Nothing happens in a scene with no proof content.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
+    /// <summary>Turns the sample pieces of a map proof to the camera.</summary>
     /// <param name="pose">The camera's pose.</param>
-    /// <param name="viewportHeight">The viewport's height in pixels.</param>
-    public void UpdateCoins(CameraPose pose, double viewportHeight) => _proofLayer?.Update(pose.RotationDegrees, pose.Distance, viewportHeight);
+    public void TurnSamples(CameraPose pose) => _proofLayer?.Update(pose.RotationDegrees);
 
     /// <summary>Shows the hint kinds that belong to a camera distance.</summary>
     /// <remarks>
@@ -405,6 +398,17 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     /// <param name="ray">The ray in world space.</param>
     public HexCell? PickAt(GroundRayStart ray) => _picker.CellAt(_terrain.Ground!, ray);
+
+    /// <summary>Gives how far along a ray the ground is.</summary>
+    /// <remarks>
+    /// <para>Purpose: A build panel behind a ridge must not take a press on the ridge in front of it.</para>
+    /// <para>When to use: When a press is tested against the panels.</para>
+    /// <para>Expected outcome: The distance to the first ground hit, or null when the ray misses the ground or no ground is drawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ray">The ray in world space.</param>
+    /// <returns>The distance along the ray's unit direction, or null.</returns>
+    public double? GroundDistance(GroundRayStart ray) => _terrain.Ground is { } ground ? GroundRay.Cast(ground, ray)?.Distance : null;
 
     /// <summary>The selected cell.</summary>
     /// <remarks>

@@ -29,13 +29,13 @@ A new draft of a unit replaces that unit's earlier draft of the same kind. An ai
 
 ### March
 
-A double-click on a hex with a land or sea selection and no aim plans a grouped march. Each unit gets its own standing order, checked with the core's rules on the planning state. If every selected unit is already on that hex and the click missed the coins, the selection clears instead. A selection that mixes air and non-air units is refused with an error toast.
+A double-click on a hex with a land or sea selection and no aim plans a grouped march. Each unit gets its own standing order, checked with the core's rules on the planning state. If every selected unit is already on that hex and the click missed the piece, the selection clears instead. A selection that mixes air and non-air units is refused with an error toast.
 
 Cancelling a march from the Orders tab sends a cancel edit for that unit.
 
 ### Ferry
 
-A double-click with an all-air selection and no aim checks whether a ferry is legal: a chain of this seat's intact airports with each hop within ferry range. An illegal ferry on empty ground clears the selection. An illegal ferry on a coin shows an error toast and keeps the selection.
+A double-click with an all-air selection and no aim checks whether a ferry is legal: a chain of this seat's intact airports with each hop within ferry range. An illegal ferry on empty ground clears the selection. An illegal ferry on a piece shows an error toast and keeps the selection.
 
 ### Ranged Attack
 

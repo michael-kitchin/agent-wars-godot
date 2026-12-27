@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
 
@@ -62,5 +63,38 @@ public static class InfraGlyphs
 
         double solo = Math.Sqrt(AreaScale);
         return airport ? [new GlyphPlace(InfraKind.Airport, 0.0, lift, air * solo)] : [new GlyphPlace(InfraKind.Seaport, 0.0, lift, anchor * solo)];
+    }
+
+    /// <summary>Lays out the glyphs of a hex that may also hold a build panel.</summary>
+    /// <remarks>
+    /// <para>Purpose: A panel stands on the camera's side of the hex, so the glyphs of its hex move to the far side, whichever way the camera looks.</para>
+    /// <para>When to use: In place of <see cref="Layout(double, bool, bool, bool)"/> wherever panels show.</para>
+    /// <para>Expected outcome: Without a panel, the usual layout. With one, offsets on the map whose far-side part is at least the usual lift.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="span">The hex's span in world units.</param>
+    /// <param name="airport">Whether the hex has an airport.</param>
+    /// <param name="seaport">Whether the hex has a seaport.</param>
+    /// <param name="close">Whether the close view is on.</param>
+    /// <param name="cameraYawDegrees">The camera's turn.</param>
+    /// <param name="panelShown">Whether the hex shows a build panel.</param>
+    public static ImmutableArray<GlyphPlace> Layout(double span, bool airport, bool seaport, bool close, double cameraYawDegrees, bool panelShown)
+    {
+        ImmutableArray<GlyphPlace> places = Layout(span, airport, seaport, close);
+        if (!panelShown || places.IsEmpty)
+        {
+            return places;
+        }
+
+        // The close view centers its glyphs, so they get the strategic view's lift before they are turned away from the panel.
+        double lift = close ? span * StrategicLift : 0.0;
+        return
+        [
+            .. places.Select(place =>
+            {
+                (double x, double z) = CameraPose.Rotate(place.Right, -(place.Up + lift), cameraYawDegrees);
+                return place with { Right = x, Up = -z };
+            }),
+        ];
     }
 }

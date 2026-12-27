@@ -39,7 +39,7 @@ internal static class BattleLoader
         {
             var board = new BattleBoard(map, hex);
             ImmutableArray<(HexCell Cell, TerrainKind Terrain)> hinted = [.. surface.Cells.Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && !HintKinds.For(tactical.Terrain).IsEmpty).Select(cell => (cell, map.TacticalCells[cell].Terrain))];
-            return new SceneContent { Ground = ground, Images = images, Looks = selected => board.Looks(surface.Cells, selected), Proof = new ProofContent(board.Coins, BattleBoard.SideColors, []), Hints = new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)]), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = map.Profile.Resolutions.Strategic, Battle = true };
+            return new SceneContent { Ground = ground, Images = images, Looks = selected => board.Looks(surface.Cells, selected), Proof = new ProofContent(board.Coins, BattleBoard.SideColors, []), Hints = new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)], TerrainLevels.OfBattle(map, surface.Cells), ForestTrees.DeciduousCells(map, surface.Cells)), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = map.Profile.Resolutions.Strategic, Battle = true };
         }, cancellation);
 
     /// <summary>Loads a battle that a match plays.</summary>
@@ -69,7 +69,8 @@ internal static class BattleLoader
                 Images = images,
                 Looks = _ => looks,
                 Proof = null,
-                Hints = new HintGround(hinted, []),
+                Hints = new HintGround(hinted, [], TerrainLevels.OfBattle(request.Map, surface.Cells), ForestTrees.DeciduousCells(request.Map, surface.Cells)),
+                UrbanLevels = TerrainLevels.OfUrban(request.Map),
                 Describe = _ => string.Empty,
                 StrategicResolution = request.Map.Profile.Resolutions.Strategic,
                 Battle = true,
