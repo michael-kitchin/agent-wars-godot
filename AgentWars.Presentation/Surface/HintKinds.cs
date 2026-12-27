@@ -93,6 +93,41 @@ public static class HintKinds
         return palette.HintOf(kind);
     }
 
+    /// <summary>What a level does to a kind on the world map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Trees, grass, reeds, dunes, rocks and floes get more numerous and taller. A block is one for each cell, so it gets wider and much taller instead. Rubble has one step, since a fallen city is flat everywhere.</para>
+    /// <para>When to use: When a hex's models are placed.</para>
+    /// <para>Expected outcome: The factors. The tallest model at the high level still ends well under a hovering piece.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind.</param>
+    /// <param name="level">The level of the hex or cell.</param>
+    public static HintStep StepOf(HintKind kind, HintLevel level) => (kind, level) switch
+    {
+        (HintKind.Rubble, _) => new(1.0, 1.0, 1.0),
+        (HintKind.Block, HintLevel.Low) => new(1.0, 0.8, 0.85),
+        (HintKind.Block, HintLevel.Medium) => new(1.0, 1.5, 1.0),
+        (HintKind.Block, _) => new(1.0, 2.4, 1.2),
+        (_, HintLevel.Low) => new(0.7, 0.8, 1.0),
+        (_, HintLevel.Medium) => new(1.0, 1.25, 1.0),
+        _ => new(1.3, 1.7, 1.0),
+    };
+
+    /// <summary>What a level does to a battle's blocks.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's block is <see cref="BattleBlockScale"/> times as large, so the world map's heights would reach the pieces. Its levels rise less.</para>
+    /// <para>When to use: When a battle's city is placed.</para>
+    /// <para>Expected outcome: The factors. The tallest block at the high level ends under a hovering piece.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="level">The level of the cell.</param>
+    public static HintStep BattleBlockStep(HintLevel level) => level switch
+    {
+        HintLevel.Low => new(1.0, 0.65, 0.85),
+        HintLevel.Medium => new(1.0, 0.95, 1.0),
+        _ => new(1.0, 1.3, 1.2),
+    };
+
     /// <summary>Gives the range of a hint's main size in world units.</summary>
     /// <remarks>
     /// <para>Purpose: The main size is the height of a tree, grass tuft, reed or block, the length of a dune and the width of a rock or ice floe.</para>

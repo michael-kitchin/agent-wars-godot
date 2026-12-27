@@ -79,7 +79,7 @@ internal static class HintMeshes
         Quad(triangles, top[0], top[1], top[2], top[3], Vector3.Up);
     }
 
-    /// <summary>Adds the broken pieces of a fallen block: a heap of five slabs, each tilted and turned differently.</summary>
+    /// <summary>Adds the broken pieces of a fallen block: a heap of eight slabs, each tilted and turned differently.</summary>
     /// <remarks>
     /// <para>Purpose: The rubble of a lost city, one unit across and at most one unit high, with its base near y = 0, so the layer scales it like a block but much lower.</para>
     /// <para>When to use: By <see cref="Of"/>.</para>
@@ -97,6 +97,9 @@ internal static class HintMeshes
             (0.05f, 0.12f, 0.42f, 0.28f, 1.0f, 1.1f, 0.25f),
             (-0.25f, 0.25f, 0.3f, 0.3f, 0.4f, 0.2f, -0.4f),
             (0.27f, 0.26f, 0.32f, 0.22f, 0.6f, -0.3f, 0.45f),
+            (-0.05f, -0.32f, 0.3f, 0.22f, 0.35f, 0.9f, 0.4f),
+            (-0.34f, 0.04f, 0.24f, 0.28f, 0.55f, -1.2f, -0.35f),
+            (0.3f, 0.02f, 0.26f, 0.24f, 0.5f, 0.3f, -0.45f),
         ];
         foreach ((float x, float z, float width, float depth, float height, float yaw, float tilt) in pieces)
         {

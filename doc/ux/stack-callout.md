@@ -21,7 +21,7 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 - Rows of this seat's units end with a toggle at the right edge: "+" when the unit is not selected, "-" when it is. Enemy rows have none.
 - A "+ All" control selects this seat's selectable units in the hex. While Shift is held, "- All" and "+ All" show side by side. "+ All" adds the units and "- All" removes them.
 - A close control (×) in the upper-right corner: at the right end of the "+ All" line, or level with the Select and Transport tabs when the callout has them.
-- The callout is 200 px wide. With the Transport tab it may grow to 280 px. It opens 12 px below and to the right of the click and shifts to stay inside the window.
+- The callout is at least 200 px wide, or 240 px with the Transport tab, and grows to hold its longest row. It opens 12 px below and to the right of the click and shifts to stay inside the window.
 
 The origin flag of an enemy unit comes from the code that the host sent with the sighting. The host also sends the birth records of the units a human sees ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views), so the Bonuses tip below is the same for every unit, as in Electron.
 

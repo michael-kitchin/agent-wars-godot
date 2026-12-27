@@ -32,11 +32,11 @@ public sealed class HintKindsTests
         }
     }
 
-    /// <summary>Every hint is lower than a coin's underside.</summary>
+    /// <summary>Every model stays well under a hovering piece, at every level.</summary>
     /// <remarks>
-    /// <para>Purpose: A hint never reaches a coin, which hovers 3.3 units up with a radius of 1.6.</para>
+    /// <para>Purpose: A hill off the middle of a hex must not lift a model into the piece.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: The tallest hint is under 1.7 units, and sizes are positive with low at most high.</para>
+    /// <para>Expected outcome: The tallest model of each kind at each level ends more than a unit under the lift, and trees stay at most 52 in a hex.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -46,8 +46,39 @@ public sealed class HintKindsTests
         {
             (double low, double high) = HintKinds.SizeOf(kind);
             Assert.InRange(low, 1e-6, high);
-            Assert.True(high * HintKinds.HeightShare(kind) < PieceGeometry.Lift - 1.0);
+            Assert.All(Enum.GetValues<HintLevel>(), level => Assert.True(high * HintKinds.HeightShare(kind) * HintKinds.StepOf(kind, level).HeightShare < PieceGeometry.Lift - 1.0, $"{kind} {level}"));
             Assert.True(HintKinds.ShownUntil(kind) > 0.0);
+        }
+
+        int most = HintKinds.For(TerrainKind.Forest)[0].PerHex;
+        Assert.InRange(Math.Round(most * HintKinds.StepOf(HintKind.Tree, HintLevel.High).CountShare), most + 1, 52);
+    }
+
+    /// <summary>Each level rises above the one below it, but rubble lies the same everywhere.</summary>
+    /// <remarks>
+    /// <para>Purpose: The levels must be visible.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Height rises with the level for every kind but rubble, and count and width never fall.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void StepsRiseForEveryKindButRubble()
+    {
+        foreach (HintKind kind in Enum.GetValues<HintKind>())
+        {
+            HintStep low = HintKinds.StepOf(kind, HintLevel.Low);
+            HintStep medium = HintKinds.StepOf(kind, HintLevel.Medium);
+            HintStep high = HintKinds.StepOf(kind, HintLevel.High);
+            if (kind == HintKind.Rubble)
+            {
+                Assert.Equal(low, medium);
+                Assert.Equal(low, high);
+                continue;
+            }
+
+            Assert.True(low.HeightShare < medium.HeightShare && medium.HeightShare < high.HeightShare, $"{kind}");
+            Assert.True(low.CountShare <= medium.CountShare && medium.CountShare <= high.CountShare, $"{kind}");
+            Assert.True(low.WidthShare <= medium.WidthShare && medium.WidthShare <= high.WidthShare, $"{kind}");
         }
     }
 
@@ -72,18 +103,21 @@ public sealed class HintKindsTests
         }
     }
 
-    /// <summary>A battle's block is a fixed share of its cell, and lower than a unit coin's underside.</summary>
+    /// <summary>A battle's tallest block stays under a hovering piece.</summary>
     /// <remarks>
-    /// <para>Purpose: A block of 0.28 units is invisible on a battle's 10 unit cell, so a battle scales it up, but no block may stand through a coin.</para>
-    /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The scaled block is 1.2 units wide, and its tallest form is lower than the coin's hover height.</para>
+    /// <para>Purpose: A battle's blocks are larger than the world map's.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The tallest block of a cluster at the high level ends under the lift, and the levels rise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ABattlesBlockStaysUnderTheCoins()
+    public void ABattlesBlockStaysUnderThePieces()
     {
         Assert.Equal(1.2, HintKinds.BlockWidth * HintKinds.BattleBlockScale, 9);
-        Assert.True(HintKinds.SizeOf(HintKind.Block).High * HintKinds.BattleBlockScale < PieceGeometry.Lift - 0.4);
+        double tallest = HintKinds.SizeOf(HintKind.Block).High * HintKinds.BattleBlockScale * HintKinds.BattleBlockStep(HintLevel.High).HeightShare;
+        Assert.True(tallest < PieceGeometry.Lift - 0.4);
+        Assert.True(HintKinds.BattleBlockStep(HintLevel.Low).HeightShare < HintKinds.BattleBlockStep(HintLevel.Medium).HeightShare);
+        Assert.True(HintKinds.BattleBlockStep(HintLevel.Medium).HeightShare < HintKinds.BattleBlockStep(HintLevel.High).HeightShare);
     }
 
     /// <summary>Trees, grass and reeds keep their full color, and the other kinds darken their sides.</summary>
