@@ -6,7 +6,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>Which hints each terrain class has, and their colors, sizes and distances.</summary>
 /// <remarks>
-/// <para>Purpose: The table of the map's hints. Hints are sparse, low and muted. Coastal and mountain ground, and land in a water hex, have none, because their ground already tells them. A tree is 0.45 to 0.65 units high, a dune 1.6 long and 0.12 high, and every hint stays well under a coin's hover less its radius.</para>
+/// <para>Purpose: The table of the map's hints. Hints are sparse, low and muted. Coastal and mountain ground, and land in a water hex, have none, because their ground already tells them. A tree is 0.45 to 0.65 units high, a dune 1.6 long and 0.12 high, and every hint stays well under a hovering piece.</para>
 /// <para>When to use: By the placement and by the client's hint layer.</para>
 /// <para>Expected outcome: The numbers below.</para>
 /// <para>Exceptions: None.</para>
@@ -33,7 +33,7 @@ public static class HintKinds
 
     /// <summary>How much larger a block and its height are in a battle than on the world map.</summary>
     /// <remarks>
-    /// <para>Purpose: A block is sized for an urban cell of the world map, where a cell is a small part of a strategic hex. A battle's cell is as wide as that hex, 10 units, so a block of 0.28 units is invisible there. In a battle a block is 0.12 of a cell wide, and a cell shows a cluster of them (<see cref="Battles.BattleCityCluster"/>), so the tallest stays under a unit coin.</para>
+    /// <para>Purpose: A block is sized for an urban cell of the world map, where a cell is a small part of a strategic hex. A battle's cell is as wide as that hex, 10 units, so a block of 0.28 units is invisible there. In a battle a block is 0.12 of a cell wide, and a cell shows a cluster of them (<see cref="Battles.BattleCityCluster"/>), so the tallest stays under a hovering piece.</para>
     /// <para>When to use: By the battle's blocks, for their width and their height.</para>
     /// <para>Expected outcome: About 4.3.</para>
     /// <para>Exceptions: None.</para>
@@ -165,7 +165,7 @@ public static class HintKinds
 
     /// <summary>Gives a hint's height as a share of its main size.</summary>
     /// <remarks>
-    /// <para>Purpose: The models are made with their main size as 1, so their height is this share. It sets the custom box of each group, and is checked against the coin.</para>
+    /// <para>Purpose: The models are made with their main size as 1, so their height is this share. It sets the custom box of each group, and is checked against the hovering pieces.</para>
     /// <para>When to use: By the hint layer.</para>
     /// <para>Expected outcome: A positive share, 1 or less except for none.</para>
     /// <para>Exceptions: None.</para>

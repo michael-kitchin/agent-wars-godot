@@ -112,7 +112,7 @@ internal sealed class PieceTabs
             OutlineSize = 0,
             Shaded = true,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
-            RenderPriority = MapDrawOrder.CoinBadges,
+            RenderPriority = MapDrawOrder.PieceBadges,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = new Vector3(0f, (float)(PieceGeometry.TabThickness + PieceGeometry.SymbolGap), 0f),
             Rotation = new Vector3(-Mathf.Pi / 2f, 0f, 0f),

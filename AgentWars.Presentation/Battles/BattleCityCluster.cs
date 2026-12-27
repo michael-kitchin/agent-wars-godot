@@ -7,7 +7,7 @@ namespace AgentWars.Presentation.Battles;
 /// <remarks>
 /// <para>Purpose: A city on the world map reads as many small blocks, one for each urban cell of a hex. A battle's cell is as wide as that hex, so it shows a cluster of blocks of the same build, a little larger, and not one large box that stands through the unit coins.</para>
 /// <para>When to use: By <see cref="BattleGround.UrbanSpots"/> and <see cref="BattleGround.RubbleSpots"/>.</para>
-/// <para>Expected outcome: <see cref="Count"/> spots in a ring around the cell's spot, each turned and sized differently, and each lower than a coin's underside.</para>
+/// <para>Expected outcome: <see cref="Count"/> spots in a ring around the cell's spot, each turned and sized differently, and each lower than a piece's underside.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class BattleCityCluster
@@ -26,7 +26,7 @@ public static class BattleCityCluster
 
     /// <summary>Gives the blocks of one battle cell.</summary>
     /// <remarks>
-    /// <para>Purpose: The ring leaves the cell's middle clear, where the unit coin stands, and turns with the cell's own yaw, so neighboring cities do not look alike.</para>
+    /// <para>Purpose: The ring leaves the cell's middle clear, where the unit's piece stands, and turns with the cell's own yaw, so neighboring cities do not look alike.</para>
     /// <para>When to use: For each urban or rubble cell of a battle.</para>
     /// <para>Expected outcome: <see cref="Count"/> spots, each with the spot's shade and a height of <paramref name="heightScale"/> times a share of the spot's.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when <paramref name="spot"/> is null.</para>

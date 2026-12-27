@@ -60,7 +60,7 @@ internal sealed class UnitPieceKit
         VertexColorUseAsAlbedo = true,
         Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
         CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-        RenderPriority = MapDrawOrder.CoinSymbols,
+        RenderPriority = MapDrawOrder.PieceSymbols,
     };
 
     /// <summary>The ring that lies on the ground under a selected piece.</summary>
@@ -105,12 +105,12 @@ internal sealed class UnitPieceKit
     /// </remarks>
     /// <param name="color">The color.</param>
     /// <param name="alpha">How opaque it is.</param>
-    public StandardMaterial3D Paint(RgbColor color, float alpha) => Paint(TokenLayer.ToColor(color), alpha, MapDrawOrder.CoinBodies);
+    public StandardMaterial3D Paint(RgbColor color, float alpha) => Paint(TokenLayer.ToColor(color), alpha, MapDrawOrder.PieceBodies);
 
     /// <summary>Gives the paint of a ring on a top face, which draws after the body it lies on.</summary>
     /// <param name="color">The color.</param>
     /// <param name="alpha">How opaque it is.</param>
-    public StandardMaterial3D RingPaint(RgbColor color, float alpha) => Paint(TokenLayer.ToColor(color), alpha, MapDrawOrder.CoinSymbols);
+    public StandardMaterial3D RingPaint(RgbColor color, float alpha) => Paint(TokenLayer.ToColor(color), alpha, MapDrawOrder.PieceSymbols);
 
     /// <summary>Gives the lit material of a unit symbol.</summary>
     /// <remarks>
@@ -136,7 +136,7 @@ internal sealed class UnitPieceKit
                 Metallic = Metallic,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
-                RenderPriority = MapDrawOrder.CoinSymbols,
+                RenderPriority = MapDrawOrder.PieceSymbols,
                 Uv1Scale = new Vector3(mirror ? -1f : 1f, 1f, 1f),
                 Uv1Offset = new Vector3(mirror ? 1f : 0f, 0f, 0f),
             };

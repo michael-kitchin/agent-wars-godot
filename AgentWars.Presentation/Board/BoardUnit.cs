@@ -28,8 +28,8 @@ public sealed record BoardUnit(UnitId Id, Owner Owner, HexCell Cell, int Display
 
     /// <summary>Whether the unit was hired as a mercenary.</summary>
     /// <remarks>
-    /// <para>Purpose: Only a mercenary can be dismissed, and its coin shows the money mark.</para>
-    /// <para>When to use: By the selection panel and the coins.</para>
+    /// <para>Purpose: Only a mercenary can be dismissed, and its piece shows the money mark.</para>
+    /// <para>When to use: By the selection panel and the pieces.</para>
     /// <para>Expected outcome: True for the viewer's own mercenaries. False for another side's unit unless the caller named it, as a replay does, because a view does not say.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -37,7 +37,7 @@ public sealed record BoardUnit(UnitId Id, Owner Owner, HexCell Cell, int Display
 
     /// <summary>The carrier that the unit is aboard, if any.</summary>
     /// <remarks>
-    /// <para>Purpose: A unit aboard is listed in its hex but has no coin.</para>
+    /// <para>Purpose: A unit aboard is listed in its hex but has no piece of its own.</para>
     /// <para>When to use: By <see cref="MapBoard"/> and the unit layer.</para>
     /// <para>Expected outcome: The carrier's ID, or null.</para>
     /// <para>Exceptions: None.</para>

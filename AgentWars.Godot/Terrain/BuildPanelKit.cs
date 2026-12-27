@@ -61,7 +61,7 @@ internal sealed class BuildPanelKit
 
                 // Drawn with the transparent parts, as the pieces are, so that names and the selection ring, which have no depth test, lie under it.
                 Transparency = BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass,
-                RenderPriority = MapDrawOrder.CoinBodies,
+                RenderPriority = MapDrawOrder.PieceBodies,
             };
             _materials[color] = material;
         }

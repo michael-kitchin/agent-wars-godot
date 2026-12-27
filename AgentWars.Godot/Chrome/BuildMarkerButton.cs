@@ -36,8 +36,14 @@ internal sealed partial class BuildMarkerButton : Button
     public bool Dragged { get; private set; }
 
     /// <summary>Tells Godot whether the button holds a point.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press falls through where the panel's face is not the nearest thing. The engine asks every visible button on each mouse move, so the button's box is tested before the ray is cast.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: True only inside the box and where <see cref="Takes"/> agrees.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="point">The point, in the button's own coordinates.</param>
-    public override bool _HasPoint(Vector2 point) => Takes?.Invoke(Cell, GetGlobalTransform() * point) == true;
+    public override bool _HasPoint(Vector2 point) => new Rect2(Vector2.Zero, Size).HasPoint(point) && Takes?.Invoke(Cell, GetGlobalTransform() * point) == true;
 
     /// <summary>Pans the map with a drag of the left button, so that the ground that was grabbed stays under the pointer.</summary>
     /// <remarks>

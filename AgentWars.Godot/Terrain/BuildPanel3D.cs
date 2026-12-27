@@ -116,7 +116,7 @@ internal sealed class BuildPanel3D
         OutlineSize = 0,
         Shaded = true,
         TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
-        RenderPriority = MapDrawOrder.CoinSymbols,
+        RenderPriority = MapDrawOrder.PieceSymbols,
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
     };
 

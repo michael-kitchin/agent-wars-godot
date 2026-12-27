@@ -29,9 +29,9 @@ public static class MapDrawOrder
 
     /// <summary>The gold selection ring on the ground under a selected stack.</summary>
     /// <remarks>
-    /// <para>Purpose: The ring is drawn without a depth test so that hills do not hide it, which leaves its priority alone to decide what it covers. Below the coin bodies, the coins cover it, and above the railways, it covers every line, as the hex marks of the terrain do.</para>
+    /// <para>Purpose: The ring is drawn without a depth test so that hills do not hide it, which leaves its priority alone to decide what it covers. Below the piece bodies, the pieces cover it, and above the railways, it covers every line, as the hex marks of the terrain do.</para>
     /// <para>When to use: The material of the ring.</para>
-    /// <para>Expected outcome: The ring shows around a coin and never across it.</para>
+    /// <para>Expected outcome: The ring shows around a piece and never across it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const int SelectionRings = -13;
@@ -51,17 +51,17 @@ public static class MapDrawOrder
     /// <summary>The labels of the inspection layers.</summary>
     public const int InspectionLabels = -7;
 
-    /// <summary>Coin bodies, rims, edges and stems.</summary>
-    public const int CoinBodies = 1;
+    /// <summary>The bodies, tabs and stalks of the pieces, and the boards and posts of the build panels.</summary>
+    public const int PieceBodies = 1;
 
-    /// <summary>The type symbols of the coins.</summary>
-    public const int CoinSymbols = 2;
+    /// <summary>The type symbols and rings of the pieces, and the signs and text of the build panels.</summary>
+    public const int PieceSymbols = 2;
 
-    /// <summary>The halos of the counts and credit signs on coins.</summary>
-    public const int CoinBadgeHalos = 3;
+    /// <summary>The halos of the counts and credit signs on the tabs of pieces.</summary>
+    public const int PieceBadgeHalos = 3;
 
-    /// <summary>The counts and credit signs on coins.</summary>
-    public const int CoinBadges = 4;
+    /// <summary>The counts and credit signs on the tabs of pieces.</summary>
+    public const int PieceBadges = 4;
 
     /// <summary>Order lines.</summary>
     public const int OrderLines = 5;
@@ -116,6 +116,6 @@ public static class MapDrawOrder
     [
         StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
         SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
-        CoinBodies, CoinSymbols, CoinBadgeHalos, CoinBadges, OrderLines, SightLines, PlaybackGlow, Playback,
+        PieceBodies, PieceSymbols, PieceBadgeHalos, PieceBadges, OrderLines, SightLines, PlaybackGlow, Playback,
     ];
 }
