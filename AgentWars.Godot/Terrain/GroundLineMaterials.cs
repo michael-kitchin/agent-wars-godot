@@ -46,15 +46,28 @@ internal static class GroundLineMaterials
     public static ShaderMaterial Create(TerrainView terrain, GroundLineKind kind)
     {
         var material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath), RenderPriority = MapDrawOrder.Of(kind) };
-        foreach (string name in SharedNames)
-        {
-            material.SetShaderParameter(name, terrain.Material!.GetShaderParameter(name));
-        }
-
+        CopySurface(terrain, material);
         Style(material, kind);
         material.SetShaderParameter("over_territory", MapDrawOrder.LiesOverTerritoryBorders(kind));
         terrain.RegisterLineMaterial(material);
         return material;
+    }
+
+    /// <summary>Gives a material the terrain's textures and numbers that lie over the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: A material that lies on or over the ground reads the same heights and cells as the terrain.</para>
+    /// <para>When to use: When it is made. Register it with the terrain so that later changes reach it.</para>
+    /// <para>Expected outcome: The material holds them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="terrain">The terrain, with its cell textures set.</param>
+    /// <param name="material">The material.</param>
+    public static void CopySurface(TerrainView terrain, ShaderMaterial material)
+    {
+        foreach (string name in SharedNames)
+        {
+            material.SetShaderParameter(name, terrain.Material!.GetShaderParameter(name));
+        }
     }
 
     /// <summary>Gives a line material the colors, widths and dashes of the palette in force.</summary>

@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: The registered materials show the weather. While a grid is being built the node is in the group <see cref="MapMeasurement.LoadingGroup"/>, so that a picture does not show half of the weather.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed partial class MapWeather : Node3D, ILookSwitchLayer
+internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLayer
 {
     /// <summary>The frames that are drawn with a new grid before a picture may be taken.</summary>
     private const int SettleFrames = 2;
@@ -30,6 +30,8 @@ internal sealed partial class MapWeather : Node3D, ILookSwitchLayer
     private readonly Image _cellsImage;
 
     private readonly ImageTexture _cellsTexture;
+
+    private readonly CloudDecks _clouds;
 
     private ImageTexture? _gridTexture;
 
@@ -59,12 +61,14 @@ internal sealed partial class MapWeather : Node3D, ILookSwitchLayer
         uniforms.SetMap(new Vector2((float)_surface.Frame.WorldWidth, (float)_surface.Frame.WorldDepth), _surface.Frame.Wraps);
         uniforms.SetCells(_cellsTexture);
         uniforms.Register(terrain.Material!);
+        _clouds = new CloudDecks(terrain);
     }
 
     /// <inheritdoc/>
-    public void ApplySwitches()
-    {
-    }
+    public void ApplySwitches() => _clouds.Refresh();
+
+    /// <inheritdoc/>
+    public void Refresh(DrawnGround ground) => _clouds.Refresh();
 
     /// <summary>Shows the weather of every cell.</summary>
     /// <remarks>
@@ -168,5 +172,6 @@ internal sealed partial class MapWeather : Node3D, ILookSwitchLayer
         }
 
         _terrain.Weather.SetGrid(_gridTexture);
+        _clouds.Show(built.CloudChunks);
     }
 }

@@ -516,26 +516,31 @@ public sealed partial class TerrainView : Node3D
     /// <param name="firstRow">The chunk's first grid row.</param>
     /// <param name="cellsAcross">The grid cells across the chunk.</param>
     /// <param name="cellsDown">The grid cells down the chunk.</param>
-    private static ArrayMesh BuildChunk(SurfaceMesh mesh, int firstColumn, int firstRow, int cellsAcross, int cellsDown)
+    internal static ArrayMesh BuildChunk(SurfaceMesh mesh, int firstColumn, int firstRow, int cellsAcross, int cellsDown, int step = 1)
     {
-        int stride = cellsAcross + 1;
-        var positions = new Vector3[stride * (cellsDown + 1)];
+        // A coarse step still ends each side on the chunk's edge, so neighboring chunks leave no gap.
+        int wide = (cellsAcross + step - 1) / step;
+        int tall = (cellsDown + step - 1) / step;
+        int stride = wide + 1;
+        var positions = new Vector3[stride * (tall + 1)];
         var coordinates = new Vector2[positions.Length];
-        for (int row = 0; row <= cellsDown; row++)
+        for (int row = 0; row <= tall; row++)
         {
-            for (int column = 0; column <= cellsAcross; column++)
+            int down = firstRow + Math.Min(row * step, cellsDown);
+            for (int column = 0; column <= wide; column++)
             {
+                int across = firstColumn + Math.Min(column * step, cellsAcross);
                 int index = (row * stride) + column;
-                positions[index] = new Vector3((float)mesh.XAt(firstColumn + column), 0f, (float)mesh.ZAt(firstRow + row));
-                coordinates[index] = new Vector2((float)(firstColumn + column) / mesh.Columns, (float)(firstRow + row) / mesh.Rows);
+                positions[index] = new Vector3((float)mesh.XAt(across), 0f, (float)mesh.ZAt(down));
+                coordinates[index] = new Vector2((float)across / mesh.Columns, (float)down / mesh.Rows);
             }
         }
 
-        var indices = new int[cellsAcross * cellsDown * 6];
+        var indices = new int[wide * tall * 6];
         int next = 0;
-        for (int row = 0; row < cellsDown; row++)
+        for (int row = 0; row < tall; row++)
         {
-            for (int column = 0; column < cellsAcross; column++)
+            for (int column = 0; column < wide; column++)
             {
                 (int a, int b, int c, int d, int e, int f) = SurfaceMesh.Triangles((row * stride) + column, stride);
                 indices[next++] = a;

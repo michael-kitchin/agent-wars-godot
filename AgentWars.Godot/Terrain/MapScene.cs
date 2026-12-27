@@ -162,7 +162,7 @@ internal sealed partial class MapScene : Node3D
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
         Weather = new MapWeather(_terrain) { Name = "Weather" };
         AddChild(Weather);
-        _switches.Add(Weather);
+        AddLayer(Weather);
         _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
         AddLayer(_hints);
         if (content.Proof is ProofContent proof)
