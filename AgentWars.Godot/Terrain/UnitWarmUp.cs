@@ -25,10 +25,10 @@ internal static class UnitWarmUp
     /// <param name="pool">The unit layer's pool.</param>
     /// <param name="kit">The shared meshes and materials.</param>
     /// <param name="column">The terrain column that carries the hidden stacks.</param>
-    /// <param name="screen">The badge's pixel size and whether symbols are raised, as the layer has them now.</param>
+    /// <param name="badgePixelSize">The world size of one font pixel of a badge now.</param>
     /// <param name="seatColors">The map colors of the seats and of Neutral.</param>
     /// <param name="stacks">How many stacks the pool should hold.</param>
-    public static void Run(List<CoinStack> pool, UnitCoinKit kit, Node3D column, (float BadgePixelSize, bool Raised) screen, IReadOnlyList<AgentWars.Presentation.Map.RgbColor> seatColors, int stacks)
+    public static void Run(List<CoinStack> pool, UnitCoinKit kit, Node3D column, float badgePixelSize, IReadOnlyList<AgentWars.Presentation.Map.RgbColor> seatColors, int stacks)
     {
         if (!LookSwitches.IsOn(LookEffect.Warmup))
         {
@@ -38,8 +38,7 @@ internal static class UnitWarmUp
         while (pool.Count < stacks)
         {
             var made = new CoinStack(kit);
-            made.SetLabelPixelSize(screen.BadgePixelSize);
-            made.SetRaised(kit, screen.Raised);
+            made.SetLabelPixelSize(badgePixelSize);
             made.Root.Visible = false;
             column.AddChild(made.Root);
             pool.Add(made);

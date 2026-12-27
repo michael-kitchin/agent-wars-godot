@@ -8,7 +8,7 @@ namespace AgentWars.Presentation.Symbols;
 /// <summary>The area that a symbol's contours fill.</summary>
 /// <remarks>
 /// <para>Purpose: Works out the region that SVG's nonzero rule fills, exactly, including overlaps (the mixed symbol's bars), holes (a contour wound the other way) and islands inside holes. The contours are noded together, cut into faces, and each face is kept when the winding number of its interior point over the original contours is not 0.</para>
-/// <para>When to use: By <see cref="SymbolRelief"/> and the tests.</para>
+/// <para>When to use: By the splash letters and the tests.</para>
 /// <para>Expected outcome: A polygon or a multipolygon.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>

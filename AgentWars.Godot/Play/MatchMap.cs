@@ -213,7 +213,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
-        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = (_reserved = new AgentWars.Presentation.Names.ReservedBoxes(_details.SetReserved)).SetInspection };

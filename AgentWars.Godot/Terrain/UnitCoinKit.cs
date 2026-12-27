@@ -3,7 +3,6 @@ using AgentWars.Core.Units;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
-using AgentWars.Presentation.Symbols;
 using Godot;
 
 namespace AgentWars.Godot.Terrain;
@@ -126,23 +125,11 @@ internal sealed class UnitCoinKit
         RenderPriority = MapDrawOrder.CoinBodies,
     };
 
+    /// <summary>The side of the quad that carries a symbol.</summary>
+    private const float SymbolSide = (float)(TokenPlacement.Radius * 1.35);
+
     /// <summary>The flat quad that carries a symbol.</summary>
-    public QuadMesh Symbol { get; } = new() { Size = new Vector2((float)SymbolRelief.Size, (float)SymbolRelief.Size), Orientation = PlaneMesh.OrientationEnum.Y };
-
-    /// <summary>The worker that builds the symbols' mesh data.</summary>
-    /// <remarks>
-    /// <para>Purpose: The union, polygonizer and triangulator take time, and the first close view must not stop for them. Until the worker has finished, <see cref="ReliefReady"/> is false and the flat pictures show.</para>
-    /// <para>When to use: Started when the kit is made.</para>
-    /// <para>Expected outcome: Completes on the thread pool. A failure is logged and keeps the flat pictures.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private readonly Task _symbolData = StartSymbolDataAsync();
-
-    /// <summary>The engine meshes of the raised symbols by name and direction, made on the main thread.</summary>
-    private readonly Dictionary<(string, bool), ArrayMesh> _reliefs = [];
-
-    /// <summary>The raised symbols' materials by glyph color and see-through flag.</summary>
-    private readonly Dictionary<(Color, float), StandardMaterial3D> _reliefMaterials = [];
+    public QuadMesh Symbol { get; } = new() { Size = new Vector2(SymbolSide, SymbolSide), Orientation = PlaneMesh.OrientationEnum.Y };
 
     /// <summary>The body materials by color and see-through flag.</summary>
     private readonly Dictionary<(Color, float), StandardMaterial3D> _bodies = [];
@@ -240,91 +227,6 @@ internal sealed class UnitCoinKit
             };
             return material;
         });
-
-    /// <summary>Tells whether the raised symbols' mesh data is built.</summary>
-    /// <remarks>
-    /// <para>Purpose: The band stays off until the worker is done.</para>
-    /// <para>When to use: Each frame, by <see cref="SymbolBand"/>.</para>
-    /// <para>Expected outcome: True once all twelve meshes' data is ready, and false when the build failed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public bool ReliefReady => _symbolData.IsCompletedSuccessfully;
-
-    /// <summary>Gives the engine mesh of a raised symbol.</summary>
-    /// <remarks>
-    /// <para>Purpose: One mesh for each name and direction, shared by every coin and made on first use.</para>
-    /// <para>When to use: When a coin shows a raised symbol, after <see cref="ReliefReady"/> is true.</para>
-    /// <para>Expected outcome: The mesh, with its shades as vertex colors.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="name">The symbol's name.</param>
-    /// <param name="mirrored">Whether the symbol faces the other way.</param>
-    public ArrayMesh ReliefMeshOf(string name, bool mirrored)
-    {
-        if (!_reliefs.TryGetValue((name, mirrored), out ArrayMesh? mesh))
-        {
-            SymbolMeshData data = UnitSymbols.Mesh(name, mirrored);
-            // The using keeps the array alive through the native call, which reads only its handle: a collection during the call would free it.
-            using var arrays = new global::Godot.Collections.Array();
-            arrays.Resize((int)Mesh.ArrayType.Max);
-            arrays[(int)Mesh.ArrayType.Vertex] = data.Positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
-            arrays[(int)Mesh.ArrayType.Color] = data.Shades.Select(shade => new Color((float)shade, (float)shade, (float)shade)).ToArray();
-            arrays[(int)Mesh.ArrayType.Index] = data.Indices.ToArray();
-            mesh = new ArrayMesh();
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-            _reliefs[(name, mirrored)] = mesh;
-        }
-
-        return mesh;
-    }
-
-    /// <summary>Gives the material of a raised symbol.</summary>
-    /// <remarks>
-    /// <para>Purpose: Unshaded with the glyph's color times the vertex shades, so the top face shows the glyph exactly and the sides are darker. It has no culling, and it goes through the transparent pass by the coin's own rule: a depth pre-pass when solid and plain alpha when see-through.</para>
-    /// <para>When to use: When a coin gets its look.</para>
-    /// <para>Expected outcome: The same material for the same glyph color and opacity.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="glyph">The glyph color.</param>
-    /// <param name="alpha">How solid the coin is. The symbol is drawn twice as solid, as the flat picture is.</param>
-    public StandardMaterial3D ReliefOf(RgbColor glyph, float alpha) =>
-        Cached(_reliefMaterials, (TokenLayer.ToColor(glyph), alpha), key =>
-        {
-            StandardMaterial3D material = Make(key.Item1, key.Item2);
-            material.AlbedoColor = new Color(key.Item1, key.Item2 < 1f ? Math.Min(1f, key.Item2 * 2f) : 1f);
-            material.VertexColorUseAsAlbedo = true;
-            material.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
-            material.RenderPriority = MapDrawOrder.CoinSymbols;
-            return material;
-        });
-
-    /// <summary>Starts building the raised symbols' mesh data on the thread pool.</summary>
-    /// <remarks>
-    /// <para>Purpose: Builds the six symbols in both directions, which <see cref="UnitSymbols"/> caches safely across threads.</para>
-    /// <para>When to use: Once, when the kit is made. Nothing is built when <see cref="LookEffect.Symbols"/> is off.</para>
-    /// <para>Expected outcome: A task that ends when all twelve are built. A failure is logged.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static Task StartSymbolDataAsync()
-    {
-        if (LookSwitches.LaunchedOff(LookEffect.Symbols))
-        {
-            return Task.FromException(new InvalidOperationException("The raised symbols are switched off."));
-        }
-
-        Task task = Task.Run(() =>
-        {
-            foreach (string name in UnitSymbols.Names)
-            {
-                _ = UnitSymbols.Mesh(name, false);
-                _ = UnitSymbols.Mesh(name, true);
-            }
-        });
-        _ = task.ContinueWith(
-            done => GameLog.Error(TaskFaults.CauseOf(done, "The symbol meshes failed"), "The raised symbols could not be built, so the flat pictures stay"),
-            TaskContinuationOptions.OnlyOnFaulted);
-        return task;
-    }
 
     /// <summary>Gives the symbol's picture name of a unit type.</summary>
     /// <remarks>

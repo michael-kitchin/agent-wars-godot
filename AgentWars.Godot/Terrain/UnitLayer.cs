@@ -37,15 +37,6 @@ internal sealed class UnitLayer : IGroundLayer, ILookSwitchLayer
     /// </remarks>
     public UnitCoinKit Kit => _kit;
 
-    /// <summary>Tells whether the coins' symbols stand raised at the camera's distance.</summary>
-    /// <remarks>
-    /// <para>Purpose: A lost coin keeps the symbol that its pile showed, raised or flat.</para>
-    /// <para>When to use: When another layer draws coins of this kit.</para>
-    /// <para>Expected outcome: The state of the layer's band.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public bool SymbolsRaised => _band.Raised;
-
     /// <summary>Makes the pool's stacks and their materials before the first view arrives.</summary>
     /// <remarks>
     /// <para>Purpose: Moves the cost of the first view's nodes and materials behind the loading screen. Nothing shows.</para>
@@ -56,7 +47,7 @@ internal sealed class UnitLayer : IGroundLayer, ILookSwitchLayer
     /// <param name="seatColors">The map colors of the seats and of Neutral.</param>
     /// <param name="stacks">How many stacks to make.</param>
     public void WarmUp(IReadOnlyList<RgbColor> seatColors, int stacks) =>
-        UnitWarmUp.Run(_pool, _kit, _terrain.ColumnAt(0), (_badge.PixelSize, _band.Raised), seatColors, stacks);
+        UnitWarmUp.Run(_pool, _kit, _terrain.ColumnAt(0), _badge.PixelSize, seatColors, stacks);
 
     /// <summary>Pulses the selection rings.</summary>
     private readonly SelectionPulse _pulse;
@@ -75,9 +66,6 @@ internal sealed class UnitLayer : IGroundLayer, ILookSwitchLayer
 
     /// <summary>Chooses which stacks show the hover outline.</summary>
     private readonly HoverOutlines _hover = new();
-
-    /// <summary>Whether the symbols stand raised, which depends on the coins' size on the screen.</summary>
-    private readonly SymbolBand _band = new();
 
     /// <summary>Every node made so far.</summary>
     private readonly List<CoinStack> _pool = [];
@@ -202,7 +190,7 @@ internal sealed class UnitLayer : IGroundLayer, ILookSwitchLayer
 
     /// <summary>Keeps the count badges between 13 and 20 screen pixels, and the symbols raised where the coins are big.</summary>
     /// <remarks>
-    /// <para>Purpose: The coin grows with the zoom and its badge does not, as in the reference. The symbols stand raised from the coins at the nearer views and lie flat at the far ones.</para>
+    /// <para>Purpose: The coin grows with the zoom and its badge does not, as in the reference.</para>
     /// <para>When to use: Each frame. The pool is walked only when the badge's step changes.</para>
     /// <para>Expected outcome: Every stack's labels have the current size.</para>
     /// <para>Exceptions: None.</para>
@@ -211,14 +199,6 @@ internal sealed class UnitLayer : IGroundLayer, ILookSwitchLayer
     /// <param name="viewportHeight">The viewport's height in pixels.</param>
     public void SetScreenScale(double distance, double viewportHeight)
     {
-        if (_band.Update(_kit, CoinBadgeSize.CoinPixels(distance, viewportHeight)))
-        {
-            foreach (CoinStack stack in _pool)
-            {
-                stack.SetRaised(_kit, _band.Raised);
-            }
-        }
-
         if (!_badge.Update(distance, viewportHeight))
         {
             return;
@@ -528,7 +508,6 @@ internal sealed class UnitLayer : IGroundLayer, ILookSwitchLayer
         {
             var made = new CoinStack(_kit);
             made.SetLabelPixelSize(_badge.PixelSize);
-            made.SetRaised(_kit, _band.Raised);
             _pool.Add(made);
         }
 

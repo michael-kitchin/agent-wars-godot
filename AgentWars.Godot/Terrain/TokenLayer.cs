@@ -24,9 +24,6 @@ internal sealed class TokenLayer
     /// <summary>Keeps the count badges between 13 and 20 pixels.</summary>
     private readonly BadgeSizer _badge = new();
 
-    /// <summary>Decides whether the symbols are raised.</summary>
-    private readonly SymbolBand _band = new();
-
     /// <summary>The camera's turn that the coins face.</summary>
     private double _yaw;
 
@@ -53,7 +50,6 @@ internal sealed class TokenLayer
             var stack = new CoinStack(_kit, stem: false);
             stack.Set(_kit, new CoinLook { Body = body, Rim = White, Symbol = UnitCoinKit.NameOf(coin.Type), Glyph = White, Mirror = false, Alpha = 1f, Coins = Math.Min(coin.Count, CoinStack.MaxCoins), Count = coin.Count, Hired = false }, false);
             stack.SetLabelPixelSize(_badge.PixelSize);
-            stack.SetRaised(_kit, _band.Raised);
             stack.Face(CoinStack.FacingFor(_yaw));
             stack.Root.Visible = true;
             terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X)).AddChild(stack.Root);
@@ -91,9 +87,8 @@ internal sealed class TokenLayer
     /// <param name="viewportHeight">The viewport's height in pixels.</param>
     public void Update(double yawDegrees, double distance, double viewportHeight)
     {
-        bool raised = _band.Update(_kit, CoinBadgeSize.CoinPixels(distance, viewportHeight));
         bool sized = _badge.Update(distance, viewportHeight);
-        if (yawDegrees == _yaw && !raised && !sized)
+        if (yawDegrees == _yaw && !sized)
         {
             return;
         }
@@ -103,11 +98,6 @@ internal sealed class TokenLayer
         foreach ((CoinStack stack, _, _) in _coins)
         {
             stack.Face(facing);
-            if (raised)
-            {
-                stack.SetRaised(_kit, _band.Raised);
-            }
-
             if (sized)
             {
                 stack.SetLabelPixelSize(_badge.PixelSize);

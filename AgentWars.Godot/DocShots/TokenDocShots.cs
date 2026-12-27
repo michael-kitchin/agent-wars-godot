@@ -12,9 +12,9 @@ namespace AgentWars.Godot.DocShots;
 
 /// <summary>The documentation pictures of the unit tokens: one coin, or the fortification mark, on a transparent background.</summary>
 /// <remarks>
-/// <para>Purpose: Renders one of the client's own coins from straight above in a viewport of its own, in the color of seat 1, with the same meshes, materials and raised symbols that the map uses. A mercenary coin carries its credits sign. The fortification token is a hex outline with the ticks that the map draws along a fortified hex's edges, from the same rule. The viewport is drawn large and shrunk to 48 by 48 pixels, so the edges are smooth.</para>
+/// <para>Purpose: Renders one of the client's own coins from straight above in a viewport of its own, in the color of seat 1, with the same meshes and materials that the map uses. A mercenary coin carries its credits sign. The fortification token is a hex outline with the ticks that the map draws along a fortified hex's edges, from the same rule. The viewport is drawn large and shrunk to 48 by 48 pixels, so the edges are smooth.</para>
 /// <para>When to use: <see cref="DocShotScenes"/> makes one for each token shot.</para>
-/// <para>Expected outcome: <see cref="Picture"/> returns the transparent image once the raised symbol is ready and the viewport has drawn.</para>
+/// <para>Expected outcome: <see cref="Picture"/> returns the transparent image once the viewport has drawn.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class TokenDocShots : IDocShotScene
@@ -54,16 +54,6 @@ internal sealed class TokenDocShots : IDocShotScene
         {
             _viewport = Build();
             tree.Root.AddChild(_viewport);
-        }
-
-        if (_stack is not null && !_kit.ReliefReady)
-        {
-            return false;
-        }
-
-        if (_stack is not null && _frames == 0)
-        {
-            _stack.SetRaised(_kit, true);
         }
 
         return ++_frames > SettleFrames;
