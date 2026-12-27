@@ -321,7 +321,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _details = MapDetails.AddTo(this, _scene, content.Details, () => ViewShift?.Invoke() ?? 0f, double.PositiveInfinity);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
-        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.CoinKit);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, false, "wide", (0.0, 0.0), turn);
     }
@@ -350,7 +350,6 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(height));
         _units.Face(_rig.Pose.RotationDegrees);
         _units.Tick(delta);
-        _units.SetScreenScale(_rig.Pose.Distance, height);
         _detail.Update(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetRippleStrength(_detail.RippleStrength);
         _infra.SetClose(true);
@@ -534,7 +533,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The cell.</param>
-    public Vector2? CoinBottomOf(HexCell cell) => MapScreenPoints.CoinBottomOf(_scene, _rig, cell);
+    public Vector2? PieceBottomOf(HexCell cell) => MapScreenPoints.PieceBottomOf(_scene, _rig, cell);
 
     /// <summary>Tells whether a side's coins are drawn mirrored.</summary>
     /// <remarks>

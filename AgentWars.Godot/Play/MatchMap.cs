@@ -213,7 +213,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
-        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.CoinKit);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = (_reserved = new AgentWars.Presentation.Names.ReservedBoxes(_details.SetReserved)).SetInspection };
@@ -274,7 +274,6 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
         _units.Tick(delta);
-        _units.SetScreenScale(_rig.Pose.Distance, Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
         _detail.Update(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetRippleStrength(_detail.RippleStrength);
         _infra.SetClose(_detail.Level.IsDetail);
@@ -464,7 +463,10 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public Vector2? CoinBottomOf(HexCell cell) => MapScreenPoints.CoinBottomOf(_scene, _rig, cell);
+    public Vector2? PieceBottomOf(HexCell cell) => MapScreenPoints.PieceBottomOf(_scene, _rig, cell);
+
+    /// <summary>Gives a screen point inside the piece of a cell, for a staged click.</summary>
+    public Vector2? PieceMiddleOf(HexCell cell) => MapScreenPoints.PieceMiddleOf(_scene, _rig, cell);
 
     /// <summary>The camera rig.</summary>
     /// <remarks>

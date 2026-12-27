@@ -13,6 +13,9 @@ namespace AgentWars.Presentation.Surface;
 /// </remarks>
 public static class HintPlacement
 {
+    /// <summary>How far from a hex's piece a hint must stay: the circle that kept hints out from under the coins, kept so that no tree moves.</summary>
+    public const double FreeRadius = 1.9;
+
     /// <summary>The spread of a hex's dunes around its wind direction, in radians.</summary>
     private const double WindSpread = 15.0 * Math.PI / 180.0;
 
@@ -66,7 +69,7 @@ public static class HintPlacement
             }
 
             WorldPoint world = frame.WorldAt(point);
-            if (coin is WorldPoint under && Math.Sqrt(Math.Pow(world.X - under.X, 2) + Math.Pow(world.Z - under.Z, 2)) < TokenPlacement.Radius + 0.3)
+            if (coin is WorldPoint under && Math.Sqrt(Math.Pow(world.X - under.X, 2) + Math.Pow(world.Z - under.Z, 2)) < FreeRadius)
             {
                 continue;
             }

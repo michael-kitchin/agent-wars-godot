@@ -44,7 +44,7 @@ public sealed class UrbanSpots
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(surface);
         var cells = new Dictionary<HexCell, ImmutableArray<(HexCell Cell, HintSpot? Spot)>>();
-        double free = TokenPlacement.Radius + 0.3;
+        double free = HintPlacement.FreeRadius;
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             WorldPoint coin = surface.Frame.WorldAt(HexGrid.Center(hex.Cell));

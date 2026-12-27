@@ -51,6 +51,27 @@ public static class PieceGeometry
     /// <summary>The thickness of a tab.</summary>
     public const double TabThickness = LayerThickness;
 
+    /// <summary>How far above the top face its ring lies, so that they don't fight over depth.</summary>
+    public const double RingGap = 0.002 * Radius;
+
+    /// <summary>How far above the top face the symbol lies, over the ring.</summary>
+    public const double SymbolGap = 0.004 * Radius;
+
+    /// <summary>The radius of the center line of a tab's ring.</summary>
+    public const double TabRingCenter = 0.84 * TabRadius;
+
+    /// <summary>The height of a digit or a marker character on a tab: half the tab's diameter.</summary>
+    public const double DigitHeight = TabRadius;
+
+    /// <summary>The widest that a tab's text may be, inside its ring.</summary>
+    public const double TabTextRoom = 1.4 * TabRadius;
+
+    /// <summary>The radius of the gold selection ring's inner edge on the ground.</summary>
+    public const double GroundRingInner = 1.04 * Radius;
+
+    /// <summary>The radius of the gold selection ring's outer edge on the ground.</summary>
+    public const double GroundRingOuter = 1.28 * Radius;
+
     /// <summary>The angle of the count tab round the rim, from the viewer's right toward the far side, in degrees.</summary>
     private const double CountAngle = 45.0;
 
@@ -60,6 +81,10 @@ public static class PieceGeometry
     /// <summary>The layers of a piece that stands for a number of units.</summary>
     /// <param name="count">The units.</param>
     public static int LayersOf(int count) => Math.Clamp(count, 1, MaxLayers);
+
+    /// <summary>How much a tab's text is shrunk so that it fits inside the ring.</summary>
+    /// <param name="width">The text's width at its usual size.</param>
+    public static double TextFit(double width) => width <= TabTextRoom ? 1.0 : TabTextRoom / width;
 
     /// <summary>The height of a stack of layers.</summary>
     /// <param name="layers">The layers.</param>

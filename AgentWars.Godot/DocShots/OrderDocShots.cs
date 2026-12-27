@@ -122,14 +122,14 @@ internal sealed class OrderDocShots : IDocShotScene
         if (_step == 0)
         {
             _step = 1;
-            Vector2? at = map.CoinBottomOf(_pile!.Cell);
+            Vector2? at = map.PieceMiddleOf(_pile!.Cell);
             if (at is not { } point)
             {
                 _step = 0;
                 return false;
             }
 
-            DocShotParts.Click(tree.Root, point - new Vector2(0f, 24f));
+            DocShotParts.Click(tree.Root, point);
             return false;
         }
 

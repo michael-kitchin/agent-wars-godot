@@ -130,8 +130,8 @@ The tilt is fixed. The camera glides, so a key or a wheel step takes a moment to
 
 You can play all you want with the AI off, and it's a great way to get used to the controls without burning tokens. On the new-game screen, pick **Regional** with two sides, and give the opponent no model. In Game Options, untick **Auto-start AI**, then click **Start game**. The opponent won't make model calls, so you can try everything for free. **Start** on the [Command tab](#managing-commanders) turns planning on whenever you like, and it needs a model and a key on at least one side.
 
-1. **Find your units.** Your home is outlined, and your units are the tokens in it. Your own home hexes are always visible through fog.
-2. **Select one.** Click a lone unit's token to select it. A stack opens a list where you pick units, or **+ All**.
+1. **Find your units.** Your home is outlined, and your units are the pieces in it. Your own home hexes are always visible through fog.
+2. **Select one.** Click a lone unit's piece to select it. A stack opens a list where you pick units, or **+ All**.
 3. **Move it.** Point at a hex. A line shows the fastest path, solid for this turn and dashed beyond. Double-click to order the move. It's listed on the console's Orders tab.
 4. **Queue a build.** Zoom in until build markers appear on your cities. Click one, add a row with **+**, and pick Infantry.
 5. **Press Ready.** The turn plays back: missiles, air, fire, movement, then combat. You can pan, zoom, and read tooltips while it plays.
@@ -145,7 +145,7 @@ Once you've got the hang of it, start a real match with a model on each opponent
 
 ### Selecting Units
 
-- **Click** a lone unit's token to select it. A click on a stack opens a list of its units: click **+** to select a unit, or **+ All** to select all of yours.
+- **Click** a lone unit's piece to select it. A click on a stack opens a list of its units: click **+** to select a unit, or **+ All** to select all of yours.
 - **Shift-click** selects several. It toggles one unit, and in the list it adds or removes units and keeps the list open. While Shift is held the list shows **- All** beside **+ All**.
 - **Selected units** get a gold ring.
 - **The selection panel** at the map's bottom-left names the hex and the selection, with a hint for what a double-click does next. Its **×** clears the selection, and so does a right-click on the map. Click the chevron at its left edge to show the hex's terrain and each selected unit's orders.
@@ -299,7 +299,7 @@ Credits (¤) sit beside Production (⚒︎) in the top bar. With mercenaries, up
 - **Upkeep** is charged every turn and shows in the top bar as `¤N + ¤M/turn`. The readout changes color when the balance is below this turn's upkeep.
 - **Desertion:** if this turn's upkeep is more than the treasury holds, after production adds any Credits, random mercenaries desert to Neutral. A mercenary aboard a ship that isn't a mercenary doesn't desert, and its upkeep is forgiven. A mercenary ship that deserts takes its whole cargo with it.
 - **Dismiss:** click **Dismiss** on your mercenary, in the expanded selection panel, then **Confirm**. It becomes Neutral at once and drops out of this turn's upkeep. The fee isn't returned, but you can rehire it later. A loaded mercenary ship takes its cargo with it. Dismiss is refused for a mercenary aboard a ship, and when it'd let Neutral take enough of your home or cities to knock you out.
-- **On the map:** a mercenary token shows `¤` at its center.
+- **On the map:** a piece that holds a mercenary shows `¤` on a small tab at its bottom.
 
 ## Battles
 
@@ -417,7 +417,7 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 - **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with.
 - **Hold T** to hide terrain fill and show hex codes and tech icons.
 - **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icons (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production label on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
-- **An enemy you lose sight of** stays at its last known hex as a faded coin for two turns, then it's gone.
+- **An enemy you lose sight of** stays at its last known hex as a faded piece for two turns, then it's gone.
 
 ### Charts
 

@@ -72,4 +72,11 @@ public sealed class PieceGeometryTests
             }
         }
     }
+    [Fact]
+    public void TabTextShrinksOnlyWhenItWouldLeaveTheRing()
+    {
+        Assert.Equal(1.0, PieceGeometry.TextFit(PieceGeometry.TabTextRoom / 2.0), 9);
+        Assert.Equal(0.5, PieceGeometry.TextFit(PieceGeometry.TabTextRoom * 2.0), 9);
+        Assert.True(PieceGeometry.TabTextRoom / 2.0 < PieceGeometry.TabRingCenter - (PieceGeometry.RingWidth / 2.0));
+    }
 }

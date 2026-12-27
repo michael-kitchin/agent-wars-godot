@@ -229,5 +229,5 @@ internal sealed class CoinMask
     }
 
     /// <summary>The radius of a coin's face in its own units, before the root's scale.</summary>
-    private static float UnitCoinRadius => (float)AgentWars.Presentation.Surface.TokenPlacement.Radius;
+    private static float UnitCoinRadius => (float)AgentWars.Presentation.Surface.PieceGeometry.Radius;
 }

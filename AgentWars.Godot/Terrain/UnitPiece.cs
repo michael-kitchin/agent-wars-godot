@@ -1,0 +1,227 @@
+using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Terrain;
+
+/// <summary>One reusable hovering piece: its layers, top face, tabs, stalk, foot and selection ring.</summary>
+/// <remarks>
+/// <para>Purpose: A solid, lit game piece that hovers level over its hex and turns about its own upright axis with the camera. Created once and set again for every view.</para>
+/// <para>When to use: By <see cref="UnitLayer"/>.</para>
+/// <para>Expected outcome: A node tree that holds no state beyond its place. Its root is at the middle of the underside.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class UnitPiece
+{
+    /// <summary>The stacked layers.</summary>
+    private readonly MeshInstance3D _body = Solid();
+
+    /// <summary>The ring round the top face.</summary>
+    private readonly MeshInstance3D _ring;
+
+    /// <summary>The unit symbol on the top face.</summary>
+    private readonly MeshInstance3D _symbol;
+
+    /// <summary>The count tab and the marker tab.</summary>
+    private readonly PieceTabs _tabs;
+
+    /// <summary>The rod from the ground to the underside.</summary>
+    private readonly MeshInstance3D? _stalk;
+
+    /// <summary>The ball at the stalk's foot.</summary>
+    private readonly MeshInstance3D? _foot;
+
+    /// <summary>The outline at the rim of the top face, shown while the pointer is over the player's own piece.</summary>
+    private readonly MeshInstance3D _outline;
+
+    /// <summary>The look that the parts show, so a frame that changes nothing writes nothing.</summary>
+    private PieceLook? _look;
+
+    /// <summary>The height of the root over the ground under it, which the stalk and the ground ring span.</summary>
+    private float _height = (float)PieceGeometry.Lift;
+
+    /// <summary>The ring's pulse scale, so a frame that changes nothing writes nothing.</summary>
+    private float _ringPulse = 1f;
+
+    /// <summary>Builds the node tree.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the parts once.</para>
+    /// <para>When to use: When a pool is short.</para>
+    /// <para>Expected outcome: A hidden tree.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared meshes.</param>
+    /// <param name="stalk">Whether the stalk and its foot are made. A lost piece and a sample piece have none.</param>
+    public UnitPiece(UnitPieceKit kit, bool stalk = true)
+    {
+        _ring = Solid();
+        _ring.Mesh = kit.TopRing;
+        _symbol = Solid();
+        _symbol.Mesh = kit.Symbol;
+        _symbol.Name = CoinNodes.Symbol;
+        _outline = Solid();
+        _outline.Mesh = kit.HoverRing;
+        _outline.MaterialOverride = kit.HoverMaterial;
+        _outline.Visible = false;
+        Root.AddChild(_body);
+        Root.AddChild(_ring);
+        Root.AddChild(_symbol);
+        Root.AddChild(_outline);
+        _tabs = new PieceTabs(Root, kit);
+        if (stalk)
+        {
+            _stalk = Solid();
+            _stalk.Mesh = kit.Stalk;
+            _foot = Solid();
+            _foot.Mesh = kit.Foot;
+            _foot.Name = CoinNodes.Foot;
+            Root.AddChild(_stalk);
+            Root.AddChild(_foot);
+        }
+
+        Ring = Solid();
+        Ring.Mesh = kit.SelectionRing;
+        Ring.MaterialOverride = kit.SelectionMaterial;
+        Ring.Scale = new Vector3(1f, 0.25f, 1f);
+        Ring.Visible = false;
+        Root.AddChild(Ring);
+        // The build markers cut the pieces in this group out of themselves, so the pieces look drawn over them.
+        Root.AddToGroup(CoinNodes.Group);
+        Root.Visible = false;
+    }
+
+    /// <summary>The node that goes under a terrain column.</summary>
+    public Node3D Root { get; } = new();
+
+    /// <summary>The gold ring on the ground under a selected piece.</summary>
+    public MeshInstance3D Ring { get; }
+
+    /// <summary>How far the piece is lifted above its resting place, by a selection or a flight.</summary>
+    public float Lift { get; set; }
+
+    /// <summary>Whether the lift is heading up, which <see cref="StackLifts"/> keeps.</summary>
+    public bool LiftSelected { get; set; }
+
+    /// <summary>Whether the <see cref="Lift"/> is the height of a flight's arc, so a reused node drops at once.</summary>
+    public bool Flying { get; set; }
+
+    /// <summary>The hex that the piece stands in.</summary>
+    public HexCell Cell { get; set; }
+
+    /// <summary>Whether the piece is a last-seen marker, which takes no press and no ring.</summary>
+    public bool IsGhost { get; private set; }
+
+    /// <summary>The world X of the hex's center.</summary>
+    public double X { get; set; }
+
+    /// <summary>The world Z of the hex's center.</summary>
+    public double Z { get; set; }
+
+    /// <summary>The layers of the look that shows.</summary>
+    public int Layers => PieceGeometry.LayersOf(_look?.Count ?? 1);
+
+    /// <summary>The solid that a press hits, in the world.</summary>
+    public PieceShape Shape
+    {
+        get
+        {
+            Vector3 at = Root.GlobalPosition;
+            return new PieceShape(at.X, at.Y, at.Z, Layers, Mathf.RadToDeg(Root.Rotation.Y), _tabs.HasCount, _tabs.Markers);
+        }
+    }
+
+    /// <summary>Sets what the node shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Copies a look into the shared parts without making any resource.</para>
+    /// <para>When to use: When a view arrives, and for each frame of a playback.</para>
+    /// <para>Expected outcome: The layers, face and tabs show the look. Nothing is written when they already do.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared meshes and materials.</param>
+    /// <param name="look">How the piece looks.</param>
+    /// <param name="ghost">Whether this is a last-seen marker.</param>
+    public void Set(UnitPieceKit kit, PieceLook look, bool ghost)
+    {
+        IsGhost = ghost;
+        if (look == _look)
+        {
+            return;
+        }
+
+        _look = look;
+        int layers = PieceGeometry.LayersOf(look.Count);
+        float top = (float)PieceGeometry.StackHeight(layers);
+        _body.Mesh = kit.Layers(layers);
+        _body.MaterialOverride = kit.Paint(look.Body, look.Alpha);
+        _ring.Position = new Vector3(0f, top + (float)PieceGeometry.RingGap, 0f);
+        _ring.MaterialOverride = kit.RingPaint(look.Trim, look.Alpha);
+        _symbol.Position = new Vector3(0f, top + (float)PieceGeometry.SymbolGap, 0f);
+        _symbol.MaterialOverride = kit.SymbolOf(look.Symbol, look.Trim, look.Alpha, look.Mirror);
+        _outline.Position = new Vector3(0f, top + (float)(2.0 * PieceGeometry.SymbolGap), 0f);
+        _tabs.Set(kit, look);
+        if (_stalk is not null && _foot is not null)
+        {
+            _stalk.MaterialOverride = _foot.MaterialOverride = kit.Paint(look.Body, look.Alpha);
+        }
+    }
+
+    /// <summary>Turns the piece about its upright axis so that its symbol is upright for the camera.</summary>
+    /// <param name="yawDegrees">The camera's turn.</param>
+    public void Face(double yawDegrees)
+    {
+        float yaw = Mathf.DegToRad((float)PieceGeometry.Yaw(yawDegrees));
+        if (yaw != Root.Rotation.Y)
+        {
+            Root.Rotation = new Vector3(0f, yaw, 0f);
+        }
+    }
+
+    /// <summary>Puts the piece at its height over the ground, with its stalk, foot and ground ring.</summary>
+    /// <remarks>
+    /// <para>Purpose: The underside hovers the lift above the ground at the hex center, plus the node's own lift, and the stalk reaches down to that ground.</para>
+    /// <para>When to use: When the piece is placed, when its lift changes and when the relief changes.</para>
+    /// <para>Expected outcome: The piece is at its place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The drawn ground.</param>
+    public void Place(DrawnGround ground)
+    {
+        double surface = ground.HeightAt(X, Z);
+        float rootY = (float)PieceGeometry.UndersideHeight(surface) + Lift;
+        Root.Position = new Vector3((float)X, rootY, (float)Z);
+        _height = rootY - (float)surface;
+        if (_stalk is not null && _foot is not null)
+        {
+            _stalk.Position = new Vector3(0f, -_height / 2f, 0f);
+            _stalk.Scale = new Vector3(1f, _height, 1f);
+            _foot.Position = new Vector3(0f, -_height, 0f);
+        }
+
+        Ring.Position = new Vector3(0f, 0.2f - _height, 0f);
+    }
+
+    /// <summary>Scales the ground ring for the pulse.</summary>
+    /// <param name="scale">The pulse's scale from 1.00 to 1.08.</param>
+    public void SetRingPulse(float scale)
+    {
+        if (scale != _ringPulse)
+        {
+            _ringPulse = scale;
+            Ring.Scale = new Vector3(scale, 0.25f, scale);
+        }
+    }
+
+    /// <summary>Shows or hides the hover outline.</summary>
+    /// <param name="hover">Whether it shows.</param>
+    public void SetHover(bool hover)
+    {
+        if (_outline.Visible != hover)
+        {
+            _outline.Visible = hover;
+        }
+    }
+
+    /// <summary>A part that casts no shadow: the sun's shadow and the ground shadow would fall in two places.</summary>
+    private static MeshInstance3D Solid() => new() { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+}

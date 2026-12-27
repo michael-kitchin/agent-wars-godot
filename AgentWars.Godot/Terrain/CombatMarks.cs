@@ -219,7 +219,7 @@ internal sealed class CombatMarks
         WorldPoint at = frame.WorldAt(HexGrid.Center(mark.Cell));
         bool loss = mark.Kind == PlaybackMarkKind.Loss;
         float size = loss ? 4.2f : 3.6f;
-        var place = new Vector3((float)at.X, (float)TokenPlacement.UndersideHeight(_terrain.Ground!, at.X, at.Z) + 4f, (float)at.Z);
+        var place = new Vector3((float)at.X, (float)PieceGeometry.UndersideHeight(_terrain.Ground!.HeightAt(at.X, at.Z)) + 4f, (float)at.Z);
         var sprite = new Sprite3D
         {
             Texture = GD.Load<Texture2D>(loss ? "res://Assets/Marks/x_destroyed.svg" : "res://Assets/Marks/lightning_bolt.svg"),

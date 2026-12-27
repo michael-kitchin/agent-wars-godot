@@ -63,7 +63,7 @@ internal interface IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The cell.</param>
-    Vector2? CoinBottomOf(HexCell cell);
+    Vector2? PieceBottomOf(HexCell cell);
 
     /// <summary>Tells whether a side's coins are drawn mirrored.</summary>
     /// <remarks>

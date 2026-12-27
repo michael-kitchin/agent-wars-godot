@@ -94,7 +94,7 @@ internal sealed partial class MapInput : Node
         _scene = scene;
         _units = units;
         _hover = new MapHover(rig, scene);
-        _pointer = new MapHover(rig, scene, units.PickCoin);
+        _pointer = new MapHover(rig, scene, ray => units.PickPiece(ray)?.Cell);
         _hover.Changed += (hex, _) => HoverChanged?.Invoke(hex);
         _rig.Pressed += OnPressed;
         _rig.ClickedWith += OnClicked;
@@ -445,7 +445,7 @@ internal sealed partial class MapInput : Node
     private void OnClicked(MapPress press)
     {
         GroundRayStart ray = _rig.RayAt(press.Position);
-        HexCell? coin = _units.PickCoin(ray);
+        HexCell? coin = _units.PickPiece(ray)?.Cell;
         if ((coin ?? _scene.PickAt(ray)) is not HexCell cell || _board is null)
         {
             return;

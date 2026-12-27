@@ -24,7 +24,7 @@ internal sealed class SelectionPulse
     /// <summary>Joins the pulse to the shared ring material.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the material and its gold.</para>
-    /// <para>When to use: Once, with the coin kit.</para>
+    /// <para>When to use: Once, with the piece kit.</para>
     /// <para>Expected outcome: A pulse that has not run.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -43,8 +43,8 @@ internal sealed class SelectionPulse
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="delta">The seconds since the last frame.</param>
-    /// <param name="rings">The stacks whose ring shows.</param>
-    public void Tick(double delta, List<CoinStack> rings)
+    /// <param name="rings">The pieces whose ring shows.</param>
+    public void Tick(double delta, List<UnitPiece> rings)
     {
         if (rings.Count == 0)
         {
@@ -54,7 +54,7 @@ internal sealed class SelectionPulse
         _seconds += Chrome.MotionSetting.Reduced ? 0.0 : delta;
         _material.AlbedoColor = new Color(_gold, (float)SelectionMotion.RingAlpha(_seconds));
         float scale = (float)SelectionMotion.RingScale(_seconds);
-        foreach (CoinStack stack in rings)
+        foreach (UnitPiece stack in rings)
         {
             stack.SetRingPulse(scale);
         }

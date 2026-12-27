@@ -72,12 +72,12 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
     public SightLayer(TerrainView terrain)
     {
         _terrain = terrain;
-        _ring.SetShaderParameter("coin_radius", (float)TokenPlacement.Radius);
+        _ring.SetShaderParameter("piece_radius", (float)PieceGeometry.Radius);
         _ring.SetShaderParameter("half_size", RingHalfSize);
     }
 
     /// <summary>Half the side of a ring's square, in world units.</summary>
-    private static float RingHalfSize => (float)TokenPlacement.Radius * 3f;
+    private static float RingHalfSize => (float)PieceGeometry.Radius * 3f;
 
     /// <summary>Starts to make the geometry of a turn's lines.</summary>
     /// <remarks>
@@ -210,7 +210,7 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
             return;
         }
 
-        _task = Task.Run(() => SightMesh.Build(lines, ground, CoreHalfWidth, CasingHalfWidth, TokenPlacement.Radius));
+        _task = Task.Run(() => SightMesh.Build(lines, ground, CoreHalfWidth, CasingHalfWidth, PieceGeometry.Radius));
     }
 
     /// <summary>Makes the meshes of a geometry.</summary>
