@@ -9,7 +9,7 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>Chooses the weather and tech icons of a hex.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the reference's <c>inspectionStatusIconsForHex</c>. The tech icon shows when tech icons are on, the match awards a tech tier and the hex was printed with a city, whether the viewer has explored it or not. The weather icon shows when the Weather tab is on, the match applies weather and the viewer has explored the hex.</para>
+/// <para>Purpose: Ports the reference's <c>inspectionStatusIconsForHex</c>. The tech icon shows when tech icons are on, the match awards a tech tier and the hex was printed with a city, whether the viewer has explored it or not. The weather icon shows when the Weather tab is on and the match applies weather, whether the viewer has explored the hex or not. That departs from the reference, which leaves it off an unexplored hex: weather follows from the map and the month, so it tells nothing hidden.</para>
 /// <para>When to use: By <see cref="HexOverlays"/> for each hex.</para>
 /// <para>Expected outcome: No icon, one icon, or the tech icon and then the weather icon.</para>
 /// <para>Exceptions: None.</para>
@@ -36,7 +36,7 @@ public static class HexIconLines
             icons.Add(hex.Infrastructure.UrbanCells >= context.Map.Profile.Rules.AdvancedMinUrbanCells ? TipIcon.TechAdvanced : TipIcon.TechBasic);
         }
 
-        if (layers.WeatherShown && bonuses.Weather != BonusLevel.Off && context.IsExplored(cell))
+        if (layers.WeatherShown && bonuses.Weather != BonusLevel.Off)
         {
             icons.Add(HexTooltipTerrain.WeatherIcon(ShownWeather.At(context.Map, bonuses, context.State.TurnNumber, cell)));
         }
