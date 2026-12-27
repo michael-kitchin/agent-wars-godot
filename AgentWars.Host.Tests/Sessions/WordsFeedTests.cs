@@ -110,8 +110,11 @@ public sealed class WordsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
     {
         await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 3, prepare: Wrote(3, [new TurnNote(1, "plan one"), new TurnNote(2, "plan two")], []));
         TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient bystander = await harness.ConnectSeatedClientAsync(2);
         await first.BarrierAsync(3);
         await first.DisposeAsync();
+        // The claim is refused while the host still holds the seat for the old connection, so wait until another seat sees it vacant.
+        await bystander.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
 
         TestClient again = await harness.ConnectSeatedClientAsync(1);
         await again.WaitForViewAsync(_ => true);

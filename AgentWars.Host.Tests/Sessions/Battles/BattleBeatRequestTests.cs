@@ -235,6 +235,8 @@ public sealed class BattleBeatRequestTests(MapFixture maps) : IClassFixture<MapF
         await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         BattleOfferUpdate first = await client.WaitForAsync<BattleOfferUpdate>(_ => true);
         await client.DisposeAsync();
+        // The claim is refused while the host still holds the seat for the old connection, and no other human sees it, so wait until the host says a seat is open again.
+        await harness.WaitUntilAsync(() => harness.Session.AnySeatOpen);
 
         TestClient back = await harness.ConnectSeatedClientAsync(1);
         BattleOfferUpdate again = await back.WaitForAsync<BattleOfferUpdate>(_ => true);
