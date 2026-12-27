@@ -240,7 +240,7 @@ $env:AGENT_WARS_RECORDING_FOG_ON = "$SCRATCH/copies/fog-on.agentwars"
 dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~WholeRecordingTests"
 ```
 
-`AgentWars.Host.Tests` writes sample match files for trials of battles between people when `AGENT_WARS_SAMPLE_BATTLES` names a folder, and skips that test otherwise. Each file starts with two sides on one hex of Western Europe. The `two-humans-…` files have three human seats, two of which fight, so a solo load of one needs `ai-seats=` with two seats, such as `ai-seats=2,3`. Open one with `load=` and `host=on`:
+`AgentWars.Host.Tests` writes sample match files for trials of battles between people when `AGENT_WARS_SAMPLE_BATTLES` names a folder, and skips that test otherwise. Each file starts in April with two sides on one hex of Western Europe, a month with no snow on that hex. The `two-humans-…` files have three human seats, two of which fight, so a solo load of one needs `ai-seats=` with two seats, such as `ai-seats=2,3`. Open one with `load=` and `host=on`:
 
 ```powershell
 $env:AGENT_WARS_SAMPLE_BATTLES = "$SCRATCH/battles"
