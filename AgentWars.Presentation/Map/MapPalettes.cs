@@ -34,7 +34,7 @@ public static class MapPalettes
         Name = "classic",
         Purpose = "The colors the map had before the calmer default, kept as a choice.",
         Terrain = Terrains("D4E3F0", "B9C49A", "D9B77A", "3E6B3A", "8E8376", "A4B46C", "A9BCCD", "5E8F7A"),
-        UnexploredLand = RgbColor.FromHex("B5B3AF"),
+        UnexploredLand = RgbColor.FromHex("BAB8B4"),
         ExploredSea = RgbColor.FromHex("15335A"),
         UnexploredSea = RgbColor.FromHex("234870"),
         MaterialStrength = Strengths(0.08, 0.12, 0.16, 0.30, 0.20, 0.18, 0.08, 0.28),
