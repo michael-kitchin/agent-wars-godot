@@ -1,6 +1,7 @@
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
+using Godot;
 
 namespace AgentWars.Godot.Chrome;
 
@@ -58,5 +59,32 @@ internal sealed class UnitFlags
         flag.Show(_atlas, code);
         flag.SetTip(() => _tips.For(unit));
         return flag;
+    }
+
+    /// <summary>The icons of a unit's bonuses, each showing the unit's Bonuses tip as its flag does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a row show a unit's bonuses beside its name.</para>
+    /// <para>When to use: By the stack callout.</para>
+    /// <para>Expected outcome: One picture for each icon of <see cref="UnitBonusTips.IconsFor"/>, at the size that tips use.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    public IEnumerable<Control> Icons(UnitId unit)
+    {
+        foreach (TipIcon icon in _tips.IconsFor(unit))
+        {
+            bool swatch = TipIcons.IsSwatch(icon);
+            var picture = new TextureRect
+            {
+                Texture = TipPictures.Of(icon),
+                CustomMinimumSize = swatch ? new Vector2(TipPictures.ChipWidth, TipPictures.ChipHeight) : new Vector2(TipPictures.IconSize, TipPictures.IconSize),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                MouseFilter = Control.MouseFilterEnum.Pass,
+            };
+            picture.SetTip(() => _tips.For(unit));
+            yield return picture;
+        }
     }
 }

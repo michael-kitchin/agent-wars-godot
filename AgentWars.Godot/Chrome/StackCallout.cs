@@ -270,7 +270,15 @@ internal sealed partial class StackCallout : PanelContainer
             box.AddChild(badge);
         }
 
-        box.AddChild(new Label { Text = row.Text, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        box.AddChild(new Label { Text = row.Text });
+        var icons = new HBoxContainer { Name = "Bonuses", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        icons.AddThemeConstantOverride("separation", 2);
+        foreach (Control icon in atlas.Icons(row.Unit.Id))
+        {
+            icons.AddChild(icon);
+        }
+
+        box.AddChild(icons);
         if (row.HasToggle)
         {
             Button toggle = SquareButton(row.IsSelected ? "-" : "+", "Toggle");

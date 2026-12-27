@@ -251,4 +251,23 @@ public sealed class UnitBonusTipsTests
             Assert.Empty(SelectionPlace.Caption(context, unnamed));
         }
     }
+
+    /// <summary>The icons of a row are the tip's bonuses, in the order tech, terrain, weather.</summary>
+    /// <remarks>
+    /// <para>Purpose: The callout must show a bonus only where the tip would.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A bonus that is off or has no fact has no icon, and each weather tag has its own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RowIconsFollowTheTipsRules()
+    {
+        var birth = new BirthFacts("Bayern", "DE-BY", TerrainKind.Forest, [WeatherState.Rain, WeatherState.Snow], true);
+        MatchBonuses all = MatchBonuses.Default with { Tech = BonusLevel.Low, Terrain = BonusLevel.Low, Weather = BonusLevel.Low };
+
+        Assert.Equal([TipIcon.TechAdvanced, TipIcon.SwatchForest, TipIcon.WeatherRain, TipIcon.WeatherSnow], BonusesTip.Icons(birth, all));
+        Assert.Equal([TipIcon.SwatchForest], BonusesTip.Icons(birth, all with { Tech = BonusLevel.Off, Weather = BonusLevel.Off }));
+        Assert.Equal([TipIcon.TechBasic], BonusesTip.Icons(new BirthFacts(null, null, null, [], false), all));
+        Assert.Empty(BonusesTip.Icons(null, all));
+    }
 }

@@ -15,6 +15,7 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 ## Information Displayed
 
 - One row per unit in the hex, sorted by side, then type, then name. Each row shows the unit's origin flag, then its name.
+- After each name stand the icons of the unit's bonuses, in the order tech, terrain, weather, by the rules of the Bonuses tip: only for a bonus that the match has on and the unit's birth has a fact for, and one weather icon for each weather tag of its birth hex. Rows of every side show them, and a unit with no birth record shows none. Resting on an icon shows the unit's Bonuses tip. The origin flag already shows the home area. The callout widens to hold the longest row.
 - The rows are also the layers of the hex's piece, the first row on top, and a selected unit's layer shows a gold band ([map-surface.md](map-surface.md)).
 - In a match of three or more seats, another seat's unit reads "{side} · {unit}" with the numbered seat flag before the side name. A two-seat match keeps the plain name. A Neutral unit uses its plain name.
 - Rows of this seat's units end with a toggle at the right edge: "+" when the unit is not selected, "-" when it is. Enemy rows have none.
@@ -70,6 +71,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 - **Landing button.** A slot's landing button is a small "-" that shows only while the slot holds a unit. The reference's "x" glyph reads as close on the lit map. An accepted change reaches the host at once, outside the drafts, and the callout is drawn again when the new view arrives.
 - **The order of sides.** Rows sort by seat number with Neutral last, then type and unit name. The reference sorts the text of its side id.
 - **The numbered seat flag** before a side's name is the user's decision.
+- **Bonus icons in the rows.** The reference shows a unit's bonuses only in its tip. Here each row also shows their icons (the owner's decision of December 26, 2026).
 
 ## Open Questions
 
