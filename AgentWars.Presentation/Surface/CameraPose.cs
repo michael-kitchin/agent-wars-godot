@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>Where the map camera looks and from how far.</summary>
 /// <remarks>
-/// <para>Purpose: The whole state of the camera, with no Godot type, so the rules for changing it can be tested. The camera looks at a point on the ground plane (height 0) from a distance, turned by an angle around the vertical axis. The tilt is fixed: the view makes an angle of 55 degrees with the ground, and the vertical field of view is 45 degrees. World X runs east and Z south, and a rotation of 0 looks north.</para>
+/// <para>Purpose: The whole state of the camera, with no Godot type, so the rules for changing it can be tested. The camera looks at a point on the ground plane (height 0) from a distance, turned by an angle around the vertical axis. The tilt follows the distance (<see cref="TiltAt"/>): the view makes an angle of 55 degrees with the ground up close and looks straight down at the widest views, and the vertical field of view is 45 degrees. World X runs east and Z south, and a rotation of 0 looks north.</para>
 /// <para>When to use: Hold one in the camera rig, and change it with the methods below, which return new poses.</para>
 /// <para>Expected outcome: An immutable value that compares by its numbers.</para>
 /// <para>Exceptions: None.</para>
@@ -13,14 +13,43 @@ namespace AgentWars.Presentation.Surface;
 /// <param name="RotationDegrees">The turn around the vertical axis, counter-clockwise seen from above.</param>
 public readonly record struct CameraPose(double TargetX, double TargetZ, double Distance, double RotationDegrees)
 {
-    /// <summary>The angle between the view and the ground, in degrees.</summary>
+    /// <summary>The angle between the view and the ground up close, in degrees.</summary>
     /// <remarks>
-    /// <para>Purpose: Fixed by design.</para>
-    /// <para>When to use: By the footprint and the rig.</para>
+    /// <para>Purpose: The tilt of every view up to <see cref="TopDownFromDistance"/>.</para>
+    /// <para>When to use: By <see cref="TiltAt"/>, and by a mark that leans toward the camera at the usual views.</para>
     /// <para>Expected outcome: 55.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const double TiltDegrees = 55.0;
+
+    /// <summary>The distance up to which the camera keeps its tilt of 55 degrees.</summary>
+    public const double TopDownFromDistance = 120.0;
+
+    /// <summary>The distance from which the camera looks straight down.</summary>
+    public const double TopDownDistance = 200.0;
+
+    /// <summary>Gives the camera's tilt at a distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: A tilted view shows far more ground at its top than at its foot, so at the widest views of the global map it could not show sides spread around the world, and its fits leaned toward the near edge. From <see cref="TopDownFromDistance"/> the camera rises smoothly until it looks straight down from <see cref="TopDownDistance"/> on, on the owner's request of December 28, 2026. The rise follows the logarithm of the distance, as the wheel steps do, eased at both ends.</para>
+    /// <para>When to use: Wherever the camera's direction matters: its position, its footprint, its limits and its projection.</para>
+    /// <para>Expected outcome: 55 up close, 90 at the widest views, and a smooth, rising curve between. A distance that is not a number gives 55.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="distance">The camera's distance from its target.</param>
+    public static double TiltAt(double distance)
+    {
+        if (!(distance > TopDownFromDistance))
+        {
+            return TiltDegrees;
+        }
+
+        double share = Math.Min(1.0, Math.Log(distance / TopDownFromDistance) / Math.Log(TopDownDistance / TopDownFromDistance));
+        double eased = share * share * (3.0 - (2.0 * share));
+        return TiltDegrees + ((90.0 - TiltDegrees) * eased);
+    }
+
+    /// <summary>The camera's tilt at this pose's distance, in degrees (<see cref="TiltAt"/>).</summary>
+    public double Tilt => TiltAt(Distance);
 
     /// <summary>The vertical field of view, in degrees.</summary>
     /// <remarks>
@@ -124,8 +153,33 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
             return zoomed;
         }
 
-        double share = 1.0 - (zoomed.Distance / Distance);
-        return (zoomed with { TargetX = TargetX + (share * (groundX - TargetX)), TargetZ = TargetZ + (share * (groundZ - TargetZ)) }).ClampedTo(limits);
+        (double x, double z) = AnchoredTarget(this, zoomed.Distance, groundX, groundZ);
+        return (zoomed with { TargetX = x, TargetZ = z }).ClampedTo(limits);
+    }
+
+    /// <summary>Gives the target at another distance that keeps a ground point under the same pixel.</summary>
+    /// <remarks>
+    /// <para>Purpose: A zoom toward the pointer must not slide the ground under it, also while the tilt changes with the distance. The point's pixel is worked out at the starting pose, and the target is moved so that the same pixel shows the point at the new distance and tilt. At a fixed tilt this is the target moved by the share of the zoom toward the point.</para>
+    /// <para>When to use: For each step and each frame of a zoom toward a point.</para>
+    /// <para>Expected outcome: The new target, which is not clamped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="from">The pose at the start of the zoom.</param>
+    /// <param name="distance">The new distance.</param>
+    /// <param name="groundX">The ground X that stays under its pixel.</param>
+    /// <param name="groundZ">The ground Z that stays under its pixel.</param>
+    public static (double X, double Z) AnchoredTarget(CameraPose from, double distance, double groundX, double groundZ)
+    {
+        if (!(from.Distance > 0.0))
+        {
+            return (from.TargetX, from.TargetZ);
+        }
+
+        (double localX, double localZ) = Rotate(groundX - from.TargetX, groundZ - from.TargetZ, -from.RotationDegrees);
+        (double across, double up) = CameraFootprint.TangentsOf(from.Tilt, localX / from.Distance, localZ / from.Distance);
+        (double nowX, double nowZ) = CameraFootprint.UnitGround(TiltAt(distance), across, up);
+        (double offsetX, double offsetZ) = Rotate(nowX * distance, nowZ * distance, from.RotationDegrees);
+        return (groundX - offsetX, groundZ - offsetZ);
     }
 
     /// <summary>Gives the pose that shows a box that was dragged on the screen.</summary>
@@ -188,7 +242,7 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
     /// </remarks>
     public (double X, double Y, double Z) Position()
     {
-        double tilt = TiltDegrees * Math.PI / 180.0;
+        double tilt = Tilt * Math.PI / 180.0;
         (double x, double z) = Rotate(0.0, Distance * Math.Cos(tilt), RotationDegrees);
         return (TargetX + x, Distance * Math.Sin(tilt), TargetZ + z);
     }

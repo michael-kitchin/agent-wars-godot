@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>How far out the camera may go on one map and in one window shape.</summary>
 /// <remarks>
-/// <para>Purpose: A map that does not wrap may go out as far as all four corners of its frame are in view, with the target in the middle and no rotation. The global map may go out as far as the longest line between two corners of the footprint is 0.9 of the world's width. That line does not change when the camera turns, so rotating never changes the zoom, and the east and west ends of the world stay out of view. The rest of the width is room for raised ground and for coins that stick out over an edge.</para>
+/// <para>Purpose: A map that does not wrap may go out as far as all four corners of its frame are in view, with the target in the middle and no rotation. The global map may go out as far as the longest line between two corners of the footprint is 0.9 of the world's width. That line does not change when the camera turns, so rotating never changes the zoom, and the east and west ends of the world stay out of view. Both rules use the tilt of each distance (<see cref="CameraPose.TiltAt"/>). The rest of the width is room for raised ground and for coins that stick out over an edge.</para>
 /// <para>When to use: Make one when a map loads and again when the window changes shape. Keep the last one while the window has no size.</para>
 /// <para>Expected outcome: An immutable value with the widest distance.</para>
 /// <para>Exceptions: None.</para>
@@ -83,33 +83,37 @@ public sealed class CameraLimits
     /// </remarks>
     public double MaxDistance { get; }
 
-    /// <summary>Gives the distance at which the longest footprint line is 0.9 of the world's width.</summary>
+    /// <summary>Gives the widest distance at which the longest footprint line is at most 0.9 of the world's width.</summary>
     /// <remarks>
-    /// <para>Purpose: The rule for the global map.</para>
+    /// <para>Purpose: The rule for the global map. The tilt follows the distance, so the footprint does not simply grow with it, and the distance is found by search: every distance up to the answer keeps to the rule.</para>
     /// <para>When to use: By the constructor.</para>
     /// <para>Expected outcome: A distance.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="worldWidth">The world's width.</param>
     /// <param name="aspect">The window's shape.</param>
-    private static double WrappingDistance(double worldWidth, double aspect)
+    private static double WrappingDistance(double worldWidth, double aspect) =>
+        LastWhile(worldWidth, distance => Longest(CameraFootprint.Unit(aspect, CameraPose.TiltAt(distance))) * distance <= WrapShare * worldWidth);
+
+    /// <summary>Gives the longest line between two corners of a footprint.</summary>
+    /// <param name="corners">The corners.</param>
+    private static double Longest(System.Collections.Immutable.ImmutableArray<(double X, double Z)> corners)
     {
-        var unit = CameraFootprint.Unit(aspect);
         double longest = 0.0;
-        for (int first = 0; first < unit.Length; first++)
+        for (int first = 0; first < corners.Length; first++)
         {
-            for (int second = first + 1; second < unit.Length; second++)
+            for (int second = first + 1; second < corners.Length; second++)
             {
-                longest = Math.Max(longest, Math.Sqrt(Math.Pow(unit[first].X - unit[second].X, 2) + Math.Pow(unit[first].Z - unit[second].Z, 2)));
+                longest = Math.Max(longest, Math.Sqrt(Math.Pow(corners[first].X - corners[second].X, 2) + Math.Pow(corners[first].Z - corners[second].Z, 2)));
             }
         }
 
-        return WrapShare * worldWidth / longest;
+        return longest;
     }
 
     /// <summary>Gives the smallest distance at which all four corners of the frame are in view.</summary>
     /// <remarks>
-    /// <para>Purpose: With the target at the middle and no rotation, a corner (x, z) is in view when its offsets across and up the view are inside the field of view. Each such condition is linear in the distance, so the answer is the largest of the distances that the conditions need.</para>
+    /// <para>Purpose: The rule for a map that does not wrap. The tilt follows the distance, so the distance is found by search: the first distance at which the corners fit at that distance's own tilt.</para>
     /// <para>When to use: By the constructor, for a map that does not wrap.</para>
     /// <para>Expected outcome: A distance at which the frame's corners just fit.</para>
     /// <para>Exceptions: None.</para>
@@ -117,9 +121,23 @@ public sealed class CameraLimits
     /// <param name="worldWidth">The frame's width.</param>
     /// <param name="worldDepth">The frame's depth.</param>
     /// <param name="aspect">The window's shape.</param>
-    private static double FullMapDistance(double worldWidth, double worldDepth, double aspect)
+    private static double FullMapDistance(double worldWidth, double worldDepth, double aspect) =>
+        LastWhile(Math.Max(worldWidth, worldDepth), distance => distance < NeededDistance(worldWidth, worldDepth, aspect, CameraPose.TiltAt(distance)));
+
+    /// <summary>Gives the smallest distance at which the frame's corners fit at one tilt.</summary>
+    /// <remarks>
+    /// <para>Purpose: With the target at the middle and no rotation, a corner (x, z) is in view when its offsets across and up the view are inside the field of view. Each such condition is linear in the distance, so the answer is the largest of the distances that the conditions need.</para>
+    /// <para>When to use: By <see cref="FullMapDistance"/>.</para>
+    /// <para>Expected outcome: A distance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="worldWidth">The frame's width.</param>
+    /// <param name="worldDepth">The frame's depth.</param>
+    /// <param name="aspect">The window's shape.</param>
+    /// <param name="tiltDegrees">The tilt.</param>
+    private static double NeededDistance(double worldWidth, double worldDepth, double aspect, double tiltDegrees)
     {
-        double tilt = CameraPose.TiltDegrees * Math.PI / 180.0;
+        double tilt = tiltDegrees * Math.PI / 180.0;
         double half = Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0);
         double sin = Math.Sin(tilt);
         double cos = Math.Cos(tilt);
@@ -135,5 +153,45 @@ public sealed class CameraLimits
         }
 
         return needed;
+    }
+
+    /// <summary>Gives the largest distance up to which a rule holds, from a tiny distance outward.</summary>
+    /// <remarks>
+    /// <para>Purpose: Steps out by 1 percent until the rule fails, then halves the last step 60 times.</para>
+    /// <para>When to use: By the two limit rules.</para>
+    /// <para>Expected outcome: The distance where the rule stops holding, to rounding, or the cap of a thousand map sizes when it never stops.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="size">The map's size, which sets where the search starts and stops.</param>
+    /// <param name="holds">The rule.</param>
+    private static double LastWhile(double size, Func<double, bool> holds)
+    {
+        double good = Math.Max(size, 1e-6) * 1e-4;
+        double cap = Math.Max(size, 1e-6) * 1e3;
+        double bad = good * 1.01;
+        while (holds(bad))
+        {
+            good = bad;
+            bad *= 1.01;
+            if (bad > cap)
+            {
+                return cap;
+            }
+        }
+
+        for (int step = 0; step < 60; step++)
+        {
+            double middle = (good + bad) / 2.0;
+            if (holds(middle))
+            {
+                good = middle;
+            }
+            else
+            {
+                bad = middle;
+            }
+        }
+
+        return bad;
     }
 }

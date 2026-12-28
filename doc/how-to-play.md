@@ -124,7 +124,7 @@ The map is a 3D view that you can move and turn.
 - **Zoom to a box:** Shift-drag draws a box, and the camera glides to it when you let go. Escape cancels the box.
 - **Hex codes:** hold T to hide the terrain's fill and show the hex codes, the tech icons, and the production panel of every hex.
 
-The tilt is fixed. The camera glides, so a key or a wheel step takes a moment to arrive.
+No setting changes the tilt: the camera looks at an angle up close and straight down at the widest views. The camera glides, so a key or a wheel step takes a moment to arrive.
 
 ## Your First Turn
 

@@ -60,14 +60,15 @@ public sealed class OutlineFitTests
     /// <remarks>
     /// <para>Purpose: Records the fault that the projected fit corrects.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The flat fit of a wide box, centered on it, puts a point outside the whole window.</para>
+    /// <para>Expected outcome: The flat fit of a box small enough for the tilted view, centered on it, puts a point outside the whole window.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void AFlatFitLeavesTheNearCornersOut()
     {
-        WorldPoint[] outline = Box(-2000.0, -900.0, 2000.0, 900.0);
-        var flat = new CameraPose(0.0, 0.0, CameraFit.Distance(4000.0, 1800.0, 0.0, Roomy), 0.0);
+        WorldPoint[] outline = Box(-60.0, -27.0, 60.0, 27.0);
+        var flat = new CameraPose(0.0, 0.0, CameraFit.Distance(120.0, 54.0, 0.0, Roomy), 0.0);
+        Assert.Equal(CameraPose.TiltDegrees, flat.Tilt);
         Assert.False(OutlineFit.Inside(outline, flat, Window, VisibleMapArea.Of(1920.0, 1080.0, 1920.0, 0.0)));
     }
 

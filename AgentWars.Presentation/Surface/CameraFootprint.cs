@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>The part of the ground plane that the camera sees.</summary>
 /// <remarks>
-/// <para>Purpose: The four points where the corners of the view meet the plane at height 0, for a pose and a window shape. At a tilt of 55 degrees the top of the view looks 32.5 degrees down, so all four exist. The footprint grows in step with the distance, so it is worked out once for distance 1 and scaled.</para>
+/// <para>Purpose: The four points where the corners of the view meet the plane at height 0, for a pose and a window shape. At the lowest tilt, 55 degrees, the top of the view looks 32.5 degrees down, so all four exist. At one tilt the footprint grows in step with the distance, so it is worked out for distance 1 and scaled. The tilt itself follows the distance (<see cref="CameraPose.TiltAt"/>).</para>
 /// <para>When to use: For the camera limits, for placing the columns of a wrapping map, and for tests.</para>
 /// <para>Expected outcome: Four points in the order north-west, north-east, south-east, south-west of an unturned view.</para>
 /// <para>Exceptions: None.</para>
@@ -19,26 +19,59 @@ public static class CameraFootprint
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="aspect">The window's width divided by its height.</param>
-    public static ImmutableArray<(double X, double Z)> Unit(double aspect)
+    /// <param name="tiltDegrees">The camera's tilt (<see cref="CameraPose.TiltAt"/>).</param>
+    public static ImmutableArray<(double X, double Z)> Unit(double aspect, double tiltDegrees)
     {
-        double tilt = CameraPose.TiltDegrees * Math.PI / 180.0;
         double half = Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0);
-        double sin = Math.Sin(tilt);
-        double cos = Math.Cos(tilt);
         (double X, double Z)[] corners = new (double, double)[4];
         int index = 0;
         foreach ((double sideY, double sideX) in new[] { (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0) })
         {
-            double sx = sideX * half * aspect;
-            double sy = sideY * half;
-            // View direction f = (0, -sin, -cos), right = (1, 0, 0), up = (0, cos, -sin).
-            double dirY = -sin + (sy * cos);
-            double dirZ = -cos - (sy * sin);
-            double t = sin / -dirY;
-            corners[index++] = (sx * t, cos + (t * dirZ));
+            corners[index++] = UnitGround(tiltDegrees, sideX * half * aspect, sideY * half);
         }
 
         return [.. corners];
+    }
+
+    /// <summary>Gives the ground point of a view direction, for an unturned camera at distance 1 that looks at the origin.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one piece of geometry behind the footprint and the pointer's ground. A direction is given by its tangents across and up the view, so the window's shape does not matter.</para>
+    /// <para>When to use: By the footprint and by <see cref="CameraPose.AnchoredTarget"/>.</para>
+    /// <para>Expected outcome: An (X, Z) point, where north is negative Z. The direction must be below the horizon.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tiltDegrees">The camera's tilt.</param>
+    /// <param name="across">The tangent of the direction's angle to the right of the middle.</param>
+    /// <param name="up">The tangent of the direction's angle above the middle.</param>
+    public static (double X, double Z) UnitGround(double tiltDegrees, double across, double up)
+    {
+        double tilt = tiltDegrees * Math.PI / 180.0;
+        double sin = Math.Sin(tilt);
+        double cos = Math.Cos(tilt);
+
+        // View direction f = (0, -sin, -cos), right = (1, 0, 0), up = (0, cos, -sin).
+        double t = sin / (sin - (up * cos));
+        return (across * t, cos - (t * (cos + (up * sin))));
+    }
+
+    /// <summary>Gives the view direction that shows a ground point, the inverse of <see cref="UnitGround"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: A zoom toward the pointer finds the pointer's direction from the ground under it.</para>
+    /// <para>When to use: By <see cref="CameraPose.AnchoredTarget"/>.</para>
+    /// <para>Expected outcome: The tangents across and up the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tiltDegrees">The camera's tilt.</param>
+    /// <param name="x">The ground X, for an unturned camera at distance 1 that looks at the origin.</param>
+    /// <param name="z">The ground Z, on the same terms.</param>
+    public static (double Across, double Up) TangentsOf(double tiltDegrees, double x, double z)
+    {
+        double tilt = tiltDegrees * Math.PI / 180.0;
+        double sin = Math.Sin(tilt);
+        double cos = Math.Cos(tilt);
+        double up = -(z * sin) / (1.0 - (z * cos));
+        double t = sin / (sin - (up * cos));
+        return (x / t, up);
     }
 
     /// <summary>Gives the ground point that a pixel of the window shows.</summary>
@@ -54,16 +87,9 @@ public static class CameraFootprint
     /// <param name="sideY">The pixel's share above the middle, from -1 to 1.</param>
     public static (double X, double Z) GroundAt(CameraPose pose, double aspect, double sideX, double sideY)
     {
-        double tilt = CameraPose.TiltDegrees * Math.PI / 180.0;
         double half = Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0);
-        double sin = Math.Sin(tilt);
-        double cos = Math.Cos(tilt);
-        double sx = sideX * half * aspect;
-        double sy = sideY * half;
-        double dirY = -sin + (sy * cos);
-        double dirZ = -cos - (sy * sin);
-        double t = sin / -dirY;
-        (double rx, double rz) = CameraPose.Rotate(sx * t * pose.Distance, (cos + (t * dirZ)) * pose.Distance, pose.RotationDegrees);
+        (double x, double z) = UnitGround(pose.Tilt, sideX * half * aspect, sideY * half);
+        (double rx, double rz) = CameraPose.Rotate(x * pose.Distance, z * pose.Distance, pose.RotationDegrees);
         return (pose.TargetX + rx, pose.TargetZ + rz);
     }
 
@@ -79,7 +105,7 @@ public static class CameraFootprint
     public static ImmutableArray<(double X, double Z)> Corners(CameraPose pose, double aspect)
     {
         ImmutableArray<(double X, double Z)>.Builder result = ImmutableArray.CreateBuilder<(double, double)>(4);
-        foreach ((double x, double z) in Unit(aspect))
+        foreach ((double x, double z) in Unit(aspect, pose.Tilt))
         {
             (double rx, double rz) = CameraPose.Rotate(x * pose.Distance, z * pose.Distance, pose.RotationDegrees);
             result.Add((pose.TargetX + rx, pose.TargetZ + rz));
