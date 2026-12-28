@@ -22,22 +22,28 @@ internal static class RefusalCounts
 
     /// <summary>The causes, each with the words that mark it in a reason.</summary>
     /// <remarks>
-    /// <para>Purpose: The reasons are texts copied from the reference, so their fixed words are the only sign of the cause. The first row that matches wins, which puts the row kinds before the causes that any row can have.</para>
+    /// <para>Purpose: The reasons are texts copied from the reference, so their fixed words are the only sign of the cause. The first row that matches wins, which puts the row kinds (memory to standing order) before the causes that any row can have. A boarding row of any cause counts as boarding, so a reader of the log can see whether a commander tried to move units by sea.</para>
     /// <para>When to use: By <see cref="CauseOf"/> and <see cref="Text"/>.</para>
     /// <para>Expected outcome: In the order the log lists them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly ImmutableArray<(string Cause, ImmutableArray<string> Marks)> Causes =
     [
-        ("memory", ["Memory ", "memoryUpdates "]),
+        ("memory", ["Memory ", "memoryUpdates ", "memory_"]),
         ("operation", ["operations ", "campaignTarget ", "posture ", "holdAutomaticFireAgainst"]),
+        ("agreement", ["agreementDecisions "]),
         ("production", ["production"]),
+        ("air", ["Air strike ", "Air drop ", "Air unit ", "Ferry ", "ferryOrders ", "airStrikes ", "airDrops ", "air can move at most", "Duplicate air ", "Duplicate strike ", "Duplicate ferry "]),
+        ("missile", ["missileLaunches ", "Missiles cannot", "Duplicate missile ", "from the missile"]),
+        ("boarding", ["mbark", "transport_move ", "board", "cargo", "Sealift "]),
+        ("standing order", ["assign_order ", "cancel_order ", "standing order", "Patrol waypoint ", "March ", "Defend requires"]),
         ("duplicate", ["Duplicate "]),
-        ("malformed", ["entry dropped", "unknown action", "expected "]),
+        ("malformed", ["entry dropped", "unknown action", "expected ", "requires "]),
+        ("not yours", ["only its own side's units"]),
         ("unknown unit", ["nit not found"]),
         ("unknown hex", ["not on this map", "not on map", "could not be resolved"]),
-        ("out of range", ["out of range"]),
-        ("too far", ["Invalid distance"]),
+        ("out of range", ["out of range", "out_of_range"]),
+        ("too far", ["Invalid distance", "can move at most"]),
     ];
 
     /// <summary>Writes the counts.</summary>
