@@ -159,6 +159,12 @@ internal sealed class MatchUpdateReader(IMatchSession session, GameMap map, Upda
                 sinks.MatchBattles.NoteArrived(arrived.View.TurnNumber);
                 sinks.Battles.Note(arrived.View, arrived.Seats, arrived.Viewer, arrived.IsObserving, arrived.Births);
                 sinks.Battles.Queue(new PlaybackRunner.PendingView(MapBoard.Create(map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions, Sights = arrived.Sights, LostHexes = arrived.LostHexes });
+                if (sinks.Battles.Active)
+                {
+                    // A battle keeps world views back until it closes, but the chat's drafts, turn and beat must follow each view, or a staged line never shows.
+                    sinks.Chat.OnView(map, arrived.View, arrived.IsObserving ? null : arrived.Viewer, arrived.Seats);
+                }
+
                 break;
             case MatchFinished finished:
                 _newestTurn = finished.View.TurnNumber;

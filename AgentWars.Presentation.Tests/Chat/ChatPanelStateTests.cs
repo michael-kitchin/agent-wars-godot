@@ -200,6 +200,29 @@ public sealed class ChatPanelStateTests
         Assert.Equal(["b-c", "c-b-late", "c-d"], groups[0].Rows.Select(row => row.Text));
     }
 
+    /// <summary>A battle's lines keep their delivery order, and the turn's lines stay one sorted block where they arrived.</summary>
+    /// <remarks>
+    /// <para>Purpose: Beats deliver one by one, so sorting a battle's lines by sender would put every line of one side before the other's answers.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The battle's lines alternate as they were delivered, the turn's lines that arrived after them follow by sender, and battle lines delivered later follow those.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABattlesLinesKeepTheirDeliveryOrder()
+    {
+        ChatPanelState state = Start().Take(false,
+        [
+            Line(One, Three, 5, "surrender") with { InBattle = true },
+            Line(Three, One, 5, "never") with { InBattle = true },
+            Line(One, Three, 5, "surrender again") with { InBattle = true },
+            Line(Three, One, 5, "turn from three"),
+            Line(One, Three, 5, "turn from one"),
+            Line(Three, One, 5, "still never") with { InBattle = true },
+        ]);
+
+        Assert.Equal(["surrender", "never", "surrender again", "turn from one", "turn from three", "still never"], Texts(state.Choose(ChatTabKey.Of(Three))));
+    }
+
     /// <summary>A line written during a battle is marked, and a line of the turn in the same history is not.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's history marks a battle's messages "(battle)".</para>
