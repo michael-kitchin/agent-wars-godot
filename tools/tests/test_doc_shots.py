@@ -47,6 +47,8 @@ class ManifestTests(unittest.TestCase):
             ([self.entry(inputs=["nothing"])], "input"),
             ([self.entry(file="a.jpg")], "PNG"),
             ([self.entry(window=[20, 20])], "window"),
+            ([self.entry(docshot="", kind="crop", window=[20, 20])], "map proof"),
+            ([self.entry(docshot="", inputs=["observed-match"])], "map proof"),
         ):
             with self.assertRaises(ShotError) as caught:
                 load_manifest(self.write(entries))

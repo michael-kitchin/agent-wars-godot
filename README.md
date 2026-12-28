@@ -182,7 +182,7 @@ Memory writes and standing-order changes travel in the model's JSON reply. The f
 
 Every line of production code was written by coding agents, in [Claude Code](https://claude.com/claude-code). I wrote the prompts that drove the agents and the rules they follow (the rules are in `.cursor/rules/` and imported by `CLAUDE.md`); the agents also wrote the plans and most of the documentation. All of it is in the repository: the plans and decisions of each milestone are in `.spec/`, and the product documentation is in [doc/](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/README.md).
 
-The port ran from December 11 to December 23, 2026 (local time, UTC−7), as 46 pull requests, plus the golden-data exports in the reference clone, which had none. Most pull requests were one milestone each, and a few were fixes between milestones. I numbered them with a G prefix by stage: G0 and G1 for groundwork, G2 and G3 for the core, G4 and G5 for the client and battles, G6 for network play, G7 for the visual passes and G8 for packaging and fixes. The core passed its parity gate against the Electron game on December 19 ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)).
+The port ran from December 11 to December 28, 2026 (local time, UTC−7), as 66 pull requests, plus the golden-data exports in the reference clone, which had none. Most pull requests were one milestone each, and a few were fixes between milestones. I numbered them with a G prefix by stage: G0 and G1 for groundwork, G2 and G3 for the core, G4 and G5 for the client and battles, G6 for network play, G7 for the visual passes and G8 for packaging and fixes. The pull requests after the release candidate have names in place of numbers, such as UX gaps, Splash and Weather effects. The core passed its parity gate against the Electron game on December 19 ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)).
 
 I wasn't sure at the start how well agents would do Godot .NET work, so an early milestone (G0.2) was a throwaway toy project to find out, and [doc/agent-effectiveness.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/agent-effectiveness.md) records how each milestone went. Network play (G6.1) and the tactical battle rules (G3.7) took the most time and tokens, which matches how much of the Electron game's behavior each had to carry over or newly design. The parity gate comes third in time, and that was mostly the agents checking their own work against the reference.
 
@@ -190,36 +190,38 @@ I wasn't sure at the start how well agents would do Godot .NET work, so an early
 
 The numbers below come from the Claude Code transcripts of this repository (the main working folder and the map worktree), plus the transcripts of the work in the reference clone that the port needed (the golden-data exports). A small tool counts them: `python -m tools.effort_stats`. It reads the transcripts and the pull requests and writes only per-milestone totals, never a prompt, a reply or a path. The CSVs are in [doc/data/](https://github.com/michael-kitchin/agent-wars-godot/tree/main/doc/data) and the pictures are made by `python -m tools.doc_charts`.
 
-The transcripts hold 53,707 model calls and 10.27 billion tokens in total. About 97% were cache reads (a long session re-reads its whole context on every call), 243 million were cache writes, and 47 million were output. Calls are counted once even when a transcript records them twice. Calls made on `main` itself, with no branch, are in an Unattributed row.
+The transcripts hold 61,064 model calls and 11.69 billion tokens in total. About 97% were cache reads (a long session re-reads its whole context on every call), 274 million were cache writes, and 52 million were output. Calls are counted once even when a transcript records them twice. Calls made on `main` itself, with no branch, are in an Unattributed row.
 
-Sonnet 5.5 made 7.16 billion of those tokens, Opus 5.5 3.11 billion, and Haiku 5.5 almost none.
+Sonnet 5.5 made 7.39 billion of those tokens, Opus 5.5 3.98 billion, Sonnet 5.6 0.32 billion, and Haiku 5.5 almost none.
 
-The port took 353 hours, counted per milestone as the time from its first commit to its merge, plus a planning allowance from its first transcript message to its first commit. A gap of more than two hours between neighboring events counts as idle and is left out, so sessions that sat overnight don't count as work. Sessions on different milestones overlapped, so the milestones' hours add up to more than the 290 hours of the calendar from the first commit to the last merge. Read the hours as effort that the agents were running, and not as hours of my own.
+Agents were at work for 253 hours of the 399 hours of the calendar, from the first commit to the last merge. That is the time when at least one milestone was active, so two sessions that ran at once count once. A gap of more than two hours between neighboring events counts as idle and is left out, so sessions that sat overnight don't count as work.
+
+The tables and charts below count each milestone on its own, as the time from its first commit to its merge, plus a planning allowance from its first transcript message to its first commit. Up to three milestones ran at once in separate sessions and worktrees, such as the parity gate, network play and the reference bug fixes on December 18 to 21, so the milestones' hours add up to 409, more than both the 253 active hours and the calendar. Read the milestone hours as effort that the agents spent on each piece of work, and the 253 hours as the time the work took, and neither as hours of my own.
 
 ![Hours and tokens by stage.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/hours-and-tokens-by-stage.png)
 
 | Stage | Milestones | Hours | Share | Tokens | Share |
 |---|---:|---:|---:|---:|---:|
-| Groundwork | 6 | 14 | 4% | 0.14 B | 1% |
-| Core port | 11 | 114 | 32% | 3.81 B | 37% |
-| Client and map | 15 | 110 | 31% | 3.53 B | 34% |
-| Network play | 2 | 58 | 16% | 1.44 B | 14% |
-| Release | 6 | 38 | 11% | 0.72 B | 7% |
-| Fixes and cleanup | 7 | 21 | 6% | 0.61 B | 6% |
+| Groundwork | 6 | 14 | 3% | 0.14 B | 1% |
+| Core port | 11 | 114 | 28% | 3.81 B | 33% |
+| Client and map | 15 | 110 | 27% | 3.53 B | 30% |
+| Network play | 2 | 58 | 14% | 1.44 B | 12% |
+| Release | 8 | 45 | 11% | 0.93 B | 8% |
+| Fixes and cleanup | 25 | 69 | 17% | 1.71 B | 15% |
 
 ![Hours and tokens by domain.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/hours-and-tokens-by-domain.png)
 
 | Domain | Milestones | Hours | Share | Tokens | Share |
 |---|---:|---:|---:|---:|---:|
 | Foundation | 6 | 15 | 4% | 0.21 B | 2% |
-| Core rules | 7 | 75 | 21% | 1.91 B | 19% |
-| AI and messages | 3 | 27 | 8% | 1.18 B | 11% |
-| Battles | 3 | 45 | 13% | 1.51 B | 15% |
-| Interface | 10 | 67 | 19% | 2.42 B | 24% |
-| Map and visuals | 4 | 28 | 8% | 0.61 B | 6% |
-| Multiplayer | 2 | 58 | 16% | 1.44 B | 14% |
-| Packaging | 5 | 18 | 5% | 0.38 B | 4% |
-| Fixes | 7 | 21 | 6% | 0.61 B | 6% |
+| Core rules | 7 | 75 | 18% | 1.91 B | 16% |
+| AI and messages | 3 | 27 | 7% | 1.18 B | 10% |
+| Battles | 3 | 45 | 11% | 1.51 B | 13% |
+| Interface | 14 | 81 | 20% | 2.77 B | 24% |
+| Map and visuals | 8 | 37 | 9% | 0.78 B | 7% |
+| Multiplayer | 2 | 58 | 14% | 1.44 B | 12% |
+| Packaging | 7 | 25 | 6% | 0.59 B | 5% |
+| Fixes | 17 | 46 | 11% | 1.19 B | 10% |
 
 The domain grouping puts the network play and the tactical battles in their own rows. The largest milestones were:
 
@@ -238,7 +240,7 @@ The domain grouping puts the network play and the tactical battles in their own 
 
 ![The milestones on the calendar.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/milestone-timeline.png)
 
-The per-milestone figures are in [doc/data/effort-by-milestone.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-by-milestone.csv), the model split in [doc/data/effort-by-model.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-by-model.csv), the activity in [doc/data/effort-activity.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-activity.csv) and the method in [tools/effort_stats/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/tools/effort_stats/README.md). The CSVs are in UTC, and this README's dates are in local time.
+The summed and active hours are `summed_hours` and `active_hours` in [doc/data/effort-summary.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-summary.csv). The per-milestone figures are in [doc/data/effort-by-milestone.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-by-milestone.csv), the model split in [doc/data/effort-by-model.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-by-model.csv), the activity in [doc/data/effort-activity.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-activity.csv) and the method in [tools/effort_stats/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/tools/effort_stats/README.md). The CSVs are in UTC, and this README's dates are in local time.
 
 ## Architecture
 

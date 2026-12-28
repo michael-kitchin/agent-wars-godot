@@ -4,7 +4,7 @@ This guide covers a match, from the new-game screen to the end. Downloading the 
 
 **Start:** [What This Is](#what-this-is) · [Setting Up a Match](#setting-up-a-match) · [The Screen](#the-screen) · [Your First Turn](#your-first-turn)
 
-**Play:** [Moving](#moving) · [Attacking](#attacking) · [Building and Paying](#building-and-paying) · [Battles](#battles) · [Talking to Commanders](#talking-to-commanders) · [Managing Commanders](#managing-commanders) · [Reading the Game](#reading-the-game) · [Agent-Only Games](#agent-only-games) · [Playing With Friends](#playing-with-friends) · [Saving and Loading](#saving-and-loading) · [Recordings of the Electron Game](#recordings-of-the-electron-game)
+**Play:** [Moving](#moving) · [Attacking](#attacking) · [Building and Paying](#building-and-paying) · [Battles](#battles) · [Talking to Commanders](#talking-to-commanders) · [Managing Commanders](#managing-commanders) · [Reading the Game](#reading-the-game) · [Weather](#weather) · [Agent-Only Games](#agent-only-games) · [Network Play](#network-play) · [Saving and Loading](#saving-and-loading) · [Recordings of the Electron Game](#recordings-of-the-electron-game)
 
 **Reference:** [Units at a Glance](#units-at-a-glance) · [How a Turn Resolves](#how-a-turn-resolves) · [Winning and Losing](#winning-and-losing) · [Bonuses and Weather](#bonuses-and-weather) · [Battle Terrain and Roads](#battle-terrain-and-roads) · [Controls and Shortcuts](#controls-and-shortcuts) · [Things That May Surprise You](#things-that-may-surprise-you) · [About This Guide](#about-this-guide)
 
@@ -97,7 +97,7 @@ Click **Start game**. If an opponent has no model or no key, the game asks wheth
 
 The **Settings** button on the top bar opens a dialog whose first tab, Match, shows the match's options. While you plan a turn on the world map, you can change the victory rule, the turn limit (no earlier than the current turn), AI-only battles, Beat limit, Sight cues, AI-to-AI messages, the four bonuses, and the five agreement choices. The change takes effect from the next turn's resolution. Turning AI-to-AI messages off stops the messages between commanders and ends agreements, but you can still message the commanders, and the chat panel and any message you'd staged stay. Earlier messages and agreements are kept, and they come back when you tick it again. A change to an agreement choice takes effect at once: the game ends the deals it no longer allows. Game size, Starting month, Fog of war, Nickname, and Auto-start AI stay as they are. To change a commander's model mid-match, use the [Command tab](#managing-commanders).
 
-In a match between computers only the host seat can change these options, and everyone else sees them locked. That tab also has the options that only such a match has, which [Playing With Friends](#playing-with-friends) describes. The dialog's second tab, Settings, holds the options of your own computer: the camera's rotation and its speed, the sound, the window, the relief, the map palette, reduced motion, and a box for each of the map's visual effects. Each change applies at once, also during a match.
+In a match between computers only the host seat can change these options, and everyone else sees them locked. That tab also has the options that only such a match has, which [Network Play](#network-play) describes. The dialog's second tab, Settings, holds the options of your own computer: the camera's rotation and its speed, the sound, the window, the relief, the map palette, reduced motion, and a box for each of the map's visual effects. Each change applies at once, also during a match.
 
 ## The Screen
 
@@ -490,9 +490,11 @@ The result screen names the winner, such as "Japan wins.", and lists every side 
 
 ![The result of an agent-only match on Western Europe, with every side's place, status and commander.](media/first-end-game.png)
 
-## Playing With Friends
+## Network Play
 
 People play one match together over a network: one person hosts, the others join by address, and every seat is a peer, whether a person or an AI commander plays it.
+
+![The lobby of a hosted match, with its seats, the map and the match options.](media/network-lobby.png)
 
 - **Host:** choose **Host multiplayer** on the title screen. The lobby opens with its door shut. Pick the map, the seats and the match options, then press **Open to players…**, which asks for a port (47800 to start with) and a password. Only that button starts listening.
 - **Join:** choose **Join multiplayer**, type your name, the host's address (with `:port` when it isn't 47800) and the password if there is one, and press **Join lobby**. Joining needs no OpenRouter key: the host's computer runs the match and every AI seat. Everyone needs the same version of the game.
@@ -658,7 +660,15 @@ Rest the pointer on a unit's flag to see the bonuses it was born with: its date 
 
 ### Weather
 
-Each hex has a monthly climate of mild, rain, snow, or heat, and the map's weather icons show this month's. The map shows it too: ground under rain darkens and shines, snow settles on flat and gently sloped ground, and heat bleaches it. Clouds hang over rain and snow and thicken as you come closer, and at the closest views rain and snow fall and hot ground shimmers. Each of those moving effects has its own box under MAP EFFECTS on the Settings tab. A unit gets up to two weather tags, for conditions its birth hex has at least 3 months a year. Mild is never a tag. While the weather bonus is on, a unit without the matching tag pays these penalties. Each attack cut shows Default, with High in parentheses.
+Each hex has a monthly climate of mild, rain, snow, or heat, and the map's weather icons show this month's (the **Weather** map mode on the minimap shows them on every hex). The map shows it too: ground under rain darkens and shines, snow settles on flat and gently sloped ground, and heat bleaches it. Clouds hang over rain and snow and thicken as you come closer, and at the closest views rain and snow fall and hot ground shimmers. Each of those moving effects has its own box under MAP EFFECTS on the Settings tab.
+
+![Rain, snow and heat side by side on Western Europe, with clouds over the rain and snow.](media/weather-mixed.png)
+
+| *Rain up close: the ground darkens and rain falls under the clouds.* | *Snow up close: snow settles on the slopes and flakes fall.* | *Heat up close: the ground bleaches, and shimmers when it moves.* |
+| --- | --- | --- |
+| ![Rain falling over England at the closest view.](media/weather-rain-close.png) | ![Snow falling over the Alps at the closest view.](media/weather-snow-close.png) | ![Heat over Provence at the closest view.](media/weather-heat-close.png) |
+
+The rest of this section is the rules. A unit gets up to two weather tags, for conditions its birth hex has at least 3 months a year. Mild is never a tag. While the weather bonus is on, a unit without the matching tag pays these penalties. Each attack cut shows Default, with High in parentheses.
 
 | Unit type | Rain | Snow | Heat |
 | --- | --- | --- | --- |
@@ -755,6 +765,6 @@ The Electron game's guide shows some pictures that this one still lacks, each fo
 
 A fresh match has no ship that carries ground units, no enemy in range at the start and no missile, so the sealift, second ranged-attack and missile launch pictures come from a saved match that a test writes with those units placed near the first side's home and fog of war off. The pictures show what the client draws for those units. The tool orders the launch before it takes the missile picture, so that the dotted line shows.
 
-Some parts of the Electron game's guide are left out because the port doesn't have them: the video condenser, the `recordings` folder written at the end of a match, the legend's menu of map themes, and the note that a second copy of the game brings the first one's window forward. The port's own parts are the camera, up to six sides, a key for each commander on the new-game screen, the built-in commander, [Playing With Friends](#playing-with-friends), and [Recordings of the Electron Game](#recordings-of-the-electron-game).
+Some parts of the Electron game's guide are left out because the port doesn't have them: the video condenser, the `recordings` folder written at the end of a match, the legend's menu of map themes, and the note that a second copy of the game brings the first one's window forward. The port's own parts are the camera, up to six sides, a key for each commander on the new-game screen, the built-in commander, [Network Play](#network-play), and [Recordings of the Electron Game](#recordings-of-the-electron-game).
 
 The rules are in [combat-rules-v4.md](combat-rules-v4.md), the dedicated host is in [dedicated-host.md](dedicated-host.md), and the input map is in [ux/input-map.md](ux/input-map.md).

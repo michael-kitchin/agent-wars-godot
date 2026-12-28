@@ -110,6 +110,8 @@ class TwoMilestoneTests(EffortCase):
         summary = self.summary()
         self.assertEqual((summary["summed_hours"], summary["calendar_hours"], summary["last_pr"]), ("8.00", "6.00", "2"))
         self.assertEqual(summary["calendar_start_utc"], iso(0))
+        # The two rows overlap from hour 2 to hour 4, which the wall-clock figure counts once.
+        self.assertEqual(summary["active_hours"], "6.00")
 
     def test_calls_on_main_go_to_the_unattributed_row_and_count_in_the_totals(self) -> None:
         self.write_lines(self.port, "a.jsonl", [call(1, "main", "m1", "r1"), call(1, "", "m2", "r2"), call(1, "HEAD", "m3", "r3"), call(1, ALPHA, "m4", "r4")])

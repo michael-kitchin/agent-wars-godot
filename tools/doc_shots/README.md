@@ -19,7 +19,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 | `size` | The reference's size. Exact for `full` and `transparent`, a target for `crop` |
 | `kind` | `full` (the whole window), `crop` (a control) or `transparent` (a node on a transparent background) |
 | `window` | The window size of a crop or a transparent shot. It defaults to `size`, and a full picture may not have another one |
-| `docshot` | The name that `docshot=` takes |
+| `docshot` | The name that `docshot=` takes, or an empty name for a picture of the map proof, such as a close view of weather. An empty name passes no `docshot=`, needs `kind` `full` and no input, and the tool writes the sidecar itself with no crop |
 | `inputs` | The inputs to make first: `western-europe-match`, `observed-match`, `sample-battles`, `sample-orders` or `sample-recordings` |
 | `options` | More launch options for the client |
 | `padding` | Pixels to grow a crop by, stopping at the window |

@@ -46,3 +46,23 @@ feature/column-layout-fixes,,Columns,Column layout fixes,Fixes and cleanup,Fixes
 fix/lobby-narrow-window,,Lobby,Lobby in a narrow window,Fixes and cleanup,Fixes
 feature/ux-gaps-1,,UX gaps,UX gaps,Fixes and cleanup,Fixes
 feature/reuse-and-sutainability-1,,Reuse,Reuse and sustainability,Fixes and cleanup,Fixes
+feature/doc-parity-1,,Docs,README and guide,Release,Packaging
+feature/ux-gaps-2,,UX gaps 2,UX gaps 2,Fixes and cleanup,Fixes
+feature/ux-gaps-3,,UX gaps 3,UX gaps 3,Fixes and cleanup,Fixes
+feature/ux-gaps-4,,UX gaps 4,UX gaps 4,Fixes and cleanup,Fixes
+chore/battle-end-log-check,,Battle log,Battle end log check,Fixes and cleanup,Fixes
+fix/multi-build-count-redraw,,Build redraw,Build count redraw,Fixes and cleanup,Fixes
+fix/mesh-array-lifetime,,Mesh arrays,Mesh array lifetime,Fixes and cleanup,Fixes
+fix/two-process-test-limits,,Test limits,Two-process test limits,Fixes and cleanup,Fixes
+feature/flags-settings-battle-talk,,Flags and talk,Flags settings and battle talk,Fixes and cleanup,Interface
+docs/regenerate-pictures,,Pictures,Regenerated pictures,Release,Packaging
+feature/ux-gaps-5,,UX gaps 5,UX gaps 5,Fixes and cleanup,Fixes
+feature/splash-screen-1,,Splash,Splash screen,Fixes and cleanup,Interface
+feature/ux-gaps-6,,UX gaps 6,UX gaps 6,Fixes and cleanup,Fixes
+feature/ux-updates-1,,UX updates,UX updates,Fixes and cleanup,Interface
+feature/weather-fx-1,,Weather effects,Weather effects,Fixes and cleanup,Map and visuals
+feature/battle-snow-soft,,Battle snow,Softer battle snow,Fixes and cleanup,Map and visuals
+feature/battle-chat-and-production-sign,,Battle chat,Battle chat and production sign,Fixes and cleanup,Interface
+feature/observer-unit-frame,,Observer frame,Observer unit frame,Fixes and cleanup,Map and visuals
+feature/far-pieces-console-width-handle-fix,,Far pieces,Far pieces and console width,Fixes and cleanup,Fixes
+feature/top-view-far-zoom,,Top view,Top view at far zooms,Fixes and cleanup,Map and visuals

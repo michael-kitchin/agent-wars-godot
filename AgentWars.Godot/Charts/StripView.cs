@@ -142,15 +142,15 @@ internal abstract partial class StripView : Control
 
     /// <summary>Resizes the strip to its rows.</summary>
     /// <remarks>
-    /// <para>Purpose: A strip is as tall as the plot, or as its rows need when they do not fit.</para>
+    /// <para>Purpose: A strip is as tall as its rows and its axis, so a match with few commanders leaves no empty band below them. The rows share the plot's height up to 22 px each, and a strip with no row keeps the height of one.</para>
     /// <para>When to use: After data or plot height changes.</para>
     /// <para>Expected outcome: The minimum size is set and the strip redraws.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     protected void Relayout()
     {
-        int needed = ChartsLayout.AxisHeight + RowCount * ChartsLayout.StripRowHeight(PlotHeight, RowCount);
-        CustomMinimumSize = new Vector2(0f, Math.Max(PlotHeight, needed));
+        int rows = Math.Max(1, RowCount);
+        CustomMinimumSize = new Vector2(0f, ChartsLayout.AxisHeight + (rows * ChartsLayout.StripRowHeight(PlotHeight, rows)));
         QueueRedraw();
     }
 
