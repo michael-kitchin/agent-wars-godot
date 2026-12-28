@@ -38,11 +38,11 @@ internal static class ChromeTheme
     /// <remarks>
     /// <para>Purpose: Every face of the client has the same family.</para>
     /// <para>When to use: By the fonts of this class.</para>
-    /// <para>Expected outcome: A system font.</para>
+    /// <para>Expected outcome: A system font that takes the production sign from <see cref="ProductionSignFont"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="weight">The weight, 400 for plain text.</param>
-    private static SystemFont FontOf(int weight) => new() { FontNames = ["system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif"], FontWeight = weight };
+    private static SystemFont FontOf(int weight) => new() { FontNames = ["system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif"], FontWeight = weight, Fallbacks = [ProductionSignFont.Font] };
 
     /// <summary>Builds the theme.</summary>
     /// <remarks>

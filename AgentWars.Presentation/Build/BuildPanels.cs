@@ -56,16 +56,16 @@ public static class BuildPanels
 
     /// <summary>Gives the color of a panel's production icon.</summary>
     /// <remarks>
-    /// <para>Purpose: The sign is white, as on the labels and markers, except on a hex that only hires, whose face is a pale side color on which the near-black ink reads for any side.</para>
+    /// <para>Purpose: White leaves the sign's own wood and gray, on every panel. A hire-only panel keeps the same sign as a build panel, as the owner asked, and only its figure turns dark.</para>
     /// <para>When to use: When a panel is drawn.</para>
-    /// <para>Expected outcome: The near-black panel ink for a hire panel, white for any other.</para>
+    /// <para>Expected outcome: White for every panel.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="panel">The panel.</param>
     public static RgbColor IconColor(BuildPanel panel)
     {
         ArgumentNullException.ThrowIfNull(panel);
-        return panel.IsHire ? PieceColors.OffFill : ProductionIcon;
+        return ProductionIcon;
     }
 
     /// <summary>Gives the color of a panel's figure.</summary>

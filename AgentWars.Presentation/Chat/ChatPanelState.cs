@@ -198,7 +198,7 @@ public sealed record ChatPanelState
 
     /// <summary>Lists the chosen tab's history.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>groupSideMessagesByTurn</c>: oldest turn first, and in a turn by sender seat, then recipient seat with Public last, then delivery order.</para>
+    /// <para>Purpose: Ports <c>groupSideMessagesByTurn</c>: oldest turn first, and in a turn by sender seat, then recipient seat with Public last, then delivery order. A battle's lines keep their delivery order among them (<see cref="InTurnOrder"/>).</para>
     /// <para>When to use: By <see cref="Content"/>.</para>
     /// <para>Expected outcome: The groups, or none for an empty tab. Side codes in texts are replaced with names.</para>
     /// <para>Exceptions: None.</para>
@@ -219,14 +219,26 @@ public sealed record ChatPanelState
                 .Select(group => new ChatTurnGroup(
                     group.Key,
                     string.Create(CultureInfo.InvariantCulture, $"Turn {group.Key}"),
-                    [
-                        .. group
-                            .OrderBy(line => line.Message.From.Number)
-                            .ThenBy(line => line.Message.To?.Number ?? int.MaxValue)
-                            .ThenBy(line => line.Order)
-                            .Select(line => RowOf(line.Message)),
-                    ])),
+                    [.. InTurnOrder([.. group]).Select(line => RowOf(line.Message))])),
         ];
+    }
+
+    /// <summary>Orders the lines of one turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lines of a turn arrive together, and the reference orders them by sender seat, then recipient seat with Public last, then delivery order. A battle's lines arrive beat by beat, so they keep their delivery order and fall before or after the turn's lines as they were delivered.</para>
+    /// <para>When to use: By <see cref="History"/>, for one turn of one tab.</para>
+    /// <para>Expected outcome: The turn's lines as one block, placed where its first line arrived, among the battle's lines in delivery order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lines">The lines of the turn.</param>
+    private static IEnumerable<ChatLine> InTurnOrder(ImmutableArray<ChatLine> lines)
+    {
+        int turnLinesAt = lines.Where(line => !line.Message.InBattle).Select(line => line.Order).DefaultIfEmpty(int.MaxValue).Min();
+        return lines
+            .OrderBy(line => line.Message.InBattle ? line.Order : turnLinesAt)
+            .ThenBy(line => line.Message.InBattle ? 0 : line.Message.From.Number)
+            .ThenBy(line => line.Message.InBattle ? 0 : line.Message.To?.Number ?? int.MaxValue)
+            .ThenBy(line => line.Order);
     }
 
     /// <summary>Lists the staged lines.</summary>
