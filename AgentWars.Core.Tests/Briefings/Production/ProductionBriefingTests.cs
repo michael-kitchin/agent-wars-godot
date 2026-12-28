@@ -61,7 +61,7 @@ public sealed class ProductionBriefingTests
                 compared++;
                 ProductionBriefing mine = ProductionBriefing.For(workspace);
                 string text = HeadingText.ShiftHeadings(mine.Text, 1).Trim();
-                string expected = "## Production Status\n\n" + wanted.Trim('\n');
+                string expected = CorrectedPrompt.BuildingColumn("## Production Status\n\n" + wanted.Trim('\n'));
                 if (!string.Equals(expected, text, StringComparison.Ordinal))
                 {
                     string[] left = expected.Split('\n');

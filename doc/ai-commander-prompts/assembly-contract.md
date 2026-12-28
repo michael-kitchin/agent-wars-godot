@@ -66,7 +66,7 @@ Logical order. Quoted headings are exact. Rows without a quote are prose.
 
 The model answers with one JSON object. `EnvelopeContract.GatesFor` decides which fields the seat may use, and `AnswerFormatText.Contract` and `AnswerSchema` write the contract and its JSON schema from the same gates.
 
-- **Required by the schema:** `strategy`, `propaganda` and `orders`, and `posture` when standing orders are on.
+- **Required by the schema:** `strategy`, `propaganda` and `orders`, `posture` when standing orders are on, and `productionOrders` when the production tools are on. The reference left `productionOrders` optional, and on December 28, 2026 the owner made it required, so that a model that writes only the required fields still answers about production, with `[]` when no queue should change ([parity-gate.md](../parity-gate.md), Corrected Rules, entry 19).
 - **Always allowed:** `callbacks` and `holdAutomaticFireAgainst`.
 - **Present by gate:** the standing order actions in `orders`, `airStrikes`, `ferryOrders`, `airDrops`, `missileLaunches`, `memoryUpdates`, `productionOrders`, `campaignTarget`, `operations`, `posture`, and `agreementDecisions` while agreements are in play.
 

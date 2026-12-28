@@ -78,11 +78,11 @@ Turn 1: you command 5 unit(s); currently observed enemy units: 0. Enemy forces m
 
 | Unit ID | Type | Hex | Bonus | Weather | Nearest enemy + distance | Threat severity | Action needed |
 |---------|------|-----|-------|---------|---------------------------|-----------------|---------------|
-| a3-a1 | air | SK | +4 origin | Mild | — | — | yes |
-| a3-i1 | infantry | PZ | +4 origin | Mild (Heat) | — | — | yes |
-| a3-n1 | naval | SG | +4 origin | Mild | — | — | yes |
-| a3-t1 | armor | PZ | — | Mild (Heat) | — | — | yes |
-| a3-t2 | armor | Q6 | — | Mild (Heat) | — | — | yes |
+| a3-a1 | air | SK | +4 origin | Mild | — | — | idle |
+| a3-i1 | infantry | PZ | +4 origin | Mild (Heat) | — | — | idle |
+| a3-n1 | naval | SG | +4 origin | Mild | — | — | idle |
+| a3-t1 | armor | PZ | — | Mild (Heat) | — | — | idle |
+| a3-t2 | armor | Q6 | — | Mild (Heat) | — | — | idle |
 
 ## Attention Flags
 
@@ -151,18 +151,20 @@ Your current unit counts: infantry 1/24, armor 2/16, naval 1/16, air 1/12, missi
 
 ### Controlled Hex Queues
 
+The reference wrote `yes` in the Building column of every hex that was not paused, also with an empty queue. The port writes `idle` for each hex that the attention line counts as able to build but not building, and `no` for a hex with nothing queued that can build nothing ([parity-gate.md](../parity-gate.md), Corrected Rules, entry 18). That is why these rows read `idle`.
+
 | Hex | Urban Hexes | Fortified | Exposed | Airports | Seaports | Available Unit Types | Current Queue | Building |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| RE | 51 | 0/51 | no | 3 | 0 | infantry, armor, air, missile, fortification, credits | — | yes |
-| P4 | 7 | 0/7 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | yes |
-| SG | 7 | 0/7 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | yes |
-| PZ | 5 | 0/5 | no | 1 | 0 | infantry, armor, air, fortification, credits | — | yes |
-| SK | 5 | 0/5 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | yes |
-| PU | 3 | 0/3 | no | 0 | 0 | infantry, armor, fortification, credits | — | yes |
-| R7 | 3 | 0/3 | no | 1 | 1 | infantry, armor, fortification, credits | — | yes |
-| QY | 2 | 0/2 | no | 0 | 0 | infantry, armor, fortification, credits | — | yes |
-| RF | 2 | 0/2 | no | 0 | 1 | infantry, armor, fortification, credits | — | yes |
-| Q6 | 1 | 0/1 | no | 0 | 0 | infantry, fortification, credits | — | yes |
+| RE | 51 | 0/51 | no | 3 | 0 | infantry, armor, air, missile, fortification, credits | — | idle |
+| P4 | 7 | 0/7 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | idle |
+| SG | 7 | 0/7 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | idle |
+| PZ | 5 | 0/5 | no | 1 | 0 | infantry, armor, air, fortification, credits | — | idle |
+| SK | 5 | 0/5 | no | 1 | 1 | infantry, armor, air, fortification, credits | — | idle |
+| PU | 3 | 0/3 | no | 0 | 0 | infantry, armor, fortification, credits | — | idle |
+| R7 | 3 | 0/3 | no | 1 | 1 | infantry, armor, fortification, credits | — | idle |
+| QY | 2 | 0/2 | no | 0 | 0 | infantry, armor, fortification, credits | — | idle |
+| RF | 2 | 0/2 | no | 0 | 1 | infantry, armor, fortification, credits | — | idle |
+| Q6 | 1 | 0/1 | no | 0 | 0 | infantry, fortification, credits | — | idle |
 
 ## Your Strategic Memory
 

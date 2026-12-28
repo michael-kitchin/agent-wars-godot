@@ -106,7 +106,7 @@ public sealed record ProductionBriefing(string Text, IReadOnlyList<IdleProductio
         }
 
         lines.AddRange([string.Empty, HeadingText.Sub(SectionHeadings.ControlledHexQueues), string.Empty]);
-        lines.AddRange(MarkdownTables.Lines(Headers, [.. Rows(queues, maxedSet, IsExposed)], ["—", "—", "—", "—", "—", "—", "—", "—", "—"]));
+        lines.AddRange(MarkdownTables.Lines(Headers, [.. Rows(queues, maxedSet, IsExposed, idle.Select(hex => hex.HexText).ToHashSet(StringComparer.Ordinal))], ["—", "—", "—", "—", "—", "—", "—", "—", "—"]));
         return new ProductionBriefing(string.Join('\n', lines), idle, paused);
     }
 
@@ -120,9 +120,10 @@ public sealed record ProductionBriefing(string Text, IReadOnlyList<IdleProductio
     /// <param name="queues">The controlled hex rows.</param>
     /// <param name="maxed">The unit types at their caps.</param>
     /// <param name="isExposed">Tells whether a row's hex is exposed.</param>
-    private static IEnumerable<IReadOnlyList<object?>> Rows(IReadOnlyList<JsonObject> queues, IReadOnlySet<string> maxed, Func<JsonObject, bool> isExposed)
+    /// <param name="idle">The codes of the idle hexes.</param>
+    private static IEnumerable<IReadOnlyList<object?>> Rows(IReadOnlyList<JsonObject> queues, IReadOnlySet<string> maxed, Func<JsonObject, bool> isExposed, IReadOnlySet<string> idle)
     {
-        List<(string Hex, int Urban, bool Queued, IReadOnlyList<object?> Cells)> rows = [.. queues.Select(row => Normalize(row, maxed, isExposed))];
+        List<(string Hex, int Urban, bool Queued, IReadOnlyList<object?> Cells)> rows = [.. queues.Select(row => Normalize(row, maxed, isExposed, idle))];
         List<(string Hex, int Urban, bool Queued, IReadOnlyList<object?> Cells)> sorted = [.. rows.OrderByDescending(row => row.Urban).ThenBy(row => row.Hex, ReferenceOrder.Comparer)];
         List<(string Hex, int Urban, bool Queued, IReadOnlyList<object?> Cells)> picked = [.. sorted.Take(TopRows)];
         HashSet<string> seen = [.. picked.Select(row => row.Hex)];
@@ -147,7 +148,8 @@ public sealed record ProductionBriefing(string Text, IReadOnlyList<IdleProductio
     /// <param name="row">The controlled hex row.</param>
     /// <param name="maxed">The unit types at their caps.</param>
     /// <param name="isExposed">Tells whether the row's hex is exposed.</param>
-    private static (string Hex, int Urban, bool Queued, IReadOnlyList<object?> Cells) Normalize(JsonObject row, IReadOnlySet<string> maxed, Func<JsonObject, bool> isExposed)
+    /// <param name="idle">The codes of the hexes that the attention line counts as able to build but not building.</param>
+    private static (string Hex, int Urban, bool Queued, IReadOnlyList<object?> Cells) Normalize(JsonObject row, IReadOnlySet<string> maxed, Func<JsonObject, bool> isExposed, IReadOnlySet<string> idle)
     {
         string hex = JsonFields.Text(row, "hexCode") ?? "[unknown]";
         int urban = (int)JsonFields.Number(row, "urbanHexCount");
@@ -159,8 +161,20 @@ public sealed record ProductionBriefing(string Text, IReadOnlyList<IdleProductio
         int fortified = (int)JsonFields.Number(row, "fortifiedCount");
         int fortifiable = (int)JsonFields.Number(row, "fortifiableCount");
         bool paused = JsonFields.Flag(row, "buildPaused") || JsonFields.Texts(row, "pausedReasons").Count > 0;
-        return (hex, urban, entries.Count > 0, [hex, urban, $"{fortified}/{fortified + fortifiable}", isExposed(row) ? "yes" : "no", (int)JsonFields.Number(row, "airportCount"), (int)JsonFields.Number(row, "seaportCount"), Available(row, maxed), queue, paused ? "paused" : "yes"]);
+        return (hex, urban, entries.Count > 0, [hex, urban, $"{fortified}/{fortified + fortifiable}", isExposed(row) ? "yes" : "no", (int)JsonFields.Number(row, "airportCount"), (int)JsonFields.Number(row, "seaportCount"), Available(row, maxed), queue, Building(paused, idle.Contains(hex), next is not null)]);
     }
+
+    /// <summary>Writes the Building cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says whether a hex builds this turn. The reference wrote "yes" for every hex that was not paused, even one with an empty queue, which contradicted the attention line that counted that hex as idle. The port writes "idle" for the hexes that line counts, and "no" for a hex with nothing queued that can build nothing useful.</para>
+    /// <para>When to use: By <see cref="Normalize"/>.</para>
+    /// <para>Expected outcome: "paused", "idle", "yes" or "no".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="paused">Whether the queue is paused.</param>
+    /// <param name="idle">Whether the hex can build but is not building.</param>
+    /// <param name="queued">Whether the queue holds an item.</param>
+    private static string Building(bool paused, bool idle, bool queued) => paused ? "paused" : idle ? "idle" : queued ? "yes" : "no";
 
     /// <summary>Writes the Available Unit Types cell.</summary>
     /// <remarks>
