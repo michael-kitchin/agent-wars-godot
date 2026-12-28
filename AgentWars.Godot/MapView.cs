@@ -474,6 +474,7 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
         var battle = new MapScene { Name = "Battle" };
         AddChild(battle);
         battle.Build(content);
+        battle.Terrain.Weather.SetSnowCover((float)WeatherLook.BattleSnowCover);
         if (_options.Weather is { } weather)
         {
             battle.Weather.Show([.. Enumerable.Repeat(ProofWeatherField.ForBattle(weather), battle.Cells.Length)]);

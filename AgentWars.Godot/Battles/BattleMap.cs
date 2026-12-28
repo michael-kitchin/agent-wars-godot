@@ -308,6 +308,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene = new MapScene { Name = "Battle" };
         AddChild(_scene);
         _scene.Build(content);
+        _scene.Terrain.Weather.SetSnowCover((float)WeatherLook.BattleSnowCover);
         _scene.Repainted += () =>
         {
             _bands.Repaint();

@@ -45,6 +45,10 @@ public static class WeatherLook
     /// <summary>The greatest share of the color that snow hides.</summary>
     public const double SnowCover = 0.85;
 
+    /// <summary>The greatest share of the color that snow hides on a battle's map.</summary>
+    /// <remarks>A battle's map is mostly flat ground seen close, where full cover would turn every plain white, so it keeps more of the terrain's color.</remarks>
+    public const double BattleSnowCover = 0.55;
+
     /// <summary>The share of a disc's radius at which rim snow begins on a face with a symbol or number.</summary>
     public const double SnowRimFrom = 0.77;
 

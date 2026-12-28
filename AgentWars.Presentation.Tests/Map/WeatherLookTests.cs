@@ -48,6 +48,21 @@ public sealed class WeatherLookTests
         Assert.True(symbolHalf < WeatherLook.SnowRimFrom);
     }
 
+    /// <summary>A battle's snow hides less of the ground than the world map's.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's map is mostly flat ground, so full cover would turn its plains white and hide the terrain.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The battle's share is below the world map's and still hides more than half of the color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABattlesSnowLetsTheTerrainShow()
+    {
+        Assert.Equal(0.85, WeatherLook.SnowCover);
+        Assert.Equal(0.55, WeatherLook.BattleSnowCover);
+        Assert.True(WeatherLook.BattleSnowCover < WeatherLook.SnowCover);
+    }
+
     /// <summary>The colors are the words that the study's linear colors come from.</summary>
     /// <remarks>
     /// <para>Purpose: A typo would shift a whole effect.</para>
