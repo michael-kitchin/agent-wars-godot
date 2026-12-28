@@ -8,7 +8,7 @@ Give the player one place for the lists that go with the map, and the controls t
 
 ## Availability
 
-Shown in a match, docked on the right, with 320 px of content and a 56 px tab rail. A match starts with it folded, except a saved match that is played on, which opens on Command so that Start is in view. A finished saved match stays folded, and a guest who rejoins a running match does too. It is absent in the lobby and while loading.
+Shown in a match, docked on the right, with 340 px of content and a 56 px tab rail. A match starts with it folded, except a saved match that is played on, which opens on Command so that Start is in view. A finished saved match stays folded, and a guest who rejoins a running match does too. It is absent in the lobby and while loading.
 
 ## Information Displayed
 
@@ -57,6 +57,7 @@ The Players tab ([players-tab.md](players-tab.md)) and the host's controls are b
 ## Known Deviations
 
 - **The Players tab is new,** for several humans. Build and Forces work in the port, and both are only placeholders in the reference.
+- **The content is 340 px wide, not the reference's 320 px.** Godot's scroll bar takes room beside the content, and at 320 px it covered the right edge of the Command tab's controls. The owner asked for the wider panel on December 28, 2026.
 - **The Players icon** is drawn in the style of the others, which are the reference's own.
 - **The status line names the models of the seats.** The reference has one selected model and names it. A seat has its own model here, so the line names the one model that leads the seats that play, or counts several. A match with only built-in commanders reads "Commanders ready" and not "Commanders off", because the built-in commander always plays.
 - **Disabled tabs.** Players is disabled in solo play. Each tab shows its tip ([control-tooltips.md](control-tooltips.md)): Orders, Reports and Command give Electron's sentences, Build gives "Show every build queue you own, with production, credits and fielded units against their caps. Click the selected tab to hide the console and widen the map.", Forces gives "Show your order of battle, grouped by unit type, with each unit's hex and status. Click the selected tab to hide the console and widen the map.", and Players gives "Players is not available in this version." while disabled.

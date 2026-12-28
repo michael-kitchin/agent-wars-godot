@@ -174,7 +174,7 @@ A color that tells something about a seat or a selection is never lit by the sun
 
 ## Layout
 
-- The top bar is fixed at the top and 44 px high. The console docks on the right, with 320 px of content and a 56 px rail, and is folded when a match starts. Ready sits at its foot.
+- The top bar is fixed at the top and 44 px high. The console docks on the right, with 340 px of content and a 56 px rail, and is folded when a match starts. Ready sits at its foot.
 - Floating panels sit 12 px in from the edges of the map beside the console. The minimap is at the top left and 280 px wide, the selection panel at the bottom left, the map scale at the middle of the bottom edge, and the chat panel and the map toast at the bottom right. A commander's messages show in a band at the top. The new-game panel sits at the top left and is 432 px wide.
 - Panels leave as much of the map free as they can, and each can fold.
 - A popup closes on a press outside it and on Escape. Popups never stack.
