@@ -67,7 +67,7 @@ public sealed class ReadyStateTests
 
     /// <summary>An AI that is thinking disables Ready and shows its wait.</summary>
     /// <remarks>
-    /// <para>Purpose: "AI: mm:ss (xn)", with two digits of minutes as the reference formats it.</para>
+    /// <para>Purpose: "AI: m:ss (xn)", with one digit of minutes under ten, where the reference shows two (the user's decision, to save room).</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: A disabled button with the longest wait and the count.</para>
     /// <para>Exceptions: None.</para>
@@ -78,10 +78,24 @@ public sealed class ReadyStateTests
         ReadyInput input = Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai)) with { Planning = new PlanningClock(2, 75) };
         ReadyState state = ReadyState.Of(input);
         Assert.Equal(ReadyMode.AiThinking, state.Mode);
-        Assert.Equal("AI: 01:15 (x2)", state.Label);
+        Assert.Equal("AI: 1:15 (x2)", state.Label);
         Assert.False(state.IsEnabled);
         Assert.Equal(ReadyPress.None, state.Press);
     }
+
+    /// <summary>The planning clock shows as many digits of minutes as it needs.</summary>
+    /// <remarks>
+    /// <para>Purpose: One digit under ten minutes and two from ten, with the seconds always two digits.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: "AI: 0:00 (x1)", "AI: 9:59 (x1)" and "AI: 10:00 (x3)".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData(0, 1, "AI: 0:00 (x1)")]
+    [InlineData(599, 1, "AI: 9:59 (x1)")]
+    [InlineData(600, 3, "AI: 10:00 (x3)")]
+    public void TheClockShowsOneDigitOfMinutesUnderTen(int seconds, int count, string wanted) =>
+        Assert.Equal(wanted, ReadyState.AiWait(seconds, count));
 
     /// <summary>After Ready the button reads Un-ready and counts the seats still planning.</summary>
     /// <remarks>
@@ -98,7 +112,7 @@ public sealed class ReadyStateTests
         Assert.Equal("Waiting on 2", humans.SecondLine);
         Assert.Equal(ReadyPress.TakeBack, humans.Press);
         ReadyState ai = ReadyState.Of(Input(Seat(1, SeatKind.Human, true), Seat(2, SeatKind.Ai)) with { Planning = new PlanningClock(1, 5) });
-        Assert.Equal("AI: 00:05 (x1)", ai.SecondLine);
+        Assert.Equal("AI: 0:05 (x1)", ai.SecondLine);
     }
 
     /// <summary>A seat that is ready while every other seat is ready too reads Resolving.</summary>
@@ -117,7 +131,7 @@ public sealed class ReadyStateTests
 
     /// <summary>An observer sees the AI wait while a commander plans.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference shows "AI: mm:ss (xn)" for an observer too, and Ready again once every commander is ready.</para>
+    /// <para>Purpose: The reference shows "AI: mm:ss (xn)", here "AI: m:ss (xn)", for an observer too, and Ready again once every commander is ready.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: A disabled AI label counting the planners, then the enabled Next turn.</para>
     /// <para>Exceptions: None.</para>
@@ -127,7 +141,7 @@ public sealed class ReadyStateTests
     {
         ReadyInput planning = new() { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai)], Planning = new PlanningClock(2, 7) };
         ReadyState state = ReadyState.Of(planning);
-        Assert.Equal(new ReadyState(ReadyMode.AiThinking, "AI: 00:07 (x2)", null, false, ReadyPress.None), state);
+        Assert.Equal(new ReadyState(ReadyMode.AiThinking, "AI: 0:07 (x2)", null, false, ReadyPress.None), state);
         Assert.Equal(ReadyMode.NextTurn, ReadyState.Of(planning with { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai, true)], Planning = PlanningClock.None }).Mode);
     }
 

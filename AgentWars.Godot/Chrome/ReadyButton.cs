@@ -176,7 +176,7 @@ internal sealed partial class ReadyButton : Button
 
     /// <summary>Breaks a label so that it fits the folded rail.</summary>
     /// <remarks>
-    /// <para>Purpose: The folded button is about 44 px wide, so "Un-ready", "Waiting on 2" and "AI: 00:30 (x2)" break at the hyphen and at spaces.</para>
+    /// <para>Purpose: The folded button is about 44 px wide, so "Un-ready", "Waiting on 2" and "AI: 0:30 (x2)" break at the hyphen and at spaces.</para>
     /// <para>When to use: By <see cref="Apply"/> while the console is folded.</para>
     /// <para>Expected outcome: One short word or two on each line.</para>
     /// <para>Exceptions: None.</para>

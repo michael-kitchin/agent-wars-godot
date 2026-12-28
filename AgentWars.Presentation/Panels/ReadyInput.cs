@@ -59,7 +59,7 @@ public sealed record ReadyInput
 
     /// <summary>The commanders that are planning now.</summary>
     /// <remarks>
-    /// <para>Purpose: Shows "AI: mm:ss (xn)" while a commander plans, and only then.</para>
+    /// <para>Purpose: Shows "AI: m:ss (xn)" while a commander plans, and only then.</para>
     /// <para>When to use: Built again at least once a second while a commander plans.</para>
     /// <para>Expected outcome: <see cref="PlanningClock.None"/> by default.</para>
     /// <para>Exceptions: None.</para>

@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Panels;
 
 /// <summary>How many commanders are planning now, and how long the longest of them has been.</summary>
 /// <remarks>
-/// <para>Purpose: The clock of the Ready button, "AI: mm:ss (xn)", which counts the commanders' own planning time as the host reports it, and not the time since a view arrived.</para>
+/// <para>Purpose: The clock of the Ready button, "AI: m:ss (xn)", which counts the commanders' own planning time as the host reports it, and not the time since a view arrived.</para>
 /// <para>When to use: Build with <see cref="ForSeats"/> each time the Ready button is redrawn, at least once a second while a commander plans.</para>
 /// <para>Expected outcome: A count of zero means that no commander is planning, and then Ready shows no clock.</para>
 /// <para>Exceptions: None.</para>
