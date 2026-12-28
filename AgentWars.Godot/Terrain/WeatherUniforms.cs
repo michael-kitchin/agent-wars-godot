@@ -35,6 +35,8 @@ internal sealed class WeatherUniforms
 
     private Vector2 _drift;
 
+    private float _snowCover = (float)WeatherLook.SnowCover;
+
     /// <summary>The number of registered materials.</summary>
     public int Count => _materials.Count;
 
@@ -58,7 +60,7 @@ internal sealed class WeatherUniforms
         material.SetShaderParameter("sheen_shallow", (float)WeatherLook.SheenShallow);
         material.SetShaderParameter("snow_bare_up", (float)WeatherLook.SnowBareUp);
         material.SetShaderParameter("snow_full_up", (float)WeatherLook.SnowFullUp);
-        material.SetShaderParameter("snow_cover", (float)WeatherLook.SnowCover);
+        material.SetShaderParameter("snow_cover", _snowCover);
         material.SetShaderParameter("heat_tint", new Vector3((float)WeatherLook.HeatRed, 1f, (float)WeatherLook.HeatBlue));
         material.SetShaderParameter("heat_add", new Vector3((float)WeatherLook.HeatAddRed, (float)WeatherLook.HeatAddGreen, 0f));
         ApplyMap(material);
@@ -91,6 +93,20 @@ internal sealed class WeatherUniforms
         _mapSize = worldSize;
         _wraps = wraps;
         _materials.ForEach(ApplyMap);
+    }
+
+    /// <summary>Sets how much of the color snow hides at most.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's map keeps more of its terrain's color under snow than the world map does.</para>
+    /// <para>When to use: Once, when the map is built.</para>
+    /// <para>Expected outcome: Every registered material, and every later one, uses the share.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cover">The share, from 0 to 1.</param>
+    public void SetSnowCover(float cover)
+    {
+        _snowCover = cover;
+        _materials.ForEach(material => material.SetShaderParameter("snow_cover", _snowCover));
     }
 
     /// <summary>Gives the strengths of the ground treatment, the cloud and the moving effects.</summary>
