@@ -508,7 +508,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);
-        _wrecks.Show(before, moment.Wrecks, _rig.Pose.RotationDegrees);
+        _wrecks.Show(before, moment.Wrecks, _rig.Pose);
     }
 
     /// <summary>Clears what a playback drew.</summary>

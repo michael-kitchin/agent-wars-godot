@@ -164,21 +164,22 @@ public sealed class CameraTests
         public int GetHashCode((double, double) obj) => 0;
     }
 
-    /// <summary>The footprint at the widest global distance is about 0.43 of the world's width at 16:9.</summary>
+    /// <summary>The widest global distance is about 0.54 of the world's width at 16:9, where the camera looks straight down.</summary>
     /// <remarks>
-    /// <para>Purpose: Matches the plan's expected numbers for 16:9, 4:3, 21:9 and 9:16.</para>
-    /// <para>When to use: Run after a change to the footprint.</para>
-    /// <para>Expected outcome: The widest distance over the world width is near 0.43, 0.55, 0.33 and 0.74.</para>
+    /// <para>Purpose: At a top view the footprint is the window's shape, so its diagonal is 0.91 of the world's width. The numbers are 0.91 over the diagonal of the view at distance 1, for 16:9, 4:3, 21:9 and 9:16.</para>
+    /// <para>When to use: Run after a change to the footprint or the tilt.</para>
+    /// <para>Expected outcome: The widest distance over the world width is near 0.54, 0.66, 0.43 and 0.96, and the camera looks straight down there.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void GlobalLimitMatchesThePlannedNumbers()
     {
         SurfaceFrame frame = GlobalFrame();
-        foreach ((double aspect, double share) in new[] { (16.0 / 9.0, 0.43), (4.0 / 3.0, 0.55), (21.0 / 9.0, 0.33), (9.0 / 16.0, 0.74) })
+        foreach ((double aspect, double share) in new[] { (16.0 / 9.0, 0.539), (4.0 / 3.0, 0.659), (21.0 / 9.0, 0.433), (9.0 / 16.0, 0.958) })
         {
-            double ratio = new CameraLimits(frame.WorldWidth, frame.WorldDepth, wraps: true, aspect).MaxDistance / frame.WorldWidth;
-            Assert.InRange(ratio, share - 0.03, share + 0.03);
+            double widest = new CameraLimits(frame.WorldWidth, frame.WorldDepth, wraps: true, aspect).MaxDistance;
+            Assert.InRange(widest / frame.WorldWidth, share - 0.01, share + 0.01);
+            Assert.Equal(90.0, CameraPose.TiltAt(widest), 9);
         }
     }
 
@@ -261,7 +262,7 @@ public sealed class CameraTests
     /// <remarks>
     /// <para>Purpose: The far plane of the camera follows this value, and a fixed far plane lost ground at the widest view of Eastern Europe in a tall window.</para>
     /// <para>When to use: Run after a change to the footprint.</para>
-    /// <para>Expected outcome: Equal to the distance to the farthest corner, in proportion to the distance, and above the distance itself.</para>
+    /// <para>Expected outcome: Equal to the distance to the farthest corner, in proportion to the distance while the tilt holds, and above the distance itself.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -269,12 +270,13 @@ public sealed class CameraTests
     {
         foreach (double aspect in Aspects)
         {
-            var pose = new CameraPose(300, -200, 100, 70);
+            var pose = new CameraPose(300, -200, 30, 70);
             (double x, double y, double z) = pose.Position();
             double expected = CameraFootprint.Corners(pose, aspect).Max(corner => Math.Sqrt(Math.Pow(corner.X - x, 2) + (y * y) + Math.Pow(corner.Z - z, 2)));
-            Assert.Equal(expected, CameraFootprint.FarthestDistance(100, aspect), 6);
-            Assert.Equal(CameraFootprint.FarthestDistance(100, aspect) * 3.0, CameraFootprint.FarthestDistance(300, aspect), 6);
-            Assert.True(CameraFootprint.FarthestDistance(100, aspect) > 100);
+            Assert.Equal(expected, CameraFootprint.FarthestDistance(30, aspect), 6);
+            Assert.Equal(CameraFootprint.FarthestDistance(30, aspect) * 3.0, CameraFootprint.FarthestDistance(90, aspect), 6);
+            Assert.True(CameraFootprint.FarthestDistance(30, aspect) > 30);
+            Assert.True(CameraFootprint.FarthestDistance(400, aspect) > 400);
         }
     }
 

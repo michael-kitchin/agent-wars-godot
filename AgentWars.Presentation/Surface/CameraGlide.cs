@@ -85,8 +85,8 @@ public sealed record CameraGlide(CameraPose From, CameraPose To, double Seconds,
         CameraPose end = from.WithDistance(toDistance, limits);
         if (from.Distance > 0.0)
         {
-            double share = 1.0 - (end.Distance / from.Distance);
-            end = end with { TargetX = from.TargetX + (share * (groundX - from.TargetX)), TargetZ = from.TargetZ + (share * (groundZ - from.TargetZ)) };
+            (double x, double z) = CameraPose.AnchoredTarget(from, end.Distance, groundX, groundZ);
+            end = end with { TargetX = x, TargetZ = z };
         }
 
         return new CameraGlide(from, end.ClampedTo(limits), seconds, CameraEase.EaseOut, (groundX, groundZ));
@@ -120,9 +120,7 @@ public sealed record CameraGlide(CameraPose From, CameraPose To, double Seconds,
         double z;
         if (Anchor is { } ground && d0 > 0.0)
         {
-            double share = 1.0 - (distance / d0);
-            x = From.TargetX + (share * (ground.X - From.TargetX));
-            z = From.TargetZ + (share * (ground.Z - From.TargetZ));
+            (x, z) = CameraPose.AnchoredTarget(From, distance, ground.X, ground.Z);
         }
         else
         {

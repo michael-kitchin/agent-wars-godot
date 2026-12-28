@@ -101,11 +101,9 @@ public sealed class CameraProjector
         double fz = pose.TargetZ - _position.Z;
         double length = Math.Sqrt((fx * fx) + (fy * fy) + (fz * fz));
         _forward = (fx / length, fy / length, fz / length);
-        // right = forward x (0, 1, 0), up = right x forward.
-        double rx = -_forward.Z;
-        double rz = _forward.X;
-        double rLength = Math.Sqrt((rx * rx) + (rz * rz));
-        _right = (rx / rLength, 0.0, rz / rLength);
+        // right is level and turns with the camera, which also holds when the camera looks straight down; up = right x forward.
+        (double rx, double rz) = CameraPose.Rotate(1.0, 0.0, pose.RotationDegrees);
+        _right = (rx, 0.0, rz);
         _up = ((_right.Y * _forward.Z) - (_right.Z * _forward.Y), (_right.Z * _forward.X) - (_right.X * _forward.Z), (_right.X * _forward.Y) - (_right.Y * _forward.X));
     }
 

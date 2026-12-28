@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Terrain;
 /// <remarks>
 /// <para>Purpose: Applies a <see cref="CameraPose"/> to a <c>Camera3D</c> and changes it from input: the wheel zooms, dragging with the left button pans so that the grabbed ground point stays under the pointer (on the plane at height 0), Q and E rotate while held, and Home resets. A press that moves less than 5 pixels is a click. The limits are worked out again whenever the viewport changes shape, and the distance is brought inside them in the same frame.</para>
 /// <para>When to use: Add one under the map view, call <see cref="Configure"/> after a map loads, and read <see cref="Pose"/> and <see cref="Aspect"/> each frame.</para>
-/// <para>Expected outcome: The camera looks at the target from the pose's distance at a tilt of 55 degrees, with a near plane of 1 unit and a far plane just beyond the farthest ground in view.</para>
+/// <para>Expected outcome: The camera looks at the target from the pose's distance at the pose's tilt (55 degrees up close, straight down at the widest views), with a near plane of 1 unit and a far plane just beyond the farthest ground in view.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed partial class CameraRig : Node3D
@@ -583,7 +583,7 @@ public sealed partial class CameraRig : Node3D
 
     /// <summary>Applies a pose to the camera node.</summary>
     /// <remarks>
-    /// <para>Purpose: Moves the camera to the pose's position, looks at the target, and puts the far plane 10 percent beyond the farthest corner of the view, so the widest view of any map in any window shape is drawn to its edge.</para>
+    /// <para>Purpose: Moves the camera to the pose's position, looks at the target with the level direction ahead as its up, which also holds when it looks straight down, and puts the far plane 10 percent beyond the farthest corner of the view, so the widest view of any map in any window shape is drawn to its edge.</para>
     /// <para>When to use: After every change of the pose.</para>
     /// <para>Expected outcome: <see cref="Pose"/> equals the pose.</para>
     /// <para>Exceptions: None.</para>
@@ -594,7 +594,7 @@ public sealed partial class CameraRig : Node3D
         Pose = pose;
         (double x, double y, double z) = pose.Position();
         _camera.Position = new Vector3((float)x, (float)y, (float)z);
-        _camera.LookAt(new Vector3((float)pose.TargetX, 0f, (float)pose.TargetZ), Vector3.Up);
+        _camera.LookAt(new Vector3((float)pose.TargetX, 0f, (float)pose.TargetZ), new Vector3(-Mathf.Sin(Mathf.DegToRad((float)pose.RotationDegrees)), 0f, -Mathf.Cos(Mathf.DegToRad((float)pose.RotationDegrees))));
         _camera.Far = (float)(CameraFootprint.FarthestDistance(pose.Distance, _aspect) * 1.1);
     }
 }

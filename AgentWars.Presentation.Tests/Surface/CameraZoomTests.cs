@@ -167,7 +167,7 @@ public sealed class CameraZoomTests
     /// <remarks>
     /// <para>Purpose: The camera never stands closer than the closest or farther than the widest distance, whatever the area and the window's shape.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Every distance is within the range, a tiny area gives the closest, a huge one the widest, and the global map opens at its widest distance.</para>
+    /// <para>Expected outcome: Every distance is within the range, a tiny area gives the closest, a huge one the widest, and the global map opens far enough out that the camera has begun to rise toward a top view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -187,7 +187,7 @@ public sealed class CameraZoomTests
         }
 
         var global = new CameraLimits(FrameOf("global").WorldWidth, FrameOf("global").WorldDepth, true, Aspect);
-        Assert.Equal(global.MaxDistance, CameraFit.Opening(global), 6);
+        Assert.InRange(CameraFit.Opening(global), CameraPose.TopDownFromDistance, global.MaxDistance);
         var region = new CameraLimits(FrameOf("western_europe").WorldWidth, FrameOf("western_europe").WorldDepth, false, Aspect);
         Assert.True(CameraFit.Opening(region) < region.MaxDistance);
     }
@@ -274,5 +274,109 @@ public sealed class CameraZoomTests
         LatLng second = HexGrid.Center(cells[1]);
         Assert.Equal((first.Latitude + second.Latitude) / 2.0, mean.Latitude, 9);
         Assert.Null(AgentWars.Presentation.Board.MapFraming.MeanOf([]));
+    }
+
+    /// <summary>The camera rises from its tilt to a top view at the far distances, and a zoom across the rise keeps the ground under the pointer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tilt follows the distance, so the zoom toward the pointer works out the pointer's direction and keeps it, not a share of the distance.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: 55 degrees up to 120 units, rising without a step, 90 from 200 units, and the pixel's ground moves by under 0.001 units on the global map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ZoomingAcrossTheRiseKeepsTheGroundUnderThePointer()
+    {
+        Assert.Equal(CameraPose.TiltDegrees, CameraPose.TiltAt(CameraPose.TopDownFromDistance));
+        Assert.Equal(CameraPose.TiltDegrees, CameraPose.TiltAt(double.NaN));
+        Assert.Equal(90.0, CameraPose.TiltAt(CameraPose.TopDownDistance), 9);
+        Assert.Equal(90.0, CameraPose.TiltAt(1000.0), 9);
+        double last = CameraPose.TiltDegrees;
+        for (double distance = 121.0; distance < CameraPose.TopDownDistance; distance += 4.0)
+        {
+            double tilt = CameraPose.TiltAt(distance);
+            Assert.True(tilt > last && tilt - last < 4.0);
+            last = tilt;
+        }
+
+        SurfaceFrame frame = FrameOf("global");
+        var limits = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, Aspect);
+        foreach (double turn in new[] { 0.0, 37.0, 250.0 })
+        {
+            foreach ((double sideX, double sideY) in new[] { (0.0, 0.0), (0.7, -0.4), (-0.9, 0.9), (0.4, -0.95) })
+            {
+                var pose = new CameraPose(10.0, -8.0, 150.0, turn);
+                (double x, double z) = CameraFootprint.GroundAt(pose, Aspect, sideX, sideY);
+                foreach (int steps in new[] { -4, -1, 1, 3 })
+                {
+                    CameraPose zoomed = pose.ZoomedAt(steps, limits, x, z);
+                    (double after, double afterZ) = CameraFootprint.GroundAt(zoomed, Aspect, sideX, sideY);
+                    Assert.InRange(Math.Abs(after - x), 0.0, 1e-3);
+                    Assert.InRange(Math.Abs(afterZ - z), 0.0, 1e-3);
+                }
+            }
+        }
+    }
+
+    /// <summary>A camera that looks straight down projects the ground where its footprint says, with north up the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The projector's axes must not fall apart at the top view.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Each corner of the footprint lands on its window corner, for an unturned and a turned camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ATopViewProjectsItsFootprintToTheWindowCorners()
+    {
+        foreach (double turn in new[] { 0.0, 90.0, 211.0 })
+        {
+            var pose = new CameraPose(30.0, -12.0, 300.0, turn);
+            Assert.Equal(90.0, pose.Tilt, 9);
+            var projector = new CameraProjector(pose, 1920.0, 1080.0);
+            var corners = CameraFootprint.Corners(pose, Aspect);
+            (double X, double Y)[] window = [(0.0, 0.0), (1920.0, 0.0), (1920.0, 1080.0), (0.0, 1080.0)];
+            for (int index = 0; index < 4; index++)
+            {
+                (double X, double Y, double Scale) at = projector.Project(corners[index].X, 0.0, corners[index].Z)!.Value;
+                Assert.InRange(Math.Abs(at.X - window[index].X), 0.0, 1e-6);
+                Assert.InRange(Math.Abs(at.Y - window[index].Y), 0.0, 1e-6);
+            }
+        }
+    }
+
+    /// <summary>An observer's frame of units spread around the world keeps every unit inside, with the slack shared on both sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: Units from California to Japan and down to the South Atlantic need more than the widest view with three hexes beyond them, though their own hexes fit. The fit then fell back to the first target that kept the unit hexes in, which was the farthest north, so the south and east units stood on the edge of the window while the Arctic showed empty.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The camera stands at its widest distance, looking straight down. Every unit hex is inside the open area, at least a third of a hex from its edge, and the spaces left and right of the units, and above and below them, differ by under a hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AWorldSpreadFrameSharesItsSlack()
+    {
+        SurfaceFrame frame = FrameOf("global");
+        var map = _maps.Map("global");
+        (double Width, double Height) window = (1920.0, 1040.0);
+        VisibleMapArea open = VisibleMapArea.Of(window.Width, window.Height, window.Width - 110.0, 66.0);
+        var limits = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, window.Width / window.Height);
+        LatLng[] places = [new(38.0, -120.0), new(47.0, -95.0), new(36.0, 136.0), new(-36.0, -12.0), new(-24.0, -46.0), new(52.0, 40.0), new(10.0, 78.0)];
+        HexCell[] cells = [.. places.Select(place => map.Hexes.Keys.OrderBy(cell => Math.Abs(HexGrid.Center(cell).Latitude - place.Latitude) + Math.Abs(HexGrid.Center(cell).Longitude - place.Longitude)).First())];
+        UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 3));
+        CameraPose pose = Assert.IsType<CameraPose>(OutlineFit.PoseFor(fit.Outline, fit.Cells, 0.0, window, open, limits));
+        Assert.Equal(limits.MaxDistance, pose.Distance, 6);
+        Assert.Equal(90.0, pose.Tilt, 9);
+        double hex = HexSpan.Of(frame, cells[0]).Span;
+        var projector = new CameraProjector(pose, window.Width, window.Height);
+        double pixelsPerUnit = projector.Project(pose.TargetX, 0.0, pose.TargetZ)!.Value.Scale;
+        double[] ys = [.. fit.Cells.Select(point => projector.Project(point.X, 0.0, point.Z)!.Value.Y)];
+        double[] xs = [.. fit.Cells.Select(point => projector.Project(point.X, 0.0, point.Z)!.Value.X)];
+        double margin = hex * pixelsPerUnit / 3.0;
+        Assert.All(xs, x => Assert.InRange(x, open.Left + margin, open.Left + open.Width - margin));
+        Assert.All(ys, y => Assert.InRange(y, open.Top + margin, open.Top + open.Height - margin));
+        double above = ys.Min() - open.Top;
+        double below = open.Top + open.Height - ys.Max();
+        Assert.InRange(Math.Abs(above - below), 0.0, hex * pixelsPerUnit);
+        double left = xs.Min() - open.Left;
+        double right = open.Left + open.Width - xs.Max();
+        Assert.InRange(Math.Abs(left - right), 0.0, hex * pixelsPerUnit);
     }
 }

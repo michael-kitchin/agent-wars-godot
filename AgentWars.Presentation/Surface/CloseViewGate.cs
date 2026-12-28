@@ -36,7 +36,7 @@ public sealed class CloseViewGate
     /// <param name="aspect">The window's width over its height.</param>
     public static double Fill(double span, double distance, double aspect)
     {
-        System.Collections.Immutable.ImmutableArray<(double X, double Z)> unit = CameraFootprint.Unit(aspect);
+        System.Collections.Immutable.ImmutableArray<(double X, double Z)> unit = CameraFootprint.Unit(aspect, CameraPose.TiltAt(distance));
         double depth = unit.Max(corner => corner.Z) - unit.Min(corner => corner.Z);
         return span / (depth * distance);
     }

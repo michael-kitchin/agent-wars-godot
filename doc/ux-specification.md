@@ -214,7 +214,7 @@ The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as i
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 
-Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is fixed at 55 degrees, and no setting changes it (the user's decision of December 14, 2026).
+Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is 55 degrees up close, and no setting changes it (the user's decision of December 14, 2026). At the far views it rises to look straight down (the user's decision of December 28, 2026).
 
 The user accepted this camera on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2).
 
@@ -361,7 +361,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Reserve size.** The plan's stabilization reserve is a true 20% of the phase total.
 - **Build and Forces tabs.** Designed now (boards 8 and 9), built on December 16, 2026 ([ux/build-tab.md](ux/build-tab.md), [ux/forces-tab.md](ux/forces-tab.md)).
 - **Camera rotation.** Allowed, with Q and E.
-- **Camera tilt.** Added December 14, 2026: fixed at 55 degrees, with no setting.
+- **Camera tilt.** Added December 14, 2026: fixed at 55 degrees, with no setting. Changed December 28, 2026: from 120 world units out the camera rises to a top view, which it reaches at 200 units.
 - **What is not built yet.** Added December 14, 2026: the title screen hid Continue, Load game, Host and Join, and in a match Save, Load, Playback and Help showed disabled (Host and Join are built since G6.1, Continue, Load game, Save, Load and Playback since the save screens and the replay, and Help and How to play open the guide since G8.3), with the tip that they are not available in this version.
 - **What a human sees.** Added December 14, 2026: what Electron shows its one human. Where several humans make it unclear, the point goes under Open Questions and to the user instead of a guess ([multiplayer-v1.md](multiplayer-v1.md)).
 - **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
