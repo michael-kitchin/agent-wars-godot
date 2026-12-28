@@ -29,4 +29,14 @@ public readonly record struct PieceShape
 
     /// <summary>How many marker tabs show.</summary>
     public required int MarkerTabs { get; init; }
+
+    /// <summary>How much the piece is grown about its underside (<see cref="PieceGeometry.ScaleAt"/>), 1 when it is drawn at its own size or when no scale was given.</summary>
+    public double Scale
+    {
+        get => _scale > 0.0 ? _scale : 1.0;
+        init => _scale = value;
+    }
+
+    /// <summary>The given scale, or 0 when none was given.</summary>
+    private readonly double _scale;
 }

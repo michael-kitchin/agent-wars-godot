@@ -62,6 +62,12 @@ internal sealed class UnitPiece
     /// <summary>The ring's pulse scale, so a frame that changes nothing writes nothing.</summary>
     private float _ringPulse = 1f;
 
+    /// <summary>The parts that grow at the far views: the layers, the top face, the tabs and the bands. The stalk and its foot keep their size.</summary>
+    private Node3D Head { get; } = new();
+
+    /// <summary>How much the piece is grown (<see cref="PieceGeometry.ScaleAt"/>), so a frame that changes nothing writes nothing.</summary>
+    private float _scale = 1f;
+
     /// <summary>Builds the node tree.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the parts once.</para>
@@ -81,11 +87,12 @@ internal sealed class UnitPiece
         _outline.Mesh = kit.HoverRing;
         _outline.MaterialOverride = kit.HoverMaterial;
         _outline.Visible = false;
-        Root.AddChild(_body);
-        Root.AddChild(_ring);
-        Root.AddChild(_symbol);
-        Root.AddChild(_outline);
-        _tabs = new PieceTabs(Root, kit);
+        Root.AddChild(Head);
+        Head.AddChild(_body);
+        Head.AddChild(_ring);
+        Head.AddChild(_symbol);
+        Head.AddChild(_outline);
+        _tabs = new PieceTabs(Head, kit);
         if (grounded)
         {
             _shadow = GroundShadow(kit);
@@ -149,7 +156,7 @@ internal sealed class UnitPiece
         get
         {
             Vector3 at = Root.GlobalPosition;
-            return new PieceShape { X = at.X, Y = at.Y, Z = at.Z, Layers = Layers, YawDegrees = Mathf.RadToDeg(Root.Rotation.Y), CountTab = _tabs.HasCount, MarkerTabs = _tabs.Markers };
+            return new PieceShape { X = at.X, Y = at.Y, Z = at.Z, Layers = Layers, YawDegrees = Mathf.RadToDeg(Root.Rotation.Y), CountTab = _tabs.HasCount, MarkerTabs = _tabs.Markers, Scale = _scale };
         }
     }
 
@@ -229,7 +236,7 @@ internal sealed class UnitPiece
                 made.Mesh = _kit.Band;
                 made.MaterialOverride = _kit.SelectionRingPaint(1f);
                 _bands.Add(made);
-                Root.AddChild(made);
+                Head.AddChild(made);
             }
 
             MeshInstance3D band = _bands[used++];
@@ -315,7 +322,32 @@ internal sealed class UnitPiece
         if (scale != _ringPulse)
         {
             _ringPulse = scale;
-            Ring.Scale = new Vector3(scale, 0.25f, scale);
+            Ring.Scale = new Vector3(scale * _scale, 0.25f, scale * _scale);
+        }
+    }
+
+    /// <summary>Grows the piece about its underside, with its ground shadow and ground ring.</summary>
+    /// <remarks>
+    /// <para>Purpose: At the far views a piece grows so that it stays easy to tell apart (<see cref="PieceGeometry.ScaleAt"/>). The underside stays at its height, so the piece does not drift off its hex on the screen.</para>
+    /// <para>When to use: Each frame, with the camera's distance.</para>
+    /// <para>Expected outcome: The head, the shadow and the ring take the scale. Nothing is written when it has not changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="scale">The scale, 1 or more.</param>
+    public void Grow(float scale)
+    {
+        if (scale == _scale)
+        {
+            return;
+        }
+
+        _scale = scale;
+        Head.Scale = new Vector3(scale, scale, scale);
+        Ring.Scale = new Vector3(_ringPulse * scale, 0.25f, _ringPulse * scale);
+        if (_shadow is not null)
+        {
+            float wide = (float)PieceGeometry.ShadowDiameter * scale;
+            _shadow.Size = new Vector3(wide, ShadowDepth, wide);
         }
     }
 

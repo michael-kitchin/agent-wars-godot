@@ -103,25 +103,32 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The camera's turn that the pieces face, in degrees.</summary>
     private double _yaw;
 
-    /// <summary>Turns every piece so that its symbol is upright for the camera.</summary>
+    /// <summary>How much the pieces are grown for the camera's distance.</summary>
+    private float _scale = 1f;
+
+    /// <summary>Turns every piece so that its symbol is upright for the camera, and grows it for the camera's distance.</summary>
     /// <remarks>
-    /// <para>Purpose: A piece stays level and turns only about its upright axis.</para>
-    /// <para>When to use: When the camera turns, and after each view.</para>
-    /// <para>Expected outcome: The pieces face the camera.</para>
+    /// <para>Purpose: A piece stays level and turns only about its upright axis, and grows at the far views (<see cref="PieceGeometry.ScaleAt"/>).</para>
+    /// <para>When to use: Each frame, with the camera's pose.</para>
+    /// <para>Expected outcome: The pieces face the camera at their size. Nothing is written when neither changed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="yawDegrees">The camera's turn around the vertical axis.</param>
-    public void Face(double yawDegrees)
+    /// <param name="distance">The camera's distance from its target.</param>
+    public void Face(double yawDegrees, double distance)
     {
-        if (yawDegrees == _yaw)
+        float scale = (float)PieceGeometry.ScaleAt(distance);
+        if (yawDegrees == _yaw && scale == _scale)
         {
             return;
         }
 
         _yaw = yawDegrees;
+        _scale = scale;
         for (int index = 0; index < _used; index++)
         {
             _pool[index].Face(_yaw);
+            _pool[index].Grow(_scale);
         }
     }
 
@@ -464,6 +471,7 @@ internal sealed class UnitLayer : IGroundLayer
         }
 
         stack.Face(_yaw);
+        stack.Grow(_scale);
         stack.Root.Visible = true;
         return stack;
     }

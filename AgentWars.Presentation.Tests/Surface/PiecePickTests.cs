@@ -28,6 +28,18 @@ public sealed class PiecePickTests
         Assert.Null(PiecePick.Hit(new GroundRayStart(0.0, 3.5, 100.0, 0.0, 0.0, 1.0), bare));
     }
 
+    /// <summary>A grown piece is hit on its grown solid.</summary>
+    [Fact]
+    public void AGrownPieceIsHitOnItsGrownSolid()
+    {
+        PieceShape bare = Piece with { CountTab = false, MarkerTabs = 0 };
+        PieceShape grown = bare with { Scale = PieceGeometry.FarScale };
+        Assert.Null(PiecePick.Hit(Level(3.0, 3.5), bare));
+        Assert.Equal(100.0 - Math.Sqrt((3.5 * 3.5) - 9.0), PiecePick.Hit(Level(3.0, 3.5), grown)!.Value, 9);
+        var down = new GroundRayStart(0.5, 50.0, 0.0, 0.0, -1.0, 0.0);
+        Assert.Equal(50.0 - (3.2 + (PieceGeometry.StackHeight(4) * PieceGeometry.FarScale)), PiecePick.Hit(down, grown)!.Value, 9);
+    }
+
     /// <summary>A ray from above lands on the top face.</summary>
     [Fact]
     public void ARayFromAboveLandsOnTheTop()

@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>Finds where a ray meets a piece.</summary>
 /// <remarks>
-/// <para>Purpose: A press lands on the piece's visible solid: the upright cylinder of the stack, and the cylinders of its tabs.</para>
+/// <para>Purpose: A press lands on the piece's visible solid: the upright cylinder of the stack, and the cylinders of its tabs, grown by the shape's scale about the underside.</para>
 /// <para>When to use: For each piece under a press or the pointer. The nearer hit wins.</para>
 /// <para>Expected outcome: The distance along the ray, or null when the ray misses.</para>
 /// <para>Exceptions: None.</para>
@@ -14,7 +14,7 @@ public static class PiecePick
     /// <param name="shape">The piece.</param>
     public static double? Hit(GroundRayStart ray, PieceShape shape)
     {
-        double? nearest = Cylinder(ray, (shape.X, shape.Z), PieceGeometry.Radius, (shape.Y, shape.Y + PieceGeometry.StackHeight(shape.Layers)));
+        double? nearest = Cylinder(ray, (shape.X, shape.Z), PieceGeometry.Radius * shape.Scale, (shape.Y, shape.Y + (PieceGeometry.StackHeight(shape.Layers) * shape.Scale)));
         if (shape.CountTab)
         {
             nearest = Nearer(nearest, Tab(ray, shape, PieceGeometry.CountTabCenter(shape.Layers)));
@@ -34,10 +34,10 @@ public static class PiecePick
     /// <summary>The distance to a tab, placed by the piece's turn.</summary>
     private static double? Tab(GroundRayStart ray, PieceShape shape, (double X, double Y, double Z) local)
     {
-        (double x, double z) = CameraPose.Rotate(local.X, local.Z, shape.YawDegrees);
-        double middle = shape.Y + local.Y;
-        double half = PieceGeometry.TabThickness / 2.0;
-        return Cylinder(ray, (shape.X + x, shape.Z + z), PieceGeometry.TabRadius, (middle - half, middle + half));
+        (double x, double z) = CameraPose.Rotate(local.X * shape.Scale, local.Z * shape.Scale, shape.YawDegrees);
+        double middle = shape.Y + (local.Y * shape.Scale);
+        double half = PieceGeometry.TabThickness * shape.Scale / 2.0;
+        return Cylinder(ray, (shape.X + x, shape.Z + z), PieceGeometry.TabRadius * shape.Scale, (middle - half, middle + half));
     }
 
     /// <summary>The distance to an upright cylinder with closed ends.</summary>
