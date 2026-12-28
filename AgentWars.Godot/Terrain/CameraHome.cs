@@ -19,9 +19,13 @@ internal readonly record struct CameraHome(string View, double TargetX, double T
     /// <remarks>
     /// <para>Purpose: After the window changed shape, the wide view still shows the whole region, and still stops before the ends of the world.</para>
     /// <para>When to use: With the limits of the window's current shape.</para>
-    /// <para>Expected outcome: A pose inside the limits.</para>
+    /// <para>Expected outcome: A pose inside the limits, nearer when its rotation allows less than the view's distance (<see cref="CameraLimits.MaxDistanceAt"/>).</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="limits">The limits of the map and the window.</param>
-    public CameraPose PoseIn(CameraLimits limits) => CameraPose.ForView(View, limits, TargetX, TargetZ).Rotated(Turn);
+    public CameraPose PoseIn(CameraLimits limits)
+    {
+        CameraPose turned = CameraPose.ForView(View, limits, TargetX, TargetZ).Rotated(Turn);
+        return turned.WithDistance(turned.Distance, limits);
+    }
 }

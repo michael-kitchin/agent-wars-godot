@@ -913,5 +913,73 @@
     ],
     "options": [],
     "padding": 0
+  },
+  {
+    "file": "weather-mixed.png",
+    "size": [
+      1426,
+      773
+    ],
+    "kind": "full",
+    "docshot": "",
+    "inputs": [],
+    "options": [
+      "map=western_europe",
+      "weather=mixed",
+      "view=close",
+      "look=831fb0fffffffff"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "weather-rain-close.png",
+    "size": [
+      1426,
+      773
+    ],
+    "kind": "full",
+    "docshot": "",
+    "inputs": [],
+    "options": [
+      "map=western_europe",
+      "weather=rain",
+      "view=closest",
+      "look=83195dfffffffff"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "weather-snow-close.png",
+    "size": [
+      1426,
+      773
+    ],
+    "kind": "full",
+    "docshot": "",
+    "inputs": [],
+    "options": [
+      "map=western_europe",
+      "weather=snow",
+      "view=closest",
+      "look=831f9dfffffffff"
+    ],
+    "padding": 0
+  },
+  {
+    "file": "weather-heat-close.png",
+    "size": [
+      1426,
+      773
+    ],
+    "kind": "full",
+    "docshot": "",
+    "inputs": [],
+    "options": [
+      "map=western_europe",
+      "weather=heat",
+      "view=closest",
+      "look=83396cfffffffff"
+    ],
+    "padding": 0
   }
 ]

@@ -183,9 +183,44 @@ public sealed class CameraTests
         }
     }
 
+    /// <summary>The global map's widest distance grows where the view's east-west reach is shorter than its diagonal.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ground's columns limit how far the view reaches east and west, which at a rotation of 0 is the window's width. Turning the camera brings that reach toward the diagonal, and the distance back to <see cref="CameraLimits.MaxDistance"/>, never below it. A region's limit does not depend on the rotation.</para>
+    /// <para>When to use: Run after a change to the limits.</para>
+    /// <para>Expected outcome: At a rotation of 0 the footprint reaches 0.91 of the world's width east to west. Every rotation allows at least <see cref="CameraLimits.MaxDistance"/>, and the diagonal's rotation allows that and no more. Turning the camera at the farthest distance brings it in to the new rotation's limit. A region allows <see cref="CameraLimits.MaxDistance"/> at every rotation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void WidestDistanceFollowsTheRotation()
+    {
+        SurfaceFrame frame = GlobalFrame();
+        foreach (double aspect in Aspects)
+        {
+            var limits = new CameraLimits(frame.WorldWidth, frame.WorldDepth, wraps: true, aspect);
+            var corners = CameraFootprint.Corners(new CameraPose(0, 0, limits.MaxDistanceAt(0.0), 0), aspect);
+            double reach = corners.Max(corner => corner.X) - corners.Min(corner => corner.X);
+            Assert.Equal(0.91 * frame.WorldWidth, reach, 6);
+            for (double turn = 0; turn < 360; turn += 5)
+            {
+                Assert.True(limits.MaxDistanceAt(turn) >= limits.MaxDistance, $"{aspect} at {turn}");
+            }
+
+            double diagonal = Math.Atan2(1.0, aspect) * 180.0 / Math.PI;
+            Assert.Equal(limits.MaxDistance, limits.MaxDistanceAt(diagonal), 6);
+            CameraPose turned = new CameraGlider().Step(new CameraPose(0, 0, limits.MaxDistanceAt(0.0), 0), 0.1, diagonal, limits);
+            Assert.Equal(limits.MaxDistance, turned.Distance, 6);
+        }
+
+        var region = new CameraLimits(400, 160, wraps: false, 16.0 / 9.0);
+        for (double turn = 0; turn < 180; turn += 37)
+        {
+            Assert.Equal(region.MaxDistance, region.MaxDistanceAt(turn));
+        }
+    }
+
     /// <summary>The columns cover the footprint on the global map in every window shape, rotation and target.</summary>
     /// <remarks>
-    /// <para>Purpose: No end of the world shows at the widest distance.</para>
+    /// <para>Purpose: No end of the world shows at the widest distance of each rotation.</para>
     /// <para>When to use: Run after a change to the limits or the scrolling.</para>
     /// <para>Expected outcome: Full coverage with 5 units to spare.</para>
     /// <para>Exceptions: None.</para>
@@ -202,7 +237,7 @@ public sealed class CameraTests
             {
                 for (double turn = 0; turn < 360; turn += 15)
                 {
-                    var pose = new CameraPose(target, 0, limits.MaxDistance, turn);
+                    var pose = new CameraPose(target, 0, limits.MaxDistanceAt(turn), turn);
                     AssertCovered(frame, pose, aspect);
                 }
             }

@@ -17,6 +17,7 @@ This tool counts the time and the tokens of the port, by milestone, for the READ
 - **Idle gaps.** Time between two neighboring moments counts only when the gap is at most `IDLE_GAP_HOURS` (2). A longer gap is idle time and counts as nothing.
 - **Build time.** The counted time from the pull request's first commit to its merge.
 - **Planning allowance.** The counted time from the row's first transcript entry to the first commit.
+- **Active hours.** The summary's `active_hours` is the wall-clock time in which at least one row was active: the union of every row's counted stretches. Milestones that ran in parallel sessions count once there, while `summed_hours` adds them up.
 - **Raw spans.** The plain spans with no gap rule stay beside the counted hours in the CSV.
 - **Tokens.** Every model call is counted once (deduplicated on message id and request id) and summed by branch. The total is input, output, cache writes and cache reads. Only the four top-level counts are added, because the nested `cache_creation` and `iterations` objects repeat them.
 - **Unattributed.** Calls on `main`, `master`, `HEAD` or no branch go to one row that counts in the totals but is not a milestone.

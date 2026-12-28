@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace AgentWars.Presentation.Surface;
 
 /// <summary>The part of the window that shows the map.</summary>
@@ -13,6 +15,15 @@ namespace AgentWars.Presentation.Surface;
 /// <param name="Height">The height.</param>
 public readonly record struct VisibleMapArea(double Left, double Top, double Width, double Height)
 {
+    /// <summary>The parts of the area that panels cover, such as the minimap.</summary>
+    /// <remarks>
+    /// <para>Purpose: The fit of units keeps their hexes out from under the panels that float over the map (<see cref="CoveredParts"/>).</para>
+    /// <para>When to use: Set with <c>with</c> by the map's fit. Default when nothing covers the map.</para>
+    /// <para>Expected outcome: The rectangles in window pixels, or default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<CoveredPart> Covered { get; init; }
+
     /// <summary>Works out the rectangle.</summary>
     /// <remarks>
     /// <para>Purpose: One rule for the area, so that a console wider than the window or a window shorter than the bar cannot give a negative size.</para>

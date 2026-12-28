@@ -214,7 +214,7 @@ The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as i
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 
-Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is 55 degrees up close, and no setting changes it (the user's decision of December 14, 2026). At the far views it rises to look straight down (the user's decision of December 28, 2026).
+Turning the camera keeps the zoom, except at the global map's widest views, where it brings the camera in (since December 28, 2026, so that an observer's frame reaches around more of the world). The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is 55 degrees up close, and no setting changes it (the user's decision of December 14, 2026). At the far views it rises to look straight down (the user's decision of December 28, 2026).
 
 The user accepted this camera on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2).
 

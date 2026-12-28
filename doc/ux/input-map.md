@@ -39,7 +39,7 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 | Key | Result | Details in |
 |---|---|---|
 | W, A, S, D, arrows | Pan. Opposite keys cancel | [map-surface.md](map-surface.md) |
-| Q, E | Turn the camera at the Rotation speed of Settings, unless Rotation is off. Turning never changes the zoom | [map-surface.md](map-surface.md) |
+| Q, E | Turn the camera at the Rotation speed of Settings, unless Rotation is off. Turning keeps the zoom, except that at the global map's widest views it brings the camera in | [map-surface.md](map-surface.md) |
 | C | Opens or closes the charts dialog, unless text is being typed or the game menu is open. While it is open no other key acts on the map | [charts-dialog.md](charts-dialog.md) |
 | N | Selects the next idle unit and glides the camera to it, on any console tab, unless text is being typed, a modifier is held, or the charts, the game menu, Settings or an end dialog is open | [forces-tab.md](forces-tab.md) |
 | Home | Glides the camera back to the view that the match opened with | [map-surface.md](map-surface.md) |

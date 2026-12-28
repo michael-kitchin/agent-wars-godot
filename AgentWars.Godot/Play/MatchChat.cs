@@ -74,6 +74,7 @@ internal sealed class MatchChat : IDisposable
         _chrome = chrome;
         _session = session;
         _endScreenShowing = endScreenShowing;
+        _panel.AddToGroup(MapCovers.Group);
         chrome.AddChild(_panel);
         chrome.MoveChild(_panel, chrome.ScaleBar.GetIndex() + 1);
         _panel.TabChosen += key =>

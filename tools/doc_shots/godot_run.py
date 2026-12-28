@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import time
@@ -48,9 +49,11 @@ def run_client(shot: Shot, scratch: Path, picture: Path, extra_options: list[str
         raise ShotError("GODOT_PATH is not set. Point it at the Godot console program.")
     profile = scratch / "profiles" / shot.file
     options = [*shot.options, *extra_options]
+    # A shot with no docshot name is a picture of the map proof, such as a close view of weather, which takes the window as it is.
+    staged = [f"docshot={shot.docshot}"] if shot.docshot else []
     command = [
         godot, "--path", str(CLIENT), "--resolution", f"{shot.window[0]}x{shot.window[1]}", "--",
-        f"docshot={shot.docshot}", f"screenshot={picture}", *options, *matches_option(options, scratch / "matches-of-shots" / shot.file),
+        *staged, f"screenshot={picture}", *options, *matches_option(options, scratch / "matches-of-shots" / shot.file),
     ]
     start = time.monotonic()
     try:
@@ -65,6 +68,8 @@ def run_client(shot: Shot, scratch: Path, picture: Path, extra_options: list[str
         raise ShotError(f"{shot.file}: the client reported an error: {text}")
     if result.returncode != 0:
         raise ShotError(f"{shot.file}: the client exited with {result.returncode}.")
+    if not shot.docshot and picture.is_file():
+        picture.with_name(picture.name + ".json").write_text(json.dumps({"crop": None, "window": list(shot.window)}), encoding="utf-8")
     if not picture.is_file() or not picture.with_name(picture.name + ".json").is_file():
         raise ShotError(f"{shot.file}: the client saved no picture or no crop rectangle.")
     print(f"  {shot.file}: client done in {time.monotonic() - start:.0f} s")

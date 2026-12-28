@@ -54,7 +54,7 @@ internal static class MatchMapFraming
     /// <remarks>
     /// <para>Purpose: The top bar covers the top of the window and the console its right side, so a fit inside the whole window would put units under them.</para>
     /// <para>When to use: By <see cref="Fit"/>.</para>
-    /// <para>Expected outcome: The window below the bar and left of the console, less 2 pixels on each side.</para>
+    /// <para>Expected outcome: The window below the bar and left of the console, less 2 pixels on each side, with the panels that float over the map, such as the minimap, as its covered parts (<see cref="MapCovers"/>).</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rig">The camera rig.</param>
@@ -63,7 +63,7 @@ internal static class MatchMapFraming
     {
         Vector2 window = rig.GetViewport().GetVisibleRect().Size;
         VisibleMapArea open = VisibleMapArea.Of(window.X, window.Y, window.X - (2f * Math.Max(0f, shift)), TopBar.BarHeight);
-        return new VisibleMapArea(open.Left + EdgePixels, open.Top + EdgePixels, Math.Max(1.0, open.Width - (2f * EdgePixels)), Math.Max(1.0, open.Height - (2f * EdgePixels)));
+        return new VisibleMapArea(open.Left + EdgePixels, open.Top + EdgePixels, Math.Max(1.0, open.Width - (2f * EdgePixels)), Math.Max(1.0, open.Height - (2f * EdgePixels))) { Covered = MapCovers.Of(rig) };
     }
 
     /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>

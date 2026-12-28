@@ -116,7 +116,9 @@ A finished consultation writes three more:
 
 A round is one call of the model in the loop, and the final round and the repair are not counted. A consultation of one round answered without using a tool.
 
-A refusal's full text can quote the model, such as a memory key or a unit ID it made up, so the log holds only fixed words for the cause (`RefusalCounts`). The reference writes the full texts to its debug log.
+A refusal's full text can quote the model, such as a memory key or a unit ID it made up, so the log holds only fixed words for the cause (`RefusalCounts`). A refused row is counted by its kind first: memory, operation, agreement, production, air, missile, boarding (boarding, landing and ship moves) or standing order. A row of no such kind is counted by its cause: duplicate, malformed, not yours, unknown unit, unknown hex, out of range or too far, and "other" when no word fits. The reference writes the full texts to its debug log.
+
+A model's boarding rows are checked again when the turn resolves, and one that is no longer legal then does nothing. So a seat that gave boarding rows gets one more line when the turn plays, with the number of units that boarded and the number of rows dropped.
 
 ## Holding Automatic Fire
 

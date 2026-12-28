@@ -137,13 +137,32 @@ public static class BoardingRules
     /// <remarks>
     /// <para>Purpose: The first row may fill the last slot and one row may free a slot by moving a unit to another carrier, so each row is checked on the state after the rows before it. A row that is no longer legal does nothing.</para>
     /// <para>When to use: When the turn opens, for each seat in turn.</para>
-    /// <para>Expected outcome: The state with the boardings done.</para>
+    /// <para>Expected outcome: The state with the boardings done. A seat that gave boarding rows gets one info line with the number done and the number dropped, because a model's rows are first checked here and a dropped one would otherwise leave no trace.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null map or state.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="state">The match state.</param>
     /// <param name="seat">The seat that gave the orders.</param>
     /// <param name="orders">The rows, in the order sent.</param>
-    internal static MatchState Apply(GameMap map, MatchState state, SeatId seat, ImmutableArray<BoardingOrder> orders) =>
-        orders.Aggregate(state, (current, order) => Check(map, current, seat, order) is null ? Board(current, order) : current);
+    internal static MatchState Apply(GameMap map, MatchState state, SeatId seat, ImmutableArray<BoardingOrder> orders)
+    {
+        if (orders.IsDefaultOrEmpty)
+        {
+            return state;
+        }
+
+        MatchState current = state;
+        int boarded = 0;
+        foreach (BoardingOrder order in orders)
+        {
+            if (Check(map, current, seat, order) is null)
+            {
+                current = Board(current, order);
+                boarded++;
+            }
+        }
+
+        GameLog.Info("Boardings of {0} on turn {1}: {2} boarded, {3} dropped", seat, state.TurnNumber, boarded, orders.Length - boarded);
+        return current;
+    }
 }

@@ -122,6 +122,8 @@ internal sealed partial class MinimapPanel : Control
         _tabsToggle.SetTip(() => ControlTips.Text(_modes?.RowShown == true ? ControlTipKind.MapModeTabsHide : ControlTipKind.MapModeTabsShow));
         AddChild(_tabsToggle);
         AddChild(_legend);
+        AddToGroup(MapCovers.Group);
+        _legend.AddToGroup(MapCovers.Group);
         Sync();
     }
 
@@ -138,6 +140,7 @@ internal sealed partial class MinimapPanel : Control
         {
             _modes = value;
             _row = new MinimapTabRow(value, PanelWidth);
+            _row.AddToGroup(MapCovers.Group);
             AddChild(_row);
             value.Changed += Sync;
             Sync();

@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>How far out the camera may go on one map and in one window shape.</summary>
 /// <remarks>
-/// <para>Purpose: A map that does not wrap may go out as far as all four corners of its frame are in view, with the target in the middle and no rotation. The global map may go out as far as the longest line between two corners of the footprint is 0.91 of the world's width. That line does not change when the camera turns, so rotating never changes the zoom, and the east and west ends of the world stay out of view. Both rules use the tilt of each distance (<see cref="CameraPose.TiltAt"/>). The rest of the width is room for raised ground and for coins that stick out over an edge.</para>
+/// <para>Purpose: A map that does not wrap may go out as far as all four corners of its frame are in view, with the target in the middle and no rotation. The global map may go out as far as the longest line between two corners of the footprint is 0.91 of the world's width (<see cref="MaxDistance"/>), at any rotation, and farther at a rotation where the footprint's east-west reach is shorter than that line (<see cref="MaxDistanceAt"/>), so the east and west ends of the world stay out of view. Both rules use the tilt of each distance (<see cref="CameraPose.TiltAt"/>). The rest of the width is room for raised ground and for coins that stick out over an edge.</para>
 /// <para>When to use: Make one when a map loads and again when the window changes shape. Keep the last one while the window has no size.</para>
 /// <para>Expected outcome: An immutable value with the widest distance.</para>
 /// <para>Exceptions: None.</para>
@@ -82,6 +82,30 @@ public sealed class CameraLimits
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public double MaxDistance { get; }
+
+    /// <summary>The widest distance at one rotation of the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="MaxDistance"/> holds at every rotation, because the footprint's longest line is its diagonal. On the global map what counts is how far the footprint reaches east and west of its middle, which the ground's columns must cover, and at the usual rotation of 0 that is the window's width and not its diagonal. So the camera may stand farther out there, up to where the footprint's east-west reach is 0.91 of the world's width, and an observer's frame of sides spread around the world shows them. As the camera turns, the reach grows toward the diagonal and the widest distance falls back to <see cref="MaxDistance"/>, never below it. The widest views look straight down, where the footprint is the window's rectangle scaled by the distance, so the distance is worked out directly. A map that does not wrap, or a window whose widest view is still tilted, keeps <see cref="MaxDistance"/>.</para>
+    /// <para>When to use: Wherever a distance is held inside the limits for a pose that has a rotation.</para>
+    /// <para>Expected outcome: A distance at least <see cref="MaxDistance"/>, the largest at rotations of 0 and 180 degrees on a landscape window.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rotationDegrees">The camera's rotation.</param>
+    public double MaxDistanceAt(double rotationDegrees)
+    {
+        if (!Wraps || MaxDistance < CameraPose.TopDownDistance)
+        {
+            return MaxDistance;
+        }
+
+        double reach = 0.0;
+        foreach ((double x, double z) in CameraFootprint.Unit(Aspect, 90.0))
+        {
+            reach = Math.Max(reach, 2.0 * Math.Abs(CameraPose.Rotate(x, z, rotationDegrees).X));
+        }
+
+        return reach > 0.0 ? Math.Max(MaxDistance, WrapShare * WorldWidth / reach) : MaxDistance;
+    }
 
     /// <summary>Gives the widest distance at which the longest footprint line is at most 0.91 of the world's width.</summary>
     /// <remarks>

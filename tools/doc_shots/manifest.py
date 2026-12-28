@@ -59,6 +59,8 @@ def _read_shot(item: dict) -> Shot:
         for name in inputs:
             if name not in INPUTS:
                 raise ShotError(f"{file}: the input {name} is unknown.")
+        if not item["docshot"] and (kind != "full" or inputs):
+            raise ShotError(f"{file}: a map proof shot, with no docshot name, must be a full window with no input.")
         window = _size(file, item["window"]) if "window" in item else size
         if kind == "full" and window != size:
             raise ShotError(f"{file}: only a crop or a transparent shot may have a window of another size.")

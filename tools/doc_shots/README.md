@@ -19,7 +19,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 | `size` | The reference's size. Exact for `full` and `transparent`, a target for `crop` |
 | `kind` | `full` (the whole window), `crop` (a control) or `transparent` (a node on a transparent background) |
 | `window` | The window size of a crop or a transparent shot. It defaults to `size`, and a full picture may not have another one |
-| `docshot` | The name that `docshot=` takes |
+| `docshot` | The name that `docshot=` takes, or an empty name for a picture of the map proof, such as a close view of weather. An empty name passes no `docshot=`, needs `kind` `full` and no input, and the tool writes the sidecar itself with no crop |
 | `inputs` | The inputs to make first: `western-europe-match`, `observed-match`, `sample-battles`, `sample-orders` or `sample-recordings` |
 | `options` | More launch options for the client |
 | `padding` | Pixels to grow a crop by, stopping at the window |
@@ -37,6 +37,28 @@ python -m unittest tools.tests.test_doc_shots tools.tests.test_doc_media
 `--output` defaults to `doc/media`. The scratch folder is required and is refused when it lies inside the repository. The tool exits with 1 and names the shot when Godot's output holds an error, when no picture or crop rectangle appears, when a full or transparent picture has the wrong size, or when a crop lies outside the window. It prints file names only, never a path under a profile.
 
 A borderless window of the asked size is made by the client, because the development screen's work area is 1040 pixels high and a titled window cannot show a 1,036 pixel picture.
+
+## How the Guide Follows the Reference
+
+The how-to-play guide follows the Electron game's guide section by section, and describes the port.
+
+### Pictures the Guide Still Lacks
+
+The Electron game's guide shows some pictures that the port's guide lacks, each for a reason that this tool can't get past yet:
+
+- **Beat 8 of a battle.** The battles that scripted commanders fight end quiet, with no dice to show, and a battle that a person fights needs a person's orders.
+- **The commanders' words window.** Scripted commanders write no words. For the same reason the stance and agreement strips of the Charts stay empty and have no pictures.
+- **A march ordered in a battle.** The battle movement pictures show the preview of a route that the pointer rests on, in a saved battle between two sides.
+
+### Pictures From a Placed Match
+
+A fresh match has no ship that carries ground units, no enemy in range at the start and no missile. The sealift, second ranged-attack and missile launch pictures come from a saved match that a test writes, with those units placed near the first side's home and fog of war off. The pictures show what the client draws for those units. The tool orders the launch before it takes the missile picture, so that the dotted line shows.
+
+### Parts the Guide Leaves Out and Adds
+
+Some parts of the Electron game's guide are left out because the port doesn't have them: the video condenser, the `recordings` folder written at the end of a match, the legend's menu of map themes, and the note that a second copy of the game brings the first one's window forward.
+
+The port's own parts are the camera, up to six sides, a key for each commander on the new-game screen, the built-in commander, Network Play, and Recordings of the Electron Game.
 
 ## Before You Commit a Picture
 

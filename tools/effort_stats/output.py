@@ -100,6 +100,7 @@ def _summary_rows(report: Report) -> list[list[str]]:
     span = report.calendar_end - report.calendar_start
     return [
         ["summed_hours", hours(summed)],
+        ["active_hours", hours(_active(report))],
         ["summed_span_hours", hours(raw)],
         ["idle_gap_hours", str(IDLE_GAP_HOURS)],
         ["calendar_start_utc", format_utc(report.calendar_start)],
@@ -116,3 +117,17 @@ def _summary_rows(report: Report) -> list[list[str]]:
         ["left_out_tokens", str(report.left_out.total)],
         ["after_cutoff_calls", str(report.after_cutoff.calls)],
     ]
+
+
+def _active(report: Report) -> int:
+    """Purpose: The wall-clock time in which at least one row was active, so parallel sessions count once. When to use: For the summary. Expected outcome: The length of the union of every row's counted stretches, which never exceeds the calendar span."""
+    total = 0
+    reach: int | None = None
+    for start, end in sorted((start, end) for row in report.milestones for start, end, _ in row.activity):
+        if reach is None or start > reach:
+            total += end - start
+            reach = end
+        elif end > reach:
+            total += end - reach
+            reach = end
+    return total
