@@ -6,13 +6,13 @@ This guide covers a match, from the new-game screen to the end. Downloading the 
 
 **Play:** [Moving](#moving) · [Attacking](#attacking) · [Building and Paying](#building-and-paying) · [Battles](#battles) · [Talking to Commanders](#talking-to-commanders) · [Managing Commanders](#managing-commanders) · [Reading the Game](#reading-the-game) · [Weather](#weather) · [Agent-Only Games](#agent-only-games) · [Network Play](#network-play) · [Saving and Loading](#saving-and-loading) · [Recordings of the Electron Game](#recordings-of-the-electron-game)
 
-**Reference:** [Units at a Glance](#units-at-a-glance) · [How a Turn Resolves](#how-a-turn-resolves) · [Winning and Losing](#winning-and-losing) · [Bonuses and Weather](#bonuses-and-weather) · [Battle Terrain and Roads](#battle-terrain-and-roads) · [Controls and Shortcuts](#controls-and-shortcuts) · [Things That May Surprise You](#things-that-may-surprise-you) · [About This Guide](#about-this-guide)
+**Reference:** [Units at a Glance](#units-at-a-glance) · [How a Turn Resolves](#how-a-turn-resolves) · [Winning and Losing](#winning-and-losing) · [Bonuses and Weather](#bonuses-and-weather) · [Battle Terrain and Roads](#battle-terrain-and-roads) · [Controls and Shortcuts](#controls-and-shortcuts) · [Things That May Surprise You](#things-that-may-surprise-you)
 
 ## What This Is
 
 Agent Wars is a WEGO game ("we go"), where no side can see what the others are planning. For each turn, every side gives combat, movement, and production orders at the same time, based on partial, subjective views of the battlefield. Once everyone is ready, the game carries out those orders together and works out what happened (think: "Axis & Allies" meets "Diplomacy", with a software referee).
 
-Your opponents are AI commanders. Each one is played by a language model that you choose and pay for, or, when you give a side no model, by a built-in commander that follows standing orders. This is the Godot port of the Electron game Agent Wars, and it plays the same game on a 3D map: the map is raised terrain that you look at from above and at a tilt, and you can turn it.
+Your opponents are AI commanders. Each one is played by a language model that you choose and pay for, or, when you give a side no model, by a built-in commander that follows standing orders. The map is 3D: raised terrain that you look at from above and at a tilt, and you can turn it.
 
 You win by being the last side standing. A side is knocked out when other sides and Neutral together hold its home, when it holds no city anywhere, or when its home has no cities left. There's an optional turn limit, and the details are in [Winning and Losing](#winning-and-losing).
 
@@ -24,7 +24,7 @@ The new-game screen opens when you choose New game on the title screen. It has t
 
 ### Map
 
-The Map section has two tabs. **Global** is the whole world, and **Regional** is one of 23 maps drawn from UN subregions. A regional map has a Region list with a button that picks a random region. Only the maps that are installed show, and the download holds all 24.
+The Map section has two tabs. **Global** is the whole world, and **Regional** is one of 23 maps drawn from UN subregions. A regional map has a Region list with a button that picks a random region.
 
 ![The new global game: the Global tab is open, and each side picks a home region from its list. The buttons beside the lists pick at random.](media/global-preview.png)
 
@@ -48,7 +48,7 @@ A match has at least two sides. The most it can have depends on the map: six on 
 
 The first row is you. Each other row is an AI opponent, with a button under the row that opens its commander settings. **Add another opponent** adds a row, and the remove button on the last opponent's row takes it away.
 
-![A row with no model: Select Model opens the commander's settings, and a side that stays like this is played by the built-in commander.](media/no-model-button.png)
+![A row with no model: Select Model opens the commander's settings.](media/no-model-button.png)
 
 ![The commander settings popover of an opponent's row, with its key, model, reasoning, provider and doctrine.](media/model-popover.png)
 
@@ -89,7 +89,7 @@ A side that has no model or no key is played by the built-in commander. When you
 | AI-to-AI messages | On by default. Commanders send messages to each other and to you, and make [agreements](#agreements). Untick it and they still exchange messages with you, but not with each other, and no one makes agreements: the five agreement choices are unavailable. Commanders always write [propaganda](#propaganda) for their own people. |
 | Auto-start AI | Turns opponent planning on when the match starts. Untick it to start with planning off. |
 
-Click **Start game**. If an opponent has no model or no key, the game asks whether to start anyway, and the built-in commander then plays that side and makes no model calls.
+Click **Start game**. If an opponent has no model or no key, the game asks whether to start anyway, and the built-in commander plays that side.
 
 ![The Start game button at the bottom of the new-game screen.](media/start-game-button.png)
 
@@ -396,7 +396,7 @@ The console's **Command** tab (its header reads Commanders) is where you run the
 
 - **Start or Stop** turns opponent planning on or off for every commander that a model leads. With planning off, the commanders make no model calls, and every side plays on its standing orders. The button stays off until at least one side that still plays has a model and a key. Start folds the console, and the Command tab stays selected.
 - **A card per commander** shows its status (Planning with a timer, Ready, Standing orders, Timed out, Out, or Built-in), and what it has cost this match. Its summary button opens the commander's settings, where you can change its key, model, reasoning, provider, doctrine or nickname. Changing the model, the reasoning, or the provider stops that commander's current plan and starts it again. A new key is used from the commander's next consultation, and a new doctrine or nickname cancels nothing.
-- **The built-in commander:** a side with no model or no key shows Built-in, and its card shows no cost. It plays standing orders and makes no model calls.
+- **The built-in commander:** a side with no model or no key shows Built-in, with no cost on its card.
 - **Waiting:** while commanders plan, the line above Ready reads **Commanders planning**, and Ready shows **AI:**, a timer, and `(xN)` for how many are still planning. You can keep giving orders while you wait. Only Ready waits for them.
 - **Stop** during a plan stops it. If the turn hasn't resolved yet, Ready can resolve it without those orders.
 - **Not every turn:** with **Events** on (the default) in the tool groups, a commander is consulted when something it's watching happens, when it has an unread message, and at least every five turns. In between, its standing orders run. Turn Events off to consult every commander every turn, at more cost.
@@ -423,11 +423,11 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 
 Press **C**, or tick **Charts…** in the game menu, to see how the match is going. Press **C** again, press Escape, or click outside to close it. The charts show every side and every turn the host sent you, and no AI commander ever sees them. Another person's numbers show only when the match ends.
 
-![The charts in a four-side game of scripted commanders: relationships at the top, then the stance, agreement and posture strips, then the line charts.](media/charts-whole-screen.png)
+![The charts in a four-side game: relationships at the top, then the stance, agreement and posture strips, then the line charts.](media/charts-whole-screen.png)
 
 - **Relationships:** a card for each side the commanders report on, headed "How they see you" for yours. Each line is one commander's view: its color is the stance, its width is trust, and a dashed line is a report more than three turns old. The table under it adds threat, the hexes that commander took from that side in the last five turns, and when it last reported. Use it to see who's turning on whom.
 
-  ![How the other three commanders see Player 1: every side shows no report yet, because the scripted commanders write no stance.](media/charts-relationship.png)
+  ![How the other three commanders see Player 1, before any of them has reported a stance.](media/charts-relationship.png)
 - **Stance:** pick a side from **How they see** to see each commander's stance toward it, turn by turn. A solid cell was reported that turn, and a faded one carries an earlier report forward. Hovering a turn lists each commander's stance.
 - **Agreements:** a row for each AI commander, and a cell for each turn with the number of active [agreements](#agreements) it held. **Kind** narrows it to one kind of deal, and **With** to deals with one side. The legend under the strip explains the marks:
   - **A dashed edge** means there's at least one proposal.
@@ -496,11 +496,11 @@ People play one match together over a network: one person hosts, the others join
 
 ![The lobby of a hosted match, with its seats, the map and the match options.](media/network-lobby.png)
 
-- **Host:** choose **Host multiplayer** on the title screen. The lobby opens with its door shut. Pick the map, the seats and the match options, then press **Open to players…**, which asks for a port (47800 to start with) and a password. Only that button starts listening.
+- **Host:** choose **Host multiplayer** on the title screen. The lobby opens with its door shut. Pick the map, the seats and the match options, then press **Open to players…**, which asks for a port (47800 to start with) and a password.
 - **Join:** choose **Join multiplayer**, type your name, the host's address (with `:port` when it isn't 47800) and the password if there is one, and press **Join lobby**. Joining needs no OpenRouter key: the host's computer runs the match and every AI seat. Everyone needs the same version of the game.
 - **Seats:** each seat is a person, an AI commander, or open. People pick a seat and a home, and the host sets the AI seats. The player in control starts the match once every seat is filled.
-- **A password:** the connection is encrypted, but nobody can check that they reached the right host, so a host that listens on the network should set a long password that it uses nowhere else.
-- **Reaching the host:** allow the game through the firewall on the port. Friends outside your own network need that TCP port forwarded on your router to your computer, and your public address. The game has no relay and no matchmaking.
+- **A password:** set a long one that you use nowhere else, and tell it only to the people you invite. It keeps strangers out, and it tells your friends that they reached your computer. The connection is encrypted with or without a password.
+- **Reaching the host:** allow the game through the firewall on the port. Friends outside your own network need that TCP port forwarded on your router to your computer, and your public address.
 - **Dropping and rejoining:** a player who drops keeps the seat. By default the seat's standing orders play on, and the host can instead pause the match and decide. The same player rejoins from **Join multiplayer**, where Recent games lists the host with a Rejoin button.
 - **Options for several people:** the Match tab of Settings holds the turn timer (off, or 2, 3, 5, 10 or 15 minutes), what happens when a player drops, whether the match pauses when someone disconnects, whether battles between two people are offered, and what a knocked-out player sees. Only the host seat changes them, and everyone else sees them locked.
 - **Messages:** the chat panel has a Public tab that only people read, and the Players tab of the console lists the people of the match.
@@ -522,7 +522,7 @@ Save game… and Load game… are in the game menu, under the button at the top 
 - **Who plays:** a saved match with more than one human seat asks which seat you play, and the AI plays the other human seats. A load starts with planning off, and Start on the Command tab turns the commanders back on. The multiplayer lobby's Load saved match opens one for several people.
 - **Autosaves:** the game saves at the start of every turn, and every beat in a battle, and keeps the last five in an `autosaves` folder inside the matches folder. Open one with Load game….
 - **Where the files are:** the matches folder is `AgentWars/matches` under your local application data folder, which is `%LOCALAPPDATA%\AgentWars\matches` on Windows and `~/.local/share/AgentWars/matches` on Linux. The first file of a match is the match itself, and a file you save with Save game… is a copy.
-- **What the file leaves out:** API keys. A file written by another version of Agent Wars may not open.
+- **Keys and versions:** a match file holds no API keys. Load a match with the version of Agent Wars that saved it.
 - **New game** from the menu leaves the current match running. Close the screen to go back to it.
 
 ## Recordings of the Electron Game
@@ -533,8 +533,8 @@ The game also opens recordings of the Electron game and replays them turn by tur
 
 - **What you see:** the map as the match played, with the sight lines that show which units saw which, the charts with the C key, and the result of a finished match.
 - **Controls:** the replay panel is the same as for your own matches. It has a Close recording button above it, and the recording opens on its last turn.
-- **What it can't do:** a recording can't be played on. The port's own match files are a different format, and neither game opens the other's.
-- **A file that can't be read** gives one sentence on the loading screen and a Back button. A recording is your own data, so the game never writes its path or its messages to its log.
+- **Watch only:** a recording is for watching. To play, start a new match.
+- **A file that can't be read** says why on the loading screen, with a Back button.
 
 ## Units at a Glance
 
@@ -745,7 +745,7 @@ Map keys do nothing while you're typing in a field. The full input map is in [ux
 
 ## Things That May Surprise You
 
-- **You pay for the opponent:** every model call bills the OpenRouter account of that commander's key. A commander with a model and no key makes no calls, and the built-in commander makes none either.
+- **You pay for the opponent:** every model call bills the OpenRouter account of that commander's key. The built-in commander costs nothing.
 - **The opponent nearly always shoots:** each enemy unit that can fire picks a legal target on its own, unless its commander told it to hold fire, or listed your side as one its units don't fire at on their own. A commander can still order an attack on a listed side, and its units still fire back. On the world map, a hex that also holds a side it hasn't listed can still be picked.
 - **Your units wait for orders:** they fire only when you aim them, apart from return fire. There are no defend or hold-fire orders for you.
 - **Fog fades:** an enemy you lose sight of stays at its last known spot for 2 turns, then disappears.
@@ -754,17 +754,3 @@ Map keys do nothing while you're typing in a field. The full input map is in [ux
 - **A queue can pause:** a queue outside your home with no units or fortifications of yours keeps its rows, but its map label shows ∞t. A queue whose next unit is at your cap waits too, and says `Queue paused: unit cap reached.`
 - **A shared hex fights:** a deserter or a dismissed mercenary left beside your units, or a Neutral unit you rehire into a hex that holds another side, fights at the next resolution.
 - **Land-locked ports:** a seaport with no water or coast in or next to its hex can't build ships. Its tooltip reads Seaports (no sea access).
-- **Keys on Linux and macOS:** a key you type there is kept in memory only, so you type it again each time you start the game.
-- **The map is only a view:** turning or zooming the 3D map never changes a roll or a range.
-
-## About This Guide
-
-This guide follows the Electron game's How to play guide section by section, and describes this port: the Godot game that plays on a 3D map. Its pictures are screenshots of the port that [tools/doc_shots](../tools/doc_shots/README.md) makes from a scripted match, with no model and no key, so every one can be made again.
-
-The Electron game's guide shows some pictures that this one still lacks, each for a reason that the tool can't get past yet. Beat 8 of a battle is missing because the battles that scripted commanders fight end quiet, with no dice to show, and a battle that a person fights needs a person's orders. The commanders' words window never shows, because scripted commanders write no words, and for the same reason the stance and agreement strips of the Charts stay empty and have no pictures. The battle movement pictures show the preview of a route that the pointer rests on, in a saved battle between two sides, and not a march that's been ordered.
-
-A fresh match has no ship that carries ground units, no enemy in range at the start and no missile, so the sealift, second ranged-attack and missile launch pictures come from a saved match that a test writes with those units placed near the first side's home and fog of war off. The pictures show what the client draws for those units. The tool orders the launch before it takes the missile picture, so that the dotted line shows.
-
-Some parts of the Electron game's guide are left out because the port doesn't have them: the video condenser, the `recordings` folder written at the end of a match, the legend's menu of map themes, and the note that a second copy of the game brings the first one's window forward. The port's own parts are the camera, up to six sides, a key for each commander on the new-game screen, the built-in commander, [Network Play](#network-play), and [Recordings of the Electron Game](#recordings-of-the-electron-game).
-
-The rules are in [combat-rules-v4.md](combat-rules-v4.md), the dedicated host is in [dedicated-host.md](dedicated-host.md), and the input map is in [ux/input-map.md](ux/input-map.md).

@@ -11,7 +11,7 @@ Agent Wars is a WEGO game ("we go"), where nobody can see what the others are pl
 
 ![A four-side match over Western Europe, observed from the first turn.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/match-opener.png)
 
-*Four scripted commanders at the start of an observed match over Western Europe, as the game's own screenshot tool saw it. A match video will come with the first release.*
+*The first turn of a four-side match over Western Europe.*
 
 ## Why This Exists
 
@@ -22,8 +22,8 @@ The Electron game was my crash course in agentic development, and I said at the 
 I chose this approach because:
 
 - The Electron game gave me something rare for a port: a complete reference to check against. I exported golden data from it (loaded maps, strategic and combat rules, recorded matches) and held the C# engine to it until the parity check passed on December 19, 2026. Since then the C# engine is the authority on the rules, and the documents follow it.
-- I wanted multiplayer to be part of the design from the first line. In the Electron game it would have meant rewriting it, so every seat here is a peer of one host, human or AI. [MK: why multiplayer mattered to you.]
-- I wanted to see what happens to a codebase's documentation when agents write it and tests check it, over twelve days of daily work. [MK: your own verdict, once you've read it.]
+- I wanted multiplayer to be part of the design from the first line. In the Electron game it would have meant rewriting it, so every seat here is a peer of one host, human or AI. Multiplayer mattered both because I've never implemented this kind of netcode myself before, and because adding new features is a common justification for a port.
+- I wanted to see what happens to a codebase's documentation when agents write it and tests check it, over a couple weeks of daily work. The verdict is: They did ok. Nearly perfect where there was effective coverage from my docs and golden record, and so-so everywhere else (in other words: where agents derived intent from just the code).
 
 I'm telling the story of how I built Agent Wars (and am still adding to it) in *[Standing Orders](https://standingorders.substack.com)*.
 
@@ -35,7 +35,7 @@ You can learn more about me on [LinkedIn](https://www.linkedin.com/in/mkitchin/)
 
 For the same reason as before: to offer what I've learned, and to give others a chance to blow up their (not) favorite LLMs, too. The port adds a second reason, which is a worked example of moving a codebase between stacks with agents, with the plans, the decisions and the effort numbers all in the open.
 
-I still don't intend to charge money for Agent Wars, now or ever. One caveat: the terrain data carries a non-commercial term (see [License](#license)), so a paid build would need other data.
+I still don't intend to charge money for Agent Wars, now or ever.
 
 ### Where We Go From Here
 
@@ -44,12 +44,12 @@ I still don't intend to charge money for Agent Wars, now or ever. One caveat: th
 I currently plan to:
 
 1. Publish the preview download, with a match video, and fix what the first players find.
-2. Finish the checks that no automated test can make: the Linux and macOS downloads on real machines, and a free store release if the data's terms allow it.
-3. [MK: what comes after the port, now that the Electron game is no longer where new features land.]
+2. Test the Linux and macOS downloads on real machines, and look into a free store release.
+3. More features, including local LLM support via Ollama, non-LLM AI (example: [Kev](https://jaredpalmer.com/blog/introducing-kev)), and a web-focused port ([WebAssembly](https://webassembly.org/), [Three.js](https://threejs.org/), or similar).
 
 ## Play It
 
-Download a build for Windows (x64), Linux (x64) or macOS (universal) from [Releases](https://github.com/michael-kitchin/agent-wars-godot/releases) once the first one is published. The builds are unsigned side-load builds, so Windows and macOS warn before the first launch. Each release lists SHA-256 checksums in `SHA256SUMS.txt`. The steps for each system are under [Install](#install).
+Builds for Windows (x64), Linux (x64) and macOS (universal) will be on [Releases](https://github.com/michael-kitchin/agent-wars-godot/releases) with the first preview. [Install](#install) has the steps for each system.
 
 ### Getting Started
 
@@ -61,11 +61,11 @@ Download a build for Windows (x64), Linux (x64) or macOS (universal) from [Relea
 
 ![New game screen, global map.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/global-preview.png)
 
-*The global map's preview. The homes the sides get, and the month, are drawn at random each time, so your preview will differ.*
+*The global map's preview. Every new game opens with random homes and a random starting month.*
 
 ![New game screen, a regional map.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/regional-preview.png)
 
-3. For each AI opponent, click on **Select Model** to enter your [OpenRouter](https://openrouter.ai) API key, reasoning, doctrine, and a model. A side with no model or key is played by a scripted commander that makes no model calls, so you can play without a key.
+3. For each AI opponent, click on **Select Model** to enter your [OpenRouter](https://openrouter.ai) API key, reasoning, doctrine, and a model. No key? Leave a side without a model, and the built-in commander plays it for free.
 
 ![No model button.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/no-model-button.png)
 
@@ -96,8 +96,6 @@ Download a build for Windows (x64), Linux (x64) or macOS (universal) from [Relea
 - Play with friends: one person hosts and opens a lobby, and the others join by address. See [Play With Friends](#play-with-friends).
 
 ![The lobby of a hosted match.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/network-lobby.png)
-
-- A model key that you type is saved encrypted for your Windows account, kept in memory only on Linux and macOS, and never written to the log or to a match file.
 
 ### See the Prompts (and Everything Else)
 
@@ -188,15 +186,13 @@ I wasn't sure at the start how well agents would do Godot .NET work, so an early
 
 ### Time and Tokens
 
-The numbers below come from the Claude Code transcripts of this repository (the main working folder and the map worktree), plus the transcripts of the work in the reference clone that the port needed (the golden-data exports). A small tool counts them: `python -m tools.effort_stats`. It reads the transcripts and the pull requests and writes only per-milestone totals, never a prompt, a reply or a path. The CSVs are in [doc/data/](https://github.com/michael-kitchin/agent-wars-godot/tree/main/doc/data) and the pictures are made by `python -m tools.doc_charts`.
+The numbers below come from the Claude Code transcripts of this repository, and of the golden-data exports that the port needed from the reference clone. `python -m tools.effort_stats` counts them, and `python -m tools.doc_charts` draws the charts. The CSVs are in [doc/data/](https://github.com/michael-kitchin/agent-wars-godot/tree/main/doc/data), and the counting rules are in [tools/effort_stats/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/tools/effort_stats/README.md).
 
-The transcripts hold 61,064 model calls and 11.69 billion tokens in total. About 97% were cache reads (a long session re-reads its whole context on every call), 274 million were cache writes, and 52 million were output. Calls are counted once even when a transcript records them twice. Calls made on `main` itself, with no branch, are in an Unattributed row.
+The port took 61,064 model calls and 11.69 billion tokens. About 97% were cache reads (a long session re-reads its whole context on every call), 274 million were cache writes, and 52 million were output. Sonnet 5.5 made 7.39 billion of those tokens, Opus 5.5 3.98 billion, Sonnet 5.6 0.32 billion, and Haiku 5.5 almost none.
 
-Sonnet 5.5 made 7.39 billion of those tokens, Opus 5.5 3.98 billion, Sonnet 5.6 0.32 billion, and Haiku 5.5 almost none.
+Agents were at work for 253 of the 399 calendar hours from the first commit to the last merge. Sessions that ran at once count once, and gaps of more than two hours are left out.
 
-Agents were at work for 253 hours of the 399 hours of the calendar, from the first commit to the last merge. That is the time when at least one milestone was active, so two sessions that ran at once count once. A gap of more than two hours between neighboring events counts as idle and is left out, so sessions that sat overnight don't count as work.
-
-The tables and charts below count each milestone on its own, as the time from its first commit to its merge, plus a planning allowance from its first transcript message to its first commit. Up to three milestones ran at once in separate sessions and worktrees, such as the parity gate, network play and the reference bug fixes on December 18 to 21, so the milestones' hours add up to 409, more than both the 253 active hours and the calendar. Read the milestone hours as effort that the agents spent on each piece of work, and the 253 hours as the time the work took, and neither as hours of my own.
+The tables and charts below count each milestone on its own. Up to three ran at once, so their hours add up to 409. These are hours the agents ran, not hours I spent at the keyboard.
 
 ![Hours and tokens by stage.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/hours-and-tokens-by-stage.png)
 
@@ -240,7 +236,7 @@ The domain grouping puts the network play and the tactical battles in their own 
 
 ![The milestones on the calendar.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/milestone-timeline.png)
 
-The summed and active hours are `summed_hours` and `active_hours` in [doc/data/effort-summary.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-summary.csv). The per-milestone figures are in [doc/data/effort-by-milestone.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-by-milestone.csv), the model split in [doc/data/effort-by-model.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-by-model.csv), the activity in [doc/data/effort-activity.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-activity.csv) and the method in [tools/effort_stats/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/tools/effort_stats/README.md). The CSVs are in UTC, and this README's dates are in local time.
+The summed and active hours are `summed_hours` and `active_hours` in [doc/data/effort-summary.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-summary.csv). The per-milestone figures are in [doc/data/effort-by-milestone.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-by-milestone.csv), the model split in [doc/data/effort-by-model.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-by-model.csv), the activity in [doc/data/effort-activity.csv](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/data/effort-activity.csv) and the method in [tools/effort_stats/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/tools/effort_stats/README.md). The CSVs use UTC, and the dates here are local.
 
 ## Architecture
 
@@ -265,7 +261,9 @@ flowchart LR
 
 ## Install
 
-The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform, and `SHA256SUMS.txt`, which lists all of them. The game isn't signed yet, so Windows and macOS warn about an unknown publisher.
+The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform, and `SHA256SUMS.txt`, which lists all of them. The builds are unsigned side-load builds, so Windows and macOS warn before the first launch.
+
+I build and play on Windows. The Linux and macOS builds are less tested ([Known Limits](#known-limits)), so please [tell me](https://github.com/michael-kitchin/agent-wars-godot/issues) what you find.
 
 ### Install on Windows
 
@@ -275,7 +273,7 @@ The downloads are on the [releases page](https://github.com/michael-kitchin/agen
 
 ### Install on Linux
 
-The Linux download is a `.tar.gz` for 64-bit x86 machines. It was built and started in a clean Ubuntu 24.04 container with no display. A person hasn't yet tested it on a desktop, so please [report](https://github.com/michael-kitchin/agent-wars-godot/issues) what you find.
+The Linux download is a `.tar.gz` for 64-bit x86 machines.
 
 1. Install what the game needs. On Ubuntu 24.04 that's two libraries and a graphics driver with Vulkan support. Other distributions have packages of the same kind.
 
@@ -286,23 +284,25 @@ The Linux download is a `.tar.gz` for 64-bit x86 machines. It was built and star
 2. Check the download: `sha256sum --check --ignore-missing SHA256SUMS.txt`, in the folder that holds both files.
 3. Unpack it with `tar -xzf <the archive>` and start `./AgentWars.x86_64` in the new folder. The program and the host program are already executable.
 
-A model key that you type is kept in memory only on Linux, so type it again each time you start the game.
-
 ### Install on macOS
 
-The macOS download is a universal build, an app in a zip. It's been exported but never started, because no Mac was available to test it, and it isn't notarized. It waits for a test on a real Mac and for signing, so there may be a problem that nothing has shown yet. If you want to try it, unzip it, remove the quarantine mark from the folder with `xattr -dr com.apple.quarantine <the unpacked folder>`, and open `Agent Wars.app`. [doc/dedicated-host.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/dedicated-host.md) has the steps for its host program.
+The macOS download is a universal build, an app in a zip.
+
+1. Unzip it.
+2. Remove the quarantine mark from the folder with `xattr -dr com.apple.quarantine <the unpacked folder>`.
+3. Open `Agent Wars.app`.
+
+[doc/dedicated-host.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/dedicated-host.md) has the steps for its host program.
 
 ### Models and Keys
 
-Each AI commander is led by a language model that you pay for through [OpenRouter](https://openrouter.ai). Make an account there, create a key, and type it into the commander's settings on the new-game screen, with the model you want. A side with no model or no key is played by a built-in commander that makes no model calls, so you can play without a key. A key that you type is saved encrypted for your Windows account on Windows, and kept in memory only on Linux and macOS. The game never writes a key to its log or to a match file.
+Each AI commander is led by a language model that you pay for through [OpenRouter](https://openrouter.ai). Make an account there, create a key, and type it into the commander's settings on the new-game screen, with the model you want. A side with no model or no key is played by the built-in commander, so you can play without a key.
+
+On Windows, a key that you type is saved encrypted for your Windows account. On Linux and macOS it lasts until you close the game. A key is never written to the log or to a match file.
 
 ## How to Play
 
 [doc/how-to-play.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/how-to-play.md) is the player's guide, from the new-game screen to the end of a match. The game's menu entry How to play and the Help button on the top bar open it in your browser.
-
-## Preview
-
-The first download is the preview, `0.1.0-preview.1`. It's playable but not polished. The rules passed their parity check against the Electron game on December 19, 2026 ([the evidence](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and the port, as built from this code, has fixed that game's own bugs. The preview download may still have them, and a download built from this code doesn't. You can start a match on any of the 24 maps, play with friends over a network, fight tactical battles, watch an all-AI match, save and load a match, replay it, and open a recording of the Electron game. On the wide global view the Production layer is a little slower than the rest of the map. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
 
 ## Play With Friends
 
@@ -311,7 +311,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 **To host:**
 
 1. On the title screen, choose Host multiplayer. Pick the map and the options, and set each seat to Human, AI or Closed.
-2. Press Open to players. Choose a password, keep the port at 47800 unless you need another, and confirm. Nobody can join before you do this. The window then lists your computer's addresses on your own network.
+2. Press Open to players. Choose a password, keep the port at 47800 unless you need another, and confirm. The window then lists your computer's addresses on your own network.
 3. Give your friends the address, the port and the password.
 4. Press Start game when every Human seat has a player and each player has picked a home.
 
@@ -319,9 +319,9 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 **The firewall.** The first time you open the game to players, Windows may ask whether it may use the network. Allow it on private networks for a game at home. On Linux, open the TCP port in your firewall tool. Friends on the same network need nothing else.
 
-**Over the internet.** Your router must pass the port on to your computer. Look for "port forwarding" in the router's settings, and forward TCP port 47800, or the one you chose. Then give your friends your public address, which the router's status page usually shows. The game doesn't set this up for you, and it has no relay and no matchmaking.
+**Over the internet.** Your router must pass the port on to your computer. Look for "port forwarding" in the router's settings, and forward TCP port 47800, or the one you chose. Then give your friends your public address, which the router's status page usually shows.
 
-**The password.** Choose a long one that you use nowhere else, and tell it only to the people you invite. Without one, anyone who can reach your computer can join, and your friends can't tell whether they reached your computer or somebody else's. The connection is encrypted either way.
+**The password.** Choose a long one that you use nowhere else, and tell it only to the people you invite. It keeps strangers out, and it tells your friends that they reached your computer. The guide's [Network Play](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/how-to-play.md#network-play) has more.
 
 **When someone drops or leaves,** the seat is kept for them, and they can come back with Rejoin on the join screen. Meanwhile the side follows its standing orders. The host can choose other rules in the lobby, such as pausing to ask or a turn timer.
 
@@ -331,7 +331,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 ## Reporting and Building
 
-**Reporting a problem.** Open Settings, choose About and press Open log folder. On Windows the folder is `%APPDATA%\Godot\app_userdata\Agent Wars\logs`, and on Linux `~/.local/share/godot/app_userdata/Agent Wars/logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` on Windows or `~/.local/share/AgentWars/logs` on Linux, or the file that `--logs` names; the program prints its path at the start. The log never holds a key or a message, and the game's own lines show your home folder as `~`. The game sends nothing anywhere.
+**Reporting a problem.** Open Settings, choose About and press Open log folder. On Windows the folder is `%APPDATA%\Godot\app_userdata\Agent Wars\logs`, and on Linux `~/.local/share/godot/app_userdata/Agent Wars/logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` on Windows or `~/.local/share/AgentWars/logs` on Linux, or the file that `--logs` names; the program prints its path at the start. The log holds no keys and no messages, and the game's own lines show your home folder as `~`. It stays on your computer unless you send it.
 
 **Saved matches.** The game writes every match to a file as it plays, in `%LOCALAPPDATA%\AgentWars\matches` on Windows and `~/.local/share/AgentWars/matches` on Linux. Open one with Continue or Load game on the title screen, with Load game… in the game menu, with Host multiplayer and Load saved match, or from a command line with `AgentWars.exe -- "load=<match file>"`. A match file holds what every side did and said, so share one only with people who may read all of it.
 
@@ -339,29 +339,20 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 **The Electron game.** Its [README](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/README.md) and play documents at tag `v3.10.3` describe the rules and the interface that this port follows.
 
-**Data.** The terrain is derived from EarthEnv land cover, which allows non-commercial use only. See [License](https://github.com/michael-kitchin/agent-wars-godot/blob/main/README.md#license).
-
 ## Status
 
-**Status:** early build. The solution and a console program exist. The map packs and their loader, the pipelines, the hex geometry, the terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats on any map. Combat, air power and weather are ported too, and units fight. Cargo orders and Neutral's transports are ported too.
+- **Version:** 0.1.0-preview.1, the first preview. The downloads are side-load builds (no store, signing, or notarization).
+- **What's in it:** all 24 maps, solo play against models or the built-in commander, network play for two to six sides, tactical battles, all-AI matches to watch, save, load and replay, and recordings of the Electron game.
+- **Rules:** the C# engine passed its parity check against the Electron game (3.10.3) ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and has since fixed the bugs it had copied from that game.
+- **Checks:** the tests run on every pull request, on Windows and Linux. The three-platform release build runs on a version tag, or on demand.
+- **Plan:** [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md). The Electron build (3.10.3) remains the live game.
 
-The AI's prompts, tools, replies and consultation loop are ported, and a model can lead an AI seat when the console names one and the environment holds a key, or when the player gives the side a key and a model on the new-game screen. No automated test calls a real model. Messages, stances and agreements are ported too: players and AI commanders write to each other, model-led commanders talk before their orders, and they make agreements within limits that the host seat can change. The Godot client shows what the commanders say, and players write to other sides from its chat panel.
+### Known Limits
 
-Tactical battles are ported too, with the talks and truces inside them: the host plays them for human and AI seats, and a model can lead an AI party. An observer of a match between AI sides watches the battles that the host offers on the same tilted map, with a battle header, the force bar, each beat's dice and a result, when the new-game screen or the console turns AI-only battles on. A player fights a battle from the list that Ready offers or from a marker on a contested hex, with every kind of order, its cargo edits, the hex tips, a report of each beat and a summary at the end, and the game then presses Ready for the player. A match with a human seat offers those battles by default, and the game menu's Offer tactical battles switches the list off; a new game on the new-game screen starts with AI-only battles on Default, and a match started with `match=` and `observe=on` turns them on only with `ai-only-battles=`.
-
-The host writes every match it hosts to a file, with a history of each step, and loads one: the console's `--load` and the client's `load=` open a saved match and play it on, with a seat turned over to the AI or given back, and the client keeps the newest five automatic saves. The multiplayer lobby also opens a saved match. The game menu's Save game… copies the running match to a file, and Load game…, on the game menu and the new-game screen, opens a saved match in solo play from a list of the newest ones or with Browse…, and a file that Save game… wrote always as a copy. The host player of a match between computers loads one from the game menu too, which ends that match for everyone and opens the saved match in a new lobby. The title screen offers Continue, the newest unfinished saved match, and Load game. P and the game menu's Playback… step back through the turns of the running match, as the seat saw them, and inside a battle through its beats, and replay a finished match from its file on the computer that hosted it.
-
-The Godot client opens on a splash screen while it loads the global map, then on a title screen, leads from it to a new-game screen, and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit pieces, marks and a minimap, and the coastline, national and state borders, roads, railways and place and city names. A human can give every kind of order, and loads and lands units from the stack callout, sets build queues on the map and hires mercenaries there. Each resolved turn is summed up in a toast and in the Reports tab. The console's Orders, Reports and Command tabs are built, with the commanders' cards and activity log on Command, and its Build and Forces tabs list every build queue and unit of the seat, and its Players tab, built for a match between computers, is shown disabled in solo play.
-
-People play one match together over a network: one hosts and opens the lobby, the others join by address, and every seat is a peer whether a person or an AI commander plays it. The host's New match brings the same people back to a lobby after a match.
-
-The minimap has its tabs, a legend and the weather, tech and production layers. Hovering a hex shows its facts, and the Settings dialog holds the match's options and the player's own settings for this computer. What the AI commanders say shows in a window and is kept in Reports, and the host records every side's statistics each turn. The charts dialog, on the C key, shows them as line charts with the AI commanders' stances, agreements and postures turn by turn. Each resolved turn plays back with its dice, and an all-AI match can be observed. A finished match shows its result on the new-game screen, with every side's place, status, commander and cost. Scripted commanders play the AI seats that have no model or key, and a side that has both is led by its model. The interface follows the reference's, and each element document in `doc/ux/` lists what still differs and why. The map has terrain hints that stand taller toward the middle of a region, with evergreen trees outside the tropics and deciduous trees between them, and urban blocks with heaps of rubble on lost cities, which a battle's map shows too, ground materials, shallow water with a glint and waves, softer shadows with ambient occlusion and a faint haze, rain, snow and heat on the map, with a cloud deck, falling rain and snow and a heat shimmer at the closest views, and a camera that glides. Units stand as hovering game pieces and production figures on build panels, marks and lost pieces move, and flights, strikes and missiles arc.
-
-The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines, the charts and the result of a finished match. It can't continue an Electron match.
-
-The client also keeps a proof of the 3D map, which draws any of the 24 maps with sample units and can open a battle on one hex.
-
-The Electron build (3.10.3) remains the live game.
+- **Linux and macOS:** the Linux download has run only in a container, and the macOS download hasn't been started on a Mac.
+- **Network play:** friends connect to the host's address. There's no relay or matchmaking, so play over the internet needs port forwarding.
+- **Electron matches:** the port replays the Electron game's recordings, and can't continue one of its matches.
+- **Speed:** on the wide global view, the Production layer is a little slower than the rest of the map.
 
 ## License
 
