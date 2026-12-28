@@ -208,36 +208,40 @@ public sealed class CameraZoomTests
         Assert.Equal(fit / 2.0 * 1.2, CameraFit.Opening(limits), 6);
     }
 
-    /// <summary>The unit fit is centered on the units and has the box's size.</summary>
+    /// <summary>The unit fit holds every unit hex and three hexes of ground beyond it.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's automatic frame fits the box of the units, padded by three hexes.</para>
+    /// <para>Purpose: The owner asked for the observer's frame to show every visible unit and three hexes beyond, on every side, as far as the map reaches.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The fit's middle is between the units, it is wider and deeper than the units' own box, and a lone hex gives a padded box of a few hexes. No hex gives nothing.</para>
+    /// <para>Expected outcome: The outline's box holds every corner of the hexes, a lone hex inside the map gets at least three hexes of span on each side, and no hex gives nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheUnitFitCoversTheUnits()
+    public void TheUnitFitCoversTheUnitsAndThreeHexesBeyond()
     {
         SurfaceFrame frame = FrameOf("western_europe");
         var map = _maps.Map("western_europe");
-        HexCell[] cells = [.. map.Hexes.Keys.Take(40).OrderBy(cell => HexGrid.Center(cell).Longitude).ThenBy(cell => HexGrid.Center(cell).Latitude)];
-        UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 1280.0, 720.0));
-        double minX = cells.Min(cell => frame.WorldAt(HexGrid.Center(cell)).X);
-        double maxX = cells.Max(cell => frame.WorldAt(HexGrid.Center(cell)).X);
-        Assert.InRange(fit.X, minX, maxX);
-        Assert.True(fit.Width > 0.0 && fit.Depth > 0.0);
-        UnitFit lone = Assert.IsType<UnitFit>(UnitFits.Of(frame, [cells[0]], 1280.0, 720.0));
-        double hex = HexSpan.Of(frame, cells[0]).Span;
-        Assert.True(lone.Width > hex || lone.Depth > hex);
-        Assert.Null(UnitFits.Of(frame, [], 1280.0, 720.0));
-        Assert.Null(UnitFits.Of(frame, cells, 0.0, 0.0));
+        HexCell[] cells = [.. map.Hexes.Keys.OrderBy(cell => HexGrid.Center(cell).Longitude).ThenBy(cell => HexGrid.Center(cell).Latitude).Skip(200).Take(40)];
+        UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 3));
+        Assert.Equal(8, fit.Outline.Length);
+        Assert.All(cells.SelectMany(cell => HexGrid.Boundary(cell)), corner =>
+        {
+            WorldPoint point = frame.WorldAt(corner);
+            Assert.InRange(point.X, fit.Outline.Min(p => p.X) - 1e-6, fit.Outline.Max(p => p.X) + 1e-6);
+            Assert.InRange(point.Z, fit.Outline.Min(p => p.Z) - 1e-6, fit.Outline.Max(p => p.Z) + 1e-6);
+        });
+        HexCell middle = map.Hexes.Keys.OrderBy(cell => Math.Abs(frame.WorldAt(HexGrid.Center(cell)).X) + Math.Abs(frame.WorldAt(HexGrid.Center(cell)).Z)).First();
+        UnitFit lone = Assert.IsType<UnitFit>(UnitFits.Of(frame, [middle], 3));
+        double hex = HexSpan.Of(frame, middle).Span;
+        Assert.True(lone.Outline.Max(p => p.X) - lone.Outline.Min(p => p.X) >= 6.0 * hex);
+        Assert.True(lone.Outline.Max(p => p.Z) - lone.Outline.Min(p => p.Z) >= 6.0 * hex);
+        Assert.Null(UnitFits.Of(frame, [], 3));
     }
 
     /// <summary>The unit fit works on the global map, whose frame wraps around the date line.</summary>
     /// <remarks>
-    /// <para>Purpose: The north and the south of a wrapping frame came out the wrong way round, so no fit was found and Follow units never moved the camera.</para>
+    /// <para>Purpose: The north and the south of a wrapping frame came out the wrong way round, so no fit was found and Follow units never moved the camera. Hexes on both sides of the date line must take the short way across it.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Hexes far apart on the global map give a fit that is as wide as their span.</para>
+    /// <para>Expected outcome: Hexes far apart give a fit, and two hexes beside the date line give a narrow one.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -248,8 +252,10 @@ public sealed class CameraZoomTests
         var map = _maps.Map("global");
         HexCell[] ordered = [.. map.Hexes.Keys.OrderBy(cell => HexGrid.Center(cell).Longitude).ThenBy(cell => HexGrid.Center(cell).Latitude)];
         HexCell[] cells = [ordered[ordered.Length / 10], ordered[ordered.Length / 2], ordered[ordered.Length * 9 / 10]];
-        UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 1440.0, 780.0));
-        Assert.True(fit.Width > 0.0 && fit.Depth > 0.0);
+        UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 3));
+        Assert.True(fit.Outline.Max(p => p.X) > fit.Outline.Min(p => p.X));
+        UnitFit across = Assert.IsType<UnitFit>(UnitFits.Of(frame, [ordered[0], ordered[^1]], 3));
+        Assert.True(across.Outline.Max(p => p.X) - across.Outline.Min(p => p.X) < frame.WorldWidth / 4.0);
     }
 
     /// <summary>The mean of some hexes lies between them and follows the first across the date line.</summary>

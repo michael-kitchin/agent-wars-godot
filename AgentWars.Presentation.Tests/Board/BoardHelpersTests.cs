@@ -122,11 +122,11 @@ public sealed class BoardHelpersTests
         Assert.Equal(6, FortificationTicks.Edges(ring, 6).Length);
     }
 
-    /// <summary>Framing pads the narrow axis, clamps to the limit and refuses bad input.</summary>
+    /// <summary>Framing pads every side by whole hexes, clamps to the limit and refuses bad input.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the cases of the reference's <c>unitFrameBox.test.ts</c>.</para>
+    /// <para>Purpose: The cases of the reference's <c>unitFrameBox.test.ts</c>, with the padding on every side that the owner asked for.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The padded box, the clamped box, and null for a bad panel or box.</para>
+    /// <para>Expected outcome: The padded box, the clamped box, and null for a bad box.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -135,38 +135,27 @@ public sealed class BoardHelpersTests
         var unit = new LatLngBox(10, 20, 12, 30);
         var limit = new LatLngBox(-60, -170, 60, 170);
         var steps = new HexSteps(1, 2);
-        LatLngBox wide = MapFraming.UnitFrameBox(unit, steps, 100, 100, limit)!.Value;
-        Assert.Equal(new LatLngBox(10, 17, 12, 33), wide);
-        LatLngBox tall = MapFraming.UnitFrameBox(unit, steps, 1000, 10, limit)!.Value;
-        Assert.Equal(new LatLngBox(8.5, 20, 13.5, 30), tall);
-        Assert.Equal(new LatLngBox(10, 20, 12, 30), MapFraming.UnitFrameBox(unit, new HexSteps(0, 0), 100, 100, limit));
-        Assert.Equal(new LatLngBox(10, 17, 12, 25), MapFraming.UnitFrameBox(unit, steps, 100, 100, new LatLngBox(-60, -170, 60, 25)));
-        Assert.Null(MapFraming.UnitFrameBox(unit, steps, 0, 100, limit));
-        Assert.Null(MapFraming.UnitFrameBox(unit with { South = double.NaN }, steps, 100, 100, limit));
-        Assert.Null(MapFraming.UnitFrameBox(unit, steps, 100, 100, new LatLngBox(50, 50, 60, 60)));
+        Assert.Equal(new LatLngBox(7, 14, 15, 36), MapFraming.UnitFrameBox(unit, steps, 3, limit));
+        Assert.Equal(new LatLngBox(10, 20, 12, 30), MapFraming.UnitFrameBox(unit, new HexSteps(0, 0), 3, limit));
+        Assert.Equal(new LatLngBox(7, 14, 15, 25), MapFraming.UnitFrameBox(unit, steps, 3, new LatLngBox(-60, -170, 60, 25)));
+        Assert.Null(MapFraming.UnitFrameBox(unit with { South = double.NaN }, steps, 3, limit));
+        Assert.Null(MapFraming.UnitFrameBox(unit, steps, 3, new LatLngBox(50, 50, 60, 60)));
     }
 
-    /// <summary>A hex's steps and a set of hexes' box come from their centers.</summary>
+    /// <summary>A hex's steps come from its neighbors' centers.</summary>
     /// <remarks>
     /// <para>Purpose: Checks the hex measures that framing needs.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Positive steps, and a box that holds every center.</para>
+    /// <para>Expected outcome: Positive steps.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void StepsAndBoxesComeFromCenters()
+    public void StepsComeFromTheNeighbors()
     {
         GameMap map = _maps.Map("western_europe");
         HexCell cell = map.Hexes.Keys.First();
         HexSteps steps = MapFraming.StepsOf(cell)!.Value;
         Assert.True(steps.Latitude > 0 && steps.Longitude > 0);
-        LatLngBox box = MapFraming.BoxOf(map.Hexes.Keys.Take(20))!.Value;
-        Assert.All(map.Hexes.Keys.Take(20), hex =>
-        {
-            LatLng center = HexGrid.Center(hex);
-            Assert.InRange(center.Latitude, box.South, box.North);
-        });
-        Assert.Null(MapFraming.BoxOf([]));
     }
 
     /// <summary>A match opens toward the viewer's infantry and armor.</summary>

@@ -2,8 +2,8 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>Works out how far the camera stands to fit an area, as the reference fits one.</summary>
 /// <remarks>
-/// <para>Purpose: The reference fits the loaded map into the window when a match opens and zooms in one level on the player's units, and it fits the box around the visible units, padded by three hexes, when an observer's next turn starts by itself. Its fit lets the area's width fill the window's width or its depth fill the window's height, whichever binds. Here the camera looks down at a tilt, which shows more ground up the screen than a top view does. The fit ignores that, so a hex has the size on the screen that it has in the reference, and the distance stays inside the camera's limits.</para>
-/// <para>When to use: By <see cref="CameraPose.ForView"/> for the opening view, and by the map when it frames units.</para>
+/// <para>Purpose: The reference fits the loaded map into the window when a match opens and zooms in one level on the player's units. Its fit lets the area's width fill the window's width or its depth fill the window's height, whichever binds. Here the camera looks down at a tilt, which shows more ground up the screen than a top view does. The fit ignores that, so a hex has the size on the screen that it has in the reference, and the distance stays inside the camera's limits.</para>
+/// <para>When to use: By <see cref="CameraPose.ForView"/> for the opening view, and by <see cref="OutlineFit"/> for the first guess of a unit frame, which projects the box through the tilted camera.</para>
 /// <para>Expected outcome: A distance from the target, between <see cref="CameraPose.MinDistance"/> and the widest distance of the limits.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>

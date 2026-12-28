@@ -389,7 +389,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
     /// <summary>Fits the camera to the living units.</summary>
     /// <remarks>
-    /// <para>Purpose: Frames the units with the padding that <see cref="UnitFits"/> gives.</para>
+    /// <para>Purpose: Frames the units with three hexes of ground around them, inside the part of the window that the top bar and the console leave open, as the world map frames an observer's units.</para>
     /// <para>When to use: When the player's option to frame units is on.</para>
     /// <para>Expected outcome: The camera glides to the units. Nothing changes when there are none.</para>
     /// <para>Exceptions: None.</para>
@@ -397,14 +397,12 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <param name="board">The board whose piles are framed.</param>
     public void FitUnits(BattleUnitBoard board)
     {
-        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
-        if (UnitFits.Of(_scene.Ground.Surface.Frame, [.. board.Piles.Select(pile => pile.Cell)], window.X, window.Y) is not { } fit)
+        float shift = ViewShift?.Invoke() ?? 0f;
+        if (MatchMapFraming.Fit(_rig, _scene.Ground.Surface.Frame, [.. board.Piles.Select(pile => pile.Cell)], MapFraming.PadHexes, false, shift))
         {
-            return;
+            // The fit already leaves the console's part of the window out, so the console's shift counts as made.
+            _pan.Shifted = shift;
         }
-
-        _rig.FitTo(fit);
-        _pan.Shifted = 0f;
     }
 
     /// <summary>Hides or shows the terrain fill and the fortification ticks.</summary>

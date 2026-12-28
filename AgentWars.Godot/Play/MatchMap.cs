@@ -505,7 +505,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="board">The board.</param>
-    public void FrameUnits(MapBoard board) => Fit([.. board.Piles.Select(pile => pile.Cell)], false);
+    public void FrameUnits(MapBoard board) => Fit([.. board.Piles.Select(pile => pile.Cell)], MapFraming.PadHexes, false);
 
     /// <summary>Glides the camera to one hex, keeping its zoom.</summary>
     /// <remarks>
@@ -515,7 +515,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public void FocusOn(HexCell cell) => Fit([cell], true);
+    public void FocusOn(HexCell cell) => Fit([cell], 0, true);
 
     /// <summary>Glides the camera toward one hex and zooms to fit it.</summary>
     /// <remarks>
@@ -525,7 +525,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public void GlideToward(HexCell cell) => Fit([cell], false);
+    public void GlideToward(HexCell cell) => Fit([cell], MapFraming.CellPadHexes, false);
 
     /// <summary>Glides the camera to a box that holds some hexes and zooms to fit it.</summary>
     /// <remarks>
@@ -535,22 +535,25 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The hexes.</param>
-    public void FrameCells(ImmutableArray<HexCell> cells) => Fit(cells, false);
+    public void FrameCells(ImmutableArray<HexCell> cells) => Fit(cells, MapFraming.CellPadHexes, false);
 
     /// <summary>Fits the camera to some hexes.</summary>
     /// <remarks>
     /// <para>Purpose: The one place that frames hexes for the three methods above.</para>
     /// <para>When to use: By those methods.</para>
-    /// <para>Expected outcome: The camera glides, and the console's shift starts again.</para>
+    /// <para>Expected outcome: The camera glides, and the console's shift is set to match the fit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The hexes.</param>
+    /// <param name="padHexes">The hexes of ground to show beyond them on each side.</param>
     /// <param name="keepZoom">Whether the camera keeps its distance.</param>
-    private void Fit(ImmutableArray<HexCell> cells, bool keepZoom)
+    private void Fit(ImmutableArray<HexCell> cells, int padHexes, bool keepZoom)
     {
-        if (MatchMapFraming.Fit(_rig, _scene.Ground.Surface.Frame, cells, keepZoom))
+        float shift = ViewShift?.Invoke() ?? 0f;
+        if (MatchMapFraming.Fit(_rig, _scene.Ground.Surface.Frame, cells, padHexes, keepZoom, shift))
         {
-            _pan.Shifted = 0f;
+            // A fit to a box already leaves the console's part of the window out, so the console's shift counts as made. A glide that keeps the zoom centers the hex in the whole window, and the shift then moves it to the open part.
+            _pan.Shifted = keepZoom ? 0f : shift;
         }
     }
 

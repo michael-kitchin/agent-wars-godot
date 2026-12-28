@@ -8,7 +8,7 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>Decides where the camera looks when a match opens and when an observer follows the units.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the reference's <c>unitFrameBox.ts</c> and takes the opening position from <c>doc/ux/map-surface.md</c>.</para>
+/// <para>Purpose: Ports the reference's <c>unitFrameBox.ts</c>, with three hexes of padding on every side, and takes the opening position from <c>doc/ux/map-surface.md</c>.</para>
 /// <para>When to use: When a match opens, and once per turn while observing with the next-turn checkbox ticked.</para>
 /// <para>Expected outcome: Boxes and hexes to frame. The Godot camera turns them into a pose.</para>
 /// <para>Exceptions: None.</para>
@@ -17,45 +17,44 @@ public static class MapFraming
 {
     /// <summary>The padding around the units that an observer's camera frames, in hexes.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the outermost units off the edge of the screen.</para>
-    /// <para>When to use: By <see cref="UnitFrameBox"/>.</para>
-    /// <para>Expected outcome: 3, shared between the two sides of one axis.</para>
+    /// <para>Purpose: Shows the ground around the outermost units. The reference pads its box by three hexes shared between the two sides of one axis. The owner asked for three whole hexes beyond the units on every side.</para>
+    /// <para>When to use: By the unit frame of an observer and of Follow units.</para>
+    /// <para>Expected outcome: 3, added to each side of the box of the units' hexes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const int PadHexes = 3;
 
-    /// <summary>Pads a box of units by three hexes on one axis and keeps it inside the map.</summary>
+    /// <summary>The padding around a hex or a few hexes that the camera goes to, in hexes.</summary>
     /// <remarks>
-    /// <para>Purpose: Frames the visible units. The axis that is padded is the one where the units are wide against the panel's shape.</para>
-    /// <para>When to use: When the camera frames the units of a turn.</para>
-    /// <para>Expected outcome: The padded box clamped to the limit, or null when an input is not finite or the panel has no size.</para>
+    /// <para>Purpose: A battle's opening glide and a documentation picture show their hexes with one hex of ground around them.</para>
+    /// <para>When to use: By those fits.</para>
+    /// <para>Expected outcome: 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="unit">The box that holds the units.</param>
-    /// <param name="steps">The size of one hex.</param>
-    /// <param name="panelWidth">The map panel's width in pixels.</param>
-    /// <param name="panelHeight">The map panel's height in pixels.</param>
-    /// <param name="limit">The box that the camera may not leave.</param>
-    public static LatLngBox? UnitFrameBox(LatLngBox unit, HexSteps steps, double panelWidth, double panelHeight, LatLngBox limit)
-    {
-        if (!(panelWidth > 0 && panelHeight > 0 && double.IsFinite(panelWidth) && double.IsFinite(panelHeight)))
-        {
-            return null;
-        }
+    public const int CellPadHexes = 1;
 
+    /// <summary>Pads a box of hexes on every side and keeps it inside the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frames the visible units with the given number of hexes of ground around them, as far as the map reaches.</para>
+    /// <para>When to use: When the camera frames the units of a turn or a beat.</para>
+    /// <para>Expected outcome: The padded box clamped to the limit, or null when an input is not finite or the box lies outside the limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The box that holds the units' hexes.</param>
+    /// <param name="steps">The size of one hex.</param>
+    /// <param name="padHexes">The hexes to add on each side.</param>
+    /// <param name="limit">The box that the camera may not leave.</param>
+    public static LatLngBox? UnitFrameBox(LatLngBox unit, HexSteps steps, int padHexes, LatLngBox limit)
+    {
         if (!IsFinite(unit) || !IsFinite(limit) || unit.South > unit.North || unit.West > unit.East || limit.South > limit.North || limit.West > limit.East)
         {
             return null;
         }
 
-        double pad = PadHexes / 2.0;
+        double pad = Math.Max(0, padHexes);
         double latPad = steps.Latitude > 0 && double.IsFinite(steps.Latitude) ? pad * steps.Latitude : 0;
         double lngPad = steps.Longitude > 0 && double.IsFinite(steps.Longitude) ? pad * steps.Longitude : 0;
-        bool widen = MercatorAspect(unit) >= panelWidth / panelHeight;
-        LatLngBox padded = widen
-            ? unit with { West = unit.West - lngPad, East = unit.East + lngPad }
-            : unit with { South = unit.South - latPad, North = unit.North + latPad };
-        var clamped = new LatLngBox(Math.Max(limit.South, padded.South), Math.Max(limit.West, padded.West), Math.Min(limit.North, padded.North), Math.Min(limit.East, padded.East));
+        var clamped = new LatLngBox(Math.Max(limit.South, unit.South - latPad), Math.Max(limit.West, unit.West - lngPad), Math.Min(limit.North, unit.North + latPad), Math.Min(limit.East, unit.East + lngPad));
         return clamped.South > clamped.North || clamped.West > clamped.East ? null : clamped;
     }
 
@@ -114,35 +113,6 @@ public static class MapFraming
         return count == 0 ? null : new LatLng(latitudes / count, longitudes / count);
     }
 
-    /// <summary>Boxes the centers of some hexes, aligned to the first one's longitude.</summary>
-    /// <remarks>
-    /// <para>Purpose: Gives the box of a set of units, even across 180 degrees.</para>
-    /// <para>When to use: Before <see cref="UnitFrameBox"/>.</para>
-    /// <para>Expected outcome: The smallest box around the centers, or null when there are no hexes.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="cells">The hexes.</param>
-    public static LatLngBox? BoxOf(IEnumerable<HexCell> cells)
-    {
-        double? reference = null;
-        double south = double.MaxValue;
-        double north = double.MinValue;
-        double west = double.MaxValue;
-        double east = double.MinValue;
-        foreach (HexCell cell in cells)
-        {
-            LatLng center = HexGrid.Center(cell);
-            reference ??= center.Longitude;
-            double longitude = WebMercator.AlignLongitude(center.Longitude, reference.Value);
-            south = Math.Min(south, center.Latitude);
-            north = Math.Max(north, center.Latitude);
-            west = Math.Min(west, longitude);
-            east = Math.Max(east, longitude);
-        }
-
-        return reference is null ? null : new LatLngBox(south, west, north, east);
-    }
-
     /// <summary>Picks the hexes that a match opens toward.</summary>
     /// <remarks>
     /// <para>Purpose: A match opens one zoom level closer toward the viewer's infantry and armor, or any unit.</para>
@@ -188,29 +158,4 @@ public static class MapFraming
     /// </remarks>
     /// <param name="box">The box.</param>
     private static bool IsFinite(LatLngBox box) => double.IsFinite(box.South) && double.IsFinite(box.West) && double.IsFinite(box.North) && double.IsFinite(box.East);
-
-    /// <summary>Gives the width over the height of a box in Web Mercator.</summary>
-    /// <remarks>
-    /// <para>Purpose: Decides which axis to pad.</para>
-    /// <para>When to use: By <see cref="UnitFrameBox"/>.</para>
-    /// <para>Expected outcome: The ratio, or infinity when the box has no height.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="box">The box.</param>
-    private static double MercatorAspect(LatLngBox box)
-    {
-        double width = (box.East - box.West) * Math.PI / 180;
-        double height = MercatorY(box.North) - MercatorY(box.South);
-        return height == 0 ? double.PositiveInfinity : width / height;
-    }
-
-    /// <summary>Gives the Web Mercator y of a latitude.</summary>
-    /// <remarks>
-    /// <para>Purpose: Part of the aspect.</para>
-    /// <para>When to use: By <see cref="MercatorAspect"/>.</para>
-    /// <para>Expected outcome: The projected y.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="latitude">The latitude in degrees.</param>
-    private static double MercatorY(double latitude) => Math.Log(Math.Tan((Math.PI / 4) + (latitude * Math.PI / 180 / 2)));
 }
