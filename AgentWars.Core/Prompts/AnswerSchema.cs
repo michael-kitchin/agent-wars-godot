@@ -339,6 +339,13 @@ public static class AnswerSchema
             required.Add("posture");
         }
 
+        // The reference left productionOrders optional, and a model that answers only the required fields then never builds.
+        // Requiring it, even as an empty list, makes the model decide about production on every turn.
+        if (fields.Contains("productionOrders"))
+        {
+            required.Add("productionOrders");
+        }
+
         return new JsonObject
         {
             ["type"] = "json_schema",

@@ -96,4 +96,39 @@ public sealed class CorrectedPromptTests
         Assert.Equal(CorrectedPrompt.SplitTable(Prompt, "### Options").Without, CorrectedPrompt.SplitTable(changedRow, "### Options").Without);
         Assert.NotEqual(CorrectedPrompt.SplitTable(Prompt, "### Options").Without, CorrectedPrompt.SplitTable(changedOutside, "### Options").Without);
     }
+
+    /// <summary>The Building cell of a reference row becomes the port's.</summary>
+    /// <remarks>
+    /// <para>Purpose: The table of controlled hexes is the one place where the port's Building cell differs from the reference's.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An empty queue that can build is idle, one that can build nothing is no, a queue blocked at cap is idle, a fortification counts only on an exposed hex, and queued and paused rows and other lines stay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBuildingCellFollowsThePort()
+    {
+        string[] electron =
+        [
+            "| F5 | 170 | 0/170 | no | 0 | 0 | infantry, armor | — | yes |",
+            "| F6 | 2 | 0/2 | no | 0 | 0 | — | — | yes |",
+            "| F7 | 2 | 0/2 | no | 0 | 0 | fortification | — | yes |",
+            "| F8 | 2 | 0/2 | yes | 0 | 0 | fortification | — | yes |",
+            "| F9 | 2 | 0/2 | no | 0 | 0 | infantry | 1 armor (blocked: at cap) | yes |",
+            "| FA | 2 | 0/2 | no | 0 | 0 | infantry | 1 infantry | yes |",
+            "| FB | 2 | 0/2 | no | 0 | 0 | infantry | — | paused |",
+            "the queue is — yes |",
+        ];
+        string[] port =
+        [
+            "| F5 | 170 | 0/170 | no | 0 | 0 | infantry, armor | — | idle |",
+            "| F6 | 2 | 0/2 | no | 0 | 0 | — | — | no |",
+            "| F7 | 2 | 0/2 | no | 0 | 0 | fortification | — | no |",
+            "| F8 | 2 | 0/2 | yes | 0 | 0 | fortification | — | idle |",
+            "| F9 | 2 | 0/2 | no | 0 | 0 | infantry | 1 armor (blocked: at cap) | idle |",
+            "| FA | 2 | 0/2 | no | 0 | 0 | infantry | 1 infantry | yes |",
+            "| FB | 2 | 0/2 | no | 0 | 0 | infantry | — | paused |",
+            "the queue is — yes |",
+        ];
+        Assert.Equal(string.Join('\n', port), CorrectedPrompt.BuildingColumn(string.Join('\n', electron)));
+    }
 }

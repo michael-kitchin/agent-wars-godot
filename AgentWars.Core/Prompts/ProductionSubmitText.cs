@@ -56,7 +56,7 @@ public static class ProductionSubmitText
         string types = string.Join('|', QueueItemTypes);
         return string.Join(
             "\n\n",
-            $"\"productionOrders\" entries MUST include \"action\" on every item. Required forms: {{\"action\":\"set_build_queue\",\"hex\":\"<two-char code>\",\"unitType\":\"{types}\",\"count\":1..99}}. Any productionOrders item missing \"action\" or required fields is dropped. {RequirementBase}, include at least one set_build_queue this turn.",
+            $"\"productionOrders\" entries MUST include \"action\" on every item. Required forms: {{\"action\":\"set_build_queue\",\"hex\":\"<two-char code>\",\"unitType\":\"{types}\",\"count\":1..99}}. Any productionOrders item missing \"action\" or required fields is dropped. {RequirementBase}, include at least one set_build_queue this turn. Always send \"productionOrders\", as [] only when no queue should change.",
             first,
             replacement);
     }

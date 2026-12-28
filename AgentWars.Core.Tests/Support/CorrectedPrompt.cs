@@ -72,7 +72,11 @@ internal static class CorrectedPrompt
         Phrase.Exact("an undefended row, or a lightly held one when your posture allows it", "a row with no enemy unit in sight, or with very few when your posture allows it"),
         Phrase.Matching("blitz posture", @"launches against an objective with (\d+) defender\.", "launches against an objective with $1 defender in sight."),
         Phrase.Exact("launches only against undefended objectives.", "launches only against objectives with no defender in sight."),
+        Phrase.Exact("include at least one set_build_queue this turn.", "include at least one set_build_queue this turn. Always send \"productionOrders\", as [] only when no queue should change."),
     ];
+
+    /// <summary>The unit types, as the Available Unit Types cell names them.</summary>
+    private static readonly HashSet<string> UnitItems = new(StringComparer.Ordinal) { "infantry", "armor", "naval", "air", "missile" };
 
     /// <summary>Translates Electron's text with the fixed list.</summary>
     /// <remarks>
@@ -82,7 +86,49 @@ internal static class CorrectedPrompt
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">Electron's text.</param>
-    public static string Translate(string text) => Apply(text, Phrases).Text;
+    public static string Translate(string text) => BuildingColumn(Apply(text, Phrases).Text);
+
+    /// <summary>Writes the port's Building cell into each row of the reference's table of controlled hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference wrote "yes" for every hex that was not paused. The port writes "idle" for a hex with nothing queued, or only a type at its cap, that can build something, as the production attention line counts it, and "no" for a hex with nothing queued that can build nothing.</para>
+    /// <para>When to use: By <see cref="Translate"/>.</para>
+    /// <para>Expected outcome: The text with the Building cell of each such row changed, and every other line unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">Electron's text.</param>
+    public static string BuildingColumn(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        string[] lines = text.Split('\n');
+        for (int index = 0; index < lines.Length; index++)
+        {
+            string line = lines[index];
+            if (!line.StartsWith("| ", StringComparison.Ordinal) || !line.EndsWith(" | yes |", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string[] cells = [.. line[2..^2].Split(" | ").Select(cell => cell.Trim())];
+            if (cells.Length != 9)
+            {
+                continue;
+            }
+
+            bool empty = cells[7] == "—";
+            bool blocked = cells[7].EndsWith("(blocked: at cap)", StringComparison.Ordinal);
+            if (!empty && !blocked)
+            {
+                continue;
+            }
+
+            string[] items = cells[6] == "—" ? [] : cells[6].Split(", ");
+            bool buildable = items.Any(item => UnitItems.Contains(item) || item == "credits" || (item == "fortification" && cells[3] == "yes"));
+            string building = buildable ? "idle" : empty ? "no" : "yes";
+            lines[index] = line[..^" yes |".Length] + $" {building} |";
+        }
+
+        return string.Join('\n', lines);
+    }
 
     /// <summary>Translates a text with a list of phrases and counts the uses of each.</summary>
     /// <remarks>
