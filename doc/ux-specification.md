@@ -373,6 +373,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 
 ---
 - **Panel corners.** Added December 26, 2026: every panel, popup and dialog rounds its corners by 6 px, the selection panel's own radius, where the reference uses 2 to 6 px by place ([ui-style-guide.md](ui-style-guide.md), Building the Chrome in Godot).
+- **The production sign.** Added December 27, 2026: the hammer sign (⚒︎) is the client's own drawing, two crossed hammers with wood-toned handles and dark gray heads, wherever it shows, in place of the system's emoji with its yellow handles and pale heads (`ProductionSignFont`, the first fallback of every interface font).
 
 ## Open Questions
 

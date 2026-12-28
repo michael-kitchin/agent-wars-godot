@@ -18,7 +18,7 @@ internal static class SpeechText
     /// <para>Expected outcome: The system font in its italic face.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly SystemFont Italic = new() { FontNames = ["system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif"], FontItalic = true };
+    private static readonly SystemFont Italic = new() { FontNames = ["system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif"], FontItalic = true, Fallbacks = [ProductionSignFont.Font] };
 
     /// <summary>Makes a label of plain words.</summary>
     /// <remarks>
