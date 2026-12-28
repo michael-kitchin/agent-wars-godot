@@ -646,7 +646,7 @@ Hints are instanced meshes (`MultiMesh`), one batch for each terrain chunk and h
 
 The global map wraps east and west. The terrain is 16 columns, each a sixteenth of the world's width, and the client places them around the camera each frame, so no end of the world is ever drawn. Everything that stands on the ground is a child of its column. A route is cut at column edges so that no ribbon spans the world. A click is picked at any copy of the world.
 
-- **Zoom limit of the global map.** The zoom stops when the longest line across the camera's footprint reaches 0.9 of the world's width, so the east and west ends never show and the whole world is never on screen at once. That line has the same length at every rotation, so turning the camera never changes the zoom.
+- **Zoom limit of the global map.** The zoom stops when the longest line across the camera's footprint reaches 0.91 of the world's width (0.9 until December 28, 2026, while the widest views were tilted, and no more than the 16 ground columns cover), so the east and west ends never show and the whole world is never on screen at once. That line has the same length at every rotation, so turning the camera never changes the zoom.
 - **Zoom limit of a regional map or a battle.** It does not wrap, and the limit lets the whole map fit.
 - **Window shape.** The limit is worked out again when the window changes shape. Home remembers the opening view as a share of the largest distance, so it shows the same ground in a window of any shape.
 - **Far plane.** It sits 10% beyond the farthest ground in view and follows the distance and the window's shape. A fixed number would cut off the widest view of a large region in a tall window, which reaches more than 2,000 units.

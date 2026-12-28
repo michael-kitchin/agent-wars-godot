@@ -164,18 +164,18 @@ public sealed class CameraTests
         public int GetHashCode((double, double) obj) => 0;
     }
 
-    /// <summary>The widest global distance is about 0.53 of the world's width at 16:9, where the camera looks straight down.</summary>
+    /// <summary>The widest global distance is about 0.54 of the world's width at 16:9, where the camera looks straight down.</summary>
     /// <remarks>
-    /// <para>Purpose: At a top view the footprint is the window's shape, so its diagonal is 0.9 of the world's width. The numbers are 0.9 over the diagonal of the view at distance 1, for 16:9, 4:3, 21:9 and 9:16.</para>
+    /// <para>Purpose: At a top view the footprint is the window's shape, so its diagonal is 0.91 of the world's width. The numbers are 0.91 over the diagonal of the view at distance 1, for 16:9, 4:3, 21:9 and 9:16.</para>
     /// <para>When to use: Run after a change to the footprint or the tilt.</para>
-    /// <para>Expected outcome: The widest distance over the world width is near 0.53, 0.65, 0.43 and 0.95, and the camera looks straight down there.</para>
+    /// <para>Expected outcome: The widest distance over the world width is near 0.54, 0.66, 0.43 and 0.96, and the camera looks straight down there.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void GlobalLimitMatchesThePlannedNumbers()
     {
         SurfaceFrame frame = GlobalFrame();
-        foreach ((double aspect, double share) in new[] { (16.0 / 9.0, 0.533), (4.0 / 3.0, 0.652), (21.0 / 9.0, 0.428), (9.0 / 16.0, 0.947) })
+        foreach ((double aspect, double share) in new[] { (16.0 / 9.0, 0.539), (4.0 / 3.0, 0.659), (21.0 / 9.0, 0.433), (9.0 / 16.0, 0.958) })
         {
             double widest = new CameraLimits(frame.WorldWidth, frame.WorldDepth, wraps: true, aspect).MaxDistance;
             Assert.InRange(widest / frame.WorldWidth, share - 0.01, share + 0.01);

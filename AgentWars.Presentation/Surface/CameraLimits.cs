@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>How far out the camera may go on one map and in one window shape.</summary>
 /// <remarks>
-/// <para>Purpose: A map that does not wrap may go out as far as all four corners of its frame are in view, with the target in the middle and no rotation. The global map may go out as far as the longest line between two corners of the footprint is 0.9 of the world's width. That line does not change when the camera turns, so rotating never changes the zoom, and the east and west ends of the world stay out of view. Both rules use the tilt of each distance (<see cref="CameraPose.TiltAt"/>). The rest of the width is room for raised ground and for coins that stick out over an edge.</para>
+/// <para>Purpose: A map that does not wrap may go out as far as all four corners of its frame are in view, with the target in the middle and no rotation. The global map may go out as far as the longest line between two corners of the footprint is 0.91 of the world's width. That line does not change when the camera turns, so rotating never changes the zoom, and the east and west ends of the world stay out of view. Both rules use the tilt of each distance (<see cref="CameraPose.TiltAt"/>). The rest of the width is room for raised ground and for coins that stick out over an edge.</para>
 /// <para>When to use: Make one when a map loads and again when the window changes shape. Keep the last one while the window has no size.</para>
 /// <para>Expected outcome: An immutable value with the widest distance.</para>
 /// <para>Exceptions: None.</para>
@@ -11,12 +11,12 @@ public sealed class CameraLimits
 {
     /// <summary>The share of the world's width that the longest footprint line may fill.</summary>
     /// <remarks>
-    /// <para>Purpose: Leaves 5 percent on each side.</para>
+    /// <para>Purpose: Leaves 4.5 percent on each side. It was 0.9 while the camera stayed tilted at the widest views. Since they look straight down, an observer's frame of sides spread around the world uses the width, up to what the ground's columns cover: each of the 16 columns is drawn once, within half a world of the view's middle, so a footprint may span at most 15/16 of the world less 5 units on each side (December 28, 2026).</para>
     /// <para>When to use: By the constructor.</para>
-    /// <para>Expected outcome: 0.9.</para>
+    /// <para>Expected outcome: 0.91.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const double WrapShare = 0.9;
+    private const double WrapShare = 0.91;
 
     /// <summary>Works out the limits.</summary>
     /// <remarks>
@@ -83,7 +83,7 @@ public sealed class CameraLimits
     /// </remarks>
     public double MaxDistance { get; }
 
-    /// <summary>Gives the widest distance at which the longest footprint line is at most 0.9 of the world's width.</summary>
+    /// <summary>Gives the widest distance at which the longest footprint line is at most 0.91 of the world's width.</summary>
     /// <remarks>
     /// <para>Purpose: The rule for the global map. The tilt follows the distance, so the footprint does not simply grow with it, and the distance is found by search: every distance up to the answer keeps to the rule.</para>
     /// <para>When to use: By the constructor.</para>
@@ -96,6 +96,12 @@ public sealed class CameraLimits
         LastWhile(worldWidth, distance => Longest(CameraFootprint.Unit(aspect, CameraPose.TiltAt(distance))) * distance <= WrapShare * worldWidth);
 
     /// <summary>Gives the longest line between two corners of a footprint.</summary>
+    /// <remarks>
+    /// <para>Purpose: That line keeps its length when the camera turns, so the global map's limit does not change with the turn.</para>
+    /// <para>When to use: By <see cref="WrappingDistance"/>.</para>
+    /// <para>Expected outcome: The longest of the six lines between the four corners.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="corners">The corners.</param>
     private static double Longest(System.Collections.Immutable.ImmutableArray<(double X, double Z)> corners)
     {

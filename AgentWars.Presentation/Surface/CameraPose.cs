@@ -23,9 +23,21 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
     public const double TiltDegrees = 55.0;
 
     /// <summary>The distance up to which the camera keeps its tilt of 55 degrees.</summary>
+    /// <remarks>
+    /// <para>Purpose: The close and middle views of a region keep the tilted look of the lit map. The close view's distance is 60.</para>
+    /// <para>When to use: By <see cref="TiltAt"/>.</para>
+    /// <para>Expected outcome: 120.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const double TopDownFromDistance = 120.0;
 
     /// <summary>The distance from which the camera looks straight down.</summary>
+    /// <remarks>
+    /// <para>Purpose: The widest views of the global map, which stand near 250 units, look straight down like the reference's flat map.</para>
+    /// <para>When to use: By <see cref="TiltAt"/>.</para>
+    /// <para>Expected outcome: 200.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const double TopDownDistance = 200.0;
 
     /// <summary>Gives the camera's tilt at a distance.</summary>
@@ -49,6 +61,12 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
     }
 
     /// <summary>The camera's tilt at this pose's distance, in degrees (<see cref="TiltAt"/>).</summary>
+    /// <remarks>
+    /// <para>Purpose: One name for the tilt that the position, the footprint and the projection use.</para>
+    /// <para>When to use: Wherever a pose's direction matters.</para>
+    /// <para>Expected outcome: 55 to 90.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public double Tilt => TiltAt(Distance);
 
     /// <summary>The vertical field of view, in degrees.</summary>

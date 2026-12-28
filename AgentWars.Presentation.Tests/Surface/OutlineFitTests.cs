@@ -36,7 +36,7 @@ public sealed class OutlineFitTests
     /// <remarks>
     /// <para>Purpose: The near corners of a box stood outside the old flat fit.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Every point lies inside the open area, and the box reaches within a few pixels of two of its opposite edges, so the fit uses the space.</para>
+    /// <para>Expected outcome: Every point lies inside the open area, and the box reaches within a few pixels of two of its opposite edges, so the fit uses the space. The smaller boxes are fitted where the camera rises from its tilt toward a top view, as on regional maps and in battles.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="turn">The camera's rotation.</param>
@@ -47,6 +47,10 @@ public sealed class OutlineFitTests
     [InlineData(0.0, 800.0, 2500.0)]
     [InlineData(37.0, 3000.0, 3000.0)]
     [InlineData(180.0, 1200.0, 400.0)]
+    [InlineData(0.0, 120.0, 60.0)]
+    [InlineData(0.0, 220.0, 120.0)]
+    [InlineData(37.0, 260.0, 200.0)]
+    [InlineData(90.0, 150.0, 300.0)]
     public void ABoxIsShownWholeAndTight(double turn, double width, double depth)
     {
         WorldPoint[] outline = Box(-width / 2.0 + 500.0, -depth / 2.0 - 300.0, width / 2.0 + 500.0, depth / 2.0 - 300.0);

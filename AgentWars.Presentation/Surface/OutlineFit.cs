@@ -96,7 +96,7 @@ public static class OutlineFit
 
     /// <summary>Moves the target of a pose at the widest distance to where the least of the outline is cut off.</summary>
     /// <remarks>
-    /// <para>Purpose: When the outline is larger than the widest view, as units spread around the world are, centering it on the screen wastes the top of the window, where the tilted view shows the widest ground, and cuts off both sides. This tries targets on a grid around the centered one, along the view and across it, and keeps the one that leaves the least of the core points, such as the units' own hexes, outside the ground that the area shows. The cut is measured on the ground, because the perspective squeezes far ground into few pixels.</para>
+    /// <para>Purpose: When the outline is larger than the widest view, as units spread around the world are, centering it on the screen wastes the top of the window, where the tilted view shows the widest ground, and cuts off both sides. This tries targets on a grid around the centered one, along the view and across it, and keeps the one that leaves the least of the core points, such as the units' own hexes, outside the ground that the area shows. Among the targets that cut nothing, it keeps the one that shares the slack evenly between opposite edges, so the slack is shared on every side and no unit stands on the edge while the other side shows empty ground. A fine grid around the best coarse target settles it. The cut is measured on the ground, because the perspective squeezes far ground into few pixels.</para>
     /// <para>When to use: By <see cref="PoseFor"/>, when the widest distance cannot show the whole outline.</para>
     /// <para>Expected outcome: The pose with the best target, whose Z stays on the map. The centered pose when no target does better.</para>
     /// <para>Exceptions: None.</para>
@@ -113,17 +113,24 @@ public static class OutlineFit
         double halfDepth = limits.WorldDepth / 2.0;
         CameraPose best = centered;
         double bestCut = Cut(outline, centered, window, area);
-        for (int along = -steps; along <= steps; along++)
+
+        // A coarse grid around the centered target, then a fine one around the best of it.
+        foreach (bool fine in new[] { false, true })
         {
-            for (int across = -steps; across <= steps; across++)
+            CameraPose around = best;
+            double span = fine ? reach / steps : reach;
+            for (int along = -steps; along <= steps; along++)
             {
-                (double x, double z) = CameraPose.Rotate(reach * across / steps, reach * along / steps, centered.RotationDegrees);
-                CameraPose tried = centered with { TargetX = centered.TargetX + x, TargetZ = Math.Clamp(centered.TargetZ + z, -halfDepth, halfDepth) };
-                double cut = Cut(outline, tried, window, area);
-                if (cut < bestCut - 1e-9)
+                for (int across = -steps; across <= steps; across++)
                 {
-                    best = tried;
-                    bestCut = cut;
+                    (double x, double z) = CameraPose.Rotate(span * across / steps, span * along / steps, centered.RotationDegrees);
+                    CameraPose tried = around with { TargetX = around.TargetX + x, TargetZ = Math.Clamp(around.TargetZ + z, -halfDepth, halfDepth) };
+                    double cut = Cut(outline, tried, window, area);
+                    if (cut < bestCut - 1e-9)
+                    {
+                        best = tried;
+                        bestCut = cut;
+                    }
                 }
             }
         }
@@ -135,7 +142,7 @@ public static class OutlineFit
     /// <remarks>
     /// <para>Purpose: The score that <see cref="LeastCut"/> keeps lowest.</para>
     /// <para>When to use: By <see cref="LeastCut"/>.</para>
-    /// <para>Expected outcome: The number of points outside the area's footprint times <see cref="OutsideWeight"/>, plus the sum of their distances on the ground from it.</para>
+    /// <para>Expected outcome: The number of points outside the area's footprint times <see cref="OutsideWeight"/>, plus the sum of their distances on the ground from it. When none is outside, the negative of the sum of two margins, the smaller of the points' distances inside the top and the bottom edges and the smaller of those inside the left and the right edges, so a lower score centers the points both ways.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="outline">The points.</param>
@@ -155,22 +162,56 @@ public static class OutlineFit
         ];
         int outside = 0;
         double distance = 0.0;
+        double[] margins = [double.MaxValue, double.MaxValue, double.MaxValue, double.MaxValue];
         foreach (WorldPoint point in outline)
         {
             double gap = DistanceOutside(footprint, point.X, point.Z);
             outside += gap > 0.0 ? 1 : 0;
-            distance += gap;
+            distance += Math.Max(gap, 0.0);
+            for (int edge = 0; edge < 4; edge++)
+            {
+                margins[edge] = Math.Min(margins[edge], InsideOf(footprint, edge, point.X, point.Z));
+            }
         }
 
-        // Fewer points cut off always wins, and the distance breaks ties.
-        return (outside * OutsideWeight) + distance;
+        // Fewer points cut off always wins, and the distance breaks ties. With nothing cut off, the larger of the smaller margins across and along the view wins, which centers the points both ways.
+        return outside > 0 ? (outside * OutsideWeight) + distance : -(Math.Min(margins[0], margins[2]) + Math.Min(margins[1], margins[3]));
     }
 
-    /// <summary>Gives the distance from a point to a convex quadrilateral, or 0 inside it.</summary>
+    /// <summary>Gives how far a point lies inside one edge of a convex quadrilateral.</summary>
+    /// <remarks>
+    /// <para>Purpose: Part of <see cref="Cut"/>, which balances the margins on opposite edges.</para>
+    /// <para>When to use: By <see cref="Cut"/>.</para>
+    /// <para>Expected outcome: The distance from the edge's line, positive on the side of the shape's middle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="corners">The corners, in order around the shape.</param>
+    /// <param name="edge">The edge, from corner <paramref name="edge"/> to the next.</param>
+    /// <param name="x">The point's X.</param>
+    /// <param name="z">The point's Z.</param>
+    private static double InsideOf((double X, double Z)[] corners, int edge, double x, double z)
+    {
+        (double ax, double az) = corners[edge];
+        (double bx, double bz) = corners[(edge + 1) % corners.Length];
+        double ex = bx - ax;
+        double ez = bz - az;
+        double length = Math.Sqrt((ex * ex) + (ez * ez));
+        if (!(length > 0.0))
+        {
+            return 0.0;
+        }
+
+        double middleX = corners.Average(corner => corner.X);
+        double middleZ = corners.Average(corner => corner.Z);
+        double side = Math.Sign((ex * (middleZ - az)) - (ez * (middleX - ax)));
+        return side * ((ex * (z - az)) - (ez * (x - ax))) / length;
+    }
+
+    /// <summary>Gives the signed distance from a point to the edge of a convex quadrilateral.</summary>
     /// <remarks>
     /// <para>Purpose: Part of <see cref="Cut"/>.</para>
     /// <para>When to use: By <see cref="Cut"/>.</para>
-    /// <para>Expected outcome: 0 when the point is inside or on an edge, otherwise the distance to the nearest edge.</para>
+    /// <para>Expected outcome: The distance to the nearest edge, positive outside and negative inside.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="corners">The corners, in order around the shape.</param>
@@ -197,7 +238,7 @@ public static class OutlineFit
             nearest = Math.Min(nearest, Math.Sqrt((dx * dx) + (dz * dz)));
         }
 
-        return anyLeft && anyRight ? nearest : 0.0;
+        return anyLeft && anyRight ? nearest : -nearest;
     }
 
     /// <summary>Tells whether every point of an outline is shown inside an area.</summary>

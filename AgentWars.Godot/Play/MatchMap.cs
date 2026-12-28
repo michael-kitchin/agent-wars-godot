@@ -314,9 +314,9 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _infra.Show(board);
         _infra.SetPieces(_scene.ShowBlocks(board));
         _details.SetExplored(board.IsExplored);
-        if (first && MatchMapFraming.Open(_rig, _scene.Ground.Surface.Frame, board, look, (_view, _turn)))
+        if (first && MatchMapFraming.Open(_rig, _scene.Ground.Surface.Frame, board, look, (_view, _turn, ViewShift?.Invoke() ?? 0f)) is float made)
         {
-            _pan.Shifted = 0f;
+            _pan.Shifted = made;
         }
     }
 
@@ -333,7 +333,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);
-        _wrecks.Show(before, moment.Wrecks, _rig.Pose.RotationDegrees);
+        _wrecks.Show(before, moment.Wrecks, _rig.Pose);
         _sights.Show(moment.SightMs);
     }
 

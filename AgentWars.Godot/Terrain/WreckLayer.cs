@@ -18,9 +18,6 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class WreckLayer
 {
-    /// <summary>The lean of a lost piece toward the camera, which looks down at its tilt.</summary>
-    private static readonly float Tilt = Mathf.DegToRad(90f - (float)CameraPose.TiltDegrees);
-
     /// <summary>The sparks that the pool holds.</summary>
     private const int BurstPool = 12;
 
@@ -91,8 +88,8 @@ internal sealed class WreckLayer
     /// </remarks>
     /// <param name="board">The board that the playback started from, which says whose symbols are mirrored.</param>
     /// <param name="wrecks">The wrecks of the moment.</param>
-    /// <param name="yawDegrees">The camera's turn.</param>
-    public void Show(IUnitBoard board, ImmutableArray<PlaybackWreck> wrecks, double yawDegrees)
+    /// <param name="camera">The camera's pose, whose turn and tilt the lost pieces face.</param>
+    public void Show(IUnitBoard board, ImmutableArray<PlaybackWreck> wrecks, CameraPose camera)
     {
         if (!Enabled || _terrain.Ground is not { } ground)
         {
@@ -104,7 +101,7 @@ internal sealed class WreckLayer
         {
             PlaybackWreck wreck = wrecks[index];
             UnitPiece coin = CoinAt(index);
-            Place(coin, ground, board, wreck, yawDegrees);
+            Place(coin, ground, board, wreck, camera);
             _now[wreck.Unit.Id] = wreck.Progress;
             double? previous = _before.TryGetValue(wreck.Unit.Id, out double known) ? known : null;
             if (WreckMotion.BurstStarts(previous, wreck.Progress))
@@ -204,8 +201,8 @@ internal sealed class WreckLayer
     /// <param name="ground">The drawn ground.</param>
     /// <param name="board">The board.</param>
     /// <param name="wreck">The wreck.</param>
-    /// <param name="yawDegrees">The camera's turn.</param>
-    private void Place(UnitPiece coin, DrawnGround ground, IUnitBoard board, PlaybackWreck wreck, double yawDegrees)
+    /// <param name="camera">The camera's pose.</param>
+    private void Place(UnitPiece coin, DrawnGround ground, IUnitBoard board, PlaybackWreck wreck, CameraPose camera)
     {
         SurfaceFrame frame = ground.Surface.Frame;
         WorldPoint at = frame.WorldAt(HexGrid.Center(wreck.Cell));
@@ -213,8 +210,9 @@ internal sealed class WreckLayer
         float alpha = Quantize((float)WreckMotion.Alpha(wreck.Progress));
         PieceLook look = PieceLooks.OfOwner(board, wreck.Unit.Owner, UnitPictureNames.Of(wreck.Unit.Type), alpha, 1, false);
         coin.Set(_kit, look with { Body = Whiten(look.Body, mix) }, false);
-        // A lost piece keeps the lean toward the camera that lost units have always fallen with.
-        coin.Root.Rotation = new Vector3(Tilt, Mathf.DegToRad((float)PieceGeometry.Yaw(yawDegrees)), 0f);
+        // A lost piece leans toward the camera, so it faces the camera at its tilt: flat on the ground when the camera looks straight down.
+        double yawDegrees = camera.RotationDegrees;
+        coin.Root.Rotation = new Vector3(Mathf.DegToRad(90f - (float)camera.Tilt), Mathf.DegToRad((float)PieceGeometry.Yaw(yawDegrees)), 0f);
         float size = (float)WreckMotion.Scale(wreck.Progress);
         coin.Root.Scale = new Vector3(size, size, size);
         float yaw = Mathf.DegToRad((float)yawDegrees);
