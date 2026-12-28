@@ -49,7 +49,7 @@ internal sealed partial class OriginFlag : TextureRect
     /// <param name="originCode">The unit's origin code, or null.</param>
     public void Show(FlagAtlas atlas, string? originCode)
     {
-        _picture ??= GD.Load<Texture2D>("res://Assets/Flags/flags.png");
+        _picture ??= KeptResources.Load<Texture2D>("res://Assets/Flags/flags.png");
         FlagBox box = atlas.BoxOf(originCode);
         Texture = new AtlasTexture { Atlas = _picture, Region = new Rect2(box.X, box.Y, box.Width, box.Height) };
     }

@@ -45,7 +45,7 @@ internal static class GroundLineMaterials
     /// <param name="kind">The kind of line, which is not the coastline.</param>
     public static ShaderMaterial Create(TerrainView terrain, GroundLineKind kind)
     {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath), RenderPriority = MapDrawOrder.Of(kind) };
+        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(ShaderPath), RenderPriority = MapDrawOrder.Of(kind) };
         CopySurface(terrain, material);
         Style(material, kind);
         material.SetShaderParameter("over_territory", MapDrawOrder.LiesOverTerritoryBorders(kind));

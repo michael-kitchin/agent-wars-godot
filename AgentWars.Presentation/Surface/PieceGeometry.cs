@@ -90,6 +90,34 @@ public static class PieceGeometry
     /// <summary>The angle between two marker tabs, in degrees, which keeps their disks apart.</summary>
     private const double MarkerStep = 60.0;
 
+    /// <summary>The camera distance up to which a piece keeps its own size: the close view.</summary>
+    public const double GrowFromDistance = 60.0;
+
+    /// <summary>The camera distance from which a piece is at its largest.</summary>
+    public const double FullGrowthDistance = 120.0;
+
+    /// <summary>The largest scale of a piece: a disk 0.7 of the hex's width of 10 units, on the owner's request of December 28, 2026.</summary>
+    public const double FarScale = 1.75;
+
+    /// <summary>How much a piece is grown at a camera distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: At the farthest views a piece of 0.4 of a hex is hard to tell apart, so it grows to 0.7 of a hex. The growth runs along the logarithm of the distance, which is how the wheel steps, so each step out grows it by the same share.</para>
+    /// <para>When to use: Each frame, for every piece of the world map and of a battle's map.</para>
+    /// <para>Expected outcome: 1 up to <see cref="GrowFromDistance"/>, <see cref="FarScale"/> from <see cref="FullGrowthDistance"/> on, and a smooth rise between them.</para>
+    /// <para>Exceptions: None. A distance that is not a number gives 1.</para>
+    /// </remarks>
+    /// <param name="distance">The camera's distance from its target, in world units.</param>
+    public static double ScaleAt(double distance)
+    {
+        if (!(distance > GrowFromDistance))
+        {
+            return 1.0;
+        }
+
+        double share = Math.Min(1.0, Math.Log(distance / GrowFromDistance) / Math.Log(FullGrowthDistance / GrowFromDistance));
+        return 1.0 + ((FarScale - 1.0) * share);
+    }
+
     /// <summary>The layers of a piece that stands for a number of units.</summary>
     /// <param name="count">The units.</param>
     public static int LayersOf(int count) => Math.Clamp(count, 1, MaxLayers);

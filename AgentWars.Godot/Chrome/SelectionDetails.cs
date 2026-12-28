@@ -66,7 +66,7 @@ internal static class SelectionDetails
         mark.AddThemeStyleboxOverride("panel", box);
         mark.AddChild(new TextureRect
         {
-            Texture = GD.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"),
+            Texture = KeptResources.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
         });

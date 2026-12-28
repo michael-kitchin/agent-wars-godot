@@ -222,7 +222,7 @@ internal sealed class CombatMarks
         var place = new Vector3((float)at.X, (float)PieceGeometry.UndersideHeight(_terrain.Ground!.HeightAt(at.X, at.Z)) + 4f, (float)at.Z);
         var sprite = new Sprite3D
         {
-            Texture = GD.Load<Texture2D>(loss ? "res://Assets/Marks/x_destroyed.svg" : "res://Assets/Marks/lightning_bolt.svg"),
+            Texture = KeptResources.Load<Texture2D>(loss ? "res://Assets/Marks/x_destroyed.svg" : "res://Assets/Marks/lightning_bolt.svg"),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             Shaded = false,
             NoDepthTest = true,

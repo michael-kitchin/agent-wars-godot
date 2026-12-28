@@ -81,4 +81,26 @@ public sealed class PieceGeometryTests
         Assert.Equal(0.5, PieceGeometry.TextFit(PieceGeometry.TabTextRoom * 2.0), 9);
         Assert.True(PieceGeometry.TabTextRoom / 2.0 < PieceGeometry.TabRingCenter - (PieceGeometry.RingWidth / 2.0));
     }
+
+    /// <summary>A piece keeps its size up close, grows as the camera goes out, and is 0.7 of a hex wide at the far views.</summary>
+    [Fact]
+    public void APieceGrowsAtTheFarViews()
+    {
+        Assert.Equal(1.0, PieceGeometry.ScaleAt(CameraPose.MinDistance), 9);
+        Assert.Equal(1.0, PieceGeometry.ScaleAt(CameraPose.CloseDistance), 9);
+        Assert.Equal(1.0, PieceGeometry.ScaleAt(double.NaN), 9);
+        Assert.Equal(PieceGeometry.FarScale, PieceGeometry.ScaleAt(PieceGeometry.FullGrowthDistance), 9);
+        Assert.Equal(PieceGeometry.FarScale, PieceGeometry.ScaleAt(400.0), 9);
+        Assert.Equal(0.7, 2.0 * PieceGeometry.Radius * PieceGeometry.FarScale / 10.0, 9);
+        double last = 1.0;
+        for (double distance = 61.0; distance < PieceGeometry.FullGrowthDistance; distance += 5.0)
+        {
+            double scale = PieceGeometry.ScaleAt(distance);
+            Assert.True(scale > last);
+            last = scale;
+        }
+
+        // Two grown neighbours, 8.66 units apart across a flat side, still leave ground between them.
+        Assert.True(2.0 * PieceGeometry.Radius * PieceGeometry.FarScale < 10.0 * Math.Sqrt(3.0) / 2.0);
+    }
 }

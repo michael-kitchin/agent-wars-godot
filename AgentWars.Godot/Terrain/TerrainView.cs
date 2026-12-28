@@ -347,7 +347,7 @@ public sealed partial class TerrainView : Node3D
     {
         Ground = ground;
         SurfaceFrame frame = ground.Surface.Frame;
-        _material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
+        _material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(ShaderPath) };
         _material.SetShaderParameter("heights", ImageTexture.CreateFromImage(images.Heights));
         _material.SetShaderParameter("cover", ImageTexture.CreateFromImage(images.Cover));
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));

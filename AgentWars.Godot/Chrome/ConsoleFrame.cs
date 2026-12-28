@@ -18,8 +18,8 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class ConsoleFrame : HBoxContainer
 {
-    /// <summary>The width of the panel beside the rail, as the reference's.</summary>
-    private const float ContentWidth = 320f;
+    /// <summary>The width of the panel beside the rail: the reference's 320 px and 20 px more, so that a scroll bar never covers the edge of a control.</summary>
+    private const float ContentWidth = 340f;
 
     /// <summary>The width of the tab rail.</summary>
     private const float RailWidth = 56f;

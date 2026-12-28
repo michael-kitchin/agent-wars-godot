@@ -326,7 +326,7 @@ internal sealed partial class DiceChipLayer : Control
             SeatColors colors = SeatPalettes.Of(owner);
             DrawCircle(center, TokenRadius, TokenLayer.ToColor(colors.Map));
             DrawArc(center, TokenRadius, 0f, Mathf.Tau, 24, TokenLayer.ToColor(colors.Text), 1f, true);
-            var picture = GD.Load<Texture2D>($"res://Assets/Units/{PictureOf(piece.Unit!.Value)}.svg");
+            var picture = KeptResources.Load<Texture2D>($"res://Assets/Units/{PictureOf(piece.Unit!.Value)}.svg");
             float half = GlyphSize / 2f;
             bool flip = _mirrored(owner);
             // A negative width mirrors the picture but keeps the rectangle's left edge, so the edge stays at the token's left.

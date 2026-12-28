@@ -38,10 +38,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private readonly Dictionary<HintKind, ArrayMesh> _meshes = [];
 
     /// <summary>The material of the kinds with sides, which draws their lines.</summary>
-    private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint_lined.gdshader") });
+    private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_lined.gdshader") });
 
     /// <summary>The material of the kinds that <see cref="HintKinds.ShadesSides"/> leaves out, at the full color all over.</summary>
-    private readonly Lazy<ShaderMaterial> _flatMaterial = new(() => new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/hint.gdshader") });
+    private readonly Lazy<ShaderMaterial> _flatMaterial = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint.gdshader") });
 
     /// <summary>Whether each kind is shown now.</summary>
     private readonly Dictionary<HintKind, bool> _shown = [];

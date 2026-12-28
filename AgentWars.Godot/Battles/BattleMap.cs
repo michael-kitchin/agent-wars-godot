@@ -355,7 +355,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene.ShowHintsFor(_rig.Pose.Distance);
         _scene.Weather.Follow(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(height));
-        _units.Face(_rig.Pose.RotationDegrees);
+        _units.Face(_rig.Pose.RotationDegrees, _rig.Pose.Distance);
         _units.Tick(delta);
         _detail.Update(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetRippleStrength(_detail.RippleStrength);

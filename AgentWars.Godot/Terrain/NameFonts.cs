@@ -69,8 +69,8 @@ internal sealed class NameFonts
     {
         foreach ((int weight, bool italic, string file) in new[] { (400, false, "400-normal"), (400, true, "400-italic"), (600, false, "600-normal") })
         {
-            FontFile face = GD.Load<FontFile>($"{Folder}latin-{file}.woff2");
-            FontFile extra = GD.Load<FontFile>($"{Folder}latin-ext-{file}.woff2");
+            FontFile face = KeptResources.Load<FontFile>($"{Folder}latin-{file}.woff2");
+            FontFile extra = KeptResources.Load<FontFile>($"{Folder}latin-ext-{file}.woff2");
             face.Fallbacks = [extra];
             _faces[(weight, italic)] = face;
         }

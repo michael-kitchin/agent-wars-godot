@@ -24,7 +24,7 @@ internal sealed partial class HeatShimmer : MeshInstance3D
     public HeatShimmer(TerrainView terrain)
     {
         Name = "Shimmer";
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Terrain/heat_shimmer.gdshader"), RenderPriority = MapDrawOrder.HeatShimmer };
+        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/heat_shimmer.gdshader"), RenderPriority = MapDrawOrder.HeatShimmer };
         material.SetShaderParameter("shift", (float)WeatherLook.ShimmerShift);
         material.SetShaderParameter("vertical_share", (float)WeatherLook.ShimmerVerticalShare);
         material.SetShaderParameter("wave_spacing", (float)WeatherLook.ShimmerSpacing);

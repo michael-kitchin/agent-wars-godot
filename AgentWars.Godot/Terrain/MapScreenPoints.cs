@@ -48,7 +48,7 @@ internal static class MapScreenPoints
 
         // The camera's up leans away from the viewer, so the level part of it, turned back, points at the camera.
         Vector3 toward = -new Vector3(rig.Up.X, 0f, rig.Up.Z).Normalized();
-        return rig.ScreenOf(column.ToGlobal(underside) + (toward * (float)PieceGeometry.Radius));
+        return rig.ScreenOf(column.ToGlobal(underside) + (toward * (float)(PieceGeometry.Radius * PieceGeometry.ScaleAt(rig.Pose.Distance))));
     }
 
     /// <summary>Gives a screen point inside the piece of a cell, whatever its height.</summary>
@@ -64,7 +64,7 @@ internal static class MapScreenPoints
     public static Vector2? PieceMiddleOf(MapScene scene, CameraRig rig, HexCell cell)
     {
         (Node3D column, Vector3 underside) = UndersideOf(scene, cell);
-        return rig.ScreenOf(column.ToGlobal(underside + new Vector3(0f, (float)PieceGeometry.LayerThickness / 2f, 0f)));
+        return rig.ScreenOf(column.ToGlobal(underside + new Vector3(0f, (float)(PieceGeometry.LayerThickness * PieceGeometry.ScaleAt(rig.Pose.Distance)) / 2f, 0f)));
     }
 
     /// <summary>The underside of a resting piece of a cell, in the coordinates of its column.</summary>

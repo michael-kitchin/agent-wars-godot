@@ -39,7 +39,7 @@ internal static class OrderLineLook
     public static readonly (float Dash, float Gap) Dotted = (0.7f, 1.3f);
 
     /// <summary>The shader of every line.</summary>
-    private static readonly Shader LineShader = GD.Load<Shader>("res://Terrain/order_line.gdshader");
+    private static readonly Shader LineShader = KeptResources.Load<Shader>("res://Terrain/order_line.gdshader");
 
     /// <summary>Makes a line's material.</summary>
     /// <remarks>
