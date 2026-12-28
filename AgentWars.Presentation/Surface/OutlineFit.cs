@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Surface;
 /// <remarks>
 /// <para>Purpose: The reference fits a box with a flat map, where the box's width and height on the screen follow from the zoom alone. The camera here looks down at a tilt and with perspective, so the ground near the bottom of the window is shown larger than the ground near the top, and a fit that treats the view as flat leaves the near corners of the box off the screen. This projects the outline through the real camera and moves the target and the distance until every point of it lies inside the area.</para>
 /// <para>When to use: When the map frames units, at the camera's own turn and the window's size.</para>
-/// <para>Expected outcome: A pose with the given turn, whose distance lies inside the limits. When the outline needs more than the widest distance, the pose is at the widest distance with its target where the fewest of the core points are cut off.</para>
+/// <para>Expected outcome: A pose with the given turn, whose distance lies inside the limits, that keeps the core points out from under the panels that cover the area. When the outline needs more than the widest distance, the pose is at the widest distance with its target where the fewest of the core points are cut off or hidden.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class OutlineFit
@@ -63,19 +63,19 @@ public static class OutlineFit
         double east = outline.Max(point => point.X);
         double north = outline.Min(point => point.Z);
         double south = outline.Max(point => point.Z);
-        var pose = new CameraPose((west + east) / 2.0, (north + south) / 2.0, Clamp(CameraFit.Distance(east - west, south - north, 0.0, limits), limits), turn);
+        var pose = new CameraPose((west + east) / 2.0, (north + south) / 2.0, Clamp(CameraFit.Distance(east - west, south - north, 0.0, limits), limits, turn), turn);
         for (int round = 0; round < Rounds; round++)
         {
             if (Bounds(outline, pose, window) is not { } bounds)
             {
-                pose = pose with { Distance = Clamp(pose.Distance * 2.0, limits) };
+                pose = pose with { Distance = Clamp(pose.Distance * 2.0, limits, turn) };
                 continue;
             }
 
             (double fromX, double fromZ) = GroundAt(pose, window, (bounds.Left + bounds.Right) / 2.0, (bounds.Top + bounds.Bottom) / 2.0);
             (double toX, double toZ) = GroundAt(pose, window, area.Left + (area.Width / 2.0), area.Top + (area.Height / 2.0));
             double share = Math.Max((bounds.Right - bounds.Left) / area.Width, (bounds.Bottom - bounds.Top) / area.Height);
-            double distance = Clamp(pose.Distance * Math.Max(share, 1e-3), limits);
+            double distance = Clamp(pose.Distance * Math.Max(share, 1e-3), limits, turn);
             var next = new CameraPose(pose.TargetX + (fromX - toX), pose.TargetZ + (fromZ - toZ), distance, turn);
             bool settled = Math.Abs(share - 1.0) < 1e-5 || distance == pose.Distance;
             bool still = Math.Abs(next.TargetX - pose.TargetX) + Math.Abs(next.TargetZ - pose.TargetZ) < pose.Distance * 1e-6;
@@ -86,13 +86,28 @@ public static class OutlineFit
             }
         }
 
-        while (pose.Distance < limits.MaxDistance && !Inside(outline, pose, window, area))
+        while (pose.Distance < limits.MaxDistanceAt(turn) && !Shown(outline, core, pose, window, area))
         {
-            pose = pose with { Distance = Clamp(pose.Distance * StepOut, limits) };
+            pose = pose with { Distance = Clamp(pose.Distance * StepOut, limits, turn) };
         }
 
-        return Inside(outline, pose, window, area) ? pose : LeastCut(core.Count > 0 ? core : outline, pose, window, area, limits);
+        return Shown(outline, core, pose, window, area) ? pose : LeastCut(core.Count > 0 ? core : outline, pose, window, area, limits);
     }
+
+    /// <summary>Tells whether a pose shows the outline inside the area and leaves the core points out from under the panels.</summary>
+    /// <remarks>
+    /// <para>Purpose: The outline is padded around the units, so its corners may lie under the minimap, but the units' own hexes may not.</para>
+    /// <para>When to use: By <see cref="PoseFor"/>.</para>
+    /// <para>Expected outcome: True when the fit holds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="outline">The points on the ground.</param>
+    /// <param name="core">The units' own hexes.</param>
+    /// <param name="pose">The pose.</param>
+    /// <param name="window">The window's width and height in pixels.</param>
+    /// <param name="area">The area, with its covered parts.</param>
+    private static bool Shown(IReadOnlyList<WorldPoint> outline, IReadOnlyList<WorldPoint> core, CameraPose pose, (double Width, double Height) window, VisibleMapArea area) =>
+        Inside(outline, pose, window, area) && !CoveredParts.AnyHidden(core, pose, window, area.Covered);
 
     /// <summary>Moves the target of a pose at the widest distance to where the least of the outline is cut off.</summary>
     /// <remarks>
@@ -163,9 +178,16 @@ public static class OutlineFit
         int outside = 0;
         double distance = 0.0;
         double[] margins = [double.MaxValue, double.MaxValue, double.MaxValue, double.MaxValue];
+        CameraProjector? projector = area.Covered.IsDefaultOrEmpty ? null : new CameraProjector(pose, window.Width, window.Height);
         foreach (WorldPoint point in outline)
         {
             double gap = DistanceOutside(footprint, point.X, point.Z);
+            if (!(gap > 0.0) && projector?.Project(point.X, 0.0, point.Z) is { } at)
+            {
+                // A point under a panel counts as cut off, by the ground it must move to come out.
+                gap = CoveredParts.Escape(area.Covered, at.X, at.Y) / Math.Max(at.Scale, 1e-9);
+            }
+
             outside += gap > 0.0 ? 1 : 0;
             distance += Math.Max(gap, 0.0);
             for (int edge = 0; edge < 4; edge++)
@@ -323,5 +345,6 @@ public static class OutlineFit
     /// </remarks>
     /// <param name="distance">The distance.</param>
     /// <param name="limits">The limits.</param>
-    private static double Clamp(double distance, CameraLimits limits) => Math.Min(Math.Max(distance, CameraPose.MinDistance), limits.MaxDistance);
+    /// <param name="turn">The camera's rotation in degrees, on which the widest distance depends.</param>
+    private static double Clamp(double distance, CameraLimits limits, double turn) => Math.Min(Math.Max(distance, CameraPose.MinDistance), limits.MaxDistanceAt(turn));
 }

@@ -69,9 +69,9 @@ public sealed class CameraGlider
 
     /// <summary>Advances the clock and gives the pose for this frame.</summary>
     /// <remarks>
-    /// <para>Purpose: With a glide it follows the glide, turned by the key's share, and drops it when done. Without one, it only turns the pose.</para>
+    /// <para>Purpose: With a glide it follows the glide, turned by the key's share, and drops it when done. Without one, it turns the pose and brings it in when the new rotation allows less distance (<see cref="CameraLimits.MaxDistanceAt"/>).</para>
     /// <para>When to use: Each frame.</para>
-    /// <para>Expected outcome: The pose, inside the limits when a glide ran.</para>
+    /// <para>Expected outcome: The pose, inside the limits when a glide ran or the pose turned.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="pose">The pose now.</param>
@@ -82,7 +82,7 @@ public sealed class CameraGlider
     {
         if (_glide is null)
         {
-            return turnDegrees == 0.0 ? pose : pose.Rotated(turnDegrees);
+            return turnDegrees == 0.0 ? pose : pose.Rotated(turnDegrees).WithDistance(pose.Distance, limits);
         }
 
         _glide = turnDegrees == 0.0 ? _glide : _glide.Rotated(turnDegrees);

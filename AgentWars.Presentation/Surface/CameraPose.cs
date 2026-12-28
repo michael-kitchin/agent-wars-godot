@@ -120,7 +120,7 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
     {
         double distance = view switch
         {
-            "wide" => limits.MaxDistance,
+            "wide" => limits.MaxDistanceAt(0.0),
             "middle" => limits.MaxDistance / 2.0,
             "start" => CameraFit.Opening(limits),
             "closest" => MinDistance,
@@ -139,7 +139,7 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
     /// <param name="distance">The wanted distance.</param>
     /// <param name="limits">The limits.</param>
     public CameraPose WithDistance(double distance, CameraLimits limits) =>
-        this with { Distance = Math.Min(Math.Max(distance, MinDistance), limits.MaxDistance) };
+        this with { Distance = Math.Min(Math.Max(distance, MinDistance), limits.MaxDistanceAt(RotationDegrees)) };
 
     /// <summary>Gives the pose after wheel steps.</summary>
     /// <remarks>

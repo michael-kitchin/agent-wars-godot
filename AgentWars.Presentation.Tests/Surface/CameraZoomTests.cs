@@ -347,7 +347,7 @@ public sealed class CameraZoomTests
     /// <remarks>
     /// <para>Purpose: Units from California to Japan and down to the South Atlantic need more than the widest view with three hexes beyond them, though their own hexes fit. The fit then fell back to the first target that kept the unit hexes in, which was the farthest north, so the south and east units stood on the edge of the window while the Arctic showed empty.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The camera stands at its widest distance, looking straight down. Every unit hex is inside the open area, at least a third of a hex from its edge, and the spaces left and right of the units, and above and below them, differ by under a hex.</para>
+    /// <para>Expected outcome: The camera stands at its widest distance for its rotation of 0, looking straight down. Every unit hex is inside the open area, at least a third of a hex from its edge, and the spaces left and right of the units, and above and below them, differ by under a hex.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -362,7 +362,7 @@ public sealed class CameraZoomTests
         HexCell[] cells = [.. places.Select(place => map.Hexes.Keys.OrderBy(cell => Math.Abs(HexGrid.Center(cell).Latitude - place.Latitude) + Math.Abs(HexGrid.Center(cell).Longitude - place.Longitude)).First())];
         UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 3));
         CameraPose pose = Assert.IsType<CameraPose>(OutlineFit.PoseFor(fit.Outline, fit.Cells, 0.0, window, open, limits));
-        Assert.Equal(limits.MaxDistance, pose.Distance, 6);
+        Assert.Equal(limits.MaxDistanceAt(0.0), pose.Distance, 6);
         Assert.Equal(90.0, pose.Tilt, 9);
         double hex = HexSpan.Of(frame, cells[0]).Span;
         var projector = new CameraProjector(pose, window.Width, window.Height);
@@ -378,5 +378,71 @@ public sealed class CameraZoomTests
         double left = xs.Min() - open.Left;
         double right = open.Left + open.Width - xs.Max();
         Assert.InRange(Math.Abs(left - right), 0.0, hex * pixelsPerUnit);
+    }
+
+    /// <summary>An observer's frame of sides that reach around most of the world keeps every unit in view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two sides held hexes from Hudson Bay and Brazil to Japan, with a ship east of Japan and a unit near Hawaii. The widest distance was set by the view's diagonal, so the view was only about 0.8 of the world wide, and the fit left units at the east edge out while the Pacific west of the Americas showed empty. At a rotation of 0 the camera may now stand out until the view's width, which the ground's columns must cover, is 0.91 of the world.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The camera stands farther out than <see cref="CameraLimits.MaxDistance"/>, within the widest distance at its rotation, and every unit hex is inside the open area at least a third of a hex from its edge.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFrameAroundMostOfTheWorldKeepsEveryUnit()
+    {
+        SurfaceFrame frame = FrameOf("global");
+        var map = _maps.Map("global");
+        (double Width, double Height) window = (1920.0, 1040.0);
+        VisibleMapArea open = VisibleMapArea.Of(window.Width, window.Height, window.Width - 56.0, 66.0);
+        var limits = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, window.Width / window.Height);
+        LatLng[] places = [new(60.0, -85.0), new(48.0, -65.0), new(25.0, -40.0), new(40.0, -3.0), new(41.0, 35.0), new(55.0, 40.0), new(35.0, 100.0), new(37.0, 127.0), new(36.0, 138.0), new(35.0, 150.0), new(21.0, -157.0), new(-10.0, -50.0), new(-30.0, -55.0)];
+        HexCell[] cells = [.. places.Select(place => map.Hexes.Keys.OrderBy(cell => Math.Abs(HexGrid.Center(cell).Latitude - place.Latitude) + Math.Abs(HexGrid.Center(cell).Longitude - place.Longitude)).First())];
+        UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 3));
+        CameraPose pose = Assert.IsType<CameraPose>(OutlineFit.PoseFor(fit.Outline, fit.Cells, 0.0, window, open, limits));
+        Assert.InRange(pose.Distance, limits.MaxDistance * 1.01, limits.MaxDistanceAt(0.0) + 1e-9);
+        double hex = HexSpan.Of(frame, cells[0]).Span;
+        var projector = new CameraProjector(pose, window.Width, window.Height);
+        double margin = hex * projector.Project(pose.TargetX, 0.0, pose.TargetZ)!.Value.Scale / 3.0;
+        Assert.All(fit.Cells, point =>
+        {
+            var at = projector.Project(point.X, 0.0, point.Z)!.Value;
+            Assert.InRange(at.X, open.Left + margin, open.Left + open.Width - margin);
+            Assert.InRange(at.Y, open.Top + margin, open.Top + open.Height - margin);
+        });
+    }
+
+    /// <summary>An observer's frame keeps every unit out from under the minimap and the message dock.</summary>
+    /// <remarks>
+    /// <para>Purpose: The expanded minimap floats over the top left of the map and the message dock over the bottom right. A fit to the open area alone put the pieces of a side in Central Asia half under the minimap.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Every unit hex lies inside the open area and at least <see cref="CoveredParts.PieceMargin"/> pixels from both panels, while a fit that ignores the panels leaves a unit under one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFrameKeepsUnitsFromUnderThePanels()
+    {
+        SurfaceFrame frame = FrameOf("global");
+        var map = _maps.Map("global");
+        (double Width, double Height) window = (1920.0, 1080.0);
+        VisibleMapArea open = VisibleMapArea.Of(window.Width, window.Height, window.Width - 56.0, 44.0) with
+        {
+            Covered = [new CoveredPart(12.0, 56.0, 280.0, 200.0), new CoveredPart(1230.0, 970.0, 620.0, 96.0)],
+        };
+        var limits = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, window.Width / window.Height);
+        LatLng[] places = [new(50.0, 55.0), new(47.0, 63.0), new(43.0, 60.0), new(38.0, 61.0), new(18.0, -66.0), new(15.0, -61.0), new(19.0, -99.0), new(13.0, -85.0), new(-25.0, 122.0), new(-30.0, 140.0), new(-42.0, 173.0)];
+        HexCell[] cells = [.. places.Select(place => map.Hexes.Keys.OrderBy(cell => Math.Abs(HexGrid.Center(cell).Latitude - place.Latitude) + Math.Abs(HexGrid.Center(cell).Longitude - place.Longitude)).First())];
+        UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 3));
+        CameraPose pose = Assert.IsType<CameraPose>(OutlineFit.PoseFor(fit.Outline, fit.Cells, 0.0, window, open, limits));
+        var projector = new CameraProjector(pose, window.Width, window.Height);
+        Assert.All(fit.Cells, point =>
+        {
+            var at = projector.Project(point.X, 0.0, point.Z)!.Value;
+            Assert.InRange(at.X, open.Left, open.Left + open.Width);
+            Assert.InRange(at.Y, open.Top, open.Top + open.Height);
+            Assert.Equal(0.0, CoveredParts.Escape(open.Covered, at.X, at.Y));
+        });
+        Assert.False(CoveredParts.AnyHidden(fit.Cells, pose, window, open.Covered));
+        CameraPose blind = Assert.IsType<CameraPose>(OutlineFit.PoseFor(fit.Outline, fit.Cells, 0.0, window, open with { Covered = default }, limits));
+        Assert.True(CoveredParts.AnyHidden(fit.Cells, blind, window, open.Covered));
     }
 }
