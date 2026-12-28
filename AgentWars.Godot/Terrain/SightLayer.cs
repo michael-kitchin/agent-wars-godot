@@ -41,7 +41,7 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
     private readonly ShaderMaterial _color = LineMaterial(MapDrawOrder.SightLines);
 
     /// <summary>The material of the rings.</summary>
-    private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Terrain/sight_ring.gdshader"), RenderPriority = MapDrawOrder.Playback };
+    private readonly ShaderMaterial _ring = new() { Shader = KeptResources.Load<Shader>("res://Terrain/sight_ring.gdshader"), RenderPriority = MapDrawOrder.Playback };
 
     /// <summary>The meshes of the lines.</summary>
     private readonly List<MeshInstance3D> _lineNodes = [];
@@ -358,5 +358,5 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="priority">The render priority.</param>
-    private static ShaderMaterial LineMaterial(int priority) => new() { Shader = GD.Load<Shader>("res://Terrain/sight_line.gdshader"), RenderPriority = priority };
+    private static ShaderMaterial LineMaterial(int priority) => new() { Shader = KeptResources.Load<Shader>("res://Terrain/sight_line.gdshader"), RenderPriority = priority };
 }

@@ -142,7 +142,7 @@ internal sealed partial class WeatherParticles : Node3D
 
     private ShaderMaterial MakeMaterial(string path)
     {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(path), RenderPriority = MapDrawOrder.WeatherParticles };
+        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(path), RenderPriority = MapDrawOrder.WeatherParticles };
         GroundLineMaterials.CopySurface(_terrain, material);
         material.SetShaderParameter("column_height", (float)WeatherLook.ParticleColumn);
         _terrain.RegisterLineMaterial(material);

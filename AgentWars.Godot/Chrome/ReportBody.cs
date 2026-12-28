@@ -183,7 +183,7 @@ internal sealed partial class ReportBody : RichTextLabel
         switch (run.Kind)
         {
             case ReportRunKind.Unit when run.OriginCode is not null:
-                _flagSheet ??= GD.Load<Texture2D>("res://Assets/Flags/flags.png");
+                _flagSheet ??= KeptResources.Load<Texture2D>("res://Assets/Flags/flags.png");
                 FlagBox box = atlas.BoxOf(run.OriginCode);
                 AddImage(new AtlasTexture { Atlas = _flagSheet, Region = new Rect2(box.X, box.Y, box.Width, box.Height) }, 15, 10);
                 AddText(" ");
@@ -195,7 +195,7 @@ internal sealed partial class ReportBody : RichTextLabel
                 AddText(run.Text);
                 break;
             case ReportRunKind.Group when run.Type is { } type:
-                AddImage(GD.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"), PictureHeight, PictureHeight);
+                AddImage(KeptResources.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"), PictureHeight, PictureHeight);
                 AddText(" ");
                 AddText(run.Text);
                 break;

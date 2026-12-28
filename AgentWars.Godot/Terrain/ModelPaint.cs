@@ -51,7 +51,7 @@ internal readonly record struct ModelPaint(Color Albedo, float Roughness, float 
     /// <param name="weather">The registry, or null for a paint with no weather.</param>
     public ShaderMaterial Make(WeatherUniforms? weather)
     {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(Albedo.A < 1f ? ClearPath : SolidPath), RenderPriority = Priority };
+        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(Albedo.A < 1f ? ClearPath : SolidPath), RenderPriority = Priority };
         material.SetShaderParameter("albedo", Albedo);
         material.SetShaderParameter("roughness", Roughness);
         material.SetShaderParameter("metallic", Metallic);

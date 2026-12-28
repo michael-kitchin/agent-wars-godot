@@ -52,7 +52,7 @@ internal static class TipPictures
             return cached;
         }
 
-        Texture2D? texture = TipIcons.IsSwatch(icon) ? Chip(icon) : TipIcons.UnitPictureOf(icon) is { } unit ? GD.Load<Texture2D>($"res://Assets/Units/{unit}.svg") : Load(TipIcons.AssetOf(icon));
+        Texture2D? texture = TipIcons.IsSwatch(icon) ? Chip(icon) : TipIcons.UnitPictureOf(icon) is { } unit ? KeptResources.Load<Texture2D>($"res://Assets/Units/{unit}.svg") : Load(TipIcons.AssetOf(icon));
         if (texture is not null)
         {
             Made[icon] = texture;
@@ -78,7 +78,7 @@ internal static class TipPictures
             return cached;
         }
 
-        _flagSheet ??= GD.Load<Texture2D>("res://Assets/Flags/flags.png");
+        _flagSheet ??= KeptResources.Load<Texture2D>("res://Assets/Flags/flags.png");
         FlagBox box = atlas.BoxOf(code);
         var texture = new AtlasTexture { Atlas = _flagSheet, Region = new Rect2(box.X, box.Y, box.Width, box.Height) };
         Flags[key] = texture;
@@ -92,7 +92,7 @@ internal static class TipPictures
     /// <para>Expected outcome: The texture, or null when the icon has no file.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static Texture2D? Load(string? file) => file is null ? null : GD.Load<Texture2D>("res://Assets/Icons/" + file);
+    private static Texture2D? Load(string? file) => file is null ? null : KeptResources.Load<Texture2D>("res://Assets/Icons/" + file);
 
     /// <summary>Draws a terrain swatch chip.</summary>
     /// <remarks>

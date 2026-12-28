@@ -147,7 +147,7 @@ internal sealed class UnitPieceKit
         {
             material = new StandardMaterial3D
             {
-                AlbedoTexture = GD.Load<Texture2D>($"res://Assets/Units/{name}.svg"),
+                AlbedoTexture = KeptResources.Load<Texture2D>($"res://Assets/Units/{name}.svg"),
                 AlbedoColor = new Color(TokenLayer.ToColor(color), alpha),
                 Roughness = Roughness,
                 Metallic = Metallic,

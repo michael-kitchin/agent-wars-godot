@@ -142,7 +142,7 @@ internal static class LobbyForces
         coin.AddThemeStyleboxOverride("panel", disc);
         coin.AddChild(new TextureRect
         {
-            Texture = GD.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"),
+            Texture = KeptResources.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"),
             CustomMinimumSize = new Vector2(12f, 12f),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,

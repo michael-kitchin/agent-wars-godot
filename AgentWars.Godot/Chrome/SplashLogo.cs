@@ -97,7 +97,7 @@ internal sealed partial class SplashLogo : SubViewport
     /// <returns>The mesh.</returns>
     private static Mesh LetterMesh()
     {
-        ImmutableArray<GlyphContour> contours = LogoGlyphs.Read(GD.Load<FontFile>(FontPath), Letters, LetterFontSize, LetterPixelSize);
+        ImmutableArray<GlyphContour> contours = LogoGlyphs.Read(KeptResources.Load<FontFile>(FontPath), Letters, LetterFontSize, LetterPixelSize);
         if (contours.IsEmpty)
         {
             GameLog.Info("The splash letters could not be beveled, so they are drawn flat: {0}", "the font gives no outline");
@@ -127,7 +127,7 @@ internal sealed partial class SplashLogo : SubViewport
     private static TextMesh FlatLetters() => new()
     {
         Text = Letters,
-        Font = GD.Load<FontFile>(FontPath),
+        Font = KeptResources.Load<FontFile>(FontPath),
         FontSize = LetterFontSize,
         PixelSize = LetterPixelSize,
         Depth = (float)LetterDepth,

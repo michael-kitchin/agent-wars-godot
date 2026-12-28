@@ -127,7 +127,7 @@ internal sealed class CloudDecks
     /// <param name="shift">The shift of the patches.</param>
     private ShaderMaterial MakeMaterial(float ring, (int Priority, double Height, double Opacity) sheet, Vector2 shift)
     {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath), RenderPriority = sheet.Priority };
+        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(ShaderPath), RenderPriority = sheet.Priority };
         GroundLineMaterials.CopySurface(_terrain, material);
         material.SetShaderParameter("lift", (float)sheet.Height);
         material.SetShaderParameter("ring_radius", ring);

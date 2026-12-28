@@ -81,7 +81,7 @@ internal sealed partial class ChimePlayer : Node
             return;
         }
 
-        AudioStream? stream = ResourceLoader.Load<AudioStream>(due == ChimeKind.Ready ? ReadyPath : OverPath);
+        AudioStream? stream = KeptResources.Load<AudioStream>(due == ChimeKind.Ready ? ReadyPath : OverPath);
         if (stream is null)
         {
             GameLog.Info("A chime sound could not be loaded");

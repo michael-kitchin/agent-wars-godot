@@ -26,10 +26,10 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     private const double BattleDiskShare = 0.5;
 
     /// <summary>The airplane picture.</summary>
-    private static readonly Texture2D AirplaneTexture = GD.Load<Texture2D>("res://Assets/Infra/airplane.svg");
+    private static readonly Texture2D AirplaneTexture = KeptResources.Load<Texture2D>("res://Assets/Infra/airplane.svg");
 
     /// <summary>The anchor picture.</summary>
-    private static readonly Texture2D AnchorTexture = GD.Load<Texture2D>("res://Assets/Infra/anchor.svg");
+    private static readonly Texture2D AnchorTexture = KeptResources.Load<Texture2D>("res://Assets/Infra/anchor.svg");
 
     /// <summary>The material of a flat disk by kind and rim.</summary>
     private readonly Dictionary<(InfraKind Kind, bool Rim), StandardMaterial3D> _disks = [];
