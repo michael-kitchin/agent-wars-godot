@@ -265,21 +265,21 @@ public sealed partial class CameraRig : Node3D
 
     /// <summary>Glides the camera to show a fitted area, keeping its turn.</summary>
     /// <remarks>
-    /// <para>Purpose: The automatic frame of an observer's turn shows the box around the units, as the reference's fit does, and glides there. The distance stays inside the camera's limits, and with keepZoom it stays as it is.</para>
-    /// <para>When to use: When the map frames the units.</para>
-    /// <para>Expected outcome: The target is the fit's middle, taking the shortest way around a map that wraps, and the distance fits its width and depth.</para>
+    /// <para>Purpose: The automatic frame of an observer's turn shows the box around the units inside the part of the window that the chrome leaves open, and glides there. <see cref="OutlineFit"/> projects the box through the tilted camera, so its near corners stay on the screen too. With keepZoom only the target moves, to the box's middle.</para>
+    /// <para>When to use: When the map frames the units or goes to a hex.</para>
+    /// <para>Expected outcome: The camera glides by the shortest way to the pose that shows the whole box, within the limits.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="fit">The area to show.</param>
+    /// <param name="area">The part of the window to show it in.</param>
     /// <param name="keepZoom">Whether to keep the camera's distance and only move its target.</param>
-    internal void FitTo(UnitFit fit, bool keepZoom = false)
+    internal void FitTo(UnitFit fit, VisibleMapArea area, bool keepZoom = false)
     {
-        if (_limits is null)
+        Vector2 window = GetViewport().GetVisibleRect().Size;
+        if (_limits is { } limits && (keepZoom ? Pose with { TargetX = fit.X, TargetZ = fit.Z } : OutlineFit.PoseFor(fit.Outline, fit.Cells, Pose.RotationDegrees, (window.X, window.Y), area, limits)) is { } pose)
         {
-            return;
+            GlideTo(pose.ClampedTo(limits));
         }
-
-        GlideTo((Pose with { TargetX = fit.X, TargetZ = fit.Z, Distance = keepZoom ? Pose.Distance : CameraFit.Distance(fit.Width, fit.Depth, 0.0, _limits) }).ClampedTo(_limits));
     }
 
     /// <summary>Starts a glide to a pose by the shortest way.</summary>

@@ -473,7 +473,7 @@ A battle between AI sides is offered only on a hex that holds the units of exact
 
 ### Watching
 
-The next turn waits until you click **Ready**, or tick **Start the next turn when every commander is ready**, above Ready. While that box is ticked, the chat panel hides, and the camera fits the units you can see at the start of each turn.
+The next turn waits until you click **Ready**, or tick **Start the next turn when every commander is ready**, above Ready. While that box is ticked, the chat panel hides, and the camera fits the units you can see, with three hexes of ground around them, at the start of each turn.
 
 | To | Do this |
 | --- | --- |
