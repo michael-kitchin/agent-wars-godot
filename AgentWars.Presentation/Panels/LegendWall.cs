@@ -22,6 +22,15 @@ public static class LegendWall
     /// </remarks>
     public const double HexRadius = 1.6;
 
+    /// <summary>How far down the stone side shows under each top of the chip's wall, in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seen straight from above a wall has only its tops, so a sliver of gray below them shows the stone sides of the map's walls.</para>
+    /// <para>When to use: By the legend chip, which draws the pieces this far down in <see cref="WallDimensions.SideColor"/> and then in place in the wall's color.</para>
+    /// <para>Expected outcome: 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double SideDrop = 1.0;
+
     /// <summary>Gives the pieces of the wall, filling a box.</summary>
     /// <param name="width">The box's width.</param>
     /// <param name="height">The box's height.</param>

@@ -29,6 +29,8 @@ internal sealed class TokenDocShots : IDocShotScene
     private const double WallHexRadius = 2.5 * PieceGeometry.Radius;
 
     private const float HexRadius = 4.4f;
+    // How far the stone side of the flat wall shows below its tops, in the picture's world units.
+    private const float WallSideDrop = 0.3f;
     private const int SettleFrames = 20;
 
     private readonly DocShot _shot;
@@ -132,7 +134,7 @@ internal sealed class TokenDocShots : IDocShotScene
         viewport.AddChild(_piece.Root);
     }
 
-    // The hex outline and a level 4 wall inside it, in the seat's color, from the outlines that the map's walls stand on.
+    // The hex outline and a level 4 wall inside it, its tops in the seat's color over a sliver of stone side, from the outlines that the map's walls stand on.
     private void AddFortification(SubViewport viewport)
     {
         PlanePoint[] ring = [.. Enumerable.Range(0, 6).Select(corner => new PlanePoint(HexRadius * Math.Cos(Math.PI / 3 * corner), HexRadius * Math.Sin(Math.PI / 3 * corner)))];
@@ -147,9 +149,13 @@ internal sealed class TokenDocShots : IDocShotScene
         Color seat = TokenLayer.ToColor(SeatPalettes.Of(Owner.Of(new SeatId(1))).Map);
         // The wall of a strategic hex whose edge is 2.5 piece radii, scaled to the picture's hex.
         double share = HexRadius / WallHexRadius;
-        foreach (ImmutableArray<PlanePoint> piece in FortificationWalls.TopView(WallHexRadius))
+        ImmutableArray<ImmutableArray<PlanePoint>> wall = FortificationWalls.TopView(WallHexRadius);
+        foreach ((float drop, Color color, float height) in new[] { (WallSideDrop, TokenLayer.ToColor(WallDimensions.SideColor), 0.01f), (0f, seat, 0.02f) })
         {
-            Fill(surface, [.. piece.Select(point => Flat(new Vector2((float)(point.X * share), (float)(point.Y * share))))], seat);
+            foreach (ImmutableArray<PlanePoint> piece in wall)
+            {
+                Fill(surface, [.. piece.Select(point => Flat(new Vector2((float)(point.X * share), (float)(point.Y * share) + drop)) + new Vector3(0f, height, 0f))], color);
+            }
         }
 
         var material = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled };

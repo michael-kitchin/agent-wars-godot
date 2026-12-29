@@ -3,7 +3,7 @@ using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
 
-/// <summary>The sizes and the cap color of the fortification walls.</summary>
+/// <summary>The sizes and the stone color of the fortification walls.</summary>
 /// <remarks>
 /// <para>Purpose: Every number of the walls, in one place. Heights and widths are multiples of the piece radius, and arms are shares of a hex edge, so both maps draw the same wall.</para>
 /// <para>When to use: By <see cref="FortificationWalls"/> and by what draws a wall.</para>
@@ -48,6 +48,6 @@ public static class WallDimensions
     /// <summary>The number of even steps along each straight run at which the terrain's height is read.</summary>
     public const int SamplesPerEdge = 8;
 
-    /// <summary>The cream of every cap, which makes a wall stand out from the hex border.</summary>
-    public static readonly RgbColor CapColor = new(0xEF, 0xE6, 0xCF);
+    /// <summary>The stone gray of every vertical face, so that a wall reads as masonry. The tops take the controller's color.</summary>
+    public static readonly RgbColor SideColor = new(0x8E, 0x8A, 0x83);
 }

@@ -11,7 +11,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The small colored chip beside a legend word.</summary>
 /// <remarks>
-/// <para>Purpose: An 18 by 12 px box with a 1 px pale edge, filled with the ground color of its kind. Rubble has a dark red crosshatch and Fortified has a level 4 wall seen from above on the urban fill, where the reference's chip has ticks.</para>
+/// <para>Purpose: An 18 by 12 px box with a 1 px pale edge, filled with the ground color of its kind. Rubble has a dark red crosshatch and Fortified has a level 4 wall seen from above, with a sliver of stone side under its colored tops, on the urban fill, where the reference's chip has ticks.</para>
 /// <para>When to use: One in each row of <see cref="LegendPanel"/>.</para>
 /// <para>Expected outcome: A chip that cannot disagree with the map, because it reads the same palette.</para>
 /// <para>Exceptions: None.</para>
@@ -69,13 +69,24 @@ internal sealed partial class LegendChip : Control
 
         if (_row.Wall)
         {
-            Color color = ChromeTheme.ToColor(_wall);
-            foreach (ImmutableArray<PlanePoint> piece in LegendWall.Pieces(ChipWidth, ChipHeight))
-            {
-                DrawColoredPolygon([.. piece.Select(point => new Vector2((float)point.X, (float)point.Y))], color);
-            }
+            // The box is shorter by the drop, so that the stone under the lowest pieces stays inside the chip.
+            ImmutableArray<ImmutableArray<PlanePoint>> pieces = LegendWall.Pieces(ChipWidth, ChipHeight - LegendWall.SideDrop);
+            DrawWall(pieces, (float)LegendWall.SideDrop, ChromeTheme.ToColor(WallDimensions.SideColor));
+            DrawWall(pieces, 0f, ChromeTheme.ToColor(_wall));
         }
 
         DrawRect(box, new Color(0xd5 / 255f, 0xde / 255f, 0xea / 255f), false, 1f);
+    }
+
+    /// <summary>Fills the pieces of the wall, moved down.</summary>
+    /// <param name="pieces">The pieces.</param>
+    /// <param name="drop">How far down, in pixels.</param>
+    /// <param name="color">The fill.</param>
+    private void DrawWall(ImmutableArray<ImmutableArray<PlanePoint>> pieces, float drop, Color color)
+    {
+        foreach (ImmutableArray<PlanePoint> piece in pieces)
+        {
+            DrawColoredPolygon([.. piece.Select(point => new Vector2((float)point.X, (float)point.Y + drop))], color);
+        }
     }
 }

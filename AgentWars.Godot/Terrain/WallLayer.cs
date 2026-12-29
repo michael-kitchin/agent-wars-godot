@@ -8,7 +8,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>The fortification walls of a board.</summary>
 /// <remarks>
-/// <para>Purpose: Stands a wall (<see cref="FortificationWalls"/>) on every fortified hex or battle cell, with sides in its controller's color and cream caps that take no snow. The walls are lit, cast shadows, follow the ground's relief and draw over the clouds. They take no click. Airports, seaports and cities are drawn by <see cref="InfraLayer"/>. There is one mesh for each terrain column, with one surface for the caps and one for the sides of each color.</para>
+/// <para>Purpose: Stands a wall (<see cref="FortificationWalls"/>) on every fortified hex or battle cell, with stone gray sides and tops in its controller's color that take no snow. The walls are lit, cast shadows, follow the ground's relief and draw over the clouds. They take no click. Airports, seaports and cities are drawn by <see cref="InfraLayer"/>. There is one mesh for each terrain column, with one surface for all the sides and one for the tops of each color (<see cref="WallSurfaces"/>).</para>
 /// <para>When to use: Make one after the terrain is built, call <see cref="Show(MapBoard)"/> when a view arrives and <see cref="Refresh"/> after the relief changes.</para>
 /// <para>Expected outcome: Walls stand on the ground and scroll with their terrain column.</para>
 /// <para>Exceptions: None.</para>
@@ -130,7 +130,7 @@ internal sealed class WallLayer : IGroundLayer
 
     /// <summary>Makes the mesh of the walls of one column.</summary>
     /// <remarks>
-    /// <para>Purpose: A paint has one color, so the sides of each controller's color are a surface of their own, and all caps share one.</para>
+    /// <para>Purpose: A paint has one color, so <see cref="WallSurfaces"/> says which triangles share one.</para>
     /// <para>When to use: By <see cref="Rebuild"/>.</para>
     /// <para>Expected outcome: The mesh, with a paint on every surface.</para>
     /// <para>Exceptions: None.</para>
@@ -140,47 +140,32 @@ internal sealed class WallLayer : IGroundLayer
     private ArrayMesh MeshOf(DrawnGround ground, List<HexMarks> list)
     {
         SurfaceFrame frame = ground.Surface.Frame;
-        List<Vector3> caps = [];
-        Dictionary<RgbColor, List<Vector3>> sides = [];
+        var surfaces = new WallSurfaces();
         foreach (HexMarks marks in list)
         {
-            if (!sides.TryGetValue(marks.WallColor, out List<Vector3>? colored))
-            {
-                colored = [];
-                sides[marks.WallColor] = colored;
-            }
-
             WorldPoint center = frame.WorldAt(HexGrid.Center(marks.Cell));
             PlanePoint[] ring = [.. HexGrid.Boundary(marks.Cell).Select(point => Aligned(frame.WorldAt(point), center, frame.WorldWidth))];
             foreach (WallPart part in FortificationWalls.Parts(ring, FortificationWalls.CornerCount(marks.Cell), marks.FortificationLevel))
             {
-                WallSolid solid = WallMesh.Of(part, ground.HeightAt);
-                caps.AddRange(solid.Caps.Select(ToVector));
-                colored.AddRange(solid.Sides.Select(ToVector));
+                surfaces.Add(WallMesh.Of(part, ground.HeightAt), marks.WallColor);
             }
         }
 
         var mesh = new ArrayMesh();
-        Add(mesh, caps, PaintOf(WallDimensions.CapColor, snow: false));
-        foreach ((RgbColor color, List<Vector3> triangles) in sides)
+        foreach (WallSurface surface in surfaces.Surfaces())
         {
-            Add(mesh, triangles, PaintOf(color, snow: true));
+            Add(mesh, [.. surface.Triangles.Select(ToVector)], PaintOf(surface.Color, surface.Snow));
         }
 
         return mesh;
     }
 
-    /// <summary>Adds a painted surface to a mesh, or nothing when it has no triangles.</summary>
+    /// <summary>Adds a painted surface to a mesh.</summary>
     /// <param name="mesh">The mesh.</param>
     /// <param name="triangles">Three corners for each triangle.</param>
     /// <param name="paint">The surface's material.</param>
     private static void Add(ArrayMesh mesh, List<Vector3> triangles, ShaderMaterial paint)
     {
-        if (triangles.Count == 0)
-        {
-            return;
-        }
-
         HintMeshes.AddSurface(mesh, triangles);
         mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, paint);
     }
