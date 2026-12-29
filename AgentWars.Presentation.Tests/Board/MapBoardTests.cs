@@ -271,11 +271,11 @@ public sealed class MapBoardTests
         Assert.False(board.LookOf(free, false).HasBorder);
     }
 
-    /// <summary>Marks list printed counts, damage and fortification ticks.</summary>
+    /// <summary>Marks list printed counts, damage and fortification levels.</summary>
     /// <remarks>
     /// <para>Purpose: The mark layer reads these for cities, airports, seaports and rubble.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Damage lowers the current count and sets rubble. Fortification counts give ticks in the color of the hex's holder, or gray when it is unknown.</para>
+    /// <para>Expected outcome: Damage lowers the current count and sets rubble. Fortification counts give a level in the color of the hex's holder, or gray when it is unknown.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -291,11 +291,11 @@ public sealed class MapBoardTests
         Assert.True(marks.HasRubble);
         Assert.Equal(0, marks.Now.UrbanCells);
         Assert.Equal(city.Infrastructure, marks.Start);
-        Assert.Equal(FortificationTicks.PerEdge(1, city.Infrastructure.UrbanCells), marks.TicksPerEdge);
+        Assert.Equal(FortificationOutline.Level(1, city.Infrastructure.UrbanCells), marks.FortificationLevel);
         Assert.DoesNotContain(MapBoard.Create(map, view, new SeatId(1)).Marks, mark => mark.HasRubble);
 
         RgbColor TicksHeldBy(params HexControl[] held) =>
-            Assert.Single(MapBoard.Create(map, changed with { Controllers = [.. held] }, new SeatId(1)).Marks, mark => mark.Cell == city.Cell).TickColor;
+            Assert.Single(MapBoard.Create(map, changed with { Controllers = [.. held] }, new SeatId(1)).Marks, mark => mark.Cell == city.Cell).WallColor;
         Assert.Equal(SeatPalettes.Of(new SeatId(2)).Map, TicksHeldBy(new HexControl(city.Cell, Owner.Of(new SeatId(2)))));
         Assert.Equal(SeatPalettes.Neutral.Map, TicksHeldBy(new HexControl(city.Cell, Owner.Neutral)));
         Assert.Equal(RgbColor.FromHex("B0B0B0"), TicksHeldBy());

@@ -106,7 +106,7 @@ public sealed class MinimapTabsTests
     public void TheLegendListsElevenRowsInTheReferencesOrder()
     {
         Assert.Equal(["Water", "Coastal", "Wetlands", "Plains", "Forest", "Mountain", "Desert", "Arctic", "Urban", "Rubble", "Fortified"], TerrainLegend.Rows.Select(row => row.Label));
-        Assert.Single(TerrainLegend.Rows, row => row.Ticks);
+        Assert.Single(TerrainLegend.Rows, row => row.Wall);
     }
 
     /// <summary>Each terrain chip has the color that the map paints that kind with.</summary>

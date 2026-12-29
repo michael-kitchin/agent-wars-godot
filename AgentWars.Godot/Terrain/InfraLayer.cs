@@ -82,6 +82,9 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     /// <summary>Whether the pieces were left out of the close marks when they were built.</summary>
     private bool _piecesLeftOut;
 
+    /// <summary>The water cells, whose rubble disk is left out. A battle gives them, and a board's are worked out when its close marks are first built, since neither the board's map nor the water changes.</summary>
+    private IReadOnlySet<HexCell>? _wet;
+
     /// <summary>Joins the layer to a terrain.</summary>
     /// <remarks>
     /// <para>Purpose: Marks become children of the terrain's columns, so they scroll across 180 degrees with it.</para>
@@ -146,6 +149,25 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
         }
 
         _pieces = pieces;
+        DropClose();
+    }
+
+    /// <summary>Tells the layer which cells are water, for a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble never lies on water, and a battle has no board to work the cells out from.</para>
+    /// <para>When to use: With each view of a battle, beside <see cref="SetPieces"/>.</para>
+    /// <para>Expected outcome: The close marks are built again when the set changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wet">The water cells.</param>
+    public void SetWet(IReadOnlySet<HexCell> wet)
+    {
+        if (_wet?.SetEquals(wet) == true)
+        {
+            return;
+        }
+
+        _wet = wet;
         DropClose();
     }
 
@@ -381,7 +403,12 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
         SurfaceFrame frame = ground.Surface.Frame;
         _piecesLeftOut = PiecesShow();
         ImmutableArray<InfraMark> all = _closeMarks ?? InfraMarks.Close(_board!);
-        foreach (InfraMark mark in _piecesLeftOut ? InfraMarks.WithoutPieces(all, _pieces) : all)
+        if (_wet is null && _board is not null)
+        {
+            _wet = InfraMarks.WetCells(_board.Map, ground.Surface);
+        }
+
+        foreach (InfraMark mark in InfraMarks.Drawn(all, _pieces, _piecesLeftOut, _wet ?? new HashSet<HexCell>()))
         {
             (WorldPoint center, double span) = HexSpan.Of(frame, mark.Cell);
             if (mark.Kind is InfraKind.Airport or InfraKind.Seaport)
@@ -492,13 +519,16 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     /// <param name="extraLift">A little extra height, so the disk lies over its rim.</param>
     private MeshInstance3D Disk(DrawnGround ground, SurfaceFrame frame, WorldPoint center, double radius, InfraKind kind, bool rim, double extraLift)
     {
+        double height = kind == InfraKind.Rubble
+            ? InfraMarks.RubbleDiskHeight(ground.HeightAt, center, radius) + (extraLift * InfraMarks.RubbleDiskLift)
+            : ground.HeightAt(center.X, center.Z) + DiskLift + extraLift;
         var node = new MeshInstance3D
         {
             Mesh = DiskMesh,
             Scale = new Vector3((float)radius, 1f, (float)radius),
             MaterialOverride = DiskMaterial(kind, rim),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Position = new Vector3((float)center.X, (float)(ground.HeightAt(center.X, center.Z) + DiskLift + extraLift), (float)center.Z),
+            Position = new Vector3((float)center.X, (float)height, (float)center.Z),
         };
         _terrain.ColumnAt(TerrainColumns.IndexOf(frame, center.X)).AddChild(node);
         return node;
@@ -555,7 +585,7 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 // The fill is drawn with the transparent parts too, after the clouds, so that a whole disk stays crisp.
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                RenderPriority = rim ? MapDrawOrder.InfraMarks : MapDrawOrder.InfraDisks,
+                RenderPriority = MapDrawOrder.OfDisk(rim),
             };
             _disks[(kind, rim)] = material;
         }

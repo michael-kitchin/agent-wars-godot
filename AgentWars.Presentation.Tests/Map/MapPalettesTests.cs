@@ -101,6 +101,21 @@ public sealed class MapPalettesTests
     public void RubbleIsTheSameBrownOnEveryPalette(string name) =>
         Assert.Equal(MapColors.Rubble, PaletteTheory.Of(name).HintOf(HintKind.Rubble));
 
+    /// <summary>Rubble is the earlier brown a quarter of the way toward white.</summary>
+    /// <remarks>
+    /// <para>Purpose: The heaps and the disks are drawn a quarter lighter.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: <c>#907466</c>, which is the rule applied to <c>#6B4533</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RubbleIsAQuarterLighter()
+    {
+        static byte Lighter(int channel) => (byte)Math.Round(channel + (0.25 * (255 - channel)), MidpointRounding.AwayFromZero);
+        Assert.Equal(new RgbColor(Lighter(0x6B), Lighter(0x45), Lighter(0x33)), MapColors.Rubble);
+        Assert.Equal(RgbColor.FromHex("907466"), MapColors.Rubble);
+    }
+
     /// <summary>The Map palette list calls the default palette "Default" and the others by name.</summary>
     [Fact]
     public void TheListCallsTheDefaultPaletteDefault()

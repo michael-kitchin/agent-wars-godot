@@ -16,16 +16,17 @@ internal static class HintMeshes
     /// <summary>Builds the mesh of a kind.</summary>
     /// <remarks>
     /// <para>Purpose: The one entry point of the class.</para>
-    /// <para>When to use: Once for each kind that has instances.</para>
+    /// <para>When to use: Once for each kind and heap shape that has instances.</para>
     /// <para>Expected outcome: A new mesh.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kind">The hint.</param>
-    public static ArrayMesh Of(HintKind kind)
+    /// <param name="variant">The heap shape of rubble. Other kinds have one shape.</param>
+    public static ArrayMesh Of(HintKind kind, int variant = 0)
     {
         if (HintKinds.ShadesSides(kind))
         {
-            return Lined(HintMeshData.Of(kind));
+            return Lined(kind == HintKind.Rubble ? HintMeshData.Rubble(variant) : HintMeshData.Of(kind));
         }
 
         if (kind == HintKind.DeciduousTree)
@@ -69,16 +70,27 @@ internal static class HintMeshes
         return ToMesh(triangles, [.. corners.Select(corner => new Color((float)corner.Share, (float)corner.Share, (float)corner.Share))]);
     }
 
-    /// <summary>Makes a mesh of flat triangles.</summary>
+    /// <summary>Makes a mesh of one flat-shaded surface.</summary>
+    /// <param name="triangles">Three corners for each triangle.</param>
+    /// <param name="colors">A color for each corner, or null.</param>
+    private static ArrayMesh ToMesh(List<Vector3> triangles, Color[]? colors = null)
+    {
+        var mesh = new ArrayMesh();
+        AddSurface(mesh, triangles, colors);
+        return mesh;
+    }
+
+    /// <summary>Adds a flat-shaded surface to a mesh.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives every triangle its own normal, which is what flat shading is. A triangle that winds clockwise seen from its normal's side is a front face.</para>
-    /// <para>When to use: By <see cref="Of"/>.</para>
-    /// <para>Expected outcome: A mesh with three vertices for each triangle.</para>
+    /// <para>Purpose: The hint models and the fortification walls give each triangle its own normal.</para>
+    /// <para>When to use: Once for each surface of a mesh.</para>
+    /// <para>Expected outcome: The mesh has one more surface.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="triangles">The corners, three for each triangle.</param>
-    /// <param name="colors">A color for each corner, or null for none.</param>
-    private static ArrayMesh ToMesh(List<Vector3> triangles, Color[]? colors = null)
+    /// <param name="mesh">The mesh.</param>
+    /// <param name="triangles">Three corners for each triangle, wound clockwise seen from outside.</param>
+    /// <param name="colors">A color for each corner, or null.</param>
+    public static void AddSurface(ArrayMesh mesh, List<Vector3> triangles, Color[]? colors = null)
     {
         var normals = new Vector3[triangles.Count];
         for (int index = 0; index < triangles.Count; index += 3)
@@ -99,9 +111,7 @@ internal static class HintMeshes
             arrays[(int)Mesh.ArrayType.Color] = colors;
         }
 
-        var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return mesh;
     }
 
     /// <summary>Adds a triangle whose normal points away from a point inside the shape.</summary>

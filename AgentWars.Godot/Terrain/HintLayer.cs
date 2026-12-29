@@ -29,13 +29,13 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private readonly Dictionary<(HexCell Cell, HintKind Kind), ImmutableArray<HintSpot>> _spots = [];
 
     /// <summary>The terrain chunk of each group's spots, with the cell of each spot.</summary>
-    private readonly Dictionary<(int Column, int Row, HintKind Kind), List<(HexCell Cell, HintSpot Spot)>> _members = [];
+    private readonly Dictionary<(int Column, int Row, HintKind Kind, int Variant), List<(HexCell Cell, HintSpot Spot)>> _members = [];
 
     /// <summary>The groups that stand now.</summary>
-    private readonly Dictionary<(int Column, int Row, HintKind Kind), (MultiMeshInstance3D Node, ImmutableArray<HintSpot> Spots)> _groups = [];
+    private readonly Dictionary<(int Column, int Row, HintKind Kind, int Variant), (MultiMeshInstance3D Node, ImmutableArray<HintSpot> Spots)> _groups = [];
 
-    /// <summary>The meshes, one for each kind.</summary>
-    private readonly Dictionary<HintKind, ArrayMesh> _meshes = [];
+    /// <summary>The meshes, one for each kind and heap shape.</summary>
+    private readonly Dictionary<(HintKind Kind, int Variant), ArrayMesh> _meshes = [];
 
     /// <summary>The material of the kinds with sides, which draws their lines.</summary>
     private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_lined.gdshader") });
@@ -106,7 +106,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         MapSurface surface = _terrain.Ground!.Surface;
         SurfaceFrame frame = surface.Frame;
         HashSet<HexCell> coinCells = [.. _ground.KeepFree];
-        HashSet<(int, int, HintKind)> touched = [];
+        HashSet<(int, int, HintKind, int)> touched = [];
         foreach ((HexCell cell, AgentWars.Core.Terrain.TerrainKind terrain) in _ground.Cells.Where(entry => changed.Contains(entry.Cell)))
         {
             foreach ((HintKind kind, int _) in HintKinds.For(terrain).Where(entry => !LookSwitches.LaunchedOff(LookEffect.Hints) || entry.Kind == HintKind.Tree))
@@ -131,9 +131,9 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
             }
         }
 
-        foreach ((int column, int row, HintKind kind) in touched.OrderBy(key => key))
+        foreach ((int Column, int Row, HintKind Kind, int Variant) key in touched.OrderBy(key => key))
         {
-            Rebuild((column, row, kind));
+            Rebuild(key);
         }
 
         _distance = double.NaN;
@@ -141,7 +141,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
 
     /// <summary>Gives the group that a spot belongs to.</summary>
     /// <remarks>
-    /// <para>Purpose: A group is one terrain chunk and kind, as a child of its column.</para>
+    /// <para>Purpose: A group is one terrain chunk, kind and heap shape, as a child of its column.</para>
     /// <para>When to use: By <see cref="Hide"/>, <see cref="ShowBlocks"/> and <see cref="AddMember"/>.</para>
     /// <para>Expected outcome: The column, chunk row and kind.</para>
     /// <para>Exceptions: None.</para>
@@ -149,10 +149,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="frame">The surface's frame.</param>
     /// <param name="kind">The kind.</param>
     /// <param name="spot">The spot.</param>
-    private static (int Column, int Row, HintKind Kind) GroupOf(SurfaceFrame frame, HintKind kind, HintSpot spot)
+    private static (int Column, int Row, HintKind Kind, int Variant) GroupOf(SurfaceFrame frame, HintKind kind, HintSpot spot)
     {
         int row = Math.Clamp((int)Math.Floor(((spot.Point.Z / frame.WorldDepth) + 0.5) * TerrainColumns.Count), 0, TerrainColumns.Count - 1);
-        return (TerrainColumns.IndexOf(frame, spot.Point.X), row, kind);
+        return (TerrainColumns.IndexOf(frame, spot.Point.X), row, kind, spot.Variant);
     }
 
     /// <summary>Adds a spot to the member list of its group.</summary>
@@ -168,7 +168,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="spot">The spot.</param>
     private void AddMember(SurfaceFrame frame, HexCell cell, HintKind kind, HintSpot spot)
     {
-        (int, int, HintKind) key = GroupOf(frame, kind, spot);
+        (int, int, HintKind, int) key = GroupOf(frame, kind, spot);
         if (!_members.TryGetValue(key, out List<(HexCell, HintSpot)>? list))
         {
             list = [];
@@ -196,16 +196,16 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
 
         SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
-        HashSet<(int Column, int Row, HintKind Kind)> touched = [];
+        HashSet<(int Column, int Row, HintKind Kind, int Variant)> touched = [];
         foreach ((HexCell cell, UrbanBlocks urban) in blocks)
         {
             Replace(frame, cell, HintKind.Block, urban.Standing, touched);
             Replace(frame, cell, HintKind.Rubble, urban.Fallen, touched);
         }
 
-        foreach ((int column, int row, HintKind kind) in touched.OrderBy(key => key))
+        foreach ((int Column, int Row, HintKind Kind, int Variant) key in touched.OrderBy(key => key))
         {
-            Rebuild((column, row, kind));
+            Rebuild(key);
         }
     }
 
@@ -221,13 +221,13 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="kind">Block or rubble.</param>
     /// <param name="spots">The new spots.</param>
     /// <param name="touched">The groups that change.</param>
-    private void Replace(SurfaceFrame frame, HexCell cell, HintKind kind, ImmutableArray<HintSpot> spots, HashSet<(int Column, int Row, HintKind Kind)> touched)
+    private void Replace(SurfaceFrame frame, HexCell cell, HintKind kind, ImmutableArray<HintSpot> spots, HashSet<(int Column, int Row, HintKind Kind, int Variant)> touched)
     {
         if (_spots.TryGetValue((cell, kind), out ImmutableArray<HintSpot> before))
         {
             foreach (HintSpot spot in before)
             {
-                (int, int, HintKind) key = GroupOf(frame, kind, spot);
+                (int, int, HintKind, int) key = GroupOf(frame, kind, spot);
                 _members[key].RemoveAll(member => member.Cell == cell);
                 touched.Add(key);
             }
@@ -248,8 +248,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <para>Expected outcome: The group matches the hidden set.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="key">The column, chunk row and kind of the group.</param>
-    private void Rebuild((int Column, int Row, HintKind Kind) key)
+    /// <param name="key">The column, chunk row, kind and heap shape of the group.</param>
+    private void Rebuild((int Column, int Row, HintKind Kind, int Variant) key)
     {
         if (_groups.Remove(key, out (MultiMeshInstance3D Node, ImmutableArray<HintSpot> Spots) old))
         {
@@ -263,10 +263,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
             return;
         }
 
-        if (!_meshes.TryGetValue(key.Kind, out ArrayMesh? mesh))
+        if (!_meshes.TryGetValue((key.Kind, key.Variant), out ArrayMesh? mesh))
         {
-            mesh = HintMeshes.Of(key.Kind);
-            _meshes[key.Kind] = mesh;
+            mesh = HintMeshes.Of(key.Kind, key.Variant);
+            _meshes[(key.Kind, key.Variant)] = mesh;
         }
 
         var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = visible.Length };
@@ -277,7 +277,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
             multi.SetInstanceColor(index, new Color(baseColor.R * shade, baseColor.G * shade, baseColor.B * shade));
         }
 
-        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = HintKinds.ShadesSides(key.Kind) ? _material.Value : _flatMaterial.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
+        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = HintKinds.ShadesSides(key.Kind) ? _material.Value : _flatMaterial.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
         if (HintKinds.ShadesSides(key.Kind))
         {
             // The lines fade by the model's real size on screen, and a level's height scale alone is not its height.
@@ -297,7 +297,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// </remarks>
     public void Repaint()
     {
-        foreach ((int, int, HintKind) key in _groups.Keys.ToArray())
+        foreach ((int, int, HintKind, int) key in _groups.Keys.ToArray())
         {
             Rebuild(key);
         }
@@ -313,7 +313,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="ground">The drawn ground.</param>
     public void Refresh(DrawnGround ground)
     {
-        foreach (((int _, int _, HintKind kind), (MultiMeshInstance3D node, ImmutableArray<HintSpot> spots)) in _groups)
+        foreach (((int _, int _, HintKind kind, int _), (MultiMeshInstance3D node, ImmutableArray<HintSpot> spots)) in _groups)
         {
             Place(node, kind, spots, ground, BlockWidth * _blockWidthScale);
         }
@@ -343,7 +343,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             HintSpot spot = spots[index];
             var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)spot.Width, (float)(spot.Scale * spot.Height), blockWidth * (float)spot.Width) : new Vector3((float)spot.Scale, (float)(spot.Scale * spot.Height), (float)spot.Scale)), origin));
+            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).ScaledLocal(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)(spot.Width * spot.StretchX), (float)(spot.Scale * spot.Height), blockWidth * (float)(spot.Width * spot.StretchZ)) : new Vector3((float)spot.Scale, (float)(spot.Scale * spot.Height), (float)spot.Scale)), origin));
             // A block or a heap can be wider than it is high, as in a battle, so its turned footprint's half diagonal bounds it too.
             float tall = (float)(spot.Scale * spot.Height);
             float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max(tall, blockWidth * (float)spot.Width * 0.71f) : Math.Max(tall, (float)spot.Scale);
@@ -391,7 +391,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="kind">The kind.</param>
     private void SetVisible(HintKind kind)
     {
-        foreach (((int _, int _, HintKind groupKind), (MultiMeshInstance3D node, _)) in _groups)
+        foreach (((int _, int _, HintKind groupKind, int _), (MultiMeshInstance3D node, _)) in _groups)
         {
             if (groupKind == kind)
             {

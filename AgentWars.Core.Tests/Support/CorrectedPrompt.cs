@@ -73,6 +73,12 @@ internal static class CorrectedPrompt
         Phrase.Matching("blitz posture", @"launches against an objective with (\d+) defender\.", "launches against an objective with $1 defender in sight."),
         Phrase.Exact("launches only against undefended objectives.", "launches only against objectives with no defender in sight."),
         Phrase.Exact("include at least one set_build_queue this turn.", "include at least one set_build_queue this turn. Always send \"productionOrders\", as [] only when no queue should change."),
+        Phrase.Exact("Optional top-level air actions: ", "Top-level air actions: "),
+        Phrase.Exact("Optional top-level missile launches: ", "Top-level missile launches: "),
+        Phrase.Exact("airDrops[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }.", "airDrops[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }. Always send \"airStrikes\", as [] only when no air unit should strike. Always send \"ferryOrders\", as [] only when no air unit should ferry. Always send \"airDrops\", as [] only when no air unit should drop its infantry."),
+        Phrase.Exact("each missile launches once and is spent.", "each missile launches once and is spent. Always send \"missileLaunches\", as [] only when no missile should launch."),
+        Phrase.Exact("Optional \"agreementDecisions\": for", "\"agreementDecisions\": for"),
+        Phrase.Exact("Omit the array to record nothing.", "Always send \"agreementDecisions\", as [] only when you record no decision."),
     ];
 
     /// <summary>The unit types, as the Available Unit Types cell names them.</summary>

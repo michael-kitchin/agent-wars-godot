@@ -59,14 +59,14 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     private UnitLayer _units = null!;
 
-    /// <summary>The fortification ticks.</summary>
+    /// <summary>The fortification walls.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws <see cref="BattleGround.Ticks"/>.</para>
+    /// <para>Purpose: Draws <see cref="BattleGround.Walls"/>.</para>
     /// <para>When to use: By <see cref="Show"/>.</para>
     /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private MarkLayer _marks = null!;
+    private WallLayer _marks = null!;
 
     /// <summary>The airports, seaports, rubble and city disks.</summary>
     /// <remarks>
@@ -122,6 +122,9 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     private IReadOnlySet<HexCell> _named = new HashSet<HexCell>();
 
+    /// <summary>The cells that are airports or seaports at the start of the map, or null when the map is not known, which keeps their rubble marks on water.</summary>
+    private IReadOnlySet<HexCell>? _ports;
+
     /// <summary>The level of each urban cell of the map.</summary>
     private IReadOnlyDictionary<HexCell, HintLevel> _urbanLevels = new Dictionary<HexCell, HintLevel>();
 
@@ -139,7 +142,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
     /// <summary>The battle view that is drawn now.</summary>
     /// <remarks>
-    /// <para>Purpose: The T key redraws the terrain fill and the ticks of this view.</para>
+    /// <para>Purpose: The T key redraws the terrain fill and the walls of this view.</para>
     /// <para>When to use: Set by <see cref="Show"/>.</para>
     /// <para>Expected outcome: Null before the first view.</para>
     /// <para>Exceptions: None.</para>
@@ -148,7 +151,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
     /// <summary>Whether the T key is held.</summary>
     /// <remarks>
-    /// <para>Purpose: Holding T hides the terrain fill and the fortification ticks, as in the world map, so the units and the lines read clearly.</para>
+    /// <para>Purpose: Holding T hides the terrain fill and the fortification walls, as in the world map, so the units and the lines read clearly.</para>
     /// <para>When to use: Polled each frame.</para>
     /// <para>Expected outcome: True only while T is down.</para>
     /// <para>Exceptions: None.</para>
@@ -302,6 +305,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _bands = bands;
         _named = content.Details?.Map.CityNames.Keys.ToHashSet() ?? [];
         _urbanLevels = content.UrbanLevels;
+        _ports = content.Details?.Map.TacticalCells.Where(pair => pair.Value.IsAirport || pair.Value.IsSeaport).Select(pair => pair.Key).ToHashSet();
         _rig = new CameraRig { Name = "CameraRig" };
         _pan = new ConsolePan(_rig);
         AddChild(_rig);
@@ -316,7 +320,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
             RepaintLooks();
         };
         _units = new UnitLayer(_scene.Terrain);
-        _marks = new MarkLayer(_scene.Terrain);
+        _marks = new WallLayer(_scene.Terrain);
         _scene.AddLayer(_units);
         _scene.AddLayer(_marks);
         _orders = new OrderLayer(_scene.Terrain);
@@ -369,7 +373,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
     /// <summary>Draws a battle view.</summary>
     /// <remarks>
-    /// <para>Purpose: Shows the coins, the fortification ticks, the infrastructure and the urban blocks. Each layer rebuilds only when its rows changed.</para>
+    /// <para>Purpose: Shows the coins, the fortification walls, the infrastructure and the urban blocks. Each layer rebuilds only when its rows changed.</para>
     /// <para>When to use: When the battle opens, after each beat and when a view refreshes it.</para>
     /// <para>Expected outcome: The scene shows the view.</para>
     /// <para>Exceptions: None.</para>
@@ -382,9 +386,9 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _view = view;
         _units.Show(board);
         _input?.SetBoard(board);
-        _marks.Show(_held ? [] : BattleGround.Ticks(view));
+        _marks.Show(_held ? [] : BattleGround.Walls(view));
         _infra.ShowClose(BattleGround.Infrastructure(view, _named));
-        _urban.Show(_scene, _infra, view, _named, _urbanLevels);
+        _urban.Show(_scene, _infra, view, _named, _urbanLevels, _ports ?? view.Cells.Where(cell => cell.Airport || cell.Seaport).Select(cell => cell.Cell).ToHashSet());
     }
 
     /// <summary>Fits the camera to the living units.</summary>
@@ -405,11 +409,11 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         }
     }
 
-    /// <summary>Hides or shows the terrain fill and the fortification ticks.</summary>
+    /// <summary>Hides or shows the terrain fill and the fortification walls.</summary>
     /// <remarks>
     /// <para>Purpose: Holding T hides them, and other layer keys do nothing in a battle.</para>
     /// <para>When to use: Each frame, with the key's state.</para>
-    /// <para>Expected outcome: The ground and the ticks change only when the key changes.</para>
+    /// <para>Expected outcome: The ground and the walls change only when the key changes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="held">Whether T is held.</param>
@@ -422,7 +426,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
         _held = held;
         RepaintLooks();
-        _marks.Show(held ? [] : BattleGround.Ticks(view));
+        _marks.Show(held ? [] : BattleGround.Walls(view));
     }
 
     /// <summary>Applies the ground looks of the open battle again.</summary>

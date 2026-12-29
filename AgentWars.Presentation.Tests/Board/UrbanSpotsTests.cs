@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Terrain;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Surface;
@@ -61,9 +62,9 @@ public sealed class UrbanSpotsTests
 
     /// <summary>Tells whether a spot stands on a cell.</summary>
     /// <remarks>
-    /// <para>Purpose: A spot is at its cell's middle.</para>
+    /// <para>Purpose: A spot is inside its cell, at most half an inradius from the middle.</para>
     /// <para>When to use: By the tests.</para>
-    /// <para>Expected outcome: True within a thousandth of a unit.</para>
+    /// <para>Expected outcome: True when no neighbor's middle is nearer than the cell's.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="surface">The surface.</param>
@@ -71,8 +72,8 @@ public sealed class UrbanSpotsTests
     /// <param name="cell">The cell.</param>
     private static bool IsOn(MapSurface surface, HintSpot spot, HexCell cell)
     {
-        WorldPoint point = PointOf(surface, cell);
-        return Math.Abs(point.X - spot.Point.X) < 1e-3 && Math.Abs(point.Z - spot.Point.Z) < 1e-3;
+        double Away(HexCell other) => Math.Pow(PointOf(surface, other).X - spot.Point.X, 2) + Math.Pow(PointOf(surface, other).Z - spot.Point.Z, 2);
+        return HexGrid.Disk(cell, 1).All(other => Away(cell) <= Away(other));
     }
 
     /// <summary>No block stands where rubble lies, for 0, 1, 3 and all losses.</summary>
@@ -152,6 +153,67 @@ public sealed class UrbanSpotsTests
         }
 
         Assert.True(total > 0);
+    }
+
+    /// <summary>No block and no heap has a corner on water, lakes included.</summary>
+    /// <remarks>
+    /// <para>Purpose: Blocks and rubble take the stricter quarter share of water, on a map that has lake cities.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Some hex has both urban cells and a lake, and every corner of every block and heap is under the quarter share.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NoBlockOrHeapStandsOnWater()
+    {
+        const string mapId = "libya_egypt_sudan";
+        GameMap map = _maps.Map(mapId);
+        MapSurface surface = _maps.MillerSurface(mapId);
+        UrbanSpots spots = UrbanSpots.Prepare(map, surface);
+        ImmutableArray<HintPoint> block = HintMeshData.Of(HintKind.Block);
+        ImmutableArray<HintPoint>[] heaps = [.. Enumerable.Range(0, HintMeshData.RubbleVariants).Select(variant => HintMeshData.Rubble(variant))];
+        int lakeHexes = 0;
+        List<string> wet = [];
+        foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
+        {
+            lakeHexes += map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Any(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && tactical.Terrain == TerrainKind.Water) ? 1 : 0;
+            IEnumerable<(HintSpot, ImmutableArray<HintPoint>)> drawn = spots.Standing(hex.Cell, 0).Select(spot => (spot, block))
+                .Concat(spots.Fallen(hex.Cell, int.MaxValue).Select(spot => (spot, heaps[spot.Variant])));
+            foreach ((HintSpot spot, ImmutableArray<HintPoint> mesh) in drawn)
+            {
+                if (ModelCorners.WaterUnder(surface, spot, HintKinds.BlockWidth * spot.Width, mesh).Any(share => share >= 64))
+                {
+                    wet.Add($"{hex.Cell}");
+                }
+            }
+        }
+
+        Assert.True(lakeHexes > 0);
+        Assert.Empty(wet);
+    }
+
+    /// <summary>A map's heaps take every shape, and the same one each time.</summary>
+    /// <remarks>
+    /// <para>Purpose: Heaps differ, and a heap looks the same every time.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: All shapes occur when every city is lost, and two prepares give equal heaps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HeapsTakeEveryShapeAndKeepIt()
+    {
+        const string mapId = "western_europe";
+        GameMap map = _maps.Map(mapId);
+        UrbanSpots first = UrbanSpots.Prepare(map, _maps.MillerSurface(mapId));
+        UrbanSpots second = UrbanSpots.Prepare(map, _maps.MillerSurface(mapId));
+        HashSet<int> shapes = [];
+        foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
+        {
+            ImmutableArray<HintSpot> heaps = first.Fallen(hex.Cell, int.MaxValue);
+            Assert.Equal(heaps, second.Fallen(hex.Cell, int.MaxValue));
+            shapes.UnionWith(heaps.Select(heap => heap.Variant));
+        }
+
+        Assert.Equal(HintMeshData.RubbleVariants, shapes.Count);
     }
 
     /// <summary>Preparing twice gives the same spots.</summary>
@@ -277,15 +339,15 @@ public sealed class UrbanSpotsTests
         Assert.All(spots.FallenCells(hex.Cell, all), cell => Assert.Contains(cell, changes.PieceCells));
     }
 
-    /// <summary>A standing block takes its cell's level, and rubble takes none.</summary>
+    /// <summary>Blocks and heaps take their cell's level, and losing cities changes no level.</summary>
     /// <remarks>
-    /// <para>Purpose: The height and width of a block come from the level of its urban cell, counted over the whole map, while every heap of rubble is the same.</para>
+    /// <para>Purpose: The height and width of a block and of a heap come from the level of its urban cell, counted over the whole map from the start data, so urban and rubble neighbors count alike.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: Each block's factors are those of its cell's level, Western Europe has blocks at every level, and every heap has factors of 1.</para>
+    /// <para>Expected outcome: Each block is in its level's band and width, each heap has its level's width and height step, and Western Europe has every level.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void BlocksTakeTheirCellsLevelAndRubbleDoesNot()
+    public void BlocksAndHeapsTakeTheirCellsLevel()
     {
         GameMap map = _maps.Map("western_europe");
         MapSurface surface = _maps.MillerSurface("western_europe");
@@ -296,20 +358,22 @@ public sealed class UrbanSpotsTests
         {
             ImmutableArray<HintSpot> standing = spots.Standing(hex, 0);
             ImmutableArray<HexCell> cells = spots.FallenCells(hex, int.MaxValue);
+            ImmutableArray<HintSpot> heaps = spots.Fallen(hex, int.MaxValue);
             for (int index = 0; index < standing.Length; index++)
             {
                 HintLevel level = levels[cells[index]];
-                HintStep step = HintKinds.StepOf(HintKind.Block, level);
-                Assert.Equal(step.HeightShare, standing[index].Height);
-                Assert.Equal(step.WidthShare, standing[index].Width);
+                double height = standing[index].Scale * standing[index].Height;
+                Assert.InRange(height, UrbanHeights.Block(level, 0.0, UrbanHeights.WorldTop), UrbanHeights.Block(level, 1.0, UrbanHeights.WorldTop));
+                // A block is narrowed where its cells are close, and its heap is as wide as it.
+                double share = HintKinds.StepOf(HintKind.Block, level).WidthShare;
+                Assert.InRange(standing[index].Width, 0.7 * share, share + 1e-9);
+                double rise = HintKinds.StepOf(HintKind.Rubble, level).HeightShare;
+                Assert.InRange(heaps[index].Height, rise * HintKinds.RubbleRise.Low, rise * HintKinds.RubbleRise.High);
+                Assert.InRange(heaps[index].StretchX, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
+                Assert.InRange(heaps[index].StretchZ, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
+                Assert.Equal(standing[index].Width, heaps[index].Width);
                 seen.Add(level);
             }
-
-            Assert.All(spots.Fallen(hex, int.MaxValue), heap =>
-            {
-                Assert.Equal(1.0, heap.Height);
-                Assert.Equal(1.0, heap.Width);
-            });
         }
 
         Assert.Equal([HintLevel.Low, HintLevel.Medium, HintLevel.High], seen.Order());

@@ -45,7 +45,8 @@ public sealed class ExportedBattlePromptTests
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
                 var workspace = new ConsultWorkspace(map, state with { Battle = battle }, seat);
                 JsonElement recorded = step.Json.GetProperty("prompt");
-                string wantedSystem = ExportedBattleAi.Text(recorded[0][1]);
+                // Some sentences changed on purpose, so the reference's texts are translated before they are compared.
+                string wantedSystem = CorrectedPrompt.Translate(ExportedBattleAi.Text(recorded[0][1]));
                 ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
                 bool tools = !step.Json.TryGetProperty("parameters", out JsonElement parameters) || parameters.ValueKind != JsonValueKind.Array || parameters.EnumerateArray().Any(item => item.GetString() == "tools");
                 var settings = new ConsultSettings { EnabledGroups = groups, UsePrecomputation = false, StructuredOutputs = !wantedSystem.Contains("Submit your final JSON only", StringComparison.Ordinal), JoinSituation = recorded.GetArrayLength() == 2, ToolCalling = tools, Messages = true, Battle = new BattleConsultInput([.. ExportedBattleBriefingTests.NotesOf(step, seatName, battle, state, names)]) };
@@ -57,7 +58,7 @@ public sealed class ExportedBattlePromptTests
                     differences.Add($"{label} system: {(TextDifference.First(wantedSystem, mine.System) ?? "none")}");
                 }
 
-                string[] wantedUsers = [.. recorded.EnumerateArray().Skip(1).Select(entry => ExportedBattleAi.Text(entry[1]))];
+                string[] wantedUsers = [.. recorded.EnumerateArray().Skip(1).Select(entry => CorrectedPrompt.Translate(ExportedBattleAi.Text(entry[1])))];
                 if (wantedUsers.Length != mine.Users.Length)
                 {
                     differences.Add($"{label}: {mine.Users.Length} user messages, wanted {wantedUsers.Length}");

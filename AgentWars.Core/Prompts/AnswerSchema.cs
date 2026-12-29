@@ -58,6 +58,15 @@ public static class AnswerSchema
     /// </remarks>
     private static readonly string[] AirStrikeTargets = ["units", "urban", "airport", "seaport"];
 
+    /// <summary>The list fields that the schema requires whenever it offers them, in field order.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model that writes only the required fields would otherwise never strike, launch, ferry, drop, build or record a decision, and an empty list changes nothing in any of these readers. The other lists stay optional because filling each one costs something or its empty list means something: held fire gives up shots, operations retarget, memory updates churn and an empty callbacks list clears the subscriptions.</para>
+    /// <para>When to use: Read by the response format, and by the tests that compare it with the reference's.</para>
+    /// <para>Expected outcome: Six names in the order of <see cref="EnvelopeContract"/>'s fields.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> RequiredLists { get; } = ["airStrikes", "ferryOrders", "airDrops", "missileLaunches", "productionOrders", "agreementDecisions"];
+
     /// <summary>Builds a string schema.</summary>
     /// <remarks>
     /// <para>Purpose: Gives each use a fresh node, since a node has one parent.</para>
@@ -339,12 +348,8 @@ public static class AnswerSchema
             required.Add("posture");
         }
 
-        // The reference left productionOrders optional, and a model that answers only the required fields then never builds.
-        // Requiring it, even as an empty list, makes the model decide about production on every turn.
-        if (fields.Contains("productionOrders"))
-        {
-            required.Add("productionOrders");
-        }
+        // The reference left these lists optional. Requiring each, even as an empty list, makes the model decide about it on every turn.
+        required.AddRange(RequiredLists.Where(fields.Contains));
 
         return new JsonObject
         {

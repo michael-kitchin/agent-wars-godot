@@ -33,7 +33,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     private UnitLayer _units = null!;
 
     /// <summary>The mark layer.</summary>
-    private MarkLayer _marks = null!;
+    private WallLayer _marks = null!;
 
     /// <summary>The board last shown, or null before the first view.</summary>
     private MapBoard? _board;
@@ -193,7 +193,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
             ApplyLooks();
         };
         _units = new UnitLayer(_scene.Terrain);
-        _marks = new MarkLayer(_scene.Terrain);
+        _marks = new WallLayer(_scene.Terrain);
         _scene.AddLayer(_units);
         _scene.AddLayer(_marks);
         _infra = new InfraLayer(_scene.Terrain);

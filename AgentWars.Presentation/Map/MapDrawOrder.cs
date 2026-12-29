@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The render priorities of everything the map draws over its terrain.</summary>
 /// <remarks>
-/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
+/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The fortification walls come right after the cloud sheets, so the cloud does not cover them. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
 /// <para>When to use: Whenever a material or a label needs a render priority.</para>
 /// <para>Expected outcome: Constants that rise strictly in the order that <see cref="All"/> lists.</para>
 /// <para>Exceptions: None.</para>
@@ -13,30 +13,36 @@ public static class MapDrawOrder
     public const int HeatShimmer = -30;
 
     /// <summary>State borders.</summary>
-    public const int StateBorders = -21;
+    public const int StateBorders = -23;
 
     /// <summary>Disputed state borders.</summary>
-    public const int DisputedStateBorders = -20;
+    public const int DisputedStateBorders = -22;
 
     /// <summary>National borders.</summary>
-    public const int NationalBorders = -19;
+    public const int NationalBorders = -21;
 
     /// <summary>Disputed national borders.</summary>
-    public const int DisputedNationalBorders = -18;
+    public const int DisputedNationalBorders = -20;
 
     /// <summary>Roads.</summary>
-    public const int Roads = -17;
+    public const int Roads = -19;
 
     /// <summary>Railways.</summary>
-    public const int Railways = -16;
+    public const int Railways = -18;
 
     /// <summary>The lower cloud sheet, over the ground lines, which the cloud hazes with the ground.</summary>
-    public const int LowerCloudSheet = -15;
+    public const int LowerCloudSheet = -17;
 
     /// <summary>The upper cloud sheet.</summary>
-    public const int UpperCloudSheet = -14;
+    public const int UpperCloudSheet = -16;
 
-    /// <summary>The fill of the airport, seaport and city disks, over the cloud and under the selection ring.</summary>
+    /// <summary>The fortification walls, solid models that draw as if the cloud were not there, under the disks, the names and the coins.</summary>
+    public const int FortificationWalls = -15;
+
+    /// <summary>The black rims of the city and rubble disks, under their fill, so that a disk shows its own color.</summary>
+    public const int InfraDiskRims = -14;
+
+    /// <summary>The fill of the city and rubble disks, over the cloud and under the selection ring.</summary>
     public const int InfraDisks = -13;
 
     /// <summary>The gold selection ring on the ground under a selected stack.</summary>
@@ -48,7 +54,7 @@ public static class MapDrawOrder
     /// </remarks>
     public const int SelectionRings = -12;
 
-    /// <summary>The glyphs and the rims of the airport, seaport and city marks.</summary>
+    /// <summary>The glyphs of the airport and seaport marks.</summary>
     public const int InfraMarks = -11;
 
     /// <summary>The halos of place and city names.</summary>
@@ -109,6 +115,16 @@ public static class MapDrawOrder
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The coastline has no draw order number."),
     };
 
+    /// <summary>Gives the priority of one of a city or rubble mark's two disks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rim is a larger disk under the fill. Drawn after it, its black would cover the fill and darken its color.</para>
+    /// <para>When to use: When a disk material is made.</para>
+    /// <para>Expected outcome: <see cref="InfraDiskRims"/> for the rim, <see cref="InfraDisks"/> for the fill.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rim">Whether this is the rim.</param>
+    public static int OfDisk(bool rim) => rim ? InfraDiskRims : InfraDisks;
+
     /// <summary>Tells whether a kind of ground line lies over the territory border.</summary>
     /// <remarks>
     /// <para>Purpose: The user's choice: where a national border meets a side's territory border, the national border stays over it, while the hex edge, the home dashes and the selection ring stay over the national border. Every other line lies under all the hex marks.</para>
@@ -130,7 +146,7 @@ public static class MapDrawOrder
     public static IReadOnlyList<int> All { get; } =
     [
         HeatShimmer, StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
-        LowerCloudSheet, UpperCloudSheet, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
+        LowerCloudSheet, UpperCloudSheet, FortificationWalls, InfraDiskRims, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
         PieceBodies, PieceSymbols, PieceBadgeHalos, PieceBadges, WeatherParticles, OrderLines, SightLines, PlaybackGlow, Playback,
     ];
 }

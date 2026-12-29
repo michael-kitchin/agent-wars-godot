@@ -54,7 +54,8 @@ public sealed class ExportedBattleSystemPromptTests
                 string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
                 var workspace = new ConsultWorkspace(map, state with { Battle = battle }, seat);
-                string wanted = SystemOf(step);
+                // Some sentences changed on purpose, so the reference's text is translated before it is compared.
+                string wanted = CorrectedPrompt.Translate(SystemOf(step));
                 ImmutableArray<string> tools = ExportedPromptFacts.ListedTools(wanted);
                 bool messages = wanted.Contains("Messages from other sides", StringComparison.Ordinal);
                 var talk = new BattleTalkWording(wanted.Contains("In a battle between two commanders, the Messages section lists", StringComparison.Ordinal), true);

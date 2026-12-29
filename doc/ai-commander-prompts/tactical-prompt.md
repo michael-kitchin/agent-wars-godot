@@ -25,6 +25,7 @@ The prompt of a commander in a tactical battle, section by section. [variants.md
 - **Human seats.** A battle between two human seats, and a human against a model-led seat, are the port's own ([../multiplayer-v1.md](../multiplayer-v1.md)). The prompt of a model-led party names the other side by its code, as it does in an AI-only battle.
 - **The runtime capture** (`debug-last-tactical-prompt-N.txt`) has no counterpart.
 - **A model's air drops and ferries are carried out.** The engine keeps each legal drop of a model's reply when it cleans the draft, and its sweep gives no automatic strike to an air sub-unit that the reply orders to drop or ferry. The reference lost the drops and struck in place of the ferries ([../combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Fixed in the Port, items 13 and 14). No prompt text changed with it.
+- **The air lists are required.** When a battle offers `airStrikes`, `ferryOrders` and `airDrops`, its schema requires all three, and its contract says "Always send" each, "as [] only when" no air unit should strike, ferry or drop its infantry, as the strategic contract does. The reference left them optional and opened their sentence with "Optional top-level air actions" ([../parity-gate.md](../parity-gate.md), Corrected Rules, entry 20).
 
 ## 1. Battle framing
 
@@ -230,7 +231,7 @@ Section 3. Always included; the example must match the contract. Example unit id
 
 ### 3.1 Fields
 
-`strategy`, `propaganda` (required, at most `PROPAGANDA_MAX_CHARS` (280) characters, a broadcast to the commander's own people), `orders`, then `exitBattle` when the battle is between two AI commanders, then `airStrikes` when the opponent has air sub-units, `ferryOrders` when the opponent has air sub-units, `airDrops` when the opponent has air sub-units, `callbacks`, and `holdAutomaticFireAgainst`, which every battle consult offers and `buildHoldAutomaticFireAgainstParagraph('beat', sideAgreementKindsOffered())` teaches, saying a promise where it otherwise says an agreement or a promise when the match offers no kind; the example and the repair schema do not show it. **No `message`, no `missileLaunches`, no `memoryUpdates`, and no `productionOrders`**, in the contract, in the example, and in the repair schema. A stray `message` key is ignored. A human-versus-AI battle omits `exitBattle`. When it is present it is a required boolean, and the repair example sets it to false.
+`strategy`, `propaganda` (required, at most `PROPAGANDA_MAX_CHARS` (280) characters, a broadcast to the commander's own people), `orders`, then `exitBattle` when the battle is between two AI commanders, then `airStrikes`, `ferryOrders` and `airDrops` when the consulted side's own sub-units include air (the schema requires all three when it offers them), then `callbacks`, and `holdAutomaticFireAgainst`, which every battle consult offers and `buildHoldAutomaticFireAgainstParagraph('beat', sideAgreementKindsOffered())` teaches, saying a promise where it otherwise says an agreement or a promise when the match offers no kind; the example and the repair schema do not show it. **No `message`, no `missileLaunches`, no `memoryUpdates`, and no `productionOrders`**, in the contract, in the example, and in the repair schema. A stray `message` key is ignored. A human-versus-AI battle omits `exitBattle`. When it is present it is a required boolean, and the repair example sets it to false.
 
 ### 3.2 Legal actions this beat
 
@@ -242,7 +243,7 @@ Section 3. Always included; the example must match the contract. Example unit id
 | `embark` | `unitId`, `navalUnitId` | Cargo assignment inside the footprint. |
 | `transport_move` | `unitId` or `unitIds`, `navalUnitId`, `destination` | Moves the transport and its cargo. |
 | `disembark` | `unitId`, `destination` | Clears cargo and marches in one action. |
-| `airDrops` entry | `unitId` or `unitIds`, `destination` | A footprint cell that can receive infantry. Present when the opponent has air sub-units. One air action per sub-unit: strike, drop, or ferry. |
+| `airDrops` entry | `unitId` or `unitIds`, `destination` | A footprint cell that can receive infantry. Present when the consulted side's own sub-units include air. One air action per sub-unit: strike, drop, or ferry. |
 | `ferryOrders` entry | `unitId`, `destination` | Intact airport cells in the footprint. A sub-unit that strikes this beat must not also ferry; a ferry order for a striking sub-unit is discarded. A drop and a ferry cannot both be ordered. |
 
 **Forbidden:** the standing-order assignment and cancellation actions for sub-unit ids, missile launches, memory updates, and production orders. The prompt states the standing-order prohibition explicitly, because the strategic habit of assigning missions is exactly what a model carries into a beat.

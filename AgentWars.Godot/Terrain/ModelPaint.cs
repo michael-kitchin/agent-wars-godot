@@ -25,7 +25,7 @@ internal enum PieceRim
 
 /// <summary>The paint of a model that takes the weather.</summary>
 /// <remarks>
-/// <para>Purpose: The pieces and the build panels share how their paint is made.</para>
+/// <para>Purpose: The pieces, the build panels and the fortification walls share how their paint is made.</para>
 /// <para>When to use: By the kits, which cache the result.</para>
 /// <para>Expected outcome: A material, registered for the weather when a registry is given.</para>
 /// <para>Exceptions: None.</para>
@@ -35,7 +35,8 @@ internal enum PieceRim
 /// <param name="Metallic">The metallic share.</param>
 /// <param name="Priority">The draw priority.</param>
 /// <param name="Rim">Where snow may lie.</param>
-internal readonly record struct ModelPaint(Color Albedo, float Roughness, float Metallic, int Priority, PieceRim Rim)
+/// <param name="Snow">Whether snow lies on the paint at all.</param>
+internal readonly record struct ModelPaint(Color Albedo, float Roughness, float Metallic, int Priority, PieceRim Rim, bool Snow = true)
 {
     private const string SolidPath = "res://Terrain/model_paint.gdshader";
 
@@ -62,6 +63,7 @@ internal readonly record struct ModelPaint(Color Albedo, float Roughness, float 
             _ => 0.0,
         };
         material.SetShaderParameter("snow_rim", new Vector2((float)(WeatherLook.SnowRimFrom * radius), (float)(WeatherLook.SnowRimTo * radius)));
+        material.SetShaderParameter("takes_snow", Snow ? 1f : 0f);
         weather?.Register(material);
         return material;
     }

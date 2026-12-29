@@ -9,7 +9,7 @@ using AgentWars.Presentation.Tests.Surface;
 
 namespace AgentWars.Presentation.Tests.Board;
 
-/// <summary>Tests side names, fortification ticks and camera framing.</summary>
+/// <summary>Tests side names, fortification levels and camera framing.</summary>
 /// <remarks>
 /// <para>Purpose: Ports of three small reference modules, each with the cases that the reference tests.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
@@ -56,11 +56,11 @@ public sealed class BoardHelpersTests
         Assert.Equal("Human", SideNames.Of(map, view, Owner.Of(new SeatId(1))));
     }
 
-    /// <summary>The tick count follows the share of the intact city that is fortified.</summary>
+    /// <summary>The fortification level follows the share of the intact city that is fortified.</summary>
     /// <remarks>
-    /// <para>Purpose: One tick up to 25 percent, two to 50, three to 75 and four above.</para>
+    /// <para>Purpose: 1 up to 25 percent, 2 to 50, 3 to 75 and 4 above.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The documented counts.</para>
+    /// <para>Expected outcome: The documented levels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
@@ -73,37 +73,25 @@ public sealed class BoardHelpersTests
     [InlineData(1, 100, 1)]
     [InlineData(26, 100, 2)]
     [InlineData(76, 100, 4)]
-    public void TicksFollowTheFortifiedShare(int fortified, int intact, int expected) =>
-        Assert.Equal(expected, FortificationTicks.PerEdge(fortified, intact));
+    public void LevelsFollowTheFortifiedShare(int fortified, int intact, int expected) =>
+        Assert.Equal(expected, FortificationOutline.Level(fortified, intact));
 
-    /// <summary>A square has four edges and its ticks point inward.</summary>
+    /// <summary>A square has four edges.</summary>
     /// <remarks>
-    /// <para>Purpose: Checks the edge finder and the tick placement on a shape that is easy to reason about, with a repeated closing point and extra midpoints.</para>
+    /// <para>Purpose: Checks the edge finder on a shape that is easy to reason about, with a repeated closing point and extra midpoints.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Four edges, and every tick starts on the boundary and ends nearer the middle.</para>
+    /// <para>Expected outcome: Four edges, and none for a ring of two points.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TicksOfASquareRunInward()
+    public void ASquareHasFourEdges()
     {
         PlanePoint[] ring =
         [
             new(0, 0), new(5, 0), new(10, 0), new(10, 10), new(5, 10), new(0, 10), new(0, 0),
         ];
-        Assert.Equal(4, FortificationTicks.Edges(ring, 4).Length);
-        var segments = FortificationTicks.Segments(ring, 4, 2, 1.0);
-        Assert.Equal(8, segments.Length);
-        PlanePoint middle = new(5, 5);
-        foreach (TickSegment tick in segments)
-        {
-            double before = Math.Sqrt(Math.Pow(tick.From.X - middle.X, 2) + Math.Pow(tick.From.Y - middle.Y, 2));
-            double after = Math.Sqrt(Math.Pow(tick.To.X - middle.X, 2) + Math.Pow(tick.To.Y - middle.Y, 2));
-            Assert.True(after < before);
-            Assert.Equal(1.0, Math.Sqrt(Math.Pow(tick.To.X - tick.From.X, 2) + Math.Pow(tick.To.Y - tick.From.Y, 2)), 6);
-        }
-
-        Assert.Empty(FortificationTicks.Segments(ring, 4, 0, 1.0));
-        Assert.Empty(FortificationTicks.Edges([new PlanePoint(0, 0), new PlanePoint(1, 1)], 4));
+        Assert.Equal(4, FortificationOutline.Edges(ring, 4).Length);
+        Assert.Empty(FortificationOutline.Edges([new PlanePoint(0, 0), new PlanePoint(1, 1)], 4));
     }
 
     /// <summary>A real hex gives six edges.</summary>
@@ -119,7 +107,7 @@ public sealed class BoardHelpersTests
         HexCell cell = _maps.Map("western_europe").Hexes.Keys.First();
         LatLng center = HexGrid.Center(cell);
         PlanePoint[] ring = [.. HexGrid.Boundary(cell).Select(point => new PlanePoint((WebMercator.AlignLongitude(point.Longitude, center.Longitude) - center.Longitude) * 100, (center.Latitude - point.Latitude) * 100))];
-        Assert.Equal(6, FortificationTicks.Edges(ring, 6).Length);
+        Assert.Equal(6, FortificationOutline.Edges(ring, 6).Length);
     }
 
     /// <summary>Framing pads every side by whole hexes, clamps to the limit and refuses bad input.</summary>

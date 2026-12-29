@@ -12,7 +12,7 @@ namespace AgentWars.Presentation.Battles;
 
 /// <summary>What lies on the cells of a battle, as plain data.</summary>
 /// <remarks>
-/// <para>Purpose: Turns a <see cref="BattleView"/> into cell looks, infrastructure marks, fortification ticks and urban block spots, so that the battle scene draws them with the layers of the world map and holds no rule. A battle has no fog on the ground, so every cell of the view is explored, the margin included.</para>
+/// <para>Purpose: Turns a <see cref="BattleView"/> into cell looks, infrastructure marks, fortification walls and urban block spots, so that the battle scene draws them with the layers of the world map and holds no rule. A battle has no fog on the ground, so every cell of the view is explored, the margin included.</para>
 /// <para>When to use: When a battle opens, and when a view of it shows a changed cell.</para>
 /// <para>Expected outcome: Rows that equal the world map's, from the terrain that the battle froze and not from the map's own.</para>
 /// <para>Exceptions: None.</para>
@@ -89,22 +89,22 @@ public static class BattleGround
         return marks.ToImmutable();
     }
 
-    /// <summary>Gives the fortification ticks of a battle.</summary>
+    /// <summary>Gives the fortification walls of a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: A fortified cell shows the full number of ticks on each edge in the map color of the side that fortified it.</para>
+    /// <para>Purpose: A fortified cell has a wall of the highest level in the map color of the side that fortified it.</para>
     /// <para>When to use: When the battle opens and when a view changes a cell.</para>
     /// <para>Expected outcome: One row for each fortified cell, which holds no infrastructure counts.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when the view is null.</para>
     /// </remarks>
     /// <param name="view">The battle.</param>
-    public static ImmutableArray<HexMarks> Ticks(BattleView view)
+    public static ImmutableArray<HexMarks> Walls(BattleView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         return
         [
             .. view.Cells
                 .Where(cell => cell.Fortified is not null)
-                .Select(cell => new HexMarks(cell.Cell, default, default, 1, FortificationTicks.MaxPerEdge, SeatPalettes.Of(cell.Fortified!.Value).Map)),
+                .Select(cell => new HexMarks(cell.Cell, default, default, 1, FortificationOutline.MaxLevel, SeatPalettes.Of(cell.Fortified!.Value).Map)),
         ];
     }
 
@@ -126,12 +126,11 @@ public static class BattleGround
         ArgumentNullException.ThrowIfNull(named);
         ArgumentNullException.ThrowIfNull(levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
-        foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport))
+        foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                HintStep step = HintKinds.BattleBlockStep(levels.GetValueOrDefault(cell.Cell));
-                spots[cell.Cell] = Dry(surface, BattleCityCluster.Of(spot with { Height = step.HeightShare, Width = step.WidthShare }, HintKinds.BattleBlockScale), HintKind.Block);
+                spots[cell.Cell] = Dry(surface, BattleCityCluster.Blocks(spot, cell.Cell, levels.GetValueOrDefault(cell.Cell)), HintKind.Block);
             }
         }
 
@@ -142,27 +141,50 @@ public static class BattleGround
     /// <remarks>
     /// <para>Purpose: A cell that lost its city shows broken pieces where it showed a block, as the world map does. A named cell keeps its disk and gets no piece, and so do an airport and a seaport, as for blocks.</para>
     /// <para>When to use: When a view arrives, beside <see cref="UrbanSpots"/>.</para>
-    /// <para>Expected outcome: A cluster of pieces for each rubble cell that gets one, placed as the blocks are and as high as <see cref="HintKinds.RubbleHeightShare"/> of them.</para>
+    /// <para>Expected outcome: A cluster of pieces for each rubble cell that gets one, placed as the blocks are, at a heap's height with the step of the cell's level.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="view">The view.</param>
     /// <param name="surface">The surface that the pieces stand on.</param>
     /// <param name="named">The cells that have a city name.</param>
-    public static ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> RubbleSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
+    /// <param name="levels">The level of each urban cell of the whole map (<see cref="TerrainLevels.OfUrban"/>).</param>
+    public static ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> RubbleSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named, IReadOnlyDictionary<HexCell, HintLevel> levels)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(named);
+        ArgumentNullException.ThrowIfNull(levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
-        foreach (BattleCellView cell in view.Cells.Where(item => item.Rubble && !item.Airport && !item.Seaport))
+        foreach (BattleCellView cell in view.Cells.Where(item => item.Rubble && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = Dry(surface, BattleCityCluster.Of(spot, HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare), HintKind.Rubble);
+                spots[cell.Cell] = Dry(surface, BattleCityCluster.Heaps(spot, cell.Cell, levels.GetValueOrDefault(cell.Cell)), HintKind.Rubble);
             }
         }
 
         return spots.ToImmutable();
+    }
+
+    /// <summary>Lists the rubble cells of a battle that are water, whose rubble disk is left out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble never lies on water. The view cannot say that a lost port was a port, because it reads the current features, so the ports come from the map's start data.</para>
+    /// <para>When to use: When a view arrives.</para>
+    /// <para>Expected outcome: The rubble cells that are not in <paramref name="ports"/> and are wet (<see cref="InfraMarks.IsWet"/>).</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="view">The battle.</param>
+    /// <param name="surface">The surface, for water.</param>
+    /// <param name="ports">The cells that are airports or seaports at the start of the map.</param>
+    public static IReadOnlySet<HexCell> WetCells(BattleView view, MapSurface surface, IReadOnlySet<HexCell> ports)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(ports);
+        return view.Cells
+            .Where(cell => cell.Rubble && !ports.Contains(cell.Cell) && InfraMarks.IsWet(surface, cell.Cell, cell.Terrain))
+            .Select(cell => cell.Cell)
+            .ToHashSet();
     }
 
     /// <summary>Leaves out the blocks of a cluster that would reach over water.</summary>

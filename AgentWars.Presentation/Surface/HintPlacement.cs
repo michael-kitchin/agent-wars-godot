@@ -37,6 +37,15 @@ public static class HintPlacement
     /// </remarks>
     private const int WaterLimit = 128;
 
+    /// <summary>The water share from which a texel counts as water under a block or a heap of rubble.</summary>
+    /// <remarks>
+    /// <para>Purpose: The terrain blends water into coast texels below half, and a block or heap on that blend reads as standing in water, so what is built keeps off them too.</para>
+    /// <para>When to use: By <see cref="IsDry"/> for blocks and rubble, and by <see cref="IsWaterAt"/>.</para>
+    /// <para>Expected outcome: 64, a quarter of 255.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int BuiltWaterLimit = 64;
+
     /// <summary>Places the hints of one kind in one hex.</summary>
     /// <remarks>
     /// <para>Purpose: Applies the rules in the class comment.</para>
@@ -99,7 +108,7 @@ public static class HintPlacement
     /// <summary>Places the block of one urban tactical cell.</summary>
     /// <remarks>
     /// <para>Purpose: A block stands at the middle of its tactical cell, with the turn, height and shade from the cell's hash.</para>
-    /// <para>When to use: When the urban spots of a match map are prepared.</para>
+    /// <para>When to use: When the city cluster of a battle cell is placed. The world map chooses its blocks' places with <see cref="Board.UrbanSlots"/>.</para>
     /// <para>Expected outcome: One spot, or null when the cell's middle is off the map or a block or a heap there would reach over water. The level is not known here, so the block is taken at its widest.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -118,7 +127,7 @@ public static class HintPlacement
         string text = $"{tacticalCell}:{HintKind.Block}";
         double yaw = Unit(text, 0, 2) * 2.0 * Math.PI;
         double widest = HintKinds.BlockWidth * HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare;
-        if (!IsDry(surface, world, yaw, widest, HintKind.Block) || !IsDry(surface, world, yaw, HintKinds.BlockWidth, HintKind.Rubble))
+        if (!IsDry(surface, world, yaw, widest, HintKind.Block) || !IsDry(surface, world, yaw, widest, HintKind.Rubble))
         {
             return null;
         }
@@ -129,7 +138,7 @@ public static class HintPlacement
 
     /// <summary>Says whether a model stands clear of the water.</summary>
     /// <remarks>
-    /// <para>Purpose: No part of a model may stand over water, and its middle alone does not say so. The middle and eight points of its outline, turned and scaled as the model is drawn and pushed out by a margin, are tested against the water texture that the terrain draws.</para>
+    /// <para>Purpose: No part of a model may stand over water, and its middle alone does not say so. The middle and eight points of its outline, turned and scaled as the model is drawn and pushed out by a margin, are tested against the water texture that the terrain draws. A block and a heap of rubble take the stricter quarter share, and every other hint the half share.</para>
     /// <para>When to use: For each spot before it is kept.</para>
     /// <para>Expected outcome: False when any of the nine points is water or off the frame.</para>
     /// <para>Exceptions: None.</para>
@@ -143,9 +152,10 @@ public static class HintPlacement
     {
         SurfaceFrame frame = surface.Frame;
 
+        int limit = kind is HintKind.Block or HintKind.Rubble ? BuiltWaterLimit : WaterLimit;
         double texelWidth = frame.TexelSize * frame.UnitsPerPlane;
         TexelPoint middle = frame.TexelAtWorld(center.X, center.Z);
-        if (!IsDryTexel(surface, middle.Column, middle.Row))
+        if (!IsDryTexel(surface, middle.Column, middle.Row, limit))
         {
             return false;
         }
@@ -154,18 +164,39 @@ public static class HintPlacement
         for (int step = 0; step < reaches.Length; step++)
         {
             double angle = step * Math.Tau / reaches.Length;
-            double reach = ((reaches[step] * scale) / texelWidth) + ShoreMarginTexels;
-            double x = Math.Cos(angle) * reach;
-            double z = Math.Sin(angle) * reach;
+            double reach = (reaches[step] * scale) / texelWidth;
 
             // A turn about the up axis takes +X toward -Z, as the client's basis does.
-            if (!IsDryTexel(surface, middle.Column + (x * Math.Cos(yaw)) + (z * Math.Sin(yaw)), middle.Row - (x * Math.Sin(yaw)) + (z * Math.Cos(yaw))))
+            bool Dry(double away)
+            {
+                double x = Math.Cos(angle) * away;
+                double z = Math.Sin(angle) * away;
+                return IsDryTexel(surface, middle.Column + (x * Math.Cos(yaw)) + (z * Math.Sin(yaw)), middle.Row - (x * Math.Sin(yaw)) + (z * Math.Cos(yaw)), limit);
+            }
+
+            // What is built is also tested at its own outline: a narrow water under a corner can be dry again a margin farther out.
+            if (!Dry(reach + ShoreMarginTexels) || (limit == BuiltWaterLimit && !Dry(reach)))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /// <summary>Says whether a point lies on water by the test of what is built.</summary>
+    /// <remarks>
+    /// <para>Purpose: A flat rubble disk on a cell of water is left out, and the disk has no outline to test.</para>
+    /// <para>When to use: By <see cref="Board.InfraMarks.IsWet"/>.</para>
+    /// <para>Expected outcome: True from <see cref="BuiltWaterLimit"/> of water share up, and off the frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface, for water.</param>
+    /// <param name="point">The point.</param>
+    public static bool IsWaterAt(MapSurface surface, WorldPoint point)
+    {
+        TexelPoint texel = surface.Frame.TexelAtWorld(point.X, point.Z);
+        return !IsDryTexel(surface, texel.Column, texel.Row, BuiltWaterLimit);
     }
 
     /// <summary>Says whether a texel position is on the frame and on land.</summary>
@@ -178,13 +209,38 @@ public static class HintPlacement
     /// <param name="surface">The surface.</param>
     /// <param name="column">The distance from the west edge, in texels.</param>
     /// <param name="row">The distance from the north edge, in texels.</param>
-    private static bool IsDryTexel(MapSurface surface, double column, double row)
+    /// <param name="limit">The water share from which the texel is water.</param>
+    private static bool IsDryTexel(MapSurface surface, double column, double row, int limit)
     {
         SurfaceFrame frame = surface.Frame;
         int x = (int)Math.Floor(column);
         int y = (int)Math.Floor(row);
         x = frame.Wraps ? ((x % frame.Columns) + frame.Columns) % frame.Columns : x;
-        return x >= 0 && x < frame.Columns && y >= 0 && y < frame.Rows && surface.WaterAt(x, y) < WaterLimit;
+        return x >= 0 && x < frame.Columns && y >= 0 && y < frame.Rows && surface.WaterAt(x, y) < limit;
+    }
+
+    /// <summary>Gives a heap its shape, its squash and its height, from the hash of its cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Heaps do not all look the same, and a heap looks the same every time.</para>
+    /// <para>When to use: For each heap of rubble, on the world map and in a battle.</para>
+    /// <para>Expected outcome: The spot with its <see cref="HintSpot.Variant"/> and stretches, and its height times a factor in <see cref="HintKinds.RubbleRise"/>.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null spot.</para>
+    /// </remarks>
+    /// <param name="heap">The heap.</param>
+    /// <param name="cell">Its cell.</param>
+    /// <param name="index">The heap's number in its cell.</param>
+    public static HintSpot ShapeHeap(HintSpot heap, HexCell cell, int index)
+    {
+        ArgumentNullException.ThrowIfNull(heap);
+        string text = $"{cell}:{HintKind.Rubble}";
+        double Within((double Low, double High) range, int axis) => range.Low + (Unit(text, index, axis) * (range.High - range.Low));
+        return heap with
+        {
+            Variant = Math.Min((int)(Unit(text, index, 5) * HintMeshData.RubbleVariants), HintMeshData.RubbleVariants - 1),
+            StretchX = Within(HintKinds.RubbleStretch, 6),
+            StretchZ = Within(HintKinds.RubbleStretch, 7),
+            Height = heap.Height * Within(HintKinds.RubbleRise, 8),
+        };
     }
 
     /// <summary>Gives a number from 0 up to 1 from the cell's text, the hint's number and an axis.</summary>

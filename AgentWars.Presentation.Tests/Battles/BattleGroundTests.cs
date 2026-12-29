@@ -116,7 +116,7 @@ public sealed class BattleGroundTests
         Assert.All(marks, mark => Assert.Equal(BattleSamples.Hex, mark.Hex));
     }
 
-    /// <summary>A fortified cell gets the full ticks in the color of its side, and Neutral is gray.</summary>
+    /// <summary>A fortified cell gets the highest wall in the color of its side, and Neutral is gray.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a rule of the type.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
@@ -128,13 +128,13 @@ public sealed class BattleGroundTests
     {
         BattleView view = With(Cell(0) with { Fortified = BattleSamples.Lead }, Cell(1) with { Fortified = Owner.Neutral }, Cell(2));
 
-        ImmutableArray<HexMarks> ticks = BattleGround.Ticks(view);
+        ImmutableArray<HexMarks> walls = BattleGround.Walls(view);
 
-        Assert.Equal(2, ticks.Length);
-        Assert.Equal(BattleSamples.Cells[0], ticks[0].Cell);
-        Assert.Equal(FortificationTicks.MaxPerEdge, ticks[0].TicksPerEdge);
-        Assert.Equal(SeatPalettes.Of(BattleSamples.Lead).Map, ticks[0].TickColor);
-        Assert.Equal(SeatPalettes.Neutral.Map, ticks[1].TickColor);
+        Assert.Equal(2, walls.Length);
+        Assert.Equal(BattleSamples.Cells[0], walls[0].Cell);
+        Assert.Equal(FortificationOutline.MaxLevel, walls[0].FortificationLevel);
+        Assert.Equal(SeatPalettes.Of(BattleSamples.Lead).Map, walls[0].WallColor);
+        Assert.Equal(SeatPalettes.Neutral.Map, walls[1].WallColor);
     }
 
     /// <summary>Rubble pieces stand on the rubble cells that are neither named nor ports, and are lower than a block.</summary>
@@ -155,7 +155,7 @@ public sealed class BattleGroundTests
         HashSet<HexCell> named = [BattleSamples.Cells[1]];
         MapSurface surface = FlatSurface();
 
-        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> pieces = BattleGround.RubbleSpots(view, surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> pieces = BattleGround.RubbleSpots(view, surface, named, new Dictionary<HexCell, HintLevel>());
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, surface, named, new Dictionary<HexCell, HintLevel>());
 
         Assert.Equal([BattleSamples.Cells[0]], pieces.Keys);
@@ -163,25 +163,30 @@ public sealed class BattleGroundTests
         Assert.True(pieces[BattleSamples.Cells[0]].Max(spot => spot.Scale) < blocks[BattleSamples.Cells[3]].Max(spot => spot.Scale));
     }
 
-    /// <summary>A battle's blocks take the step of their cell's level, and a cell with no level is low.</summary>
+    /// <summary>A battle's blocks and heaps take their cell's level, and a cell with no level is low.</summary>
     /// <remarks>
-    /// <para>Purpose: A battle's city rises toward its middle as on the world map, with the battle's own smaller steps.</para>
-    /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Every block of a high cell has the high step's factors, and every block of a cell that the levels leave out has the low step's.</para>
+    /// <para>Purpose: A battle's city rises toward its middle as on the world map.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Every high block stands above every medium and low one, and a high cell's heap is 1.25 times as tall as the same heap at medium.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void BattleBlocksTakeTheirCellsLevel()
+    public void BattleBlocksAndHeapsTakeTheirCellsLevel()
     {
         BattleView view = With(Cell(0) with { Urban = true }, Cell(3) with { Urban = true });
         var levels = new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[3]] = HintLevel.High };
 
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, FlatSurface(), new HashSet<HexCell>(), levels);
 
-        HintStep high = HintKinds.BattleBlockStep(HintLevel.High);
-        HintStep low = HintKinds.BattleBlockStep(HintLevel.Low);
-        Assert.All(blocks[BattleSamples.Cells[3]], block => Assert.Equal((high.HeightShare, high.WidthShare), (block.Height, block.Width)));
-        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.Equal((low.HeightShare, low.WidthShare), (block.Height, block.Width)));
+        double medium = UrbanHeights.Block(HintLevel.Medium, 0.0, UrbanHeights.BattleTop);
+        Assert.All(blocks[BattleSamples.Cells[3]], block => Assert.True(block.Scale * block.Height > medium && block.Width == HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare));
+        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.True(block.Scale * block.Height < medium && block.Width == HintKinds.StepOf(HintKind.Block, HintLevel.Low).WidthShare));
+
+        BattleView fallen = With(Cell(0) with { Urban = true, Rubble = true });
+        HintSpot HeapAt(HintLevel level) => BattleGround.RubbleSpots(fallen, FlatSurface(), new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[0]] = level })[BattleSamples.Cells[0]][0];
+        HintSpot high = HeapAt(HintLevel.High);
+        HintSpot middle = HeapAt(HintLevel.Medium);
+        Assert.Equal(1.25 * middle.Scale * middle.Height, high.Scale * high.Height, 9);
     }
 
     /// <summary>A city on a shore keeps only the blocks of its cluster that stand on land.</summary>
@@ -203,6 +208,95 @@ public sealed class BattleGroundTests
 
         Assert.InRange(blocks.Length, 1, BattleCityCluster.Count - 1);
         Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
+    }
+
+    /// <summary>Makes a flat surface about the sample battle whose texels are one world unit, so that cells are about ten apart.</summary>
+    /// <returns>The frame.</returns>
+    private static SurfaceFrame LocalFrame()
+    {
+        const double Texel = 0.002;
+        var projection = new MillerProjection();
+        PlanePoint center = projection.Project(HexGrid.Center(BattleSamples.Hex));
+        return new SurfaceFrame
+        {
+            Projection = projection,
+            West = center.X - (128 * Texel),
+            North = center.Y + (128 * Texel),
+            TexelSize = Texel,
+            Columns = 256,
+            Rows = 256,
+            UnitsPerPlane = 1.0 / Texel,
+            UnitsPerMeter = 0.5,
+            Wraps = false,
+        };
+    }
+
+    /// <summary>Makes land with one small round lake, well inside the surface.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="cell">The cell whose center the lake is measured from.</param>
+    /// <param name="eastward">How far east of the center the lake lies, in texels.</param>
+    /// <param name="radius">The lake's radius, in texels.</param>
+    private static MapSurface Lake(SurfaceFrame frame, HexCell cell, double eastward, double radius)
+    {
+        TexelPoint middle = frame.TexelAt(HexGrid.Center(cell));
+        return GroundFactory.Surface(frame, (_, _) => 0.0, water: (column, row) => Math.Sqrt(Math.Pow(column + 0.5 - middle.Column - eastward, 2) + Math.Pow(row + 0.5 - middle.Row, 2)) <= radius);
+    }
+
+    /// <summary>A city beside a lake keeps only the blocks of its cluster that stand on land.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lake is water as the sea is.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Some of the blocks, every one of them dry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABattleCityBesideALakeKeepsItsDryBlocks()
+    {
+        BattleView view = With(Cell(0) with { Urban = true });
+        MapSurface surface = Lake(LocalFrame(), BattleSamples.Cells[0], 4.0, 2.0);
+
+        ImmutableArray<HintSpot> blocks = BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>())[BattleSamples.Cells[0]];
+
+        Assert.InRange(blocks.Length, 1, BattleCityCluster.Count - 1);
+        Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
+    }
+
+    /// <summary>A rubble cell in a lake gets no heap and no disk, unless it was a port.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble never lies on water, and a lost port keeps its mark although its view says neither airport nor seaport.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No heap, the cell among the wet cells, and not among them when it is a port.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RubbleInALakeHasNoHeapAndNoDiskUnlessItWasAPort()
+    {
+        BattleView view = With(Cell(0), Cell(1) with { Urban = true, Rubble = true });
+        MapSurface surface = Lake(LocalFrame(), BattleSamples.Cells[1], 0.0, 3.0);
+
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> heaps = BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>());
+
+        Assert.DoesNotContain(BattleSamples.Cells[1], heaps.Keys);
+        Assert.Contains(BattleSamples.Cells[1], BattleGround.WetCells(view, surface, new HashSet<HexCell>()));
+        Assert.DoesNotContain(BattleSamples.Cells[1], BattleGround.WetCells(view, surface, new HashSet<HexCell> { BattleSamples.Cells[1] }));
+    }
+
+    /// <summary>A cell whose terrain is water gets no block and no heap, and its disk is left out.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle paints such a cell as water even where the elevation mask says land.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No block, no heap, and the rubble cell is wet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AWaterTerrainCellHoldsNothing()
+    {
+        BattleView view = With(Cell(0, TerrainKind.Water) with { Urban = true }, Cell(1, TerrainKind.Water) with { Urban = true, Rubble = true });
+        MapSurface surface = FlatSurface();
+
+        Assert.Empty(BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>()));
+        Assert.Empty(BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>()));
+        Assert.Contains(BattleSamples.Cells[1], BattleGround.WetCells(view, surface, new HashSet<HexCell>()));
     }
 
     /// <summary>Makes a flat, wrapping surface of the whole world.</summary>

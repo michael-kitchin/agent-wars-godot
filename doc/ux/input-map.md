@@ -92,7 +92,7 @@ Escape never closes the new-game screen unless it floats over a match, and never
 
 Escape on the Tactical Battles list answers Ignore and does nothing else ([tactical-battles-list.md](tactical-battles-list.md)). Escape does not press Exit Battle and does not close the battle's result window ([tactical-battle-controls.md](tactical-battle-controls.md)).
 
-T, held, hides the terrain fill and the fortification ticks of a battle. The camera keys act on the battle's own camera while a battle is on screen, and the world map's camera keeps its place.
+T, held, hides the terrain fill and the fortification walls of a battle. The camera keys act on the battle's own camera while a battle is on screen, and the world map's camera keeps its place.
 
 ## Several Humans
 

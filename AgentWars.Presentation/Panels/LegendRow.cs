@@ -11,5 +11,5 @@ namespace AgentWars.Presentation.Panels;
 /// </remarks>
 /// <param name="Label">The word beside the chip.</param>
 /// <param name="Swatch">The chip's picture. It is the one that the tooltips use, so a chip always matches the map.</param>
-/// <param name="Ticks">Whether the fortification ticks are drawn on the chip.</param>
-public readonly record struct LegendRow(string Label, TipIcon Swatch, bool Ticks = false);
+/// <param name="Wall">Whether a fortification wall is drawn on the chip.</param>
+public readonly record struct LegendRow(string Label, TipIcon Swatch, bool Wall = false);
