@@ -72,11 +72,29 @@ public sealed record BattleHeaderModel
     /// <summary>The name of the weather icon of the battle's hex, or null.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the header show the hex's weather as an icon beside its word.</para>
-    /// <para>When to use: Set by <see cref="Create"/> from <see cref="BattleHeaderInput.WeatherIcon"/>. Only the tests read it so far; the Godot client draws the weather as a word in <see cref="AfterBeatsLeft"/>.</para>
+    /// <para>When to use: Set by <see cref="Create"/> from <see cref="BattleHeaderInput.WeatherIcon"/>, and drawn by the Godot client's <c>BattleHeader</c> just before <see cref="WeatherWord"/>, as the reference does.</para>
     /// <para>Expected outcome: An icon name such as <c>rain</c>. Null when the match has weather off or the input has no weather word.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required string? WeatherIcon { get; init; }
+
+    /// <summary>The weather's word at the end of the status line, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the client draw the weather's icon between <see cref="AfterBeforeWeather"/> and this word.</para>
+    /// <para>When to use: Set by <see cref="Create"/>, and read by the Godot client's <c>BattleHeader</c>.</para>
+    /// <para>Expected outcome: A word such as <c>Heat</c>. Null when the match has weather off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? WeatherWord { get; init; }
+
+    /// <summary>The part of <see cref="AfterBeatsLeft"/> before the weather's icon.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="AfterBeatsLeft"/> with the weather's word taken off its end, and the <c> · </c> before the weather kept.</para>
+    /// <para>When to use: Set by <see cref="Create"/>, and drawn by the Godot client's <c>BattleHeader</c>.</para>
+    /// <para>Expected outcome: <see cref="AfterBeatsLeft"/> itself when <see cref="WeatherWord"/> is null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string AfterBeforeWeather { get; init; }
 
     /// <summary>The caption of the force bar.</summary>
     /// <remarks>
@@ -238,10 +256,9 @@ public sealed record BattleHeaderModel
             after += " · The garrison defends in place";
         }
 
-        if (input.WeatherWord is { Length: > 0 } weather)
-        {
-            after += " · " + weather;
-        }
+        string? weather = input.WeatherWord is { Length: > 0 } word ? word : null;
+        string beforeWeather = weather is null ? after : after + " · ";
+        after = weather is null ? after : beforeWeather + weather;
 
         int total = input.LeadCount + input.OpposingCount;
         return new BattleHeaderModel
@@ -252,7 +269,9 @@ public sealed record BattleHeaderModel
             BeatsLeft = left is { } remaining ? AiOnlyBeatLimit.LeftLabel(remaining) : null,
             BeatsLeftUrgent = left is { } count && AiOnlyBeatLimit.IsUrgent(count),
             AfterBeatsLeft = after,
-            WeatherIcon = input.WeatherWord is { Length: > 0 } ? input.WeatherIcon : null,
+            WeatherIcon = weather is null ? null : input.WeatherIcon,
+            WeatherWord = weather,
+            AfterBeforeWeather = beforeWeather,
             ForceCaption = ForceBarCaption,
             Lead = input.Lead,
             Opposing = input.Opposing,

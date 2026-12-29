@@ -19,6 +19,12 @@ internal sealed partial class BattleHeader : HBoxContainer
     /// <summary>The widest that the place block grows.</summary>
     private const float PlaceWidth = 430f;
 
+    /// <summary>The side of the weather's icon, the size of the status text.</summary>
+    private const float WeatherIconSize = 12f;
+
+    /// <summary>The room between the weather's icon and its word.</summary>
+    private const float WeatherIconGap = 3f;
+
     /// <summary>The title.</summary>
     private readonly Label _title = new();
 
@@ -37,8 +43,14 @@ internal sealed partial class BattleHeader : HBoxContainer
     /// <summary>The countdown.</summary>
     private readonly Label _left = Muted();
 
-    /// <summary>The rest of the status.</summary>
+    /// <summary>The rest of the status, up to the weather's icon.</summary>
     private readonly Label _after = Muted(clip: true);
+
+    /// <summary>The weather's icon, just before its word, as in the reference.</summary>
+    private readonly TextureRect _weatherIcon = new() { Name = "WeatherIcon", Visible = false, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new Vector2(WeatherIconSize, WeatherIconSize), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>The weather's word, at the end of the status.</summary>
+    private readonly Label _weatherWord = Muted();
 
     /// <summary>The place block.</summary>
     private readonly VBoxContainer _place = new();
@@ -87,10 +99,14 @@ internal sealed partial class BattleHeader : HBoxContainer
         titleLine.AddChild(_caption);
         var status = new HBoxContainer();
         status.AddThemeConstantOverride("separation", 0);
-        _after.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         status.AddChild(_before);
         status.AddChild(_left);
         status.AddChild(_after);
+        status.AddChild(_weatherIcon);
+        var wordMargin = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
+        wordMargin.AddThemeConstantOverride("margin_left", (int)WeatherIconGap);
+        wordMargin.AddChild(_weatherWord);
+        status.AddChild(wordMargin);
         _place.AddChild(titleLine);
         _place.AddChild(status);
         var placeMargin = new MarginContainer();
@@ -138,9 +154,15 @@ internal sealed partial class BattleHeader : HBoxContainer
         _before.Text = model.BeforeBeatsLeft;
         _left.Text = model.BeatsLeft ?? string.Empty;
         _left.AddThemeColorOverride("font_color", ChromeTheme.ToColor(model.BeatsLeftUrgent ? ChromeColors.Attack : ChromeColors.MutedText));
-        _after.Text = model.AfterBeatsLeft;
-        float natural = Math.Max(_title.GetMinimumSize().X + 6f + CaptionWidth() + _flags.GetMinimumSize().X, _before.GetMinimumSize().X + _left.GetMinimumSize().X + AfterWidth());
-        _place.CustomMinimumSize = new Vector2(Math.Min(PlaceWidth - 28f, natural), 0f);
+        _after.Text = model.AfterBeforeWeather;
+        ShowWeather(model);
+        float lead = _before.GetMinimumSize().X + _left.GetMinimumSize().X;
+        float weather = WeatherWidth();
+        float limit = PlaceWidth - 28f;
+        float natural = Math.Max(_title.GetMinimumSize().X + 6f + CaptionWidth() + _flags.GetMinimumSize().X, lead + AfterWidth() + weather);
+        _place.CustomMinimumSize = new Vector2(Math.Min(limit, natural), 0f);
+        // The status gives way with an ellipsis before the weather, so its label is as wide as its text or the room that is left.
+        _after.CustomMinimumSize = new Vector2(Math.Max(0f, Math.Min(AfterWidth(), limit - lead - weather)), 0f);
         _force.Show(model);
     }
 
@@ -184,6 +206,29 @@ internal sealed partial class BattleHeader : HBoxContainer
 
     /// <summary>The width of the caption's text.</summary>
     private float CaptionWidth() => _caption.Text.Length == 0 ? 0f : _caption.GetThemeFont("font").GetStringSize(_caption.Text, HorizontalAlignment.Left, -1f, 12).X;
+
+    /// <summary>Shows the weather's icon and word, or hides both.</summary>
+    /// <param name="model">The header's model.</param>
+    private void ShowWeather(BattleHeaderModel model)
+    {
+        Texture2D? icon = Enum.TryParse(model.WeatherIcon, out TipIcon kind) ? TipPictures.Of(kind) : null;
+        _weatherIcon.Texture = icon;
+        _weatherIcon.Visible = icon is not null;
+        _weatherWord.Text = model.WeatherWord ?? string.Empty;
+        _weatherWord.GetParent<Control>().Visible = model.WeatherWord is not null;
+    }
+
+    /// <summary>The width of the weather's icon and word, or 0 with no weather.</summary>
+    private float WeatherWidth()
+    {
+        if (_weatherWord.Text.Length == 0)
+        {
+            return 0f;
+        }
+
+        float icon = _weatherIcon.Visible ? WeatherIconSize : 0f;
+        return icon + WeatherIconGap + _weatherWord.GetThemeFont("font").GetStringSize(_weatherWord.Text, HorizontalAlignment.Left, -1f, 12).X;
+    }
 
     /// <summary>The width of the status text after the countdown.</summary>
     private float AfterWidth() => _after.GetThemeFont("font").GetStringSize(_after.Text, HorizontalAlignment.Left, -1f, 12).X;
