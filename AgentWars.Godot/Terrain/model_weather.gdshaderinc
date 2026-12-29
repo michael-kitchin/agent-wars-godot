@@ -8,6 +8,10 @@
 // a large match draws more painted meshes than the instance buffer holds.
 uniform vec2 snow_rim = vec2(0.0);
 
+// The share of the snow that a paint takes. The cream caps of the fortification walls take none, so that a wall keeps
+// its outline in a snow hex.
+uniform float takes_snow = 1.0;
+
 const float SNOW_UP_FROM = 0.82;
 const float SNOW_UP_FULL = 0.96;
 const float SNOW_PATCH_FROM = 0.30;
@@ -39,7 +43,7 @@ vec3 model_weather(vec3 world, vec3 world_normal, vec2 local, vec3 sheen_light, 
 		if (snow_rim.y > snow_rim.x) {
 			cover_share *= smoothstep(snow_rim.x, snow_rim.y, length(local));
 		}
-		surface.albedo = mix(surface.albedo, snow_color, cover_share * snow_cover * snow);
+		surface.albedo = mix(surface.albedo, snow_color, cover_share * snow_cover * snow * takes_snow);
 	}
 	return sheen_light * rain;
 }

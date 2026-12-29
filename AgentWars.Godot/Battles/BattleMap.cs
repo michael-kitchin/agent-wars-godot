@@ -66,7 +66,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private MarkLayer _marks = null!;
+    private WallLayer _marks = null!;
 
     /// <summary>The airports, seaports, rubble and city disks.</summary>
     /// <remarks>
@@ -320,7 +320,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
             RepaintLooks();
         };
         _units = new UnitLayer(_scene.Terrain);
-        _marks = new MarkLayer(_scene.Terrain);
+        _marks = new WallLayer(_scene.Terrain);
         _scene.AddLayer(_units);
         _scene.AddLayer(_marks);
         _orders = new OrderLayer(_scene.Terrain);

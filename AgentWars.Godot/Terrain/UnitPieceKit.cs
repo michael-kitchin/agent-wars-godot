@@ -15,10 +15,10 @@ namespace AgentWars.Godot.Terrain;
 internal sealed class UnitPieceKit
 {
     /// <summary>The roughness of the painted surface.</summary>
-    private const float Roughness = 0.5f;
+    internal const float Roughness = 0.5f;
 
     /// <summary>The metalness of the painted surface.</summary>
-    private const float Metallic = 0.05f;
+    internal const float Metallic = 0.05f;
 
     /// <summary>The bodies by number of layers, made when first needed.</summary>
     private readonly ArrayMesh?[] _layers = new ArrayMesh?[PieceGeometry.MaxLayers];

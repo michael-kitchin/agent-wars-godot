@@ -111,6 +111,7 @@ public sealed class MapDrawOrderTests
     {
         Assert.Equal(MapDrawOrder.HeatShimmer, MapDrawOrder.All.Min());
         Assert.True(MapDrawOrder.Railways < MapDrawOrder.LowerCloudSheet && MapDrawOrder.LowerCloudSheet < MapDrawOrder.UpperCloudSheet);
+        Assert.True(MapDrawOrder.UpperCloudSheet < MapDrawOrder.FortificationWalls && MapDrawOrder.FortificationWalls < MapDrawOrder.InfraDisks);
         Assert.True(MapDrawOrder.UpperCloudSheet < MapDrawOrder.InfraDisks && MapDrawOrder.InfraDisks < MapDrawOrder.SelectionRings);
         Assert.True(MapDrawOrder.PieceBadges < MapDrawOrder.WeatherParticles && MapDrawOrder.WeatherParticles < MapDrawOrder.OrderLines);
     }
