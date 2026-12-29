@@ -270,7 +270,7 @@ Costs, city-cell minimums, and caps are in [Units at a Glance](#units-at-a-glanc
 
 A fortification soaks a hit that would have removed one of the holder's units. Queue **Fortification** in a city's build popup. Each one fortifies one intact city cell, at infantry's price, and the queue pauses when every cell is fortified. A fortified hex shows a wall around it, built of gray stone with the holder's color on top. The more of the hex that is fortified, the more wall it has: corner bastions first, then a low wall that joins them, then taller bastions, then a taller wall.
 
-![A hex whose queue has fortified it, with a gray stone wall around it, topped in the holder's color.](media/fortification-map.png)
+![A hex whose queue has fortified it, with low gray stone bastions at its corners, topped in the holder's color.](media/fortification-map.png)
 
 - **Hits:** a hit on the holder's units removes a fortification instead, until none remain. The hex can't change hands while any fortification remains.
 - **Siege:** a fortified hex that had no melee this turn, and holds units of exactly one side besides its controller, is besieged. Each of those units rolls its attack once, and each hit strips one fortification.

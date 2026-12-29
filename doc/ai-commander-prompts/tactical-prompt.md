@@ -25,6 +25,7 @@ The prompt of a commander in a tactical battle, section by section. [variants.md
 - **Human seats.** A battle between two human seats, and a human against a model-led seat, are the port's own ([../multiplayer-v1.md](../multiplayer-v1.md)). The prompt of a model-led party names the other side by its code, as it does in an AI-only battle.
 - **The runtime capture** (`debug-last-tactical-prompt-N.txt`) has no counterpart.
 - **A model's air drops and ferries are carried out.** The engine keeps each legal drop of a model's reply when it cleans the draft, and its sweep gives no automatic strike to an air sub-unit that the reply orders to drop or ferry. The reference lost the drops and struck in place of the ferries ([../combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Fixed in the Port, items 13 and 14). No prompt text changed with it.
+- **The air lists are required.** When a battle offers `airStrikes`, `ferryOrders` and `airDrops`, its schema requires all three, and its contract says "Always send" each, "as [] only when" no air unit should strike, ferry or drop its infantry, as the strategic contract does. The reference left them optional and opened their sentence with "Optional top-level air actions" ([../parity-gate.md](../parity-gate.md), Corrected Rules, entry 20).
 
 ## 1. Battle framing
 

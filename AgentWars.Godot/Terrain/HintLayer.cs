@@ -343,7 +343,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             HintSpot spot = spots[index];
             var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)(spot.Width * spot.StretchX), (float)(spot.Scale * spot.Height), blockWidth * (float)(spot.Width * spot.StretchZ)) : new Vector3((float)spot.Scale, (float)(spot.Scale * spot.Height), (float)spot.Scale)), origin));
+            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).ScaledLocal(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)(spot.Width * spot.StretchX), (float)(spot.Scale * spot.Height), blockWidth * (float)(spot.Width * spot.StretchZ)) : new Vector3((float)spot.Scale, (float)(spot.Scale * spot.Height), (float)spot.Scale)), origin));
             // A block or a heap can be wider than it is high, as in a battle, so its turned footprint's half diagonal bounds it too.
             float tall = (float)(spot.Scale * spot.Height);
             float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max(tall, blockWidth * (float)spot.Width * 0.71f) : Math.Max(tall, (float)spot.Scale);

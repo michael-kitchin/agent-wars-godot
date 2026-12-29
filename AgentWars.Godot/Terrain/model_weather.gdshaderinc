@@ -8,8 +8,8 @@
 // a large match draws more painted meshes than the instance buffer holds.
 uniform vec2 snow_rim = vec2(0.0);
 
-// The share of the snow that a paint takes. The cream caps of the fortification walls take none, so that a wall keeps
-// its outline in a snow hex.
+// The share of the snow that a paint takes. The tops of the fortification walls, in the controller's color, take none,
+// so that a wall keeps its color and outline in a snow hex.
 uniform float takes_snow = 1.0;
 
 const float SNOW_UP_FROM = 0.82;
