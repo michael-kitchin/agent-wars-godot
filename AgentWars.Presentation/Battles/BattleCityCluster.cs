@@ -60,12 +60,12 @@ public static class BattleCityCluster
     {
         ArgumentNullException.ThrowIfNull(spot);
         HintStep step = HintKinds.StepOf(HintKind.Rubble, level);
-        return Ring(spot, cell, (index, place) => place with
+        return Ring(spot, cell, (index, place) => HintPlacement.ShapeHeap(place with
         {
             Scale = spot.Scale * HeapHeights[index] * HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare,
             Height = step.HeightShare,
             Width = step.WidthShare,
-        });
+        }, cell, index));
     }
 
     /// <summary>Places the six pieces of a cluster.</summary>

@@ -16,16 +16,17 @@ internal static class HintMeshes
     /// <summary>Builds the mesh of a kind.</summary>
     /// <remarks>
     /// <para>Purpose: The one entry point of the class.</para>
-    /// <para>When to use: Once for each kind that has instances.</para>
+    /// <para>When to use: Once for each kind and heap shape that has instances.</para>
     /// <para>Expected outcome: A new mesh.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kind">The hint.</param>
-    public static ArrayMesh Of(HintKind kind)
+    /// <param name="variant">The heap shape of rubble. Other kinds have one shape.</param>
+    public static ArrayMesh Of(HintKind kind, int variant = 0)
     {
         if (HintKinds.ShadesSides(kind))
         {
-            return Lined(HintMeshData.Of(kind));
+            return Lined(kind == HintKind.Rubble ? HintMeshData.Rubble(variant) : HintMeshData.Of(kind));
         }
 
         if (kind == HintKind.DeciduousTree)

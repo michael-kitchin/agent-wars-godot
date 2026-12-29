@@ -27,8 +27,9 @@ internal static class ModelCorners
         SurfaceFrame frame = surface.Frame;
         foreach (HintPoint corner in corners)
         {
-            double x = spot.Point.X + (scale * ((corner.X * Math.Cos(spot.Yaw)) + (corner.Z * Math.Sin(spot.Yaw))));
-            double z = spot.Point.Z + (scale * ((corner.Z * Math.Cos(spot.Yaw)) - (corner.X * Math.Sin(spot.Yaw))));
+            (double across, double along) = (corner.X * spot.StretchX, corner.Z * spot.StretchZ);
+            double x = spot.Point.X + (scale * ((across * Math.Cos(spot.Yaw)) + (along * Math.Sin(spot.Yaw))));
+            double z = spot.Point.Z + (scale * ((along * Math.Cos(spot.Yaw)) - (across * Math.Sin(spot.Yaw))));
             TexelPoint texel = frame.TexelAt(frame.LatLngAtWorld(x, z));
             yield return surface.WaterAt((int)Math.Floor(texel.Column), (int)Math.Floor(texel.Row));
         }

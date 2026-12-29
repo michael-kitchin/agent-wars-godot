@@ -109,7 +109,7 @@ public sealed class UrbanSpots
 
     /// <summary>Makes the heap that lies where a block stood.</summary>
     /// <remarks>
-    /// <para>Purpose: A heap keeps its own size from the hash, not the block's banded height, with the mild step of its cell's level, and lies where and as wide as the block did.</para>
+    /// <para>Purpose: A heap keeps its own size from the hash, not the block's banded height, with the mild step of its cell's level, lies where and as wide as the block did, and takes a shape and squash of its cell (<see cref="HintPlacement.ShapeHeap"/>).</para>
     /// <para>When to use: For each lost cell that has a spot.</para>
     /// <para>Expected outcome: The heap's spot.</para>
     /// <para>Exceptions: None.</para>
@@ -119,11 +119,12 @@ public sealed class UrbanSpots
     private static HintSpot Heap(HintSpot block, UrbanCell entry)
     {
         (double low, double high) = HintKinds.SizeOf(HintKind.Rubble);
-        return block with
+        HintSpot heap = block with
         {
             Scale = low + (HintPlacement.Unit($"{entry.Cell}:{HintKind.Block}", 0, 3) * (high - low)),
             Height = HintKinds.StepOf(HintKind.Rubble, entry.Level).HeightShare,
         };
+        return HintPlacement.ShapeHeap(heap, entry.Cell, 0);
     }
 
     /// <summary>Places the block of one urban cell of a battle.</summary>

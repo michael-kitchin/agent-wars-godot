@@ -59,3 +59,4 @@
 | Review the plan | Agent (opus) | The width cap counts every neighboring cell, urban or not, and applies to the world map only. | It gives a cell one width that does not depend on its neighbors' use, and battle cluster blocks already stand far enough apart. |
 | Review the plan | Agent (opus) | BattleBlockStep is removed and battles read the blocks' StepOf, now that the height bands carry the height. | The two would hold the same numbers. |
 | Review the plan | User | Each rubble heap's width stretch stays at 0.85 to 1.0, so heaps never get wider than today and average about 7% narrower. | User choice |
+| Implement the plan | Agent (sonnet) | Blocks and rubble heaps are also tested for water at their own outline, not only one texel beyond it. | Blocks moved into slots had corners over narrow water that was dry again at the margin, which broke the rule that none sits over water. |

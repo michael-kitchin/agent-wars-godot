@@ -31,6 +31,24 @@ public static class HintKinds
     /// </remarks>
     public const double RubbleHeightShare = 0.3;
 
+    /// <summary>The range of a heap's squash along each of its ground axes, chosen by the hash of its cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Heaps of one shape still differ. A heap is never widened, so it stays as far from water and neighbors as its footprint says.</para>
+    /// <para>When to use: By <see cref="HintPlacement.ShapeHeap"/>.</para>
+    /// <para>Expected outcome: 0.85 to 1.0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static readonly (double Low, double High) RubbleStretch = (0.85, 1.0);
+
+    /// <summary>The range of a heap's squash or stretch in height, chosen by the hash of its cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Some heaps lie flatter and some stand a little higher, all far under a piece.</para>
+    /// <para>When to use: By <see cref="HintPlacement.ShapeHeap"/>.</para>
+    /// <para>Expected outcome: 0.8 to 1.1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static readonly (double Low, double High) RubbleRise = (0.8, 1.1);
+
     /// <summary>How much larger a block and its height are in a battle than on the world map.</summary>
     /// <remarks>
     /// <para>Purpose: A block is sized for an urban cell of the world map, where a cell is a small part of a strategic hex. A battle's cell is as wide as that hex, 10 units, so a block of 0.28 units is invisible there. In a battle a block is 0.12 of a cell wide, and a cell shows a cluster of them (<see cref="Battles.BattleCityCluster"/>), so the tallest stays under a hovering piece.</para>

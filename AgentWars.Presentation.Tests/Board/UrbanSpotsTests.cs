@@ -170,26 +170,50 @@ public sealed class UrbanSpotsTests
         MapSurface surface = _maps.MillerSurface(mapId);
         UrbanSpots spots = UrbanSpots.Prepare(map, surface);
         ImmutableArray<HintPoint> block = HintMeshData.Of(HintKind.Block);
-        ImmutableArray<HintPoint> heap = HintMeshData.Of(HintKind.Rubble);
+        ImmutableArray<HintPoint>[] heaps = [.. Enumerable.Range(0, HintMeshData.RubbleVariants).Select(variant => HintMeshData.Rubble(variant))];
         int lakeHexes = 0;
         List<string> wet = [];
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             lakeHexes += map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Any(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && tactical.Terrain == TerrainKind.Water) ? 1 : 0;
-            foreach ((ImmutableArray<HintSpot> placed, ImmutableArray<HintPoint> mesh) in new[] { (spots.Standing(hex.Cell, 0), block), (spots.Fallen(hex.Cell, int.MaxValue), heap) })
+            IEnumerable<(HintSpot, ImmutableArray<HintPoint>)> drawn = spots.Standing(hex.Cell, 0).Select(spot => (spot, block))
+                .Concat(spots.Fallen(hex.Cell, int.MaxValue).Select(spot => (spot, heaps[spot.Variant])));
+            foreach ((HintSpot spot, ImmutableArray<HintPoint> mesh) in drawn)
             {
-                foreach (HintSpot spot in placed)
+                if (ModelCorners.WaterUnder(surface, spot, HintKinds.BlockWidth * spot.Width, mesh).Any(share => share >= 64))
                 {
-                    if (ModelCorners.WaterUnder(surface, spot, HintKinds.BlockWidth * spot.Width, mesh).Any(share => share >= 64))
-                    {
-                        wet.Add($"{hex.Cell}");
-                    }
+                    wet.Add($"{hex.Cell}");
                 }
             }
         }
 
         Assert.True(lakeHexes > 0);
         Assert.Empty(wet);
+    }
+
+    /// <summary>A map's heaps take every shape, and the same one each time.</summary>
+    /// <remarks>
+    /// <para>Purpose: Heaps differ, and a heap looks the same every time.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: All shapes occur when every city is lost, and two prepares give equal heaps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HeapsTakeEveryShapeAndKeepIt()
+    {
+        const string mapId = "western_europe";
+        GameMap map = _maps.Map(mapId);
+        UrbanSpots first = UrbanSpots.Prepare(map, _maps.MillerSurface(mapId));
+        UrbanSpots second = UrbanSpots.Prepare(map, _maps.MillerSurface(mapId));
+        HashSet<int> shapes = [];
+        foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
+        {
+            ImmutableArray<HintSpot> heaps = first.Fallen(hex.Cell, int.MaxValue);
+            Assert.Equal(heaps, second.Fallen(hex.Cell, int.MaxValue));
+            shapes.UnionWith(heaps.Select(heap => heap.Variant));
+        }
+
+        Assert.Equal(HintMeshData.RubbleVariants, shapes.Count);
     }
 
     /// <summary>Preparing twice gives the same spots.</summary>
@@ -343,7 +367,10 @@ public sealed class UrbanSpotsTests
                 // A block is narrowed where its cells are close, and its heap is as wide as it.
                 double share = HintKinds.StepOf(HintKind.Block, level).WidthShare;
                 Assert.InRange(standing[index].Width, 0.7 * share, share + 1e-9);
-                Assert.Equal(HintKinds.StepOf(HintKind.Rubble, level).HeightShare, heaps[index].Height);
+                double rise = HintKinds.StepOf(HintKind.Rubble, level).HeightShare;
+                Assert.InRange(heaps[index].Height, rise * HintKinds.RubbleRise.Low, rise * HintKinds.RubbleRise.High);
+                Assert.InRange(heaps[index].StretchX, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
+                Assert.InRange(heaps[index].StretchZ, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
                 Assert.Equal(standing[index].Width, heaps[index].Width);
                 seen.Add(level);
             }

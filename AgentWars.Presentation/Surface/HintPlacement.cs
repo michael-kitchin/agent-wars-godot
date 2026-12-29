@@ -219,6 +219,30 @@ public static class HintPlacement
         return x >= 0 && x < frame.Columns && y >= 0 && y < frame.Rows && surface.WaterAt(x, y) < limit;
     }
 
+    /// <summary>Gives a heap its shape, its squash and its height, from the hash of its cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Heaps do not all look the same, and a heap looks the same every time.</para>
+    /// <para>When to use: For each heap of rubble, on the world map and in a battle.</para>
+    /// <para>Expected outcome: The spot with its <see cref="HintSpot.Variant"/> and stretches, and its height times a factor in <see cref="HintKinds.RubbleRise"/>.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null spot.</para>
+    /// </remarks>
+    /// <param name="heap">The heap.</param>
+    /// <param name="cell">Its cell.</param>
+    /// <param name="index">The heap's number in its cell.</param>
+    public static HintSpot ShapeHeap(HintSpot heap, HexCell cell, int index)
+    {
+        ArgumentNullException.ThrowIfNull(heap);
+        string text = $"{cell}:{HintKind.Rubble}";
+        double Within((double Low, double High) range, int axis) => range.Low + (Unit(text, index, axis) * (range.High - range.Low));
+        return heap with
+        {
+            Variant = Math.Min((int)(Unit(text, index, 5) * HintMeshData.RubbleVariants), HintMeshData.RubbleVariants - 1),
+            StretchX = Within(HintKinds.RubbleStretch, 6),
+            StretchZ = Within(HintKinds.RubbleStretch, 7),
+            Height = heap.Height * Within(HintKinds.RubbleRise, 8),
+        };
+    }
+
     /// <summary>Gives a number from 0 up to 1 from the cell's text, the hint's number and an axis.</summary>
     /// <remarks>
     /// <para>Purpose: FNV-1a over the UTF-8 bytes followed by a finishing mix (the last bytes of FNV-1a alone leave the high bits correlated, which drew trees in lines), so that the answer is the same on every run and machine.</para>

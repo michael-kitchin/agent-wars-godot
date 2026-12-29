@@ -11,18 +11,83 @@ namespace AgentWars.Presentation.Surface;
 /// </remarks>
 public static class HintMeshData
 {
-    /// <summary>The pieces of a heap of rubble: center x and z, width, depth, height, yaw and tilt, all in the unit footprint, so it reads as pieces and not as a box.</summary>
-    private static readonly (double X, double Z, double Width, double Depth, double Height, double Yaw, double Tilt)[] Rubble =
+    /// <summary>The farthest that any corner of a heap lies from its middle along the ground, as a share of its size.</summary>
+    /// <remarks>
+    /// <para>Purpose: A heap may spill a little past its block's square onto a neighbor, which reads as scattered debris, and this limit keeps a shape from growing much past that.</para>
+    /// <para>When to use: When a heap shape is written or changed.</para>
+    /// <para>Expected outcome: 0.70.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double RubbleReach = 0.70;
+
+    /// <summary>The number of heap shapes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A <c>MultiMesh</c> instance cannot carry its own corners, so heaps differ by taking one of a few meshes.</para>
+    /// <para>When to use: When a heap picks its shape, and when every shape is walked.</para>
+    /// <para>Expected outcome: 4.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int RubbleVariants = 4;
+
+    /// <summary>The pieces of each heap of rubble: center x and z, width, depth, height, yaw and tilt, all in the unit footprint, so it reads as pieces and not as a box.</summary>
+    private static readonly (double X, double Z, double Width, double Depth, double Height, double Yaw, double Tilt)[][] Shapes =
     [
-        (-0.22, -0.18, 0.5, 0.34, 0.7, 0.5, 0.35),
-        (0.2, -0.2, 0.34, 0.3, 0.45, -0.7, -0.3),
-        (0.05, 0.12, 0.42, 0.28, 1.0, 1.1, 0.25),
-        (-0.25, 0.25, 0.3, 0.3, 0.4, 0.2, -0.4),
-        (0.27, 0.26, 0.32, 0.22, 0.6, -0.3, 0.45),
-        (-0.05, -0.32, 0.3, 0.22, 0.35, 0.9, 0.4),
-        (-0.34, 0.04, 0.24, 0.28, 0.55, -1.2, -0.35),
-        (0.3, 0.02, 0.26, 0.24, 0.5, 0.3, -0.45),
+        // A rounded pile.
+        [
+            (-0.22, -0.18, 0.5, 0.34, 0.7, 0.5, 0.35),
+            (0.2, -0.2, 0.34, 0.3, 0.45, -0.7, -0.3),
+            (0.05, 0.12, 0.42, 0.28, 1.0, 1.1, 0.25),
+            (-0.25, 0.25, 0.3, 0.3, 0.4, 0.2, -0.4),
+            (0.27, 0.26, 0.32, 0.22, 0.6, -0.3, 0.45),
+            (-0.05, -0.32, 0.3, 0.22, 0.35, 0.9, 0.4),
+            (-0.34, 0.04, 0.24, 0.28, 0.55, -1.2, -0.35),
+            (0.3, 0.02, 0.26, 0.24, 0.5, 0.3, -0.45),
+        ],
+        // A tall slab that leans over low pieces.
+        [
+            (0.0, 0.0, 0.5, 0.16, 0.95, 0.4, 0.55),
+            (-0.24, -0.16, 0.36, 0.3, 0.25, 0.9, 0.2),
+            (0.26, -0.14, 0.3, 0.26, 0.3, -0.5, -0.25),
+            (0.2, 0.26, 0.34, 0.26, 0.22, 0.2, 0.3),
+            (-0.22, 0.24, 0.3, 0.28, 0.28, -1.0, -0.2),
+            (0.02, -0.34, 0.26, 0.2, 0.2, 0.6, 0.3),
+            (-0.36, 0.04, 0.2, 0.24, 0.24, 0.1, -0.3),
+        ],
+        // A long, low spill.
+        [
+            (-0.4, -0.04, 0.28, 0.3, 0.35, 0.3, 0.25),
+            (-0.2, 0.1, 0.34, 0.26, 0.45, -0.6, -0.3),
+            (0.0, -0.08, 0.32, 0.32, 0.55, 1.0, 0.3),
+            (0.2, 0.08, 0.3, 0.26, 0.4, 0.5, -0.25),
+            (0.4, -0.02, 0.26, 0.24, 0.3, -0.4, 0.35),
+            (-0.08, 0.24, 0.22, 0.18, 0.25, 0.8, -0.3),
+            (0.12, -0.26, 0.22, 0.18, 0.22, -0.9, 0.3),
+            (0.34, 0.18, 0.16, 0.16, 0.2, 0.2, 0.2),
+            (-0.32, -0.2, 0.18, 0.16, 0.18, 1.3, -0.2),
+        ],
+        // Two clusters.
+        [
+            (-0.26, -0.22, 0.44, 0.34, 0.75, 0.7, 0.3),
+            (-0.34, 0.04, 0.26, 0.22, 0.35, -0.5, -0.35),
+            (-0.06, -0.34, 0.24, 0.2, 0.3, 0.2, 0.4),
+            (0.24, 0.2, 0.42, 0.36, 0.6, -0.8, -0.3),
+            (0.34, -0.04, 0.24, 0.24, 0.35, 0.4, 0.35),
+            (0.04, 0.32, 0.26, 0.2, 0.28, 1.1, -0.4),
+        ],
     ];
+
+    /// <summary>Gives the triangles of one heap shape.</summary>
+    /// <param name="variant">The shape, from 0 to <see cref="RubbleVariants"/> less one.</param>
+    public static ImmutableArray<HintPoint> Rubble(int variant)
+    {
+        List<HintPoint> triangles = [];
+        foreach ((double x, double z, double width, double depth, double height, double yaw, double tilt) in Shapes[variant])
+        {
+            Box(triangles, new HintPoint(x, height / 2.0 * 0.9, z), new HintPoint(width, height, depth), (tilt, yaw), bottom: true);
+        }
+
+        return [.. triangles];
+    }
 
     /// <summary>Gives the triangles of a lined kind (<see cref="HintKinds.ShadesSides"/>).</summary>
     /// <param name="kind">The kind.</param>
@@ -35,12 +100,7 @@ public static class HintMeshData
                 Box(triangles, new HintPoint(0.0, 0.5, 0.0), new HintPoint(1.0, 1.0, 1.0), (0.0, 0.0), bottom: false);
                 break;
             case HintKind.Rubble:
-                foreach ((double x, double z, double width, double depth, double height, double yaw, double tilt) in Rubble)
-                {
-                    Box(triangles, new HintPoint(x, height / 2.0 * 0.9, z), new HintPoint(width, height, depth), (tilt, yaw), bottom: true);
-                }
-
-                break;
+                return Rubble(0);
             case HintKind.Dune:
                 Dune(triangles);
                 break;

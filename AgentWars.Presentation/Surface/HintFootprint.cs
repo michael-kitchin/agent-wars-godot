@@ -54,6 +54,8 @@ public static class HintFootprint
         HintKind.DeciduousTree => Round(Widest(DeciduousCorners())),
         HintKind.GrassTuft => Round(BladeReach(HintPlantShapes.Grass)),
         HintKind.Reed => Round(BladeReach(HintPlantShapes.Reed)),
+        // A heap is drawn in any of its shapes, so its outline holds them all.
+        HintKind.Rubble => Outline([.. Enumerable.Range(0, HintMeshData.RubbleVariants).SelectMany(variant => HintMeshData.Rubble(variant))]),
         _ => Outline(HintMeshData.Of(kind)),
     };
 
