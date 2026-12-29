@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Terrain;
+using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
 
@@ -91,18 +93,53 @@ public static class InfraMarks
         return marks.ToImmutable();
     }
 
-    /// <summary>Leaves out the rubble disks of the cells that carry a piece of rubble.</summary>
+    /// <summary>Says whether a cell is water, so that no rubble lies on it.</summary>
     /// <remarks>
-    /// <para>Purpose: A cell with 3D pieces of rubble needs no disk under them, and a cell without a piece keeps its disk. Airports, seaports and cities are never left out.</para>
-    /// <para>When to use: When the close marks are drawn with the urban blocks effect on.</para>
-    /// <para>Expected outcome: The marks, less each rubble mark whose cell is in <paramref name="pieces"/>.</para>
+    /// <para>Purpose: The one wet-cell test of the rubble disks and of what stands on a cell.</para>
+    /// <para>When to use: When the wet cells of a map or of a battle are listed.</para>
+    /// <para>Expected outcome: True when the cell's center lies on water (<see cref="HintPlacement.IsWaterAt"/>) or its terrain is water.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface, for water.</param>
+    /// <param name="cell">The tactical cell.</param>
+    /// <param name="terrain">The cell's terrain.</param>
+    public static bool IsWet(MapSurface surface, HexCell cell, TerrainKind terrain) =>
+        terrain == TerrainKind.Water || HintPlacement.IsWaterAt(surface, surface.Frame.WorldAt(HexGrid.Center(cell)));
+
+    /// <summary>Lists the cells of a map that are water and whose rubble disk is left out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble never lies on water. It does not depend on the urban blocks, which do not exist while their effect is off, and the disks show on every lost cell then. An airport or seaport cell is not listed, so a lost port keeps its mark.</para>
+    /// <para>When to use: By the infrastructure layer, once for a map and its surface.</para>
+    /// <para>Expected outcome: The urban cells that are neither airports nor seaports and are wet (<see cref="IsWet"/>).</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null map or surface.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="surface">The surface, for water.</param>
+    public static IReadOnlySet<HexCell> WetCells(GameMap map, MapSurface surface)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(surface);
+        return map.TacticalCells
+            .Where(pair => pair.Value.IsUrban && !pair.Value.IsAirport && !pair.Value.IsSeaport && IsWet(surface, pair.Key, pair.Value.Terrain))
+            .Select(pair => pair.Key)
+            .ToHashSet();
+    }
+
+    /// <summary>Gives the close marks that are drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: No rubble disk lies on water, and a cell with 3D pieces of rubble needs no disk under them. Airports, seaports and cities are never left out.</para>
+    /// <para>When to use: When the close marks are drawn.</para>
+    /// <para>Expected outcome: The marks, less each rubble mark whose cell is in <paramref name="wet"/>, or in <paramref name="pieces"/> when <paramref name="piecesLeftOut"/> is true.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null set.</para>
     /// </remarks>
     /// <param name="marks">The close marks.</param>
     /// <param name="pieces">The cells that carry a piece.</param>
-    public static ImmutableArray<InfraMark> WithoutPieces(ImmutableArray<InfraMark> marks, IReadOnlySet<HexCell> pieces)
+    /// <param name="piecesLeftOut">Whether the pieces show, so their disks are left out.</param>
+    /// <param name="wet">The water cells, which hold no port.</param>
+    public static ImmutableArray<InfraMark> Drawn(ImmutableArray<InfraMark> marks, IReadOnlySet<HexCell> pieces, bool piecesLeftOut, IReadOnlySet<HexCell> wet)
     {
         ArgumentNullException.ThrowIfNull(pieces);
-        return [.. marks.Where(mark => mark.Kind != InfraKind.Rubble || !pieces.Contains(mark.Cell))];
+        ArgumentNullException.ThrowIfNull(wet);
+        return [.. marks.Where(mark => mark.Kind != InfraKind.Rubble || (!wet.Contains(mark.Cell) && !(piecesLeftOut && pieces.Contains(mark.Cell))))];
     }
 }

@@ -201,28 +201,79 @@ public sealed class InfraMarksTests
         Assert.False(regional.Update(0.33, 0.43));
     }
 
-    /// <summary>Only the rubble disks of cells with a piece are left out.</summary>
+    /// <summary>The world map's wet cells are wet urban cells and never ports.</summary>
     /// <remarks>
-    /// <para>Purpose: A cell with 3D rubble needs no disk, while a cell that has none, a city and a port keep theirs.</para>
+    /// <para>Purpose: Rubble never lies on water, and a lost port keeps its mark, on a map that has lakes.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The disk of the piece cell is gone and the others stay.</para>
+    /// <para>Expected outcome: At least one cell, every one wet, urban and no airport or seaport.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void OnlyTheDisksUnderAPieceAreLeftOut()
+    public void TheWetCellsAreWetUrbanCellsAndNeverPorts()
+    {
+        GameMap map = _maps.Map("libya_egypt_sudan");
+        MapSurface surface = _maps.MillerSurface("libya_egypt_sudan");
+
+        IReadOnlySet<HexCell> wet = InfraMarks.WetCells(map, surface);
+
+        Assert.NotEmpty(wet);
+        Assert.All(wet, cell =>
+        {
+            TacticalCell tactical = map.TacticalCells[cell];
+            Assert.True(tactical.IsUrban && !tactical.IsAirport && !tactical.IsSeaport);
+            Assert.True(InfraMarks.IsWet(surface, cell, tactical.Terrain));
+        });
+    }
+
+    /// <summary>Makes a rubble, a second rubble, a city and an airport mark.</summary>
+    /// <param name="cells">Receives the four cells.</param>
+    private static ImmutableArray<InfraMark> FourMarks(out HexCell[] cells)
     {
         HexCell hex = HexCell.Parse("831f9dfffffffff");
-        HexCell[] cells = [.. HexGrid.Disk(hex, 1).Take(4)];
-        ImmutableArray<InfraMark> marks =
+        HexCell[] found = [.. HexGrid.Disk(hex, 1).Take(4)];
+        cells = found;
+        return
         [
-            new(hex, cells[0], InfraKind.Rubble),
-            new(hex, cells[1], InfraKind.Rubble),
-            new(hex, cells[2], InfraKind.City),
-            new(hex, cells[3], InfraKind.Airport),
+            new(hex, found[0], InfraKind.Rubble),
+            new(hex, found[1], InfraKind.Rubble),
+            new(hex, found[2], InfraKind.City),
+            new(hex, found[3], InfraKind.Airport),
         ];
+    }
 
-        ImmutableArray<InfraMark> kept = InfraMarks.WithoutPieces(marks, new HashSet<HexCell> { cells[0], cells[2] });
+    /// <summary>A rubble disk under a piece is left out only while the pieces show.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cell with 3D rubble needs no disk, while a cell that has none, a city and a port keep theirs.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The disk of the piece cell is gone only with the switch on, and the others stay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyTheDisksUnderAShownPieceAreLeftOut()
+    {
+        ImmutableArray<InfraMark> marks = FourMarks(out HexCell[] cells);
+        var pieces = new HashSet<HexCell> { cells[0], cells[2] };
 
-        Assert.Equal([marks[1], marks[2], marks[3]], kept);
+        Assert.Equal([marks[1], marks[2], marks[3]], InfraMarks.Drawn(marks, pieces, true, new HashSet<HexCell>()));
+        Assert.Equal(marks, InfraMarks.Drawn(marks, pieces, false, new HashSet<HexCell>()));
+    }
+
+    /// <summary>A rubble disk on a water cell is left out whatever the switch says, and other marks stay.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble never lies on water, and a city or a port keeps its mark. A lost port's rubble mark stays because no wet set holds a port.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Only the wet rubble mark is gone, with either switch.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="piecesShow">Whether the pieces show.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARubbleDiskOnWaterIsLeftOut(bool piecesShow)
+    {
+        ImmutableArray<InfraMark> marks = FourMarks(out HexCell[] cells);
+        var wet = new HashSet<HexCell> { cells[0], cells[2], cells[3] };
+
+        Assert.Equal([marks[1], marks[2], marks[3]], InfraMarks.Drawn(marks, new HashSet<HexCell>(), piecesShow, wet));
     }
 }

@@ -122,6 +122,9 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     private IReadOnlySet<HexCell> _named = new HashSet<HexCell>();
 
+    /// <summary>The cells that are airports or seaports at the start of the map, or null when the map is not known, which keeps their rubble marks on water.</summary>
+    private IReadOnlySet<HexCell>? _ports;
+
     /// <summary>The level of each urban cell of the map.</summary>
     private IReadOnlyDictionary<HexCell, HintLevel> _urbanLevels = new Dictionary<HexCell, HintLevel>();
 
@@ -302,6 +305,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _bands = bands;
         _named = content.Details?.Map.CityNames.Keys.ToHashSet() ?? [];
         _urbanLevels = content.UrbanLevels;
+        _ports = content.Details?.Map.TacticalCells.Where(pair => pair.Value.IsAirport || pair.Value.IsSeaport).Select(pair => pair.Key).ToHashSet();
         _rig = new CameraRig { Name = "CameraRig" };
         _pan = new ConsolePan(_rig);
         AddChild(_rig);
@@ -384,7 +388,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _input?.SetBoard(board);
         _marks.Show(_held ? [] : BattleGround.Ticks(view));
         _infra.ShowClose(BattleGround.Infrastructure(view, _named));
-        _urban.Show(_scene, _infra, view, _named, _urbanLevels);
+        _urban.Show(_scene, _infra, view, _named, _urbanLevels, _ports ?? view.Cells.Where(cell => cell.Airport || cell.Seaport).Select(cell => cell.Cell).ToHashSet());
     }
 
     /// <summary>Fits the camera to the living units.</summary>

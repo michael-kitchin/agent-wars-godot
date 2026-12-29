@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Terrain;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Surface;
@@ -152,6 +153,43 @@ public sealed class UrbanSpotsTests
         }
 
         Assert.True(total > 0);
+    }
+
+    /// <summary>No block and no heap has a corner on water, lakes included.</summary>
+    /// <remarks>
+    /// <para>Purpose: Blocks and rubble take the stricter quarter share of water, on a map that has lake cities.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Some hex has both urban cells and a lake, and every corner of every block and heap is under the quarter share.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NoBlockOrHeapStandsOnWater()
+    {
+        const string mapId = "libya_egypt_sudan";
+        GameMap map = _maps.Map(mapId);
+        MapSurface surface = _maps.MillerSurface(mapId);
+        UrbanSpots spots = UrbanSpots.Prepare(map, surface);
+        ImmutableArray<HintPoint> block = HintMeshData.Of(HintKind.Block);
+        ImmutableArray<HintPoint> heap = HintMeshData.Of(HintKind.Rubble);
+        int lakeHexes = 0;
+        List<string> wet = [];
+        foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
+        {
+            lakeHexes += map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Any(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && tactical.Terrain == TerrainKind.Water) ? 1 : 0;
+            foreach ((ImmutableArray<HintSpot> placed, ImmutableArray<HintPoint> mesh) in new[] { (spots.Standing(hex.Cell, 0), block), (spots.Fallen(hex.Cell, int.MaxValue), heap) })
+            {
+                foreach (HintSpot spot in placed)
+                {
+                    if (ModelCorners.WaterUnder(surface, spot, HintKinds.BlockWidth * spot.Width, mesh).Any(share => share >= 64))
+                    {
+                        wet.Add($"{hex.Cell}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(lakeHexes > 0);
+        Assert.Empty(wet);
     }
 
     /// <summary>Preparing twice gives the same spots.</summary>

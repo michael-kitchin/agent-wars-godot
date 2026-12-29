@@ -82,6 +82,9 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     /// <summary>Whether the pieces were left out of the close marks when they were built.</summary>
     private bool _piecesLeftOut;
 
+    /// <summary>The water cells, whose rubble disk is left out. A battle gives them, and a board's are worked out when its close marks are first built, since neither the board's map nor the water changes.</summary>
+    private IReadOnlySet<HexCell>? _wet;
+
     /// <summary>Joins the layer to a terrain.</summary>
     /// <remarks>
     /// <para>Purpose: Marks become children of the terrain's columns, so they scroll across 180 degrees with it.</para>
@@ -146,6 +149,25 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
         }
 
         _pieces = pieces;
+        DropClose();
+    }
+
+    /// <summary>Tells the layer which cells are water, for a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble never lies on water, and a battle has no board to work the cells out from.</para>
+    /// <para>When to use: With each view of a battle, beside <see cref="SetPieces"/>.</para>
+    /// <para>Expected outcome: The close marks are built again when the set changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wet">The water cells.</param>
+    public void SetWet(IReadOnlySet<HexCell> wet)
+    {
+        if (_wet?.SetEquals(wet) == true)
+        {
+            return;
+        }
+
+        _wet = wet;
         DropClose();
     }
 
@@ -381,7 +403,12 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
         SurfaceFrame frame = ground.Surface.Frame;
         _piecesLeftOut = PiecesShow();
         ImmutableArray<InfraMark> all = _closeMarks ?? InfraMarks.Close(_board!);
-        foreach (InfraMark mark in _piecesLeftOut ? InfraMarks.WithoutPieces(all, _pieces) : all)
+        if (_wet is null && _board is not null)
+        {
+            _wet = InfraMarks.WetCells(_board.Map, ground.Surface);
+        }
+
+        foreach (InfraMark mark in InfraMarks.Drawn(all, _pieces, _piecesLeftOut, _wet ?? new HashSet<HexCell>()))
         {
             (WorldPoint center, double span) = HexSpan.Of(frame, mark.Cell);
             if (mark.Kind is InfraKind.Airport or InfraKind.Seaport)

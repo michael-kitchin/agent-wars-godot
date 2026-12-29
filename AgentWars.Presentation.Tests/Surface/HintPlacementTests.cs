@@ -217,7 +217,6 @@ public sealed class HintPlacementTests
     {
         const string mapId = "libya_egypt_sudan";
         MapSurface surface = _maps.MillerSurface(mapId);
-        SurfaceFrame frame = surface.Frame;
         int spots = 0;
         List<string> wet = [];
         foreach (var hex in _maps.Map(mapId).Hexes.Values.OrderBy(hex => hex.Cell))
@@ -227,15 +226,9 @@ public sealed class HintPlacementTests
                 foreach (HintSpot spot in HintPlacement.Place(surface, hex.Cell, null, kind, HintLevel.High))
                 {
                     spots++;
-                    foreach (HintPoint corner in Corners(kind))
+                    if (ModelCorners.WaterUnder(surface, spot, spot.Scale, Corners(kind)).Any(share => share >= 128))
                     {
-                        double x = spot.Point.X + (spot.Scale * ((corner.X * Math.Cos(spot.Yaw)) + (corner.Z * Math.Sin(spot.Yaw))));
-                        double z = spot.Point.Z + (spot.Scale * ((corner.Z * Math.Cos(spot.Yaw)) - (corner.X * Math.Sin(spot.Yaw))));
-                        TexelPoint texel = frame.TexelAt(frame.LatLngAtWorld(x, z));
-                        if (surface.WaterAt((int)Math.Floor(texel.Column), (int)Math.Floor(texel.Row)) >= 128)
-                        {
-                            wet.Add($"{hex.Cell} {kind}");
-                        }
+                        wet.Add($"{hex.Cell} {kind}");
                     }
                 }
             }
@@ -243,6 +236,40 @@ public sealed class HintPlacementTests
 
         Assert.True(spots > 0);
         Assert.Empty(wet);
+    }
+
+    /// <summary>A block or a heap keeps off a coast texel under half water, where a tree still stands.</summary>
+    /// <remarks>
+    /// <para>Purpose: The terrain blends water into coast texels below half, so what is built takes the stricter quarter share.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A block and a heap that reach a texel of share 80 are not dry, a tree there is, and water starts at a share of 64.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BlocksAndHeapsTakeAStricterShore()
+    {
+        SurfaceFrame frame = new()
+        {
+            Projection = new MillerProjection(),
+            West = -0.128,
+            North = 0.128,
+            TexelSize = 0.001,
+            Columns = 256,
+            Rows = 256,
+            UnitsPerPlane = 1000.0,
+            UnitsPerMeter = 0.5,
+            Wraps = false,
+        };
+        MapSurface Shore(int share) => GroundFactory.Surface(frame, (_, _) => 0.0, water: (column, _) => column >= 131, waterShare: (byte)share);
+        MapSurface surface = Shore(80);
+        WorldPoint middle = frame.WorldAt(new LatLng(0.0, 0.0));
+
+        Assert.False(HintPlacement.IsDry(surface, middle, 0.0, 6.0, HintKind.Block));
+        Assert.False(HintPlacement.IsDry(surface, middle, 0.0, 6.0, HintKind.Rubble));
+        Assert.True(HintPlacement.IsDry(surface, middle, 0.0, 6.0, HintKind.Tree));
+        WorldPoint offshore = frame.WorldAt(new LatLng(0.0, 0.5));
+        Assert.True(HintPlacement.IsWaterAt(Shore(64), offshore));
+        Assert.False(HintPlacement.IsWaterAt(Shore(63), offshore));
     }
 
     /// <summary>Gives the corners of a kind's mesh, or a ring as wide as it for a plant.</summary>

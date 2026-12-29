@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Terrain;
 using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
@@ -32,7 +33,7 @@ public sealed class UrbanSpots
 
     /// <summary>Reads the urban cells of every hex that has any.</summary>
     /// <remarks>
-    /// <para>Purpose: The one slow step, done once on the loading worker. An airport or seaport cell is left out of the list and not kept as an empty spot, because it does not count toward rubble. The spot is null for a cell that gets no block for another reason: a city name, the coin's free circle, or water.</para>
+    /// <para>Purpose: The one slow step, done once on the loading worker. An airport or seaport cell is left out of the list and not kept as an empty spot, because it does not count toward rubble. The spot is null for a cell that gets no block for another reason: a city name, the coin's free circle, water, or a water terrain.</para>
     /// <para>When to use: Once for a match map.</para>
     /// <para>Expected outcome: Hexes without urban cells are not in the list.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null map or surface.</para>
@@ -58,7 +59,7 @@ public sealed class UrbanSpots
                 }
 
                 HintStep step = HintKinds.StepOf(HintKind.Block, levels[cell]);
-                HintSpot? spot = Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free);
+                HintSpot? spot = tactical.Terrain == TerrainKind.Water ? null : Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free);
                 list.Add((cell, spot is null ? null : spot with { Height = step.HeightShare, Width = step.WidthShare }));
             }
 

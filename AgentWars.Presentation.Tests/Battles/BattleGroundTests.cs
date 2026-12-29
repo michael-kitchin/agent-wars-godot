@@ -205,6 +205,95 @@ public sealed class BattleGroundTests
         Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
     }
 
+    /// <summary>Makes a flat surface about the sample battle whose texels are one world unit, so that cells are about ten apart.</summary>
+    /// <returns>The frame.</returns>
+    private static SurfaceFrame LocalFrame()
+    {
+        const double Texel = 0.002;
+        var projection = new MillerProjection();
+        PlanePoint center = projection.Project(HexGrid.Center(BattleSamples.Hex));
+        return new SurfaceFrame
+        {
+            Projection = projection,
+            West = center.X - (128 * Texel),
+            North = center.Y + (128 * Texel),
+            TexelSize = Texel,
+            Columns = 256,
+            Rows = 256,
+            UnitsPerPlane = 1.0 / Texel,
+            UnitsPerMeter = 0.5,
+            Wraps = false,
+        };
+    }
+
+    /// <summary>Makes land with one small round lake, well inside the surface.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="cell">The cell whose center the lake is measured from.</param>
+    /// <param name="eastward">How far east of the center the lake lies, in texels.</param>
+    /// <param name="radius">The lake's radius, in texels.</param>
+    private static MapSurface Lake(SurfaceFrame frame, HexCell cell, double eastward, double radius)
+    {
+        TexelPoint middle = frame.TexelAt(HexGrid.Center(cell));
+        return GroundFactory.Surface(frame, (_, _) => 0.0, water: (column, row) => Math.Sqrt(Math.Pow(column + 0.5 - middle.Column - eastward, 2) + Math.Pow(row + 0.5 - middle.Row, 2)) <= radius);
+    }
+
+    /// <summary>A city beside a lake keeps only the blocks of its cluster that stand on land.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lake is water as the sea is.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Some of the blocks, every one of them dry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABattleCityBesideALakeKeepsItsDryBlocks()
+    {
+        BattleView view = With(Cell(0) with { Urban = true });
+        MapSurface surface = Lake(LocalFrame(), BattleSamples.Cells[0], 4.0, 2.0);
+
+        ImmutableArray<HintSpot> blocks = BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>())[BattleSamples.Cells[0]];
+
+        Assert.InRange(blocks.Length, 1, BattleCityCluster.Count - 1);
+        Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
+    }
+
+    /// <summary>A rubble cell in a lake gets no heap and no disk, unless it was a port.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble never lies on water, and a lost port keeps its mark although its view says neither airport nor seaport.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No heap, the cell among the wet cells, and not among them when it is a port.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RubbleInALakeHasNoHeapAndNoDiskUnlessItWasAPort()
+    {
+        BattleView view = With(Cell(0), Cell(1) with { Urban = true, Rubble = true });
+        MapSurface surface = Lake(LocalFrame(), BattleSamples.Cells[1], 0.0, 3.0);
+
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> heaps = BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>());
+
+        Assert.DoesNotContain(BattleSamples.Cells[1], heaps.Keys);
+        Assert.Contains(BattleSamples.Cells[1], BattleGround.WetCells(view, surface, new HashSet<HexCell>()));
+        Assert.DoesNotContain(BattleSamples.Cells[1], BattleGround.WetCells(view, surface, new HashSet<HexCell> { BattleSamples.Cells[1] }));
+    }
+
+    /// <summary>A cell whose terrain is water gets no block and no heap, and its disk is left out.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle paints such a cell as water even where the elevation mask says land.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No block, no heap, and the rubble cell is wet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AWaterTerrainCellHoldsNothing()
+    {
+        BattleView view = With(Cell(0, TerrainKind.Water) with { Urban = true }, Cell(1, TerrainKind.Water) with { Urban = true, Rubble = true });
+        MapSurface surface = FlatSurface();
+
+        Assert.Empty(BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>()));
+        Assert.Empty(BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>()));
+        Assert.Contains(BattleSamples.Cells[1], BattleGround.WetCells(view, surface, new HashSet<HexCell>()));
+    }
+
     /// <summary>Makes a flat, wrapping surface of the whole world.</summary>
     /// <returns>The surface.</returns>
     private static MapSurface FlatSurface() => GroundFactory.Surface(

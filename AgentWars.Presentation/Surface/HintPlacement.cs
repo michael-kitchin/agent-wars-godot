@@ -37,6 +37,15 @@ public static class HintPlacement
     /// </remarks>
     private const int WaterLimit = 128;
 
+    /// <summary>The water share from which a texel counts as water under a block or a heap of rubble.</summary>
+    /// <remarks>
+    /// <para>Purpose: The terrain blends water into coast texels below half, and a block or heap on that blend reads as standing in water, so what is built keeps off them too.</para>
+    /// <para>When to use: By <see cref="IsDry"/> for blocks and rubble, and by <see cref="IsWaterAt"/>.</para>
+    /// <para>Expected outcome: 64, a quarter of 255.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int BuiltWaterLimit = 64;
+
     /// <summary>Places the hints of one kind in one hex.</summary>
     /// <remarks>
     /// <para>Purpose: Applies the rules in the class comment.</para>
@@ -129,7 +138,7 @@ public static class HintPlacement
 
     /// <summary>Says whether a model stands clear of the water.</summary>
     /// <remarks>
-    /// <para>Purpose: No part of a model may stand over water, and its middle alone does not say so. The middle and eight points of its outline, turned and scaled as the model is drawn and pushed out by a margin, are tested against the water texture that the terrain draws.</para>
+    /// <para>Purpose: No part of a model may stand over water, and its middle alone does not say so. The middle and eight points of its outline, turned and scaled as the model is drawn and pushed out by a margin, are tested against the water texture that the terrain draws. A block and a heap of rubble take the stricter quarter share, and every other hint the half share.</para>
     /// <para>When to use: For each spot before it is kept.</para>
     /// <para>Expected outcome: False when any of the nine points is water or off the frame.</para>
     /// <para>Exceptions: None.</para>
@@ -143,9 +152,10 @@ public static class HintPlacement
     {
         SurfaceFrame frame = surface.Frame;
 
+        int limit = kind is HintKind.Block or HintKind.Rubble ? BuiltWaterLimit : WaterLimit;
         double texelWidth = frame.TexelSize * frame.UnitsPerPlane;
         TexelPoint middle = frame.TexelAtWorld(center.X, center.Z);
-        if (!IsDryTexel(surface, middle.Column, middle.Row))
+        if (!IsDryTexel(surface, middle.Column, middle.Row, limit))
         {
             return false;
         }
@@ -159,13 +169,28 @@ public static class HintPlacement
             double z = Math.Sin(angle) * reach;
 
             // A turn about the up axis takes +X toward -Z, as the client's basis does.
-            if (!IsDryTexel(surface, middle.Column + (x * Math.Cos(yaw)) + (z * Math.Sin(yaw)), middle.Row - (x * Math.Sin(yaw)) + (z * Math.Cos(yaw))))
+            if (!IsDryTexel(surface, middle.Column + (x * Math.Cos(yaw)) + (z * Math.Sin(yaw)), middle.Row - (x * Math.Sin(yaw)) + (z * Math.Cos(yaw)), limit))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /// <summary>Says whether a point lies on water by the test of what is built.</summary>
+    /// <remarks>
+    /// <para>Purpose: A flat rubble disk on a cell of water is left out, and the disk has no outline to test.</para>
+    /// <para>When to use: By <see cref="Board.InfraMarks.IsWet"/>.</para>
+    /// <para>Expected outcome: True from <see cref="BuiltWaterLimit"/> of water share up, and off the frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface, for water.</param>
+    /// <param name="point">The point.</param>
+    public static bool IsWaterAt(MapSurface surface, WorldPoint point)
+    {
+        TexelPoint texel = surface.Frame.TexelAtWorld(point.X, point.Z);
+        return !IsDryTexel(surface, texel.Column, texel.Row, BuiltWaterLimit);
     }
 
     /// <summary>Says whether a texel position is on the frame and on land.</summary>
@@ -178,13 +203,14 @@ public static class HintPlacement
     /// <param name="surface">The surface.</param>
     /// <param name="column">The distance from the west edge, in texels.</param>
     /// <param name="row">The distance from the north edge, in texels.</param>
-    private static bool IsDryTexel(MapSurface surface, double column, double row)
+    /// <param name="limit">The water share from which the texel is water.</param>
+    private static bool IsDryTexel(MapSurface surface, double column, double row, int limit)
     {
         SurfaceFrame frame = surface.Frame;
         int x = (int)Math.Floor(column);
         int y = (int)Math.Floor(row);
         x = frame.Wraps ? ((x % frame.Columns) + frame.Columns) % frame.Columns : x;
-        return x >= 0 && x < frame.Columns && y >= 0 && y < frame.Rows && surface.WaterAt(x, y) < WaterLimit;
+        return x >= 0 && x < frame.Columns && y >= 0 && y < frame.Rows && surface.WaterAt(x, y) < limit;
     }
 
     /// <summary>Gives a number from 0 up to 1 from the cell's text, the hint's number and an axis.</summary>

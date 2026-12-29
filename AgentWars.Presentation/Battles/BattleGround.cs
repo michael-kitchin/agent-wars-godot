@@ -126,7 +126,7 @@ public static class BattleGround
         ArgumentNullException.ThrowIfNull(named);
         ArgumentNullException.ThrowIfNull(levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
-        foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport))
+        foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
@@ -154,7 +154,7 @@ public static class BattleGround
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(named);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
-        foreach (BattleCellView cell in view.Cells.Where(item => item.Rubble && !item.Airport && !item.Seaport))
+        foreach (BattleCellView cell in view.Cells.Where(item => item.Rubble && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
@@ -163,6 +163,27 @@ public static class BattleGround
         }
 
         return spots.ToImmutable();
+    }
+
+    /// <summary>Lists the rubble cells of a battle that are water, whose rubble disk is left out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble never lies on water. The view cannot say that a lost port was a port, because it reads the current features, so the ports come from the map's start data.</para>
+    /// <para>When to use: When a view arrives.</para>
+    /// <para>Expected outcome: The rubble cells that are not in <paramref name="ports"/> and are wet (<see cref="InfraMarks.IsWet"/>).</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="view">The battle.</param>
+    /// <param name="surface">The surface, for water.</param>
+    /// <param name="ports">The cells that are airports or seaports at the start of the map.</param>
+    public static IReadOnlySet<HexCell> WetCells(BattleView view, MapSurface surface, IReadOnlySet<HexCell> ports)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(ports);
+        return view.Cells
+            .Where(cell => cell.Rubble && !ports.Contains(cell.Cell) && InfraMarks.IsWet(surface, cell.Cell, cell.Terrain))
+            .Select(cell => cell.Cell)
+            .ToHashSet();
     }
 
     /// <summary>Leaves out the blocks of a cluster that would reach over water.</summary>
