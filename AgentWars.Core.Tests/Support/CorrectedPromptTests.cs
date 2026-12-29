@@ -97,6 +97,26 @@ public sealed class CorrectedPromptTests
         Assert.NotEqual(CorrectedPrompt.SplitTable(Prompt, "### Options").Without, CorrectedPrompt.SplitTable(changedOutside, "### Options").Without);
     }
 
+    /// <summary>The optional wording of the reference's lists becomes the port's "Always send" sentences.</summary>
+    /// <remarks>
+    /// <para>Purpose: The five required lists are taught differently on purpose.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The air, missile and agreement paragraphs of the reference read as the port writes them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheOptionalListsBecomeRequired()
+    {
+        const string Air = "Optional top-level air actions: airDrops[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }.";
+        const string Missile = "Optional top-level missile launches: each missile launches once and is spent.";
+        const string Agreement = "Optional \"agreementDecisions\": for an agreement. Omit the array to record nothing.";
+        Assert.Equal(
+            "Top-level air actions: airDrops[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }. Always send \"airStrikes\", as [] only when no air unit should strike. Always send \"ferryOrders\", as [] only when no air unit should ferry. Always send \"airDrops\", as [] only when no air unit should drop its infantry.",
+            CorrectedPrompt.Translate(Air));
+        Assert.Equal("Top-level missile launches: each missile launches once and is spent. Always send \"missileLaunches\", as [] only when no missile should launch.", CorrectedPrompt.Translate(Missile));
+        Assert.Equal("\"agreementDecisions\": for an agreement. Always send \"agreementDecisions\", as [] only when you record no decision.", CorrectedPrompt.Translate(Agreement));
+    }
+
     /// <summary>The Building cell of a reference row becomes the port's.</summary>
     /// <remarks>
     /// <para>Purpose: The table of controlled hexes is the one place where the port's Building cell differs from the reference's.</para>

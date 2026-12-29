@@ -134,10 +134,10 @@ public static class AnswerFormatText
             PropagandaRuleText.FieldParagraph(period),
         ];
         string air = gates.IncludeAirActions
-            ? "Optional top-level air actions: airStrikes[] entries use { \"unitId\" or \"unitIds\", exactly one of \"targetHexCode\" or \"targetUnitId\", \"targetType\": \"units\"|\"urban\"|\"airport\"|\"seaport\" }, ferryOrders[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }, airDrops[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }. "
+            ? "Top-level air actions: airStrikes[] entries use { \"unitId\" or \"unitIds\", exactly one of \"targetHexCode\" or \"targetUnitId\", \"targetType\": \"units\"|\"urban\"|\"airport\"|\"seaport\" }, ferryOrders[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }, airDrops[] entries use { \"unitId\" or \"unitIds\", \"destination\": \"<hex code>\" }. Always send \"airStrikes\", as [] only when no air unit should strike. Always send \"ferryOrders\", as [] only when no air unit should ferry. Always send \"airDrops\", as [] only when no air unit should drop its infantry. "
             : string.Empty;
         string missile = gates.IncludeMissileActions
-            ? "Optional top-level missile launches: missileLaunches[] entries use { \"unitId\" or \"unitIds\", \"targetHexCode\" }; each missile launches once and is spent. "
+            ? "Top-level missile launches: missileLaunches[] entries use { \"unitId\" or \"unitIds\", \"targetHexCode\" }; each missile launches once and is spent. Always send \"missileLaunches\", as [] only when no missile should launch. "
             : string.Empty;
         string memoryLimits = gates.IncludeMemoryUpdates ? EnvelopeContract.MemoryWriteLimits() : string.Empty;
         string memory = string.Join(' ', new[] { clauses.SubmitMemoryClause, memoryLimits }.Select(part => part.Trim()).Where(part => part.Length > 0));

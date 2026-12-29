@@ -176,7 +176,7 @@ public static class DiplomacyRuleText
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const string DecisionsParagraph =
-        "Optional \"agreementDecisions\": for an agreement listed as active in the Messages section, add {\"id\":<agreement id>,\"decision\":\"keep\" or \"break\",\"reason\":\"<one sentence>\"} to record whether you keep or break it this turn. Your next diplomacy step shows your decision. A decision does not change the agreement itself: to end it, change its status in your next diplomacy step. Omit the array to record nothing.";
+        "\"agreementDecisions\": for an agreement listed as active in the Messages section, add {\"id\":<agreement id>,\"decision\":\"keep\" or \"break\",\"reason\":\"<one sentence>\"} to record whether you keep or break it this turn. Your next diplomacy step shows your decision. A decision does not change the agreement itself: to end it, change its status in your next diplomacy step. Always send \"agreementDecisions\", as [] only when you record no decision.";
 
     /// <summary>The description of a kind, in the words of the bullet that lists the kinds.</summary>
     /// <remarks>

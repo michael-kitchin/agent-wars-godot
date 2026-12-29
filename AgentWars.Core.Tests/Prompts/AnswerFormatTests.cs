@@ -165,6 +165,47 @@ public sealed class AnswerFormatTests
         Assert.DoesNotContain("agreementDecisions", off["properties"]?.AsObject().Select(pair => pair.Key) ?? []);
     }
 
+    /// <summary>Checks that the contract teaches each required list with its "Always send" sentence.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model learns from the text when an empty list is right, in a battle as on the world map.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The air sentences with an air unit only, the missile sentence with a missile and the agreement sentence with agreements.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">Whether the contract is a battle's.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheContractTeachesEachRequiredList(bool battle)
+    {
+        string[] air =
+        [
+            "Always send \"airStrikes\", as [] only when no air unit should strike.",
+            "Always send \"ferryOrders\", as [] only when no air unit should ferry.",
+            "Always send \"airDrops\", as [] only when no air unit should drop its infantry.",
+        ];
+        const string Missile = "Always send \"missileLaunches\", as [] only when no missile should launch.";
+        const string Agreement = "Always send \"agreementDecisions\", as [] only when you record no decision.";
+        string with = ContractOf(new EnvelopeGates(true, false, false) { Battle = battle, IncludeMissileActions = true, IncludeAgreementDecisions = true });
+        Assert.All(air, sentence => Assert.Contains(sentence, with, StringComparison.Ordinal));
+        Assert.Contains(Missile, with, StringComparison.Ordinal);
+        Assert.Contains(Agreement, with, StringComparison.Ordinal);
+        string without = ContractOf(new EnvelopeGates(false, false, false) { Battle = battle });
+        Assert.All(air, sentence => Assert.DoesNotContain(sentence, without, StringComparison.Ordinal));
+        Assert.DoesNotContain(Missile, without, StringComparison.Ordinal);
+        Assert.DoesNotContain(Agreement, without, StringComparison.Ordinal);
+    }
+
+    /// <summary>Writes the answer contract of a set of gates with no extra clauses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shortens the case above.</para>
+    /// <para>When to use: By the case above.</para>
+    /// <para>Expected outcome: The contract text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="gates">The gates of the answer.</param>
+    private static string ContractOf(EnvelopeGates gates) => AnswerFormatText.Contract(gates, new AnswerFormatClauses(string.Empty, string.Empty, string.Empty, null), true);
+
     /// <summary>Checks the operations rows, which are loose on purpose.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the reference's case that a bad operation stays a drop reason.</para>

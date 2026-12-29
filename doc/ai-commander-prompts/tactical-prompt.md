@@ -242,7 +242,7 @@ Section 3. Always included; the example must match the contract. Example unit id
 | `embark` | `unitId`, `navalUnitId` | Cargo assignment inside the footprint. |
 | `transport_move` | `unitId` or `unitIds`, `navalUnitId`, `destination` | Moves the transport and its cargo. |
 | `disembark` | `unitId`, `destination` | Clears cargo and marches in one action. |
-| `airDrops` entry | `unitId` or `unitIds`, `destination` | A footprint cell that can receive infantry. Present when the opponent has air sub-units. One air action per sub-unit: strike, drop, or ferry. |
+| `airDrops` entry | `unitId` or `unitIds`, `destination` | A footprint cell that can receive infantry. Present when the consulted side's own sub-units include air. One air action per sub-unit: strike, drop, or ferry. |
 | `ferryOrders` entry | `unitId`, `destination` | Intact airport cells in the footprint. A sub-unit that strikes this beat must not also ferry; a ferry order for a striking sub-unit is discarded. A drop and a ferry cannot both be ordered. |
 
 **Forbidden:** the standing-order assignment and cancellation actions for sub-unit ids, missile launches, memory updates, and production orders. The prompt states the standing-order prohibition explicitly, because the strategic habit of assigning missions is exactly what a model carries into a beat.
