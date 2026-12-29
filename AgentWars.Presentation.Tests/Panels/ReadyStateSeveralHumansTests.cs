@@ -42,7 +42,7 @@ public sealed class ReadyStateSeveralHumansTests
     {
         ReadyState state = ReadyState.Of(Input(Seat(1, SeatKind.Human), Seat(2, SeatKind.Human) with { IsStandIn = true }) with { Planning = new PlanningClock(1, 3) });
         Assert.Equal(ReadyMode.AiThinking, state.Mode);
-        Assert.Equal("AI: 00:03 (x1)", state.Label);
+        Assert.Equal("AI: 0:03 (x1)", state.Label);
         Assert.False(state.IsEnabled);
     }
 

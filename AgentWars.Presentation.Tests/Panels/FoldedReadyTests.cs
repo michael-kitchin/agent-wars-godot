@@ -60,7 +60,7 @@ public sealed class FoldedReadyTests
         FoldedReady unreadyAi = FoldedReady.Of(new ReadyState(ReadyMode.Unready, "Un-ready", ReadyState.AiWait(30, 2), true, ReadyPress.TakeBack));
 
         Assert.Equal((FoldedReadyIcon.Check, (string?)null), (alone.Icon, alone.Count));
-        Assert.Equal((FoldedReadyIcon.None, "AI: 00:30 (x2)"), (ai.Icon, ai.Count));
+        Assert.Equal((FoldedReadyIcon.None, "AI: 0:30 (x2)"), (ai.Icon, ai.Count));
         Assert.Equal((FoldedReadyIcon.Undo, (string?)null), (unreadyAi.Icon, unreadyAi.Count));
     }
 }

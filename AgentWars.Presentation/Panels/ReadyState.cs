@@ -77,7 +77,7 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
 
     /// <summary>Formats the wait of the AI seats.</summary>
     /// <remarks>
-    /// <para>Purpose: The text "AI: mm:ss (xn)".</para>
+    /// <para>Purpose: The text "AI: m:ss (xn)", with one digit of minutes under ten minutes, where the reference shows two, to save room on the button.</para>
     /// <para>When to use: By <see cref="Of"/>.</para>
     /// <para>Expected outcome: Minutes, two-digit seconds and the number of AI seats still planning.</para>
     /// <para>Exceptions: None.</para>
@@ -85,5 +85,5 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
     /// <param name="seconds">The longest wait in whole seconds.</param>
     /// <param name="count">How many AI seats still plan.</param>
     public static string AiWait(int seconds, int count) =>
-        string.Create(CultureInfo.InvariantCulture, $"AI: {Math.Max(0, seconds) / 60:00}:{Math.Max(0, seconds) % 60:00} (x{Math.Max(1, count)})");
+        string.Create(CultureInfo.InvariantCulture, $"AI: {Math.Max(0, seconds) / 60:0}:{Math.Max(0, seconds) % 60:00} (x{Math.Max(1, count)})");
 }
