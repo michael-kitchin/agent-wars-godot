@@ -156,13 +156,15 @@ These are optional, and nothing waits for them: the check of the MCP servers fro
 
 **The preview is** one human against AI commanders, or AI commanders only, on any map. It has strategic play from start to finish, commanders that talk and make agreements, and enough interface to set up, play and finish a match. Viewers should be able to see that it is the same game.
 
-**The preview is not finished, and says so.** It points to the Electron build's README and play documents, and lists these as coming soon:
+**The preview was planned as an unfinished build,** with tactical battles, saving and loading, the Build and Forces tabs, network play and the reference bug fixes left for later. All of them were built before it was published, so the preview has the scope of the first release (December 28, 2026):
 
-- Tactical battles. Every match plays as the reference does with Offer tactical battles unchecked and AI-only battles set to None, so fights are settled by strategic dice. The commanders' prompts are the reference's for that case ([Outcome of G3.5](#outcome-of-g35)). The Electron replay of a match with battles shows their results on the world map.
-- The screens for saving and loading are built: the game menu's Save game… and Load game…, the new-game bar's Load game…, and the title screen's Continue and Load game ([ux/save-and-load.md](ux/save-and-load.md)). The replay of the port's own matches is built, with P and the game menu's Playback…, and inside a battle P steps through its beats ([ux/replay-panel.md](ux/replay-panel.md)). The host player of a match between computers loads a saved match into a new lobby from the game menu.
+- Tactical battles, for a player and between AI sides that an observer watches.
+- Saving, loading and the replay of the port's own matches, battles included ([ux/save-and-load.md](ux/save-and-load.md), [ux/replay-panel.md](ux/replay-panel.md)).
 - The Build and Forces tabs.
-- Multiplayer on a network.
-- The fixes to the bugs copied from the reference, which G8.2 made later (all 16 are fixed).
+- Network play for two to six sides, with a dedicated host.
+- The fixes to the 16 bugs copied from the reference (G8.2).
+
+It is still called the preview, version `0.1.0-preview.1`, because it ships unsigned, for Windows first, and has not had the playtest of the first release. What still separates it from the first release (G8.3) is in the README's Known Limits and in What Only the User Can Do.
 
 ### Order of Work
 
@@ -178,9 +180,9 @@ Each column runs from top to bottom, and the two run at the same time. A milesto
 
 The new-game screen of G4.1 used scripted commanders, and only the console could name the models and key of the real ones that came with G3.5. G4.2 added the commander settings and keys that join them to this screen, and the stack callout's Transport tab, whose rules came with G3.4.
 
-The core's column of the preview is done, and G4.6 is built, so G8.5 waits for G8.4 and its own work. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
+Both columns are done, and so is everything that the plan had put after the preview. G8.5 waits only for the owner's steps in [release-checklist.md](release-checklist.md). Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
 
-**After the preview:** G3.7 and G3.8 (both done) and the core parity gate (passed on December 19, 2026), then the rest of G4, G5, G6, the rest of G7, and last G8.1 to G8.3 in order.
+**After the preview, as planned:** G3.7 and G3.8, the core parity gate, the rest of G4, G5, G6, the rest of G7, and G8.1 to G8.3. All of them were built before the preview was published (December 28, 2026).
 
 ### The Video
 

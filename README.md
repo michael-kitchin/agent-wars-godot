@@ -49,7 +49,7 @@ I currently plan to:
 
 ## Play It
 
-Builds for Windows (x64), Linux (x64) and macOS (universal) will be on [Releases](https://github.com/michael-kitchin/agent-wars-godot/releases) with the first preview. [Install](#install) has the steps for each system.
+The Windows (x64) build will be on [Releases](https://github.com/michael-kitchin/agent-wars-godot/releases) with the first preview. The Linux (x64) and macOS (universal) builds follow once each has been tested on a real machine. [Install](#install) has the steps for each system.
 
 ### Getting Started
 
