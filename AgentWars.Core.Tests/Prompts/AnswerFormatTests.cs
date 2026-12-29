@@ -54,7 +54,7 @@ public sealed class AnswerFormatTests
                 IEnumerable<MatchUnit> own = view.Units.Where(unit => unit.Owner.Seat == seat);
                 EnvelopeGates gates = EnvelopeContract.GatesFor(flags, own.Any(unit => unit.Type == UnitType.Air), own.Any(unit => unit.Type == UnitType.Naval), own.Any(unit => unit.Type == UnitType.Missile));
                 string got = ReferenceJson.Write(AnswerSchema.ResponseFormat(gates));
-                string expected = ReferenceJson.Write(WithProductionRequired(wanted));
+                string expected = ReferenceJson.Write(WithListsRequired(wanted));
                 if (!string.Equals(got, expected, StringComparison.Ordinal))
                 {
                     int at = 0;
@@ -72,20 +72,23 @@ public sealed class AnswerFormatTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(3)));
     }
 
-    /// <summary>Requires productionOrders in a reference response format that offers it.</summary>
+    /// <summary>Requires each offered list of <see cref="AnswerSchema.RequiredLists"/> in a reference response format.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference left productionOrders optional, and the port requires it on purpose, so that a model that writes only the required fields still answers about production.</para>
+    /// <para>Purpose: The reference left those lists optional, and the port requires them on purpose, so that a model that writes only the required fields still answers about them.</para>
     /// <para>When to use: By <see cref="EveryExportedResponseFormatIsTheReferences"/>.</para>
-    /// <para>Expected outcome: The same format with "productionOrders" added at the end of the required names when the schema has that property.</para>
+    /// <para>Expected outcome: The same format with each list that the schema has as a property added at the end of the required names, in list order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="format">The reference's response format.</param>
-    private static JsonNode WithProductionRequired(JsonNode format)
+    private static JsonNode WithListsRequired(JsonNode format)
     {
         JsonNode copy = format.DeepClone();
-        if (copy["json_schema"]?["schema"] is JsonObject schema && schema["properties"]?["productionOrders"] is not null && schema["required"] is JsonArray required)
+        if (copy["json_schema"]?["schema"] is JsonObject schema && schema["required"] is JsonArray required)
         {
-            required.Add("productionOrders");
+            foreach (string name in AnswerSchema.RequiredLists.Where(name => schema["properties"]?[name] is not null))
+            {
+                required.Add(name);
+            }
         }
 
         return copy;
@@ -105,7 +108,7 @@ public sealed class AnswerFormatTests
     /// <remarks>
     /// <para>Purpose: Ports the reference's cases on the shape of the schema.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: The properties follow the field order, posture and productionOrders are required when offered, and the optional fields are not.</para>
+    /// <para>Expected outcome: The properties follow the field order, posture and the required lists are required when offered, and the optional fields are not.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -117,7 +120,7 @@ public sealed class AnswerFormatTests
         Assert.False((bool?)response["json_schema"]?["strict"]);
         JsonObject schema = SchemaOf(all);
         Assert.Equal(EnvelopeContract.Fields(all), schema["properties"]?.AsObject().Select(pair => pair.Key));
-        Assert.Equal(["strategy", "propaganda", "orders", "posture", "productionOrders"], schema["required"]?.AsArray().Select(node => (string?)node));
+        Assert.Equal(["strategy", "propaganda", "orders", "posture", "airStrikes", "ferryOrders", "airDrops", "missileLaunches", "productionOrders"], schema["required"]?.AsArray().Select(node => (string?)node));
         Assert.False((bool?)schema["additionalProperties"]);
         Assert.Equal("{\"type\":\"array\",\"items\":{\"type\":\"string\"}}", ReferenceJson.Write(schema["properties"]?["holdAutomaticFireAgainst"]));
         Assert.Equal("{\"type\":\"string\",\"enum\":[\"overland\",\"maritime\",\"strangle\",\"blitz\"]}", ReferenceJson.Write(schema["properties"]?["posture"]));
@@ -125,6 +128,41 @@ public sealed class AnswerFormatTests
         JsonObject bare = SchemaOf(new EnvelopeGates(false, false, false));
         Assert.Equal(["strategy", "propaganda", "orders"], bare["required"]?.AsArray().Select(node => (string?)node));
         Assert.DoesNotContain("posture", bare["properties"]?.AsObject().Select(pair => pair.Key) ?? []);
+    }
+
+    /// <summary>Checks that a battle requires the air lists only with an air sub-unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle offers the air lists, so the schema must require them there too.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The three air lists are required with air and absent without it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hasAir">Whether the commander has an air sub-unit.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABattleRequiresTheAirListsWithAnAirUnit(bool hasAir)
+    {
+        EnvelopeGates gates = new(hasAir, false, false) { Battle = true, IncludeExitBattle = true, IncludeStandingOrderActions = false };
+        string?[] required = [.. SchemaOf(gates)["required"]?.AsArray().Select(node => (string?)node) ?? []];
+        Assert.Equal(hasAir ? ["strategy", "propaganda", "orders", "exitBattle", "airStrikes", "ferryOrders", "airDrops"] : ["strategy", "propaganda", "orders", "exitBattle"], required);
+    }
+
+    /// <summary>Checks that the agreement decisions are required exactly when they are offered.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list is a property only while agreements are in play.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Required with agreements on, and neither a property nor required with them off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AgreementDecisionsAreRequiredWhenOffered()
+    {
+        JsonObject on = SchemaOf(new EnvelopeGates(false, false, false) { IncludeAgreementDecisions = true });
+        Assert.Contains("agreementDecisions", on["required"]?.AsArray().Select(node => (string?)node) ?? []);
+        JsonObject off = SchemaOf(new EnvelopeGates(false, false, false));
+        Assert.DoesNotContain("agreementDecisions", off["required"]?.AsArray().Select(node => (string?)node) ?? []);
+        Assert.DoesNotContain("agreementDecisions", off["properties"]?.AsObject().Select(pair => pair.Key) ?? []);
     }
 
     /// <summary>Checks the operations rows, which are loose on purpose.</summary>
