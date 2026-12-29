@@ -276,4 +276,16 @@ public sealed class InfraMarksTests
 
         Assert.Equal([marks[1], marks[2], marks[3]], InfraMarks.Drawn(marks, new HashSet<HexCell>(), piecesShow, wet));
     }
+
+    /// <summary>A rubble disk lies on the ground, so a tilted camera sees it on its own cell and not over water behind it, and a slope does not bury it.</summary>
+    [Fact]
+    public void TheRubbleDiskLiesOnTheGround()
+    {
+        var center = new WorldPoint(10.0, 20.0);
+
+        Assert.Equal(3.0 + InfraMarks.RubbleDiskLift, InfraMarks.RubbleDiskHeight((_, _) => 3.0, center, 0.1), 9);
+        Assert.InRange(InfraMarks.RubbleDiskLift, 0.0, 0.05);
+        // The ground rises northward, and the disk clears its highest edge.
+        Assert.Equal(20.1 + InfraMarks.RubbleDiskLift, InfraMarks.RubbleDiskHeight((_, z) => z, center, 0.1), 9);
+    }
 }

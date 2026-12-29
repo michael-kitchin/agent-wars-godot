@@ -519,13 +519,16 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
     /// <param name="extraLift">A little extra height, so the disk lies over its rim.</param>
     private MeshInstance3D Disk(DrawnGround ground, SurfaceFrame frame, WorldPoint center, double radius, InfraKind kind, bool rim, double extraLift)
     {
+        double height = kind == InfraKind.Rubble
+            ? InfraMarks.RubbleDiskHeight(ground.HeightAt, center, radius) + (extraLift * InfraMarks.RubbleDiskLift)
+            : ground.HeightAt(center.X, center.Z) + DiskLift + extraLift;
         var node = new MeshInstance3D
         {
             Mesh = DiskMesh,
             Scale = new Vector3((float)radius, 1f, (float)radius),
             MaterialOverride = DiskMaterial(kind, rim),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Position = new Vector3((float)center.X, (float)(ground.HeightAt(center.X, center.Z) + DiskLift + extraLift), (float)center.Z),
+            Position = new Vector3((float)center.X, (float)height, (float)center.Z),
         };
         _terrain.ColumnAt(TerrainColumns.IndexOf(frame, center.X)).AddChild(node);
         return node;

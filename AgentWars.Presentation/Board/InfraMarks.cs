@@ -125,6 +125,31 @@ public static class InfraMarks
             .ToHashSet();
     }
 
+    /// <summary>How far above the ground under it a lost city's disk lies, in world units.</summary>
+    public const double RubbleDiskLift = 0.02;
+
+    /// <summary>Gives the height of a lost city's disk.</summary>
+    /// <remarks>
+    /// <para>Purpose: A disk that floats is seen north of its cell by a tilted camera, so a disk on a coast cell lay over the sea. It therefore lies on the ground, at the highest point under it, so that a slope does not bury it.</para>
+    /// <para>When to use: When a rubble mark's disk is placed.</para>
+    /// <para>Expected outcome: <see cref="RubbleDiskLift"/> above the highest ground at the disk's middle and four points of its rim.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null function.</para>
+    /// </remarks>
+    /// <param name="heightAt">The height of the ground at a world X and Z.</param>
+    /// <param name="center">The disk's middle.</param>
+    /// <param name="radius">The disk's radius.</param>
+    public static double RubbleDiskHeight(Func<double, double, double> heightAt, WorldPoint center, double radius)
+    {
+        ArgumentNullException.ThrowIfNull(heightAt);
+        double highest = heightAt(center.X, center.Z);
+        foreach ((double x, double z) in new[] { (radius, 0.0), (-radius, 0.0), (0.0, radius), (0.0, -radius) })
+        {
+            highest = Math.Max(highest, heightAt(center.X + x, center.Z + z));
+        }
+
+        return highest + RubbleDiskLift;
+    }
+
     /// <summary>Gives the close marks that are drawn.</summary>
     /// <remarks>
     /// <para>Purpose: No rubble disk lies on water, and a cell with 3D pieces of rubble needs no disk under them. Airports, seaports and cities are never left out.</para>
