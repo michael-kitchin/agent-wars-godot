@@ -164,12 +164,18 @@ public static class HintPlacement
         for (int step = 0; step < reaches.Length; step++)
         {
             double angle = step * Math.Tau / reaches.Length;
-            double reach = ((reaches[step] * scale) / texelWidth) + ShoreMarginTexels;
-            double x = Math.Cos(angle) * reach;
-            double z = Math.Sin(angle) * reach;
+            double reach = (reaches[step] * scale) / texelWidth;
 
             // A turn about the up axis takes +X toward -Z, as the client's basis does.
-            if (!IsDryTexel(surface, middle.Column + (x * Math.Cos(yaw)) + (z * Math.Sin(yaw)), middle.Row - (x * Math.Sin(yaw)) + (z * Math.Cos(yaw)), limit))
+            bool Dry(double away)
+            {
+                double x = Math.Cos(angle) * away;
+                double z = Math.Sin(angle) * away;
+                return IsDryTexel(surface, middle.Column + (x * Math.Cos(yaw)) + (z * Math.Sin(yaw)), middle.Row - (x * Math.Sin(yaw)) + (z * Math.Cos(yaw)), limit);
+            }
+
+            // What is built is also tested at its own outline: a narrow water under a corner can be dry again a margin farther out.
+            if (!Dry(reach + ShoreMarginTexels) || (limit == BuiltWaterLimit && !Dry(reach)))
             {
                 return false;
             }

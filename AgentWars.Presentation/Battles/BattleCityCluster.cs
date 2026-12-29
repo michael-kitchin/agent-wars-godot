@@ -8,7 +8,7 @@ namespace AgentWars.Presentation.Battles;
 /// <remarks>
 /// <para>Purpose: A city on the world map reads as many small blocks, one for each urban cell of a hex. A battle's cell is as wide as that hex, so it shows a cluster of blocks of the same build, a little larger, and not one large box that stands through the unit coins.</para>
 /// <para>When to use: By <see cref="BattleGround.UrbanSpots"/> and <see cref="BattleGround.RubbleSpots"/>.</para>
-/// <para>Expected outcome: <see cref="Count"/> spots in a ring around the cell's spot, each turned and sized differently, and each lower than a piece's underside. The ring leaves the cell's middle clear, where the unit's piece stands, and turns with the cell's own yaw, so neighboring cities do not look alike.</para>
+/// <para>Expected outcome: <see cref="Count"/> spots in a ring around the cell's spot, each turned and sized differently, and each lower than a piece's underside. The ring leaves the cell's middle clear, where the unit's piece stands, and turns with the cell's own yaw, and a hash of the cell deals the six places to the blocks, so neighboring cities do not look alike.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class BattleCityCluster
@@ -39,7 +39,7 @@ public static class BattleCityCluster
     {
         ArgumentNullException.ThrowIfNull(spot);
         double width = HintKinds.StepOf(HintKind.Block, level).WidthShare;
-        return Ring(spot, (index, place) => place with
+        return Ring(spot, cell, (index, place) => place with
         {
             Scale = UrbanHeights.Block(level, HintPlacement.Unit($"{cell}:{HintKind.Block}", index, 3), UrbanHeights.BattleTop),
             Width = width,
@@ -54,12 +54,13 @@ public static class BattleCityCluster
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null spot.</para>
     /// </remarks>
     /// <param name="spot">The cell's spot, at its middle, whose scale is a block's size.</param>
+    /// <param name="cell">The cell, whose hash deals the places.</param>
     /// <param name="level">The cell's level.</param>
-    public static ImmutableArray<HintSpot> Heaps(HintSpot spot, HintLevel level)
+    public static ImmutableArray<HintSpot> Heaps(HintSpot spot, HexCell cell, HintLevel level)
     {
         ArgumentNullException.ThrowIfNull(spot);
         HintStep step = HintKinds.StepOf(HintKind.Rubble, level);
-        return Ring(spot, (index, place) => place with
+        return Ring(spot, cell, (index, place) => place with
         {
             Scale = spot.Scale * HeapHeights[index] * HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare,
             Height = step.HeightShare,
@@ -69,22 +70,25 @@ public static class BattleCityCluster
 
     /// <summary>Places the six pieces of a cluster.</summary>
     /// <remarks>
-    /// <para>Purpose: The blocks and the heaps of a cell stand on the same two rings.</para>
+    /// <para>Purpose: The blocks and the heaps of a cell stand on the same two rings, and the same hash deals each its place, so a heap lies where its block stood.</para>
     /// <para>When to use: By <see cref="Blocks"/> and <see cref="Heaps"/>.</para>
-    /// <para>Expected outcome: <see cref="Count"/> pieces, each shaped by <paramref name="shape"/>.</para>
+    /// <para>Expected outcome: <see cref="Count"/> pieces, each shaped by <paramref name="shape"/> from its own index, at the place and turn that the deal gives it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="spot">The cell's spot.</param>
+    /// <param name="cell">The cell.</param>
     /// <param name="shape">Gives a piece its size from its index and its place.</param>
-    private static ImmutableArray<HintSpot> Ring(HintSpot spot, Func<int, HintSpot, HintSpot> shape)
+    private static ImmutableArray<HintSpot> Ring(HintSpot spot, HexCell cell, Func<int, HintSpot, HintSpot> shape)
     {
+        int[] places = [.. Enumerable.Range(0, Count).OrderBy(place => HintPlacement.Unit($"{cell}:cluster", place, 1)).ThenBy(place => place)];
         ImmutableArray<HintSpot>.Builder pieces = ImmutableArray.CreateBuilder<HintSpot>(Count);
         for (int index = 0; index < Count; index++)
         {
-            double angle = spot.Yaw + (index * 2.0 * Math.PI / Count);
-            double ring = index % 2 == 0 ? InnerRing : OuterRing;
+            int place = places[index];
+            double angle = spot.Yaw + (place * 2.0 * Math.PI / Count);
+            double ring = place % 2 == 0 ? InnerRing : OuterRing;
             var point = new WorldPoint(spot.Point.X + (Math.Cos(angle) * ring), spot.Point.Z + (Math.Sin(angle) * ring));
-            pieces.Add(shape(index, spot with { Point = point, Yaw = spot.Yaw + (index * 0.9) }));
+            pieces.Add(shape(index, spot with { Point = point, Yaw = spot.Yaw + (place * 0.9) }));
         }
 
         return pieces.MoveToImmutable();

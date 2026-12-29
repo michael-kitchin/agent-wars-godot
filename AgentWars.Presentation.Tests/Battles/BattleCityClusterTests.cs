@@ -36,4 +36,31 @@ public sealed class BattleCityClusterTests
         });
         Assert.True(blocks.Select(block => block.Scale).Distinct().Count() > 1);
     }
+
+    /// <summary>The six places stay on the ring, and the hash deals them differently in different cells.</summary>
+    /// <remarks>
+    /// <para>Purpose: A block and its heap move to another place of the same ring.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The same two ring radii in every cell, and at least two deals among the sample cells.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void CellsDealTheSameRingDifferently()
+    {
+        var spot = new HintSpot(new WorldPoint(0.0, 0.0), 0.3, 0.5, 0.0);
+        HashSet<string> deals = [];
+        foreach (var cell in BattleSamples.Cells)
+        {
+            var blocks = BattleCityCluster.Blocks(spot, cell, HintLevel.Low);
+            Assert.All(blocks, block =>
+            {
+                double away = Math.Sqrt(Math.Pow(block.Point.X, 2) + Math.Pow(block.Point.Z, 2));
+                Assert.True(Math.Abs(away - 1.9) < 1e-6 || Math.Abs(away - 2.7) < 1e-6);
+            });
+            Assert.Equal(BattleCityCluster.Count, blocks.Select(block => block.Point).Distinct().Count());
+            deals.Add(string.Join(';', blocks.Select(block => $"{block.Point.X:F3},{block.Point.Z:F3}")));
+        }
+
+        Assert.True(deals.Count > 1);
+    }
 }

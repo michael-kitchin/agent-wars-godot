@@ -62,9 +62,9 @@ public sealed class UrbanSpotsTests
 
     /// <summary>Tells whether a spot stands on a cell.</summary>
     /// <remarks>
-    /// <para>Purpose: A spot is at its cell's middle.</para>
+    /// <para>Purpose: A spot is inside its cell, at most half an inradius from the middle.</para>
     /// <para>When to use: By the tests.</para>
-    /// <para>Expected outcome: True within a thousandth of a unit.</para>
+    /// <para>Expected outcome: True when no neighbor's middle is nearer than the cell's.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="surface">The surface.</param>
@@ -72,8 +72,8 @@ public sealed class UrbanSpotsTests
     /// <param name="cell">The cell.</param>
     private static bool IsOn(MapSurface surface, HintSpot spot, HexCell cell)
     {
-        WorldPoint point = PointOf(surface, cell);
-        return Math.Abs(point.X - spot.Point.X) < 1e-3 && Math.Abs(point.Z - spot.Point.Z) < 1e-3;
+        double Away(HexCell other) => Math.Pow(PointOf(surface, other).X - spot.Point.X, 2) + Math.Pow(PointOf(surface, other).Z - spot.Point.Z, 2);
+        return HexGrid.Disk(cell, 1).All(other => Away(cell) <= Away(other));
     }
 
     /// <summary>No block stands where rubble lies, for 0, 1, 3 and all losses.</summary>
@@ -340,9 +340,11 @@ public sealed class UrbanSpotsTests
                 HintLevel level = levels[cells[index]];
                 double height = standing[index].Scale * standing[index].Height;
                 Assert.InRange(height, UrbanHeights.Block(level, 0.0, UrbanHeights.WorldTop), UrbanHeights.Block(level, 1.0, UrbanHeights.WorldTop));
-                Assert.Equal(HintKinds.StepOf(HintKind.Block, level).WidthShare, standing[index].Width);
+                // A block is narrowed where its cells are close, and its heap is as wide as it.
+                double share = HintKinds.StepOf(HintKind.Block, level).WidthShare;
+                Assert.InRange(standing[index].Width, 0.7 * share, share + 1e-9);
                 Assert.Equal(HintKinds.StepOf(HintKind.Rubble, level).HeightShare, heaps[index].Height);
-                Assert.Equal(HintKinds.StepOf(HintKind.Rubble, level).WidthShare, heaps[index].Width);
+                Assert.Equal(standing[index].Width, heaps[index].Width);
                 seen.Add(level);
             }
         }

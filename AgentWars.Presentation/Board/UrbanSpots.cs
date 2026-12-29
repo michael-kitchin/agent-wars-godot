@@ -6,7 +6,7 @@ using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
 
-/// <summary>The places where an urban block can stand in each hex of a match map.</summary>
+/// <summary>The places where an urban block can stand in each hex of a match map, each chosen by <see cref="UrbanSlots"/>.</summary>
 /// <remarks>
 /// <para>Purpose: A hex's urban cells are tactical cells inside it, so the blocks of a match stand on them. A block stands on every standing urban cell of an explored hex, never on a cell that has a city name (its disk stands there), an airport or a seaport, or inside the coin's free circle, and no more than 24 stand in a hex. The cities that a hex has lost are the first urban cells in cell order that are neither an airport nor a seaport, named or not, which is the rubble rule of <see cref="InfraMarks"/>, so a block never stands where rubble lies. The list is prepared once because about 343 tactical cells of each hex would otherwise be read on every turn.</para>
 /// <para>When to use: Prepare it once on the loading worker, and ask <see cref="Standing"/> for each explored hex of each view.</para>
@@ -33,7 +33,7 @@ public sealed class UrbanSpots
 
     /// <summary>Reads the urban cells of every hex that has any.</summary>
     /// <remarks>
-    /// <para>Purpose: The one slow step, done once on the loading worker. An airport or seaport cell is left out of the list and not kept as an empty spot, because it does not count toward rubble. The spot is null for a cell that gets no block for another reason: a city name, the coin's free circle, water, or a water terrain.</para>
+    /// <para>Purpose: The one slow step, done once on the loading worker. An airport or seaport cell is left out of the list and not kept as an empty spot, because it does not count toward rubble. The spot is null for a cell that gets no block for another reason: a city name, water terrain, or no place that is on land, clear of the coin and clear of the other blocks. Every block's place is chosen here, over the whole map at once (<see cref="UrbanSlots"/>), so a block never moves when a neighbor falls.</para>
     /// <para>When to use: Once for a match map.</para>
     /// <para>Expected outcome: Hexes without urban cells are not in the list.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null map or surface.</para>
@@ -44,13 +44,15 @@ public sealed class UrbanSpots
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(surface);
-        var cells = new Dictionary<HexCell, ImmutableArray<UrbanCell>>();
-        double free = HintPlacement.FreeRadius;
+        SurfaceFrame frame = surface.Frame;
         IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfUrban(map);
+        var listed = new List<(HexCell Hex, ImmutableArray<(HexCell Cell, HintLevel Level)> Cells)>();
+        var sites = new List<SlotSite>();
+        var coins = new Dictionary<HexCell, WorldPoint>();
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
-            WorldPoint coin = surface.Frame.WorldAt(HexGrid.Center(hex.Cell));
-            ImmutableArray<UrbanCell>.Builder list = ImmutableArray.CreateBuilder<UrbanCell>();
+            ImmutableArray<(HexCell Cell, HintLevel Level)>.Builder cells = ImmutableArray.CreateBuilder<(HexCell Cell, HintLevel Level)>();
+            coins[hex.Cell] = frame.WorldAt(HexGrid.Center(hex.Cell));
             foreach (HexCell cell in map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Order())
             {
                 if (!map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) || !tactical.IsUrban || tactical.IsAirport || tactical.IsSeaport)
@@ -59,31 +61,51 @@ public sealed class UrbanSpots
                 }
 
                 HintLevel level = levels[cell];
-                HintSpot? spot = tactical.Terrain == TerrainKind.Water ? null : Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free);
-                list.Add(new UrbanCell(cell, level, spot is null ? null : Block(spot, cell, level)));
+                cells.Add((cell, level));
+                if (tactical.Terrain != TerrainKind.Water && !map.CityNames.ContainsKey(cell) && Math.Abs(HexGrid.Center(cell).Latitude) < frame.Projection.MaxAbsLatitude - 0.01)
+                {
+                    sites.Add(UrbanSlots.SiteOf(frame, cell, hex.Cell, HintKinds.BlockWidth * HintKinds.StepOf(HintKind.Block, level).WidthShare));
+                }
             }
 
-            if (list.Count > 0)
+            if (cells.Count > 0)
             {
-                cells[hex.Cell] = list.ToImmutable();
+                listed.Add((hex.Cell, cells.ToImmutable()));
             }
         }
 
-        return new UrbanSpots(cells);
+        ImmutableDictionary<HexCell, SlotSquare> squares = UrbanSlots.Choose(sites, (site, square) => Stands(surface, coins[site.Hex], square), frame.Wraps ? frame.WorldWidth : 0.0);
+        return new UrbanSpots(listed.ToDictionary(item => item.Hex, item => item.Cells.Select(entry => new UrbanCell(entry.Cell, entry.Level, squares.TryGetValue(entry.Cell, out SlotSquare square) ? Block(square, entry.Cell, entry.Level) : null)).ToImmutableArray()));
     }
 
-    /// <summary>Gives a spot the height and width of a block of its level.</summary>
+    /// <summary>Says whether a block, and the heap that would replace it, may stand on a square.</summary>
+    /// <param name="surface">The surface, for water.</param>
+    /// <param name="coin">The coin of the cell's hex.</param>
+    /// <param name="square">The square.</param>
+    /// <returns>True when it is clear of the coin and both models are dry at its turn and width.</returns>
+    private static bool Stands(MapSurface surface, WorldPoint coin, SlotSquare square) =>
+        Math.Sqrt(Math.Pow(square.Center.X - coin.X, 2) + Math.Pow(square.Center.Z - coin.Z, 2)) >= HintPlacement.FreeRadius
+        && HintPlacement.IsDry(surface, square.Center, square.Yaw, square.Side, HintKind.Block)
+        && HintPlacement.IsDry(surface, square.Center, square.Yaw, square.Side, HintKind.Rubble);
+
+    /// <summary>Makes the block of a chosen square, with the height of its level and the shade of its cell.</summary>
     /// <remarks>
-    /// <para>Purpose: A block's height is in its band (<see cref="UrbanHeights"/>), spread by the cell's hash, and its width follows its level.</para>
+    /// <para>Purpose: A block's height is in its band (<see cref="UrbanHeights"/>), spread by the cell's hash, and its width is the square's, which is narrowed where cells are close.</para>
     /// <para>When to use: When the blocks are prepared.</para>
     /// <para>Expected outcome: The spot with its scale as the height in world units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="spot">The placed spot.</param>
+    /// <param name="square">The chosen square.</param>
     /// <param name="cell">The cell.</param>
     /// <param name="level">The cell's level.</param>
-    private static HintSpot Block(HintSpot spot, HexCell cell, HintLevel level) =>
-        spot with { Scale = UrbanHeights.Block(level, HintPlacement.Unit($"{cell}:{HintKind.Block}", 0, 3), UrbanHeights.WorldTop), Width = HintKinds.StepOf(HintKind.Block, level).WidthShare };
+    private static HintSpot Block(SlotSquare square, HexCell cell, HintLevel level)
+    {
+        string text = $"{cell}:{HintKind.Block}";
+        return new HintSpot(square.Center, square.Yaw, UrbanHeights.Block(level, HintPlacement.Unit(text, 0, 3), UrbanHeights.WorldTop), ((2.0 * HintPlacement.Unit(text, 0, 4)) - 1.0) * 0.08)
+        {
+            Width = square.Side / HintKinds.BlockWidth,
+        };
+    }
 
     /// <summary>Makes the heap that lies where a block stood.</summary>
     /// <remarks>
@@ -104,10 +126,10 @@ public sealed class UrbanSpots
         };
     }
 
-    /// <summary>Places the block of one urban cell.</summary>
+    /// <summary>Places the block of one urban cell of a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: The rule that the world map and a battle share: a named cell has a disk and no block, and a block never stands under a coin.</para>
-    /// <para>When to use: When preparing the blocks of a hex, or of a battle's cells.</para>
+    /// <para>Purpose: A named cell has a disk and no block, and a block never stands under a coin. The world map chooses its places with <see cref="UrbanSlots"/>.</para>
+    /// <para>When to use: When preparing the blocks of a battle's cells.</para>
     /// <para>Expected outcome: The spot, or null when the cell is named, on water or at the pole, or when the spot lies within <paramref name="free"/> of the coin.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

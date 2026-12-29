@@ -159,7 +159,7 @@ public static class BattleGround
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = Dry(surface, BattleCityCluster.Heaps(spot, levels.GetValueOrDefault(cell.Cell)), HintKind.Rubble);
+                spots[cell.Cell] = Dry(surface, BattleCityCluster.Heaps(spot, cell.Cell, levels.GetValueOrDefault(cell.Cell)), HintKind.Rubble);
             }
         }
 
